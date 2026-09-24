@@ -82,24 +82,32 @@ function Today() {
             {s.apps.apple ? (
               <>
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                  {log.map((l) => (
-                    <div key={l.id} style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                      <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>{l.time}</span>
-                      <img alt="" src={skuById(l.sku).img} style={{ height: 40, width: "auto" }} />
-                      <div style={{ flex: "1 1 0%", minWidth: 0, fontSize: 15 }}>
-                        {skuById(l.sku).name} · {skuById(l.sku).caffeine * l.portion}mg caffeine
-                      </div>
-                    </div>
-                  ))}
-                  <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                    <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 48, color: "#4a4a4a" }}>07:45</span>
-                    <div style={{ width: 17, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <div style={{ width: 10, height: 10, background: "#5802ae", borderRadius: 1 }} />
-                    </div>
-                    <div style={{ flex: "1 1 0%", fontSize: 15 }}>
-                      <strong>Strength</strong> · 58 min · high load
-                    </div>
-                  </div>
+                  {[
+                    ...log.map((l) => ({ t: l.time, k: l.id as string | number, can: l })),
+                    { t: "07:45", k: "session", can: null as null | (typeof log)[number] },
+                  ]
+                    .sort((a, b) => a.t.localeCompare(b.t))
+                    .map((row) =>
+                      row.can ? (
+                        <div key={row.k} style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                          <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>{row.can.time}</span>
+                          <img alt="" src={skuById(row.can.sku).img} style={{ height: 40, width: "auto" }} />
+                          <div style={{ flex: "1 1 0%", minWidth: 0, fontSize: 15 }}>
+                            {skuById(row.can.sku).name} · {skuById(row.can.sku).caffeine * row.can.portion}mg caffeine
+                          </div>
+                        </div>
+                      ) : (
+                        <div key={row.k} style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                          <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>07:45</span>
+                          <div style={{ width: 17, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <div style={{ width: 10, height: 10, background: "#5802ae", borderRadius: 1 }} />
+                          </div>
+                          <div style={{ flex: "1 1 0%", fontSize: 15 }}>
+                            <strong>Strength</strong> · 58 min · high load
+                          </div>
+                        </div>
+                      ),
+                    )}
                 </div>
                 <div style={{ fontSize: 14, color: "#4a4a4a", lineHeight: 1.45 }}>Can landed 35 minutes before you started.</div>
               </>
