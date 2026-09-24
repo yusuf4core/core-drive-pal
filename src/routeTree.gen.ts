@@ -18,6 +18,7 @@ import { Route as AppRewardsRouteImport } from './routes/_app.rewards'
 import { Route as AppScanRouteImport } from './routes/_app.scan'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
 import { Route as AppTrainRouteImport } from './routes/_app.train'
+import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const AppTrainRoute = AppTrainRouteImport.update({
   path: '/train',
   getParentRoute: () => AppRoute,
 } as any)
+const ClaimPointsRoute = ClaimPointsRouteImport.update({
+  id: '/claim/$points',
+  path: '/claim/$points',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
+  '/claim/$points': typeof ClaimPointsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
+  '/claim/$points': typeof ClaimPointsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/_app/scan': typeof AppScanRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/train': typeof AppTrainRoute
+  '/claim/$points': typeof ClaimPointsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/scan'
     | '/today'
     | '/train'
+    | '/claim/$points'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/scan'
     | '/today'
     | '/train'
+    | '/claim/$points'
   id:
     | '__root__'
     | '/'
@@ -128,12 +139,14 @@ export interface FileRouteTypes {
     | '/_app/scan'
     | '/_app/today'
     | '/_app/train'
+    | '/claim/$points'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
+  ClaimPointsRoute: typeof ClaimPointsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrainRouteImport
       parentRoute: typeof AppRoute
     }
+    '/claim/$points': {
+      id: '/claim/$points'
+      path: '/claim/$points'
+      fullPath: '/claim/$points'
+      preLoaderRoute: typeof ClaimPointsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -228,6 +248,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
+  ClaimPointsRoute: ClaimPointsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
