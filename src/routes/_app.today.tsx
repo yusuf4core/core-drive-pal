@@ -109,7 +109,6 @@ function Today() {
                       ),
                     )}
                 </div>
-                </div>
                 <div style={{ fontSize: 14, color: "#4a4a4a", lineHeight: 1.45 }}>Can landed 35 minutes before you started.</div>
               </>
             ) : (
