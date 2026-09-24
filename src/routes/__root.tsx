@@ -14,22 +14,16 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+    <div style={{ minHeight: "100vh", background: "#000000", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div style={{ maxWidth: 420, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+        <div style={{ fontFamily: "OCR-A, monospace", fontSize: 13, color: "#b98cff", letterSpacing: 2 }}>404</div>
+        <h1 style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 64, lineHeight: 0.95, margin: 0 }}>Nothing on this can.</h1>
+        <p style={{ fontSize: 15, color: "#bfbfbf", lineHeight: 1.45, margin: 0 }}>That page doesn't exist. Head back to today.</p>
+        <Link to="/" style={{ marginTop: 10, background: "#5802ae", color: "#ffffff", padding: "14px 24px", borderRadius: 6, fontWeight: 600, textDecoration: "none" }}>
+          Back to Today
+        </Link>
       </div>
+    </div>
     </div>
   );
 }
