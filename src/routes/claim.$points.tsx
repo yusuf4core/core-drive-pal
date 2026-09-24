@@ -23,7 +23,7 @@ function Claim() {
   const [step, setStep] = useState<Step>("pick");
   const [pick, setPick] = useState<string | null>(null);
   const [mix, setMix] = useState<Record<string, number>>({});
-  const [done, setDone] = useState<{ ref: string; slot?: number; label: string } | null>(null);
+  const [done, setDone] = useState<{ ref: string; slot?: number | undefined; label: string } | null>(null);
 
   if (!ok) return <div className="fourcore-design" />;
   if (!s.onboarded) return <Navigate to="/onboarding" />;
