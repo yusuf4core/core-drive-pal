@@ -141,14 +141,14 @@ export const grid: CSSProperties = {
   alignItems: "start",
 };
 
-export const TAB_ICONS: Record<string, string> = {
+export const TAB_ICONS = {
   today: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
   intake: "M12 3c3.5 4.5 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.5-6.5 6-11z",
   scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16",
   train: "M3 12h4l3-8 4 16 3-8h4",
   rewards: "M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
-};
+} as const;
 export function Icon({ d, size = 22 }: { d: string; size?: number }) {
   return (
     <svg fill="none" width={size} height={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} viewBox="0 0 24 24">

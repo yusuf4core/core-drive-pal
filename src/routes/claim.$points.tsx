@@ -45,7 +45,7 @@ function Claim() {
           : "";
 
   const confirm = () => {
-    const ref = `4C-${at}-${s.name.split(" ").map((w) => w[0]).join("")}${String(25 + s.scans).padStart(3, "0")}`;
+    const ref = `4C-${at}-${s.name.split(" ").map((w) => w[0] ?? "").join("")}${String(25 + s.scans).padStart(3, "0")}`;
     const isF = reward.kind === "founders";
     s.claim(at, isF);
     setDone({ ref, slot: isF ? slot : undefined, label });

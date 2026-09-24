@@ -6,7 +6,7 @@ export function coachCaffeine(total: number) {
     : { dark: false, title: "Room for one high-stim today", body: `You're at ${total}mg. One high-stim adds 180mg and keeps you under the 400mg guideline. Earlier is better for sleep.` };
 }
 
-export function CoachLabel({ icon, label, dark }: { icon: string; label: string; dark?: boolean }) {
+export function CoachLabel({ icon, label, dark }: { icon: string; label: string; dark?: boolean | undefined }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <img alt="" src={icon} style={{ width: 22, height: 25, filter: dark ? "brightness(0) invert(1)" : undefined }} />

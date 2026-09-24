@@ -2,7 +2,7 @@ export type Flavour = "citrus" | "berry" | "tropical";
 export type Stim = "high" | "low" | "non";
 export type Sku = { id: string; flavour: Flavour; stim: Stim; name: string; img: string; caffeine: number; launched: boolean };
 
-const IMG: Record<string, string> = {
+const IMG = {
   "citrus-high": "/4core/29df3cc7-8a5a-42fc-97d6-29da7ccf756f.png",
   "berry-high": "/4core/6f403956-4c60-4d5f-bf3e-b5f41b0da018.png",
   "tropical-high": "/4core/6c29bf2e-0bce-41d2-ad03-02af1f261b29.png",
@@ -12,7 +12,7 @@ const IMG: Record<string, string> = {
   "citrus-non": "/4core/6d6c80b4-a237-490e-b764-e8280bd3e707.png",
   "berry-non": "/4core/585dcb7e-e959-4f80-bb43-bd188c6d094b.png",
   "tropical-non": "/4core/2b6406fb-8831-47e5-9265-f0eff941ed02.png",
-};
+} as Record<string, string>;
 const NAMES: Record<Flavour, string> = { citrus: "The Citrus One", berry: "The Berry One", tropical: "The Tropical One" };
 const CAF: Record<Stim, number> = { high: 180, low: 60, non: 0 };
 
@@ -22,12 +22,12 @@ export const SKUS: Sku[] = (["high", "low", "non"] as Stim[]).flatMap((stim) =>
     flavour,
     stim,
     name: NAMES[flavour],
-    img: IMG[`${flavour}-${stim}`],
+    img: IMG[`${flavour}-${stim}`] ?? "",
     caffeine: CAF[stim],
     launched: stim === "high",
   })),
 );
-export const skuById = (id: string) => SKUS.find((s) => s.id === id) ?? SKUS[0];
+export const skuById = (id: string): Sku => SKUS.find((s) => s.id === id) ?? SKUS[0]!;
 export const stimLabel = (s: Stim) => `${s}-stim`;
 export const PER_CAN = { protein: 30, creatine: 5, nitrosigine: 1.5 };
 
@@ -41,7 +41,7 @@ export const ICONS = {
   whichCan: "/4core/b2486754-4267-4d86-9345-1d19aa76d80e.svg",
   protein: "/4core/13ef3954-4815-4c51-abd9-d159f18cfc8e.svg",
   creatine: "/4core/243b0ce1-dc5a-44f6-9848-d1bf1d6b814d.svg",
-};
+} as Record<string, string>;
 
 /* ---------- Rewards ---------- */
 export type RewardKind = "can" | "founders" | "sixpack" | "raffle";

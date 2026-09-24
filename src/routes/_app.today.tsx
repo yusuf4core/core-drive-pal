@@ -20,7 +20,7 @@ function Today() {
   const next = nextReward(s.points, s.foundersClaimed);
   const ready = claimableList(s.points, s.claimed, s.foundersClaimed)[0];
   const coach = coachCaffeine(total);
-  const initials = s.name.split(" ").map((w) => w[0]).join("");
+  const initials = s.name.split(" ").map((w) => w[0] ?? "").join("");
 
   return (
     <div className="fc-page" style={{ background: "#f5f5f5" }}>
