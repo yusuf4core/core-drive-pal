@@ -77,7 +77,7 @@ function Onboarding() {
                   {(["d", "m", "y"] as const).map((k) => (
                     <label key={k} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                       <span style={{ fontFamily: "'Bebas Neue'", fontSize: 13, letterSpacing: "0.22em", color: "#bfbfbf" }}>{k === "d" ? "Day" : k === "m" ? "Month" : "Year"}</span>
-                      <input inputMode="numeric" maxLength={k === "y" ? 4 : 2} placeholder={k === "d" ? "DD" : k === "m" ? "MM" : "YYYY"} value={dob[k]} onChange={(e) => { setErr(""); setDob({ ...dob, [k]: e.target.value.replace(/\D/g, "") }); }} style={{ ...input, borderColor: err ? "#eb0448" : input.border.split(" ").slice(2).join(" ") }} />
+                      <input inputMode="numeric" maxLength={k === "y" ? 4 : 2} placeholder={k === "d" ? "DD" : k === "m" ? "MM" : "YYYY"} value={dob[k]} onChange={(e) => { setErr(""); setDob({ ...dob, [k]: e.target.value.replace(/\D/g, "") }); }} style={{ ...input, borderColor: err ? "#eb0448" : "rgba(255, 255, 255, 0.16)" }} />
                     </label>
                   ))}
                 </div>
