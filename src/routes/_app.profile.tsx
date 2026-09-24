@@ -36,7 +36,7 @@ function Profile() {
       </div>
       <div style={body}>
         <div style={grid}>
-          <div style={{ ...card, background: "#000000", color: "#ffffff", flexDirection: "row", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+          <div style={{ ...card, background: "#5802ae", color: "#ffffff", flexDirection: "row", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
             <img alt="4Core Foundation" src={FOUNDATION} style={{ height: 56, width: "auto" }} />
             <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ ...F.big, fontSize: 30, lineHeight: 0.95 }}>Your {n} cans put £{(n * 0.05).toFixed(2)} into the Foundation.</div>
