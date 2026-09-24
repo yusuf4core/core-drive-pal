@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIntakeRouteImport } from './routes/_app.intake'
+import { Route as AppRewardsRouteImport } from './routes/_app.rewards'
 import { Route as AppScanRouteImport } from './routes/_app.scan'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
+import { Route as AppTrainRouteImport } from './routes/_app.train'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,6 +31,11 @@ const AppIntakeRoute = AppIntakeRouteImport.update({
   path: '/intake',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRewardsRoute = AppRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppScanRoute = AppScanRouteImport.update({
   id: '/scan',
   path: '/scan',
@@ -39,33 +46,52 @@ const AppTodayRoute = AppTodayRouteImport.update({
   path: '/today',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTrainRoute = AppTrainRouteImport.update({
+  id: '/train',
+  path: '/train',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/intake': typeof AppIntakeRoute
+  '/rewards': typeof AppRewardsRoute
   '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
+  '/train': typeof AppTrainRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/intake': typeof AppIntakeRoute
+  '/rewards': typeof AppRewardsRoute
   '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
+  '/train': typeof AppTrainRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_app/intake': typeof AppIntakeRoute
+  '/_app/rewards': typeof AppRewardsRoute
   '/_app/scan': typeof AppScanRoute
   '/_app/today': typeof AppTodayRoute
+  '/_app/train': typeof AppTrainRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/intake' | '/scan' | '/today'
+  fullPaths: '/' | '/intake' | '/rewards' | '/scan' | '/today' | '/train'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/intake' | '/scan' | '/today'
-  id: '__root__' | '/' | '/_app' | '/_app/intake' | '/_app/scan' | '/_app/today'
+  to: '/' | '/intake' | '/rewards' | '/scan' | '/today' | '/train'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/_app/intake'
+    | '/_app/rewards'
+    | '/_app/scan'
+    | '/_app/today'
+    | '/_app/train'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -96,6 +122,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIntakeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/rewards': {
+      id: '/_app/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof AppRewardsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/scan': {
       id: '/_app/scan'
       path: '/scan'
@@ -110,19 +143,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTodayRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/train': {
+      id: '/_app/train'
+      path: '/train'
+      fullPath: '/train'
+      preLoaderRoute: typeof AppTrainRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppIntakeRoute: typeof AppIntakeRoute
+  AppRewardsRoute: typeof AppRewardsRoute
   AppScanRoute: typeof AppScanRoute
   AppTodayRoute: typeof AppTodayRoute
+  AppTrainRoute: typeof AppTrainRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppIntakeRoute: AppIntakeRoute,
+  AppRewardsRoute: AppRewardsRoute,
   AppScanRoute: AppScanRoute,
   AppTodayRoute: AppTodayRoute,
+  AppTrainRoute: AppTrainRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
