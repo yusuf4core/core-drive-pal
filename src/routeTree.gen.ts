@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppIntakeRouteImport } from './routes/_app.intake'
+import { Route as AppScanRouteImport } from './routes/_app.scan'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,6 +24,16 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppIntakeRoute = AppIntakeRouteImport.update({
+  id: '/intake',
+  path: '/intake',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppScanRoute = AppScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTodayRoute = AppTodayRouteImport.update({
   id: '/today',
   path: '/today',
@@ -30,24 +42,30 @@ const AppTodayRoute = AppTodayRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/intake': typeof AppIntakeRoute
+  '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/intake': typeof AppIntakeRoute
+  '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/_app/intake': typeof AppIntakeRoute
+  '/_app/scan': typeof AppScanRoute
   '/_app/today': typeof AppTodayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/today'
+  fullPaths: '/' | '/intake' | '/scan' | '/today'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/today'
-  id: '__root__' | '/' | '/_app' | '/_app/today'
+  to: '/' | '/intake' | '/scan' | '/today'
+  id: '__root__' | '/' | '/_app' | '/_app/intake' | '/_app/scan' | '/_app/today'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -71,6 +89,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/intake': {
+      id: '/_app/intake'
+      path: '/intake'
+      fullPath: '/intake'
+      preLoaderRoute: typeof AppIntakeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/scan': {
+      id: '/_app/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof AppScanRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/today': {
       id: '/_app/today'
       path: '/today'
@@ -82,10 +114,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppIntakeRoute: typeof AppIntakeRoute
+  AppScanRoute: typeof AppScanRoute
   AppTodayRoute: typeof AppTodayRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppIntakeRoute: AppIntakeRoute,
+  AppScanRoute: AppScanRoute,
   AppTodayRoute: AppTodayRoute,
 }
 
