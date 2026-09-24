@@ -41,7 +41,7 @@ export const ICONS = {
   whichCan: "/4core/b2486754-4267-4d86-9345-1d19aa76d80e.svg",
   protein: "/4core/13ef3954-4815-4c51-abd9-d159f18cfc8e.svg",
   creatine: "/4core/243b0ce1-dc5a-44f6-9848-d1bf1d6b814d.svg",
-} as Record<string, string>;
+} as const;
 
 /* ---------- Rewards ---------- */
 export type RewardKind = "can" | "founders" | "sixpack" | "raffle";
