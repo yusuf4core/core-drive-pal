@@ -64,6 +64,22 @@ function Index() {
         goToScreen("today");
         return;
       }
+      if (["Continue with Apple", "Continue with Google", "Use email instead"].includes(label)) {
+        goToScreen("onboarding-1-age-check");
+        return;
+      }
+      if (label === "Full intake →") {
+        goToScreen("intake");
+        return;
+      }
+      if (label === "All guidance →") {
+        goToScreen("train");
+        return;
+      }
+      if (label === "+ Log a can") {
+        goToScreen("scan");
+        return;
+      }
       if (label === "Start" || label === "Skip for now") {
         goToScreen("today");
         return;
@@ -86,6 +102,27 @@ function Index() {
       }
       if (label === "Back") {
         goToScreen("claim-1-choose-your-can-50-pts-");
+        return;
+      }
+      if (label === "Connect") {
+        button.textContent = "connected";
+        button.style.color = "#56d402";
+        button.style.borderColor = "#56d402";
+        return;
+      }
+      if (ariaLabel.startsWith("The ")) {
+        button.parentElement?.querySelectorAll("button").forEach((option) => {
+          option.style.borderColor = option === button ? "#b68cff" : "rgba(255, 255, 255, 0.16)";
+        });
+        return;
+      }
+      if (ariaLabel === "Add one" || ariaLabel === "Remove one") {
+        const row = button.parentElement;
+        const value = Array.from(row?.children ?? []).find((child) => /^\d+$/.test(child.textContent?.trim() ?? "")) as HTMLElement | undefined;
+        if (value) {
+          const current = Number(value.textContent);
+          value.textContent = String(Math.max(0, current + (ariaLabel === "Add one" ? 1 : -1)));
+        }
         return;
       }
       if (label === "Continue") {
