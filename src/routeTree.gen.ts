@@ -10,33 +10,143 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as AppIntakeRouteImport } from './routes/_app.intake'
+import { Route as AppProfileRouteImport } from './routes/_app.profile'
+import { Route as AppRewardsRouteImport } from './routes/_app.rewards'
+import { Route as AppScanRouteImport } from './routes/_app.scan'
+import { Route as AppTodayRouteImport } from './routes/_app.today'
+import { Route as AppTrainRouteImport } from './routes/_app.train'
+import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIntakeRoute = AppIntakeRouteImport.update({
+  id: '/intake',
+  path: '/intake',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRewardsRoute = AppRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppScanRoute = AppScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTodayRoute = AppTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTrainRoute = AppTrainRouteImport.update({
+  id: '/train',
+  path: '/train',
+  getParentRoute: () => AppRoute,
+} as any)
+const ClaimPointsRoute = ClaimPointsRouteImport.update({
+  id: '/claim/$points',
+  path: '/claim/$points',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/onboarding': typeof OnboardingRoute
+  '/intake': typeof AppIntakeRoute
+  '/profile': typeof AppProfileRoute
+  '/rewards': typeof AppRewardsRoute
+  '/scan': typeof AppScanRoute
+  '/today': typeof AppTodayRoute
+  '/train': typeof AppTrainRoute
+  '/claim/$points': typeof ClaimPointsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/onboarding': typeof OnboardingRoute
+  '/intake': typeof AppIntakeRoute
+  '/profile': typeof AppProfileRoute
+  '/rewards': typeof AppRewardsRoute
+  '/scan': typeof AppScanRoute
+  '/today': typeof AppTodayRoute
+  '/train': typeof AppTrainRoute
+  '/claim/$points': typeof ClaimPointsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/onboarding': typeof OnboardingRoute
+  '/_app/intake': typeof AppIntakeRoute
+  '/_app/profile': typeof AppProfileRoute
+  '/_app/rewards': typeof AppRewardsRoute
+  '/_app/scan': typeof AppScanRoute
+  '/_app/today': typeof AppTodayRoute
+  '/_app/train': typeof AppTrainRoute
+  '/claim/$points': typeof ClaimPointsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/onboarding'
+    | '/intake'
+    | '/profile'
+    | '/rewards'
+    | '/scan'
+    | '/today'
+    | '/train'
+    | '/claim/$points'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/onboarding'
+    | '/intake'
+    | '/profile'
+    | '/rewards'
+    | '/scan'
+    | '/today'
+    | '/train'
+    | '/claim/$points'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/onboarding'
+    | '/_app/intake'
+    | '/_app/profile'
+    | '/_app/rewards'
+    | '/_app/scan'
+    | '/_app/today'
+    | '/_app/train'
+    | '/claim/$points'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  OnboardingRoute: typeof OnboardingRoute
+  ClaimPointsRoute: typeof ClaimPointsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +158,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/intake': {
+      id: '/_app/intake'
+      path: '/intake'
+      fullPath: '/intake'
+      preLoaderRoute: typeof AppIntakeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rewards': {
+      id: '/_app/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof AppRewardsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/scan': {
+      id: '/_app/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof AppScanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/today': {
+      id: '/_app/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof AppTodayRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/train': {
+      id: '/_app/train'
+      path: '/train'
+      fullPath: '/train'
+      preLoaderRoute: typeof AppTrainRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/claim/$points': {
+      id: '/claim/$points'
+      path: '/claim/$points'
+      fullPath: '/claim/$points'
+      preLoaderRoute: typeof ClaimPointsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppIntakeRoute: typeof AppIntakeRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppRewardsRoute: typeof AppRewardsRoute
+  AppScanRoute: typeof AppScanRoute
+  AppTodayRoute: typeof AppTodayRoute
+  AppTrainRoute: typeof AppTrainRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppIntakeRoute: AppIntakeRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppRewardsRoute: AppRewardsRoute,
+  AppScanRoute: AppScanRoute,
+  AppTodayRoute: AppTodayRoute,
+  AppTrainRoute: AppTrainRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  OnboardingRoute: OnboardingRoute,
+  ClaimPointsRoute: ClaimPointsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
