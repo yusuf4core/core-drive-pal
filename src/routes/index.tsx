@@ -5,10 +5,10 @@ import { useDemo, useHydrated } from "@/lib/fc/store";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "4Core Fuel Companion" },
-      { name: "description", content: "Track 4Core intake, training, scans, points and rewards in one companion app." },
-      { property: "og:title", content: "4Core Fuel Companion" },
-      { property: "og:description", content: "Track 4Core intake, training, scans, points and rewards in one companion app." },
+      { title: "4Core Rewards" },
+      { name: "description", content: "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go." },
+      { property: "og:title", content: "4Core Rewards" },
+      { property: "og:description", content: "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
