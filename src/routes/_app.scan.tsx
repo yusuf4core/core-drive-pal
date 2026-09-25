@@ -110,7 +110,11 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
             <div style={F.bebas}>Unlocked · {r.unlocked} points</div>
             <div style={{ ...F.big, fontSize: 32, lineHeight: 0.95 }}>{rewardAt(r.unlocked, founders).title}</div>
           </div>
-          <button className="fc-btn-light" style={{ padding: "0 24px" }} onClick={() => onClaim(r.unlocked!)}>Claim</button>
+          {rewardAt(r.unlocked, founders).kind === "raffle" ? (
+            <Chip color="#ffffff" style={{ fontFamily: "OCR-A", fontSize: 13, letterSpacing: "0.08em" }}>Entered</Chip>
+          ) : (
+            <button className="fc-btn-light" style={{ padding: "0 24px" }} onClick={() => onClaim(r.unlocked!)}>Claim</button>
+          )}
         </div>
       )}
       <div style={{ background: "#ffffff", color: "#000000", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
