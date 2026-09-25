@@ -6,7 +6,7 @@ import { pageHead } from "@/lib/fc/head";
 import { useCaffeine, useDemo, type ScanResult } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/scan")({
-  head: pageHead("Scan", "Scan the code on the base of your 4Core can to bank points."),
+  head: pageHead("Scan", "Open a can and scan the code under the tab of your 4Core can to bank points."),
   component: Scan,
 });
 
