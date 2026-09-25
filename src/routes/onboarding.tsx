@@ -57,7 +57,7 @@ function Onboarding() {
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div style={{ ...F.bebas, color: "#b68cff" }}>One serve. Every angle.</div>
                 <div style={{ ...F.big, fontSize: "clamp(64px, 16vw, 96px)" }}>Every can counts.</div>
-                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5, color: "#e8e8e8", textWrap: "pretty" }}>Scan the code on the base of each can. Bank points toward free cans, and see exactly what's gone into your day.</p>
+                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5, color: "#e8e8e8", textWrap: "pretty" }}>Open a can and scan the code under the tab. Bank points toward free cans, and see exactly what's gone into your day.</p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <button className="fc-btn-light" style={white} onClick={() => go(1)}>Continue with Apple</button>
