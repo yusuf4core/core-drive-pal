@@ -6,7 +6,7 @@ import { pageHead } from "@/lib/fc/head";
 import { useCaffeine, useDemo, type ScanResult } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/scan")({
-  head: pageHead("Scan", "Scan the code on the base of your 4Core can to bank points."),
+  head: pageHead("Scan", "Open a can and scan the code under the tab of your 4Core can to bank points."),
   component: Scan,
 });
 
@@ -37,8 +37,8 @@ function Scan() {
           <div key="aim" className="fc-page" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ ...F.bebas, color: "#b68cff" }}>Scan</div>
-              <div style={{ ...F.big, fontSize: "clamp(48px, 10vw, 72px)" }}>Flip the can.</div>
-              <div style={{ fontSize: 15, color: "#e8e8e8" }}>Point at the code printed on the base.</div>
+              <div style={{ ...F.big, fontSize: "clamp(48px, 10vw, 72px)" }}>Open the can.</div>
+              <div style={{ fontSize: 15, color: "#e8e8e8" }}>Point at the code under the tab, on the inside of the lid.</div>
             </div>
             <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "1 / 1", margin: "0 auto", borderRadius: 14, background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               <div style={{ position: "absolute", inset: 24, border: "2px solid #5802ae", borderRadius: 4, clipPath: "polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%)" }} />
