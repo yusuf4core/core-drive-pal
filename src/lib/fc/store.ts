@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { ageOf, parseDob, skuById, todayKey, nowTime, type Dob } from "./data";
+import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
 
 export type LogEntry = { id: string; date: string; time: string; sku: string; portion: number; source: "scan" | "scan · no pts" | "manual" | "queued"; pts: number };
 
@@ -55,7 +55,7 @@ export const useDemo = create<Data & Actions>()(
     (set, get) => ({
       ...initialData(),
       set: (p) => set(p),
-      reset: () => set(initialData()),
+      reset: () => set({ ...initialData(), points: 0, scans: 0, log: [], claimed: [] }),
       skipToDemo: () => set({ onboarded: true, onboardStep: 0, dob: { d: "14", m: "03", y: "1994" } }),
       scan: (skuId, rescan) => {
         const s = get();
@@ -79,7 +79,7 @@ export const useDemo = create<Data & Actions>()(
           source: r.queued ? "queued" : r.pts ? "scan" : "scan · no pts",
           pts: r.pts,
         };
-        const crossed = [50, 300, 500, 700, 900, 1100, 1300, 1500, 1700, 1900].find((t) => t > before && t <= after && !s.claimed.includes(t));
+        const crossed = thresholds(after).filter((t) => t > before && t <= after && !s.claimed.includes(t)).pop();
         if (crossed) r.unlocked = crossed;
         set({ points: after, log: [...s.log, entry], scans: s.scans + 1 });
         return r;

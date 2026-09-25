@@ -53,20 +53,28 @@ export function rewardAt(at: number, foundersClaimed: number): Reward {
     return foundersClaimed >= 300
       ? { at, kind: "sixpack", title: "6-pack, your mix", desc: "Founders slots are gone. Mix any 6 from the launched range." }
       : { at, kind: "founders", title: "Founders Package", desc: `All 9 SKUs. First 300 members only. ${300 - foundersClaimed} slots left.` };
-  if (at === 1000)
+  if (isRaffle(at))
     return { at, kind: "raffle", title: "Quarterly raffle entry", desc: "A month's supply of 4Core. One entry per draw, extras roll over. Next draw 31 December." };
   return { at, kind: "can", title: "One can, your choice", desc: at === 500 ? "Then another at every 200 points." : "" };
 }
 
-/** thresholds up to (and including) the first one above `limit` */
+export const isRaffle = (t: number) => t > 0 && t % 1000 === 0;
+
+/** merged can (every 200 from 500) + raffle (every 1000) ladder, up to and including the first threshold above `limit` */
 export function thresholds(limit: number): number[] {
-  const list = [50, 300];
+  const set = new Set<number>([50, 300]);
+  const cap = Math.max(limit, 0);
   for (let t = 500; ; t += 200) {
-    if (t > 900 && !list.includes(1000)) list.push(1000);
-    list.push(t);
-    if (t > limit && t >= 900) break;
+    set.add(t);
+    if (t > cap) break;
   }
-  return list.sort((a, b) => a - b);
+  for (let t = 1000; ; t += 1000) {
+    set.add(t);
+    if (t > cap) break;
+  }
+  const sorted = [...set].sort((a, b) => a - b);
+  const firstAbove = sorted.find((t) => t > cap)!;
+  return sorted.filter((t) => t <= firstAbove);
 }
 
 export function nextReward(points: number, foundersClaimed: number) {
@@ -78,7 +86,7 @@ export function nextReward(points: number, foundersClaimed: number) {
 
 export function claimableList(points: number, claimed: number[], foundersClaimed: number): Reward[] {
   return thresholds(points)
-    .filter((t) => t <= points && t !== 1000 && !claimed.includes(t))
+    .filter((t) => t <= points && !isRaffle(t) && !claimed.includes(t))
     .map((t) => rewardAt(t, foundersClaimed));
 }
 
