@@ -8,7 +8,7 @@ import { pageHead } from "@/lib/fc/head";
 import { useDemo, useHydrated } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/onboarding")({
-  head: pageHead("Get started", "Set up 4Core Fuel Companion: age check, data choices and training apps."),
+  head: pageHead("Get started", "Set up 4Core Rewards: age check, data choices and training apps."),
   component: Onboarding,
 });
 
