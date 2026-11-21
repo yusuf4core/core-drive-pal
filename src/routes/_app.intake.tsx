@@ -65,16 +65,16 @@ function Intake() {
           <div style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span style={F.bebas}>Caffeine · last 7 days</span>
-              <span style={{ fontFamily: "OCR-A", fontSize: 11, color: "#4a4a4a" }}>avg {avg}mg</span>
+              <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, color: "#4a4a4a" }}>avg {avg}mg</span>
             </div>
             <div style={{ position: "relative", height: 150, display: "flex", alignItems: "flex-end", gap: 10 }}>
               <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(400 / max) * 100}%`, borderTop: "1px dashed #000000" }} />
-              <span style={{ position: "absolute", right: 0, bottom: `${(400 / max) * 100}%`, transform: "translateY(-4px)", fontFamily: "OCR-A", fontSize: 10, background: "#ffffff", paddingLeft: 4 }}>400</span>
+              <span style={{ position: "absolute", right: 0, bottom: `${(400 / max) * 100}%`, transform: "translateY(-4px)", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 10, background: "#ffffff", paddingLeft: 4 }}>400</span>
               {week.map((v, i) => (
                 <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(0.5, Math.min(100, (v / max) * 100))}%`, background: i === 6 ? "#5802ae" : "#000000", borderRadius: "2px 2px 0 0", minHeight: 2, transition: "height 360ms cubic-bezier(0.22,1,0.36,1)" }} />
               ))}
             </div>
-            <div style={{ display: "flex", gap: 10, fontFamily: "'Bebas Neue'", fontSize: 13, letterSpacing: "0.14em", color: "#4a4a4a", textAlign: "center" }}>
+            <div style={{ display: "flex", gap: 10, fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 13, letterSpacing: "0.14em", color: "#4a4a4a", textAlign: "center" }}>
               {days.map((d, i) => (
                 <span key={i} style={{ flex: 1, color: i === 6 ? "#000000" : undefined }}>{d}</span>
               ))}
@@ -87,7 +87,7 @@ function Intake() {
               const k = skuById(l.sku);
               return (
                 <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", borderTop: "1px solid rgba(0, 0, 0, 0.12)" }}>
-                  <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 44, flex: "0 0 auto", color: "#4a4a4a" }}>{l.time}</span>
+                  <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, width: 44, flex: "0 0 auto", color: "#4a4a4a" }}>{l.time}</span>
                   <img alt="" src={k.img} style={{ height: 48, width: "auto", flexShrink: 0 }} />
                   <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                     <div style={{ fontWeight: 600, fontSize: 15 }}>
@@ -100,8 +100,8 @@ function Intake() {
                     </div>
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
-                    <div style={{ fontFamily: "OCR-A", fontSize: 13 }}>{fmt(k.caffeine * l.portion)}mg</div>
-                    <div style={{ fontFamily: "OCR-A", fontSize: 11, color: l.pts ? "#5802ae" : "#4a4a4a" }}>+{l.pts} pts</div>
+                    <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>{fmt(k.caffeine * l.portion)}mg</div>
+                    <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, color: l.pts ? "#5802ae" : "#4a4a4a" }}>+{l.pts} pts</div>
                   </div>
                 </div>
               );

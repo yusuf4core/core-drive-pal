@@ -12,10 +12,10 @@ export const Route = createFileRoute("/onboarding")({
   component: Onboarding,
 });
 
-const white = { height: 52, border: 0, borderRadius: 8, background: "#ffffff", color: "#000000", fontFamily: "'Inter Display'", fontWeight: 700, fontSize: 16 } as const;
-const ghost = { height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontFamily: "'Inter Display'", fontWeight: 700, fontSize: 16 } as const;
+const white = { height: 52, border: 0, borderRadius: 8, background: "#ffffff", color: "#000000", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 } as const;
+const ghost = { height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 } as const;
 const text = { height: 44, border: 0, background: "transparent", color: "#bfbfbf", fontSize: 15 } as const;
-const input = { height: 60, width: "100%", border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "OCR-A", fontSize: 24, textAlign: "center", outline: "none" } as const;
+const input = { height: 60, width: "100%", border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 24, textAlign: "center", outline: "none" } as const;
 
 function Onboarding() {
   const ok = useHydrated();
@@ -76,7 +76,7 @@ function Onboarding() {
                 <div className="fc-dob" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.6fr", gap: 10 }}>
                   {(["d", "m", "y"] as const).map((k) => (
                     <label key={k} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-                      <span style={{ fontFamily: "'Bebas Neue'", fontSize: 13, letterSpacing: "0.22em", color: "#bfbfbf" }}>{k === "d" ? "Day" : k === "m" ? "Month" : "Year"}</span>
+                      <span style={{ fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 13, letterSpacing: "0.22em", color: "#bfbfbf" }}>{k === "d" ? "Day" : k === "m" ? "Month" : "Year"}</span>
                       <input inputMode="numeric" maxLength={k === "y" ? 4 : 2} placeholder={k === "d" ? "DD" : k === "m" ? "MM" : "YYYY"} value={dob[k]} onChange={(e) => { setErr(""); setDob({ ...dob, [k]: e.target.value.replace(/\D/g, "") }); }} style={{ ...input, borderColor: err ? "#eb0448" : "rgba(255, 255, 255, 0.16)" }} />
                     </label>
                   ))}

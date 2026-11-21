@@ -25,7 +25,7 @@ function Profile() {
     <div className="fc-page" style={{ background: "#f5f5f5" }}>
       <div style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)" }}>
         <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", alignItems: "center", gap: 20, minWidth: 0 }}>
-          <div style={{ width: 72, height: 72, flexShrink: 0, borderRadius: 999, background: "#5802ae", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Inter Display'", fontWeight: 800, fontSize: 24 }}>
+          <div style={{ width: 72, height: 72, flexShrink: 0, borderRadius: 999, background: "#5802ae", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 24 }}>
             {s.name.split(" ").map((w) => w[0]).join("")}
           </div>
           <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -48,7 +48,7 @@ function Profile() {
               <span style={F.bebas}>Age</span>
               <Chip color={under16 ? "#ef6003" : "#56d402"}>{under16 ? "under 16" : "16+ verified"}</Chip>
             </div>
-            <div style={{ fontFamily: "OCR-A", fontSize: 13, color: "#4a4a4a" }}>Born {dob}</div>
+            <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "#4a4a4a" }}>Born {dob}</div>
             <div style={{ fontSize: 15, lineHeight: 1.45 }}>
               {under16 ? "High-stim and low-stim cans earn no points and can't be claimed. Non-stim is fully available." : "Full range available, including high-stim and low-stim."}
             </div>
@@ -94,7 +94,7 @@ function Profile() {
         <div style={{ fontSize: 15, lineHeight: 1.5, color: "#4a4a4a" }}>Your {s.points} points, scans, intake log and claimed rewards go for good. This can't be undone.</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <button className="fc-btn" style={{ padding: 0 }} onClick={() => setSheet(null)}>Keep it</button>
-          <button onClick={() => { s.reset(); nav({ to: "/onboarding" }); }} style={{ height: 52, borderRadius: 8, border: "1px solid #eb0448", background: "transparent", color: "#eb0448", fontFamily: "'Inter Display'", fontWeight: 700, fontSize: 16 }}>Delete</button>
+          <button onClick={() => { s.reset(); nav({ to: "/onboarding" }); }} style={{ height: 52, borderRadius: 8, border: "1px solid #eb0448", background: "transparent", color: "#eb0448", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Delete</button>
         </div>
       </Sheet>
     </div>

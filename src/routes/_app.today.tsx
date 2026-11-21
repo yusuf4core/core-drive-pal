@@ -28,17 +28,17 @@ function Today() {
         <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
             <div style={{ ...F.bebas, color: "#b68cff" }}>{longDate()}</div>
-            <Link to="/profile" aria-label="Profile" style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255, 255, 255, 0.4)", color: "#ffffff", fontFamily: "'Inter Display'", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flexShrink: 0 }}>
+            <Link to="/profile" aria-label="Profile" style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255, 255, 255, 0.4)", color: "#ffffff", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flexShrink: 0 }}>
               {initials}
             </Link>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "24px 56px", alignItems: "flex-end", justifyContent: "space-between" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontFamily: "'Coolvetica Compressed'", fontWeight: 900, fontSize: "clamp(104px, 18vw, 176px)", lineHeight: 0.82 }}>{s.points}</div>
+              <div style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, fontSize: "clamp(104px, 18vw, 176px)", lineHeight: 0.82 }}>{s.points}</div>
               <div style={{ ...F.bebas, color: "#bfbfbf" }}>Lifetime points · they never spend</div>
             </div>
             <div style={{ flex: "1 1 260px", maxWidth: 480, minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: "'Bebas Neue'", fontSize: 15, letterSpacing: "0.18em" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 15, letterSpacing: "0.18em" }}>
                 <span style={{ minWidth: 0 }}>Next · {next.title}</span>
                 <span style={{ color: "#bfbfbf", whiteSpace: "nowrap" }}>{s.points} / {next.at}</span>
               </div>
@@ -90,7 +90,7 @@ function Today() {
                     .map((row) =>
                       row.can ? (
                         <div key={row.k} style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                          <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>{row.can.time}</span>
+                          <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>{row.can.time}</span>
                           <img alt="" src={skuById(row.can.sku).img} style={{ height: 40, width: "auto" }} />
                           <div style={{ flex: "1 1 0%", minWidth: 0, fontSize: 15 }}>
                             {skuById(row.can.sku).name} · {skuById(row.can.sku).caffeine * row.can.portion}mg caffeine
@@ -98,7 +98,7 @@ function Today() {
                         </div>
                       ) : (
                         <div key={row.k} style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                          <span style={{ fontFamily: "OCR-A", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>07:45</span>
+                          <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>07:45</span>
                           <div style={{ width: 17, height: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <div style={{ width: 10, height: 10, background: "#5802ae", borderRadius: 1 }} />
                           </div>

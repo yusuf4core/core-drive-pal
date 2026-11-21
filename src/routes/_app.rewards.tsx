@@ -23,12 +23,12 @@ function Rewards() {
         <div style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
           <div style={{ ...F.bebas, color: "#b68cff" }}>Rewards</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ fontFamily: "'Coolvetica Compressed'", fontWeight: 900, fontSize: "clamp(104px, 18vw, 176px)", lineHeight: 0.82 }}>{s.points}</div>
+            <div style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, fontSize: "clamp(104px, 18vw, 176px)", lineHeight: 0.82 }}>{s.points}</div>
             <div style={{ ...F.bebas, color: "#bfbfbf" }}>Lifetime points</div>
           </div>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#e8e8e8", maxWidth: "46ch" }}>Points never spend. Claiming a reward takes nothing off. They keep climbing to the next one.</p>
           <div style={{ background: "#1a1a1a", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: "'Bebas Neue'", fontSize: 15, letterSpacing: "0.18em" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 15, letterSpacing: "0.18em" }}>
               <span>Founders Package</span>
               <span style={{ color: "#bfbfbf", whiteSpace: "nowrap" }}>{s.foundersClaimed} / 300 claimed</span>
             </div>
@@ -63,7 +63,7 @@ function Rewards() {
                 <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
                     <span style={{ ...F.big, fontSize: 44, lineHeight: 0.9, color: dim ? "#bfbfbf" : "#ffffff" }}>{at.toLocaleString("en-GB")}</span>
-                    <span style={{ fontFamily: "'Bebas Neue'", fontSize: 15, letterSpacing: "0.18em", color: dim ? "#bfbfbf" : "#ffffff" }}>{r.title}</span>
+                    <span style={{ fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 15, letterSpacing: "0.18em", color: dim ? "#bfbfbf" : "#ffffff" }}>{r.title}</span>
                   </div>
                   {r.desc && <div style={{ fontSize: 14, lineHeight: 1.45, color: "#bfbfbf", textWrap: "pretty" }}>{r.desc}</div>}
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 4 }}>

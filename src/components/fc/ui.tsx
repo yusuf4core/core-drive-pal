@@ -2,9 +2,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { caffeineState } from "@/lib/fc/data";
 
 export const F = {
-  bebas: { fontFamily: "'Bebas Neue'", fontSize: 15, letterSpacing: "0.22em" } as CSSProperties,
-  big: { fontFamily: "'Coolvetica Compressed'", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.86 } as CSSProperties,
-  ocr: { fontFamily: "OCR-A", fontSize: 11, letterSpacing: "0.06em" } as CSSProperties,
+  bebas: { fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 15, letterSpacing: "0.22em" } as CSSProperties,
+  big: { fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.86 } as CSSProperties,
+  ocr: { fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, letterSpacing: "0.06em" } as CSSProperties,
 };
 
 export const card: CSSProperties = {
@@ -27,7 +27,7 @@ export function Chip({ children, color = "#4a4a4a", border, style }: { children:
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <span style={{ fontFamily: "OCR-A", fontSize: 10, letterSpacing: "0.06em", border: "1px solid #000000", padding: "2px 6px", borderRadius: 2 }}>{children}</span>;
+  return <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 10, letterSpacing: "0.06em", border: "1px solid #000000", padding: "2px 6px", borderRadius: 2 }}>{children}</span>;
 }
 
 export function Primary({ children, onClick, disabled, style, light }: { children: ReactNode; onClick?: () => void; disabled?: boolean; style?: CSSProperties; light?: boolean }) {
@@ -88,7 +88,7 @@ export function CaffeineCard({ total, scale, action }: { total: number; scale?: 
       </div>
       <CaffeineBar total={total} />
       {scale && (
-        <div style={{ position: "relative", height: 14, fontFamily: "OCR-A", fontSize: 10, color: "#4a4a4a" }}>
+        <div style={{ position: "relative", height: 14, fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 10, color: "#4a4a4a" }}>
           <span style={{ position: "absolute", left: 0 }}>0</span>
           <span style={{ position: "absolute", left: "75%", transform: "translateX(-50%)" }}>caution 300</span>
           <span style={{ position: "absolute", right: 0 }}>400</span>

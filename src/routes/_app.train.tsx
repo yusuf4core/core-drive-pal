@@ -38,13 +38,13 @@ function Train() {
           <div style={{ ...card, padding: "8px 24px 16px", gap: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 0 8px" }}>
               <span style={F.bebas}>This week</span>
-              {apple && <span style={{ fontFamily: "OCR-A", fontSize: 11, color: "#4a4a4a" }}>3 of your usual 4</span>}
+              {apple && <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, color: "#4a4a4a" }}>3 of your usual 4</span>}
             </div>
             {apple ? (
               SESSIONS.map((s) => (
                 <div key={s.n} style={{ display: "flex", gap: 14, padding: "14px 0", borderTop: line, alignItems: "center" }}>
                   <div style={{ width: 44, flex: "0 0 auto", display: "flex", flexDirection: "column", alignItems: "center" }}>
-                    <span style={{ fontFamily: "'Bebas Neue'", fontSize: 13, letterSpacing: "0.14em", color: "#4a4a4a" }}>{s.d}</span>
+                    <span style={{ fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 13, letterSpacing: "0.14em", color: "#4a4a4a" }}>{s.d}</span>
                     <span style={{ ...F.big, fontSize: 28, lineHeight: 0.9 }}>{s.n}</span>
                   </div>
                   <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
@@ -62,7 +62,7 @@ function Train() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 0 8px", gap: 12 }}>
               <span style={F.bebas}>Connected apps</span>
               {apple && (
-                <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "OCR-A", fontSize: 11, color: "#4a4a4a" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, color: "#4a4a4a" }}>
                   apple health <Toggle on={apps.apple} onChange={(v) => set({ apps: { ...apps, apple: v } })} label="Apple Health sync" />
                 </span>
               )}

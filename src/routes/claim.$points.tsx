@@ -110,14 +110,14 @@ function Claim() {
               </div>
               <div style={{ fontSize: 15, color: "#4a4a4a", lineHeight: 1.5 }}>Your {s.points} points stay where they are. Free delivery, 3–5 working days.</div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <button onClick={() => setStep("pick")} style={{ height: 52, padding: "0 24px", borderRadius: 8, border: "1px solid #000000", background: "transparent", fontFamily: "'Inter Display'", fontWeight: 700, fontSize: 16 }}>Back</button>
+                <button onClick={() => setStep("pick")} style={{ height: 52, padding: "0 24px", borderRadius: 8, border: "1px solid #000000", background: "transparent", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Back</button>
                 <button className="fc-btn" onClick={confirm}>Claim reward</button>
               </div>
             </>
           ) : (
             done && (
               <>
-                <div style={{ fontFamily: "OCR-A", fontSize: 13, color: "#4a4a4a" }}>ref {done.ref}</div>
+                <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "#4a4a4a" }}>ref {done.ref}</div>
                 <div style={{ ...F.big, fontSize: "clamp(72px, 16vw, 140px)", color: "#5802ae" }}>Claimed.</div>
                 <div style={{ fontSize: 17, lineHeight: 1.5 }}>
                   {done.slot ? `Founders Package · slot ${done.slot} of 300. ` : ""}
@@ -163,7 +163,7 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
         <div style={{ fontWeight: 600, fontSize: 14 }}>{k.name}</div>
         <Tag>{stimLabel(k.stim)}</Tag>
       </div>
-      {note && <div style={{ fontFamily: "OCR-A", fontSize: 11, color: kind === "founders" && k.launched ? "#5802ae" : "#4a4a4a" }}>{note}</div>}
+      {note && <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, color: kind === "founders" && k.launched ? "#5802ae" : "#4a4a4a" }}>{note}</div>}
     </>
   );
   const base = { background: "#ffffff", border: selected ? "2px solid #5802ae" : "1px solid rgba(0, 0, 0, 0.12)", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: off ? 0.4 : 1, minWidth: 0 } as const;
@@ -180,7 +180,7 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
       {kind === "sixpack" && !off && (
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button aria-label="Remove one" disabled={qty === 0} onClick={() => onQty(-1)} style={step}>−</button>
-          <span style={{ fontFamily: "OCR-A", fontSize: 18, width: 16, textAlign: "center" }}>{qty}</span>
+          <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 18, width: 16, textAlign: "center" }}>{qty}</span>
           <button aria-label="Add one" disabled={full} onClick={() => onQty(1)} style={step}>+</button>
         </div>
       )}
