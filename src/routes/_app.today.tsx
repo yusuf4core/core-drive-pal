@@ -3,7 +3,7 @@ import { CaffeineCard, Chip, F, body, card, grid } from "@/components/fc/ui";
 import { CoachLabel, coachCaffeine } from "@/components/fc/Coach";
 import { ICONS, claimableList, longDate, nextCopy, nextReward, skuById } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
-import { useCaffeine, useDemo, useTodayLog } from "@/lib/fc/store";
+import { useCaffeine, useDemo, useTodayLog, useTodayTotals } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/today")({
   head: pageHead("Today", "Your lifetime points, next reward, caffeine today and training at a glance."),
@@ -17,6 +17,10 @@ function Today() {
   const nav = useNavigate();
   const total = useCaffeine();
   const log = useTodayLog();
+  const fuel = useTodayTotals();
+  const canLog = log.filter((l) => l.kind === "4core" && l.sku);
+  const kcalLeft = fuel.targets.kcal - fuel.total.kcal;
+  const proteinLeft = Math.max(0, Math.round(fuel.targets.protein - fuel.total.protein));
   const next = nextReward(s.points, s.foundersClaimed);
   const ready = claimableList(s.points, s.claimed, s.foundersClaimed)[0];
   const coach = coachCaffeine(total);
@@ -67,7 +71,30 @@ function Today() {
               </button>
             </div>
           )}
-          <CaffeineCard total={total} action={<Link to="/intake" style={link}>Full intake →</Link>} />
+          <div style={card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span style={F.bebas}>Fuel today</span>
+              <Chip color={s.isTrainingDay ? "#5802ae" : "#4a4a4a"}>{s.isTrainingDay ? "training day" : "rest day"}</Chip>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div>
+                <div style={{ ...F.big, fontSize: 56, lineHeight: 0.85, color: kcalLeft < 0 ? "#eb0448" : "#000000" }}>{Math.abs(kcalLeft)}</div>
+                <div style={{ ...F.ocr, color: "#4a4a4a", marginTop: 6 }}>{kcalLeft < 0 ? "kcal over" : "kcal left"}</div>
+              </div>
+              <div>
+                <div style={{ ...F.big, fontSize: 56, lineHeight: 0.85, color: "#5802ae" }}>{proteinLeft}g</div>
+                <div style={{ ...F.ocr, color: "#4a4a4a", marginTop: 6 }}>protein left</div>
+              </div>
+            </div>
+            <div style={{ height: 8, borderRadius: 2, background: "#e8e8e8", overflow: "hidden" }}>
+              <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, (fuel.total.kcal / fuel.targets.kcal) * 100)}%`, background: kcalLeft < 0 ? "#eb0448" : "#5802ae" }} />
+            </div>
+            <div style={{ fontSize: 14, color: "#4a4a4a" }}>
+              {fuel.total.kcal} / {fuel.targets.kcal} kcal · {Math.round(fuel.total.protein)} / {fuel.targets.protein}g protein
+            </div>
+            <Link to="/intake" style={link}>Full fuel →</Link>
+          </div>
+          <CaffeineCard total={total} action={<Link to="/intake" style={link}>Full fuel →</Link>} />
           <div style={{ ...card, background: coach.dark ? "#000000" : "#ffffff", color: coach.dark ? "#ffffff" : "#000000", alignSelf: "stretch" }}>
             <CoachLabel icon={ICONS.coach} label="Coach" dark={coach.dark} />
             <div style={{ ...F.big, fontSize: 34, lineHeight: 0.95 }}>{coach.title}</div>
@@ -83,17 +110,17 @@ function Today() {
               <>
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   {[
-                    ...log.map((l) => ({ t: l.time, k: l.id as string | number, can: l })),
-                    { t: "07:45", k: "session", can: null as null | (typeof log)[number] },
+                    ...canLog.map((l) => ({ t: l.time, k: l.id as string | number, can: l })),
+                    { t: "07:45", k: "session", can: null as null | (typeof canLog)[number] },
                   ]
                     .sort((a, b) => a.t.localeCompare(b.t))
                     .map((row) =>
                       row.can ? (
                         <div key={row.k} style={{ display: "flex", gap: 14, alignItems: "center" }}>
                           <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, width: 48, color: "#4a4a4a", flexShrink: 0 }}>{row.can.time}</span>
-                          <img alt="" src={skuById(row.can.sku).img} style={{ height: 40, width: "auto" }} />
+                          <img alt="" src={skuById(row.can.sku!).img} style={{ height: 40, width: "auto" }} />
                           <div style={{ flex: "1 1 0%", minWidth: 0, fontSize: 15 }}>
-                            {skuById(row.can.sku).name} · {skuById(row.can.sku).caffeine * row.can.portion}mg caffeine
+                            {row.can.name} · {row.can.nutrients.caffeine}mg caffeine
                           </div>
                         </div>
                       ) : (

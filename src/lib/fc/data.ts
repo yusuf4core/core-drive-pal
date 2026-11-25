@@ -29,7 +29,19 @@ export const SKUS: Sku[] = (["high", "low", "non"] as Stim[]).flatMap((stim) =>
 );
 export const skuById = (id: string): Sku => SKUS.find((s) => s.id === id) ?? SKUS[0]!;
 export const stimLabel = (s: Stim) => `${s}-stim`;
-export const PER_CAN = { protein: 30, creatine: 5, nitrosigine: 1.5 };
+export const PER_CAN = {
+  kcal: 150,
+  protein: 30,
+  carbs: 8,
+  sugar: 0,
+  fat: 1,
+  satFat: 0,
+  fibre: 0,
+  sodium: 400,
+  potassium: 300,
+  creatine: 5,
+  nitrosigine: 1.5,
+};
 
 export const LOGO = "/4core/a88af4cc-d547-4658-a1d5-bf69f78bdc5c.png";
 export const FOUNDATION = "/4core/1526c664-8291-4956-b495-eb3d6fbe9446.png";

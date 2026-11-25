@@ -2,8 +2,59 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
+import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
+import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
 
-export type LogEntry = { id: string; date: string; time: string; sku: string; portion: number; source: "scan" | "scan · no pts" | "manual" | "queued"; pts: number };
+export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
+export const MEALS: Array<{ id: MealType; label: string }> = [
+  { id: "breakfast", label: "Breakfast" },
+  { id: "pre-workout", label: "Pre-workout" },
+  { id: "lunch", label: "Lunch" },
+  { id: "post-workout", label: "Post-workout" },
+  { id: "dinner", label: "Dinner" },
+  { id: "snacks", label: "Snacks" },
+];
+
+export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued";
+
+export type LogEntry = {
+  id: string;
+  date: string;
+  time: string;
+  meal: MealType;
+  kind: "4core" | "food";
+  sku?: string;
+  name: string;
+  brand?: string;
+  servingLabel: string;
+  qty: number;
+  nutrients: Nutrients;
+  source: LogSource;
+  pts: number;
+};
+
+export type SavedMealItem = {
+  kind: "4core" | "food";
+  sku?: string;
+  name: string;
+  brand?: string;
+  servingLabel: string;
+  qty: number;
+  nutrients: Nutrients;
+};
+
+export type SavedMeal = {
+  id: string;
+  name: string;
+  items: SavedMealItem[];
+};
+
+export type DaySummary = {
+  daysAgo: number;
+  kcal: number;
+  protein: number;
+  caffeine: number;
+};
 
 type Data = {
   onboarded: boolean;
@@ -11,33 +62,128 @@ type Data = {
   name: string;
   email: string;
   dob: Dob | null;
+  profile: UserProfile;
+  isTrainingDay: boolean;
   points: number;
   foundersClaimed: number;
   claimed: number[];
   apps: { apple: boolean; strava: boolean };
   log: LogEntry[];
+  waterMl: Record<string, number>;
+  favourites: FoodItem[];
+  recents: FoodItem[];
+  savedMeals: SavedMeal[];
+  weekHistory: DaySummary[];
   scans: number;
   consents: { terms: boolean; health: boolean; location: boolean; marketing: boolean };
   notif: { streak: boolean; milestones: boolean; drops: boolean; checkin: boolean };
   offline: boolean;
 };
 
-export const initialData = (): Data => ({
-  onboarded: false,
-  onboardStep: 0,
-  name: "Jake Morgan",
-  email: "jake.morgan@icloud.com",
-  dob: null,
-  points: 260,
-  foundersClaimed: 212,
-  claimed: [],
-  apps: { apple: true, strava: false },
-  log: [{ id: "seed", date: todayKey(), time: "07:10", sku: "citrus-high", portion: 1, source: "scan", pts: 10 }],
-  scans: 1,
-  consents: { terms: true, health: true, location: false, marketing: false },
-  notif: { streak: true, milestones: true, drops: true, checkin: false },
-  offline: false,
-});
+function foodEntry(
+  id: string,
+  date: string,
+  time: string,
+  meal: MealType,
+  foodId: string,
+  qty = 1,
+): LogEntry {
+  const f = ukFoodById(foodId)!;
+  return {
+    id,
+    date,
+    time,
+    meal,
+    kind: "food",
+    name: f.name,
+    ...(f.brand ? { brand: f.brand } : {}),
+    servingLabel: f.servingLabel,
+    qty,
+    nutrients: nutrientsForItem(f, "serving", qty),
+    source: "search",
+    pts: 0,
+  };
+}
+
+function defaultSavedMeals(): SavedMeal[] {
+  const ids = ["uk-porridge-oats", "uk-whey-isolate", "uk-banana"];
+  const items: SavedMealItem[] = ids
+    .map((id) => ukFoodById(id))
+    .filter((f): f is FoodItem => Boolean(f))
+    .map((f) => ({
+      kind: "food" as const,
+      name: f.name,
+      ...(f.brand ? { brand: f.brand } : {}),
+      servingLabel: f.servingLabel,
+      qty: 1,
+      nutrients: nutrientsForItem(f, "serving", 1),
+    }));
+  return [{ id: "meal-usual-breakfast", name: "Usual breakfast", items }];
+}
+
+function defaultFavourites(): FoodItem[] {
+  return ["uk-chicken-breast", "uk-porridge-oats", "uk-greek-yogurt", "uk-whey-isolate"]
+    .map((id) => ukFoodById(id))
+    .filter((f): f is FoodItem => Boolean(f));
+}
+
+export const DEFAULT_WEEK_HISTORY: DaySummary[] = [
+  { daysAgo: 6, kcal: 3080, protein: 174, caffeine: 180 },
+  { daysAgo: 5, kcal: 3210, protein: 182, caffeine: 360 },
+  { daysAgo: 4, kcal: 2790, protein: 162, caffeine: 0 },
+  { daysAgo: 3, kcal: 3140, protein: 178, caffeine: 180 },
+  { daysAgo: 2, kcal: 3050, protein: 170, caffeine: 180 },
+  { daysAgo: 1, kcal: 2840, protein: 166, caffeine: 0 },
+];
+
+export const initialData = (): Data => {
+  const today = todayKey();
+  const citrus = skuById("citrus-high");
+  return {
+    onboarded: false,
+    onboardStep: 0,
+    name: "Jake Morgan",
+    email: "jake.morgan@icloud.com",
+    dob: null,
+    profile: { ...JAKE_PROFILE },
+    isTrainingDay: true,
+    points: 260,
+    foundersClaimed: 212,
+    claimed: [],
+    apps: { apple: true, strava: false },
+    log: [
+      foodEntry("seed-oats", today, "06:40", "breakfast", "uk-porridge-oats", 1),
+      foodEntry("seed-whey", today, "06:40", "breakfast", "uk-whey-isolate", 1),
+      foodEntry("seed-banana", today, "06:40", "breakfast", "uk-banana", 1),
+      {
+        id: "seed",
+        date: today,
+        time: "07:10",
+        meal: "pre-workout",
+        kind: "4core",
+        sku: "citrus-high",
+        name: citrus.name,
+        brand: "4Core",
+        servingLabel: "1 can (500ml)",
+        qty: 1,
+        nutrients: canNutrients("citrus-high", 1),
+        source: "scan",
+        pts: 10,
+      },
+      foodEntry("seed-lunch", today, "12:45", "lunch", "uk-chicken-rice-bowl", 1),
+      foodEntry("seed-yogurt", today, "15:30", "snacks", "uk-greek-yogurt", 1),
+    ],
+    waterMl: { [today]: 1250 },
+    favourites: defaultFavourites(),
+    recents: [],
+    savedMeals: defaultSavedMeals(),
+    weekHistory: DEFAULT_WEEK_HISTORY,
+    scans: 1,
+    consents: { terms: true, health: true, location: false, marketing: false },
+    notif: { streak: true, milestones: true, drops: true, checkin: false },
+    offline: false,
+  };
+};
 
 export type ScanResult = { pts: number; msg: string; queued?: boolean; unlocked?: number };
 
@@ -46,17 +192,56 @@ type Actions = {
   reset: () => void;
   skipToDemo: () => void;
   scan: (skuId: string, rescan?: boolean) => ScanResult;
-  logManual: (skuId: string, portion: number) => void;
+  logManual: (skuId: string, portion: number, meal?: MealType) => void;
+  logFood: (entry: Omit<LogEntry, "id" | "date" | "time" | "pts"> & { time?: string }, recentItem?: FoodItem) => void;
+  deleteLog: (id: string) => void;
+  addWater: (ml: number) => void;
+  toggleFavourite: (item: FoodItem) => void;
+  saveMeal: (name: string, items: SavedMealItem[]) => void;
+  deleteSavedMeal: (id: string) => void;
+  logSavedMeal: (mealId: string, mealSlot: MealType) => void;
   claim: (at: number, founders: boolean) => void;
 };
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
+  if (raw["nutrients"] && typeof raw["nutrients"] === "object" && raw["kind"]) {
+    return raw as unknown as LogEntry;
+  }
+  const skuId = typeof raw["sku"] === "string" ? raw["sku"] : "citrus-high";
+  const portion = typeof raw["portion"] === "number" ? raw["portion"] : 1;
+  const sku = skuById(skuId);
+  return {
+    id: typeof raw["id"] === "string" ? raw["id"] : uid(),
+    date: typeof raw["date"] === "string" ? raw["date"] : todayKey(),
+    time: typeof raw["time"] === "string" ? raw["time"] : "07:10",
+    meal: "pre-workout",
+    kind: "4core",
+    sku: skuId,
+    name: sku.name,
+    brand: "4Core",
+    servingLabel: portion < 1 ? "Half can (250ml)" : "1 can (500ml)",
+    qty: portion,
+    nutrients: canNutrients(skuId, portion),
+    source: (typeof raw["source"] === "string" ? raw["source"] : "scan") as LogSource,
+    pts: typeof raw["pts"] === "number" ? raw["pts"] : 0,
+  };
+}
 
 export const useDemo = create<Data & Actions>()(
   persist(
     (set, get) => ({
       ...initialData(),
       set: (p) => set(p),
-      reset: () => set({ ...initialData(), points: 0, scans: 0, log: [], claimed: [] }),
-      skipToDemo: () => set({ onboarded: true, onboardStep: 0, dob: { d: "14", m: "03", y: "1994" } }),
+      reset: () => set({ ...initialData(), points: 0, scans: 0, log: [], claimed: [], waterMl: {} }),
+      skipToDemo: () =>
+        set({
+          onboarded: true,
+          onboardStep: 0,
+          dob: { d: "14", m: "03", y: "1994" },
+          profile: { ...JAKE_PROFILE },
+        }),
       scan: (skuId, rescan) => {
         const s = get();
         const sku = skuById(skuId);
@@ -71,11 +256,17 @@ export const useDemo = create<Data & Actions>()(
         const before = s.points;
         const after = before + r.pts;
         const entry: LogEntry = {
-          id: Math.random().toString(36).slice(2),
+          id: uid(),
           date: todayKey(),
           time: nowTime(),
+          meal: "pre-workout",
+          kind: "4core",
           sku: skuId,
-          portion: 1,
+          name: sku.name,
+          brand: "4Core",
+          servingLabel: "1 can (500ml)",
+          qty: 1,
+          nutrients: canNutrients(skuId, 1),
           source: r.queued ? "queued" : r.pts ? "scan" : "scan · no pts",
           pts: r.pts,
         };
@@ -84,14 +275,133 @@ export const useDemo = create<Data & Actions>()(
         set({ points: after, log: [...s.log, entry], scans: s.scans + 1 });
         return r;
       },
-      logManual: (skuId, portion) =>
+      logManual: (skuId, portion, meal = "pre-workout") => {
+        const sku = skuById(skuId);
         set((s) => ({
-          log: [...s.log, { id: Math.random().toString(36).slice(2), date: todayKey(), time: nowTime(), sku: skuId, portion, source: "manual", pts: 0 }],
+          log: [
+            ...s.log,
+            {
+              id: uid(),
+              date: todayKey(),
+              time: nowTime(),
+              meal,
+              kind: "4core",
+              sku: skuId,
+              name: sku.name,
+              brand: "4Core",
+              servingLabel: portion < 1 ? "Half can (250ml)" : "1 can (500ml)",
+              qty: portion,
+              nutrients: canNutrients(skuId, portion),
+              source: "manual",
+              pts: 0,
+            },
+          ],
+        }));
+      },
+      logFood: (entry, recentItem) =>
+        set((s) => {
+          const nextRecents = recentItem
+            ? [recentItem, ...s.recents.filter((r) => r.id !== recentItem.id)].slice(0, 12)
+            : s.recents;
+          return {
+            log: [
+              ...s.log,
+              {
+                ...entry,
+                id: uid(),
+                date: todayKey(),
+                time: entry.time ?? nowTime(),
+                pts: 0,
+              },
+            ],
+            recents: nextRecents,
+          };
+        }),
+      deleteLog: (id) => set((s) => ({ log: s.log.filter((l) => l.id !== id) })),
+      addWater: (ml) =>
+        set((s) => {
+          const k = todayKey();
+          const cur = s.waterMl[k] ?? 0;
+          return { waterMl: { ...s.waterMl, [k]: Math.max(0, cur + ml) } };
+        }),
+      toggleFavourite: (item) =>
+        set((s) => {
+          const exists = s.favourites.some((f) => f.id === item.id);
+          return {
+            favourites: exists ? s.favourites.filter((f) => f.id !== item.id) : [item, ...s.favourites].slice(0, 24),
+          };
+        }),
+      saveMeal: (name, items) =>
+        set((s) => ({
+          savedMeals: [...s.savedMeals, { id: `meal-${uid()}`, name: name.trim() || "Saved meal", items }],
         })),
+      deleteSavedMeal: (id) => set((s) => ({ savedMeals: s.savedMeals.filter((m) => m.id !== id) })),
+      logSavedMeal: (mealId, mealSlot) =>
+        set((s) => {
+          const m = s.savedMeals.find((x) => x.id === mealId);
+          if (!m) return s;
+          const date = todayKey();
+          const time = nowTime();
+          const entries: LogEntry[] = m.items.map((it) => ({
+            id: uid(),
+            date,
+            time,
+            meal: mealSlot,
+            kind: it.kind,
+            ...(it.sku ? { sku: it.sku } : {}),
+            name: it.name,
+            ...(it.brand ? { brand: it.brand } : {}),
+            servingLabel: it.servingLabel,
+            qty: it.qty,
+            nutrients: it.nutrients,
+            source: "recipe",
+            pts: 0,
+          }));
+          return { log: [...s.log, ...entries] };
+        }),
       claim: (at, founders) =>
         set((s) => ({ claimed: [...s.claimed, at], foundersClaimed: founders ? s.foundersClaimed + 1 : s.foundersClaimed })),
     }),
-    { name: "4core-demo", skipHydration: true, partialize: ({ set: _a, reset: _b, skipToDemo: _c, scan: _d, logManual: _e, claim: _f, ...d }) => d },
+    {
+      name: "4core-demo",
+      version: 2,
+      skipHydration: true,
+      migrate: (persisted, version) => {
+        if (!persisted || typeof persisted !== "object") return initialData();
+        const p = persisted as Record<string, unknown>;
+        if (version >= 2 && p["profile"]) return persisted as Data;
+        const base = initialData();
+        const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
+        return {
+          ...base,
+          ...(p as Partial<Data>),
+          profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
+          isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
+          waterMl: (p["waterMl"] as Record<string, number> | undefined) ?? base.waterMl,
+          favourites: Array.isArray(p["favourites"]) ? (p["favourites"] as FoodItem[]) : base.favourites,
+          recents: Array.isArray(p["recents"]) ? (p["recents"] as FoodItem[]) : base.recents,
+          savedMeals: Array.isArray(p["savedMeals"]) ? (p["savedMeals"] as SavedMeal[]) : base.savedMeals,
+          weekHistory: Array.isArray(p["weekHistory"]) ? (p["weekHistory"] as DaySummary[]) : base.weekHistory,
+          log: oldLog,
+        };
+      },
+      partialize: ({
+        set: _a,
+        reset: _b,
+        skipToDemo: _c,
+        scan: _d,
+        logManual: _e,
+        logFood: _f,
+        deleteLog: _g,
+        addWater: _h,
+        toggleFavourite: _i,
+        saveMeal: _j,
+        deleteSavedMeal: _k,
+        logSavedMeal: _l,
+        claim: _m,
+        ...d
+      }) => d,
+    },
   ),
 );
 
@@ -100,13 +410,37 @@ export function isUnder16(dob: Dob | null) {
   return dt ? ageOf(dt) < 16 : false;
 }
 
+export function userAge(dob: Dob | null): number {
+  const dt = dob && parseDob(dob);
+  return dt ? ageOf(dt) : 32;
+}
+
 export function useTodayLog() {
   const log = useDemo((s) => s.log);
   const k = todayKey();
   return log.filter((l) => l.date === k);
 }
+
 export function useCaffeine() {
-  return useTodayLog().reduce((a, l) => a + skuById(l.sku).caffeine * l.portion, 0);
+  return useTodayLog().reduce((a, l) => a + (l.nutrients?.caffeine ?? 0), 0);
+}
+
+export function useTodayTotals(): {
+  total: Nutrients;
+  from4Core: Nutrients;
+  waterMl: number;
+  targets: DailyTargets;
+} {
+  const log = useTodayLog();
+  const profile = useDemo((s) => s.profile);
+  const dob = useDemo((s) => s.dob);
+  const isTrainingDay = useDemo((s) => s.isTrainingDay);
+  const waterMap = useDemo((s) => s.waterMl);
+  const total = sumNutrients(log.map((l) => l.nutrients ?? emptyNutrients()));
+  const from4Core = sumNutrients(log.filter((l) => l.kind === "4core").map((l) => l.nutrients ?? emptyNutrients()));
+  const waterMl = waterMap[todayKey()] ?? 0;
+  const targets = computeTargets(profile, userAge(dob), isTrainingDay);
+  return { total, from4Core, waterMl, targets };
 }
 
 let hydrated = false;

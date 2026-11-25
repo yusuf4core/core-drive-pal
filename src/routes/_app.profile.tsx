@@ -2,8 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Chip, F, Sheet, ToggleRow, body, card, grid } from "@/components/fc/ui";
 import { FOUNDATION } from "@/lib/fc/data";
+import { ACTIVITIES, DIETS, GOALS, activityLabel, computeTargets, dietLabel, goalLabel } from "@/lib/fc/goals";
 import { pageHead } from "@/lib/fc/head";
-import { initialData, isUnder16, useDemo } from "@/lib/fc/store";
+import { initialData, isUnder16, useDemo, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/profile")({
   head: pageHead("Profile", "Your account, age check, consents, notifications and 4Core Foundation impact."),
@@ -13,8 +14,12 @@ export const Route = createFileRoute("/_app/profile")({
 function Profile() {
   const s = useDemo();
   const nav = useNavigate();
-  const [sheet, setSheet] = useState<"data" | "delete" | null>(null);
+  const [sheet, setSheet] = useState<"data" | "delete" | "goals" | null>(null);
   const under16 = isUnder16(s.dob);
+  const age = userAge(s.dob);
+  const trainTargets = computeTargets(s.profile, age, true);
+  const restTargets = computeTargets(s.profile, age, false);
+  const setP = (patch: Partial<typeof s.profile>) => s.set({ profile: { ...s.profile, ...patch } });
   const n = 25 + s.scans;
   const dob = s.dob ? `${s.dob.d.padStart(2, "0")}/${s.dob.m.padStart(2, "0")}/${s.dob.y}` : "not set";
   const setC = (k: keyof typeof s.consents) => (v: boolean) => s.set({ consents: { ...s.consents, [k]: v } });
@@ -42,6 +47,34 @@ function Profile() {
               <div style={{ ...F.big, fontSize: 30, lineHeight: 0.95 }}>Your {n} cans put £{(n * 0.05).toFixed(2)} into the Foundation.</div>
               <div style={{ fontSize: 14, color: "#bfbfbf", lineHeight: 1.45 }}>5p from every can funds performance nutrition for young athletes who can't afford it.</div>
             </div>
+          </div>
+          <div style={card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span style={F.bebas}>Goals and targets</span>
+              <Chip color="#5802ae">{goalLabel(s.profile.goal).toLowerCase()}</Chip>
+            </div>
+            <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 12, color: "#4a4a4a" }}>
+              {s.profile.sex === "male" ? "Male" : "Female"} · {s.profile.heightCm}cm · {s.profile.weightKg}kg · {s.profile.trainingDays}d/wk · {dietLabel(s.profile.diet)} · {activityLabel(s.profile.activity)}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div style={{ border: "1px solid rgba(0,0,0,0.12)", borderRadius: 10, padding: 12 }}>
+                <div style={{ ...F.ocr, color: "#5802ae" }}>training day</div>
+                <div style={{ fontWeight: 700, fontSize: 18, marginTop: 4 }}>{trainTargets.kcal} kcal</div>
+                <div style={{ fontSize: 12, color: "#4a4a4a", marginTop: 2 }}>
+                  {trainTargets.protein}g P · {trainTargets.carbs}g C · {trainTargets.fat}g F
+                </div>
+              </div>
+              <div style={{ border: "1px solid rgba(0,0,0,0.12)", borderRadius: 10, padding: 12 }}>
+                <div style={{ ...F.ocr, color: "#4a4a4a" }}>rest day</div>
+                <div style={{ fontWeight: 700, fontSize: 18, marginTop: 4 }}>{restTargets.kcal} kcal</div>
+                <div style={{ fontSize: 12, color: "#4a4a4a", marginTop: 2 }}>
+                  {restTargets.protein}g P · {restTargets.carbs}g C · {restTargets.fat}g F
+                </div>
+              </div>
+            </div>
+            <button style={{ ...outline, alignSelf: "flex-start" }} onClick={() => setSheet("goals")}>
+              Edit goals
+            </button>
           </div>
           <div style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
@@ -96,6 +129,85 @@ function Profile() {
           <button className="fc-btn" style={{ padding: 0 }} onClick={() => setSheet(null)}>Keep it</button>
           <button onClick={() => { s.reset(); nav({ to: "/onboarding" }); }} style={{ height: 52, borderRadius: 8, border: "1px solid #eb0448", background: "transparent", color: "#eb0448", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Delete</button>
         </div>
+      </Sheet>
+      <Sheet open={sheet === "goals"} onClose={() => setSheet(null)} title="Goals and targets">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {GOALS.map((g) => (
+            <button
+              key={g.id}
+              aria-pressed={s.profile.goal === g.id}
+              onClick={() => setP({ goal: g.id })}
+              style={{
+                textAlign: "left",
+                padding: 12,
+                borderRadius: 10,
+                border: s.profile.goal === g.id ? "2px solid #5802ae" : "1px solid rgba(0,0,0,0.14)",
+                background: s.profile.goal === g.id ? "#f5eeff" : "#ffffff",
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: 14 }}>{g.label}</div>
+              <div style={{ fontSize: 12, color: "#4a4a4a" }}>{g.desc}</div>
+            </button>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ ...F.bebas, fontSize: 12, color: "#4a4a4a" }}>Sex</span>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+              {(["male", "female"] as const).map((sx) => (
+                <button
+                  key={sx}
+                  aria-pressed={s.profile.sex === sx}
+                  onClick={() => setP({ sex: sx })}
+                  style={{ height: 44, borderRadius: 8, border: s.profile.sex === sx ? "2px solid #5802ae" : "1px solid rgba(0,0,0,0.16)", background: "#ffffff", fontWeight: 600, fontSize: 13 }}
+                >
+                  {sx === "male" ? "M" : "F"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ ...F.bebas, fontSize: 12, color: "#4a4a4a" }}>Height cm</span>
+            <input inputMode="numeric" value={s.profile.heightCm} onChange={(e) => setP({ heightCm: Number(e.target.value.replace(/\D/g, "")) || 0 })} style={{ height: 44, borderRadius: 8, border: "1px solid rgba(0,0,0,0.18)", textAlign: "center", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 16 }} />
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ ...F.bebas, fontSize: 12, color: "#4a4a4a" }}>Weight kg</span>
+            <input inputMode="numeric" value={s.profile.weightKg} onChange={(e) => setP({ weightKg: Number(e.target.value.replace(/\D/g, "")) || 0 })} style={{ height: 44, borderRadius: 8, border: "1px solid rgba(0,0,0,0.18)", textAlign: "center", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 16 }} />
+          </label>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={{ ...F.bebas, fontSize: 12, color: "#4a4a4a" }}>Activity</span>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {ACTIVITIES.map((a) => (
+              <button key={a.id} aria-pressed={s.profile.activity === a.id} onClick={() => setP({ activity: a.id })} style={{ height: 36, padding: "0 10px", borderRadius: 8, border: s.profile.activity === a.id ? "2px solid #5802ae" : "1px solid rgba(0,0,0,0.14)", background: s.profile.activity === a.id ? "#f5eeff" : "#ffffff", fontSize: 13, fontWeight: 600 }}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <span style={{ ...F.bebas, fontSize: 13, color: "#4a4a4a" }}>Training days / week</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button onClick={() => setP({ trainingDays: Math.max(1, s.profile.trainingDays - 1) })} style={{ width: 40, height: 40, borderRadius: 8, border: "1px solid rgba(0,0,0,0.18)", background: "#ffffff", fontSize: 18 }}>-</button>
+            <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 18, width: 24, textAlign: "center" }}>{s.profile.trainingDays}</span>
+            <button onClick={() => setP({ trainingDays: Math.min(7, s.profile.trainingDays + 1) })} style={{ width: 40, height: 40, borderRadius: 8, border: "1px solid rgba(0,0,0,0.18)", background: "#ffffff", fontSize: 18 }}>+</button>
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={{ ...F.bebas, fontSize: 12, color: "#4a4a4a" }}>Diet</span>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {DIETS.map((d) => (
+              <button key={d.id} aria-pressed={s.profile.diet === d.id} onClick={() => setP({ diet: d.id })} style={{ height: 36, padding: "0 10px", borderRadius: 8, border: s.profile.diet === d.id ? "2px solid #5802ae" : "1px solid rgba(0,0,0,0.14)", background: s.profile.diet === d.id ? "#f5eeff" : "#ffffff", fontSize: 13, fontWeight: 600 }}>
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ background: "#f5f5f5", borderRadius: 10, padding: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ ...F.ocr, color: "#5802ae" }}>training target</span>
+          <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>{trainTargets.kcal} kcal · {trainTargets.protein}g P</span>
+        </div>
+        <button className="fc-btn" onClick={() => setSheet(null)}>Save</button>
       </Sheet>
     </div>
   );

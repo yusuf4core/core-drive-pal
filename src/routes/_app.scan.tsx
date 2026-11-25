@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CaffeineBar, Chip, F } from "@/components/fc/ui";
 import { SKUS, caffeineState, rewardAt, skuById } from "@/lib/fc/data";
+import { DEMO_BARCODE, lookupBarcode, nutrientsForItem, type FoodItem } from "@/lib/fc/foods";
 import { pageHead } from "@/lib/fc/head";
-import { useCaffeine, useDemo, type ScanResult } from "@/lib/fc/store";
+import { MEALS, useCaffeine, useDemo, type MealType, type ScanResult } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/scan")({
   head: pageHead("Scan", "Open a can and scan the code under the tab of your 4Core can to bank points."),
@@ -11,13 +12,17 @@ export const Route = createFileRoute("/_app/scan")({
 });
 
 type Phase = { k: "aim" } | { k: "checking"; sku: string; rescan: boolean } | { k: "result"; sku: string; r: ScanResult };
+type ScanMode = "can" | "food";
 
 function Scan() {
   const nav = useNavigate();
   const scan = useDemo((s) => s.scan);
+  const logFood = useDemo((s) => s.logFood);
+  const offline = useDemo((s) => s.offline);
   const points = useDemo((s) => s.points);
   const founders = useDemo((s) => s.foundersClaimed);
   const total = useCaffeine();
+  const [mode, setMode] = useState<ScanMode>("can");
   const [phase, setPhase] = useState<Phase>({ k: "aim" });
   const [manual, setManual] = useState(false);
   const [code, setCode] = useState("");
@@ -33,7 +38,55 @@ function Scan() {
   return (
     <div className="fc-page" style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)", minHeight: "calc(100dvh - 68px)" }}>
       <div style={{ width: "100%", maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
-        {phase.k === "aim" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 4, borderRadius: 10, background: "#141414", border: "1px solid rgba(255,255,255,0.14)" }}>
+          {(
+            [
+              ["can", "4Core can"],
+              ["food", "Food barcode"],
+            ] as const
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              aria-pressed={mode === m}
+              onClick={() => { setMode(m); setPhase({ k: "aim" }); }}
+              style={{
+                height: 44,
+                borderRadius: 7,
+                border: 0,
+                background: mode === m ? "#5802ae" : "transparent",
+                color: mode === m ? "#ffffff" : "#bfbfbf",
+                fontWeight: 700,
+                fontSize: 14,
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {mode === "food" && (
+          <FoodBarcodeScanner
+            offline={offline}
+            onLog={(item, qty, meal) => {
+              logFood(
+                {
+                  meal,
+                  kind: "food",
+                  name: item.name,
+                  ...(item.brand ? { brand: item.brand } : {}),
+                  servingLabel: item.servingLabel,
+                  qty,
+                  nutrients: nutrientsForItem(item, "serving", qty),
+                  source: "barcode",
+                },
+                item,
+              );
+            }}
+            onDone={() => nav({ to: "/intake" })}
+          />
+        )}
+
+        {mode === "can" && phase.k === "aim" && (
           <div key="aim" className="fc-page" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ ...F.bebas, color: "#b68cff" }}>Scan</div>
@@ -73,7 +126,7 @@ function Scan() {
           </div>
         )}
 
-        {phase.k === "checking" && (
+        {mode === "can" && phase.k === "checking" && (
           <div key="chk" className="fc-page" style={{ minHeight: 420, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20 }}>
             <svg width="120" height="132" viewBox="0 0 24 26" fill="none" aria-hidden>
               <path className="fc-hex" d="M12 1.5l9.5 5.5v12L12 24.5 2.5 19V7z" stroke="#5802ae" strokeWidth="1.2" strokeLinejoin="round" pathLength={60} />
@@ -83,7 +136,217 @@ function Scan() {
           </div>
         )}
 
-        {phase.k === "result" && <Result key="res" sku={phase.sku} r={phase.r} total={total} points={points} founders={founders} onAgain={() => setPhase({ k: "aim" })} onDone={() => nav({ to: "/today" })} onClaim={(at) => nav({ to: "/claim/$points", params: { points: String(at) } })} />}
+        {mode === "can" && phase.k === "result" && <Result key="res" sku={phase.sku} r={phase.r} total={total} points={points} founders={founders} onAgain={() => setPhase({ k: "aim" })} onDone={() => nav({ to: "/today" })} onClaim={(at) => nav({ to: "/claim/$points", params: { points: String(at) } })} />}
+      </div>
+    </div>
+  );
+}
+
+function FoodBarcodeScanner({
+  offline,
+  onLog,
+  onDone,
+}: {
+  offline: boolean;
+  onLog: (item: FoodItem, qty: number, meal: MealType) => void;
+  onDone: () => void;
+}) {
+  const [barcode, setBarcode] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "found" | "not-found" | "logged">("idle");
+  const [item, setItem] = useState<FoodItem | null>(null);
+  const [source, setSource] = useState<"live" | "offline">("offline");
+  const [qty, setQty] = useState(1);
+  const [meal, setMeal] = useState<MealType>("snacks");
+  const [camActive, setCamActive] = useState(false);
+  const [camErr, setCamErr] = useState("");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const runLookup = async (code: string) => {
+    const clean = code.replace(/\D/g, "");
+    if (!clean) return;
+    setBarcode(clean);
+    setStatus("loading");
+    const res = await lookupBarcode(clean, offline);
+    if (res.item) {
+      setItem(res.item);
+      setSource(res.source);
+      setQty(1);
+      setStatus("found");
+    } else {
+      setItem(null);
+      setStatus("not-found");
+    }
+  };
+
+  useEffect(() => {
+    if (!camActive) return;
+    let stopped = false;
+    let stream: MediaStream | null = null;
+    let raf = 0;
+
+    async function startCam() {
+      try {
+        const Detector = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (v: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> } }).BarcodeDetector;
+        if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+          setCamErr("Camera barcode scanning is not supported in this browser. Enter a barcode below.");
+          setCamActive(false);
+          return;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (stopped || !videoRef.current) return;
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+        const detector = new Detector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+        const tick = async () => {
+          if (stopped || !videoRef.current) return;
+          try {
+            const found = await detector.detect(videoRef.current);
+            const val = found[0]?.rawValue;
+            if (val) {
+              setCamActive(false);
+              void runLookup(val);
+              return;
+            }
+          } catch {
+            // ignore single-frame decode errors
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      } catch {
+        setCamErr("Could not access camera. Enter a barcode below or try the demo barcode.");
+        setCamActive(false);
+      }
+    }
+    void startCam();
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [camActive]);
+
+  if (status === "logged" && item) {
+    return (
+      <div className="fc-page" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div style={{ ...F.bebas, color: "#b68cff" }}>Logged to Fuel</div>
+        <div style={{ ...F.big, fontSize: "clamp(48px, 12vw, 72px)" }}>{item.name}</div>
+        <div style={{ fontSize: 15, color: "#e8e8e8" }}>Added to your daily log. Food scans track macros and earn 0 points.</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button onClick={() => { setStatus("idle"); setItem(null); setBarcode(""); }} style={{ height: 52, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontWeight: 700, fontSize: 16 }}>
+            Scan another
+          </button>
+          <button className="fc-btn" onClick={onDone} style={{ padding: 0 }}>
+            Open Fuel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "found" && item) {
+    const preview = nutrientsForItem(item, "serving", qty);
+    return (
+      <div className="fc-page" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <span style={{ ...F.bebas, color: "#b68cff" }}>Product found</span>
+          <Chip color="#bfbfbf">{source === "live" ? "open food facts" : "uk database"}</Chip>
+        </div>
+        <div style={{ ...F.big, fontSize: "clamp(40px, 10vw, 60px)" }}>{item.name}</div>
+        <div style={{ ...F.ocr, color: "#bfbfbf" }}>
+          {item.brand ? `${item.brand} · ` : ""}{item.servingLabel} · 0 pts
+        </div>
+        <div style={{ background: "#ffffff", color: "#000000", borderRadius: 14, padding: 18, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
+          {[
+            ["Kcal", String(preview.kcal)],
+            ["Protein", `${preview.protein}g`],
+            ["Carbs", `${preview.carbs}g`],
+            ["Fat", `${preview.fat}g`],
+          ].map(([l, v]) => (
+            <div key={l}>
+              <div style={{ ...F.ocr, color: "#4a4a4a" }}>{l}</div>
+              <div style={{ fontWeight: 800, fontSize: 18, marginTop: 2 }}>{v}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <span style={{ ...F.bebas, color: "#bfbfbf" }}>Servings</span>
+          <div style={{ display: "flex", gap: 8 }}>
+            {[0.5, 1, 1.5, 2].map((q) => (
+              <button key={q} aria-pressed={qty === q} onClick={() => setQty(q)} style={{ height: 40, padding: "0 14px", borderRadius: 8, border: qty === q ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: qty === q ? "#1a0a2e" : "transparent", color: "#ffffff", fontWeight: 600 }}>
+                {q}x
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {MEALS.map((m) => (
+            <button key={m.id} aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} style={{ ...F.ocr, height: 34, padding: "0 10px", borderRadius: 4, border: meal === m.id ? "1px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: meal === m.id ? "#5802ae" : "transparent", color: "#ffffff" }}>
+              {m.label.toLowerCase()}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button onClick={() => { setStatus("idle"); setItem(null); }} style={{ height: 52, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontWeight: 700, fontSize: 16 }}>
+            Cancel
+          </button>
+          <button className="fc-btn" style={{ padding: 0 }} onClick={() => { onLog(item, qty, meal); setStatus("logged"); }}>
+            Add to Fuel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fc-page" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ ...F.bebas, color: "#b68cff" }}>Food barcode</div>
+        <div style={{ ...F.big, fontSize: "clamp(48px, 10vw, 72px)" }}>Scan any pack.</div>
+        <div style={{ fontSize: 15, color: "#e8e8e8" }}>Log UK groceries straight into Fuel. Food scans never earn points.</div>
+      </div>
+
+      <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "4 / 3", margin: "0 auto", borderRadius: 14, background: "#0a0a0a", border: "1px solid rgba(255,255,255,0.14)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", gap: 12 }}>
+        {camActive ? (
+          <video ref={videoRef} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <>
+            <div style={{ ...F.ocr, color: "#bfbfbf" }}>EAN / UPC barcode</div>
+            <button className="fc-btn" style={{ height: 44, padding: "0 20px", fontSize: 14 }} onClick={() => { setCamErr(""); setCamActive(true); }}>
+              Start camera
+            </button>
+          </>
+        )}
+      </div>
+      {camErr && <div style={{ fontSize: 13, color: "#ef6003", textAlign: "center" }}>{camErr}</div>}
+
+      <form onSubmit={(e) => { e.preventDefault(); void runLookup(barcode); }} style={{ display: "flex", gap: 10 }}>
+        <input
+          aria-label="Food barcode"
+          inputMode="numeric"
+          value={barcode}
+          onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ""))}
+          placeholder="5000159484695"
+          style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 16, padding: "0 14px" }}
+        />
+        <button type="submit" className="fc-btn" disabled={!barcode.trim() || status === "loading"} style={{ padding: "0 20px" }}>
+          {status === "loading" ? "..." : "Look up"}
+        </button>
+      </form>
+
+      {status === "not-found" && (
+        <div style={{ fontSize: 14, color: "#ef6003" }}>No product found for {barcode}. Try another barcode or search in Fuel.</div>
+      )}
+
+      <div style={{ border: "1px dashed rgba(255,255,255,0.16)", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ ...F.ocr, color: "#bfbfbf" }}>demo · test a UK barcode</div>
+        <button
+          onClick={() => void runLookup(DEMO_BARCODE)}
+          disabled={status === "loading"}
+          style={{ height: 44, border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, background: "transparent", color: "#ffffff", fontSize: 14, fontWeight: 600 }}
+        >
+          Try a demo barcode ({DEMO_BARCODE})
+        </button>
       </div>
     </div>
   );

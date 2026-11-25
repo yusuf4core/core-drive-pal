@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_app")({ component: AppLayout });
 
 const TABS = [
   { to: "/today", label: "Today", key: "today" },
-  { to: "/intake", label: "Intake", key: "intake" },
+  { to: "/intake", label: "Fuel", key: "intake" },
   { to: "/scan", label: "Scan", key: "scan" },
   { to: "/train", label: "Train", key: "train" },
   { to: "/rewards", label: "Rewards", key: "rewards" },

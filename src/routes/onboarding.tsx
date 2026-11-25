@@ -4,8 +4,9 @@ import "../designs/4core-styles.css";
 import { AppsList } from "@/components/fc/Apps";
 import { F, ToggleRow } from "@/components/fc/ui";
 import { LOGO, ageOf, parseDob } from "@/lib/fc/data";
+import { ACTIVITIES, DIETS, GOALS, computeTargets } from "@/lib/fc/goals";
 import { pageHead } from "@/lib/fc/head";
-import { useDemo, useHydrated } from "@/lib/fc/store";
+import { useDemo, useHydrated, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/onboarding")({
   head: pageHead("Get started", "Set up 4Core Rewards: age check, data choices and training apps."),
@@ -46,8 +47,8 @@ function Onboarding() {
           <img alt="4Core" src={LOGO} style={{ height: 22, width: "auto" }} />
           <button onClick={skip} style={{ ...text, padding: "0 4px", fontSize: 14 }}>Skip to demo</button>
         </div>
-        <div style={{ display: "flex", gap: 6 }} aria-label={`Step ${step + 1} of 4`}>
-          {[0, 1, 2, 3].map((i) => (
+        <div style={{ display: "flex", gap: 6 }} aria-label={`Step ${step + 1} of 5`}>
+          {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} style={{ flex: "1 1 0%", height: 3, borderRadius: 2, background: i <= step ? "#5802ae" : "#1a1a1a", transition: "background 320ms cubic-bezier(0.22,1,0.36,1)" }} />
           ))}
         </div>
@@ -70,7 +71,7 @@ function Onboarding() {
           {step === 1 && (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div style={{ ...F.bebas, color: "#b68cff" }}>Step 1 of 3 · Age check</div>
+                <div style={{ ...F.bebas, color: "#b68cff" }}>Step 1 of 4 · Age check</div>
                 <div style={{ ...F.big, fontSize: "clamp(56px, 13vw, 80px)" }}>When were you born?</div>
                 <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#e8e8e8" }}>High-stim and low-stim contain caffeine. From April 2027 they're 16+ in the UK. We ask once.</p>
                 <div className="fc-dob" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.6fr", gap: 10 }}>
@@ -92,7 +93,7 @@ function Onboarding() {
           {step === 2 && (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div style={{ ...F.bebas, color: "#b68cff" }}>Step 2 of 3 · Your data</div>
+                <div style={{ ...F.bebas, color: "#b68cff" }}>Step 2 of 4 · Your data</div>
                 <div style={{ ...F.big, fontSize: "clamp(56px, 13vw, 80px)" }}>You decide what we keep.</div>
                 <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#e8e8e8" }}>Stored in the UK. Change any of this later in Profile.</p>
                 <div>
@@ -110,17 +111,176 @@ function Onboarding() {
           {step === 3 && (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div style={{ ...F.bebas, color: "#b68cff" }}>Step 3 of 3 · Training</div>
+                <div style={{ ...F.bebas, color: "#b68cff" }}>Step 3 of 4 · Training</div>
                 <div style={{ ...F.big, fontSize: "clamp(56px, 13vw, 80px)" }}>Bring your sessions.</div>
                 <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#e8e8e8" }}>We read workouts so your intake sits next to your training. Caffeine timing, hydration, which can for which session.</p>
                 <AppsList dark />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <button className="fc-btn" onClick={finish}>Start</button>
-                <button style={text} onClick={finish}>Skip for now</button>
+                <button className="fc-btn" onClick={() => go(4)}>Continue</button>
+                <button style={text} onClick={() => go(4)}>Skip for now</button>
               </div>
             </>
           )}
+          {step === 4 && (() => {
+            const p = s.profile;
+            const setP = (patch: Partial<typeof p>) => s.set({ profile: { ...p, ...patch } });
+            const preview = computeTargets(p, userAge(s.dob), true);
+            return (
+              <>
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                  <div style={{ ...F.bebas, color: "#b68cff" }}>Step 4 of 4 · Your goal</div>
+                  <div style={{ ...F.big, fontSize: "clamp(52px, 12vw, 76px)" }}>What are you training for?</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    {GOALS.map((g) => (
+                      <button
+                        key={g.id}
+                        aria-pressed={p.goal === g.id}
+                        onClick={() => setP({ goal: g.id })}
+                        style={{
+                          textAlign: "left",
+                          padding: 14,
+                          borderRadius: 10,
+                          border: p.goal === g.id ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.16)",
+                          background: p.goal === g.id ? "#1a0a2e" : "#111111",
+                          color: "#ffffff",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 4,
+                        }}
+                      >
+                        <span style={{ fontWeight: 700, fontSize: 15 }}>{g.label}</span>
+                        <span style={{ fontSize: 12, color: "#bfbfbf", lineHeight: 1.3 }}>{g.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <span style={{ ...F.bebas, fontSize: 12, color: "#bfbfbf" }}>Sex</span>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                        {(["male", "female"] as const).map((sx) => (
+                          <button
+                            key={sx}
+                            aria-pressed={p.sex === sx}
+                            onClick={() => setP({ sex: sx })}
+                            style={{
+                              height: 48,
+                              borderRadius: 8,
+                              border: p.sex === sx ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.16)",
+                              background: p.sex === sx ? "#1a0a2e" : "#1a1a1a",
+                              color: "#ffffff",
+                              fontWeight: 600,
+                              fontSize: 13,
+                            }}
+                          >
+                            {sx === "male" ? "M" : "F"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <span style={{ ...F.bebas, fontSize: 12, color: "#bfbfbf" }}>Height cm</span>
+                      <input
+                        inputMode="numeric"
+                        value={p.heightCm}
+                        onChange={(e) => setP({ heightCm: Number(e.target.value.replace(/\D/g, "")) || 0 })}
+                        style={{ ...input, height: 48, fontSize: 18 }}
+                      />
+                    </label>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <span style={{ ...F.bebas, fontSize: 12, color: "#bfbfbf" }}>Weight kg</span>
+                      <input
+                        inputMode="numeric"
+                        value={p.weightKg}
+                        onChange={(e) => setP({ weightKg: Number(e.target.value.replace(/\D/g, "")) || 0 })}
+                        style={{ ...input, height: 48, fontSize: 18 }}
+                      />
+                    </label>
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <span style={{ ...F.bebas, fontSize: 12, color: "#bfbfbf" }}>Activity level</span>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {ACTIVITIES.map((a) => (
+                        <button
+                          key={a.id}
+                          aria-pressed={p.activity === a.id}
+                          onClick={() => setP({ activity: a.id })}
+                          style={{
+                            height: 40,
+                            padding: "0 12px",
+                            borderRadius: 8,
+                            border: p.activity === a.id ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.16)",
+                            background: p.activity === a.id ? "#1a0a2e" : "#1a1a1a",
+                            color: "#ffffff",
+                            fontSize: 13,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <span style={{ ...F.bebas, fontSize: 13, color: "#bfbfbf" }}>Training days / week</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <button
+                        aria-label="Fewer training days"
+                        onClick={() => setP({ trainingDays: Math.max(1, p.trainingDays - 1) })}
+                        style={{ width: 44, height: 44, borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "#1a1a1a", color: "#ffffff", fontSize: 20 }}
+                      >
+                        -
+                      </button>
+                      <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 20, width: 28, textAlign: "center" }}>{p.trainingDays}</span>
+                      <button
+                        aria-label="More training days"
+                        onClick={() => setP({ trainingDays: Math.min(7, p.trainingDays + 1) })}
+                        style={{ width: 44, height: 44, borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "#1a1a1a", color: "#ffffff", fontSize: 20 }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <span style={{ ...F.bebas, fontSize: 12, color: "#bfbfbf" }}>Diet</span>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {DIETS.map((d) => (
+                        <button
+                          key={d.id}
+                          aria-pressed={p.diet === d.id}
+                          onClick={() => setP({ diet: d.id })}
+                          style={{
+                            height: 40,
+                            padding: "0 12px",
+                            borderRadius: 8,
+                            border: p.diet === d.id ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.16)",
+                            background: p.diet === d.id ? "#1a0a2e" : "#1a1a1a",
+                            color: "#ffffff",
+                            fontSize: 13,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: 10, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                    <span style={{ ...F.ocr, color: "#b68cff" }}>training day target</span>
+                    <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>
+                      {preview.kcal} kcal · {preview.protein}g P
+                    </span>
+                  </div>
+                </div>
+                <button className="fc-btn" onClick={finish}>Start</button>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>
