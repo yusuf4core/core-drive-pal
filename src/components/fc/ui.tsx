@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { caffeineState } from "@/lib/fc/data";
+import { NotificationBell } from "./NotificationCenter";
 
 export const F = {
   bebas: { fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 15, letterSpacing: "0.22em" } as CSSProperties,
@@ -125,7 +126,10 @@ export function PageHeader({ eyebrow, title, right }: { eyebrow: string; title?:
           <div style={{ ...F.bebas, color: "#b68cff" }}>{eyebrow}</div>
           {title && <div style={{ ...F.big, fontSize: "clamp(48px, 10vw, 80px)" }}>{title}</div>}
         </div>
-        {right}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          {right}
+          <NotificationBell />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Navigate, Outlet } from "@tanstack/react-router";
 import "../designs/4core-styles.css";
 import { Icon, TAB_ICONS, F } from "@/components/fc/ui";
+import { NotificationScheduler, PushBanner } from "@/components/fc/NotificationCenter";
 import { LOGO } from "@/lib/fc/data";
 import { useDemo, useHydrated } from "@/lib/fc/store";
 
@@ -27,6 +28,8 @@ function AppLayout() {
   if (!onboarded) return <Navigate to="/onboarding" />;
   return (
     <div className="fourcore-design">
+      <PushBanner />
+      <NotificationScheduler />
       <aside className="fc-side" aria-label="Main">
         <img alt="4Core" src={LOGO} style={{ height: 22, width: "auto", alignSelf: "flex-start", marginLeft: 14 }} />
         <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>

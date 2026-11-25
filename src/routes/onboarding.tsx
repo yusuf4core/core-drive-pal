@@ -99,9 +99,9 @@ function Onboarding() {
                 <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#e8e8e8" }}>Stored in the UK. Change any of this later in Profile.</p>
                 <div>
                   <ToggleRow dark title="Terms and privacy policy" desc="Required to create an account." on={s.consents.terms} onChange={(v) => s.set({ consents: { ...s.consents, terms: v } })} />
-                  <ToggleRow dark title="Health and intake data" desc="Your intake log, plus workouts from apps you connect." on={s.consents.health} onChange={(v) => s.set({ consents: { ...s.consents, health: v } })} />
+                  <ToggleRow dark title="Health, food and training data" desc="We use your food, body and training data to coach you. You can delete it any time." on={s.consents.health} onChange={(v) => s.set({ consents: { ...s.consents, health: v } })} />
                   <ToggleRow dark title="Coarse location" desc="City-level only, attached to scans." on={s.consents.location} onChange={(v) => s.set({ consents: { ...s.consents, location: v } })} />
-                  <ToggleRow dark title="News and drops by email" desc="New flavours and launches." on={s.consents.marketing} onChange={(v) => s.set({ consents: { ...s.consents, marketing: v } })} />
+                  <ToggleRow dark title="Marketing offers and drops" desc="Optional. Promotional offers, partner perks and new flavour launches." on={s.consents.marketing} onChange={(v) => s.set({ consents: { ...s.consents, marketing: v } })} />
                 </div>
               </div>
               <button className="fc-btn" disabled={!s.consents.terms} onClick={() => go(3)}>

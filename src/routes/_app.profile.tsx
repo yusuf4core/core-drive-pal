@@ -1,9 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { NotificationBell, useNotifBuildState } from "@/components/fc/NotificationCenter";
 import { Chip, F, Sheet, ToggleRow, body, card, grid } from "@/components/fc/ui";
 import { FOUNDATION } from "@/lib/fc/data";
+import { deliverFile } from "@/lib/fc/download";
 import { ACTIVITIES, DIETS, GOALS, activityLabel, computeTargets, dietLabel, goalLabel } from "@/lib/fc/goals";
 import { pageHead } from "@/lib/fc/head";
+import {
+  NOTIF_TYPE_LABELS,
+  buildNotification,
+  requestWebNotificationPermission,
+  type NotifType,
+} from "@/lib/fc/notifications";
 import { initialData, isUnder16, useDemo, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/profile")({
@@ -14,7 +22,11 @@ export const Route = createFileRoute("/_app/profile")({
 function Profile() {
   const s = useDemo();
   const nav = useNavigate();
-  const [sheet, setSheet] = useState<"data" | "delete" | "goals" | null>(null);
+  const notifState = useNotifBuildState();
+  const [sheet, setSheet] = useState<"delete" | "goals" | null>(null);
+  const [showDemo, setShowDemo] = useState(false);
+  const [exportMsg, setExportMsg] = useState("");
+  const [pushPerm, setPushPerm] = useState<NotificationPermission | "unsupported">("default");
   const under16 = isUnder16(s.dob);
   const age = userAge(s.dob);
   const trainTargets = computeTargets(s.profile, age, true);
@@ -22,14 +34,54 @@ function Profile() {
   const setP = (patch: Partial<typeof s.profile>) => s.set({ profile: { ...s.profile, ...patch } });
   const n = 25 + s.scans;
   const dob = s.dob ? `${s.dob.d.padStart(2, "0")}/${s.dob.m.padStart(2, "0")}/${s.dob.y}` : "not set";
-  const setC = (k: keyof typeof s.consents) => (v: boolean) => s.set({ consents: { ...s.consents, [k]: v } });
+  const setC = (k: keyof typeof s.consents) => (v: boolean) => {
+    if (k === "marketing" && !v) {
+      s.set({ consents: { ...s.consents, marketing: false }, notif: { ...s.notif, offers: false } });
+      return;
+    }
+    s.set({ consents: { ...s.consents, [k]: v } });
+  };
   const setN = (k: keyof typeof s.notif) => (v: boolean) => s.set({ notif: { ...s.notif, [k]: v } });
   const outline = { height: 44, padding: "0 16px", borderRadius: 8, border: "1px solid #000000", background: "transparent", fontWeight: 600, fontSize: 14 } as const;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("demo") === "1") setShowDemo(true);
+    if (!("Notification" in window)) setPushPerm("unsupported");
+    else setPushPerm(Notification.permission);
+  }, []);
+
+  const handleExportJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      account: { name: s.name, email: s.email, dob: s.dob },
+      profile: s.profile,
+      points: s.points,
+      claimedRewards: s.claimed,
+      consents: s.consents,
+      notifications: s.notif,
+      quietHours: s.quietHours,
+      foodAndCanLog: s.log,
+      waterMl: s.waterMl,
+      workoutLog: s.workoutLog,
+      redeemedOffers: s.redeemedOffers,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    void deliverFile(blob, "4core-my-data.json");
+    setExportMsg("JSON export downloaded.");
+    window.setTimeout(() => setExportMsg(""), 3000);
+  };
+
+  const triggerNotif = (type: NotifType) => {
+    const built = buildNotification(type, notifState);
+    s.pushNotification(built, { force: true });
+  };
 
   return (
     <div className="fc-page" style={{ background: "#f5f5f5" }}>
       <div style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)" }}>
-        <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", alignItems: "center", gap: 20, minWidth: 0 }}>
+        <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 20, minWidth: 0 }}>
           <div style={{ width: 72, height: 72, flexShrink: 0, borderRadius: 999, background: "#5802ae", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 24 }}>
             {s.name.split(" ").map((w) => w[0]).join("")}
           </div>
@@ -37,6 +89,8 @@ function Profile() {
             <div style={{ ...F.big, fontSize: "clamp(40px, 8vw, 64px)" }}>{s.name}</div>
             <div style={{ fontSize: 14, color: "#bfbfbf", overflowWrap: "anywhere" }}>{s.email} · Sign in with Apple</div>
           </div>
+          </div>
+          <NotificationBell />
         </div>
       </div>
       <div style={body}>
@@ -88,46 +142,135 @@ function Profile() {
           </div>
           <div style={card}>
             <span style={F.bebas}>Your data</span>
-            <div style={{ fontSize: 15, lineHeight: 1.45, color: "#4a4a4a" }}>Held in the UK, encrypted. Yours to take or remove.</div>
+            <div style={{ fontSize: 15, lineHeight: 1.45, color: "#4a4a4a" }}>We use your food, body and training data to coach you. You can export or delete it any time.</div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button style={outline} onClick={() => setSheet("data")}>Download my data</button>
-              <button style={{ ...outline, borderColor: "#eb0448", color: "#eb0448" }} onClick={() => setSheet("delete")}>Delete account</button>
+              <button type="button" style={outline} onClick={handleExportJson}>Export data (JSON)</button>
+              <button type="button" style={{ ...outline, borderColor: "#eb0448", color: "#eb0448" }} onClick={() => setSheet("delete")}>Delete all data</button>
             </div>
+            {exportMsg && <div style={{ ...F.ocr, color: "#5802ae" }}>{exportMsg}</div>}
           </div>
           <div style={{ ...card, padding: "8px 24px", gap: 0 }}>
             <div style={{ padding: "16px 0 8px", ...F.bebas }}>Consents</div>
-            <ToggleRow title="Health and intake data" desc="Your intake log, plus workouts from apps you connect." on={s.consents.health} onChange={setC("health")} />
+            <ToggleRow title="Health, food and training data" desc="We use your food, body and training data to coach you. You can delete it any time." on={s.consents.health} onChange={setC("health")} />
             <ToggleRow title="Coarse location" desc="City-level only, attached to scans." on={s.consents.location} onChange={setC("location")} />
-            <ToggleRow title="News and drops by email" desc="New flavours and launches." on={s.consents.marketing} onChange={setC("marketing")} />
+            <ToggleRow title="Marketing offers and drops" desc="Promotional offers, partner perks and new flavour pushes." on={s.consents.marketing} onChange={setC("marketing")} />
           </div>
           <div style={{ ...card, padding: "8px 24px", gap: 0 }}>
-            <div style={{ padding: "16px 0 8px", ...F.bebas }}>Notifications</div>
-            <ToggleRow title="Streak at risk" desc="A nudge if your weekly streak is about to lapse." on={s.notif.streak} onChange={setN("streak")} />
-            <ToggleRow title="Points milestones" desc="When a reward unlocks." on={s.notif.milestones} onChange={setN("milestones")} />
-            <ToggleRow title="New flavour drops" desc="When a new SKU launches." on={s.notif.drops} onChange={setN("drops")} />
-            <ToggleRow title="Check-in emails" desc="If you haven't scanned in a while." on={s.notif.checkin} onChange={setN("checkin")} />
-          </div>
-          <div style={{ ...card, padding: "8px 24px 20px", gap: 12, border: "1px dashed rgba(0,0,0,.24)" }}>
-            <div style={{ padding: "16px 0 0", ...F.bebas, color: "#4a4a4a" }}>Demo</div>
-            <ToggleRow title="Demo: offline" desc="Scans queue and award 0 pts until you're back online." on={s.offline} onChange={(v) => s.set({ offline: v })} />
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button style={outline} onClick={() => { s.set({ onboarded: false, onboardStep: 0 }); nav({ to: "/onboarding" }); }}>Replay onboarding</button>
-              <button style={outline} onClick={() => { s.set({ ...initialData(), onboarded: true, dob: { d: "14", m: "03", y: "1994" } }); nav({ to: "/today" }); }}>Reset demo</button>
+            <div style={{ padding: "16px 0 8px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <span style={F.bebas}>Notifications</span>
+              <Chip color={pushPerm === "granted" ? "#56d402" : "#4a4a4a"}>
+                {pushPerm === "granted" ? "push on" : pushPerm === "unsupported" ? "in-app only" : "in-app"}
+              </Chip>
             </div>
+            <ToggleRow title="Fuel reminders" desc="Pre-session can window, 18:00 protein gap, hydration and 16:00 caffeine cut-off." on={s.notif.fuel} onChange={setN("fuel")} />
+            <ToggleRow title="Training" desc="Session reminders and streak-at-risk alerts." on={s.notif.training} onChange={setN("training")} />
+            <ToggleRow title="Rewards" desc="When you unlock a free can, Founders Package or raffle entry." on={s.notif.rewards} onChange={setN("rewards")} />
+            <ToggleRow
+              title="Offers"
+              desc={s.consents.marketing ? "Max 3 promotional pushes a week. Off for under-18s on caffeinated items." : "Requires marketing consent above to receive offer pushes."}
+              on={s.consents.marketing && s.notif.offers}
+              onChange={(v) => {
+                if (v && !s.consents.marketing) {
+                  s.set({ consents: { ...s.consents, marketing: true }, notif: { ...s.notif, offers: true } });
+                } else {
+                  setN("offers")(v);
+                }
+              }}
+            />
+            <ToggleRow title="Weekly check-in" desc="Sunday summary: sessions done, protein hit rate and points earned." on={s.notif.weeklyCheckin} onChange={setN("weeklyCheckin")} />
+            <ToggleRow title="Coach" desc="When your daily performance briefing is ready." on={s.notif.coach} onChange={setN("coach")} />
+            <ToggleRow
+              title="Quiet hours"
+              desc={`Mute scheduled pushes between ${s.quietHours.start} and ${s.quietHours.end}.`}
+              on={s.quietHours.enabled}
+              onChange={(v) => s.set({ quietHours: { ...s.quietHours, enabled: v } })}
+            />
+            {s.quietHours.enabled && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, paddingBottom: 14 }}>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span style={{ ...F.ocr, fontSize: 10, color: "#4a4a4a" }}>From</span>
+                  <input
+                    type="time"
+                    value={s.quietHours.start}
+                    onChange={(e) => s.set({ quietHours: { ...s.quietHours, start: e.target.value } })}
+                    style={{ height: 40, borderRadius: 8, border: "1px solid rgba(0,0,0,0.18)", padding: "0 10px", fontFamily: "OCR-A, ui-monospace, monospace" }}
+                  />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span style={{ ...F.ocr, fontSize: 10, color: "#4a4a4a" }}>Until</span>
+                  <input
+                    type="time"
+                    value={s.quietHours.end}
+                    onChange={(e) => s.set({ quietHours: { ...s.quietHours, end: e.target.value } })}
+                    style={{ height: 40, borderRadius: 8, border: "1px solid rgba(0,0,0,0.18)", padding: "0 10px", fontFamily: "OCR-A, ui-monospace, monospace" }}
+                  />
+                </label>
+              </div>
+            )}
+            <div style={{ padding: "12px 0 18px", borderTop: "1px solid rgba(0,0,0,0.12)" }}>
+              <button
+                type="button"
+                style={outline}
+                onClick={async () => {
+                  const res = await requestWebNotificationPermission();
+                  setPushPerm(res);
+                }}
+              >
+                {pushPerm === "granted" ? "Browser push enabled" : "Enable browser push notifications"}
+              </button>
+            </div>
+          </div>
+          <div style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: 12 }}>
+            <button
+              type="button"
+              onClick={() => setShowDemo((v) => !v)}
+              style={{ alignSelf: "flex-start", border: 0, background: "transparent", ...F.ocr, color: "#666666", padding: "6px 0" }}
+            >
+              {showDemo ? "Hide demo controls" : "Demo controls"}
+            </button>
+            {showDemo && (
+              <div style={{ ...card, padding: "16px 24px 20px", gap: 14, border: "1px dashed rgba(0,0,0,.28)" }}>
+                <div style={{ ...F.bebas, color: "#4a4a4a" }}>Demo controls</div>
+                <div style={{ fontSize: 13, color: "#4a4a4a" }}>
+                  Trigger any simulated push notification instantly (also available anywhere with ?demo=1).
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 8 }}>
+                  {NOTIF_TYPE_LABELS.map((item) => (
+                    <button
+                      key={item.type}
+                      type="button"
+                      onClick={() => triggerNotif(item.type)}
+                      style={{
+                        height: 40,
+                        padding: "0 12px",
+                        borderRadius: 8,
+                        border: "1px solid rgba(0,0,0,0.18)",
+                        background: "#ffffff",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        textAlign: "left",
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <ToggleRow title="Demo: offline" desc="Scans queue and award 0 pts until you're back online." on={s.offline} onChange={(v) => s.set({ offline: v })} />
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button type="button" style={outline} onClick={() => { s.set({ onboarded: false, onboardStep: 0 }); nav({ to: "/onboarding" }); }}>Replay onboarding</button>
+                  <button type="button" style={outline} onClick={() => { s.set({ ...initialData(), onboarded: true, dob: { d: "14", m: "03", y: "1994" } }); nav({ to: "/today" }); }}>Reset demo</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
-      <Sheet open={sheet === "data"} onClose={() => setSheet(null)} title="Download my data">
-        <div style={{ ...F.big, fontSize: 36, lineHeight: 0.95 }}>Export on its way.</div>
-        <div style={{ fontSize: 15, lineHeight: 1.5, color: "#4a4a4a" }}>We'll email a copy of your account, scans, intake log and consents to {s.email} within 24 hours.</div>
-        <button className="fc-btn" onClick={() => setSheet(null)}>Done</button>
-      </Sheet>
-      <Sheet open={sheet === "delete"} onClose={() => setSheet(null)} title="Delete account">
-        <div style={{ ...F.big, fontSize: 36, lineHeight: 0.95 }}>Delete everything?</div>
-        <div style={{ fontSize: 15, lineHeight: 1.5, color: "#4a4a4a" }}>Your {s.points} points, scans, intake log and claimed rewards go for good. This can't be undone.</div>
+      <Sheet open={sheet === "delete"} onClose={() => setSheet(null)} title="Delete all data">
+        <div style={{ ...F.big, fontSize: 36, lineHeight: 0.95 }}>Delete all data?</div>
+        <div style={{ fontSize: 15, lineHeight: 1.5, color: "#4a4a4a" }}>Your {s.points} points, food log, workouts, coach chats and claimed rewards will be wiped from this device.</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <button className="fc-btn" style={{ padding: 0 }} onClick={() => setSheet(null)}>Keep it</button>
-          <button onClick={() => { s.reset(); nav({ to: "/onboarding" }); }} style={{ height: 52, borderRadius: 8, border: "1px solid #eb0448", background: "transparent", color: "#eb0448", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Delete</button>
+          <button type="button" className="fc-btn" style={{ padding: 0 }} onClick={() => setSheet(null)}>Keep it</button>
+          <button type="button" onClick={() => { s.deleteAllData(); nav({ to: "/onboarding" }); }} style={{ height: 52, borderRadius: 8, border: "1px solid #eb0448", background: "transparent", color: "#eb0448", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Delete all</button>
         </div>
       </Sheet>
       <Sheet open={sheet === "goals"} onClose={() => setSheet(null)} title="Goals and targets">

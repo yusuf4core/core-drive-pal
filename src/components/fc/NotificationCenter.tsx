@@ -1,0 +1,358 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Chip, F, Sheet } from "./ui";
+import {
+  NOTIF_TYPE_LABELS,
+  buildNotification,
+  type NotifBuildState,
+  type NotifType,
+} from "@/lib/fc/notifications";
+import { programmeById } from "@/lib/fc/programmes";
+import { initialData, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
+
+function relativeTime(iso: string): string {
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+export function useNotifBuildState(): NotifBuildState {
+  const s = useDemo();
+  const fuel = useTodayTotals();
+  const prog = programmeById(s.programmeId);
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 7);
+  const cutKey = cutoff.toISOString().slice(0, 10);
+  const sessionsThisWeek = s.workoutLog.filter((w) => w.date >= cutKey).length;
+  const nextDay = prog.days[sessionsThisWeek % prog.days.length] ?? prog.days[0];
+  return {
+    total: fuel.total,
+    targets: fuel.targets,
+    waterMl: fuel.waterMl,
+    points: s.points,
+    foundersClaimed: s.foundersClaimed,
+    sessionsThisWeek,
+    trainingDaysGoal: s.profile.trainingDays,
+    age: userAge(s.dob),
+    nextSessionName: nextDay ? nextDay.title : "Today's session",
+  };
+}
+
+export function NotificationBell() {
+  const s = useDemo();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const unread = s.notifications.filter((n) => !n.read).length;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+        onClick={() => setOpen(true)}
+        style={{
+          position: "relative",
+          width: 44,
+          height: 44,
+          borderRadius: 999,
+          border: "1px solid rgba(255, 255, 255, 0.32)",
+          background: "rgba(255, 255, 255, 0.06)",
+          color: "#ffffff",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        <svg fill="none" width={20} height={20} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} viewBox="0 0 24 24">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        {unread > 0 && (
+          <span
+            style={{
+              position: "absolute",
+              top: 4,
+              right: 4,
+              minWidth: 16,
+              height: 16,
+              padding: "0 4px",
+              borderRadius: 999,
+              background: "#eb0448",
+              color: "#ffffff",
+              fontFamily: "OCR-A, ui-monospace, monospace",
+              fontSize: 10,
+              lineHeight: "16px",
+              textAlign: "center",
+            }}
+          >
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </button>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title="Notifications">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <span style={{ ...F.ocr, color: "#4a4a4a" }}>
+            {unread > 0 ? `${unread} unread` : "all caught up"}
+          </span>
+          {unread > 0 && (
+            <button
+              type="button"
+              onClick={() => s.markAllNotificationsRead()}
+              style={{ border: 0, background: "transparent", color: "#5802ae", fontWeight: 600, fontSize: 13, padding: "4px 0" }}
+            >
+              Mark all read
+            </button>
+          )}
+        </div>
+        {s.notifications.length === 0 ? (
+          <div style={{ fontSize: 14, color: "#4a4a4a", padding: "12px 0" }}>
+            No notifications yet. Fuel, training and reward updates land here.
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {s.notifications.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => {
+                  s.markNotificationRead(n.id);
+                  setOpen(false);
+                  void nav({ to: n.route });
+                }}
+                style={{
+                  textAlign: "left",
+                  padding: 14,
+                  borderRadius: 10,
+                  border: n.read ? "1px solid rgba(0,0,0,0.1)" : "1px solid #5802ae",
+                  background: n.read ? "#ffffff" : "#f7f2ff",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontWeight: 700, fontSize: 14, color: "#000000" }}>{n.title}</span>
+                  <span style={{ ...F.ocr, fontSize: 10, color: "#4a4a4a" }}>{relativeTime(n.createdAt)}</span>
+                </div>
+                <div style={{ fontSize: 13, color: "#333333", lineHeight: 1.4 }}>{n.body}</div>
+                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                  <Chip color="#5802ae" style={{ fontSize: 9, padding: "2px 6px" }}>{n.category}</Chip>
+                  {!n.read && <Chip color="#eb0448" style={{ fontSize: 9, padding: "2px 6px" }}>new</Chip>}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+export function PushBanner() {
+  const banner = useDemo((s) => s.activeBanner);
+  const dismiss = useDemo((s) => s.dismissBanner);
+  const markRead = useDemo((s) => s.markNotificationRead);
+  const nav = useNavigate();
+
+  useEffect(() => {
+    if (!banner) return;
+    const t = window.setTimeout(() => dismiss(), 7000);
+    return () => window.clearTimeout(t);
+  }, [banner, dismiss]);
+
+  if (!banner) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        position: "fixed",
+        top: "max(12px, env(safe-area-inset-top))",
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "min(calc(100vw - 24px), 420px)",
+        zIndex: 100,
+        background: "rgba(18, 18, 22, 0.96)",
+        color: "#ffffff",
+        border: "1px solid rgba(255,255,255,0.16)",
+        borderRadius: 18,
+        padding: "12px 14px",
+        boxShadow: "0 14px 40px rgba(0,0,0,0.45)",
+        backdropFilter: "blur(14px)",
+        display: "flex",
+        alignItems: "flex-start",
+        gap: 12,
+      }}
+    >
+      <img
+        src="/apple-touch-icon.png"
+        alt="4Core"
+        style={{ width: 38, height: 38, borderRadius: 9, flexShrink: 0 }}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          markRead(banner.id);
+          dismiss();
+          void nav({ to: banner.route });
+        }}
+        style={{
+          flex: "1 1 0%",
+          minWidth: 0,
+          textAlign: "left",
+          border: 0,
+          background: "transparent",
+          color: "#ffffff",
+          padding: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <span style={{ ...F.ocr, fontSize: 10, color: "#b68cff" }}>4CORE</span>
+          <span style={{ ...F.ocr, fontSize: 10, color: "#a0a0a0" }}>now</span>
+        </div>
+        <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.25 }}>{banner.title}</div>
+        <div style={{ fontSize: 13, color: "#d8d8d8", lineHeight: 1.35 }}>{banner.body}</div>
+      </button>
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        onClick={dismiss}
+        style={{
+          width: 28,
+          height: 28,
+          border: 0,
+          borderRadius: 999,
+          background: "rgba(255,255,255,0.1)",
+          color: "#ffffff",
+          fontSize: 14,
+          flexShrink: 0,
+        }}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+export function NotificationScheduler() {
+  const s = useDemo();
+  const nav = useNavigate();
+  const buildState = useNotifBuildState();
+  const [demoQuery, setDemoQuery] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [firedScheduled, setFiredScheduled] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("demo") === "1") setDemoQuery(true);
+  }, []);
+
+  // Lightweight client scheduler: checks due time-based reminders while app is open
+  useEffect(() => {
+    const checkDue = () => {
+      const now = new Date();
+      const hr = now.getHours();
+      const day = now.getDay();
+      const proteinLeft = Math.max(0, Math.round(buildState.targets.protein - buildState.total.protein));
+
+      if (hr === 18 && proteinLeft >= 25 && !firedScheduled["protein-gap"]) {
+        const payload = buildNotification("protein-gap", buildState);
+        const res = s.pushNotification(payload);
+        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "protein-gap": true }));
+      } else if (hr === 16 && buildState.total.caffeine > 0 && !firedScheduled["caffeine-cutoff"]) {
+        const payload = buildNotification("caffeine-cutoff", buildState);
+        const res = s.pushNotification(payload);
+        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "caffeine-cutoff": true }));
+      } else if (day === 0 && hr >= 18 && !firedScheduled["weekly-checkin"]) {
+        const payload = buildNotification("weekly-checkin", buildState);
+        const res = s.pushNotification(payload);
+        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "weekly-checkin": true }));
+      }
+    };
+    const id = window.setInterval(checkDue, 60_000);
+    return () => window.clearInterval(id);
+  }, [buildState, firedScheduled, s]);
+
+  const triggerNow = (type: NotifType) => {
+    const payload = buildNotification(type, buildState);
+    s.pushNotification(payload, { force: true });
+  };
+
+  if (!demoQuery) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setDemoOpen(true)}
+        style={{
+          position: "fixed",
+          right: 16,
+          bottom: 92,
+          zIndex: 80,
+          height: 40,
+          padding: "0 14px",
+          borderRadius: 999,
+          border: "1px solid #b68cff",
+          background: "#000000",
+          color: "#ffffff",
+          fontFamily: "OCR-A, ui-monospace, monospace",
+          fontSize: 11,
+          boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+        }}
+      >
+        DEMO CONTROLS
+      </button>
+      <Sheet open={demoOpen} onClose={() => setDemoOpen(false)} title="Demo controls">
+        <div style={{ fontSize: 13, color: "#4a4a4a" }}>
+          Trigger any push notification instantly to walk through the live flow.
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {NOTIF_TYPE_LABELS.map((item) => (
+            <button
+              key={item.type}
+              type="button"
+              onClick={() => {
+                setDemoOpen(false);
+                triggerNow(item.type);
+              }}
+              style={{
+                height: 42,
+                padding: "0 10px",
+                borderRadius: 8,
+                border: "1px solid rgba(0,0,0,0.16)",
+                background: "#ffffff",
+                fontSize: 13,
+                fontWeight: 600,
+                textAlign: "left",
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="fc-btn"
+          onClick={() => {
+            s.set({ ...initialData(), onboarded: true, dob: { d: "14", m: "03", y: "1994" } });
+            setDemoOpen(false);
+            void nav({ to: "/today" });
+          }}
+        >
+          Reset demo
+        </button>
+      </Sheet>
+    </>
+  );
+}

@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
+import { NotificationBell } from "@/components/fc/NotificationCenter";
 import { CaffeineCard, Chip, F, body, card, grid } from "@/components/fc/ui";
-import { CoachLabel, coachCaffeine } from "@/components/fc/Coach";
-import { ICONS, claimableList, longDate, nextCopy, nextReward, skuById } from "@/lib/fc/data";
+import { claimableList, longDate, nextCopy, nextReward, skuById } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
-import { useCaffeine, useDemo, useTodayLog, useTodayTotals } from "@/lib/fc/store";
+import { formatCountdown, getTargetedOffers } from "@/lib/fc/offers";
+import { computeReadiness, programmeById } from "@/lib/fc/programmes";
+import { useCaffeine, useDemo, useTodayLog, useTodayTotals, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/today")({
   head: pageHead("Today", "Your lifetime points, next reward, caffeine today and training at a glance."),
@@ -12,6 +14,13 @@ export const Route = createFileRoute("/_app/today")({
 });
 
 const link = { alignSelf: "flex-start", height: 44, padding: 0, border: 0, background: "transparent", color: "#5802ae", fontWeight: 600, fontSize: 15, textDecoration: "none", display: "inline-flex", alignItems: "center" } as const;
+
+function greetingText(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
+}
 
 function Today() {
   const s = useDemo();
@@ -24,22 +33,50 @@ function Today() {
   const proteinLeft = Math.max(0, Math.round(fuel.targets.protein - fuel.total.protein));
   const next = nextReward(s.points, s.foundersClaimed);
   const ready = claimableList(s.points, s.claimed, s.foundersClaimed)[0];
-  const coach = coachCaffeine(total);
+  const readiness = computeReadiness(s.readiness);
+  const prog = programmeById(s.programmeId);
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 7);
+  const sessionsThisWeek = s.workoutLog.filter((w) => w.date >= cutoff.toISOString().slice(0, 10)).length;
+  const todaySession = prog.days[sessionsThisWeek % prog.days.length] ?? prog.days[0]!;
+  const offers = getTargetedOffers({
+    points: s.points,
+    foundersClaimed: s.foundersClaimed,
+    scans: s.scans,
+    log: s.log,
+    workoutLog: s.workoutLog,
+    age: userAge(s.dob),
+    dob: s.dob,
+    marketingConsent: s.consents.marketing,
+    redeemedIds: s.redeemedOffers,
+  });
+  const topOffer = offers.find((o) => o.status === "active") ?? offers[0];
+  const firstName = s.name.split(" ")[0] ?? s.name;
   const initials = s.name.split(" ").map((w) => w[0] ?? "").join("");
+  const dialCirc = 2 * Math.PI * 42;
+  const dialOffset = dialCirc * (1 - readiness.score / 100);
 
   return (
     <div className="fc-page" style={{ background: "#f5f5f5" }}>
       <div style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)" }}>
-        <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
+        <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-            <div style={{ ...F.bebas, color: "#b68cff" }}>{longDate()}</div>
-            <Link to="/profile" aria-label="Profile" style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255, 255, 255, 0.4)", color: "#ffffff", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flexShrink: 0 }}>
-              {initials}
-            </Link>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+              <div style={{ ...F.bebas, color: "#b68cff" }}>{longDate()}</div>
+              <div style={{ ...F.big, fontSize: "clamp(38px, 8vw, 64px)", lineHeight: 0.9 }}>
+                {greetingText()}, {firstName}.
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+              <NotificationBell />
+              <Link to="/profile" aria-label="Profile" style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255, 255, 255, 0.4)", color: "#ffffff", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flexShrink: 0 }}>
+                {initials}
+              </Link>
+            </div>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "24px 56px", alignItems: "flex-end", justifyContent: "space-between" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, fontSize: "clamp(104px, 18vw, 176px)", lineHeight: 0.82 }}>{s.points}</div>
+              <div style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, fontSize: "clamp(84px, 15vw, 132px)", lineHeight: 0.84 }}>{s.points}</div>
               <div style={{ ...F.bebas, color: "#bfbfbf" }}>Lifetime points · they never spend</div>
             </div>
             <div style={{ flex: "1 1 260px", maxWidth: 480, minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -71,6 +108,20 @@ function Today() {
             >
               Rewards →
             </Link>
+            <Link
+              to="/offers"
+              style={{
+                ...F.ocr,
+                border: "1px solid rgba(255,255,255,0.35)",
+                color: "#ffffff",
+                padding: "4px 10px",
+                borderRadius: 2,
+                textDecoration: "none",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Offers ({offers.filter((o) => o.status === "active").length}) →
+            </Link>
           </div>
         </div>
       </div>
@@ -90,6 +141,62 @@ function Today() {
           <div style={{ gridColumn: "1 / -1" }}>
             <DailyBriefingCard showCoachLink />
           </div>
+
+          <div style={card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span style={F.bebas}>Readiness</span>
+              <Chip color={readiness.color}>{readiness.label.toLowerCase()}</Chip>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <svg width={104} height={104} viewBox="0 0 104 104" aria-label={`Readiness score ${readiness.score} out of 100`}>
+                <circle cx={52} cy={52} r={42} fill="none" stroke="#e8e8e8" strokeWidth={10} />
+                <circle
+                  cx={52}
+                  cy={52}
+                  r={42}
+                  fill="none"
+                  stroke={readiness.color}
+                  strokeWidth={10}
+                  strokeDasharray={dialCirc}
+                  strokeDashoffset={dialOffset}
+                  strokeLinecap="round"
+                  transform="rotate(-90 52 52)"
+                />
+                <text x={52} y={59} textAnchor="middle" style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, fontSize: 34, fill: "#000000" }}>
+                  {readiness.score}
+                </text>
+              </svg>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: "#4a4a4a" }}>
+                <div><strong style={{ color: "#000000" }}>{s.readiness.sleepHours}h</strong> sleep</div>
+                <div><strong style={{ color: "#000000" }}>{s.readiness.hrvMs}ms</strong> HRV · {s.readiness.restingHr} bpm RHR</div>
+                <div>Last load: <strong style={{ color: "#000000" }}>{s.readiness.lastLoad}</strong></div>
+              </div>
+            </div>
+            <Link to="/train" style={link}>Training & readiness →</Link>
+          </div>
+
+          <div style={{ ...card, background: "#000000", color: "#ffffff" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span style={{ ...F.bebas, color: "#b68cff" }}>Today's session</span>
+              <Chip color="#bfbfbf">week {s.programmeWeek}</Chip>
+            </div>
+            <div style={{ ...F.big, fontSize: 38, lineHeight: 0.92 }}>{todaySession.title}</div>
+            <div style={{ fontSize: 14, color: "#d8d8d8", lineHeight: 1.45 }}>
+              {prog.name} · {todaySession.exercises.length} exercises · {todaySession.estMinutes} min
+            </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: "auto" }}>
+              <button
+                type="button"
+                className="fc-btn-light"
+                style={{ height: 44, padding: "0 18px", fontSize: 14 }}
+                onClick={() => nav({ to: "/workout/$dayId", params: { dayId: todaySession.id } })}
+              >
+                Start session
+              </button>
+              <Link to="/train" style={{ ...link, color: "#b68cff" }}>Full plan →</Link>
+            </div>
+          </div>
+
           <div style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span style={F.bebas}>Fuel today</span>
@@ -113,13 +220,23 @@ function Today() {
             </div>
             <Link to="/intake" style={link}>Full fuel →</Link>
           </div>
+
+          {topOffer && (
+            <div style={{ ...card, background: "#5802ae", color: "#ffffff" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                <span style={F.bebas}>For you</span>
+                <Chip color="#ffffff" border="rgba(255,255,255,0.45)">{formatCountdown(topOffer.expiresAt)}</Chip>
+              </div>
+              <div style={{ ...F.big, fontSize: 38, lineHeight: 0.92 }}>{topOffer.value}</div>
+              <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.3 }}>{topOffer.title}</div>
+              <div style={{ ...F.ocr, fontSize: 10, color: "#e5d4ff" }}>{topOffer.reason}</div>
+              <Link to="/offers" style={{ ...link, color: "#ffffff", marginTop: "auto" }}>
+                See all offers →
+              </Link>
+            </div>
+          )}
+
           <CaffeineCard total={total} action={<Link to="/intake" style={link}>Full fuel →</Link>} />
-          <div style={{ ...card, background: coach.dark ? "#000000" : "#ffffff", color: coach.dark ? "#ffffff" : "#000000", alignSelf: "stretch" }}>
-            <CoachLabel icon={ICONS.coach} label="Coach" dark={coach.dark} />
-            <div style={{ ...F.big, fontSize: 34, lineHeight: 0.95 }}>{coach.title}</div>
-            <div style={{ fontSize: 15, lineHeight: 1.5, textWrap: "pretty" }}>{coach.body}</div>
-            <Link to="/train" style={{ ...link, marginTop: "auto", color: coach.dark ? "#b68cff" : "#5802ae" }}>All guidance →</Link>
-          </div>
           <div style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span style={F.bebas}>Today's training</span>

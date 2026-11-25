@@ -5,6 +5,14 @@ import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } fro
 import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
 import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
 import { seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
+import {
+  canDeliverScheduledPush,
+  seedInitialNotifications,
+  tryWebNotification,
+  type AppNotification,
+  type NotifPrefs,
+  type QuietHours,
+} from "./notifications";
 import type { UIMessage } from "ai";
 
 export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
@@ -90,7 +98,12 @@ type Data = {
   weekHistory: DaySummary[];
   scans: number;
   consents: { terms: boolean; health: boolean; location: boolean; marketing: boolean };
-  notif: { streak: boolean; milestones: boolean; drops: boolean; checkin: boolean };
+  notif: NotifPrefs;
+  quietHours: QuietHours;
+  notifications: AppNotification[];
+  activeBanner: AppNotification | null;
+  redeemedOffers: string[];
+  promoPushTimestamps: number[];
   offline: boolean;
 };
 
@@ -200,7 +213,12 @@ export const initialData = (): Data => {
     weekHistory: DEFAULT_WEEK_HISTORY,
     scans: 1,
     consents: { terms: true, health: true, location: false, marketing: false },
-    notif: { streak: true, milestones: true, drops: true, checkin: false },
+    notif: { fuel: true, training: true, rewards: true, offers: false, weeklyCheckin: true, coach: true },
+    quietHours: { enabled: true, start: "22:00", end: "07:00" },
+    notifications: seedInitialNotifications(),
+    activeBanner: null,
+    redeemedOffers: [],
+    promoPushTimestamps: [],
     offline: false,
   };
 };
@@ -226,6 +244,15 @@ type Actions = {
   clearCoachMessages: () => void;
   setDailyBriefing: (b: DailyBriefing | null) => void;
   claim: (at: number, founders: boolean) => void;
+  redeemOffer: (id: string) => void;
+  pushNotification: (
+    n: Omit<AppNotification, "id" | "createdAt" | "read">,
+    opts?: { force?: boolean },
+  ) => { delivered: boolean; reason?: string };
+  dismissBanner: () => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  deleteAllData: () => void;
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -402,20 +429,105 @@ export const useDemo = create<Data & Actions>()(
       setDailyBriefing: (dailyBriefing) => set({ dailyBriefing }),
       claim: (at, founders) =>
         set((s) => ({ claimed: [...s.claimed, at], foundersClaimed: founders ? s.foundersClaimed + 1 : s.foundersClaimed })),
+      redeemOffer: (id) =>
+        set((s) => ({
+          redeemedOffers: s.redeemedOffers.includes(id) ? s.redeemedOffers : [...s.redeemedOffers, id],
+        })),
+      pushNotification: (n, opts) => {
+        const s = get();
+        if (!opts?.force) {
+          const gate = canDeliverScheduledPush({
+            category: n.category,
+            ...(n.promotional !== undefined ? { promotional: n.promotional } : {}),
+            prefs: s.notif,
+            quietHours: s.quietHours,
+            marketingConsent: s.consents.marketing,
+            age: userAge(s.dob),
+            promoPushTimestamps: s.promoPushTimestamps,
+          });
+          if (!gate.allowed) return { delivered: false, ...(gate.reason ? { reason: gate.reason } : {}) };
+        }
+        const item: AppNotification = {
+          ...n,
+          id: `notif-${uid()}`,
+          createdAt: new Date().toISOString(),
+          read: false,
+        };
+        set((cur) => ({
+          notifications: [item, ...cur.notifications].slice(0, 40),
+          activeBanner: item,
+          promoPushTimestamps: n.promotional ? [...cur.promoPushTimestamps, Date.now()].slice(-20) : cur.promoPushTimestamps,
+        }));
+        void tryWebNotification(item.title, item.body);
+        return { delivered: true };
+      },
+      dismissBanner: () => set({ activeBanner: null }),
+      markNotificationRead: (id) =>
+        set((s) => ({
+          notifications: s.notifications.map((x) => (x.id === id ? { ...x, read: true } : x)),
+        })),
+      markAllNotificationsRead: () =>
+        set((s) => ({
+          notifications: s.notifications.map((x) => ({ ...x, read: true })),
+        })),
+      deleteAllData: () => {
+        set({
+          ...initialData(),
+          onboarded: false,
+          onboardStep: 0,
+          points: 0,
+          scans: 0,
+          log: [],
+          claimed: [],
+          waterMl: {},
+          workoutLog: [],
+          coachMessages: [],
+          dailyBriefing: null,
+          notifications: [],
+          activeBanner: null,
+          redeemedOffers: [],
+          promoPushTimestamps: [],
+        });
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage.removeItem("4core-demo");
+          } catch {
+            // ignore storage errors
+          }
+        }
+      },
     }),
     {
       name: "4core-demo",
-      version: 3,
+      version: 4,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
         const p = persisted as Record<string, unknown>;
-        if (version >= 3 && p["profile"] && p["workoutLog"]) return persisted as Data;
+        if (version >= 4 && p["profile"] && p["workoutLog"] && p["quietHours"]) return persisted as Data;
         const base = initialData();
         const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
+        const oldNotif = p["notif"] as Record<string, unknown> | undefined;
+        const migratedNotif: NotifPrefs =
+          oldNotif && typeof oldNotif["fuel"] === "boolean"
+            ? (oldNotif as unknown as NotifPrefs)
+            : {
+                fuel: true,
+                training: typeof oldNotif?.["streak"] === "boolean" ? oldNotif["streak"] : true,
+                rewards: typeof oldNotif?.["milestones"] === "boolean" ? oldNotif["milestones"] : true,
+                offers: false,
+                weeklyCheckin: typeof oldNotif?.["checkin"] === "boolean" ? oldNotif["checkin"] : true,
+                coach: true,
+              };
         return {
           ...base,
           ...(p as Partial<Data>),
+          notif: migratedNotif,
+          quietHours: (p["quietHours"] as QuietHours | undefined) ?? base.quietHours,
+          notifications: Array.isArray(p["notifications"]) ? (p["notifications"] as AppNotification[]) : base.notifications,
+          activeBanner: null,
+          redeemedOffers: Array.isArray(p["redeemedOffers"]) ? (p["redeemedOffers"] as string[]) : base.redeemedOffers,
+          promoPushTimestamps: Array.isArray(p["promoPushTimestamps"]) ? (p["promoPushTimestamps"] as number[]) : base.promoPushTimestamps,
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
           programmeId: typeof p["programmeId"] === "string" ? p["programmeId"] : base.programmeId,
@@ -451,6 +563,13 @@ export const useDemo = create<Data & Actions>()(
         clearCoachMessages: _q,
         setDailyBriefing: _r,
         claim: _m,
+        redeemOffer: _s,
+        pushNotification: _t,
+        dismissBanner: _u,
+        markNotificationRead: _v,
+        markAllNotificationsRead: _w,
+        deleteAllData: _x,
+        activeBanner: _y,
         ...d
       }) => d,
     },
