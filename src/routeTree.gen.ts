@@ -12,13 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as AppCoachRouteImport } from './routes/_app.coach'
 import { Route as AppIntakeRouteImport } from './routes/_app.intake'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppRewardsRouteImport } from './routes/_app.rewards'
 import { Route as AppScanRouteImport } from './routes/_app.scan'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
 import { Route as AppTrainRouteImport } from './routes/_app.train'
+import { Route as ApiCoachRouteImport } from './routes/api/coach'
 import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
+import { Route as WorkoutDayIdRouteImport } from './routes/workout.$dayId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -33,6 +36,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppCoachRoute = AppCoachRouteImport.update({
+  id: '/coach',
+  path: '/coach',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppIntakeRoute = AppIntakeRouteImport.update({
   id: '/intake',
@@ -64,89 +72,119 @@ const AppTrainRoute = AppTrainRouteImport.update({
   path: '/train',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiCoachRoute = ApiCoachRouteImport.update({
+  id: '/api/coach',
+  path: '/api/coach',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClaimPointsRoute = ClaimPointsRouteImport.update({
   id: '/claim/$points',
   path: '/claim/$points',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkoutDayIdRoute = WorkoutDayIdRouteImport.update({
+  id: '/workout/$dayId',
+  path: '/workout/$dayId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
+  '/coach': typeof AppCoachRoute
   '/intake': typeof AppIntakeRoute
   '/profile': typeof AppProfileRoute
   '/rewards': typeof AppRewardsRoute
   '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
+  '/api/coach': typeof ApiCoachRoute
   '/claim/$points': typeof ClaimPointsRoute
+  '/workout/$dayId': typeof WorkoutDayIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/onboarding': typeof OnboardingRoute
+  '/coach': typeof AppCoachRoute
   '/intake': typeof AppIntakeRoute
   '/profile': typeof AppProfileRoute
   '/rewards': typeof AppRewardsRoute
   '/scan': typeof AppScanRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
+  '/api/coach': typeof ApiCoachRoute
   '/claim/$points': typeof ClaimPointsRoute
+  '/workout/$dayId': typeof WorkoutDayIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/_app/coach': typeof AppCoachRoute
   '/_app/intake': typeof AppIntakeRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/rewards': typeof AppRewardsRoute
   '/_app/scan': typeof AppScanRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/train': typeof AppTrainRoute
+  '/api/coach': typeof ApiCoachRoute
   '/claim/$points': typeof ClaimPointsRoute
+  '/workout/$dayId': typeof WorkoutDayIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/onboarding'
+    | '/coach'
     | '/intake'
     | '/profile'
     | '/rewards'
     | '/scan'
     | '/today'
     | '/train'
+    | '/api/coach'
     | '/claim/$points'
+    | '/workout/$dayId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/onboarding'
+    | '/coach'
     | '/intake'
     | '/profile'
     | '/rewards'
     | '/scan'
     | '/today'
     | '/train'
+    | '/api/coach'
     | '/claim/$points'
+    | '/workout/$dayId'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/onboarding'
+    | '/_app/coach'
     | '/_app/intake'
     | '/_app/profile'
     | '/_app/rewards'
     | '/_app/scan'
     | '/_app/today'
     | '/_app/train'
+    | '/api/coach'
     | '/claim/$points'
+    | '/workout/$dayId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
+  ApiCoachRoute: typeof ApiCoachRoute
   ClaimPointsRoute: typeof ClaimPointsRoute
+  WorkoutDayIdRoute: typeof WorkoutDayIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -171,6 +209,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/coach': {
+      id: '/_app/coach'
+      path: '/coach'
+      fullPath: '/coach'
+      preLoaderRoute: typeof AppCoachRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/intake': {
       id: '/_app/intake'
@@ -214,6 +259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrainRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/coach': {
+      id: '/api/coach'
+      path: '/api/coach'
+      fullPath: '/api/coach'
+      preLoaderRoute: typeof ApiCoachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/claim/$points': {
       id: '/claim/$points'
       path: '/claim/$points'
@@ -221,10 +273,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClaimPointsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workout/$dayId': {
+      id: '/workout/$dayId'
+      path: '/workout/$dayId'
+      fullPath: '/workout/$dayId'
+      preLoaderRoute: typeof WorkoutDayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppCoachRoute: typeof AppCoachRoute
   AppIntakeRoute: typeof AppIntakeRoute
   AppProfileRoute: typeof AppProfileRoute
   AppRewardsRoute: typeof AppRewardsRoute
@@ -234,6 +294,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCoachRoute: AppCoachRoute,
   AppIntakeRoute: AppIntakeRoute,
   AppProfileRoute: AppProfileRoute,
   AppRewardsRoute: AppRewardsRoute,
@@ -248,7 +309,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
+  ApiCoachRoute: ApiCoachRoute,
   ClaimPointsRoute: ClaimPointsRoute,
+  WorkoutDayIdRoute: WorkoutDayIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

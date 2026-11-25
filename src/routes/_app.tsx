@@ -11,7 +11,12 @@ const TABS = [
   { to: "/intake", label: "Fuel", key: "intake" },
   { to: "/scan", label: "Scan", key: "scan" },
   { to: "/train", label: "Train", key: "train" },
+  { to: "/coach", label: "Coach", key: "coach" },
+] as const;
+
+const SIDE_EXTRA = [
   { to: "/rewards", label: "Rewards", key: "rewards" },
+  { to: "/profile", label: "Profile", key: "profile" },
 ] as const;
 
 function AppLayout() {
@@ -25,7 +30,7 @@ function AppLayout() {
       <aside className="fc-side" aria-label="Main">
         <img alt="4Core" src={LOGO} style={{ height: 22, width: "auto", alignSelf: "flex-start", marginLeft: 14 }} />
         <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {[...TABS, { to: "/profile", label: "Profile", key: "profile" } as const].map((t) => (
+          {[...TABS, ...SIDE_EXTRA].map((t) => (
             <Link key={t.to} to={t.to} className="fc-side-link" activeProps={{ className: "active" }}>
               <Icon d={TAB_ICONS[t.key]} />
               {t.label}

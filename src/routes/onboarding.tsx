@@ -5,6 +5,7 @@ import { AppsList } from "@/components/fc/Apps";
 import { F, ToggleRow } from "@/components/fc/ui";
 import { LOGO, ageOf, parseDob } from "@/lib/fc/data";
 import { ACTIVITIES, DIETS, GOALS, computeTargets } from "@/lib/fc/goals";
+import { programmeForGoal } from "@/lib/fc/programmes";
 import { pageHead } from "@/lib/fc/head";
 import { useDemo, useHydrated, userAge } from "@/lib/fc/store";
 
@@ -124,8 +125,13 @@ function Onboarding() {
           )}
           {step === 4 && (() => {
             const p = s.profile;
-            const setP = (patch: Partial<typeof p>) => s.set({ profile: { ...p, ...patch } });
+            const setP = (patch: Partial<typeof p>) => {
+              const nextProfile = { ...p, ...patch };
+              const nextProg = patch.goal ? programmeForGoal(patch.goal).id : s.programmeId;
+              s.set({ profile: nextProfile, programmeId: nextProg, programmeWeek: 1 });
+            };
             const preview = computeTargets(p, userAge(s.dob), true);
+            const suggestedProg = programmeForGoal(p.goal);
             return (
               <>
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -270,11 +276,16 @@ function Onboarding() {
                     </div>
                   </div>
 
-                  <div style={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: 10, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                    <span style={{ ...F.ocr, color: "#b68cff" }}>training day target</span>
-                    <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>
-                      {preview.kcal} kcal · {preview.protein}g P
-                    </span>
+                  <div style={{ border: "1px solid rgba(255,255,255,0.16)", borderRadius: 10, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                      <span style={{ ...F.ocr, color: "#b68cff" }}>training day target</span>
+                      <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>
+                        {preview.kcal} kcal · {preview.protein}g P
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "#bfbfbf" }}>
+                      Suggested programme: <strong style={{ color: "#ffffff" }}>{suggestedProg.name}</strong>
+                    </div>
                   </div>
                 </div>
                 <button className="fc-btn" onClick={finish}>Start</button>

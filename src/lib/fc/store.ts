@@ -4,6 +4,8 @@ import { persist } from "zustand/middleware";
 import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
 import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
 import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
+import { seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
+import type { UIMessage } from "ai";
 
 export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
 export const MEALS: Array<{ id: MealType; label: string }> = [
@@ -56,6 +58,12 @@ export type DaySummary = {
   caffeine: number;
 };
 
+export type DailyBriefing = {
+  date: string;
+  bullets: string[];
+  source: "ai" | "rules";
+};
+
 type Data = {
   onboarded: boolean;
   onboardStep: number;
@@ -64,6 +72,12 @@ type Data = {
   dob: Dob | null;
   profile: UserProfile;
   isTrainingDay: boolean;
+  programmeId: string;
+  programmeWeek: number;
+  workoutLog: WorkoutEntry[];
+  readiness: ReadinessMetrics;
+  coachMessages: UIMessage[];
+  dailyBriefing: DailyBriefing | null;
   points: number;
   foundersClaimed: number;
   claimed: number[];
@@ -147,6 +161,12 @@ export const initialData = (): Data => {
     dob: null,
     profile: { ...JAKE_PROFILE },
     isTrainingDay: true,
+    programmeId: "build-upper-lower",
+    programmeWeek: 3,
+    workoutLog: seedJakeWorkouts(),
+    readiness: { sleepHours: 7.6, restingHr: 52, hrvMs: 68, lastLoad: "high" },
+    coachMessages: [],
+    dailyBriefing: null,
     points: 260,
     foundersClaimed: 212,
     claimed: [],
@@ -200,6 +220,11 @@ type Actions = {
   saveMeal: (name: string, items: SavedMealItem[]) => void;
   deleteSavedMeal: (id: string) => void;
   logSavedMeal: (mealId: string, mealSlot: MealType) => void;
+  logWorkout: (entry: Omit<WorkoutEntry, "id">) => void;
+  setProgramme: (programmeId: string, week?: number) => void;
+  setCoachMessages: (messages: UIMessage[]) => void;
+  clearCoachMessages: () => void;
+  setDailyBriefing: (b: DailyBriefing | null) => void;
   claim: (at: number, founders: boolean) => void;
 };
 
@@ -241,6 +266,8 @@ export const useDemo = create<Data & Actions>()(
           onboardStep: 0,
           dob: { d: "14", m: "03", y: "1994" },
           profile: { ...JAKE_PROFILE },
+          programmeId: "build-upper-lower",
+          programmeWeek: 3,
         }),
       scan: (skuId, rescan) => {
         const s = get();
@@ -359,17 +386,31 @@ export const useDemo = create<Data & Actions>()(
           }));
           return { log: [...s.log, ...entries] };
         }),
+      logWorkout: (entry) =>
+        set((s) => ({
+          workoutLog: [...s.workoutLog, { ...entry, id: `wk-${uid()}` }],
+          isTrainingDay: true,
+          readiness: { ...s.readiness, lastLoad: "high" },
+        })),
+      setProgramme: (programmeId, week) =>
+        set((s) => ({
+          programmeId,
+          programmeWeek: week ?? s.programmeWeek,
+        })),
+      setCoachMessages: (coachMessages) => set({ coachMessages }),
+      clearCoachMessages: () => set({ coachMessages: [] }),
+      setDailyBriefing: (dailyBriefing) => set({ dailyBriefing }),
       claim: (at, founders) =>
         set((s) => ({ claimed: [...s.claimed, at], foundersClaimed: founders ? s.foundersClaimed + 1 : s.foundersClaimed })),
     }),
     {
       name: "4core-demo",
-      version: 2,
+      version: 3,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
         const p = persisted as Record<string, unknown>;
-        if (version >= 2 && p["profile"]) return persisted as Data;
+        if (version >= 3 && p["profile"] && p["workoutLog"]) return persisted as Data;
         const base = initialData();
         const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
         return {
@@ -377,6 +418,12 @@ export const useDemo = create<Data & Actions>()(
           ...(p as Partial<Data>),
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
+          programmeId: typeof p["programmeId"] === "string" ? p["programmeId"] : base.programmeId,
+          programmeWeek: typeof p["programmeWeek"] === "number" ? p["programmeWeek"] : base.programmeWeek,
+          workoutLog: Array.isArray(p["workoutLog"]) ? (p["workoutLog"] as WorkoutEntry[]) : base.workoutLog,
+          readiness: (p["readiness"] as ReadinessMetrics | undefined) ?? base.readiness,
+          coachMessages: Array.isArray(p["coachMessages"]) ? (p["coachMessages"] as UIMessage[]) : base.coachMessages,
+          dailyBriefing: (p["dailyBriefing"] as DailyBriefing | null | undefined) ?? base.dailyBriefing,
           waterMl: (p["waterMl"] as Record<string, number> | undefined) ?? base.waterMl,
           favourites: Array.isArray(p["favourites"]) ? (p["favourites"] as FoodItem[]) : base.favourites,
           recents: Array.isArray(p["recents"]) ? (p["recents"] as FoodItem[]) : base.recents,
@@ -398,6 +445,11 @@ export const useDemo = create<Data & Actions>()(
         saveMeal: _j,
         deleteSavedMeal: _k,
         logSavedMeal: _l,
+        logWorkout: _n,
+        setProgramme: _o,
+        setCoachMessages: _p,
+        clearCoachMessages: _q,
+        setDailyBriefing: _r,
         claim: _m,
         ...d
       }) => d,

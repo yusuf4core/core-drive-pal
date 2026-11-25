@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { CaffeineCard, Chip, F, body, card, grid } from "@/components/fc/ui";
 import { CoachLabel, coachCaffeine } from "@/components/fc/Coach";
 import { ICONS, claimableList, longDate, nextCopy, nextReward, skuById } from "@/lib/fc/data";
@@ -55,6 +56,21 @@ function Today() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <Chip color="#bfbfbf">3-week streak</Chip>
             <Chip color="#bfbfbf">{25 + s.scans} cans scanned</Chip>
+            <Link
+              to="/rewards"
+              style={{
+                ...F.ocr,
+                border: "1px solid #b68cff",
+                color: "#ffffff",
+                background: "#1a0a2e",
+                padding: "4px 10px",
+                borderRadius: 2,
+                textDecoration: "none",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Rewards →
+            </Link>
           </div>
         </div>
       </div>
@@ -71,6 +87,9 @@ function Today() {
               </button>
             </div>
           )}
+          <div style={{ gridColumn: "1 / -1" }}>
+            <DailyBriefingCard showCoachLink />
+          </div>
           <div style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span style={F.bebas}>Fuel today</span>
