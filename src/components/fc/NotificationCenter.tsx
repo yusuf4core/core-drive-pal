@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { FourAppIcon } from "./Brand";
 import { Chip, F, Sheet } from "./ui";
 import {
   NOTIF_TYPE_LABELS,
@@ -131,18 +132,21 @@ export function NotificationBell() {
                   border: n.read ? "1px solid rgba(0,0,0,0.1)" : "1px solid #5802ae",
                   background: n.read ? "#ffffff" : "#f7f2ff",
                   display: "flex",
-                  flexDirection: "column",
-                  gap: 4,
+                  alignItems: "flex-start",
+                  gap: 12,
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>{n.title}</span>
-                  <span style={{ ...F.ocr, color: "#4a4a4a" }}>{relativeTime(n.createdAt)}</span>
-                </div>
-                <div style={{ fontSize: 14, color: "#333333", lineHeight: 1.45 }}>{n.body}</div>
-                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                  <Chip color="#5802ae">{n.category.charAt(0).toUpperCase() + n.category.slice(1)}</Chip>
-                  {!n.read && <Chip color="#eb0448">New</Chip>}
+                <FourAppIcon size={34} />
+                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>{n.title}</span>
+                    <span style={{ ...F.ocr, color: "#4a4a4a", flexShrink: 0 }}>{relativeTime(n.createdAt)}</span>
+                  </div>
+                  <div style={{ fontSize: 14, color: "#333333", lineHeight: 1.45 }}>{n.body}</div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    <Chip color="#5802ae">{n.category.charAt(0).toUpperCase() + n.category.slice(1)}</Chip>
+                    {!n.read && <Chip color="#eb0448">New</Chip>}
+                  </div>
                 </div>
               </button>
             ))}
@@ -190,11 +194,7 @@ export function PushBanner() {
         gap: 12,
       }}
     >
-      <img
-        src="/apple-touch-icon.png"
-        alt="4Core"
-        style={{ width: 38, height: 38, borderRadius: 9, flexShrink: 0 }}
-      />
+      <FourAppIcon size={38} />
       <button
         type="button"
         onClick={() => {

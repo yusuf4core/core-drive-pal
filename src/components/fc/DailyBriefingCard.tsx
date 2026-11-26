@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { CoachLabel } from "./Coach";
 import { Chip, F, card } from "./ui";
-import { ICONS, todayKey } from "@/lib/fc/data";
+import { todayKey } from "@/lib/fc/data";
 import { buildCoachContext, buildRulesBriefing } from "@/lib/fc/coach-context";
 import { generateBriefingServer } from "@/lib/fc/coach.functions";
 import { isUnder16, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
@@ -64,9 +64,9 @@ export function DailyBriefingCard({ showCoachLink = false, compact = false }: { 
 
   if (compact) {
     return (
-      <section style={{ ...card, gap: 12 }} aria-label="Coach briefing">
+      <section style={{ ...card, gap: 12 }} aria-label="4Core Coach briefing">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <CoachLabel icon={ICONS.coach} label="Coach briefing" />
+          <CoachLabel label="4Core Coach" />
           <span style={{ ...F.bebas, color: "#4a4a4a" }}>{loading ? "Updating" : source === "ai" ? "AI" : "Rules"}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -74,7 +74,7 @@ export function DailyBriefingCard({ showCoachLink = false, compact = false }: { 
             <p key={i} title={bullet} style={{ ...F.body, margin: 0, color: "#222222", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{bullet}</p>
           ))}
         </div>
-        {showCoachLink && <Link to="/coach" className="fc-btn-secondary" style={{ alignSelf: "flex-start", minHeight: 48, height: 48 }}>Ask coach</Link>}
+        {showCoachLink && <Link to="/coach" className="fc-btn-secondary" style={{ alignSelf: "flex-start", minHeight: 48, height: 48 }}>Ask 4Core Coach</Link>}
       </section>
     );
   }
@@ -82,7 +82,7 @@ export function DailyBriefingCard({ showCoachLink = false, compact = false }: { 
   return (
     <div style={{ ...card, background: "#000000", color: "#ffffff" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <CoachLabel icon={ICONS.coach} label="Daily briefing" dark />
+        <CoachLabel label="4Core Coach" dark />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <Chip color={source === "ai" ? "#d8bfff" : "#d8d8d8"}>{loading ? "Updating" : source === "ai" ? "AI briefing" : "Rules briefing"}</Chip>
           <button onClick={() => void refresh()} disabled={loading} style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#ffffff", fontSize: 14, fontWeight: 600 }}>Refresh</button>

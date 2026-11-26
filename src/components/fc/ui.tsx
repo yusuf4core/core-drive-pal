@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { FourMark } from "./Brand";
 import { caffeineState } from "@/lib/fc/data";
 import { useDemo } from "@/lib/fc/store";
 import { NotificationBell } from "./NotificationCenter";
@@ -26,13 +27,14 @@ export const card: CSSProperties = {
 };
 
 function safeChipColor(color: string, dark?: boolean): string {
-  if (!dark && color.toLowerCase() === "#56d402") return "#15732a";
+  if (color.toLowerCase() === "#56d402" || color.toLowerCase() === "#15732a") return dark ? "#ffffff" : "#5802ae";
   if (!dark && color.toLowerCase() === "#ef6003") return "#b84400";
   return color;
 }
 
 export function Chip({ children, color = "#4a4a4a", border, dark, style }: { children: ReactNode; color?: string | undefined; border?: string | undefined; dark?: boolean | undefined; style?: CSSProperties | undefined }) {
   const fg = safeChipColor(color, dark);
+  const purpleOnDark = Boolean(dark && color.toLowerCase() === "#5802ae");
   return (
     <span
       style={{
@@ -40,8 +42,9 @@ export function Chip({ children, color = "#4a4a4a", border, dark, style }: { chi
         fontSize: 13,
         fontWeight: 600,
         lineHeight: 1.2,
-        border: `1px solid ${border ?? fg}`,
-        color: fg,
+        border: `1px solid ${purpleOnDark ? "#5802ae" : border ?? fg}`,
+        background: purpleOnDark ? "#5802ae" : undefined,
+        color: purpleOnDark ? "#ffffff" : fg,
         padding: "4px 10px",
         borderRadius: 999,
         whiteSpace: "nowrap",
@@ -177,9 +180,12 @@ export function AppHeader({ title, right }: { title: string; right?: ReactNode }
   return (
     <header style={{ background: "#000000", color: "#ffffff", padding: "12px clamp(16px, 4vw, 32px)" }}>
       <div style={{ maxWidth: 1040, margin: "0 auto", minHeight: 48, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <h1 style={{ margin: 0, fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, fontSize: "clamp(24px, 5vw, 30px)", lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-          {title}
-        </h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <FourMark size={24} color="#ffffff" />
+          <h1 style={{ margin: 0, fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, fontSize: "clamp(24px, 5vw, 30px)", lineHeight: 1.1, letterSpacing: "-0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {title}
+          </h1>
+        </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           {right}
           <Link
@@ -189,16 +195,18 @@ export function AppHeader({ title, right }: { title: string; right?: ReactNode }
               minHeight: 44,
               padding: "0 12px",
               borderRadius: 999,
-              border: "1px solid rgba(255, 255, 255, 0.28)",
-              background: "#1a0a2e",
+              border: "1px solid #5802ae",
+              background: "#5802ae",
               color: "#ffffff",
               ...F.ocr,
               display: "inline-flex",
               alignItems: "center",
+              gap: 6,
               textDecoration: "none",
               whiteSpace: "nowrap",
             }}
           >
+            <FourMark size={13} color="#ffffff" />
             {points} pts
           </Link>
           <NotificationBell />
@@ -296,6 +304,7 @@ export function ProgressRing({ value, label, display, color = "#5802ae" }: { val
 export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
     <div style={{ ...card, alignItems: "flex-start", gap: 12 }}>
+      <FourMark size={44} color="#000000" style={{ opacity: 0.1 }} />
       <div style={{ fontWeight: 700, fontSize: 18, color: "#000000" }}>{title}</div>
       <div style={{ ...F.sub, maxWidth: "46ch" }}>{message}</div>
       {action}

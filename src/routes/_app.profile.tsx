@@ -125,7 +125,7 @@ function Profile() {
             <>
               {backButton}
               <section style={card}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><h2 style={{ ...F.bebas, margin: 0 }}>Your account</h2><Chip color={under16 ? "#b84400" : "#15732a"}>{under16 ? "Under 16" : "16+ verified"}</Chip></div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><h2 style={{ ...F.bebas, margin: 0 }}>Your account</h2><Chip color={under16 ? "#b84400" : "#5802ae"}>{under16 ? "Under 16" : "16+ verified"}</Chip></div>
                 <div style={{ fontWeight: 700, fontSize: 18 }}>{s.name}</div>
                 <div style={F.body}>{s.email}</div>
                 <div style={F.sub}>Born {dob} · Sign in with Apple</div>
@@ -171,7 +171,7 @@ function Profile() {
             <>
               {backButton}
               <section style={{ ...card, padding: "8px 16px", gap: 0 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0 4px" }}><h2 style={{ ...F.bebas, margin: 0 }}>Notifications</h2><Chip color={pushPerm === "granted" ? "#15732a" : "#4a4a4a"}>{pushPerm === "granted" ? "Push on" : pushPerm === "unsupported" ? "In-app only" : "In-app"}</Chip></div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0 4px" }}><h2 style={{ ...F.bebas, margin: 0 }}>Notifications</h2><Chip color={pushPerm === "granted" ? "#5802ae" : "#4a4a4a"}>{pushPerm === "granted" ? "Push on" : pushPerm === "unsupported" ? "In-app only" : "In-app"}</Chip></div>
                 <ToggleRow title="Fuel reminders" desc="Can window, protein gap, hydration and caffeine cut-off." on={s.notif.fuel} onChange={setNotification("fuel")} />
                 <ToggleRow title="Training" desc="Session reminders and streak-at-risk alerts." on={s.notif.training} onChange={setNotification("training")} />
                 <ToggleRow title="Rewards" desc="Free cans, Founders Package and raffle entries." on={s.notif.rewards} onChange={setNotification("rewards")} />

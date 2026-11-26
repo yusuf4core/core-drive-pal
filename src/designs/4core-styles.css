@@ -24,7 +24,8 @@
 .fourcore-design a.fc-tab.active,.fourcore-design a.fc-side-link.active{color:#fff}
 .fc-tab .bar{position:absolute;top:0;left:30%;right:30%;height:2px;background:transparent}
 .fc-tab.active .bar{background:#5802ae}
-.fc-tab .scan{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:8px;background:#5802ae;color:#fff;margin-top:-26px;box-shadow:rgba(88,2,174,.45) 0 12px 32px -8px}
+.fc-tab .scan{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:999px;background:#5802ae;color:#fff;margin-top:-28px;box-shadow:rgba(88,2,174,.45) 0 12px 32px -8px;border:2px solid #000}
+.fc-tab .scan-badge{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:999px;background:#fff;color:#000;border:2px solid #000;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-weight:800;font-size:13px;line-height:1}
 .fc-tab.active .scan+span{color:#fff}
 .fc-side{display:none}
 .fc-sticky-cta{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:35;padding:12px 16px;background:linear-gradient(to top,#f5f5f5 72%,rgba(245,245,245,0));pointer-events:none}
@@ -42,9 +43,13 @@
 }
 .fc-side-link{position:relative;display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:8px;font-family:'Bebas Neue',Impact,sans-serif;font-size:16px;letter-spacing:.08em;text-decoration:none;transition:background 220ms}
 .fc-side-link:hover{background:#1a1a1a}
-.fc-side-link.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;background:#5802ae;border-radius:2px}
+.fc-side-link.active{background:#141414}
+.fc-side-mark{margin-left:auto;opacity:0;transform:scale(0.85);transition:opacity 180ms,transform 180ms}
+.fc-side-link.active .fc-side-mark{opacity:1;transform:scale(1)}
+.fc-pulse{animation:fcPulse 1.4s ease-in-out infinite}
+@keyframes fcPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.95)}}
 .fc-hex{stroke-dasharray:60;stroke-dashoffset:60;animation:fcDraw 1.1s cubic-bezier(0.22,1,0.36,1) forwards}
 @keyframes fcDraw{to{stroke-dashoffset:0}}
 .fc-select{cursor:pointer;transition:border-color 220ms}
 @media (max-width:360px){.fc-dob{grid-template-columns:1fr 1fr!important}.fc-dob>label:last-child{grid-column:1/-1}}
-@media (prefers-reduced-motion:reduce){.fc-page,.fc-seg-panel,.fc-sheet,.fc-sheet-wrap,.fc-hex{animation:none!important;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.fc-page,.fc-seg-panel,.fc-sheet,.fc-sheet-wrap,.fc-hex,.fc-pulse{animation:none!important;stroke-dashoffset:0}}

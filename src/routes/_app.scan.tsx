@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { FourMark } from "@/components/fc/Brand";
 import { CaffeineBar, Chip, F } from "@/components/fc/ui";
 import { SKUS, caffeineState, rewardAt, skuById } from "@/lib/fc/data";
 import { DEMO_BARCODE, lookupBarcode, nutrientsForItem, type FoodItem } from "@/lib/fc/foods";
@@ -374,7 +375,10 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
         </div>
       </div>
       <div style={{ fontSize: 17, lineHeight: 1.5, color: "#e8e8e8" }}>{r.msg}</div>
-      <div style={{ ...F.ocr, color: "#bfbfbf" }}>{points} lifetime points</div>
+      <div style={{ ...F.ocr, color: "#bfbfbf", display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <FourMark size={13} color="#bfbfbf" />
+        {points} lifetime points
+      </div>
       {r.unlocked && (
         <div style={{ background: "#5802ae", borderRadius: 14, padding: "20px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px" }}>
           <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -382,7 +386,7 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
             <div style={{ ...F.big, fontSize: 32, lineHeight: 0.95 }}>{rewardAt(r.unlocked, founders).title}</div>
           </div>
           {rewardAt(r.unlocked, founders).kind === "raffle" ? (
-            <Chip color="#56d402">entered</Chip>
+            <Chip color="#ffffff" border="rgba(255,255,255,0.6)">Entered</Chip>
           ) : (
             <button className="fc-btn-light" style={{ padding: "0 24px" }} onClick={() => onClaim(r.unlocked!)}>Claim</button>
           )}

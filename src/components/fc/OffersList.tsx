@@ -124,7 +124,7 @@ export function OffersList({ showNotices = true }: { showNotices?: boolean }) {
             {past.map((offer) => (
               <div key={offer.id} style={{ ...card, opacity: 0.76 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <Chip color={offer.status === "redeemed" ? "#15732a" : "#4a4a4a"}>{offer.status}</Chip>
+                  <Chip color={offer.status === "redeemed" ? "#5802ae" : "#4a4a4a"}>{offer.status}</Chip>
                   <span style={{ ...F.ocr, color: "#4a4a4a" }}>{offerTypeLabel(offer.type)}</span>
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>{offer.title}</div>

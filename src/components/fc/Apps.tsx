@@ -7,7 +7,7 @@ export function AppsList({ dark }: { dark?: boolean }) {
   const set = useDemo((s) => s.set);
   const line = dark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.12)";
   const sub = dark ? "#d8d8d8" : "#4a4a4a";
-  const connected = <Chip color="#56d402" dark={dark}>Connected</Chip>;
+  const connected = <Chip color="#5802ae" dark={dark}>Connected</Chip>;
   const row = (name: string, desc: string, right: React.ReactNode) => (
     <div key={name} style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0", borderTop: `1px solid ${line}`, minHeight: 72 }}>
       <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>

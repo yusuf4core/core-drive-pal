@@ -3,6 +3,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { CoachAvatar } from "@/components/fc/Brand";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { F, PageHeader, body, card } from "@/components/fc/ui";
 import { buildCoachContext, parseMealSuggestion, type MealSuggestion } from "@/lib/fc/coach-context";
@@ -71,7 +72,7 @@ function CoachPage() {
 
   return (
     <div className="fc-page" style={{ background: "#f5f5f5" }}>
-      <PageHeader title="Coach" />
+      <PageHeader title="4Core Coach" />
       <div style={body}>
         <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
           <details style={{ ...card, padding: 0, gap: 0, overflow: "hidden" }}>
@@ -79,11 +80,14 @@ function CoachPage() {
             <div style={{ padding: "0 16px 16px" }}><DailyBriefingCard /></div>
           </details>
 
-          <section style={{ ...card, gap: 16, padding: 16 }} aria-label="Coach chat">
+          <section style={{ ...card, gap: 16, padding: 16 }} aria-label="4Core Coach chat">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <div>
-                <h2 style={{ ...F.bebas, margin: 0 }}>Ask your coach</h2>
-                <div style={{ ...F.sub, marginTop: 4 }}>Your fuel, lifts and readiness are in context.</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <CoachAvatar size={36} />
+                <div>
+                  <h2 style={{ ...F.bebas, margin: 0 }}>4Core Coach</h2>
+                  <div style={{ ...F.sub, marginTop: 2 }}>Your fuel, lifts and readiness are in context.</div>
+                </div>
               </div>
               {messages.length > 0 && <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14 }} onClick={() => { setMessages([]); s.clearCoachMessages(); setErrMsg(null); }}>New chat</button>}
             </div>
@@ -102,7 +106,17 @@ function CoachPage() {
                   const { cleanText, meal } = isUser ? { cleanText: rawText, meal: null } : parseMealSuggestion(rawText);
                   return (
                     <div key={message.id} style={{ alignSelf: isUser ? "flex-end" : "stretch", maxWidth: isUser ? "86%" : "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                      <div style={{ background: isUser ? "#000000" : "transparent", color: isUser ? "#ffffff" : "#000000", borderRadius: isUser ? "14px 14px 4px 14px" : 0, padding: isUser ? "12px 16px" : "4px 0", ...F.body, whiteSpace: "pre-wrap" }}>{cleanText}</div>
+                      {isUser ? (
+                        <div style={{ background: "#000000", color: "#ffffff", borderRadius: "14px 14px 4px 14px", padding: "12px 16px", ...F.body, whiteSpace: "pre-wrap" }}>{cleanText}</div>
+                      ) : (
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                          <CoachAvatar size={30} />
+                          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                            <span style={{ ...F.bebas, color: "#5802ae" }}>4Core Coach</span>
+                            <div style={{ color: "#000000", ...F.body, whiteSpace: "pre-wrap" }}>{cleanText}</div>
+                          </div>
+                        </div>
+                      )}
                       {meal && (
                         <div style={{ border: "1px solid #5802ae", borderRadius: 12, padding: 16, background: "#faf6ff", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                           <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 16 }}>{meal.name}</div><div style={{ ...F.sub, marginTop: 4 }}>{meal.servingLabel} · {meal.kcal} kcal · {meal.protein}g P · {meal.carbs}g C · {meal.fat}g F</div></div>
@@ -113,7 +127,12 @@ function CoachPage() {
                     </div>
                   );
                 })}
-                {status === "submitted" && <div style={{ ...F.body, color: "#5802ae" }}>Coach is thinking...</div>}
+                {status === "submitted" && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, ...F.body, color: "#5802ae" }}>
+                    <CoachAvatar size={28} />
+                    <span>4Core Coach is thinking...</span>
+                  </div>
+                )}
                 <div ref={bottomRef} />
               </div>
             )}

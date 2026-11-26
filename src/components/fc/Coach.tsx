@@ -1,3 +1,4 @@
+import { CoachAvatar } from "./Brand";
 import { F } from "./ui";
 
 export function coachCaffeine(total: number) {
@@ -6,11 +7,11 @@ export function coachCaffeine(total: number) {
     : { dark: false, title: "Room for one high-stim today", body: `You're at ${total}mg. One high-stim adds 180mg and keeps you under the 400mg guideline. Earlier is better for sleep.` };
 }
 
-export function CoachLabel({ icon, label, dark }: { icon: string; label: string; dark?: boolean | undefined }) {
+export function CoachLabel({ label, dark }: { icon?: string; label: string; dark?: boolean | undefined }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <img alt="" src={icon} style={{ width: 22, height: 25, filter: dark ? "brightness(0) invert(1)" : undefined }} />
-      <span style={{ ...F.bebas, color: dark ? "#b68cff" : "#5802ae" }}>{label}</span>
+      <CoachAvatar size={28} />
+      <span style={{ ...F.bebas, color: dark ? "#ffffff" : "#5802ae" }}>{label}</span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import "../designs/4core-styles.css";
+import { FourSplash } from "@/components/fc/Brand";
 import { Chip, F, ProgressRing, card } from "@/components/fc/ui";
 import { todayKey } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
@@ -56,7 +57,7 @@ function WorkoutLogger() {
     return () => clearInterval(timer);
   }, [restSec > 0]);
 
-  if (!hydrated) return <div className="fourcore-design" style={{ background: "#000000" }} />;
+  if (!hydrated) return <FourSplash />;
   if (!match) {
     return <div className="fourcore-design" style={{ background: "#000000", color: "#ffffff", minHeight: "100dvh", padding: 32 }}><div style={{ maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}><div style={{ ...F.big, fontSize: 48 }}>Session not found.</div><button className="fc-btn" onClick={() => nav({ to: "/train" })}>Back to Training</button></div></div>;
   }
@@ -157,7 +158,7 @@ function WorkoutLogger() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}><div><h2 style={{ fontWeight: 700, fontSize: 18, margin: 0 }}>{exercise.name}</h2><div style={{ ...F.sub, marginTop: 4 }}>{lastTop ? `Last time: ${lastTop.weightKg}kg x ${lastTop.reps} @ RPE ${lastTop.rpe}` : "First time logged"}</div></div>{template && template.alternatives.length > 0 && <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14 }} onClick={() => swapExercise(exerciseIndex)}>Swap</button>}</div>
               {rule && <Chip color="#5802ae" style={{ alignSelf: "flex-start", whiteSpace: "normal" }}>{rule}</Chip>}
               <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 1fr 48px", gap: 8, alignItems: "center", ...F.ocr, color: "#4a4a4a" }}><span>Set</span><span>kg</span><span>Reps</span><span>RPE</span><span>Done</span></div>
-              {exercise.sets.map((set, setIndex) => <div key={setIndex} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 1fr 48px", gap: 8, alignItems: "center" }}><span style={{ ...F.ocr, color: "#4a4a4a" }}>{setIndex + 1}</span>{([{ field: "weightKg" as const, label: "weight", value: set.weightKg, mode: "decimal" as const }, { field: "reps" as const, label: "reps", value: set.reps, mode: "numeric" as const }, { field: "rpe" as const, label: "RPE", value: set.rpe, mode: "decimal" as const }]).map((input) => <input key={input.field} aria-label={`${exercise.name} set ${setIndex + 1} ${input.label}`} inputMode={input.mode} value={input.value} onChange={(event) => updateSet(exerciseIndex, setIndex, { [input.field]: input.field === "reps" ? parseInt(event.target.value, 10) || 0 : parseFloat(event.target.value) || (input.field === "rpe" ? 8 : 0) })} style={{ height: 44, width: "100%", minWidth: 0, borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", textAlign: "center", ...F.ocr, fontSize: 14 }} />)}<button aria-label={`Complete ${exercise.name} set ${setIndex + 1}`} aria-pressed={set.done} onClick={() => toggleDone(exerciseIndex, setIndex, template?.restSec ?? 90)} style={{ height: 44, width: 48, borderRadius: 10, border: set.done ? 0 : "1px solid rgba(0,0,0,0.2)", background: set.done ? "#56d402" : "#ffffff", color: "#000000", fontWeight: 800, fontSize: 16 }}>✓</button></div>)}
+              {exercise.sets.map((set, setIndex) => <div key={setIndex} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 1fr 48px", gap: 8, alignItems: "center" }}><span style={{ ...F.ocr, color: "#4a4a4a" }}>{setIndex + 1}</span>{([{ field: "weightKg" as const, label: "weight", value: set.weightKg, mode: "decimal" as const }, { field: "reps" as const, label: "reps", value: set.reps, mode: "numeric" as const }, { field: "rpe" as const, label: "RPE", value: set.rpe, mode: "decimal" as const }]).map((input) => <input key={input.field} aria-label={`${exercise.name} set ${setIndex + 1} ${input.label}`} inputMode={input.mode} value={input.value} onChange={(event) => updateSet(exerciseIndex, setIndex, { [input.field]: input.field === "reps" ? parseInt(event.target.value, 10) || 0 : parseFloat(event.target.value) || (input.field === "rpe" ? 8 : 0) })} style={{ height: 44, width: "100%", minWidth: 0, borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", textAlign: "center", ...F.ocr, fontSize: 14 }} />)}<button aria-label={`Complete ${exercise.name} set ${setIndex + 1}`} aria-pressed={set.done} onClick={() => toggleDone(exerciseIndex, setIndex, template?.restSec ?? 90)} style={{ height: 44, width: 48, borderRadius: 10, border: set.done ? 0 : "1px solid rgba(0,0,0,0.2)", background: set.done ? "#5802ae" : "#ffffff", color: set.done ? "#ffffff" : "#000000", fontWeight: 800, fontSize: 16 }}>✓</button></div>)}
               <button className="fc-btn-secondary" style={{ alignSelf: "flex-start", minHeight: 44, height: 44, fontSize: 14 }} onClick={() => addSet(exerciseIndex)}>+ Add set</button>
             </section>
           );

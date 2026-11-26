@@ -98,12 +98,12 @@ function Train() {
                   const done = doneIds.has(day.id);
                   return (
                     <div key={day.id} style={{ display: "flex", gap: 12, padding: "16px 0", borderTop: "1px solid rgba(0,0,0,0.12)", alignItems: "center" }}>
-                      <span style={{ ...F.bebas, width: 40, color: done ? "#15732a" : "#4a4a4a" }}>{day.dayLabel}</span>
+                      <span style={{ ...F.bebas, width: 40, color: done ? "#5802ae" : "#4a4a4a" }}>{day.dayLabel}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 600, fontSize: 16 }}>{day.title}</div>
                         <div style={F.sub}>{day.exercises.length} exercises · {day.estMinutes} min</div>
                       </div>
-                      {done ? <Chip color="#15732a">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14 }} onClick={() => nav({ to: "/workout/$dayId", params: { dayId: day.id } })}>Start</button>}
+                      {done ? <Chip color="#5802ae">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14 }} onClick={() => nav({ to: "/workout/$dayId", params: { dayId: day.id } })}>Start</button>}
                     </div>
                   );
                 })}

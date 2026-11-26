@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { FourMark } from "@/components/fc/Brand";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
 import { F, PageHeader, ProgressRing, body, card } from "@/components/fc/ui";
@@ -107,11 +108,12 @@ function Today() {
             <span>{longDate()}</span>
           </div>
 
-          <section style={{ ...card, background: "#000000", color: "#ffffff", gap: 12 }} aria-labelledby="next-up-title">
-            <span style={{ ...F.bebas, color: "#d8bfff" }}>{nextUp.eyebrow}</span>
-            <h2 id="next-up-title" style={{ margin: 0, fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: "clamp(32px, 8vw, 44px)", lineHeight: 0.95 }}>{nextUp.title}</h2>
-            <p style={{ margin: 0, ...F.body, color: "#e8e8e8", maxWidth: "52ch" }}>{nextUp.copy}</p>
-            <button className="fc-btn-light" style={{ alignSelf: "flex-start" }} onClick={nextUp.action}>{nextUp.cta}</button>
+          <section style={{ ...card, background: "#000000", color: "#ffffff", gap: 12, position: "relative", overflow: "hidden" }} aria-labelledby="next-up-title">
+            <FourMark size={180} color="#ffffff" style={{ position: "absolute", right: -16, bottom: -22, opacity: 0.09, pointerEvents: "none" }} />
+            <span style={{ ...F.bebas, color: "#d8bfff", position: "relative" }}>{nextUp.eyebrow}</span>
+            <h2 id="next-up-title" style={{ margin: 0, fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: "clamp(32px, 8vw, 44px)", lineHeight: 0.95, position: "relative" }}>{nextUp.title}</h2>
+            <p style={{ margin: 0, ...F.body, color: "#e8e8e8", maxWidth: "52ch", position: "relative" }}>{nextUp.copy}</p>
+            <button className="fc-btn-light" style={{ alignSelf: "flex-start", position: "relative" }} onClick={nextUp.action}>{nextUp.cta}</button>
           </section>
 
           <section style={{ ...card, padding: 16 }} aria-label="Daily progress">
@@ -120,7 +122,7 @@ function Today() {
                 <ProgressRing value={kcalPct} display={`${kcalPct}%`} label="Fuel" />
               </Link>
               <Link to="/train" aria-label={`Training ${doneThisWeek.size} of ${prog.days.length} sessions this week`} style={{ color: "inherit", textDecoration: "none", minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <ProgressRing value={(doneThisWeek.size / prog.days.length) * 100} display={`${doneThisWeek.size}/${prog.days.length}`} label="Training" color="#000000" />
+                <ProgressRing value={(doneThisWeek.size / prog.days.length) * 100} display={`${doneThisWeek.size}/${prog.days.length}`} label="Training" color="#5802ae" />
               </Link>
               <Link to="/train" aria-label={`Recovery readiness ${readiness.score} out of 100`} style={{ color: "inherit", textDecoration: "none", minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <ProgressRing value={readiness.score} display={String(readiness.score)} label="Recovery" color={readiness.color} />

@@ -1,5 +1,6 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import "../designs/4core-styles.css";
+import { FourSplash } from "@/components/fc/Brand";
 import { useDemo, useHydrated } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/")({
@@ -19,6 +20,6 @@ export const Route = createFileRoute("/")({
 function Index() {
   const ok = useHydrated();
   const onboarded = useDemo((s) => s.onboarded);
-  if (!ok) return <div className="fourcore-design" style={{ background: "#000" }} />;
+  if (!ok) return <FourSplash />;
   return <Navigate to={onboarded ? "/today" : "/onboarding"} replace />;
 }

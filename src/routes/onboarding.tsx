@@ -1,8 +1,9 @@
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import "../designs/4core-styles.css";
+import { FourSplash, Wordmark } from "@/components/fc/Brand";
 import { F, ToggleRow } from "@/components/fc/ui";
-import { LOGO, ageOf, parseDob } from "@/lib/fc/data";
+import { ageOf, parseDob } from "@/lib/fc/data";
 import { GOALS, goalLabel } from "@/lib/fc/goals";
 import { programmeForGoal } from "@/lib/fc/programmes";
 import { pageHead } from "@/lib/fc/head";
@@ -24,7 +25,7 @@ function Onboarding() {
   const nav = useNavigate();
   const [dob, setDob] = useState(s.dob ?? { d: "", m: "", y: "" });
   const [err, setErr] = useState("");
-  if (!hydrated) return <div className="fourcore-design" style={{ background: "#000000" }} />;
+  if (!hydrated) return <FourSplash />;
   if (s.onboarded) return <Navigate to="/today" />;
 
   const step = Math.min(3, s.onboardStep);
@@ -59,11 +60,11 @@ function Onboarding() {
     <div className="fourcore-design" style={{ background: "#000000", color: "#ffffff" }}>
       <div style={{ width: "100%", maxWidth: 480, margin: "0 auto", padding: "clamp(20px,5vw,40px)", paddingBottom: "calc(clamp(20px,5vw,40px) + env(safe-area-inset-bottom))", minHeight: "100dvh", display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-          <img alt="4Core" src={LOGO} style={{ height: 22, width: "auto" }} />
+          <Wordmark height={22} />
           <button onClick={skip} style={{ ...text, padding: "0 4px", fontSize: 14 }}>Skip to demo</button>
         </div>
         <div style={{ display: "flex", gap: 6 }} aria-label={`Step ${step + 1} of 4`}>
-          {[0, 1, 2, 3].map((index) => <div key={index} style={{ flex: 1, height: 4, borderRadius: 999, background: index <= step ? "#8a3ddb" : "#2a2a2a", transition: "background 220ms" }} />)}
+          {[0, 1, 2, 3].map((index) => <div key={index} style={{ flex: 1, height: 4, borderRadius: 999, background: index <= step ? "#5802ae" : "#2a2a2a", transition: "background 220ms" }} />)}
         </div>
 
         <div key={step} className="fc-page" style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 32 }}>

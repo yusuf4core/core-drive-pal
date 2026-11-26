@@ -311,7 +311,7 @@ export function computeReadiness(m: ReadinessMetrics): { score: number; label: s
   const hrvPts = Math.min(25, Math.max(0, ((m.hrvMs - 25) / 55) * 25));
   const loadPts = m.lastLoad === "low" ? 15 : m.lastLoad === "moderate" ? 11 : 7;
   const score = Math.round(Math.min(100, Math.max(20, sleepPts + hrPts + hrvPts + loadPts)));
-  if (score >= 82) return { score, label: "Peak", color: "#56d402" };
+  if (score >= 82) return { score, label: "Peak", color: "#5802ae" };
   if (score >= 68) return { score, label: "Ready", color: "#5802ae" };
   if (score >= 52) return { score, label: "Steady", color: "#ef6003" };
   return { score, label: "Recover", color: "#eb0448" };

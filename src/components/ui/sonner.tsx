@@ -1,4 +1,5 @@
 import { Toaster as Sonner } from "sonner";
+import { FourMark } from "@/components/fc/Brand";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
@@ -6,6 +7,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      icons={{
+        success: <FourMark size={16} color="#5802ae" />,
+      }}
       toastOptions={{
         classNames: {
           toast:

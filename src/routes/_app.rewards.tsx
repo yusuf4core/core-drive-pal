@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { FourMark } from "@/components/fc/Brand";
 import { OffersList } from "@/components/fc/OffersList";
 import { Chip, F, PageHeader, SegmentedControl, body, card } from "@/components/fc/ui";
 import { FOUNDATION, nextCopy, nextReward, rewardAt, thresholds } from "@/lib/fc/data";
@@ -36,14 +37,20 @@ function Rewards() {
               <section style={{ ...card, background: "#000000", color: "#ffffff" }}>
                 <span style={{ ...F.bebas, color: "#d8bfff" }}>Lifetime points</span>
                 <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-                  <div style={{ ...F.big, fontSize: "clamp(64px, 16vw, 80px)", lineHeight: 0.84 }}>{s.points}</div>
+                  <div style={{ ...F.big, fontSize: "clamp(64px, 16vw, 80px)", lineHeight: 0.84, display: "inline-flex", alignItems: "center", gap: 12 }}>
+                    <FourMark size={40} color="#5802ae" />
+                    {s.points}
+                  </div>
                   <div style={{ flex: "1 1 240px", maxWidth: 480 }}>
                     <div style={{ fontWeight: 700, fontSize: 18 }}>Next: {next.title}</div>
-                    <div style={{ ...F.ocr, color: "#d8d8d8", marginTop: 6 }}>{s.points} / {next.at} pts</div>
+                    <div style={{ ...F.ocr, color: "#d8d8d8", marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <FourMark size={13} color="#d8d8d8" />
+                      {s.points} / {next.at} pts
+                    </div>
                   </div>
                 </div>
                 <div style={{ height: 10, borderRadius: 999, background: "#2a2a2a", overflow: "hidden" }}>
-                  <div className="fc-grow" style={{ height: "100%", width: `${next.pct}%`, background: "#8a3ddb" }} />
+                  <div className="fc-grow" style={{ height: "100%", width: `${next.pct}%`, background: "#5802ae" }} />
                 </div>
                 <p style={{ ...F.body, color: "#e8e8e8", margin: 0 }}>{nextCopy(s.points, s.foundersClaimed)}</p>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -70,14 +77,17 @@ function Rewards() {
                         <span aria-hidden style={{ width: 12, height: 12, marginTop: 8, borderRadius: 3, transform: "rotate(45deg)", background: reached ? "#5802ae" : "#ffffff", border: `2px solid ${reached ? "#5802ae" : isNext ? "#000000" : "#8a8a8a"}`, flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                            <span style={{ ...F.num, fontSize: 28 }}>{at.toLocaleString("en-GB")}</span>
+                            <span style={{ ...F.num, fontSize: 28, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <FourMark size={16} color={reached ? "#5802ae" : "#4a4a4a"} />
+                              {at.toLocaleString("en-GB")}
+                            </span>
                             <strong style={{ fontSize: 16 }}>{reward.title}</strong>
                           </div>
                           {reward.desc && <div style={F.sub}>{reward.desc}</div>}
                           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                             {reached && reward.kind !== "raffle" && !claimed && <button className="fc-btn" onClick={() => nav({ to: "/claim/$points", params: { points: String(at) } })}>Claim</button>}
-                            {claimed && <Chip color="#15732a">Claimed</Chip>}
-                            {reached && reward.kind === "raffle" && <Chip color="#15732a">Entered</Chip>}
+                            {claimed && <Chip color="#5802ae">Claimed</Chip>}
+                            {reached && reward.kind === "raffle" && <Chip color="#5802ae">Entered</Chip>}
                             {isNext && <Chip color="#5802ae">{remaining} pts to go</Chip>}
                           </div>
                         </div>
