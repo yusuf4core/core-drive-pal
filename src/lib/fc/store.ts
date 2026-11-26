@@ -79,6 +79,7 @@ type Data = {
   email: string;
   dob: Dob | null;
   profile: UserProfile;
+  profilePersonalised: boolean;
   isTrainingDay: boolean;
   programmeId: string;
   programmeWeek: number;
@@ -173,6 +174,7 @@ export const initialData = (): Data => {
     email: "jake.morgan@icloud.com",
     dob: null,
     profile: { ...JAKE_PROFILE },
+    profilePersonalised: false,
     isTrainingDay: true,
     programmeId: "build-upper-lower",
     programmeWeek: 3,
@@ -293,6 +295,7 @@ export const useDemo = create<Data & Actions>()(
           onboardStep: 0,
           dob: { d: "14", m: "03", y: "1994" },
           profile: { ...JAKE_PROFILE },
+          profilePersonalised: true,
           programmeId: "build-upper-lower",
           programmeWeek: 3,
         }),
@@ -499,12 +502,14 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 4,
+      version: 5,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
         const p = persisted as Record<string, unknown>;
-        if (version >= 4 && p["profile"] && p["workoutLog"] && p["quietHours"]) return persisted as Data;
+        if (version >= 5 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean") {
+          return persisted as Data;
+        }
         const base = initialData();
         const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
         const oldNotif = p["notif"] as Record<string, unknown> | undefined;
@@ -529,6 +534,7 @@ export const useDemo = create<Data & Actions>()(
           redeemedOffers: Array.isArray(p["redeemedOffers"]) ? (p["redeemedOffers"] as string[]) : base.redeemedOffers,
           promoPushTimestamps: Array.isArray(p["promoPushTimestamps"]) ? (p["promoPushTimestamps"] as number[]) : base.promoPushTimestamps,
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
+          profilePersonalised: typeof p["profilePersonalised"] === "boolean" ? p["profilePersonalised"] : Boolean(p["onboarded"]),
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
           programmeId: typeof p["programmeId"] === "string" ? p["programmeId"] : base.programmeId,
           programmeWeek: typeof p["programmeWeek"] === "number" ? p["programmeWeek"] : base.programmeWeek,

@@ -1,0 +1,129 @@
+import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { F, Sheet } from "./ui";
+import { programmeById } from "@/lib/fc/programmes";
+import { useDemo } from "@/lib/fc/store";
+
+export function QuickActionSheet({
+  open,
+  onClose,
+  onOpenFood,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpenFood: () => void;
+}) {
+  const nav = useNavigate();
+  const s = useDemo();
+  const prog = programmeById(s.programmeId);
+  const doneIds = new Set(
+    s.workoutLog.filter((w) => w.programmeId === prog.id && w.week === s.programmeWeek).map((w) => w.dayId),
+  );
+  const nextDay = prog.days.find((d) => !doneIds.has(d.id)) ?? prog.days[0]!;
+
+  const go = (fn: () => void) => {
+    onClose();
+    fn();
+  };
+
+  const addWater = (ml: number) => {
+    s.addWater(ml);
+    toast.success(`Added ${ml} ml water`);
+    onClose();
+  };
+
+  const rowStyle = {
+    width: "100%",
+    minHeight: 54,
+    padding: "12px 14px",
+    borderRadius: 12,
+    border: "1px solid rgba(0, 0, 0, 0.12)",
+    background: "#ffffff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    textAlign: "left" as const,
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Quick log">
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <button
+          type="button"
+          onClick={() => go(() => void nav({ to: "/scan" }))}
+          style={{ ...rowStyle, background: "#5802ae", color: "#ffffff", border: 0 }}
+        >
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>Scan a 4Core can</div>
+            <div style={{ fontSize: 14, color: "#f3e8ff" }}>Bank 10 points and log nutrients</div>
+          </div>
+          <span style={{ ...F.ocr, color: "#ffffff" }}>+10 pts</span>
+        </button>
+
+        <button type="button" onClick={() => go(onOpenFood)} style={rowStyle}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Log food</div>
+            <div style={{ ...F.sub }}>Search UK foods, quick add or saved meals</div>
+          </div>
+          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go(() => void nav({ to: "/scan" }))}
+          style={rowStyle}
+        >
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Scan a food barcode</div>
+            <div style={{ ...F.sub }}>Scan UK groceries into Fuel</div>
+          </div>
+          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go(() => void nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } }))}
+          style={rowStyle}
+        >
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Start workout</div>
+            <div style={{ ...F.sub }}>{nextDay.title} · {nextDay.estMinutes} min</div>
+          </div>
+          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+        </button>
+
+        <div style={{ ...rowStyle, flexWrap: "wrap" }}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Add water</div>
+            <div style={{ ...F.sub }}>Quick hydration top-up</div>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => addWater(250)}
+              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #000000", background: "#ffffff", color: "#000000", fontWeight: 700, fontSize: 14 }}
+            >
+              +250 ml
+            </button>
+            <button
+              type="button"
+              onClick={() => addWater(500)}
+              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 14 }}
+            >
+              +500 ml
+            </button>
+          </div>
+        </div>
+
+        <button type="button" onClick={() => go(() => void nav({ to: "/coach" }))} style={rowStyle}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Ask the coach</div>
+            <div style={{ ...F.sub }}>Macros, timing, recovery or lifts</div>
+          </div>
+          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+        </button>
+      </div>
+    </Sheet>
+  );
+}

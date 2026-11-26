@@ -1,34 +1,80 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { caffeineState } from "@/lib/fc/data";
+import { useDemo } from "@/lib/fc/store";
 import { NotificationBell } from "./NotificationCenter";
 
 export const F = {
-  bebas: { fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 15, letterSpacing: "0.22em" } as CSSProperties,
-  big: { fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.86 } as CSSProperties,
-  ocr: { fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, letterSpacing: "0.06em" } as CSSProperties,
+  bebas: { fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 14, letterSpacing: "0.08em" } as CSSProperties,
+  big: { fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.88 } as CSSProperties,
+  num: { fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, lineHeight: 1.05 } as CSSProperties,
+  ocr: { fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, letterSpacing: "0.04em" } as CSSProperties,
+  body: { fontSize: 16, lineHeight: 1.5 } as CSSProperties,
+  sub: { fontSize: 14, lineHeight: 1.45, color: "#4a4a4a" } as CSSProperties,
+  subDark: { fontSize: 14, lineHeight: 1.45, color: "#d8d8d8" } as CSSProperties,
 };
 
 export const card: CSSProperties = {
   background: "#ffffff",
   border: "1px solid rgba(0, 0, 0, 0.12)",
   borderRadius: 14,
-  padding: 24,
+  padding: "clamp(16px, 3vw, 24px)",
   display: "flex",
   flexDirection: "column",
   gap: 16,
   minWidth: 0,
 };
 
-export function Chip({ children, color = "#4a4a4a", border, style }: { children: ReactNode; color?: string; border?: string; style?: CSSProperties }) {
+function safeChipColor(color: string, dark?: boolean): string {
+  if (!dark && color.toLowerCase() === "#56d402") return "#15732a";
+  if (!dark && color.toLowerCase() === "#ef6003") return "#b84400";
+  return color;
+}
+
+export function Chip({ children, color = "#4a4a4a", border, dark, style }: { children: ReactNode; color?: string | undefined; border?: string | undefined; dark?: boolean | undefined; style?: CSSProperties | undefined }) {
+  const fg = safeChipColor(color, dark);
   return (
-    <span style={{ ...F.ocr, border: `1px solid ${border ?? color}`, color, padding: "4px 8px", borderRadius: 2, whiteSpace: "nowrap", ...style }}>
+    <span
+      style={{
+        fontFamily: "Inter, system-ui, sans-serif",
+        fontSize: 13,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        border: `1px solid ${border ?? fg}`,
+        color: fg,
+        padding: "4px 10px",
+        borderRadius: 999,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        ...style,
+      }}
+    >
       {children}
     </span>
   );
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 10, letterSpacing: "0.06em", border: "1px solid #000000", padding: "2px 6px", borderRadius: 2 }}>{children}</span>;
+  return (
+    <span
+      style={{
+        fontFamily: "Inter, system-ui, sans-serif",
+        fontSize: 13,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        border: "1px solid rgba(0, 0, 0, 0.24)",
+        color: "#222222",
+        padding: "3px 10px",
+        borderRadius: 999,
+        display: "inline-flex",
+        alignItems: "center",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function Primary({ children, onClick, disabled, style, light }: { children: ReactNode; onClick?: () => void; disabled?: boolean; style?: CSSProperties; light?: boolean }) {
@@ -56,9 +102,9 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export function ToggleRow({ title, desc, on, onChange, dark }: { title: string; desc?: string; on: boolean; onChange: (v: boolean) => void; dark?: boolean }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0", borderTop: `1px solid ${dark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.12)"}` }}>
-      <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-        <div style={{ fontWeight: 600, fontSize: 15 }}>{title}</div>
-        {desc && <div style={{ fontSize: 13, color: dark ? "#bfbfbf" : "#4a4a4a", lineHeight: 1.4 }}>{desc}</div>}
+      <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.4 }}>{title}</div>
+        {desc && <div style={{ fontSize: 14, color: dark ? "#d8d8d8" : "#4a4a4a", lineHeight: 1.45 }}>{desc}</div>}
       </div>
       <Toggle on={on} onChange={onChange} label={title} />
     </div>
@@ -77,25 +123,26 @@ export function CaffeineBar({ total }: { total: number }) {
 
 export function CaffeineCard({ total, scale, action }: { total: number; scale?: boolean; action?: ReactNode }) {
   const st = caffeineState(total);
+  const labelText = st.chip === "in range" ? "In range" : st.chip.charAt(0).toUpperCase() + st.chip.slice(1);
   return (
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <span style={F.bebas}>Caffeine today</span>
-        <Chip color={st.chip === "in range" ? "#4a4a4a" : st.color}>{st.chip}</Chip>
+        <Chip color={st.chip === "in range" ? "#4a4a4a" : st.color}>{labelText}</Chip>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span style={{ ...F.big, fontSize: 72, lineHeight: 0.85 }}>{total}</span>
-        <span style={{ ...F.big, fontSize: 28, color: "#4a4a4a" }}>/ 400MG</span>
+        <span style={{ ...F.num, fontSize: 32 }}>{total}</span>
+        <span style={{ ...F.ocr, color: "#4a4a4a" }}>/ 400 mg</span>
       </div>
       <CaffeineBar total={total} />
       {scale && (
-        <div style={{ position: "relative", height: 14, fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 10, color: "#4a4a4a" }}>
+        <div style={{ position: "relative", height: 18, ...F.ocr, color: "#4a4a4a" }}>
           <span style={{ position: "absolute", left: 0 }}>0</span>
-          <span style={{ position: "absolute", left: "75%", transform: "translateX(-50%)" }}>caution 300</span>
+          <span style={{ position: "absolute", left: "75%", transform: "translateX(-50%)" }}>300</span>
           <span style={{ position: "absolute", right: 0 }}>400</span>
         </div>
       )}
-      <div style={{ fontSize: 15, lineHeight: 1.45, color: "#000000", textWrap: "pretty" }}>{st.msg}</div>
+      <div style={{ ...F.body, color: "#000000", textWrap: "pretty" }}>{st.msg}</div>
       {action}
     </div>
   );
@@ -108,7 +155,7 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
       <div className="fc-sheet" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <span style={F.bebas}>{title}</span>
-          <button onClick={onClose} style={{ height: 44, border: 0, background: "transparent", color: "#4a4a4a", fontSize: 15 }}>
+          <button onClick={onClose} style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "#4a4a4a", fontSize: 16, fontWeight: 600 }}>
             Close
           </button>
         </div>
@@ -118,26 +165,118 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
   );
 }
 
-export function PageHeader({ eyebrow, title, right }: { eyebrow: string; title?: string; right?: ReactNode }) {
+export function AppHeader({ title, right }: { title: string; right?: ReactNode }) {
+  const points = useDemo((s) => s.points);
+  const name = useDemo((s) => s.name);
+  const initials = name
+    .split(" ")
+    .map((w) => w[0] ?? "")
+    .join("")
+    .slice(0, 2);
+
   return (
-    <div style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)" }}>
-      <div style={{ maxWidth: 1120, margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-          <div style={{ ...F.bebas, color: "#b68cff" }}>{eyebrow}</div>
-          {title && <div style={{ ...F.big, fontSize: "clamp(48px, 10vw, 80px)" }}>{title}</div>}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+    <header style={{ background: "#000000", color: "#ffffff", padding: "12px clamp(16px, 4vw, 32px)" }}>
+      <div style={{ maxWidth: 1040, margin: "0 auto", minHeight: 48, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <h1 style={{ margin: 0, fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, fontSize: "clamp(24px, 5vw, 30px)", lineHeight: 1.1, letterSpacing: "-0.02em" }}>
+          {title}
+        </h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           {right}
+          <Link
+            to="/rewards"
+            aria-label={`${points} points, open Rewards`}
+            style={{
+              minHeight: 44,
+              padding: "0 12px",
+              borderRadius: 999,
+              border: "1px solid rgba(255, 255, 255, 0.28)",
+              background: "#1a0a2e",
+              color: "#ffffff",
+              ...F.ocr,
+              display: "inline-flex",
+              alignItems: "center",
+              textDecoration: "none",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {points} pts
+          </Link>
           <NotificationBell />
+          <Link
+            to="/profile"
+            aria-label="Profile"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 999,
+              border: "1px solid rgba(255, 255, 255, 0.36)",
+              color: "#ffffff",
+              fontFamily: "'Inter Display', Inter, system-ui, sans-serif",
+              fontWeight: 700,
+              fontSize: 14,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              textDecoration: "none",
+              flexShrink: 0,
+            }}
+          >
+            {initials}
+          </Link>
         </div>
+      </div>
+    </header>
+  );
+}
+
+export function PageHeader({ title, right }: { eyebrow?: string; title?: string; right?: ReactNode }) {
+  return <AppHeader title={title ?? "4Core"} right={right} />;
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: ReadonlyArray<{ id: T; label: string }>;
+  value: T;
+  onChange: (v: T) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div className="fc-seg-bar">
+      <div className="fc-seg-track" role="tablist" aria-label={ariaLabel}>
+        {options.map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            role="tab"
+            aria-selected={value === opt.id}
+            className="fc-seg-btn"
+            onClick={() => onChange(opt.id)}
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
     </div>
   );
 }
 
-export const body: CSSProperties = { padding: "clamp(20px, 4vw, 48px)" };
+export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
+  return (
+    <div style={{ ...card, alignItems: "flex-start", gap: 12 }}>
+      <div style={{ fontWeight: 700, fontSize: 18, color: "#000000" }}>{title}</div>
+      <div style={{ ...F.sub, maxWidth: "46ch" }}>{message}</div>
+      {action}
+    </div>
+  );
+}
+
+export const body: CSSProperties = { padding: "clamp(16px, 3.5vw, 32px)" };
 export const grid: CSSProperties = {
-  maxWidth: 1120,
+  maxWidth: 1040,
   margin: "0 auto",
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
@@ -149,6 +288,7 @@ export const TAB_ICONS = {
   today: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
   intake: "M12 3c3.5 4.5 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.5-6.5 6-11z",
   scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16",
+  plus: "M12 5v14M5 12h14",
   train: "M3 12h4l3-8 4 16 3-8h4",
   coach: "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z",
   rewards: "M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z",

@@ -77,15 +77,15 @@ export function NotificationBell() {
               position: "absolute",
               top: 4,
               right: 4,
-              minWidth: 16,
-              height: 16,
               padding: "0 4px",
               borderRadius: 999,
               background: "#eb0448",
               color: "#ffffff",
               fontFamily: "OCR-A, ui-monospace, monospace",
-              fontSize: 10,
-              lineHeight: "16px",
+              fontSize: 13,
+              minWidth: 20,
+              height: 20,
+              lineHeight: "20px",
               textAlign: "center",
             }}
           >
@@ -96,21 +96,21 @@ export function NotificationBell() {
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Notifications">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <span style={{ ...F.ocr, color: "#4a4a4a" }}>
-            {unread > 0 ? `${unread} unread` : "all caught up"}
+          <span style={{ ...F.sub }}>
+            {unread > 0 ? `${unread} unread` : "All caught up"}
           </span>
           {unread > 0 && (
             <button
               type="button"
               onClick={() => s.markAllNotificationsRead()}
-              style={{ border: 0, background: "transparent", color: "#5802ae", fontWeight: 600, fontSize: 13, padding: "4px 0" }}
+              style={{ minHeight: 44, border: 0, background: "transparent", color: "#5802ae", fontWeight: 600, fontSize: 14, padding: "4px 8px" }}
             >
               Mark all read
             </button>
           )}
         </div>
         {s.notifications.length === 0 ? (
-          <div style={{ fontSize: 14, color: "#4a4a4a", padding: "12px 0" }}>
+          <div style={{ ...F.body, color: "#4a4a4a", padding: "12px 0" }}>
             No notifications yet. Fuel, training and reward updates land here.
           </div>
         ) : (
@@ -136,13 +136,13 @@ export function NotificationBell() {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: 14, color: "#000000" }}>{n.title}</span>
-                  <span style={{ ...F.ocr, fontSize: 10, color: "#4a4a4a" }}>{relativeTime(n.createdAt)}</span>
+                  <span style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>{n.title}</span>
+                  <span style={{ ...F.ocr, color: "#4a4a4a" }}>{relativeTime(n.createdAt)}</span>
                 </div>
-                <div style={{ fontSize: 13, color: "#333333", lineHeight: 1.4 }}>{n.body}</div>
+                <div style={{ fontSize: 14, color: "#333333", lineHeight: 1.45 }}>{n.body}</div>
                 <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                  <Chip color="#5802ae" style={{ fontSize: 9, padding: "2px 6px" }}>{n.category}</Chip>
-                  {!n.read && <Chip color="#eb0448" style={{ fontSize: 9, padding: "2px 6px" }}>new</Chip>}
+                  <Chip color="#5802ae">{n.category.charAt(0).toUpperCase() + n.category.slice(1)}</Chip>
+                  {!n.read && <Chip color="#eb0448">New</Chip>}
                 </div>
               </button>
             ))}
@@ -216,11 +216,11 @@ export function PushBanner() {
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span style={{ ...F.ocr, fontSize: 10, color: "#b68cff" }}>4CORE</span>
-          <span style={{ ...F.ocr, fontSize: 10, color: "#a0a0a0" }}>now</span>
+          <span style={{ ...F.bebas, color: "#c4a3ff" }}>4Core</span>
+          <span style={{ ...F.ocr, color: "#d8d8d8" }}>now</span>
         </div>
-        <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.25 }}>{banner.title}</div>
-        <div style={{ fontSize: 13, color: "#d8d8d8", lineHeight: 1.35 }}>{banner.body}</div>
+        <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.3 }}>{banner.title}</div>
+        <div style={{ fontSize: 14, color: "#d8d8d8", lineHeight: 1.4 }}>{banner.body}</div>
       </button>
       <button
         type="button"
@@ -306,15 +306,16 @@ export function NotificationScheduler() {
           border: "1px solid #b68cff",
           background: "#000000",
           color: "#ffffff",
-          fontFamily: "OCR-A, ui-monospace, monospace",
-          fontSize: 11,
+          fontFamily: "Inter, system-ui, sans-serif",
+          fontWeight: 700,
+          fontSize: 13,
           boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
         }}
       >
-        DEMO CONTROLS
+        Demo controls
       </button>
       <Sheet open={demoOpen} onClose={() => setDemoOpen(false)} title="Demo controls">
-        <div style={{ fontSize: 13, color: "#4a4a4a" }}>
+        <div style={{ ...F.sub }}>
           Trigger any push notification instantly to walk through the live flow.
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -327,12 +328,12 @@ export function NotificationScheduler() {
                 triggerNow(item.type);
               }}
               style={{
-                height: 42,
+                minHeight: 48,
                 padding: "0 10px",
                 borderRadius: 8,
                 border: "1px solid rgba(0,0,0,0.16)",
                 background: "#ffffff",
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 textAlign: "left",
               }}
