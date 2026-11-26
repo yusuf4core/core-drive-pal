@@ -20,7 +20,7 @@ function renderInline(text: string): ReactNode[] {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return <strong key={idx}>{part.slice(2, -2)}</strong>;
     }
-    return <span key={idx}>{part}</span>;
+    return <span key={idx}>{part.replace(/\*\*/g, "")}</span>;
   });
 }
 
@@ -121,8 +121,11 @@ export function MealActionCard({
       {meal.items && meal.items.length > 0 && (
         <div style={F.sub}>Spotted: {meal.items.join(", ")}</div>
       )}
-      <div style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>
-        {kcal} kcal · {protein}g P · {carbs}g C · {fat}g F
+      <div style={{ fontFamily: "var(--fc-font-body)", fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: "var(--fc-text-muted)" }}>
+        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{kcal}</span> kcal ·{" "}
+        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{protein}</span>g P ·{" "}
+        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{carbs}</span>g C ·{" "}
+        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{fat}</span>g F
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label="Portion size">

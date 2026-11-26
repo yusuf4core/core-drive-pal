@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CoachLabel } from "./Coach";
 import { Chip, F, card } from "./ui";
 import { todayKey } from "@/lib/fc/data";
-import { buildRulesBriefing, useCoachContext } from "@/lib/fc/coach-context";
+import { buildRulesBriefing, sanitisePlainText, useCoachContext } from "@/lib/fc/coach-context";
 import { generateBriefingServer } from "@/lib/fc/coach.functions";
 import { useDemo } from "@/lib/fc/store";
 
@@ -51,7 +51,7 @@ export function DailyBriefingCard({
     if (!cached && !loading) void refresh();
   }, [today]);
 
-  const bullets = cached?.bullets ?? rulesFallback;
+  const bullets = (cached?.bullets ?? rulesFallback).map(sanitisePlainText);
   const source = cached?.source ?? "rules";
 
   const tapBullet = (bullet: string) => {

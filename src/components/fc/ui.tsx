@@ -278,7 +278,7 @@ export function SegmentedControl<T extends string>({
 }
 
 export function ProgressRing({ value, label, display, color = "var(--fc-accent-text)" }: { value: number; label: string; display: string; color?: string }) {
-  const pct = Math.min(100, Math.max(0, value));
+  const pct = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
   const r = 34;
   const circumference = 2 * Math.PI * r;
   const stroke = color.toLowerCase() === "#5802ae" ? "var(--fc-accent-text)" : color;

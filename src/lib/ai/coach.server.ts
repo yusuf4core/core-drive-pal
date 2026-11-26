@@ -1,5 +1,5 @@
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
-import type { CoachContextPayload } from "@/lib/fc/coach-context";
+import { sanitisePlainText, type CoachContextPayload } from "@/lib/fc/coach-context";
 import {
   COACH_MODEL,
   createLovableAiGatewayProvider,
@@ -17,6 +17,15 @@ EXACT NUMBERS AND STATUS RULES (CRITICAL):
 - Use currentTime and sessions.nextSessionTime from context. NEVER guess a training time.
 - If a crucial detail is missing or unknown (for example sessions.nextSessionTime is null when they ask about pre-session timing), ask ONE short clarifying question and include a \`\`\`quick-replies\`\`\` JSON array of 2 to 4 short options so the user can tap an answer.
 - Respect any items in sessionPreferences (for example "Vegetarian today" means only vegetarian food suggestions).
+
+TIMING PRECISION (CRITICAL):
+- Always compare currentTime against any planned meal or session time.
+- ONLY use "now" or "right now" for an action due within about 30 minutes of currentTime.
+- If the action is later (e.g. eating at 16:30 when currentTime is 11:39), state the exact time ("at 16:30") and NEVER tell the user to do it "now".
+
+TONE (CRITICAL):
+- Calm, neutral coach phrasing. NEVER use dramatic words like "massive" or clinical words like "deficit" for macros or water.
+- Say "331g carbs to go" or "about 2.5L water to go today", never "2450ml deficit" or "massive carb gap".
 
 PRODUCT LANGUAGE (CRITICAL):
 - 4Core is a performance can. NEVER call 4Core a "pre-workout", "supplement shot", or "energy drink".
@@ -115,20 +124,28 @@ export async function handleCoachChat(request: Request): Promise<Response> {
   }
 }
 
+const BRIEFING_SYSTEM_PROMPT = `You are the 4Core Performance Coach writing a 3-line daily briefing in short, calm, direct UK English.
+RULES:
+- Plain text ONLY. No markdown, no asterisks (** or *), no numbering, no em dashes.
+- Use only exact/rounded numbers from USER CONTEXT JSON. Never claim a target is hit if its status flag is false.
+- Never use "massive" or "deficit" (say "to go", e.g. "about 2.5L water to go today").
+- Only say "now" for an action due within 30 minutes of currentTime; otherwise give the exact time.
+- 4Core is a can, never a "pre-workout". Never suggest caffeine over 400mg/day, after 16:00, or to under-18s. Whole foods first. Not medical advice.`;
+
 export async function generateDailyBriefing(ctx: CoachContextPayload): Promise<string[]> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
 
   const provider = createLovableAiGatewayProvider(apiKey, undefined);
-  const prompt = `Write exactly 3 short, human, coach-like bullets (one per line, no numbering, no markdown bold, no em dashes, max 20 words per line) for ${ctx.name} at ${ctx.currentTime}:
-Line 1: Fuel status using rounded numbers from consumed and target (e.g. "You're at 1,330 of 3,390 kcal. Big lunch and dinner today, about 45g protein each."). Never claim protein or kcal is hit if status.protein_hit or status.kcal_hit is false.
-Line 2: Today's training session (${ctx.sessions.nextSessionTitle} at ${ctx.sessions.nextSessionTime ?? "unscheduled"}) and timing cue. Never call 4Core a pre-workout.
-Line 3: Recovery, water left, or caffeine check based on readiness (${ctx.readiness.score}/100) and ${ctx.currentTime}.
+  const prompt = `Write exactly 3 distinct, plain-text coaching lines (one per line, max 20 words each, NO markdown, NO **, NO em dashes) for ${ctx.name} at ${ctx.currentTime}:
+Line 1 (Fuel ONLY): Current kcal/protein progress and one food action (e.g. "Fuel: 1,330 of 3,390 kcal logged. Aim for about 40g protein at lunch and dinner."). Do NOT mention the workout here.
+Line 2 (Training ONLY): Today's session (${ctx.sessions.nextSessionTitle} at ${ctx.sessions.nextSessionTime ?? "unscheduled"}) and ONE training cue (pacing, RPE, or warm-up). Do NOT repeat calories, carbs, or protein from Line 1.
+Line 3 (Recovery ONLY): Readiness (${ctx.readiness.score}/100) and ONE hydration or sleep/caffeine action (e.g. "Recovery: readiness is 78/100. About 2.5L water to go today.").
 Context: ${JSON.stringify(ctx)}`;
 
   const result = streamText({
     model: provider(COACH_MODEL),
-    system: GUARDRAIL_SYSTEM_PROMPT,
+    system: BRIEFING_SYSTEM_PROMPT,
     prompt,
     maxRetries: 0,
   });
@@ -136,7 +153,7 @@ Context: ${JSON.stringify(ctx)}`;
   const text = await result.text;
   const lines = text
     .split("\n")
-    .map((l) => l.replace(/^[-*•\d.)\s]+/, "").replace(/—/g, ", ").trim())
+    .map((l) => sanitisePlainText(l))
     .filter((l) => l.length > 8 && !l.startsWith("```"));
   if (lines.length < 3) throw new Error("Incomplete briefing");
   return lines.slice(0, 3);
@@ -188,13 +205,13 @@ ${ctx ? `User context: consumed ${ctx.consumed.kcal}/${ctx.target.kcal} kcal, ${
   if (!jsonMatch) throw new Error("Could not read meal estimate from photo.");
   const parsed = JSON.parse(jsonMatch[0]) as Partial<MealPhotoEstimate>;
   return {
-    name: String(parsed.name || "Estimated meal"),
-    items: Array.isArray(parsed.items) ? parsed.items.map(String).slice(0, 6) : [],
-    servingLabel: String(parsed.servingLabel || "1 serving (estimate)"),
+    name: sanitisePlainText(String(parsed.name || "Estimated meal")),
+    items: Array.isArray(parsed.items) ? parsed.items.map((x) => sanitisePlainText(String(x))).slice(0, 6) : [],
+    servingLabel: sanitisePlainText(String(parsed.servingLabel || "1 serving (estimate)")),
     kcal: Math.max(0, Math.round(Number(parsed.kcal) || 0)),
     protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
     carbs: Math.max(0, Math.round(Number(parsed.carbs) || 0)),
     fat: Math.max(0, Math.round(Number(parsed.fat) || 0)),
-    note: String(parsed.note || "Visual estimate based on your photo. Adjust the portion if needed.").replace(/—/g, ", "),
+    note: sanitisePlainText(String(parsed.note || "Visual estimate based on your photo. Adjust the portion if needed.")),
   };
 }

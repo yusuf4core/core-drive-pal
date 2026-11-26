@@ -600,12 +600,20 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 6,
+      version: 7,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
         const p = persisted as Record<string, unknown>;
-        if (version >= 6 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean" && typeof p["usualTrainingTime"] === "string") {
+        const storedProfile = p["profile"] as Partial<UserProfile> | undefined;
+        const hasProfileStats =
+          Boolean(storedProfile) &&
+          typeof storedProfile?.heightCm === "number" &&
+          storedProfile.heightCm > 0 &&
+          typeof storedProfile?.weightKg === "number" &&
+          storedProfile.weightKg > 0 &&
+          Boolean(storedProfile?.goal);
+        if (version >= 7 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean" && typeof p["usualTrainingTime"] === "string") {
           return persisted as Data;
         }
         const base = initialData();
@@ -639,7 +647,7 @@ export const useDemo = create<Data & Actions>()(
           redeemedOffers: Array.isArray(p["redeemedOffers"]) ? (p["redeemedOffers"] as string[]) : base.redeemedOffers,
           promoPushTimestamps: Array.isArray(p["promoPushTimestamps"]) ? (p["promoPushTimestamps"] as number[]) : base.promoPushTimestamps,
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
-          profilePersonalised: typeof p["profilePersonalised"] === "boolean" ? p["profilePersonalised"] : Boolean(p["onboarded"]),
+          profilePersonalised: Boolean(p["profilePersonalised"]) || hasProfileStats,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
           programmeId: typeof p["programmeId"] === "string" ? p["programmeId"] : base.programmeId,
           programmeWeek: typeof p["programmeWeek"] === "number" ? p["programmeWeek"] : base.programmeWeek,

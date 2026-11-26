@@ -386,6 +386,51 @@ export function useCoachContext(): CoachContextPayload {
 const round10 = (n: number) => Math.round(n / 10) * 10;
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 
+export function sanitisePlainText(text: string): string {
+  return text
+    .replace(/^[-*•\d.)\s#]+/, "")
+    .replace(/\*\*/g, "")
+    .replace(/__/g, "")
+    .replace(/`/g, "")
+    .replace(/(^|\s)\*(?!\s)|(?<!\s)\*(\s|$|[.,!?;:])/g, "$1$2")
+    .replace(/—/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export function sanitiseCoachMarkdown(text: string): string {
+  return text
+    .replace(/—/g, ", ")
+    .split("\n")
+    .map((raw) => {
+      let line = raw.replace(/^\s*#{1,6}\s+/, "");
+      // Remove unmatched ** on a line so stray bold markers never leak to the UI
+      const doubleStars = line.match(/\*\*/g);
+      if (doubleStars && doubleStars.length % 2 === 1) {
+        const trimmed = line.trim();
+        if (trimmed.endsWith("**") && !trimmed.startsWith("**")) {
+          line = line.replace(/\*\*\s*$/, "");
+        } else if (trimmed.startsWith("**") && !trimmed.endsWith("**")) {
+          line = line.replace(/^\s*\*\*/, "");
+        } else {
+          line = line.replace(/\*\*/g, "");
+        }
+      }
+      // Strip empty bold markers or stray backticks
+      line = line.replace(/\*\*\s*\*\*/g, "").replace(/`/g, "");
+      return line;
+    })
+    .join("\n")
+    .trim();
+}
+
+function formatClockMinutes(totalMins: number): string {
+  const wrapped = ((totalMins % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
 export function buildRulesBriefing(ctx: CoachContextPayload): string[] {
   const eatenKcal = round10(ctx.consumed.kcal).toLocaleString("en-GB");
   const targetKcal = round10(ctx.target.kcal).toLocaleString("en-GB");
@@ -401,22 +446,22 @@ export function buildRulesBriefing(ctx: CoachContextPayload): string[] {
     const perMeal = round5(protLeft / mealsLeft);
     b1 =
       mealsLeft === 2
-        ? `You're at ${eatenKcal} of ${targetKcal} kcal. Solid lunch and dinner today, about ${perMeal}g protein each.`
-        : `You're at ${eatenKcal} of ${targetKcal} kcal with about ${round5(protLeft)}g protein left. One proper dinner closes it.`;
+        ? `Fuel: ${eatenKcal} of ${targetKcal} kcal logged. Plan lunch and dinner with about ${perMeal}g protein each.`
+        : `Fuel: ${eatenKcal} of ${targetKcal} kcal logged with about ${round5(protLeft)}g protein to go. One balanced dinner closes it.`;
   } else {
-    b1 = `Protein is done at ${ctx.consumed.protein}g. Add roughly ${round10(ctx.remaining.kcal)} kcal of carbs and veg to finish the day.`;
+    b1 = `Fuel: protein is done at ${ctx.consumed.protein}g. Add roughly ${round10(ctx.remaining.kcal)} kcal of carbs and veg across your next meals.`;
   }
 
   const b2 = ctx.sessions.loggedToday
-    ? `Session done for today (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} this week). Focus on carbs, protein and sleep.`
+    ? `Training: session banked (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} this week). Keep the rest of today light.`
     : sessionTime
-      ? `${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Eat carbs and protein 90 min before you lift.`
-      : `${ctx.sessions.nextSessionTitle} is next (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} done this week). Set a session time so we can time your fuel.`;
+      ? `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Hit your top sets at RPE 8 with clean reps.`
+      : `Training: ${ctx.sessions.nextSessionTitle} is next (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} done). Set a time on Train to lock it in.`;
 
   const b3 =
     ctx.status.after_caffeine_cutoff || ctx.consumed.caffeine >= 300
-      ? `Readiness is ${ctx.readiness.score}/100. Skip caffeine now to protect sleep and drink ${waterLeftL}L more water.`
-      : `Readiness is ${ctx.readiness.score}/100 after ${ctx.readiness.sleepHours}h sleep. Top up ${waterLeftL}L water across the day.`;
+      ? `Recovery: readiness is ${ctx.readiness.score}/100. Skip caffeine for the rest of today and drink about ${waterLeftL}L water to go.`
+      : `Recovery: readiness is ${ctx.readiness.score}/100 after ${ctx.readiness.sleepHours}h sleep. About ${waterLeftL}L water to go today.`;
 
   return [b1, b2, b3];
 }
@@ -492,16 +537,26 @@ export function buildRulesFallbackReply(ctx: CoachContextPayload): string {
   const mealName = veg ? "Tofu, Lentil & Rice Bowl" : "Chicken Breast, Rice & Greens";
   const mealProt = Math.min(55, Math.max(30, protLeft || 40));
   const mealKcal = Math.min(720, Math.max(450, Math.round(kcalLeft * 0.5) || 580));
-  const sessionLine = ctx.sessions.nextSessionTime
-    ? `- **${ctx.sessions.nextSessionTime}**: ${ctx.sessions.nextSessionTitle}. Eat 90 minutes before you start.`
-    : `- **Next session**: ${ctx.sessions.nextSessionTitle}. Set a session time so we can time your food.`;
+  const nowMins = parseTimeMinutes(ctx.currentTime) ?? ctx.localHour * 60;
+  const sessMins = parseTimeMinutes(ctx.sessions.nextSessionTime);
+  let sessionLine = `- **Next session**: ${ctx.sessions.nextSessionTitle}. Set a session time so we can time your food.`;
+  if (ctx.sessions.nextSessionTime && sessMins !== null) {
+    const mealMins = sessMins - 90;
+    const preMealTime = formatClockMinutes(mealMins);
+    const minsUntilMeal = mealMins - nowMins;
+    const timingCue =
+      minsUntilMeal >= -15 && minsUntilMeal <= 30
+        ? "Eat now before you lift."
+        : `Eat at ${preMealTime} before you lift.`;
+    sessionLine = `- **${ctx.sessions.nextSessionTime}**: ${ctx.sessions.nextSessionTitle}. ${timingCue}`;
+  }
 
   return [
-    `**You still need ${kcalLeft} kcal and ${protLeft}g protein today.**`,
+    `**You have ${kcalLeft} kcal and ${protLeft}g protein to go today.**`,
     "",
-    `- **Now (${ctx.currentTime})**: You're at ${ctx.consumed.kcal} of ${ctx.target.kcal} kcal and ${ctx.consumed.protein}g of ${ctx.target.protein}g protein.`,
+    `- **At ${ctx.currentTime}**: You're at ${ctx.consumed.kcal} of ${ctx.target.kcal} kcal and ${ctx.consumed.protein}g of ${ctx.target.protein}g protein.`,
     sessionLine,
-    `- **Hydration**: Drink ${waterLeft}L more water today.${ctx.status.after_caffeine_cutoff ? " Skip caffeine now to protect sleep." : ""}`,
+    `- **Hydration**: About ${waterLeft}L water to go today.${ctx.status.after_caffeine_cutoff ? " Skip caffeine for the rest of today to protect sleep." : ""}`,
     "",
     "```meal-suggestion",
     JSON.stringify({
@@ -642,7 +697,7 @@ export function parseCoachReply(text: string, ctx?: CoachContextPayload): Parsed
     : [];
 
   return {
-    cleanText: work.replace(/—/g, ", ").trim(),
+    cleanText: sanitiseCoachMarkdown(work),
     meal,
     reminder,
     workoutTweak,
