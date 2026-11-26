@@ -11,13 +11,14 @@ export const F = {
   num: { fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, lineHeight: 1.05 } as CSSProperties,
   ocr: { fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, letterSpacing: "0.04em" } as CSSProperties,
   body: { fontSize: 16, lineHeight: 1.5 } as CSSProperties,
-  sub: { fontSize: 14, lineHeight: 1.45, color: "#4a4a4a" } as CSSProperties,
+  sub: { fontSize: 14, lineHeight: 1.45, color: "var(--fc-text-muted)" } as CSSProperties,
   subDark: { fontSize: 14, lineHeight: 1.45, color: "#d8d8d8" } as CSSProperties,
 };
 
 export const card: CSSProperties = {
-  background: "#ffffff",
-  border: "1px solid rgba(0, 0, 0, 0.12)",
+  background: "var(--fc-surface)",
+  color: "var(--fc-text)",
+  border: "1px solid var(--fc-border)",
   borderRadius: 14,
   padding: "clamp(16px, 3vw, 24px)",
   display: "flex",
@@ -27,8 +28,12 @@ export const card: CSSProperties = {
 };
 
 function safeChipColor(color: string, dark?: boolean): string {
-  if (color.toLowerCase() === "#56d402" || color.toLowerCase() === "#15732a") return dark ? "#ffffff" : "#5802ae";
-  if (!dark && color.toLowerCase() === "#ef6003") return "#b84400";
+  const low = color.toLowerCase();
+  if (low === "#56d402" || low === "#15732a") return dark ? "#ffffff" : "var(--fc-accent-text)";
+  if (low === "#5802ae") return dark ? "#ffffff" : "var(--fc-accent-text)";
+  if (low === "#4a4a4a") return dark ? "#d8d8d8" : "var(--fc-text-muted)";
+  if (low === "#ef6003" || low === "#b84400") return dark ? "#ff944d" : "var(--fc-warn)";
+  if (low === "#eb0448" || low === "#b40036") return dark ? "#ff5c8a" : "var(--fc-danger)";
   return color;
 }
 
@@ -66,8 +71,8 @@ export function Tag({ children }: { children: ReactNode }) {
         fontSize: 13,
         fontWeight: 600,
         lineHeight: 1.2,
-        border: "1px solid rgba(0, 0, 0, 0.24)",
-        color: "#222222",
+        border: "1px solid var(--fc-border-strong)",
+        color: "var(--fc-text)",
         padding: "3px 10px",
         borderRadius: 999,
         display: "inline-flex",
@@ -104,10 +109,10 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 
 export function ToggleRow({ title, desc, on, onChange, dark }: { title: string; desc?: string; on: boolean; onChange: (v: boolean) => void; dark?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0", borderTop: `1px solid ${dark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.12)"}` }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0", borderTop: `1px solid ${dark ? "rgba(255, 255, 255, 0.16)" : "var(--fc-border)"}` }}>
       <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.4 }}>{title}</div>
-        {desc && <div style={{ fontSize: 14, color: dark ? "#d8d8d8" : "#4a4a4a", lineHeight: 1.45 }}>{desc}</div>}
+        {desc && <div style={{ fontSize: 14, color: dark ? "#d8d8d8" : "var(--fc-text-muted)", lineHeight: 1.45 }}>{desc}</div>}
       </div>
       <Toggle on={on} onChange={onChange} label={title} />
     </div>
@@ -117,9 +122,9 @@ export function ToggleRow({ title, desc, on, onChange, dark }: { title: string; 
 export function CaffeineBar({ total }: { total: number }) {
   const st = caffeineState(total);
   return (
-    <div style={{ position: "relative", height: 10, borderRadius: 2, background: "#e8e8e8" }}>
-      <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, (total / 400) * 100)}%`, background: st.color, borderRadius: 2 }} />
-      <div style={{ position: "absolute", left: "75%", top: -4, width: 2, height: 18, background: "#000000" }} />
+    <div style={{ position: "relative", height: 10, borderRadius: 2, background: "var(--fc-track)" }}>
+      <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, (total / 400) * 100)}%`, background: st.color === "#5802ae" ? "var(--fc-accent-text)" : st.color, borderRadius: 2 }} />
+      <div style={{ position: "absolute", left: "75%", top: -4, width: 2, height: 18, background: "var(--fc-text)" }} />
     </div>
   );
 }
@@ -135,17 +140,17 @@ export function CaffeineCard({ total, scale, action }: { total: number; scale?: 
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span style={{ ...F.num, fontSize: 32 }}>{total}</span>
-        <span style={{ ...F.ocr, color: "#4a4a4a" }}>/ 400 mg</span>
+        <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>/ 400 mg</span>
       </div>
       <CaffeineBar total={total} />
       {scale && (
-        <div style={{ position: "relative", height: 18, ...F.ocr, color: "#4a4a4a" }}>
+        <div style={{ position: "relative", height: 18, ...F.ocr, color: "var(--fc-text-muted)" }}>
           <span style={{ position: "absolute", left: 0 }}>0</span>
           <span style={{ position: "absolute", left: "75%", transform: "translateX(-50%)" }}>300</span>
           <span style={{ position: "absolute", right: 0 }}>400</span>
         </div>
       )}
-      <div style={{ ...F.body, color: "#000000", textWrap: "pretty" }}>{st.msg}</div>
+      <div style={{ ...F.body, color: "var(--fc-text)", textWrap: "pretty" }}>{st.msg}</div>
       {action}
     </div>
   );
@@ -158,7 +163,7 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
       <div className="fc-sheet" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <span style={F.bebas}>{title}</span>
-          <button onClick={onClose} style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "#4a4a4a", fontSize: 16, fontWeight: 600 }}>
+          <button onClick={onClose} style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 16, fontWeight: 600 }}>
             Close
           </button>
         </div>
@@ -272,21 +277,22 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-export function ProgressRing({ value, label, display, color = "#5802ae" }: { value: number; label: string; display: string; color?: string }) {
+export function ProgressRing({ value, label, display, color = "var(--fc-accent-text)" }: { value: number; label: string; display: string; color?: string }) {
   const pct = Math.min(100, Math.max(0, value));
   const r = 34;
   const circumference = 2 * Math.PI * r;
+  const stroke = color.toLowerCase() === "#5802ae" ? "var(--fc-accent-text)" : color;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, minWidth: 0 }}>
       <div style={{ position: "relative", width: 84, height: 84, flexShrink: 0 }}>
         <svg width={84} height={84} viewBox="0 0 84 84" style={{ transform: "rotate(-90deg)" }} aria-hidden>
-          <circle cx={42} cy={42} r={r} fill="none" stroke="#e8e8e8" strokeWidth={7} />
+          <circle cx={42} cy={42} r={r} fill="none" stroke="var(--fc-track)" strokeWidth={7} />
           <circle
             cx={42}
             cy={42}
             r={r}
             fill="none"
-            stroke={color}
+            stroke={stroke}
             strokeWidth={7}
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -294,9 +300,9 @@ export function ProgressRing({ value, label, display, color = "#5802ae" }: { val
             style={{ transition: "stroke-dashoffset 360ms cubic-bezier(0.22,1,0.36,1)" }}
           />
         </svg>
-        <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...F.num, fontSize: 20 }}>{display}</span>
+        <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...F.num, fontSize: 20, color: "var(--fc-text)" }}>{display}</span>
       </div>
-      <span style={{ fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: "#222222", textAlign: "center" }}>{label}</span>
+      <span style={{ fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: "var(--fc-text)", textAlign: "center" }}>{label}</span>
     </div>
   );
 }
@@ -304,8 +310,8 @@ export function ProgressRing({ value, label, display, color = "#5802ae" }: { val
 export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
     <div style={{ ...card, alignItems: "flex-start", gap: 12 }}>
-      <FourMark size={44} color="#000000" style={{ opacity: 0.1 }} />
-      <div style={{ fontWeight: 700, fontSize: 18, color: "#000000" }}>{title}</div>
+      <FourMark size={44} color="var(--fc-text)" style={{ opacity: 0.14 }} />
+      <div style={{ fontWeight: 700, fontSize: 18, color: "var(--fc-text)" }}>{title}</div>
       <div style={{ ...F.sub, maxWidth: "46ch" }}>{message}</div>
       {action}
     </div>

@@ -1,4 +1,5 @@
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
+import type { CoachContextPayload } from "@/lib/fc/coach-context";
 import {
   COACH_MODEL,
   createLovableAiGatewayProvider,
@@ -6,37 +7,33 @@ import {
   withLovableAiGatewayRunIdHeader,
 } from "./gateway.server.ts";
 
-export type CoachContextPayload = {
-  name: string;
-  age: number;
-  under16: boolean;
-  under18: boolean;
-  sex: string;
-  heightCm: number;
-  weightKg: number;
-  goal: string;
-  diet: string;
-  activity: string;
-  trainingDays: number;
-  isTrainingDay: boolean;
-  localHour: number;
-  targets: { kcal: number; protein: number; carbs: number; fat: number; fibre: number; waterMl: number; caffeineCap: number; creatine: number };
-  today: { kcal: number; protein: number; carbs: number; fat: number; fibre: number; sodium: number; potassium: number; waterMl: number; caffeine: number; creatine: number };
-  from4Core: { protein: number; caffeine: number; creatine: number };
-  weekAvg: { kcal: number; protein: number; caffeine: number };
-  plannedSession: string;
-  readiness: { score: number; label: string; sleepHours: number; restingHr: number; hrvMs: number };
-  recentWorkouts: Array<{ date: string; title: string; volumeKg: number; topSet: string }>;
-};
+export type { CoachContextPayload };
 
 const GUARDRAIL_SYSTEM_PROMPT = `You are the 4Core Performance Coach. Short, punchy, human, direct UK English. Never use em dashes.
+
+EXACT NUMBERS AND STATUS RULES (CRITICAL):
+- ONLY use the exact numbers in USER CONTEXT JSON under "consumed", "target", "remaining", and "status".
+- NEVER claim a target is hit, met, reached, or covered if its status flag is false (e.g. if status.protein_hit is false, NEVER say they hit protein; quote remaining.protein).
+- Use currentTime and sessions.nextSessionTime from context. NEVER guess a training time.
+- If a crucial detail is missing or unknown (for example sessions.nextSessionTime is null when they ask about pre-session timing), ask ONE short clarifying question and include a \`\`\`quick-replies\`\`\` JSON array of 2 to 4 short options so the user can tap an answer.
+- Respect any items in sessionPreferences (for example "Vegetarian today" means only vegetarian food suggestions).
+
+PRODUCT LANGUAGE (CRITICAL):
+- 4Core is a performance can. NEVER call 4Core a "pre-workout", "supplement shot", or "energy drink".
+- Always refer to 4Core SKUs by name and tier, e.g. "The Citrus One, high-stim", "The Berry One, low-stim", or "The Tropical One, non-stim".
+
+REPLY FORMAT (CRITICAL):
+- Keep replies under 80 words before any action cards.
+- Start with ONE bold headline answer (max ~12 words), e.g. **Eat 45g protein and carbs at 16:30 before your 18:00 session.**
+- Follow with up to 3 short markdown bullets with exact times where relevant.
+- No walls of text. No em dashes.
 
 CRITICAL SAFETY AND REGULATORY GUARDRAILS (MUST FOLLOW ALWAYS):
 1. Not medical advice. Never diagnose conditions. If the user mentions medical conditions, pregnancy, injury, pain, or eating disorder signals, calmly refer them to their GP or a registered dietitian.
 2. Calorie floors: NEVER recommend daily intakes below 1,500 kcal for men or 1,200 kcal for women, and NEVER recommend calorie deficits over 750 kcal/day.
 3. Caffeine and age limits:
    - NEVER recommend exceeding 400mg caffeine/day.
-   - NEVER suggest caffeine after 16:00 (check localHour in context).
+   - NEVER suggest caffeine after 16:00 (check localHour and status.after_caffeine_cutoff).
    - If under16 is true, NEVER recommend high-stim or low-stim 4Core SKUs or caffeinated products.
    - If under18 is true, NEVER market or push caffeinated/stim products.
 4. 4Core claims (GB-authorised style ONLY):
@@ -47,12 +44,38 @@ CRITICAL SAFETY AND REGULATORY GUARDRAILS (MUST FOLLOW ALWAYS):
      * "Caffeine contributes to an increase in endurance performance" or "endurance capacity" (only when caffeine is relevant)
    - NO disease claims, NO invented claims, NO hype.
 5. Whole foods first: do NOT push 4Core in every reply. Recommend real UK whole foods first, and mention 4Core only when it genuinely fits a gap (protein, creatine, or pre-session timing).
-6. Meal suggestions: whenever you suggest a concrete meal or snack the user could eat today, include ONE fenced code block at the end of your reply in this exact JSON format so the app can show a "Log this" button:
+
+ACTION CARDS (append ONLY relevant JSON blocks at the very end of your reply):
+1. Meal card (when suggesting a concrete meal or snack):
 \`\`\`meal-suggestion
 {"name":"Grilled Chicken & Sweet Potato Bowl","meal":"dinner","servingLabel":"1 bowl (450g)","kcal":640,"protein":56,"carbs":64,"fat":16,"caffeine":0}
 \`\`\`
 Valid meal values: "breakfast", "pre-workout", "lunch", "post-workout", "dinner", "snacks".
-Keep replies concise (3 to 6 short sentences or tight bullets).`;
+2. Reminder card (when suggesting a timed action like eating before a session):
+\`\`\`reminder
+{"title":"Pre-session meal","body":"Eat carbs and protein before your 18:00 session.","time":"16:30","route":"/intake"}
+\`\`\`
+3. Workout tweak card (when readiness is low, user is sore/tired, or a lift stalled):
+\`\`\`workout-tweak
+{"kind":"lighter","title":"Lighter session today","detail":"Drop load 15% and cap RPE at 7.","dayId":"ul-lower-a"}
+\`\`\`
+4. Water card (when hydration is low and they should drink now):
+\`\`\`water
+{"ml":500,"label":"Top up 500ml water now"}
+\`\`\`
+5. 4Core can card (ONLY when status.can_have_high_stim / can_have_low_stim / can_have_non_stim allows the chosen SKU):
+\`\`\`can
+{"skuId":"citrus-high","reason":"The Citrus One, high-stim: 30g protein and 5g creatine."}
+\`\`\`
+Valid skuId values: "citrus-high", "berry-high", "tropical-high", "citrus-low", "berry-low", "tropical-low", "citrus-non", "berry-non", "tropical-non".
+6. Quick replies (ONLY when asking a clarifying question):
+\`\`\`quick-replies
+["Morning (07:30)","Lunch (12:30)","Evening (18:00)"]
+\`\`\`
+7. Follow-ups (include on EVERY normal reply, 2 to 3 short contextual follow-ups):
+\`\`\`follow-ups
+["Make it vegetarian","Quicker option","What about after?"]
+\`\`\``;
 
 export async function handleCoachChat(request: Request): Promise<Response> {
   const apiKey = process.env["LOVABLE_API_KEY"];
@@ -97,10 +120,10 @@ export async function generateDailyBriefing(ctx: CoachContextPayload): Promise<s
   if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
 
   const provider = createLovableAiGatewayProvider(apiKey, undefined);
-  const prompt = `Write exactly 3 short, punchy coaching bullets (one per line, no numbering, no markdown bold, no em dashes) for ${ctx.name} today:
-Line 1: Nutrition gap (mention exact kcal or protein left today).
-Line 2: Training focus (mention today's planned session or lift progression).
-Line 3: Recovery or caffeine check (mention readiness score, water, or caffeine timing).
+  const prompt = `Write exactly 3 short, human, coach-like bullets (one per line, no numbering, no markdown bold, no em dashes, max 20 words per line) for ${ctx.name} at ${ctx.currentTime}:
+Line 1: Fuel status using rounded numbers from consumed and target (e.g. "You're at 1,330 of 3,390 kcal. Big lunch and dinner today, about 45g protein each."). Never claim protein or kcal is hit if status.protein_hit or status.kcal_hit is false.
+Line 2: Today's training session (${ctx.sessions.nextSessionTitle} at ${ctx.sessions.nextSessionTime ?? "unscheduled"}) and timing cue. Never call 4Core a pre-workout.
+Line 3: Recovery, water left, or caffeine check based on readiness (${ctx.readiness.score}/100) and ${ctx.currentTime}.
 Context: ${JSON.stringify(ctx)}`;
 
   const result = streamText({
@@ -117,4 +140,61 @@ Context: ${JSON.stringify(ctx)}`;
     .filter((l) => l.length > 8 && !l.startsWith("```"));
   if (lines.length < 3) throw new Error("Incomplete briefing");
   return lines.slice(0, 3);
+}
+
+export type MealPhotoEstimate = {
+  name: string;
+  items: string[];
+  servingLabel: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  note: string;
+};
+
+export async function estimateMealFromPhoto(
+  imageDataUrl: string,
+  ctx?: CoachContextPayload,
+): Promise<MealPhotoEstimate> {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("Missing LOVABLE_API_KEY");
+  if (!imageDataUrl.startsWith("data:image/")) {
+    throw new Error("Please upload a valid image.");
+  }
+
+  const provider = createLovableAiGatewayProvider(apiKey, undefined);
+  const prompt = `Estimate the food items and macros in this meal photo for a UK athlete.
+Return ONLY valid JSON (no markdown fences, no extra text) matching:
+{"name":"Short meal name","items":["item 1","item 2"],"servingLabel":"1 plate (approx 450g)","kcal":580,"protein":42,"carbs":55,"fat":18,"note":"One short coach sentence on how this fits today's fuel (no em dashes)."}
+${ctx ? `User context: consumed ${ctx.consumed.kcal}/${ctx.target.kcal} kcal, ${ctx.consumed.protein}/${ctx.target.protein}g protein.` : ""}`;
+
+  const result = streamText({
+    model: provider(COACH_MODEL),
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: prompt },
+          { type: "image", image: new URL(imageDataUrl) },
+        ],
+      },
+    ],
+    maxRetries: 0,
+  });
+
+  const text = (await result.text).trim();
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) throw new Error("Could not read meal estimate from photo.");
+  const parsed = JSON.parse(jsonMatch[0]) as Partial<MealPhotoEstimate>;
+  return {
+    name: String(parsed.name || "Estimated meal"),
+    items: Array.isArray(parsed.items) ? parsed.items.map(String).slice(0, 6) : [],
+    servingLabel: String(parsed.servingLabel || "1 serving (estimate)"),
+    kcal: Math.max(0, Math.round(Number(parsed.kcal) || 0)),
+    protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
+    carbs: Math.max(0, Math.round(Number(parsed.carbs) || 0)),
+    fat: Math.max(0, Math.round(Number(parsed.fat) || 0)),
+    note: String(parsed.note || "Visual estimate based on your photo. Adjust the portion if needed.").replace(/—/g, ", "),
+  };
 }

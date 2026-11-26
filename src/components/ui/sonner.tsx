@@ -8,9 +8,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       className="toaster group"
       icons={{
-        success: <FourMark size={16} color="#5802ae" />,
+        success: <FourMark size={16} color="var(--fc-accent-text)" />,
       }}
       toastOptions={{
+        style: {
+          background: "var(--fc-surface)",
+          color: "var(--fc-text)",
+          border: "1px solid var(--fc-border)",
+        },
         classNames: {
           toast:
             "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",

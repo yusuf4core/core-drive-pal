@@ -10,6 +10,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { applyAppearance } from "@/lib/fc/theme";
+import { useDemo } from "@/lib/fc/store";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -72,15 +74,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "4Core Rewards" },
+      { title: "4Core" },
       { name: "description", content: "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go." },
       { name: "author", content: "4Core" },
-      { property: "og:title", content: "4Core Rewards" },
+      { property: "og:title", content: "4Core" },
       { property: "og:description", content: "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "apple-mobile-web-app-title", content: "4Core" },
-      { name: "theme-color", content: "#000000" },
+      { name: "theme-color", content: "#f5f5f5" },
     ],
     links: [
       { rel: "preload", href: "/4core/8c0857b8-f6cd-4621-87d1-b5991a2c1024.otf", as: "font", type: "font/otf", crossOrigin: "anonymous" },
@@ -102,11 +104,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("4core-theme");if(!m){var raw=localStorage.getItem("4core-demo");if(raw){var p=JSON.parse(raw);m=p&&p.state&&p.state.appearance;}}m=m||"system";var dark=m==="dark"||(m==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("fc-dark",dark);document.documentElement.classList.toggle("dark",dark);document.documentElement.dataset.theme=dark?"dark":"light";var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",dark?"#0a0a0a":"#f5f5f5");}catch(e){}})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -116,11 +121,25 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function ThemeSync() {
+  const appearance = useDemo((s) => s.appearance);
+  useEffect(() => {
+    applyAppearance(appearance);
+    if (appearance !== "system" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyAppearance("system");
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [appearance]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeSync />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" />

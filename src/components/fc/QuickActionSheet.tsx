@@ -37,8 +37,9 @@ export function QuickActionSheet({
     minHeight: 54,
     padding: "12px 14px",
     borderRadius: 12,
-    border: "1px solid rgba(0, 0, 0, 0.12)",
-    background: "#ffffff",
+    border: "1px solid var(--fc-border)",
+    background: "var(--fc-surface)",
+    color: "var(--fc-text)",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
@@ -63,10 +64,10 @@ export function QuickActionSheet({
 
         <button type="button" onClick={() => go(onOpenFood)} style={rowStyle}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Log food</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Log food</div>
             <div style={{ ...F.sub }}>Search UK foods, quick add or saved meals</div>
           </div>
-          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+          <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
 
         <button
@@ -75,10 +76,10 @@ export function QuickActionSheet({
           style={rowStyle}
         >
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Scan a food barcode</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Scan a food barcode</div>
             <div style={{ ...F.sub }}>Scan UK groceries into Fuel</div>
           </div>
-          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+          <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
 
         <button
@@ -87,22 +88,22 @@ export function QuickActionSheet({
           style={rowStyle}
         >
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Start workout</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Start workout</div>
             <div style={{ ...F.sub }}>{nextDay.title} · {nextDay.estMinutes} min</div>
           </div>
-          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+          <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
 
         <div style={{ ...rowStyle, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Add water</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Add water</div>
             <div style={{ ...F.sub }}>Quick hydration top-up</div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button
               type="button"
               onClick={() => addWater(250)}
-              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #000000", background: "#ffffff", color: "#000000", fontWeight: 700, fontSize: 14 }}
+              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface-2)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14 }}
             >
               +250 ml
             </button>
@@ -118,10 +119,10 @@ export function QuickActionSheet({
 
         <button type="button" onClick={() => go(() => void nav({ to: "/coach" }))} style={rowStyle}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>Ask the coach</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Ask the coach</div>
             <div style={{ ...F.sub }}>Macros, timing, recovery or lifts</div>
           </div>
-          <span style={{ fontSize: 18, color: "#4a4a4a" }}>›</span>
+          <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
       </div>
     </Sheet>

@@ -5,8 +5,8 @@ import { useDemo } from "@/lib/fc/store";
 export function AppsList({ dark }: { dark?: boolean }) {
   const apps = useDemo((s) => s.apps);
   const set = useDemo((s) => s.set);
-  const line = dark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.12)";
-  const sub = dark ? "#d8d8d8" : "#4a4a4a";
+  const line = dark ? "rgba(255, 255, 255, 0.16)" : "var(--fc-border)";
+  const sub = dark ? "#d8d8d8" : "var(--fc-text-muted)";
   const connected = <Chip color="#5802ae" dark={dark}>Connected</Chip>;
   const row = (name: string, desc: string, right: React.ReactNode) => (
     <div key={name} style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0", borderTop: `1px solid ${line}`, minHeight: 72 }}>
@@ -23,7 +23,7 @@ export function AppsList({ dark }: { dark?: boolean }) {
         set({ apps: { ...apps, [key]: true } });
         toast.success(`${key === "apple" ? "Apple Health" : "Strava"} connected`);
       }}
-      style={{ minHeight: 48, padding: "0 16px", borderRadius: 10, border: `1px solid ${dark ? "#ffffff" : "#000000"}`, background: "transparent", color: dark ? "#ffffff" : "#000000", fontWeight: 600, fontSize: 14 }}
+      style={{ minHeight: 48, padding: "0 16px", borderRadius: 10, border: `1px solid ${dark ? "#ffffff" : "var(--fc-border-strong)"}`, background: "transparent", color: dark ? "#ffffff" : "var(--fc-text)", fontWeight: 600, fontSize: 14 }}
     >
       Connect
     </button>

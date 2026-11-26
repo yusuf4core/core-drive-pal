@@ -9,9 +9,10 @@ import { ACTIVITIES, DIETS, GOALS, activityLabel, computeTargets, dietLabel, goa
 import { pageHead } from "@/lib/fc/head";
 import { NOTIF_TYPE_LABELS, buildNotification, requestWebNotificationPermission, type NotifType } from "@/lib/fc/notifications";
 import { initialData, isUnder16, useDemo, userAge } from "@/lib/fc/store";
+import type { AppearanceMode } from "@/lib/fc/theme";
 
-type ProfileView = "account" | "goals" | "apps" | "notifications" | "data" | "demo";
-const VIEWS: ProfileView[] = ["account", "goals", "apps", "notifications", "data", "demo"];
+type ProfileView = "account" | "settings" | "goals" | "apps" | "notifications" | "data" | "demo";
+const VIEWS: ProfileView[] = ["account", "settings", "goals", "apps", "notifications", "data", "demo"];
 
 export const Route = createFileRoute("/_app/profile")({
   validateSearch: (search): { view?: ProfileView } => {
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/_app/profile")({
 
 const VIEW_COPY: Record<ProfileView, { title: string; desc: string }> = {
   account: { title: "Account", desc: "Sign-in, age check and consents" },
+  settings: { title: "Settings", desc: "Appearance and usual training time" },
   goals: { title: "Goals and targets", desc: "Body stats, diet and daily targets" },
   apps: { title: "Connected apps", desc: "Apple Health, Strava and Garmin" },
   notifications: { title: "Notifications", desc: "Reminders, offers and quiet hours" },
@@ -91,7 +93,7 @@ function Profile() {
   const title = view ? VIEW_COPY[view].title : "Profile";
 
   return (
-    <div className="fc-page" style={{ background: "#f5f5f5" }}>
+    <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
       <PageHeader title={title} />
       <div style={body}>
         <div key={view ?? "main"} className="fc-seg-panel" style={{ maxWidth: 760, margin: "0 auto", display: "flex", flexDirection: "column" }}>
@@ -106,17 +108,68 @@ function Profile() {
               </section>
               <section style={{ ...card, padding: 0, gap: 0, overflow: "hidden" }} aria-label="Profile settings">
                 {VIEWS.map((item) => (
-                  <button key={item} className="fc-row-btn" onClick={() => setView(item)} style={{ borderTop: item === "account" ? 0 : "1px solid rgba(0,0,0,0.1)", minHeight: 76 }}>
+                  <button key={item} className="fc-row-btn" onClick={() => setView(item)} style={{ borderTop: item === "account" ? 0 : "1px solid var(--fc-border)", minHeight: 76 }}>
                     <span style={{ minWidth: 0 }}>
                       <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{VIEW_COPY[item].title}</span>
                       <span style={{ ...F.sub, display: "block", marginTop: 4 }}>{VIEW_COPY[item].desc}</span>
                     </span>
                     <span style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
                       {item === "goals" && !s.profilePersonalised && <Chip color="#5802ae">Set up</Chip>}
-                      <span aria-hidden style={{ fontSize: 22, color: "#4a4a4a" }}>›</span>
+                      <span aria-hidden style={{ fontSize: 22, color: "var(--fc-text-muted)" }}>›</span>
                     </span>
                   </button>
                 ))}
+              </section>
+            </>
+          )}
+
+          {view === "settings" && (
+            <>
+              {backButton}
+              <section style={card}>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Appearance</h2>
+                <p style={{ ...F.sub, margin: 0 }}>Choose light, dark, or match your device setting.</p>
+                <div className="fc-seg-track" role="radiogroup" aria-label="Appearance">
+                  {(
+                    [
+                      ["light", "Light"],
+                      ["dark", "Dark"],
+                      ["system", "Match device"],
+                    ] as ReadonlyArray<[AppearanceMode, string]>
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={s.appearance === mode}
+                      aria-selected={s.appearance === mode}
+                      className="fc-seg-btn"
+                      onClick={() => {
+                        s.setAppearance(mode);
+                        toast.success(`Appearance set to ${label}`);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section style={{ ...card, marginTop: 16 }}>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Usual training time</h2>
+                <p style={{ ...F.sub, margin: 0 }}>Used as the default session time in Train and 4Core Coach.</p>
+                <label style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 220 }}>
+                  <span style={F.bebas}>Default session time</span>
+                  <input
+                    type="time"
+                    aria-label="Usual training time"
+                    value={s.usualTrainingTime}
+                    onChange={(event) => {
+                      s.set({ usualTrainingTime: event.target.value });
+                      toast.success(`Usual training time set to ${event.target.value}`);
+                    }}
+                    style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", ...F.ocr, fontSize: 16 }}
+                  />
+                </label>
               </section>
             </>
           )}
@@ -149,7 +202,7 @@ function Profile() {
                 <p style={{ ...F.body, margin: 0 }}>{s.profile.sex === "male" ? "Male" : "Female"} · {s.profile.heightCm}cm · {s.profile.weightKg}kg</p>
                 <div style={F.sub}>{s.profile.trainingDays} training days · {dietLabel(s.profile.diet)} · {activityLabel(s.profile.activity)}</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  {[{ label: "Training day", target: trainTargets }, { label: "Rest day", target: restTargets }].map(({ label, target }) => <div key={label} style={{ border: "1px solid rgba(0,0,0,0.12)", borderRadius: 12, padding: 16 }}><div style={F.bebas}>{label}</div><div style={{ ...F.num, fontSize: 28, marginTop: 6 }}>{target.kcal} kcal</div><div style={{ ...F.sub, marginTop: 4 }}>{target.protein}g P · {target.carbs}g C · {target.fat}g F</div></div>)}
+                  {[{ label: "Training day", target: trainTargets }, { label: "Rest day", target: restTargets }].map(({ label, target }) => <div key={label} style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 16 }}><div style={F.bebas}>{label}</div><div style={{ ...F.num, fontSize: 28, marginTop: 6 }}>{target.kcal} kcal</div><div style={{ ...F.sub, marginTop: 4 }}>{target.protein}g P · {target.carbs}g C · {target.fat}g F</div></div>)}
                 </div>
                 <button className="fc-btn" style={{ alignSelf: "flex-start" }} onClick={() => setSheet("goals")}>Edit goals</button>
               </section>
@@ -179,7 +232,7 @@ function Profile() {
                 <ToggleRow title="Weekly check-in" desc="Sunday summary of sessions, protein and points." on={s.notif.weeklyCheckin} onChange={setNotification("weeklyCheckin")} />
                 <ToggleRow title="Coach" desc="When your daily performance briefing is ready." on={s.notif.coach} onChange={setNotification("coach")} />
                 <ToggleRow title="Quiet hours" desc={`Mute scheduled pushes between ${s.quietHours.start} and ${s.quietHours.end}.`} on={s.quietHours.enabled} onChange={(value) => s.set({ quietHours: { ...s.quietHours, enabled: value } })} />
-                {s.quietHours.enabled && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: "12px 0 16px" }}>{([{ label: "From", key: "start" as const }, { label: "Until", key: "end" as const }]).map((field) => <label key={field.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>{field.label}</span><input type="time" value={s.quietHours[field.key]} onChange={(event) => s.set({ quietHours: { ...s.quietHours, [field.key]: event.target.value } })} style={{ height: 48, borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", padding: "0 10px", ...F.ocr }} /></label>)}</div>}
+                {s.quietHours.enabled && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: "12px 0 16px" }}>{([{ label: "From", key: "start" as const }, { label: "Until", key: "end" as const }]).map((field) => <label key={field.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>{field.label}</span><input type="time" value={s.quietHours[field.key]} onChange={(event) => s.set({ quietHours: { ...s.quietHours, [field.key]: event.target.value } })} style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 10px", ...F.ocr }} /></label>)}</div>}
                 <button className="fc-btn-secondary" style={{ alignSelf: "flex-start", margin: "12px 0 16px" }} onClick={async () => { const result = await requestWebNotificationPermission(); setPushPerm(result); toast.success(result === "granted" ? "Browser push enabled" : "Browser push not enabled"); }}>{pushPerm === "granted" ? "Browser push enabled" : "Enable browser push"}</button>
               </section>
             </>
@@ -190,9 +243,9 @@ function Profile() {
               {backButton}
               <section style={card}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Your data</h2>
-                <p style={{ ...F.body, margin: 0, color: "#4a4a4a" }}>Your food, body and training data stays on this device in the demo. Export a copy or wipe it all.</p>
+                <p style={{ ...F.body, margin: 0, color: "var(--fc-text-muted)" }}>Your food, body and training data stays on this device in the demo. Export a copy or wipe it all.</p>
                 <button className="fc-btn-secondary" style={{ alignSelf: "flex-start" }} onClick={exportData}>Export data (JSON)</button>
-                <button className="fc-btn-secondary" style={{ alignSelf: "flex-start", borderColor: "#b40036", color: "#b40036" }} onClick={() => setSheet("delete")}>Delete all data</button>
+                <button className="fc-btn-secondary" style={{ alignSelf: "flex-start", borderColor: "var(--fc-danger)", color: "var(--fc-danger)" }} onClick={() => setSheet("delete")}>Delete all data</button>
               </section>
             </>
           )}
@@ -200,14 +253,14 @@ function Profile() {
           {view === "demo" && (
             <>
               {backButton}
-              <section style={{ ...card, border: "1px dashed rgba(0,0,0,0.3)" }}>
+              <section style={{ ...card, border: "1px dashed var(--fc-border-strong)" }}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Test notifications</h2>
                 <p style={F.sub}>Trigger any simulated push instantly.</p>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 8 }}>{NOTIF_TYPE_LABELS.map((item) => <button key={item.type} className="fc-btn-secondary" style={{ minHeight: 48, height: "auto", padding: 12, fontSize: 14, textAlign: "left" }} onClick={() => triggerNotification(item.type)}>{item.label}</button>)}</div>
                 <ToggleRow title="Demo: offline" desc="Scans queue and award 0 pts until you are back online." on={s.offline} onChange={(value) => s.set({ offline: value })} />
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                   <button className="fc-btn-secondary" onClick={() => { s.set({ onboarded: false, onboardStep: 0 }); nav({ to: "/onboarding" }); }}>Replay onboarding</button>
-                  <button className="fc-btn" onClick={() => { s.set({ ...initialData(), onboarded: true, dob: { d: "14", m: "03", y: "1994" }, profilePersonalised: true }); toast.success("Demo reset"); nav({ to: "/today" }); }}>Reset demo</button>
+                  <button className="fc-btn" onClick={() => { s.set({ ...initialData(), appearance: s.appearance, onboarded: true, dob: { d: "14", m: "03", y: "1994" }, profilePersonalised: true }); toast.success("Demo reset"); nav({ to: "/today" }); }}>Reset demo</button>
                 </div>
               </section>
             </>
@@ -217,21 +270,21 @@ function Profile() {
 
       <Sheet open={sheet === "delete"} onClose={() => setSheet(null)} title="Delete all data">
         <h2 style={{ ...F.big, fontSize: 36, margin: 0 }}>Delete all data?</h2>
-        <p style={{ ...F.body, color: "#4a4a4a", margin: 0 }}>Your {s.points} points, food log, workouts, coach chats and claimed rewards will be wiped from this device.</p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}><button className="fc-btn-secondary" onClick={() => setSheet(null)}>Keep it</button><button className="fc-btn-secondary" style={{ borderColor: "#b40036", color: "#b40036" }} onClick={() => { s.deleteAllData(); nav({ to: "/onboarding" }); }}>Delete all</button></div>
+        <p style={{ ...F.body, color: "var(--fc-text-muted)", margin: 0 }}>Your {s.points} points, food log, workouts, coach chats and claimed rewards will be wiped from this device.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}><button className="fc-btn-secondary" onClick={() => setSheet(null)}>Keep it</button><button className="fc-btn-secondary" style={{ borderColor: "var(--fc-danger)", color: "var(--fc-danger)" }} onClick={() => { s.deleteAllData(); nav({ to: "/onboarding" }); }}>Delete all</button></div>
       </Sheet>
 
       <Sheet open={sheet === "goals"} onClose={() => setSheet(null)} title="Goals and targets">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{GOALS.map((goal) => <button key={goal.id} aria-pressed={s.profile.goal === goal.id} onClick={() => setP({ goal: goal.id })} style={{ textAlign: "left", padding: 14, borderRadius: 12, border: s.profile.goal === goal.id ? "2px solid #5802ae" : "1px solid rgba(0,0,0,0.16)", background: s.profile.goal === goal.id ? "#f5eeff" : "#ffffff" }}><div style={{ fontWeight: 700, fontSize: 16 }}>{goal.label}</div><div style={{ ...F.sub, marginTop: 4 }}>{goal.desc}</div></button>)}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{GOALS.map((goal) => <button key={goal.id} aria-pressed={s.profile.goal === goal.id} onClick={() => setP({ goal: goal.id })} style={{ textAlign: "left", padding: 14, borderRadius: 12, border: s.profile.goal === goal.id ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: s.profile.goal === goal.id ? "var(--fc-accent-soft)" : "var(--fc-surface)", color: "var(--fc-text)" }}><div style={{ fontWeight: 700, fontSize: 16 }}>{goal.label}</div><div style={{ ...F.sub, marginTop: 4 }}>{goal.desc}</div></button>)}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-          <div><span style={F.bebas}>Sex</span><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginTop: 6 }}>{(["male", "female"] as const).map((sex) => <button key={sex} aria-pressed={s.profile.sex === sex} onClick={() => setP({ sex })} style={{ minHeight: 44, borderRadius: 10, border: s.profile.sex === sex ? "2px solid #5802ae" : "1px solid rgba(0,0,0,0.16)", background: "#ffffff", fontWeight: 600, fontSize: 14 }}>{sex === "male" ? "M" : "F"}</button>)}</div></div>
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Height cm</span><input inputMode="numeric" value={s.profile.heightCm} onChange={(event) => setP({ heightCm: Number(event.target.value.replace(/\D/g, "")) || 0 })} style={{ height: 48, borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Weight kg</span><input inputMode="numeric" value={s.profile.weightKg} onChange={(event) => setP({ weightKg: Number(event.target.value.replace(/\D/g, "")) || 0 })} style={{ height: 48, borderRadius: 10, border: "1px solid rgba(0,0,0,0.2)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
+          <div><span style={F.bebas}>Sex</span><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginTop: 6 }}>{(["male", "female"] as const).map((sex) => <button key={sex} aria-pressed={s.profile.sex === sex} onClick={() => setP({ sex })} style={{ minHeight: 44, borderRadius: 10, border: s.profile.sex === sex ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: s.profile.sex === sex ? "var(--fc-accent-soft)" : "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 600, fontSize: 14 }}>{sex === "male" ? "M" : "F"}</button>)}</div></div>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Height cm</span><input inputMode="numeric" value={s.profile.heightCm} onChange={(event) => setP({ heightCm: Number(event.target.value.replace(/\D/g, "")) || 0 })} style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Weight kg</span><input inputMode="numeric" value={s.profile.weightKg} onChange={(event) => setP({ weightKg: Number(event.target.value.replace(/\D/g, "")) || 0 })} style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
         </div>
-        <div><span style={F.bebas}>Activity</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>{ACTIVITIES.map((activity) => <button key={activity.id} aria-pressed={s.profile.activity === activity.id} className="fc-btn-secondary" onClick={() => setP({ activity: activity.id })} style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14, borderColor: s.profile.activity === activity.id ? "#5802ae" : undefined, background: s.profile.activity === activity.id ? "#f5eeff" : "#ffffff" }}>{activity.label}</button>)}</div></div>
+        <div><span style={F.bebas}>Activity</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>{ACTIVITIES.map((activity) => <button key={activity.id} aria-pressed={s.profile.activity === activity.id} className="fc-btn-secondary" onClick={() => setP({ activity: activity.id })} style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14, borderColor: s.profile.activity === activity.id ? "var(--fc-accent-text)" : undefined, background: s.profile.activity === activity.id ? "var(--fc-accent-soft)" : "var(--fc-surface)" }}>{activity.label}</button>)}</div></div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><span style={F.bebas}>Training days</span><div style={{ display: "flex", alignItems: "center", gap: 10 }}><button aria-label="Fewer training days" className="fc-btn-secondary" style={{ width: 44, minHeight: 44, height: 44, padding: 0 }} onClick={() => setP({ trainingDays: Math.max(1, s.profile.trainingDays - 1) })}>-</button><span style={{ ...F.ocr, width: 24, textAlign: "center" }}>{s.profile.trainingDays}</span><button aria-label="More training days" className="fc-btn-secondary" style={{ width: 44, minHeight: 44, height: 44, padding: 0 }} onClick={() => setP({ trainingDays: Math.min(7, s.profile.trainingDays + 1) })}>+</button></div></div>
-        <div><span style={F.bebas}>Diet</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>{DIETS.map((diet) => <button key={diet.id} aria-pressed={s.profile.diet === diet.id} className="fc-btn-secondary" onClick={() => setP({ diet: diet.id })} style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14, borderColor: s.profile.diet === diet.id ? "#5802ae" : undefined, background: s.profile.diet === diet.id ? "#f5eeff" : "#ffffff" }}>{diet.label}</button>)}</div></div>
-        <div style={{ background: "#f5f5f5", borderRadius: 12, padding: 16 }}><span style={F.bebas}>Training target</span><div style={{ ...F.num, fontSize: 24, marginTop: 6 }}>{trainTargets.kcal} kcal · {trainTargets.protein}g P</div></div>
+        <div><span style={F.bebas}>Diet</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>{DIETS.map((diet) => <button key={diet.id} aria-pressed={s.profile.diet === diet.id} className="fc-btn-secondary" onClick={() => setP({ diet: diet.id })} style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14, borderColor: s.profile.diet === diet.id ? "var(--fc-accent-text)" : undefined, background: s.profile.diet === diet.id ? "var(--fc-accent-soft)" : "var(--fc-surface)" }}>{diet.label}</button>)}</div></div>
+        <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16 }}><span style={F.bebas}>Training target</span><div style={{ ...F.num, fontSize: 24, marginTop: 6 }}>{trainTargets.kcal} kcal · {trainTargets.protein}g P</div></div>
         <button className="fc-btn" onClick={() => { s.set({ profilePersonalised: true }); setSheet(null); toast.success("Targets personalised"); }}>Save targets</button>
       </Sheet>
     </div>

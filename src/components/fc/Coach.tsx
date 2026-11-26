@@ -11,7 +11,7 @@ export function CoachLabel({ label, dark }: { icon?: string; label: string; dark
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <CoachAvatar size={28} />
-      <span style={{ ...F.bebas, color: dark ? "#ffffff" : "#5802ae" }}>{label}</span>
+      <span style={{ ...F.bebas, color: dark ? "#ffffff" : "var(--fc-accent-text)" }}>{label}</span>
     </div>
   );
 }

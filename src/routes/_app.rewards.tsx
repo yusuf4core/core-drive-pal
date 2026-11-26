@@ -22,7 +22,7 @@ function Rewards() {
   const next = nextReward(s.points, s.foundersClaimed);
 
   return (
-    <div className="fc-page" style={{ background: "#f5f5f5" }}>
+    <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
       <PageHeader title="Rewards" />
       <SegmentedControl
         ariaLabel="Rewards sections"
@@ -34,11 +34,11 @@ function Rewards() {
         <div key={segment} className="fc-seg-panel" style={{ maxWidth: 1040, margin: "0 auto" }}>
           {segment === "points" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <section style={{ ...card, background: "#000000", color: "#ffffff" }}>
+              <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }}>
                 <span style={{ ...F.bebas, color: "#d8bfff" }}>Lifetime points</span>
                 <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
                   <div style={{ ...F.big, fontSize: "clamp(64px, 16vw, 80px)", lineHeight: 0.84, display: "inline-flex", alignItems: "center", gap: 12 }}>
-                    <FourMark size={40} color="#5802ae" />
+                    <FourMark size={40} color="#9b5cff" />
                     {s.points}
                   </div>
                   <div style={{ flex: "1 1 240px", maxWidth: 480 }}>
@@ -63,7 +63,7 @@ function Rewards() {
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>Reward ladder</h2>
-                  <span style={{ ...F.ocr, color: "#4a4a4a" }}>{s.claimed.length} claimed</span>
+                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{s.claimed.length} claimed</span>
                 </div>
                 <div>
                   {list.map((at) => {
@@ -73,12 +73,12 @@ function Rewards() {
                     const claimed = s.claimed.includes(at);
                     const remaining = Math.max(0, at - s.points);
                     return (
-                      <div key={at} style={{ display: "flex", gap: 12, padding: "16px 0", borderTop: "1px solid rgba(0,0,0,0.12)", alignItems: "flex-start" }}>
-                        <span aria-hidden style={{ width: 12, height: 12, marginTop: 8, borderRadius: 3, transform: "rotate(45deg)", background: reached ? "#5802ae" : "#ffffff", border: `2px solid ${reached ? "#5802ae" : isNext ? "#000000" : "#8a8a8a"}`, flexShrink: 0 }} />
+                      <div key={at} style={{ display: "flex", gap: 12, padding: "16px 0", borderTop: "1px solid var(--fc-border)", alignItems: "flex-start" }}>
+                        <span aria-hidden style={{ width: 12, height: 12, marginTop: 8, borderRadius: 3, transform: "rotate(45deg)", background: reached ? "var(--fc-accent-text)" : "var(--fc-surface)", border: `2px solid ${reached ? "var(--fc-accent-text)" : isNext ? "var(--fc-text)" : "var(--fc-text-muted)"}`, flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                             <span style={{ ...F.num, fontSize: 28, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <FourMark size={16} color={reached ? "#5802ae" : "#4a4a4a"} />
+                              <FourMark size={16} color={reached ? "var(--fc-accent-text)" : "var(--fc-text-muted)"} />
                               {at.toLocaleString("en-GB")}
                             </span>
                             <strong style={{ fontSize: 16 }}>{reward.title}</strong>

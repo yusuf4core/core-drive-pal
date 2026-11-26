@@ -104,14 +104,14 @@ export function NotificationBell() {
             <button
               type="button"
               onClick={() => s.markAllNotificationsRead()}
-              style={{ minHeight: 44, border: 0, background: "transparent", color: "#5802ae", fontWeight: 600, fontSize: 14, padding: "4px 8px" }}
+              style={{ minHeight: 44, border: 0, background: "transparent", color: "var(--fc-accent-text)", fontWeight: 600, fontSize: 14, padding: "4px 8px" }}
             >
               Mark all read
             </button>
           )}
         </div>
         {s.notifications.length === 0 ? (
-          <div style={{ ...F.body, color: "#4a4a4a", padding: "12px 0" }}>
+          <div style={{ ...F.body, color: "var(--fc-text-muted)", padding: "12px 0" }}>
             No notifications yet. Fuel, training and reward updates land here.
           </div>
         ) : (
@@ -129,8 +129,8 @@ export function NotificationBell() {
                   textAlign: "left",
                   padding: 14,
                   borderRadius: 10,
-                  border: n.read ? "1px solid rgba(0,0,0,0.1)" : "1px solid #5802ae",
-                  background: n.read ? "#ffffff" : "#f7f2ff",
+                  border: n.read ? "1px solid var(--fc-border)" : "1px solid var(--fc-accent-text)",
+                  background: n.read ? "var(--fc-surface)" : "var(--fc-accent-soft)",
                   display: "flex",
                   alignItems: "flex-start",
                   gap: 12,
@@ -139,10 +139,10 @@ export function NotificationBell() {
                 <FourAppIcon size={34} />
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 16, color: "#000000" }}>{n.title}</span>
-                    <span style={{ ...F.ocr, color: "#4a4a4a", flexShrink: 0 }}>{relativeTime(n.createdAt)}</span>
+                    <span style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>{n.title}</span>
+                    <span style={{ ...F.ocr, color: "var(--fc-text-muted)", flexShrink: 0 }}>{relativeTime(n.createdAt)}</span>
                   </div>
-                  <div style={{ fontSize: 14, color: "#333333", lineHeight: 1.45 }}>{n.body}</div>
+                  <div style={{ fontSize: 14, color: "var(--fc-text-muted)", lineHeight: 1.45 }}>{n.body}</div>
                   <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                     <Chip color="#5802ae">{n.category.charAt(0).toUpperCase() + n.category.slice(1)}</Chip>
                     {!n.read && <Chip color="#eb0448">New</Chip>}
@@ -262,8 +262,20 @@ export function NotificationScheduler() {
     const checkDue = () => {
       const now = new Date();
       const hr = now.getHours();
+      const nowHHMM = now.toTimeString().slice(0, 5);
+      const todayStr = now.toISOString().slice(0, 10);
       const day = now.getDay();
       const proteinLeft = Math.max(0, Math.round(buildState.targets.protein - buildState.total.protein));
+
+      for (const rem of s.scheduledReminders) {
+        if (!rem.fired && rem.date === todayStr && rem.time <= nowHHMM) {
+          s.markReminderFired(rem.id);
+          s.pushNotification(
+            { type: "coach-briefing", category: "coach", title: rem.title, body: rem.body, route: rem.route },
+            { force: true },
+          );
+        }
+      }
 
       if (hr === 18 && proteinLeft >= 25 && !firedScheduled["protein-gap"]) {
         const payload = buildNotification("protein-gap", buildState);
@@ -331,8 +343,9 @@ export function NotificationScheduler() {
                 minHeight: 48,
                 padding: "0 10px",
                 borderRadius: 8,
-                border: "1px solid rgba(0,0,0,0.16)",
-                background: "#ffffff",
+                border: "1px solid var(--fc-border)",
+                background: "var(--fc-surface)",
+                color: "var(--fc-text)",
                 fontSize: 14,
                 fontWeight: 600,
                 textAlign: "left",
@@ -346,7 +359,7 @@ export function NotificationScheduler() {
           type="button"
           className="fc-btn"
           onClick={() => {
-            s.set({ ...initialData(), onboarded: true, dob: { d: "14", m: "03", y: "1994" } });
+            s.set({ ...initialData(), appearance: s.appearance, onboarded: true, dob: { d: "14", m: "03", y: "1994" }, profilePersonalised: true });
             setDemoOpen(false);
             void nav({ to: "/today" });
           }}

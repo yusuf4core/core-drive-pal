@@ -1,19 +1,187 @@
-import type { CoachContextPayload } from "@/lib/ai/coach.server";
-import { computeReadiness, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
+import { nextReward, nowTime, todayKey } from "./data";
+import { computeReadiness, est1RM, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import type { DailyTargets, UserProfile } from "./goals";
 import type { Nutrients } from "./foods";
-import type { DaySummary } from "./store";
+import { isUnder16, useDemo, useTodayTotals, userAge, type DaySummary, type MealType } from "./store";
+
+export type CoachContextPayload = {
+  name: string;
+  age: number;
+  under16: boolean;
+  under18: boolean;
+  sex: string;
+  heightCm: number;
+  weightKg: number;
+  goal: string;
+  diet: string;
+  activity: string;
+  trainingDays: number;
+  isTrainingDay: boolean;
+  currentTime: string;
+  localHour: number;
+  timeOfDay: "morning" | "afternoon" | "evening";
+  consumed: {
+    kcal: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fibre: number;
+    sodium: number;
+    potassium: number;
+    waterMl: number;
+    caffeine: number;
+    creatine: number;
+  };
+  target: {
+    kcal: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fibre: number;
+    waterMl: number;
+    caffeineCap: number;
+    creatine: number;
+  };
+  remaining: {
+    kcal: number;
+    kcalDelta: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    waterMl: number;
+    caffeine: number;
+    creatine: number;
+  };
+  status: {
+    kcal_hit: boolean;
+    protein_hit: boolean;
+    carbs_hit: boolean;
+    fat_hit: boolean;
+    water_hit: boolean;
+    creatine_hit: boolean;
+    caffeine_over_cap: boolean;
+    after_caffeine_cutoff: boolean;
+    can_have_high_stim: boolean;
+    can_have_low_stim: boolean;
+    can_have_non_stim: boolean;
+  };
+  from4Core: { protein: number; caffeine: number; creatine: number };
+  weekAvg: { kcal: number; protein: number; caffeine: number };
+  sessions: {
+    doneThisWeek: number;
+    plannedThisWeek: number;
+    loggedToday: boolean;
+    nextSessionId: string;
+    nextSessionTitle: string;
+    nextSessionTime: string | null;
+    nextSessionMinutes: number;
+    nextSessionLoad: string;
+    programmeName: string;
+    programmeWeek: number;
+    hasTweak: boolean;
+  };
+  stalledLift: { id: string; label: string; best1rm: number } | null;
+  nextReward: { title: string; at: number; remainingPts: number };
+  sessionPreferences: string[];
+  readiness: { score: number; label: string; sleepHours: number; restingHr: number; hrvMs: number };
+  recentWorkouts: Array<{ date: string; title: string; volumeKg: number; topSet: string }>;
+};
 
 export type MealSuggestion = {
   name: string;
-  meal: "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
+  meal: MealType;
   servingLabel: string;
   kcal: number;
   protein: number;
   carbs: number;
   fat: number;
   caffeine: number;
+  estimate?: boolean | undefined;
+  items?: string[] | undefined;
 };
+
+export type ReminderSuggestion = {
+  title: string;
+  body: string;
+  time: string;
+  route: "/today" | "/intake" | "/train" | "/coach" | "/rewards" | "/offers";
+};
+
+export type WorkoutTweakSuggestion = {
+  kind: "lighter" | "swap";
+  title: string;
+  detail: string;
+  dayId: string;
+  exerciseId?: string | undefined;
+  swapTo?: string | undefined;
+};
+
+export type WaterSuggestion = {
+  ml: number;
+  label: string;
+};
+
+export type CanSuggestion = {
+  skuId: string;
+  reason: string;
+};
+
+export type ParsedCoachReply = {
+  cleanText: string;
+  meal: MealSuggestion | null;
+  reminder: ReminderSuggestion | null;
+  workoutTweak: WorkoutTweakSuggestion | null;
+  water: WaterSuggestion | null;
+  can: CanSuggestion | null;
+  quickReplies: string[];
+  followUps: string[];
+};
+
+const MAIN_LIFTS = [
+  { id: "back-squat", label: "Back Squat" },
+  { id: "bench-press", label: "Bench Press" },
+  { id: "rdl", label: "Romanian Deadlift" },
+  { id: "ohp", label: "Overhead Press" },
+];
+
+function findStalledLift(workoutLog: WorkoutEntry[]): { id: string; label: string; best1rm: number } | null {
+  for (const lift of MAIN_LIFTS) {
+    const points = workoutLog
+      .map((w) => {
+        const ex = w.exercises.find((e) => e.exerciseId === lift.id);
+        if (!ex || ex.sets.length === 0) return null;
+        return Math.max(...ex.sets.map((s) => est1RM(s.weightKg, s.reps)));
+      })
+      .filter((v): v is number => v !== null && v > 0);
+    if (points.length >= 2) {
+      const last = points[points.length - 1]!;
+      const prev = points[points.length - 2]!;
+      if (last <= prev) return { id: lift.id, label: lift.label, best1rm: Math.max(...points) };
+    }
+  }
+  return null;
+}
+
+export function parseTimeMinutes(hhmm: string | null | undefined): number | null {
+  if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return null;
+  const [h, m] = hhmm.split(":").map(Number);
+  if (h === undefined || m === undefined || Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+export function defaultMealSlotForTime(hour: number, sessionTime: string | null): MealType {
+  const nowMins = hour * 60;
+  const sessMins = parseTimeMinutes(sessionTime);
+  if (sessMins !== null) {
+    const diff = sessMins - nowMins;
+    if (diff >= 0 && diff <= 150) return "pre-workout";
+    if (diff < 0 && diff >= -120) return "post-workout";
+  }
+  if (hour < 11) return "breakfast";
+  if (hour < 15) return "lunch";
+  if (hour >= 17) return "dinner";
+  return "snacks";
+}
 
 export function buildCoachContext(args: {
   name: string;
@@ -30,6 +198,12 @@ export function buildCoachContext(args: {
   programmeWeek: number;
   readiness: ReadinessMetrics;
   workoutLog: WorkoutEntry[];
+  usualTrainingTime: string;
+  sessionTimes: Record<string, string>;
+  hasTweakForDay?: (dayId: string) => boolean;
+  points: number;
+  foundersClaimed: number;
+  sessionPreferences: string[];
 }): CoachContextPayload {
   const prog = programmeById(args.programmeId);
   const doneThisWeek = new Set(
@@ -37,6 +211,15 @@ export function buildCoachContext(args: {
   );
   const nextDay = prog.days.find((d) => !doneThisWeek.has(d.id)) ?? prog.days[0]!;
   const rd = computeReadiness(args.readiness);
+  const todayStr = todayKey();
+  const loggedToday = args.workoutLog.some((w) => w.date === todayStr);
+  const now = new Date();
+  const localHour = now.getHours();
+  const currentTime = nowTime();
+  const timeOfDay: "morning" | "afternoon" | "evening" =
+    localHour < 12 ? "morning" : localHour < 17 ? "afternoon" : "evening";
+
+  const nextSessionTime = args.sessionTimes[nextDay.id] ?? (args.usualTrainingTime || null);
 
   const allKcal = [...args.weekHistory.map((d) => d.kcal), args.today.kcal];
   const allProt = [...args.weekHistory.map((d) => d.protein), args.today.protein];
@@ -57,11 +240,64 @@ export function buildCoachContext(args: {
       };
     });
 
+  const consumed = {
+    kcal: Math.round(args.today.kcal),
+    protein: Math.round(args.today.protein),
+    carbs: Math.round(args.today.carbs),
+    fat: Math.round(args.today.fat),
+    fibre: Math.round(args.today.fibre),
+    sodium: Math.round(args.today.sodium),
+    potassium: Math.round(args.today.potassium),
+    waterMl: Math.round(args.waterMl),
+    caffeine: Math.round(args.today.caffeine),
+    creatine: Math.round(args.today.creatine * 10) / 10,
+  };
+
+  const target = {
+    kcal: args.targets.kcal,
+    protein: args.targets.protein,
+    carbs: args.targets.carbs,
+    fat: args.targets.fat,
+    fibre: args.targets.fibre,
+    waterMl: args.targets.waterMl,
+    caffeineCap: args.targets.caffeineCap,
+    creatine: args.targets.creatine,
+  };
+
+  const remaining = {
+    kcal: Math.max(0, target.kcal - consumed.kcal),
+    kcalDelta: target.kcal - consumed.kcal,
+    protein: Math.max(0, target.protein - consumed.protein),
+    carbs: Math.max(0, target.carbs - consumed.carbs),
+    fat: Math.max(0, target.fat - consumed.fat),
+    waterMl: Math.max(0, target.waterMl - consumed.waterMl),
+    caffeine: Math.max(0, target.caffeineCap - consumed.caffeine),
+    creatine: Math.max(0, Math.round((target.creatine - consumed.creatine) * 10) / 10),
+  };
+
+  const under18 = args.age < 18;
+  const afterCutoff = localHour >= 16;
+  const status = {
+    kcal_hit: consumed.kcal >= target.kcal * 0.95,
+    protein_hit: consumed.protein >= target.protein,
+    carbs_hit: consumed.carbs >= target.carbs * 0.95,
+    fat_hit: consumed.fat >= target.fat * 0.95,
+    water_hit: consumed.waterMl >= target.waterMl,
+    creatine_hit: consumed.creatine >= 3,
+    caffeine_over_cap: consumed.caffeine >= target.caffeineCap,
+    after_caffeine_cutoff: afterCutoff,
+    can_have_high_stim: !args.under16 && !under18 && !afterCutoff && consumed.caffeine + 180 <= target.caffeineCap,
+    can_have_low_stim: !args.under16 && !under18 && !afterCutoff && consumed.caffeine + 60 <= target.caffeineCap,
+    can_have_non_stim: true,
+  };
+
+  const reward = nextReward(args.points, args.foundersClaimed);
+
   return {
     name: args.name,
     age: args.age,
     under16: args.under16,
-    under18: args.age < 18,
+    under18,
     sex: args.profile.sex,
     heightCm: args.profile.heightCm,
     weightKg: args.profile.weightKg,
@@ -70,29 +306,13 @@ export function buildCoachContext(args: {
     activity: args.profile.activity,
     trainingDays: args.profile.trainingDays,
     isTrainingDay: args.isTrainingDay,
-    localHour: new Date().getHours(),
-    targets: {
-      kcal: args.targets.kcal,
-      protein: args.targets.protein,
-      carbs: args.targets.carbs,
-      fat: args.targets.fat,
-      fibre: args.targets.fibre,
-      waterMl: args.targets.waterMl,
-      caffeineCap: args.targets.caffeineCap,
-      creatine: args.targets.creatine,
-    },
-    today: {
-      kcal: args.today.kcal,
-      protein: Math.round(args.today.protein),
-      carbs: Math.round(args.today.carbs),
-      fat: Math.round(args.today.fat),
-      fibre: Math.round(args.today.fibre),
-      sodium: args.today.sodium,
-      potassium: args.today.potassium,
-      waterMl: args.waterMl,
-      caffeine: args.today.caffeine,
-      creatine: args.today.creatine,
-    },
+    currentTime,
+    localHour,
+    timeOfDay,
+    consumed,
+    target,
+    remaining,
+    status,
     from4Core: {
       protein: Math.round(args.from4Core.protein),
       caffeine: args.from4Core.caffeine,
@@ -103,7 +323,26 @@ export function buildCoachContext(args: {
       protein: avg(allProt),
       caffeine: avg(allCaf),
     },
-    plannedSession: `${nextDay.title} (${prog.name}, Week ${args.programmeWeek})`,
+    sessions: {
+      doneThisWeek: doneThisWeek.size,
+      plannedThisWeek: prog.days.length,
+      loggedToday,
+      nextSessionId: nextDay.id,
+      nextSessionTitle: nextDay.title,
+      nextSessionTime,
+      nextSessionMinutes: nextDay.estMinutes,
+      nextSessionLoad: nextDay.load,
+      programmeName: prog.name,
+      programmeWeek: args.programmeWeek,
+      hasTweak: args.hasTweakForDay ? args.hasTweakForDay(nextDay.id) : false,
+    },
+    stalledLift: findStalledLift(args.workoutLog),
+    nextReward: {
+      title: reward.title,
+      at: reward.at,
+      remainingPts: reward.remaining,
+    },
+    sessionPreferences: args.sessionPreferences,
     readiness: {
       score: rd.score,
       label: rd.label,
@@ -115,53 +354,306 @@ export function buildCoachContext(args: {
   };
 }
 
+export function useCoachContext(): CoachContextPayload {
+  const s = useDemo();
+  const { total, from4Core, waterMl, targets } = useTodayTotals();
+  const today = todayKey();
+  const prefs = s.coachSessionPrefs.date === today ? s.coachSessionPrefs.items : [];
+  return buildCoachContext({
+    name: s.name,
+    age: userAge(s.dob),
+    under16: isUnder16(s.dob),
+    profile: s.profile,
+    isTrainingDay: s.isTrainingDay,
+    targets,
+    today: total,
+    from4Core,
+    waterMl,
+    weekHistory: s.weekHistory,
+    programmeId: s.programmeId,
+    programmeWeek: s.programmeWeek,
+    readiness: s.readiness,
+    workoutLog: s.workoutLog,
+    usualTrainingTime: s.usualTrainingTime,
+    sessionTimes: s.sessionTimes,
+    hasTweakForDay: (dayId) => Boolean(s.workoutTweaks[dayId] && s.workoutTweaks[dayId]?.date === today),
+    points: s.points,
+    foundersClaimed: s.foundersClaimed,
+    sessionPreferences: prefs,
+  });
+}
+
+const round10 = (n: number) => Math.round(n / 10) * 10;
+const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
+
 export function buildRulesBriefing(ctx: CoachContextPayload): string[] {
-  const kcalLeft = ctx.targets.kcal - ctx.today.kcal;
-  const protLeft = Math.max(0, ctx.targets.protein - ctx.today.protein);
-  const waterLeftL = Math.max(0, (ctx.targets.waterMl - ctx.today.waterMl) / 1000);
+  const eatenKcal = round10(ctx.consumed.kcal).toLocaleString("en-GB");
+  const targetKcal = round10(ctx.target.kcal).toLocaleString("en-GB");
+  const protLeft = ctx.remaining.protein;
+  const waterLeftL = (ctx.remaining.waterMl / 1000).toFixed(1);
+  const sessionTime = ctx.sessions.nextSessionTime;
 
-  const b1 =
-    protLeft > 0
-      ? `Nutrition gap: ${Math.max(0, kcalLeft)} kcal and ${protLeft}g protein left today. Lean whole-food dinner will close it cleanly.`
-      : `Protein target hit (${ctx.today.protein}g). Keep dinner balanced with carbs and veg to finish your ${ctx.targets.kcal} kcal target.`;
+  let b1: string;
+  if (ctx.status.protein_hit && ctx.status.kcal_hit) {
+    b1 = `You're right on target at ${eatenKcal} of ${targetKcal} kcal with ${ctx.consumed.protein}g protein banked.`;
+  } else if (protLeft > 0) {
+    const mealsLeft = ctx.localHour < 12 ? 2 : 1;
+    const perMeal = round5(protLeft / mealsLeft);
+    b1 =
+      mealsLeft === 2
+        ? `You're at ${eatenKcal} of ${targetKcal} kcal. Solid lunch and dinner today, about ${perMeal}g protein each.`
+        : `You're at ${eatenKcal} of ${targetKcal} kcal with about ${round5(protLeft)}g protein left. One proper dinner closes it.`;
+  } else {
+    b1 = `Protein is done at ${ctx.consumed.protein}g. Add roughly ${round10(ctx.remaining.kcal)} kcal of carbs and veg to finish the day.`;
+  }
 
-  const b2 = `Training focus: ${ctx.plannedSession} is up next. Hit all target reps at RPE 8 or under to earn your next load jump.`;
+  const b2 = ctx.sessions.loggedToday
+    ? `Session done for today (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} this week). Focus on carbs, protein and sleep.`
+    : sessionTime
+      ? `${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Eat carbs and protein 90 min before you lift.`
+      : `${ctx.sessions.nextSessionTitle} is next (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} done this week). Set a session time so we can time your fuel.`;
 
   const b3 =
-    ctx.today.caffeine >= 300 || ctx.localHour >= 16
-      ? `Recovery: readiness ${ctx.readiness.score}/100 (${ctx.readiness.label}). Hold off on any more caffeine today and drink ${waterLeftL.toFixed(1)}L more water.`
-      : `Recovery: readiness ${ctx.readiness.score}/100 after ${ctx.readiness.sleepHours}h sleep. Top up ${waterLeftL.toFixed(1)}L water to hit your daily target.`;
+    ctx.status.after_caffeine_cutoff || ctx.consumed.caffeine >= 300
+      ? `Readiness is ${ctx.readiness.score}/100. Skip caffeine now to protect sleep and drink ${waterLeftL}L more water.`
+      : `Readiness is ${ctx.readiness.score}/100 after ${ctx.readiness.sleepHours}h sleep. Top up ${waterLeftL}L water across the day.`;
 
   return [b1, b2, b3];
 }
 
-export function parseMealSuggestion(text: string): { cleanText: string; meal: MealSuggestion | null } {
-  const re = /```meal-suggestion\s*([\s\S]*?)```/;
-  const m = text.match(re);
-  if (!m || !m[1]) return { cleanText: text.replace(/—/g, ", "), meal: null };
-  try {
-    const parsed = JSON.parse(m[1].trim()) as Partial<MealSuggestion>;
-    if (!parsed.name || typeof parsed.kcal !== "number") {
-      return { cleanText: text.replace(re, "").replace(/—/g, ", ").trim(), meal: null };
-    }
-    const validMeals = ["breakfast", "pre-workout", "lunch", "post-workout", "dinner", "snacks"] as const;
-    const mealSlot = validMeals.includes(parsed.meal as MealSuggestion["meal"])
-      ? (parsed.meal as MealSuggestion["meal"])
-      : "dinner";
-    return {
-      cleanText: text.replace(re, "").replace(/—/g, ", ").trim(),
-      meal: {
-        name: String(parsed.name),
-        meal: mealSlot,
-        servingLabel: String(parsed.servingLabel || "1 serving"),
-        kcal: Math.max(0, Math.round(parsed.kcal)),
-        protein: Math.max(0, Math.round(parsed.protein ?? 0)),
-        carbs: Math.max(0, Math.round(parsed.carbs ?? 0)),
-        fat: Math.max(0, Math.round(parsed.fat ?? 0)),
-        caffeine: Math.max(0, Math.round(parsed.caffeine ?? 0)),
-      },
-    };
-  } catch {
-    return { cleanText: text.replace(re, "").replace(/—/g, ", ").trim(), meal: null };
+export function buildStarterPrompts(ctx: CoachContextPayload): string[] {
+  const prompts: string[] = [];
+  if (ctx.localHour < 11) {
+    prompts.push("Plan my fuel for today");
   }
+  if (ctx.sessions.loggedToday) {
+    prompts.push("Help me recover after today's session");
+  } else if (ctx.sessions.nextSessionTime) {
+    prompts.push(`Fuel me for my ${ctx.sessions.nextSessionTime} session`);
+  } else {
+    prompts.push(`Plan fuel for ${ctx.sessions.nextSessionTitle}`);
+  }
+  if (!ctx.status.protein_hit && ctx.remaining.protein >= 15) {
+    prompts.push(`Close my ${ctx.remaining.protein}g protein gap`);
+  } else if (!ctx.status.water_hit) {
+    prompts.push("Check my hydration and macros today");
+  } else {
+    prompts.push("Am I on track with my macros today?");
+  }
+  if (ctx.readiness.score < 70) {
+    prompts.push(`Should I go lighter at ${ctx.readiness.score} readiness?`);
+  } else {
+    prompts.push(`How close am I to ${ctx.nextReward.title}?`);
+  }
+  const fallbacks = [
+    "Plan my fuel for today",
+    "Build a quick high-protein dinner",
+    "Should I push hard today?",
+    "How is my week looking?",
+  ];
+  for (const f of fallbacks) {
+    if (prompts.length >= 4) break;
+    if (!prompts.includes(f)) prompts.push(f);
+  }
+  return prompts.slice(0, 4);
+}
+
+export function detectContradiction(text: string, ctx: CoachContextPayload): string | null {
+  const lower = text.toLowerCase();
+  if (!ctx.status.protein_hit && ctx.remaining.protein >= 10) {
+    if (/(already |have |you've |you have )?(hit|met|reached|nailed|covered) (your )?(daily )?(protein|protein and creatine)/.test(lower)) {
+      return `protein is NOT hit (${ctx.consumed.protein}g of ${ctx.target.protein}g, ${ctx.remaining.protein}g remaining)`;
+    }
+  }
+  if (!ctx.status.kcal_hit && ctx.remaining.kcal >= 250) {
+    if (/(already |have |you've |you have )?(hit|met|reached) (your )?(daily )?(calorie|kcal)/.test(lower)) {
+      return `calories are NOT hit (${ctx.consumed.kcal} of ${ctx.target.kcal} kcal, ${ctx.remaining.kcal} kcal remaining)`;
+    }
+  }
+  if (!ctx.status.creatine_hit && ctx.remaining.creatine >= 2) {
+    if (/(already |have |you've |you have )?(hit|met|reached) (your )?(daily )?creatine/.test(lower)) {
+      return `creatine is NOT hit (${ctx.consumed.creatine}g of ${ctx.target.creatine}g)`;
+    }
+  }
+  if (!ctx.status.water_hit && ctx.remaining.waterMl >= 500) {
+    if (/(already |have |you've |you have )?(hit|met|reached) (your )?(daily )?(water|hydration)/.test(lower)) {
+      return `water is NOT hit (${ctx.consumed.waterMl}ml of ${ctx.target.waterMl}ml)`;
+    }
+  }
+  return null;
+}
+
+export function buildRulesFallbackReply(ctx: CoachContextPayload): string {
+  const kcalLeft = round10(ctx.remaining.kcal);
+  const protLeft = ctx.remaining.protein;
+  const waterLeft = (ctx.remaining.waterMl / 1000).toFixed(1);
+  const slot = defaultMealSlotForTime(ctx.localHour, ctx.sessions.nextSessionTime);
+  const veg = ctx.sessionPreferences.some((p) => /veg/i.test(p)) || ctx.diet === "vegetarian" || ctx.diet === "vegan";
+  const mealName = veg ? "Tofu, Lentil & Rice Bowl" : "Chicken Breast, Rice & Greens";
+  const mealProt = Math.min(55, Math.max(30, protLeft || 40));
+  const mealKcal = Math.min(720, Math.max(450, Math.round(kcalLeft * 0.5) || 580));
+  const sessionLine = ctx.sessions.nextSessionTime
+    ? `- **${ctx.sessions.nextSessionTime}**: ${ctx.sessions.nextSessionTitle}. Eat 90 minutes before you start.`
+    : `- **Next session**: ${ctx.sessions.nextSessionTitle}. Set a session time so we can time your food.`;
+
+  return [
+    `**You still need ${kcalLeft} kcal and ${protLeft}g protein today.**`,
+    "",
+    `- **Now (${ctx.currentTime})**: You're at ${ctx.consumed.kcal} of ${ctx.target.kcal} kcal and ${ctx.consumed.protein}g of ${ctx.target.protein}g protein.`,
+    sessionLine,
+    `- **Hydration**: Drink ${waterLeft}L more water today.${ctx.status.after_caffeine_cutoff ? " Skip caffeine now to protect sleep." : ""}`,
+    "",
+    "```meal-suggestion",
+    JSON.stringify({
+      name: mealName,
+      meal: slot,
+      servingLabel: "1 bowl (450g)",
+      kcal: mealKcal,
+      protein: mealProt,
+      carbs: Math.round((mealKcal - mealProt * 4 - 14 * 9) / 4),
+      fat: 14,
+      caffeine: 0,
+    }),
+    "```",
+    "```follow-ups",
+    JSON.stringify(["Make it vegetarian", "Quicker option", "What about after training?"]),
+    "```",
+  ].join("\n");
+}
+
+export function extractSessionPreferences(userText: string): string[] {
+  const found: string[] = [];
+  const patterns: Array<[RegExp, string]> = [
+    [/\bvegetarian\b/i, "Vegetarian today"],
+    [/\bvegan\b/i, "Vegan today"],
+    [/\bdairy[- ]?free\b/i, "Dairy-free"],
+    [/\bgluten[- ]?free\b/i, "Gluten-free"],
+    [/\bno caffeine\b|\bcaffeine[- ]?free\b|\bskip caffeine\b/i, "No caffeine today"],
+    [/\bquick\b|\bno time\b|\bshort on time\b|\b10 min/i, "Quick meals only"],
+    [/\bsore\b|\btired\b|\bfatigued\b/i, "Feeling sore/tired"],
+    [/\blow carb\b/i, "Lower carb today"],
+  ];
+  for (const [re, label] of patterns) {
+    if (re.test(userText)) found.push(label);
+  }
+  return found;
+}
+
+function extractJsonBlock<T>(text: string, tag: string): { nextText: string; value: T | null } {
+  const re = new RegExp("```" + tag + "\\s*([\\s\\S]*?)```");
+  const m = text.match(re);
+  if (!m || !m[1]) return { nextText: text, value: null };
+  const nextText = text.replace(re, "").trim();
+  try {
+    return { nextText, value: JSON.parse(m[1].trim()) as T };
+  } catch {
+    return { nextText, value: null };
+  }
+}
+
+export function parseCoachReply(text: string, ctx?: CoachContextPayload): ParsedCoachReply {
+  let work = text;
+  const mealRes = extractJsonBlock<Partial<MealSuggestion>>(work, "meal-suggestion");
+  work = mealRes.nextText;
+  const remRes = extractJsonBlock<Partial<ReminderSuggestion>>(work, "reminder");
+  work = remRes.nextText;
+  const tweakRes = extractJsonBlock<Partial<WorkoutTweakSuggestion>>(work, "workout-tweak");
+  work = tweakRes.nextText;
+  const waterRes = extractJsonBlock<Partial<WaterSuggestion>>(work, "water");
+  work = waterRes.nextText;
+  const canRes = extractJsonBlock<Partial<CanSuggestion>>(work, "can");
+  work = canRes.nextText;
+  const qrRes = extractJsonBlock<unknown>(work, "quick-replies");
+  work = qrRes.nextText;
+  const fuRes = extractJsonBlock<unknown>(work, "follow-ups");
+  work = fuRes.nextText;
+
+  // Strip any incomplete trailing fenced block during streaming
+  work = work.replace(/```(meal-suggestion|reminder|workout-tweak|water|can|quick-replies|follow-ups)[\s\S]*$/, "").trim();
+
+  const validMeals: MealType[] = ["breakfast", "pre-workout", "lunch", "post-workout", "dinner", "snacks"];
+  let meal: MealSuggestion | null = null;
+  if (mealRes.value?.name && typeof mealRes.value.kcal === "number") {
+    const defaultSlot = ctx ? defaultMealSlotForTime(ctx.localHour, ctx.sessions.nextSessionTime) : "dinner";
+    const mealSlot = validMeals.includes(mealRes.value.meal as MealType) ? (mealRes.value.meal as MealType) : defaultSlot;
+    meal = {
+      name: String(mealRes.value.name),
+      meal: mealSlot,
+      servingLabel: String(mealRes.value.servingLabel || "1 serving"),
+      kcal: Math.max(0, Math.round(mealRes.value.kcal)),
+      protein: Math.max(0, Math.round(mealRes.value.protein ?? 0)),
+      carbs: Math.max(0, Math.round(mealRes.value.carbs ?? 0)),
+      fat: Math.max(0, Math.round(mealRes.value.fat ?? 0)),
+      caffeine: Math.max(0, Math.round(mealRes.value.caffeine ?? 0)),
+      ...(mealRes.value.estimate ? { estimate: true } : {}),
+      ...(Array.isArray(mealRes.value.items) ? { items: mealRes.value.items.map(String) } : {}),
+    };
+  }
+
+  let reminder: ReminderSuggestion | null = null;
+  if (remRes.value?.title && remRes.value?.time) {
+    const validRoutes = ["/today", "/intake", "/train", "/coach", "/rewards", "/offers"] as const;
+    const route = validRoutes.includes(remRes.value.route as (typeof validRoutes)[number])
+      ? (remRes.value.route as ReminderSuggestion["route"])
+      : "/intake";
+    reminder = {
+      title: String(remRes.value.title),
+      body: String(remRes.value.body || remRes.value.title),
+      time: String(remRes.value.time),
+      route,
+    };
+  }
+
+  let workoutTweak: WorkoutTweakSuggestion | null = null;
+  if (tweakRes.value?.title) {
+    workoutTweak = {
+      kind: tweakRes.value.kind === "swap" ? "swap" : "lighter",
+      title: String(tweakRes.value.title),
+      detail: String(tweakRes.value.detail || "Adjusted for today's readiness."),
+      dayId: String(tweakRes.value.dayId || ctx?.sessions.nextSessionId || "ul-lower-a"),
+      ...(tweakRes.value.exerciseId ? { exerciseId: String(tweakRes.value.exerciseId) } : {}),
+      ...(tweakRes.value.swapTo ? { swapTo: String(tweakRes.value.swapTo) } : {}),
+    };
+  }
+
+  let water: WaterSuggestion | null = null;
+  if (waterRes.value && typeof waterRes.value.ml === "number" && waterRes.value.ml > 0) {
+    const ml = Math.min(1000, Math.max(200, Math.round(waterRes.value.ml / 50) * 50));
+    water = {
+      ml,
+      label: String(waterRes.value.label || `Add ${ml}ml water`),
+    };
+  }
+
+  let can: CanSuggestion | null = null;
+  if (canRes.value?.skuId) {
+    can = {
+      skuId: String(canRes.value.skuId),
+      reason: String(canRes.value.reason || "30g protein and 5g creatine in one can."),
+    };
+  }
+
+  const quickReplies = Array.isArray(qrRes.value)
+    ? qrRes.value.map(String).filter(Boolean).slice(0, 4)
+    : [];
+
+  const followUps = Array.isArray(fuRes.value)
+    ? fuRes.value.map(String).filter(Boolean).slice(0, 3)
+    : [];
+
+  return {
+    cleanText: work.replace(/—/g, ", ").trim(),
+    meal,
+    reminder,
+    workoutTweak,
+    water,
+    can,
+    quickReplies,
+    followUps,
+  };
+}
+
+export function parseMealSuggestion(text: string): { cleanText: string; meal: MealSuggestion | null } {
+  const parsed = parseCoachReply(text);
+  return { cleanText: parsed.cleanText, meal: parsed.meal };
 }

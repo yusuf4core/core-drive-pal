@@ -4,11 +4,12 @@ import { FourMark } from "@/components/fc/Brand";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
 import { F, PageHeader, ProgressRing, body, card } from "@/components/fc/ui";
+import { useCoachContext } from "@/lib/fc/coach-context";
 import { claimableList, longDate, nextReward } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
 import { formatCountdown, getTargetedOffers } from "@/lib/fc/offers";
-import { computeReadiness, programmeById } from "@/lib/fc/programmes";
-import { isUnder16, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
+import { computeReadiness } from "@/lib/fc/programmes";
+import { isUnder16, useDemo, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/today")({
   head: pageHead("Your day", "Your next action, daily fuel, training, recovery and coaching at a glance."),
@@ -25,20 +26,17 @@ function greetingText(): string {
 function Today() {
   const s = useDemo();
   const nav = useNavigate();
-  const fuel = useTodayTotals();
+  const ctx = useCoachContext();
   const [foodOpen, setFoodOpen] = useState(false);
-  const proteinLeft = Math.max(0, Math.round(fuel.targets.protein - fuel.total.protein));
-  const kcalPct = Math.round((fuel.total.kcal / fuel.targets.kcal) * 100);
+  const proteinLeft = ctx.remaining.protein;
+  const kcalPct = Math.round((ctx.consumed.kcal / ctx.target.kcal) * 100);
   const ready = claimableList(s.points, s.claimed, s.foundersClaimed)[0];
   const next = nextReward(s.points, s.foundersClaimed);
   const readiness = computeReadiness(s.readiness);
-  const prog = programmeById(s.programmeId);
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 7);
   const cutKey = cutoff.toISOString().slice(0, 10);
   const sessionsThisWeek = s.workoutLog.filter((w) => w.date >= cutKey).length;
-  const doneThisWeek = new Set(s.workoutLog.filter((w) => w.programmeId === prog.id && w.week === s.programmeWeek).map((w) => w.dayId));
-  const todaySession = prog.days.find((d) => !doneThisWeek.has(d.id)) ?? prog.days[0]!;
   const offers = getTargetedOffers({
     points: s.points,
     foundersClaimed: s.foundersClaimed,
@@ -54,12 +52,13 @@ function Today() {
   const firstName = s.name.split(" ")[0] ?? s.name;
   const under16 = isUnder16(s.dob);
 
-  let nextUp: { eyebrow: string; title: string; copy: string; cta: string; action: () => void } = {
+  let nextUp: { eyebrow: string; title: string; copy: string; cta: string; action: () => void; coachPrompt: string } = {
     eyebrow: "Keep going",
     title: "Keep your streak moving.",
     copy: `${next.remaining} points to ${next.title}. One scan moves you closer.`,
     cta: "Scan a can",
     action: () => void nav({ to: "/scan" }),
+    coachPrompt: `How should I finish my fuel and training today to stay on track for ${next.title}?`,
   };
   if (s.profilePersonalised && proteinLeft >= 30) {
     nextUp = {
@@ -68,15 +67,20 @@ function Today() {
       copy: "Log dinner and close the gap without guessing.",
       cta: "Log food",
       action: () => setFoodOpen(true),
+      coachPrompt: `I have ${ctx.remaining.kcal} kcal and ${proteinLeft}g protein left today. What should I eat next?`,
     };
   }
   if (s.profilePersonalised && s.isTrainingDay) {
+    const timeText = ctx.sessions.nextSessionTime ? ` at ${ctx.sessions.nextSessionTime}` : "";
     nextUp = {
-      eyebrow: "Next up",
-      title: todaySession.title,
-      copy: under16 ? `${todaySession.estMinutes} min. Choose non-stim and bring water.` : `${todaySession.estMinutes} min. Your can fits 30 to 45 min before you start.`,
+      eyebrow: ctx.sessions.nextSessionTime ? `Next up · ${ctx.sessions.nextSessionTime}` : "Next up",
+      title: ctx.sessions.nextSessionTitle,
+      copy: under16
+        ? `${ctx.sessions.nextSessionMinutes} min. Choose a non-stim can and bring water.`
+        : `${ctx.sessions.nextSessionMinutes} min. Time your meal 90 min before and your can 30 to 45 min before you start.`,
       cta: "Start session",
-      action: () => void nav({ to: "/workout/$dayId", params: { dayId: todaySession.id } }),
+      action: () => void nav({ to: "/workout/$dayId", params: { dayId: ctx.sessions.nextSessionId } }),
+      coachPrompt: `Fuel me for ${ctx.sessions.nextSessionTitle}${timeText}.`,
     };
   }
   if (!s.profilePersonalised) {
@@ -86,6 +90,7 @@ function Today() {
       copy: "Add your body stats, training days and diet. It takes a minute.",
       cta: "Personalise targets",
       action: () => void nav({ to: "/profile", search: { view: "goals" } }),
+      coachPrompt: "Help me set my daily calorie and protein targets.",
     };
   }
   if (s.profilePersonalised && ready) {
@@ -95,11 +100,12 @@ function Today() {
       copy: `Your ${s.points} points unlocked it. Claiming costs nothing.`,
       cta: "Claim reward",
       action: () => void nav({ to: "/claim/$points", params: { points: String(ready.at) } }),
+      coachPrompt: `I just unlocked ${ready.title}. Which 4Core can fits my routine best?`,
     };
   }
 
   return (
-    <div className="fc-page" style={{ background: "#f5f5f5" }}>
+    <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
       <PageHeader title="Your day" />
       <div style={{ ...body, paddingBottom: 24 }}>
         <div style={{ maxWidth: 1040, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
@@ -108,12 +114,21 @@ function Today() {
             <span>{longDate()}</span>
           </div>
 
-          <section style={{ ...card, background: "#000000", color: "#ffffff", gap: 12, position: "relative", overflow: "hidden" }} aria-labelledby="next-up-title">
+          <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", gap: 12, position: "relative", overflow: "hidden" }} aria-labelledby="next-up-title">
             <FourMark size={180} color="#ffffff" style={{ position: "absolute", right: -16, bottom: -22, opacity: 0.09, pointerEvents: "none" }} />
             <span style={{ ...F.bebas, color: "#d8bfff", position: "relative" }}>{nextUp.eyebrow}</span>
             <h2 id="next-up-title" style={{ margin: 0, fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: "clamp(32px, 8vw, 44px)", lineHeight: 0.95, position: "relative" }}>{nextUp.title}</h2>
             <p style={{ margin: 0, ...F.body, color: "#e8e8e8", maxWidth: "52ch", position: "relative" }}>{nextUp.copy}</p>
-            <button className="fc-btn-light" style={{ alignSelf: "flex-start", position: "relative" }} onClick={nextUp.action}>{nextUp.cta}</button>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", position: "relative" }}>
+              <button className="fc-btn-light" onClick={nextUp.action}>{nextUp.cta}</button>
+              <Link
+                to="/coach"
+                search={{ q: nextUp.coachPrompt }}
+                style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "'Inter Display', Inter, sans-serif", fontWeight: 700, fontSize: 16, display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+              >
+                Ask coach
+              </Link>
+            </div>
           </section>
 
           <section style={{ ...card, padding: 16 }} aria-label="Daily progress">
@@ -121,14 +136,14 @@ function Today() {
               <Link to="/intake" aria-label={`Fuel ${kcalPct} percent of calorie target`} style={{ color: "inherit", textDecoration: "none", minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <ProgressRing value={kcalPct} display={`${kcalPct}%`} label="Fuel" />
               </Link>
-              <Link to="/train" aria-label={`Training ${doneThisWeek.size} of ${prog.days.length} sessions this week`} style={{ color: "inherit", textDecoration: "none", minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <ProgressRing value={(doneThisWeek.size / prog.days.length) * 100} display={`${doneThisWeek.size}/${prog.days.length}`} label="Training" color="#5802ae" />
+              <Link to="/train" aria-label={`Training ${ctx.sessions.doneThisWeek} of ${ctx.sessions.plannedThisWeek} sessions this week`} style={{ color: "inherit", textDecoration: "none", minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <ProgressRing value={(ctx.sessions.doneThisWeek / ctx.sessions.plannedThisWeek) * 100} display={`${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek}`} label="Training" color="var(--fc-accent-text)" />
               </Link>
               <Link to="/train" aria-label={`Recovery readiness ${readiness.score} out of 100`} style={{ color: "inherit", textDecoration: "none", minHeight: 112, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <ProgressRing value={readiness.score} display={String(readiness.score)} label="Recovery" color={readiness.color} />
               </Link>
             </div>
-            <div style={{ ...F.ocr, textAlign: "center", color: "#4a4a4a" }}>{fuel.total.kcal} / {fuel.targets.kcal} kcal · {sessionsThisWeek} sessions in 7 days</div>
+            <div style={{ ...F.ocr, textAlign: "center", color: "var(--fc-text-muted)" }}>{ctx.consumed.kcal} / {ctx.target.kcal} kcal · {ctx.consumed.protein} / {ctx.target.protein}g P · {sessionsThisWeek} sessions in 7 days</div>
           </section>
 
           <DailyBriefingCard compact showCoachLink />

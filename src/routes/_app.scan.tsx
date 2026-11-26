@@ -104,7 +104,7 @@ function Scan() {
             </div>
             <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "1 / 1", margin: "0 auto", borderRadius: 14, background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               <div style={{ position: "absolute", inset: 24, border: "2px solid #5802ae", borderRadius: 4, clipPath: "polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%)" }} />
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: "#4a4a4a", fontFamily: "OCR-A, ui-monospace, monospace", letterSpacing: "0.12em" }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: "#9e9e9e", fontFamily: "OCR-A, ui-monospace, monospace", letterSpacing: "0.12em" }}>
                 <span style={{ fontSize: 18 }}>7QK2 M9XF 4TJ8</span>
                 <span style={{ fontSize: 13 }}>L2609 · 17.09.27</span>
               </div>
@@ -265,7 +265,7 @@ function FoodBarcodeScanner({
         <div style={{ ...F.sub, color: "#d8d8d8" }}>
           {item.brand ? `${item.brand} · ` : ""}{item.servingLabel} · 0 pts
         </div>
-        <div style={{ background: "#ffffff", color: "#000000", borderRadius: 14, padding: 18, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
+        <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: 18, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
           {[
             ["Kcal", String(preview.kcal)],
             ["Protein", `${preview.protein}g`],
@@ -273,7 +273,7 @@ function FoodBarcodeScanner({
             ["Fat", `${preview.fat}g`],
           ].map(([l, v]) => (
             <div key={l}>
-              <div style={{ ...F.ocr, color: "#4a4a4a" }}>{l}</div>
+              <div style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{l}</div>
               <div style={{ fontWeight: 800, fontSize: 18, marginTop: 2 }}>{v}</div>
             </div>
           ))}
@@ -392,7 +392,7 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
           )}
         </div>
       )}
-      <div style={{ background: "#ffffff", color: "#000000", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
           <span style={F.bebas}>Caffeine today</span>
           <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>{total} / 400mg</span>

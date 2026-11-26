@@ -58,8 +58,8 @@ function Claim() {
   const canContinue = reward.kind === "founders" || (reward.kind === "sixpack" ? mixCount === 6 : !!pick);
 
   return (
-    <div className="fourcore-design" style={{ background: "#f5f5f5", position: "relative", overflow: "hidden" }}>
-      <FourMark size={320} color="#5802ae" style={{ position: "fixed", right: -48, bottom: -48, opacity: 0.08, pointerEvents: "none", zIndex: 0 }} />
+    <div className="fourcore-design" style={{ background: "var(--fc-bg)", position: "relative", overflow: "hidden" }}>
+      <FourMark size={320} color="var(--fc-accent-text)" style={{ position: "fixed", right: -48, bottom: -48, opacity: 0.08, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ background: "#000000", color: "#ffffff", padding: "0 clamp(20px, 4vw, 48px)", paddingTop: "env(safe-area-inset-top)", position: "relative", zIndex: 1 }}>
         <div style={{ maxWidth: 1120, margin: "0 auto", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <span style={{ ...F.bebas, display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -80,7 +80,7 @@ function Claim() {
             <>
               {reward.kind === "founders" && (
                 <>
-                  <div style={{ ...F.bebas, color: "#5802ae" }}>Founders Package · slot {slot} of 300</div>
+                  <div style={{ ...F.bebas, color: "var(--fc-accent-text)" }}>Founders Package · slot {slot} of 300</div>
                   <Title t="You're a founder." sub="You're one of the first 300. The full range, all 9 SKUs. The 3 launched cans ship now, the other 6 as each one launches." />
                 </>
               )}
@@ -102,7 +102,7 @@ function Claim() {
                 ))}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", padding: "12px 0" }}>
-                <div style={{ flex: "1 1 200px", fontSize: 16, color: "#4a4a4a" }}>
+                <div style={{ flex: "1 1 200px", fontSize: 16, color: "var(--fc-text-muted)" }}>
                   {reward.kind === "founders" ? `Slot ${slot} of 300 held for you.` : reward.kind === "sixpack" ? `${mixCount} of 6 picked` : pick ? `${skuById(pick).name} · ${stimLabel(skuById(pick).stim)}` : "Pick one can."}
                 </div>
                 <button className="fc-btn" disabled={!canContinue} onClick={() => setStep("check")}>Continue</button>
@@ -111,26 +111,26 @@ function Claim() {
           ) : step === "check" ? (
             <>
               <Title t="Check and claim." />
-              <div style={{ background: "#ffffff", border: "1px solid rgba(0,0,0,.12)", borderRadius: 14, padding: "8px 24px", maxWidth: 640 }}>
+              <div style={{ background: "var(--fc-surface)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: "8px 24px", maxWidth: 640 }}>
                 <Row k="Reward" v={label} />
-                <Row k="Deliver to" v={<>{s.name}<br />14 Mill Road<br />Cambridge CB1 2AD</>} extra={<span style={{ color: "#5802ae", fontWeight: 600, fontSize: 14 }}>Change</span>} />
+                <Row k="Deliver to" v={<>{s.name}<br />14 Mill Road<br />Cambridge CB1 2AD</>} extra={<span style={{ color: "var(--fc-accent-text)", fontWeight: 600, fontSize: 14 }}>Change</span>} />
               </div>
-              <div style={{ fontSize: 16, color: "#4a4a4a", lineHeight: 1.5 }}>Your {s.points} points stay where they are. Free delivery, 3–5 working days.</div>
+              <div style={{ fontSize: 16, color: "var(--fc-text-muted)", lineHeight: 1.5 }}>Your {s.points} points stay where they are. Free delivery, 3 to 5 working days.</div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <button onClick={() => setStep("pick")} style={{ height: 52, padding: "0 24px", borderRadius: 8, border: "1px solid #000000", background: "transparent", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Back</button>
+                <button className="fc-btn-secondary" onClick={() => setStep("pick")}>Back</button>
                 <button className="fc-btn" onClick={confirm}>Claim reward</button>
               </div>
             </>
           ) : (
             done && (
               <>
-                <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "#4a4a4a" }}>ref {done.ref}</div>
-                <div style={{ ...F.big, fontSize: "clamp(72px, 16vw, 140px)", color: "#5802ae" }}>Claimed.</div>
+                <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "var(--fc-text-muted)" }}>ref {done.ref}</div>
+                <div style={{ ...F.big, fontSize: "clamp(72px, 16vw, 140px)", color: "var(--fc-accent-text)" }}>Claimed.</div>
                 <div style={{ fontSize: 17, lineHeight: 1.5 }}>
                   {done.slot ? `Founders Package · slot ${done.slot} of 300. ` : ""}
                   {done.label}. On its way in 3–5 working days.
                 </div>
-                <div style={{ fontSize: 16, color: "#4a4a4a" }}>{nextCopy(s.points, s.foundersClaimed)}</div>
+                <div style={{ fontSize: 16, color: "var(--fc-text-muted)" }}>{nextCopy(s.points, s.foundersClaimed)}</div>
                 <button className="fc-btn" style={{ alignSelf: "flex-start" }} onClick={() => nav({ to: "/today" })}>Done</button>
               </>
             )
@@ -145,14 +145,14 @@ function Title({ t, sub }: { t: string; sub?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ ...F.big, fontSize: "clamp(48px, 8vw, 80px)" }}>{t}</div>
-      {sub && <div style={{ fontSize: 16, lineHeight: 1.5, color: "#4a4a4a", maxWidth: "56ch" }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 16, lineHeight: 1.5, color: "var(--fc-text-muted)", maxWidth: "56ch" }}>{sub}</div>}
     </div>
   );
 }
 
 function Row({ k, v, extra }: { k: string; v: React.ReactNode; extra?: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", gap: 16, padding: "16px 0", borderTop: k === "Reward" ? 0 : "1px solid rgba(0,0,0,.12)", alignItems: "flex-start" }}>
+    <div style={{ display: "flex", gap: 16, padding: "16px 0", borderTop: k === "Reward" ? 0 : "1px solid var(--fc-border)", alignItems: "flex-start" }}>
       <span style={{ ...F.bebas, width: 110, flexShrink: 0 }}>{k}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 1.5 }}>{v}</span>
       {extra}
@@ -170,10 +170,10 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
         <div style={{ fontWeight: 600, fontSize: 14 }}>{k.name}</div>
         <Tag>{stimLabel(k.stim)}</Tag>
       </div>
-      {note && <div style={{ ...F.sub, fontSize: 14, color: kind === "founders" && k.launched ? "#5802ae" : "#4a4a4a" }}>{note}</div>}
+      {note && <div style={{ ...F.sub, fontSize: 14, color: kind === "founders" && k.launched ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{note}</div>}
     </>
   );
-  const base = { background: "#ffffff", border: selected ? "2px solid #5802ae" : "1px solid rgba(0, 0, 0, 0.12)", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: off ? 0.4 : 1, minWidth: 0 } as const;
+  const base = { background: "var(--fc-surface)", color: "var(--fc-text)", border: selected ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: off ? 0.4 : 1, minWidth: 0 } as const;
 
   if (kind === "can")
     return (
@@ -182,7 +182,7 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
       </button>
     );
   return (
-    <div style={{ ...base, border: kind === "sixpack" && qty ? "2px solid #5802ae" : base.border }}>
+    <div style={{ ...base, border: kind === "sixpack" && qty ? "2px solid var(--fc-accent-text)" : base.border }}>
       {inner}
       {kind === "sixpack" && !off && (
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -194,4 +194,4 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
     </div>
   );
 }
-const step = { width: 44, height: 44, borderRadius: 8, border: "1px solid #000000", background: "#ffffff", fontSize: 20, lineHeight: 1 } as const;
+const step = { width: 44, height: 44, borderRadius: 8, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface)", color: "var(--fc-text)", fontSize: 20, lineHeight: 1 } as const;

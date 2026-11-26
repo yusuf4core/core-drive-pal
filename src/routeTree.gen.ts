@@ -21,6 +21,7 @@ import { Route as AppScanRouteImport } from './routes/_app.scan'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
 import { Route as AppTrainRouteImport } from './routes/_app.train'
 import { Route as ApiCoachRouteImport } from './routes/api/coach'
+import { Route as ApiCoachMealPhotoRouteImport } from './routes/api/coach-meal-photo'
 import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
 import { Route as WorkoutDayIdRouteImport } from './routes/workout.$dayId'
 
@@ -83,6 +84,11 @@ const ApiCoachRoute = ApiCoachRouteImport.update({
   path: '/api/coach',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCoachMealPhotoRoute = ApiCoachMealPhotoRouteImport.update({
+  id: '/api/coach-meal-photo',
+  path: '/api/coach-meal-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClaimPointsRoute = ClaimPointsRouteImport.update({
   id: '/claim/$points',
   path: '/claim/$points',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
+  '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
   '/claim/$points': typeof ClaimPointsRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
 }
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
+  '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
   '/claim/$points': typeof ClaimPointsRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
 }
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/_app/today': typeof AppTodayRoute
   '/_app/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
+  '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
   '/claim/$points': typeof ClaimPointsRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
 }
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/train'
     | '/api/coach'
+    | '/api/coach-meal-photo'
     | '/claim/$points'
     | '/workout/$dayId'
   fileRoutesByTo: FileRoutesByTo
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/today'
     | '/train'
     | '/api/coach'
+    | '/api/coach-meal-photo'
     | '/claim/$points'
     | '/workout/$dayId'
   id:
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/_app/today'
     | '/_app/train'
     | '/api/coach'
+    | '/api/coach-meal-photo'
     | '/claim/$points'
     | '/workout/$dayId'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
   ApiCoachRoute: typeof ApiCoachRoute
+  ApiCoachMealPhotoRoute: typeof ApiCoachMealPhotoRoute
   ClaimPointsRoute: typeof ClaimPointsRoute
   WorkoutDayIdRoute: typeof WorkoutDayIdRoute
 }
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoachRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/coach-meal-photo': {
+      id: '/api/coach-meal-photo'
+      path: '/api/coach-meal-photo'
+      fullPath: '/api/coach-meal-photo'
+      preLoaderRoute: typeof ApiCoachMealPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/claim/$points': {
       id: '/claim/$points'
       path: '/claim/$points'
@@ -331,6 +351,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
   ApiCoachRoute: ApiCoachRoute,
+  ApiCoachMealPhotoRoute: ApiCoachMealPhotoRoute,
   ClaimPointsRoute: ClaimPointsRoute,
   WorkoutDayIdRoute: WorkoutDayIdRoute,
 }

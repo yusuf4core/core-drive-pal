@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
@@ -26,12 +26,12 @@ function CalorieRing({ eaten, target }: { eaten: number; target: number }) {
   return (
     <div style={{ position: "relative", width: 156, height: 156, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <svg width="156" height="156" viewBox="0 0 156 156" style={{ transform: "rotate(-90deg)" }} aria-hidden>
-        <circle cx="78" cy="78" r={r} fill="none" stroke="#e8e8e8" strokeWidth="10" />
-        <circle cx="78" cy="78" r={r} fill="none" stroke={over ? "#eb0448" : "#5802ae"} strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct)} style={{ transition: "stroke-dashoffset 360ms cubic-bezier(0.22,1,0.36,1)" }} />
+        <circle cx="78" cy="78" r={r} fill="none" stroke="var(--fc-track)" strokeWidth="10" />
+        <circle cx="78" cy="78" r={r} fill="none" stroke={over ? "var(--fc-danger)" : "var(--fc-accent-text)"} strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct)} style={{ transition: "stroke-dashoffset 360ms cubic-bezier(0.22,1,0.36,1)" }} />
       </svg>
       <div style={{ position: "absolute", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-        <span style={{ ...F.num, fontSize: 32, color: over ? "#eb0448" : "#000000" }}>{Math.abs(remaining)}</span>
-        <span style={{ ...F.ocr, color: "#4a4a4a" }}>{over ? "kcal over" : "kcal left"}</span>
+        <span style={{ ...F.num, fontSize: 32, color: over ? "var(--fc-danger)" : "var(--fc-text)" }}>{Math.abs(remaining)}</span>
+        <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{over ? "kcal over" : "kcal left"}</span>
       </div>
     </div>
   );
@@ -45,10 +45,10 @@ function MacroBar({ label, value, target, color, note }: { label: string; value:
         <span style={F.bebas}>{label}</span>
         <span style={F.ocr}>{fmt(value)}g / {target}g</span>
       </div>
-      <div style={{ height: 10, borderRadius: 999, background: "#e8e8e8", overflow: "hidden" }}>
+      <div style={{ height: 10, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
         <div className="fc-grow" style={{ height: "100%", width: `${pct}%`, background: color, borderRadius: 999 }} />
       </div>
-      {note && <span style={{ ...F.sub, color: "#5802ae" }}>{note}</span>}
+      {note && <span style={{ ...F.sub, color: "var(--fc-accent-text)" }}>{note}</span>}
     </div>
   );
 }
@@ -87,9 +87,11 @@ function Fuel() {
     s.addWater(ml);
     toast.success(`Logged ${ml} ml water`);
   };
+  const kcalLeft = Math.max(0, targets.kcal - total.kcal);
+  const protLeft = Math.max(0, Math.round(targets.protein - total.protein));
 
   return (
-    <div className="fc-page" style={{ background: "#f5f5f5" }}>
+    <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
       <PageHeader title="Fuel" />
       <SegmentedControl
         ariaLabel="Fuel sections"
@@ -116,10 +118,21 @@ function Fuel() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" }}>
                   <CalorieRing eaten={total.kcal} target={targets.kcal} />
                   <div style={{ flex: "1 1 240px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-                    <MacroBar label="Protein" value={total.protein} target={targets.protein} color="#5802ae" note={from4Core.protein > 0 ? `${fmt(from4Core.protein)}g from 4Core` : undefined} />
-                    <MacroBar label="Carbs" value={total.carbs} target={targets.carbs} color="#000000" />
-                    <MacroBar label="Fat" value={total.fat} target={targets.fat} color="#4a4a4a" />
+                    <MacroBar label="Protein" value={total.protein} target={targets.protein} color="var(--fc-accent-text)" note={from4Core.protein > 0 ? `${fmt(from4Core.protein)}g from 4Core` : undefined} />
+                    <MacroBar label="Carbs" value={total.carbs} target={targets.carbs} color="var(--fc-bar)" />
+                    <MacroBar label="Fat" value={total.fat} target={targets.fat} color="var(--fc-text-muted)" />
                   </div>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", borderTop: "1px solid var(--fc-border)", paddingTop: 12 }}>
+                  <span style={F.sub}>Need help closing {kcalLeft} kcal and {protLeft}g protein?</span>
+                  <Link
+                    to="/coach"
+                    search={{ q: `I have ${kcalLeft} kcal and ${protLeft}g protein left today. Build me a meal to close the gap.` }}
+                    className="fc-btn-secondary"
+                    style={{ minHeight: 44, height: 44, padding: "0 16px", fontSize: 14 }}
+                  >
+                    Ask coach
+                  </Link>
                 </div>
               </section>
 
@@ -128,13 +141,23 @@ function Fuel() {
                   <h2 style={{ ...F.bebas, margin: 0 }}>Water</h2>
                   <Chip color="#5802ae">{Math.round(waterPct)}% of target</Chip>
                 </div>
-                <div style={{ ...F.num, fontSize: 32 }}>{(waterMl / 1000).toFixed(2)}L <span style={{ ...F.ocr, color: "#4a4a4a" }}>/ {(targets.waterMl / 1000).toFixed(1)}L</span></div>
-                <div style={{ height: 10, borderRadius: 999, background: "#e8e8e8", overflow: "hidden" }}>
-                  <div className="fc-grow" style={{ height: "100%", width: `${waterPct}%`, background: "#5802ae" }} />
+                <div style={{ ...F.num, fontSize: 32 }}>{(waterMl / 1000).toFixed(2)}L <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>/ {(targets.waterMl / 1000).toFixed(1)}L</span></div>
+                <div style={{ height: 10, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                  <div className="fc-grow" style={{ height: "100%", width: `${waterPct}%`, background: "var(--fc-accent-text)" }} />
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button className="fc-btn-secondary" onClick={() => addWater(250)}>+250 ml</button>
                   <button className="fc-btn" onClick={() => addWater(500)}>+500 ml</button>
+                  {waterPct < 80 && (
+                    <Link
+                      to="/coach"
+                      search={{ q: `I am at ${(waterMl / 1000).toFixed(1)}L of ${(targets.waterMl / 1000).toFixed(1)}L water today. How should I pace hydration?` }}
+                      className="fc-btn-secondary"
+                      style={{ marginLeft: "auto" }}
+                    >
+                      Ask coach
+                    </Link>
+                  )}
                 </div>
               </section>
             </div>
@@ -144,14 +167,14 @@ function Fuel() {
             <section style={{ ...card, padding: 16, gap: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 12 }}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Today's meals</h2>
-                <span style={{ ...F.ocr, color: "#4a4a4a" }}>{log.length} items</span>
+                <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{log.length} items</span>
               </div>
               {log.length === 0 && <EmptyState title="Nothing logged yet" message="Add your first meal. Search, quick add or use a saved meal." action={<button className="fc-btn" onClick={() => setSheetMeal("breakfast")}>Log food</button>} />}
               {MEALS.map((meal) => {
                 const items = log.filter((entry) => entry.meal === meal.id);
                 const mealTotal = sumNutrients(items.map((item) => item.nutrients));
                 return (
-                  <div key={meal.id} style={{ borderTop: "1px solid rgba(0,0,0,0.12)", padding: "16px 0" }}>
+                  <div key={meal.id} style={{ borderTop: "1px solid var(--fc-border)", padding: "16px 0" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                       <div style={{ minWidth: 0 }}>
                         <h3 style={{ ...F.bebas, margin: 0 }}>{meal.label}</h3>
@@ -160,19 +183,19 @@ function Fuel() {
                       <button className="fc-btn-secondary" style={{ minHeight: 48, height: 48, padding: "0 16px", fontSize: 14 }} onClick={() => setSheetMeal(meal.id)}>+ Add</button>
                     </div>
                     {items.map((entry) => (
-                      <div key={entry.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: "1px solid rgba(0,0,0,0.06)", marginTop: 12 }}>
-                        {entry.kind === "4core" && entry.sku ? <img alt="" src={skuById(entry.sku).img} style={{ height: 44, width: "auto", flexShrink: 0 }} /> : <span style={{ ...F.ocr, width: 44, flexShrink: 0, color: "#4a4a4a" }}>{entry.time}</span>}
+                      <div key={entry.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: "1px solid var(--fc-border)", marginTop: 12 }}>
+                        {entry.kind === "4core" && entry.sku ? <img alt="" src={skuById(entry.sku).img} style={{ height: 44, width: "auto", flexShrink: 0 }} /> : <span style={{ ...F.ocr, width: 44, flexShrink: 0, color: "var(--fc-text-muted)" }}>{entry.time}</span>}
                         <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ fontWeight: 600, fontSize: 16 }}>{entry.name}{entry.qty !== 1 ? ` × ${entry.qty}` : ""}</div>
                           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                             <span style={F.sub}>{entry.servingLabel}</span>
                             {entry.kind === "4core" && <Tag>4Core</Tag>}
                             <Tag>{entry.source}</Tag>
-                            {entry.pts > 0 && <span style={{ ...F.ocr, color: "#5802ae" }}>+{entry.pts} pts</span>}
+                            {entry.pts > 0 && <span style={{ ...F.ocr, color: "var(--fc-accent-text)" }}>+{entry.pts} pts</span>}
                           </div>
                         </div>
-                        <div style={{ textAlign: "right", flexShrink: 0, ...F.ocr }}>{entry.nutrients.kcal} kcal<br /><span style={{ color: "#5802ae" }}>{fmt(entry.nutrients.protein)}g P</span></div>
-                        <button aria-label={`Remove ${entry.name}`} onClick={() => { s.deleteLog(entry.id); toast.success("Removed from Fuel"); }} style={{ width: 44, height: 44, borderRadius: 10, border: "1px solid rgba(0,0,0,0.16)", background: "transparent", color: "#4a4a4a", fontSize: 18, flexShrink: 0 }}>×</button>
+                        <div style={{ textAlign: "right", flexShrink: 0, ...F.ocr }}>{entry.nutrients.kcal} kcal<br /><span style={{ color: "var(--fc-accent-text)" }}>{fmt(entry.nutrients.protein)}g P</span></div>
+                        <button aria-label={`Remove ${entry.name}`} onClick={() => { s.deleteLog(entry.id); toast.success("Removed from Fuel"); }} style={{ width: 44, height: 44, borderRadius: 10, border: "1px solid var(--fc-border)", background: "transparent", color: "var(--fc-text-muted)", fontSize: 18, flexShrink: 0 }}>×</button>
                       </div>
                     ))}
                   </div>
@@ -187,16 +210,16 @@ function Fuel() {
                 <h2 style={{ ...F.bebas, margin: 0 }}>Micros and hydration</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12 }}>
                   {micros.map((micro) => (
-                    <div key={micro.label} style={{ border: "1px solid rgba(0,0,0,0.1)", borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div key={micro.label} style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}>
                         <span style={F.bebas}>{micro.label}</span>
-                        <span style={{ ...F.ocr, color: "#4a4a4a" }}>{micro.target}</span>
+                        <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{micro.target}</span>
                       </div>
                       <div style={{ ...F.num, fontSize: 28 }}>{micro.val}</div>
-                      <div style={{ height: 8, borderRadius: 999, background: "#e8e8e8", overflow: "hidden" }}>
-                        <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, micro.pct)}%`, background: micro.label === "Caffeine" && total.caffeine >= 400 ? "#eb0448" : "#5802ae" }} />
+                      <div style={{ height: 8, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                        <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, micro.pct)}%`, background: micro.label === "Caffeine" && total.caffeine >= 400 ? "var(--fc-danger)" : "var(--fc-accent-text)" }} />
                       </div>
-                      {micro.note && <div style={{ ...F.sub, color: "#5802ae" }}>{micro.note}</div>}
+                      {micro.note && <div style={{ ...F.sub, color: "var(--fc-accent-text)" }}>{micro.note}</div>}
                     </div>
                   ))}
                 </div>
@@ -211,16 +234,16 @@ function Fuel() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>{trendMode === "kcal" ? "Calories" : "Protein"}</h2>
                   <div style={{ display: "flex", gap: 8 }}>
-                    {(["kcal", "protein"] as const).map((mode) => <button key={mode} aria-pressed={trendMode === mode} className="fc-btn-secondary" onClick={() => setTrendMode(mode)} style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14, background: trendMode === mode ? "#000000" : "#ffffff", color: trendMode === mode ? "#ffffff" : "#000000" }}>{mode === "kcal" ? "kcal" : "Protein"}</button>)}
+                    {(["kcal", "protein"] as const).map((mode) => <button key={mode} aria-pressed={trendMode === mode} className="fc-btn-secondary" onClick={() => setTrendMode(mode)} style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14, background: trendMode === mode ? "#5802ae" : "var(--fc-surface)", color: trendMode === mode ? "#ffffff" : "var(--fc-text)", borderColor: trendMode === mode ? "#5802ae" : "var(--fc-border-strong)" }}>{mode === "kcal" ? "kcal" : "Protein"}</button>)}
                   </div>
                 </div>
                 <div style={F.sub}>Last 7 days · average {trendAvg}{trendMode === "protein" ? "g" : " kcal"}</div>
                 <div style={{ position: "relative", height: 160, display: "flex", alignItems: "flex-end", gap: 10 }}>
-                  <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(trendTarget / trendMax) * 100}%`, borderTop: "1px dashed #000000" }} />
-                  <span style={{ position: "absolute", right: 0, bottom: `${(trendTarget / trendMax) * 100}%`, transform: "translateY(-4px)", ...F.ocr, background: "#ffffff", paddingLeft: 4 }}>{trendTarget}</span>
-                  {trendVals.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(2, Math.min(100, (value / trendMax) * 100))}%`, background: i === 6 ? "#5802ae" : "#000000", borderRadius: "3px 3px 0 0", minHeight: 2 }} />)}
+                  <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(trendTarget / trendMax) * 100}%`, borderTop: "1px dashed var(--fc-text-muted)" }} />
+                  <span style={{ position: "absolute", right: 0, bottom: `${(trendTarget / trendMax) * 100}%`, transform: "translateY(-4px)", ...F.ocr, background: "var(--fc-surface)", paddingLeft: 4 }}>{trendTarget}</span>
+                  {trendVals.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(2, Math.min(100, (value / trendMax) * 100))}%`, background: i === 6 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0", minHeight: 2 }} />)}
                 </div>
-                <div style={{ display: "flex", gap: 10, ...F.bebas, color: "#4a4a4a", textAlign: "center" }}>{days.map((day, i) => <span key={i} style={{ flex: 1, color: i === 6 ? "#000000" : undefined }}>{day}</span>)}</div>
+                <div style={{ display: "flex", gap: 10, ...F.bebas, color: "var(--fc-text-muted)", textAlign: "center" }}>{days.map((day, i) => <span key={i} style={{ flex: 1, color: i === 6 ? "var(--fc-text)" : undefined }}>{day}</span>)}</div>
               </section>
 
               <section style={card}>
@@ -229,11 +252,11 @@ function Fuel() {
                   <span style={F.sub}>Avg {avgCaf}mg</span>
                 </div>
                 <div style={{ position: "relative", height: 160, display: "flex", alignItems: "flex-end", gap: 10 }}>
-                  <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(400 / 450) * 100}%`, borderTop: "1px dashed #000000" }} />
-                  <span style={{ position: "absolute", right: 0, bottom: `${(400 / 450) * 100}%`, transform: "translateY(-4px)", ...F.ocr, background: "#ffffff", paddingLeft: 4 }}>400</span>
-                  {weekCaf.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(0.5, Math.min(100, (value / 450) * 100))}%`, background: i === 6 ? "#5802ae" : "#000000", borderRadius: "3px 3px 0 0", minHeight: 2 }} />)}
+                  <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(400 / 450) * 100}%`, borderTop: "1px dashed var(--fc-text-muted)" }} />
+                  <span style={{ position: "absolute", right: 0, bottom: `${(400 / 450) * 100}%`, transform: "translateY(-4px)", ...F.ocr, background: "var(--fc-surface)", paddingLeft: 4 }}>400</span>
+                  {weekCaf.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(0.5, Math.min(100, (value / 450) * 100))}%`, background: i === 6 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0", minHeight: 2 }} />)}
                 </div>
-                <div style={{ display: "flex", gap: 10, ...F.bebas, color: "#4a4a4a", textAlign: "center" }}>{days.map((day, i) => <span key={i} style={{ flex: 1, color: i === 6 ? "#000000" : undefined }}>{day}</span>)}</div>
+                <div style={{ display: "flex", gap: 10, ...F.bebas, color: "var(--fc-text-muted)", textAlign: "center" }}>{days.map((day, i) => <span key={i} style={{ flex: 1, color: i === 6 ? "var(--fc-text)" : undefined }}>{day}</span>)}</div>
               </section>
             </div>
           )}

@@ -13,6 +13,7 @@ import {
   type NotifPrefs,
   type QuietHours,
 } from "./notifications";
+import { applyAppearance, type AppearanceMode } from "./theme";
 import type { UIMessage } from "ai";
 
 export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
@@ -72,7 +73,27 @@ export type DailyBriefing = {
   source: "ai" | "rules";
 };
 
+export type WorkoutTweak = {
+  kind: "lighter" | "swap";
+  title: string;
+  detail: string;
+  exerciseId?: string | undefined;
+  swapTo?: string | undefined;
+  date: string;
+};
+
+export type ScheduledReminder = {
+  id: string;
+  time: string;
+  title: string;
+  body: string;
+  route: "/today" | "/intake" | "/train" | "/coach" | "/rewards" | "/offers";
+  date: string;
+  fired: boolean;
+};
+
 type Data = {
+  appearance: AppearanceMode;
   onboarded: boolean;
   onboardStep: number;
   name: string;
@@ -81,12 +102,18 @@ type Data = {
   profile: UserProfile;
   profilePersonalised: boolean;
   isTrainingDay: boolean;
+  usualTrainingTime: string;
+  sessionTimes: Record<string, string>;
+  workoutTweaks: Record<string, WorkoutTweak>;
   programmeId: string;
   programmeWeek: number;
   workoutLog: WorkoutEntry[];
   readiness: ReadinessMetrics;
   coachMessages: UIMessage[];
+  coachFeedback: Record<string, "up" | "down">;
+  coachSessionPrefs: { date: string; items: string[] };
   dailyBriefing: DailyBriefing | null;
+  scheduledReminders: ScheduledReminder[];
   points: number;
   foundersClaimed: number;
   claimed: number[];
@@ -168,6 +195,7 @@ export const initialData = (): Data => {
   const today = todayKey();
   const citrus = skuById("citrus-high");
   return {
+    appearance: "system",
     onboarded: false,
     onboardStep: 0,
     name: "Jake Morgan",
@@ -176,12 +204,18 @@ export const initialData = (): Data => {
     profile: { ...JAKE_PROFILE },
     profilePersonalised: false,
     isTrainingDay: true,
+    usualTrainingTime: "18:00",
+    sessionTimes: {},
+    workoutTweaks: {},
     programmeId: "build-upper-lower",
     programmeWeek: 3,
     workoutLog: seedJakeWorkouts(),
     readiness: { sleepHours: 7.6, restingHr: 52, hrvMs: 68, lastLoad: "high" },
     coachMessages: [],
+    coachFeedback: {},
+    coachSessionPrefs: { date: today, items: [] },
     dailyBriefing: null,
+    scheduledReminders: [],
     points: 260,
     foundersClaimed: 212,
     claimed: [],
@@ -229,6 +263,15 @@ export type ScanResult = { pts: number; msg: string; queued?: boolean; unlocked?
 
 type Actions = {
   set: (p: Partial<Data>) => void;
+  setAppearance: (mode: AppearanceMode) => void;
+  setSessionTime: (dayId: string, time: string) => void;
+  applyWorkoutTweak: (dayId: string, tweak: Omit<WorkoutTweak, "date">) => void;
+  clearWorkoutTweak: (dayId: string) => void;
+  scheduleReminder: (r: Omit<ScheduledReminder, "id" | "date" | "fired">) => void;
+  markReminderFired: (id: string) => void;
+  addCoachSessionPref: (pref: string) => void;
+  removeCoachSessionPref: (pref: string) => void;
+  setCoachFeedback: (messageId: string, value: "up" | "down") => void;
   reset: () => void;
   skipToDemo: () => void;
   scan: (skuId: string, rescan?: boolean) => ScanResult;
@@ -288,15 +331,72 @@ export const useDemo = create<Data & Actions>()(
     (set, get) => ({
       ...initialData(),
       set: (p) => set(p),
+      setAppearance: (appearance) => {
+        applyAppearance(appearance);
+        set({ appearance });
+      },
+      setSessionTime: (dayId, time) =>
+        set((s) => ({
+          sessionTimes: { ...s.sessionTimes, [dayId]: time },
+        })),
+      applyWorkoutTweak: (dayId, tweak) =>
+        set((s) => ({
+          workoutTweaks: {
+            ...s.workoutTweaks,
+            [dayId]: { ...tweak, date: todayKey() },
+          },
+        })),
+      clearWorkoutTweak: (dayId) =>
+        set((s) => {
+          const next = { ...s.workoutTweaks };
+          delete next[dayId];
+          return { workoutTweaks: next };
+        }),
+      scheduleReminder: (r) =>
+        set((s) => ({
+          scheduledReminders: [
+            {
+              ...r,
+              id: `rem-${uid()}`,
+              date: todayKey(),
+              fired: false,
+            },
+            ...s.scheduledReminders,
+          ].slice(0, 20),
+        })),
+      markReminderFired: (id) =>
+        set((s) => ({
+          scheduledReminders: s.scheduledReminders.map((r) => (r.id === id ? { ...r, fired: true } : r)),
+        })),
+      addCoachSessionPref: (pref) =>
+        set((s) => {
+          const today = todayKey();
+          const current = s.coachSessionPrefs.date === today ? s.coachSessionPrefs.items : [];
+          const clean = pref.trim();
+          if (!clean || current.some((x) => x.toLowerCase() === clean.toLowerCase())) return s;
+          return { coachSessionPrefs: { date: today, items: [...current, clean].slice(0, 6) } };
+        }),
+      removeCoachSessionPref: (pref) =>
+        set((s) => {
+          const today = todayKey();
+          const current = s.coachSessionPrefs.date === today ? s.coachSessionPrefs.items : [];
+          return { coachSessionPrefs: { date: today, items: current.filter((x) => x !== pref) } };
+        }),
+      setCoachFeedback: (messageId, value) =>
+        set((s) => ({
+          coachFeedback: { ...s.coachFeedback, [messageId]: value },
+        })),
       reset: () => set({ ...initialData(), points: 0, scans: 0, log: [], claimed: [], waterMl: {} }),
       skipToDemo: () =>
-        set({
+        set((s) => ({
           ...initialData(),
+          appearance: s.appearance,
           onboarded: true,
           onboardStep: 0,
           dob: { d: "14", m: "03", y: "1994" },
           profilePersonalised: true,
-        }),
+          usualTrainingTime: "18:00",
+        })),
       scan: (skuId, rescan) => {
         const s = get();
         const sku = skuById(skuId);
@@ -500,12 +600,12 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 5,
+      version: 6,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
         const p = persisted as Record<string, unknown>;
-        if (version >= 5 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean") {
+        if (version >= 6 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean" && typeof p["usualTrainingTime"] === "string") {
           return persisted as Data;
         }
         const base = initialData();
@@ -525,6 +625,13 @@ export const useDemo = create<Data & Actions>()(
         return {
           ...base,
           ...(p as Partial<Data>),
+          appearance: (p["appearance"] === "light" || p["appearance"] === "dark" || p["appearance"] === "system") ? p["appearance"] : base.appearance,
+          usualTrainingTime: typeof p["usualTrainingTime"] === "string" ? p["usualTrainingTime"] : base.usualTrainingTime,
+          sessionTimes: (p["sessionTimes"] && typeof p["sessionTimes"] === "object") ? (p["sessionTimes"] as Record<string, string>) : base.sessionTimes,
+          workoutTweaks: (p["workoutTweaks"] && typeof p["workoutTweaks"] === "object") ? (p["workoutTweaks"] as Record<string, WorkoutTweak>) : base.workoutTweaks,
+          coachFeedback: (p["coachFeedback"] && typeof p["coachFeedback"] === "object") ? (p["coachFeedback"] as Record<string, "up" | "down">) : base.coachFeedback,
+          coachSessionPrefs: (p["coachSessionPrefs"] && typeof p["coachSessionPrefs"] === "object") ? (p["coachSessionPrefs"] as { date: string; items: string[] }) : base.coachSessionPrefs,
+          scheduledReminders: Array.isArray(p["scheduledReminders"]) ? (p["scheduledReminders"] as ScheduledReminder[]) : base.scheduledReminders,
           notif: migratedNotif,
           quietHours: (p["quietHours"] as QuietHours | undefined) ?? base.quietHours,
           notifications: Array.isArray(p["notifications"]) ? (p["notifications"] as AppNotification[]) : base.notifications,
@@ -550,6 +657,15 @@ export const useDemo = create<Data & Actions>()(
       },
       partialize: ({
         set: _a,
+        setAppearance: _a1,
+        setSessionTime: _a2,
+        applyWorkoutTweak: _a3,
+        clearWorkoutTweak: _a4,
+        scheduleReminder: _a5,
+        markReminderFired: _a6,
+        addCoachSessionPref: _a7,
+        removeCoachSessionPref: _a8,
+        setCoachFeedback: _a9,
         reset: _b,
         skipToDemo: _c,
         scan: _d,

@@ -1,4 +1,4 @@
-const SITE_TITLE = "4Core Rewards";
+const SITE_TITLE = "4Core";
 const SITE_DESCRIPTION =
   "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go.";
 
