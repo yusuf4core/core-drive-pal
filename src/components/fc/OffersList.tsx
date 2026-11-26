@@ -1,0 +1,140 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Chip, EmptyState, F, card, grid } from "./ui";
+import { formatCountdown, getTargetedOffers, offerTypeLabel, type Offer } from "@/lib/fc/offers";
+import { useDemo, userAge } from "@/lib/fc/store";
+
+export function OffersList({ showNotices = true }: { showNotices?: boolean }) {
+  const s = useDemo();
+  const nav = useNavigate();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const age = userAge(s.dob);
+  const offers = getTargetedOffers({
+    points: s.points,
+    foundersClaimed: s.foundersClaimed,
+    scans: s.scans,
+    log: s.log,
+    workoutLog: s.workoutLog,
+    age,
+    dob: s.dob,
+    marketingConsent: s.consents.marketing,
+    redeemedIds: s.redeemedOffers,
+  });
+  const active = offers.filter((o) => o.status === "active");
+  const past = offers.filter((o) => o.status !== "active");
+
+  const copyCode = async (offer: Offer) => {
+    if (offer.code && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(offer.code);
+      } catch {
+        // The visible code still works when clipboard access is restricted.
+      }
+    }
+    setCopiedId(offer.id);
+    toast.success("Code copied");
+    window.setTimeout(() => setCopiedId((cur) => (cur === offer.id ? null : cur)), 2500);
+  };
+
+  const handleAction = (offer: Offer) => {
+    if (offer.route) {
+      void nav({ to: offer.route });
+      return;
+    }
+    if (offer.code) void copyCode(offer);
+    s.redeemOffer(offer.id);
+    if (!offer.code) toast.success("Offer saved");
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      {showNotices && !s.consents.marketing && (
+        <div style={{ ...card, padding: 16, gap: 8 }}>
+          <strong style={{ fontSize: 16 }}>General member offers</strong>
+          <div style={F.sub}>Marketing pushes are off. You can still use every eligible offer here.</div>
+        </div>
+      )}
+      {showNotices && age < 18 && (
+        <div style={{ ...card, padding: 16, background: "#fff7ed", borderColor: "#b84400" }}>
+          <div style={{ ...F.body, fontSize: 14 }}>Under-18 protection is on. Caffeinated product promotions are hidden.</div>
+        </div>
+      )}
+
+      {active.length === 0 ? (
+        <EmptyState title="No offers right now" message="New member drops and partner perks will land here." />
+      ) : (
+        <div style={grid}>
+          {active.map((offer) => {
+            const dark = offer.type === "foundation" || offer.type === "double-points";
+            return (
+              <article
+                key={offer.id}
+                style={{
+                  ...card,
+                  background: offer.type === "foundation" ? "#5802ae" : dark ? "#000000" : "#ffffff",
+                  color: dark ? "#ffffff" : "#000000",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <Chip color={dark ? "#ffffff" : "#5802ae"} border={dark ? "rgba(255,255,255,0.55)" : "#5802ae"}>
+                    {offerTypeLabel(offer.type)}
+                  </Chip>
+                  <span style={{ ...F.ocr, color: dark ? "#f0f0f0" : "#4a4a4a" }}>{formatCountdown(offer.expiresAt, nowMs)}</span>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ ...F.num, fontSize: 30, color: dark ? "#ffffff" : "#5802ae" }}>{offer.value}</div>
+                  <h3 style={{ margin: 0, fontSize: 20, lineHeight: 1.25 }}>{offer.title}</h3>
+                  <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: dark ? "#e8e8e8" : "#4a4a4a" }}>{offer.body}</p>
+                </div>
+                <div style={{ fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, lineHeight: 1.45, color: dark ? "#e8e8e8" : "#4a4a4a" }}>
+                  {offer.reason}
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: "auto" }}>
+                  {offer.code && (
+                    <button
+                      type="button"
+                      onClick={() => void copyCode(offer)}
+                      style={{ minHeight: 48, padding: "0 14px", borderRadius: 10, border: `1px dashed ${dark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)"}`, background: "transparent", color: "inherit", ...F.ocr }}
+                    >
+                      {copiedId === offer.id ? "Copied" : offer.code}
+                    </button>
+                  )}
+                  <button type="button" className={dark ? "fc-btn-light" : "fc-btn"} onClick={() => handleAction(offer)}>
+                    {copiedId === offer.id && offer.code ? "Copied" : offer.cta}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {past.length > 0 && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <h2 style={{ ...F.bebas, margin: 0, color: "#4a4a4a" }}>Past offers</h2>
+          <div style={grid}>
+            {past.map((offer) => (
+              <div key={offer.id} style={{ ...card, opacity: 0.76 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <Chip color={offer.status === "redeemed" ? "#15732a" : "#4a4a4a"}>{offer.status}</Chip>
+                  <span style={{ ...F.ocr, color: "#4a4a4a" }}>{offerTypeLabel(offer.type)}</span>
+                </div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{offer.title}</div>
+                <div style={F.sub}>{offer.body}</div>
+                {offer.code && offer.status === "redeemed" && <div style={{ ...F.ocr, color: "#5802ae" }}>Code: {offer.code}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

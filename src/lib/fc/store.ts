@@ -291,13 +291,11 @@ export const useDemo = create<Data & Actions>()(
       reset: () => set({ ...initialData(), points: 0, scans: 0, log: [], claimed: [], waterMl: {} }),
       skipToDemo: () =>
         set({
+          ...initialData(),
           onboarded: true,
           onboardStep: 0,
           dob: { d: "14", m: "03", y: "1994" },
-          profile: { ...JAKE_PROFILE },
           profilePersonalised: true,
-          programmeId: "build-upper-lower",
-          programmeWeek: 3,
         }),
       scan: (skuId, rescan) => {
         const s = get();

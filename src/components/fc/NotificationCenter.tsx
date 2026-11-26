@@ -219,7 +219,7 @@ export function PushBanner() {
           <span style={{ ...F.bebas, color: "#c4a3ff" }}>4Core</span>
           <span style={{ ...F.ocr, color: "#d8d8d8" }}>now</span>
         </div>
-        <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.3 }}>{banner.title}</div>
+        <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.3 }}>{banner.title}</div>
         <div style={{ fontSize: 14, color: "#d8d8d8", lineHeight: 1.4 }}>{banner.body}</div>
       </button>
       <button
@@ -227,8 +227,8 @@ export function PushBanner() {
         aria-label="Dismiss notification"
         onClick={dismiss}
         style={{
-          width: 28,
-          height: 28,
+          width: 44,
+          height: 44,
           border: 0,
           borderRadius: 999,
           background: "rgba(255,255,255,0.1)",

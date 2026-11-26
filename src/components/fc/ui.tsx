@@ -264,6 +264,35 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+export function ProgressRing({ value, label, display, color = "#5802ae" }: { value: number; label: string; display: string; color?: string }) {
+  const pct = Math.min(100, Math.max(0, value));
+  const r = 34;
+  const circumference = 2 * Math.PI * r;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, minWidth: 0 }}>
+      <div style={{ position: "relative", width: 84, height: 84, flexShrink: 0 }}>
+        <svg width={84} height={84} viewBox="0 0 84 84" style={{ transform: "rotate(-90deg)" }} aria-hidden>
+          <circle cx={42} cy={42} r={r} fill="none" stroke="#e8e8e8" strokeWidth={7} />
+          <circle
+            cx={42}
+            cy={42}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={7}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - pct / 100)}
+            style={{ transition: "stroke-dashoffset 360ms cubic-bezier(0.22,1,0.36,1)" }}
+          />
+        </svg>
+        <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...F.num, fontSize: 20 }}>{display}</span>
+      </div>
+      <span style={{ fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: "#222222", textAlign: "center" }}>{label}</span>
+    </div>
+  );
+}
+
 export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
     <div style={{ ...card, alignItems: "flex-start", gap: 12 }}>

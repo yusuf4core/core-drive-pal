@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Chip, F, Sheet } from "@/components/fc/ui";
 import { SKUS } from "@/lib/fc/data";
 import {
@@ -32,7 +33,7 @@ const field = {
   border: "1px solid rgba(0,0,0,0.18)",
   borderRadius: 8,
   padding: "0 12px",
-  fontSize: 15,
+  fontSize: 16,
   background: "#ffffff",
   color: "#000000",
 } as const;
@@ -135,6 +136,7 @@ export function FoodSearchSheet({
     );
     setPicked(null);
     setQuery("");
+    toast.success("Logged to Fuel");
     onClose();
   };
 
@@ -161,6 +163,7 @@ export function FoodSearchSheet({
     setQC("");
     setQF("");
     setQCaf("");
+    toast.success("Logged to Fuel");
     onClose();
   };
 
@@ -227,10 +230,12 @@ export function FoodSearchSheet({
             aria-pressed={meal === m.id}
             onClick={() => setMeal(m.id)}
             style={{
-              ...F.ocr,
-              height: 32,
-              padding: "0 10px",
-              borderRadius: 2,
+              fontFamily: "Inter, sans-serif",
+              fontWeight: 600,
+              fontSize: 14,
+              minHeight: 44,
+              padding: "8px 14px",
+              borderRadius: 999,
               border: meal === m.id ? "1px solid #5802ae" : "1px solid rgba(0,0,0,0.16)",
               background: meal === m.id ? "#5802ae" : "#ffffff",
               color: meal === m.id ? "#ffffff" : "#4a4a4a",
@@ -238,7 +243,7 @@ export function FoodSearchSheet({
               flexShrink: 0,
             }}
           >
-            {m.label.toLowerCase()}
+            {m.label}
           </button>
         ))}
       </div>
@@ -326,15 +331,15 @@ export function FoodSearchSheet({
                     }}
                   >
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 15, color: "#000000" }}>{item.name}</div>
-                      <div style={{ fontSize: 12, color: "#4a4a4a" }}>
+                      <div style={{ fontWeight: 600, fontSize: 16, color: "#000000" }}>{item.name}</div>
+                      <div style={{ fontSize: 14, color: "#4a4a4a" }}>
                         {item.brand ? `${item.brand} · ` : ""}
                         {item.servingLabel}
                       </div>
                     </div>
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
                       <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>{serv.kcal} kcal</div>
-                      <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 11, color: "#5802ae" }}>
+                      <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "#5802ae" }}>
                         {serv.protein}g P
                       </div>
                     </div>
@@ -448,22 +453,22 @@ export function FoodSearchSheet({
                 return (
                   <div key={m.id} style={{ border: "1px solid rgba(0,0,0,0.12)", borderRadius: 10, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 15 }}>{m.name}</div>
-                      <div style={{ fontSize: 12, color: "#4a4a4a" }}>
+                      <div style={{ fontWeight: 700, fontSize: 16 }}>{m.name}</div>
+                      <div style={{ fontSize: 14, color: "#4a4a4a" }}>
                         {m.items.length} items · {tot.kcal} kcal · {tot.protein}g P
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                       <button
-                        onClick={() => { s.logSavedMeal(m.id, meal); onClose(); }}
-                        style={{ height: 40, padding: "0 14px", borderRadius: 8, border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 13 }}
+                        onClick={() => { s.logSavedMeal(m.id, meal); toast.success("Saved meal logged"); onClose(); }}
+                        style={{ minHeight: 48, padding: "0 14px", borderRadius: 8, border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 14 }}
                       >
                         Log
                       </button>
                       <button
                         aria-label={`Delete ${m.name}`}
                         onClick={() => s.deleteSavedMeal(m.id)}
-                        style={{ width: 40, height: 40, borderRadius: 8, border: "1px solid rgba(0,0,0,0.14)", background: "#ffffff", color: "#4a4a4a", fontSize: 16 }}
+                        style={{ width: 48, height: 48, borderRadius: 8, border: "1px solid rgba(0,0,0,0.14)", background: "#ffffff", color: "#4a4a4a", fontSize: 16 }}
                       >
                         ×
                       </button>
@@ -532,12 +537,12 @@ export function FoodSearchSheet({
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {[1, 0.5].map((p) => (
-              <button key={p} aria-pressed={portion === p} onClick={() => setPortion(p)} className="fc-select" style={{ height: 48, borderRadius: 8, border: portion === p ? "2px solid #5802ae" : "1px solid rgba(0,0,0,.12)", background: "#ffffff", fontWeight: 600, fontSize: 15 }}>
+              <button key={p} aria-pressed={portion === p} onClick={() => setPortion(p)} className="fc-select" style={{ height: 48, borderRadius: 8, border: portion === p ? "2px solid #5802ae" : "1px solid rgba(0,0,0,.12)", background: "#ffffff", fontWeight: 600, fontSize: 16 }}>
                 {p === 1 ? "Full can" : "Half can"}
               </button>
             ))}
           </div>
-          <button className="fc-btn" onClick={() => { s.logManual(sku, portion, meal); onClose(); }}>
+          <button className="fc-btn" onClick={() => { s.logManual(sku, portion, meal); toast.success("4Core can logged"); onClose(); }}>
             Add to {mealLabel}
           </button>
         </div>

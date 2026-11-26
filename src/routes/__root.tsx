@@ -20,7 +20,7 @@ function NotFoundComponent() {
       <div style={{ maxWidth: 420, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
         <div style={{ fontFamily: "OCR-A, monospace", fontSize: 13, color: "#b98cff", letterSpacing: 2 }}>404</div>
         <h1 style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: 64, lineHeight: 0.86, margin: 0 }}>Nothing on this can.</h1>
-        <p style={{ fontSize: 15, color: "#bfbfbf", lineHeight: 1.45, margin: 0 }}>That page doesn't exist. Head back to today.</p>
+        <p style={{ fontSize: 16, color: "#d8d8d8", lineHeight: 1.45, margin: 0 }}>That page doesn't exist. Head back to today.</p>
         <Link to="/" style={{ marginTop: 10, background: "#5802ae", color: "#ffffff", padding: "14px 24px", borderRadius: 6, fontWeight: 600, textDecoration: "none" }}>
           Back to Today
         </Link>

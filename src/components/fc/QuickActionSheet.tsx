@@ -71,7 +71,7 @@ export function QuickActionSheet({
 
         <button
           type="button"
-          onClick={() => go(() => void nav({ to: "/scan" }))}
+          onClick={() => go(() => void nav({ to: "/scan", search: { mode: "food" } }))}
           style={rowStyle}
         >
           <div>
