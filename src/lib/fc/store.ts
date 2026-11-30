@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
 import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
+import { ALL_EQUIPMENT, type EquipmentType } from "./exercises";
 import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
 import { seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import {
@@ -183,6 +184,8 @@ type Data = {
   firedScheduledDates: Record<string, string>;
   dismissedTips: string[];
   tabState: Record<string, { scrollY: number; segment?: string }>;
+  equipmentOwned: EquipmentType[];
+  planSwaps: Record<string, string>;
   offline: boolean;
 };
 
@@ -390,6 +393,8 @@ export const initialData = (): Data => {
     firedScheduledDates: {},
     dismissedTips: [],
     tabState: {},
+    equipmentOwned: [...ALL_EQUIPMENT],
+    planSwaps: {},
     offline: false,
   };
 };
@@ -477,6 +482,8 @@ type Actions = {
   markScheduledFired: (type: string, date: string) => void;
   dismissTip: (id: string) => void;
   setTabState: (route: string, patch: { scrollY?: number; segment?: string }) => void;
+  toggleEquipment: (eq: EquipmentType) => void;
+  setPlanSwap: (dayId: string, slotIndex: number, exerciseId: string) => void;
   refreshDemoDate: () => void;
   deleteAllData: () => void;
 };
@@ -1507,6 +1514,17 @@ export const useDemo = create<Data & Actions>()(
           if (seg !== undefined) next.segment = seg;
           return { tabState: { ...s.tabState, [route]: next } };
         }),
+      toggleEquipment: (eq) =>
+        set((s) => {
+          const cur = s.equipmentOwned ?? ALL_EQUIPMENT;
+          const has = cur.includes(eq);
+          const next = has ? cur.filter((x) => x !== eq) : [...cur, eq];
+          return { equipmentOwned: next.length > 0 ? next : ["bodyweight"] };
+        }),
+      setPlanSwap: (dayId, slotIndex, exerciseId) =>
+        set((s) => ({
+          planSwaps: { ...s.planSwaps, [`${dayId}:${slotIndex}`]: exerciseId },
+        })),
       refreshDemoDate: () =>
         set((s) => {
           const next = refreshSeededDemoForToday(s);
@@ -1532,6 +1550,8 @@ export const useDemo = create<Data & Actions>()(
           firedScheduledDates: {},
           dismissedTips: [],
           tabState: {},
+          equipmentOwned: [...ALL_EQUIPMENT],
+          planSwaps: {},
         });
         if (typeof window !== "undefined") {
           try {
@@ -1602,6 +1622,8 @@ export const useDemo = create<Data & Actions>()(
           firedScheduledDates: (p["firedScheduledDates"] && typeof p["firedScheduledDates"] === "object") ? (p["firedScheduledDates"] as Record<string, string>) : {},
           dismissedTips: Array.isArray(p["dismissedTips"]) ? (p["dismissedTips"] as string[]) : [],
           tabState: (p["tabState"] && typeof p["tabState"] === "object") ? (p["tabState"] as Record<string, { scrollY: number; segment?: string }>) : {},
+          equipmentOwned: Array.isArray(p["equipmentOwned"]) && (p["equipmentOwned"] as EquipmentType[]).length > 0 ? (p["equipmentOwned"] as EquipmentType[]) : [...ALL_EQUIPMENT],
+          planSwaps: (p["planSwaps"] && typeof p["planSwaps"] === "object") ? (p["planSwaps"] as Record<string, string>) : {},
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
           profilePersonalised: Boolean(p["profilePersonalised"]) || hasProfileStats,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
@@ -1701,6 +1723,8 @@ export const useDemo = create<Data & Actions>()(
         markScheduledFired: _w1,
         dismissTip: _w2,
         setTabState: _w3,
+        toggleEquipment: _w3a,
+        setPlanSwap: _w3b,
         refreshDemoDate: _w4,
         deleteAllData: _x,
         activeBanner: _y,

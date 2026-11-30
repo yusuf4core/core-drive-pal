@@ -6,6 +6,7 @@ import { HelpSection } from "@/components/fc/Help";
 import { useNotifBuildState } from "@/components/fc/NotificationCenter";
 import { Chip, EmptyState, F, PageHeader, Sheet, SubScreenHeader, ToggleRow, body, card } from "@/components/fc/ui";
 import { deliverFile } from "@/lib/fc/download";
+import { EQUIPMENT_TYPES } from "@/lib/fc/exercises";
 import { ACTIVITIES, DIETS, GOALS, activityLabel, computeTargets, dietLabel, goalLabel } from "@/lib/fc/goals";
 import { pageHead } from "@/lib/fc/head";
 import { NOTIF_TYPE_LABELS, buildNotification, requestWebNotificationPermission, type NotifType } from "@/lib/fc/notifications";
@@ -165,6 +166,35 @@ function Profile() {
                       {label}
                     </button>
                   ))}
+                </div>
+              </section>
+              <section style={{ ...card, marginTop: 16 }}>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Equipment I have</h2>
+                <p style={{ ...F.sub, margin: 0 }}>Used to filter the exercise library and prioritise smart swaps.</p>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {EQUIPMENT_TYPES.map((eq) => {
+                    const active = (s.equipmentOwned ?? []).includes(eq.id);
+                    return (
+                      <button
+                        key={eq.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => s.toggleEquipment(eq.id)}
+                        style={{
+                          minHeight: 44,
+                          padding: "0 14px",
+                          borderRadius: 999,
+                          border: active ? "1px solid #5802ae" : "1px solid var(--fc-border-strong)",
+                          background: active ? "#5802ae" : "var(--fc-surface)",
+                          color: active ? "#ffffff" : "var(--fc-text)",
+                          fontSize: 14,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {eq.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
               <section style={{ ...card, marginTop: 16 }}>

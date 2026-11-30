@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as AppCoachRouteImport } from './routes/_app.coach'
 import { Route as AppIntakeRouteImport } from './routes/_app.intake'
+import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppOffersRouteImport } from './routes/_app.offers'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppRewardsRouteImport } from './routes/_app.rewards'
@@ -49,6 +50,11 @@ const AppCoachRoute = AppCoachRouteImport.update({
 const AppIntakeRoute = AppIntakeRouteImport.update({
   id: '/intake',
   path: '/intake',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLibraryRoute = AppLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOffersRoute = AppOffersRouteImport.update({
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/coach': typeof AppCoachRoute
   '/intake': typeof AppIntakeRoute
+  '/library': typeof AppLibraryRoute
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/rewards': typeof AppRewardsRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/coach': typeof AppCoachRoute
   '/intake': typeof AppIntakeRoute
+  '/library': typeof AppLibraryRoute
   '/offers': typeof AppOffersRoute
   '/profile': typeof AppProfileRoute
   '/rewards': typeof AppRewardsRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/_app/coach': typeof AppCoachRoute
   '/_app/intake': typeof AppIntakeRoute
+  '/_app/library': typeof AppLibraryRoute
   '/_app/offers': typeof AppOffersRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/rewards': typeof AppRewardsRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/coach'
     | '/intake'
+    | '/library'
     | '/offers'
     | '/profile'
     | '/rewards'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/coach'
     | '/intake'
+    | '/library'
     | '/offers'
     | '/profile'
     | '/rewards'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/_app/coach'
     | '/_app/intake'
+    | '/_app/library'
     | '/_app/offers'
     | '/_app/profile'
     | '/_app/rewards'
@@ -271,6 +283,13 @@ declare module '@tanstack/react-router' {
       path: '/intake'
       fullPath: '/intake'
       preLoaderRoute: typeof AppIntakeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/library': {
+      id: '/_app/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AppLibraryRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/offers': {
@@ -363,6 +382,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppCoachRoute: typeof AppCoachRoute
   AppIntakeRoute: typeof AppIntakeRoute
+  AppLibraryRoute: typeof AppLibraryRoute
   AppOffersRoute: typeof AppOffersRoute
   AppProfileRoute: typeof AppProfileRoute
   AppRewardsRoute: typeof AppRewardsRoute
@@ -376,6 +396,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppCoachRoute: AppCoachRoute,
   AppIntakeRoute: AppIntakeRoute,
+  AppLibraryRoute: AppLibraryRoute,
   AppOffersRoute: AppOffersRoute,
   AppProfileRoute: AppProfileRoute,
   AppRewardsRoute: AppRewardsRoute,

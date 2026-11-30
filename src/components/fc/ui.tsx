@@ -107,7 +107,19 @@ export function CaffeineCard({ total, scale, action }: { total: number; scale?: 
   );
 }
 
-export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title: string }) {
+export function Sheet({
+  open,
+  onClose,
+  children,
+  title,
+  sidePanel = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  title: string;
+  sidePanel?: boolean | undefined;
+}) {
   const [dragY, setDragY] = useState(0);
   const startY = useRef<number | null>(null);
 
@@ -123,9 +135,9 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
 
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div className="fc-sheet-wrap fourcore-design" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`fc-sheet-wrap fourcore-design${sidePanel ? " fc-side-panel-wrap" : ""}`} onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
       <div
-        className="fc-sheet"
+        className={`fc-sheet${sidePanel ? " fc-side-panel" : ""}`}
         onClick={(event) => event.stopPropagation()}
         style={dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}
         onTouchStart={(e) => {
@@ -189,7 +201,10 @@ export function AppHeader({ title }: { title: string }) {
   return (
     <header className="fc-app-header">
       <div className="fc-app-header-inner">
-        <h1 className="fc-screen-title">{title}</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <FourMark size={22} color="#ffffff" />
+          <h1 className="fc-screen-title">{title}</h1>
+        </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           <Link
             to="/streak"

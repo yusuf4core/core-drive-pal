@@ -92,7 +92,10 @@ function Train() {
               Week {s.programmeWeek}{isDeload ? " · Deload" : ""} · {prog.name}
               {isDeload && <InfoButton termId="deload" />}
             </span>
-            <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14 }} onClick={() => setProgOpen(true)}>Switch programme</button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Link to="/library" className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px" }}>Exercise library</Link>
+              <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px" }} onClick={() => setProgOpen(true)}>Switch programme</button>
+            </div>
           </div>
 
           <div style={{ marginBottom: 16 }}>
