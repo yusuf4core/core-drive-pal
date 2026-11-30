@@ -1,8 +1,9 @@
 import { createFileRoute, Link, Navigate, Outlet } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../designs/4core-styles.css";
 import { FourMark, FourSplash, Wordmark } from "@/components/fc/Brand";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
+import { CelebrationModal, XpToastBar } from "@/components/fc/GameOverlays";
 import { Icon, TAB_ICONS, F } from "@/components/fc/ui";
 import { NotificationScheduler, PushBanner } from "@/components/fc/NotificationCenter";
 import { QuickActionSheet } from "@/components/fc/QuickActionSheet";
@@ -35,13 +36,34 @@ function AppLayout() {
   const onboarded = useDemo((state) => state.onboarded);
   const points = useDemo((state) => state.points);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [quickStreakMode, setQuickStreakMode] = useState(false);
   const [foodOpen, setFoodOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const checkQuick = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("quick") === "1") {
+        setQuickStreakMode(true);
+        setQuickOpen(true);
+      }
+    };
+    checkQuick();
+    const handler = () => {
+      setQuickStreakMode(true);
+      setQuickOpen(true);
+    };
+    window.addEventListener("fc-open-quick", handler);
+    return () => window.removeEventListener("fc-open-quick", handler);
+  }, []);
   if (!ok) return <FourSplash />;
   if (!onboarded) return <Navigate to="/onboarding" />;
   return (
     <div className="fourcore-design">
       <PushBanner />
       <NotificationScheduler />
+      <XpToastBar />
+      <CelebrationModal />
       <aside className="fc-side" aria-label="Main">
         <div className="fc-side-wordmark"><Wordmark height={22} /></div>
         <div className="fc-side-brand"><FourMark size={30} color="#ffffff" /></div>
@@ -76,7 +98,15 @@ function AppLayout() {
           </Link>
         ))}
       </nav>
-      <QuickActionSheet open={quickOpen} onClose={() => setQuickOpen(false)} onOpenFood={() => setFoodOpen(true)} />
+      <QuickActionSheet
+        open={quickOpen}
+        streakUrgent={quickStreakMode}
+        onClose={() => {
+          setQuickOpen(false);
+          setQuickStreakMode(false);
+        }}
+        onOpenFood={() => setFoodOpen(true)}
+      />
       <FoodSearchSheet open={foodOpen} onClose={() => setFoodOpen(false)} initialMeal="snacks" />
     </div>
   );

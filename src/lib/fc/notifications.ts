@@ -11,7 +11,9 @@ export type NotifType =
   | "reward-unlocked"
   | "offer-drop"
   | "weekly-checkin"
-  | "coach-briefing";
+  | "coach-briefing"
+  | "evening-recap"
+  | "league-update";
 
 export type NotifCategory = "fuel" | "training" | "rewards" | "offers" | "weeklyCheckin" | "coach";
 
@@ -52,6 +54,8 @@ export const NOTIF_TYPE_LABELS: Array<{ type: NotifType; label: string; category
   { type: "offer-drop", label: "Offer drop", category: "offers" },
   { type: "weekly-checkin", label: "Weekly check-in", category: "weeklyCheckin" },
   { type: "coach-briefing", label: "Coach briefing ready", category: "coach" },
+  { type: "evening-recap", label: "Evening recap (21:00)", category: "coach" },
+  { type: "league-update", label: "League update", category: "training" },
 ];
 
 export function isInQuietHours(qh: QuietHours, now = new Date()): boolean {
@@ -101,6 +105,10 @@ export type NotifBuildState = {
   trainingDaysGoal: number;
   age: number;
   nextSessionName: string;
+  streakDays?: number;
+  xpToday?: number;
+  leagueRank?: number;
+  leagueTier?: string;
 };
 
 export function buildNotification(type: NotifType, st: NotifBuildState): Omit<AppNotification, "id" | "createdAt" | "read"> {
@@ -151,13 +159,16 @@ export function buildNotification(type: NotifType, st: NotifBuildState): Omit<Ap
         route: "/intake",
       };
     case "streak-risk":
-      return {
-        type,
-        category: "training",
-        title: "Streak at risk",
-        body: `${st.sessionsThisWeek} of ${st.trainingDaysGoal} sessions done this week. Start ${st.nextSessionName} to keep your 3-week streak.`,
-        route: "/train",
-      };
+      {
+        const days = st.streakDays ?? 23;
+        return {
+          type,
+          category: "training",
+          title: "Streak at risk",
+          body: `Your ${days}-day streak needs one log. Takes 10 seconds.`,
+          route: "/today?quick=1",
+        };
+      }
     case "reward-unlocked":
       return {
         type,
@@ -190,6 +201,22 @@ export function buildNotification(type: NotifType, st: NotifBuildState): Omit<Ap
         title: "Daily briefing ready",
         body: `Your nutrition gap, ${st.nextSessionName} focus and recovery check are ready.`,
         route: "/coach",
+      };
+    case "evening-recap":
+      return {
+        type,
+        category: "coach",
+        title: "Your evening recap is ready",
+        body: `${st.xpToday ?? 60} XP today, ${st.streakDays ?? 23}-day streak, #${st.leagueRank ?? 6} in ${st.leagueTier ?? "Gold"} league.`,
+        route: "/today",
+      };
+    case "league-update":
+      return {
+        type,
+        category: "training",
+        title: `${st.leagueTier ?? "Gold"} league update`,
+        body: `You're #${st.leagueRank ?? 6} of 30. Top 7 move up on Sunday at 20:00.`,
+        route: "/squad",
       };
   }
 }

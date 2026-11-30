@@ -8,10 +8,12 @@ export function QuickActionSheet({
   open,
   onClose,
   onOpenFood,
+  streakUrgent = false,
 }: {
   open: boolean;
   onClose: () => void;
   onOpenFood: () => void;
+  streakUrgent?: boolean;
 }) {
   const nav = useNavigate();
   const s = useDemo();
@@ -48,8 +50,20 @@ export function QuickActionSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Quick log">
+    <Sheet open={open} onClose={onClose} title={streakUrgent ? "Keep your streak" : "Quick log"}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {streakUrgent && (
+          <div style={{ ...rowStyle, background: "var(--fc-accent-soft)", borderColor: "var(--fc-accent-text)", flexWrap: "wrap" }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>Quickest ways to secure today</div>
+              <div style={{ ...F.sub }}>Add water, log food or log a planned rest day.</div>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="fc-btn" style={{ height: 48, padding: "0 16px" }} onClick={() => addWater(500)}>+500 ml water</button>
+              <button type="button" className="fc-btn-secondary" style={{ height: 48, padding: "0 16px" }} onClick={() => go(onOpenFood)}>Log food</button>
+            </div>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => go(() => void nav({ to: "/scan" }))}

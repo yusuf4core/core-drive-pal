@@ -11,8 +11,8 @@ import { NOTIF_TYPE_LABELS, buildNotification, requestWebNotificationPermission,
 import { initialData, isUnder16, useDemo, userAge } from "@/lib/fc/store";
 import type { AppearanceMode } from "@/lib/fc/theme";
 
-type ProfileView = "account" | "settings" | "goals" | "apps" | "notifications" | "data" | "demo";
-const VIEWS: ProfileView[] = ["account", "settings", "goals", "apps", "notifications", "data", "demo"];
+type ProfileView = "account" | "settings" | "privacy" | "goals" | "apps" | "notifications" | "data" | "demo";
+const VIEWS: ProfileView[] = ["account", "settings", "privacy", "goals", "apps", "notifications", "data", "demo"];
 
 export const Route = createFileRoute("/_app/profile")({
   validateSearch: (search): { view?: ProfileView } => {
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_app/profile")({
 const VIEW_COPY: Record<ProfileView, { title: string; desc: string }> = {
   account: { title: "Account", desc: "Sign-in, age check and consents" },
   settings: { title: "Settings", desc: "Appearance and usual training time" },
+  privacy: { title: "Privacy and sharing", desc: "Profile visibility, leagues and what you share" },
   goals: { title: "Goals and targets", desc: "Body stats, diet and daily targets" },
   apps: { title: "Connected apps", desc: "Apple Health, Strava and Garmin" },
   notifications: { title: "Notifications", desc: "Reminders, offers and quiet hours" },
@@ -181,17 +182,82 @@ function Profile() {
             <>
               {backButton}
               <section style={card}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><h2 style={{ ...F.bebas, margin: 0 }}>Your account</h2><Chip color={under16 ? "#b84400" : "#5802ae"}>{under16 ? "Under 16" : "16+ verified"}</Chip></div>
-                <div style={{ fontWeight: 700, fontSize: 18 }}>{s.name}</div>
-                <div style={F.body}>{s.email}</div>
-                <div style={F.sub}>Born {dob} · Sign in with Apple</div>
-                <p style={{ ...F.body, margin: 0 }}>{under16 ? "High-stim and low-stim cans earn no points and cannot be claimed. Non-stim is available." : "Full range available, including high-stim and low-stim."}</p>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Account</h2>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12 }}>
+                  <div><span style={F.bebas}>Name</span><div style={{ fontWeight: 700, fontSize: 16, marginTop: 4 }}>{s.name}</div></div>
+                  <div><span style={F.bebas}>Date of birth</span><div style={{ ...F.ocr, marginTop: 4 }}>{dob}</div></div>
+                  <div><span style={F.bebas}>Age tier</span><div style={{ marginTop: 4 }}><Chip color={under16 ? "#ef6003" : "#5802ae"}>{under16 ? "Under 16 · non-stim" : `${age} yrs · full range`}</Chip></div></div>
+                </div>
+                <ToggleRow title="Health data consent" desc="Use your nutrition and training data for targets and coaching." on={s.consents.health} onChange={setConsent("health")} />
+                <ToggleRow title="Marketing and offers" desc="Receive member drops and personalised offers by push." on={s.consents.marketing} onChange={setConsent("marketing")} />
+                <ToggleRow title="Location" desc="Find nearby stockists and clinics." on={s.consents.location} onChange={setConsent("location")} />
               </section>
-              <section style={{ ...card, padding: "8px 16px", gap: 0, marginTop: 16 }}>
-                <h2 style={{ ...F.bebas, margin: 0, padding: "12px 0 4px" }}>Consents</h2>
-                <ToggleRow title="Health, food and training data" desc="Used for your targets and coach. Delete it any time." on={s.consents.health} onChange={setConsent("health")} />
-                <ToggleRow title="Coarse location" desc="City-level only, attached to scans." on={s.consents.location} onChange={setConsent("location")} />
-                <ToggleRow title="Marketing offers and drops" desc="Offers, partner perks and flavour launches." on={s.consents.marketing} onChange={setConsent("marketing")} />
+            </>
+          )}
+
+          {view === "privacy" && (
+            <>
+              {backButton}
+              <section style={card}>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Profile visibility</h2>
+                <p style={{ ...F.sub, margin: 0 }}>Choose who can see your Squad profile.</p>
+                <div className="fc-seg-track" role="radiogroup" aria-label="Profile visibility">
+                  {(
+                    [
+                      ["public", "Public"],
+                      ["friends", "Friends"],
+                      ["private", "Private"],
+                    ] as const
+                  ).map(([vis, label]) => (
+                    <button
+                      key={vis}
+                      type="button"
+                      role="radio"
+                      aria-checked={s.game.privacy.visibility === vis}
+                      aria-selected={s.game.privacy.visibility === vis}
+                      className="fc-seg-btn"
+                      onClick={() => {
+                        s.setPrivacy({ visibility: vis });
+                        toast.success(`Profile visibility set to ${label}`);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <ToggleRow
+                  title="Weekly leagues"
+                  desc="Join weekly 30-person leagues ranked by weekly XP."
+                  on={s.game.privacy.leagues}
+                  onChange={(value) => s.setPrivacy({ leagues: value })}
+                />
+                <ToggleRow
+                  title="Share workouts"
+                  desc="Show finished sessions to your squad."
+                  on={s.game.privacy.shareWorkouts}
+                  onChange={(value) => s.setPrivacy({ shareWorkouts: value })}
+                />
+                <ToggleRow
+                  title="Share personal records"
+                  desc="Show new lifting PRs to your squad."
+                  on={s.game.privacy.sharePrs}
+                  onChange={(value) => s.setPrivacy({ sharePrs: value })}
+                />
+                <ToggleRow
+                  title="Share streak"
+                  desc="Show your current streak length."
+                  on={s.game.privacy.shareStreak}
+                  onChange={(value) => s.setPrivacy({ shareStreak: value })}
+                />
+                <ToggleRow
+                  title="Share level"
+                  desc="Show your level and title on Squad."
+                  on={s.game.privacy.shareLevel}
+                  onChange={(value) => s.setPrivacy({ shareLevel: value })}
+                />
+                <div style={{ padding: 12, borderRadius: 10, background: "var(--fc-surface-2)", ...F.sub, color: "var(--fc-text)" }}>
+                  Food and body data are never shared.
+                </div>
               </section>
             </>
           )}
@@ -263,6 +329,12 @@ function Profile() {
                 <ToggleRow title="Demo: offline" desc="Scans queue and award 0 pts until you are back online." on={s.offline} onChange={(value) => s.set({ offline: value })} />
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                   <button className="fc-btn-secondary" onClick={() => { s.closeAllCores(); nav({ to: "/today" }); }}>Close all 4 Cores</button>
+                  <button className="fc-btn-secondary" onClick={() => { s.demoAdvanceDay(); toast.success("Advanced to next day"); nav({ to: "/today" }); }}>Advance a day</button>
+                  <button className="fc-btn-secondary" onClick={() => { const outcome = s.demoMissDay(); toast.success(outcome === "frozen" ? "Missed day covered by freeze" : "Missed day logged · repair open"); nav({ to: "/streak" }); }}>Miss a day</button>
+                  <button className="fc-btn-secondary" onClick={() => { s.demoJumpSunday(); nav({ to: "/squad" }); }}>Jump to Sunday 20:00</button>
+                  <button className="fc-btn-secondary" onClick={() => { s.demoGrantXp(500); }}>Grant 500 XP</button>
+                  <button className="fc-btn-secondary" onClick={() => { s.demoReach30DayStreak(); toast.success("30-day streak milestone unlocked"); nav({ to: "/streak" }); }}>Reach 30-day streak</button>
+                  <button className="fc-btn-secondary" onClick={() => { s.resetGameState(); toast.success("Game state reset"); }}>Reset game state</button>
                   <button className="fc-btn-secondary" onClick={() => { s.set({ onboarded: false, onboardStep: 0 }); nav({ to: "/onboarding" }); }}>Replay onboarding</button>
                   <button className="fc-btn" onClick={() => { s.set({ ...initialData(), appearance: s.appearance, onboarded: true, dob: { d: "14", m: "03", y: "1994" }, profilePersonalised: true }); toast.success("Demo reset"); nav({ to: "/today" }); }}>Reset demo</button>
                 </div>

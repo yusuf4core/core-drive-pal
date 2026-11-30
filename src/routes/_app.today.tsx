@@ -4,16 +4,18 @@ import { FourMark } from "@/components/fc/Brand";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
 import { HexCores, HexSwatch } from "@/components/fc/HexCores";
-import { PerfectDay } from "@/components/fc/PerfectDay";
+import { IntroCard, QuestHexTick } from "@/components/fc/GameVisuals";
 import { RecoverySheet } from "@/components/fc/RecoverySheet";
 import { WaterSheet } from "@/components/fc/WaterSheet";
-import { F, PageHeader, body, card } from "@/components/fc/ui";
+import { Chip, F, PageHeader, Sheet, body, card } from "@/components/fc/ui";
 import { useCoachContext } from "@/lib/fc/coach-context";
 import { buildCores, type CoreId } from "@/lib/fc/cores";
 import { claimableList, longDate, nextReward, todayKey } from "@/lib/fc/data";
+import { buildDailyQuests, buildWeeklyQuests, dateKeyFrom, rankedLeague, xpEarnedOnDate } from "@/lib/fc/game";
 import { pageHead } from "@/lib/fc/head";
 import { formatCountdown, getTargetedOffers } from "@/lib/fc/offers";
 import { isUnder16, useDemo, userAge } from "@/lib/fc/store";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/today")({
   head: pageHead("Your day", "Your 4 Cores, next action, daily coaching and member offer at a glance."),
@@ -34,8 +36,9 @@ function Today() {
   const [foodOpen, setFoodOpen] = useState(false);
   const [waterOpen, setWaterOpen] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [perfectOpen, setPerfectOpen] = useState(false);
+  const [questsOpen, setQuestsOpen] = useState(false);
   const today = todayKey();
+  const gameDate = dateKeyFrom(Date.now(), s.game.dayOffset);
   const todayLog = s.log.filter((entry) => entry.date === today);
   const canCount = todayLog.filter((entry) => entry.kind === "4core").reduce((total, entry) => total + entry.qty, 0);
   const cores = buildCores({
@@ -64,11 +67,46 @@ function Today() {
   const firstName = s.name.split(" ")[0] ?? s.name;
   const under16 = isUnder16(s.dob);
 
+  const dailyQuests = buildDailyQuests({
+    hasBreakfast: todayLog.some((e) => e.kind === "food" && e.meal === "breakfast"),
+    hasLunch: todayLog.some((e) => e.kind === "food" && e.meal === "lunch"),
+    protein: ctx.consumed.protein,
+    proteinTarget: ctx.target.protein,
+    waterMl: (s.waterMl[today] ?? 0) + canCount * 330,
+    waterTargetMl: ctx.target.waterMl,
+    isTrainingDay: s.isTrainingDay,
+    workoutLoggedToday: ctx.sessions.loggedToday,
+    restDayLogged: s.restDaysLogged.includes(today),
+    nextSessionTitle: ctx.sessions.nextSessionTitle,
+  });
+  const questsDone = dailyQuests.filter((q) => q.done).length;
+  const weeklyQuests = buildWeeklyQuests({
+    sessionsThisWeek: ctx.sessions.doneThisWeek,
+    trainingDaysTarget: s.profile.trainingDays,
+    proteinDaysHit: s.weekHistory.filter((d) => d.protein >= ctx.target.protein * 0.9).length + (ctx.consumed.protein >= ctx.target.protein ? 1 : 0),
+  });
+  const showQuests = s.game.activeDays >= 1 || questsDone > 0;
+  const xpToday = xpEarnedOnDate(s.game, gameDate);
+  const myRank = rankedLeague(s.game.leagueMembers).find((m) => m.isUser)?.rank ?? 6;
+  const showRecap =
+    new Date().getHours() >= 21 ||
+    s.game.recapForceVisibleDate === gameDate ||
+    s.game.queuedCelebrations.length > 0;
+
   useEffect(() => {
     if (!allClosed) return;
     if (s.perfectDayXpDate !== today) s.securePerfectDay();
-    if (s.perfectDaySeenDate !== today) setPerfectOpen(true);
-  }, [allClosed, today, s.perfectDayXpDate, s.perfectDaySeenDate]);
+  }, [allClosed, today, s.perfectDayXpDate]);
+
+  useEffect(() => {
+    for (const q of dailyQuests) {
+      if (q.done) s.claimDailyQuestXp(q.id, q.title);
+    }
+    if (questsDone === 3 && s.game.allDailyQuestsBonusDate !== gameDate) {
+      s.set({ game: { ...s.game, allDailyQuestsBonusDate: gameDate } });
+      toast.success("All 3 daily quests done.");
+    }
+  }, [questsDone, gameDate]);
 
   const openCore = (id: CoreId) => {
     if (id === "energy") void nav({ to: "/intake" });
@@ -135,7 +173,65 @@ function Today() {
                 </button>
               ))}
             </div>
+            {showQuests && (
+              <button
+                type="button"
+                onClick={() => setQuestsOpen(true)}
+                aria-label={`Daily quests, ${questsDone} of 3 done`}
+                style={{
+                  width: "100%",
+                  minHeight: 48,
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--fc-border)",
+                  background: "var(--fc-surface-2)",
+                  color: "var(--fc-text)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ display: "inline-flex", gap: 4 }}>
+                    {dailyQuests.map((q) => <QuestHexTick key={q.id} done={q.done} size={18} />)}
+                  </span>
+                  <span style={{ ...F.label }}>Daily quests</span>
+                </span>
+                <span style={{ ...F.data, fontWeight: 700, color: "var(--fc-accent-text)" }}>{questsDone} of 3 ›</span>
+              </button>
+            )}
           </section>
+
+          {s.game.lastFreezeNotice && (
+            <section className="fc-today-greeting" style={{ ...card, background: "var(--fc-accent-soft)", borderColor: "var(--fc-accent-text)", flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>Streak frozen. 1 freeze used, {s.game.lastFreezeNotice.remaining} left.</div>
+                <div style={F.sub}>Your streak stayed intact.</div>
+              </div>
+              <Link to="/streak" className="fc-btn-secondary" style={{ height: 48, padding: "0 16px" }}>View streak</Link>
+            </section>
+          )}
+
+          {s.game.repairOffer && (
+            <section className="fc-today-greeting" style={{ ...card, background: "var(--fc-warn-bg)", borderColor: "var(--fc-warn)", flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>Restore your {s.game.repairOffer.previousStreak}-day streak</div>
+                <div style={F.sub}>Repair within 48 hours for 200 points.</div>
+              </div>
+              <Link to="/streak" className="fc-btn" style={{ height: 48, padding: "0 16px" }}>Repair streak</Link>
+            </section>
+          )}
+
+          {showQuests && !s.game.seenIntros.includes("quests") && (
+            <div className="fc-today-greeting">
+              <IntroCard
+                title="Daily quests unlocked"
+                body="Three simple targets built from your own day. Each one awards 20 XP."
+                onDismiss={() => s.dismissIntro("quests")}
+              />
+            </div>
+          )}
 
           <section className="fc-today-next" style={{ ...card, background: allClosed ? "#5802ae" : "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", gap: 12, position: "relative", overflow: "hidden" }} aria-labelledby="next-up-title">
             <FourMark size={180} color="#ffffff" style={{ position: "absolute", right: -16, bottom: -22, opacity: 0.09, pointerEvents: "none" }} />
@@ -150,6 +246,35 @@ function Today() {
 
           <div className="fc-today-brief"><DailyBriefingCard compact showCoachLink /></div>
 
+          {showRecap && (
+            <section className="fc-today-greeting" style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }} aria-labelledby="recap-title">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <span style={{ ...F.label, color: "#e5d4ff" }}>Evening recap</span>
+                <Chip color="#5802ae" dark>21:00</Chip>
+              </div>
+              <h2 id="recap-title" style={{ ...F.title, fontSize: 22, margin: 0 }}>Your day in numbers</h2>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 12 }}>
+                <div><span style={F.subDark}>XP today</span><div style={{ ...F.num, fontSize: 24, marginTop: 2 }}>+{xpToday} XP</div></div>
+                <div><span style={F.subDark}>Streak</span><div style={{ ...F.num, fontSize: 24, marginTop: 2 }}>{s.game.streakDays} days</div></div>
+                {s.game.privacy.leagues && s.game.activeDays >= 3 && (
+                  <div><span style={F.subDark}>{s.game.leagueTier} league</span><div style={{ ...F.num, fontSize: 24, marginTop: 2 }}>#{myRank} of 30</div></div>
+                )}
+              </div>
+              {s.game.queuedCelebrations.length > 0 && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {s.game.queuedCelebrations.map((c) => (
+                    <Chip key={c.id} color="#5802ae" dark>
+                      {c.kind === "level_up" ? `Reached Level ${c.level}` : c.kind === "perfect_day" ? "Perfect day banked" : `Moved up to ${c.toTier}`}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+              <p style={{ ...F.subDark, margin: 0 }}>
+                Tomorrow's coach tip: start with 40g protein at breakfast and 500 ml water before coffee.
+              </p>
+            </section>
+          )}
+
           {topOffer && (
             <Link to="/offers" className="fc-today-offer" style={{ ...card, background: "#5802ae", color: "#ffffff", textDecoration: "none", gap: 8, minHeight: 48 }} aria-label={`Offer: ${topOffer.title}`}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><span style={F.label}>For you</span><span style={{ ...F.data, color: "#ffffff" }}>{formatCountdown(topOffer.expiresAt)}</span></div>
@@ -162,7 +287,50 @@ function Today() {
       <FoodSearchSheet open={foodOpen} onClose={() => setFoodOpen(false)} initialMeal="dinner" />
       <WaterSheet open={waterOpen} onClose={() => setWaterOpen(false)} />
       <RecoverySheet open={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
-      <PerfectDay open={perfectOpen} onContinue={() => { s.dismissPerfectDay(); setPerfectOpen(false); }} />
+      <Sheet open={questsOpen} onClose={() => setQuestsOpen(false)} title="Daily quests">
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <p style={{ ...F.sub, margin: 0 }}>Built from your day. +20 XP each.</p>
+          {dailyQuests.map((q) => (
+            <div key={q.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 12, borderRadius: 12, border: "1px solid var(--fc-border)", background: "var(--fc-surface-2)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                <QuestHexTick done={q.done} size={22} />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>{q.title}</div>
+                  <div style={F.sub}>{q.detail}</div>
+                </div>
+              </div>
+              {q.done ? (
+                <Chip color="#5802ae">Done</Chip>
+              ) : (
+                <button
+                  type="button"
+                  className="fc-btn-secondary"
+                  style={{ height: 48, padding: "0 14px", fontSize: 14 }}
+                  onClick={() => {
+                    setQuestsOpen(false);
+                    if (q.action === "water") setWaterOpen(true);
+                    else if (q.action === "food") setFoodOpen(true);
+                    else void nav({ to: q.route });
+                  }}
+                >
+                  Go
+                </button>
+              )}
+            </div>
+          ))}
+          <div style={{ ...F.label, marginTop: 6 }}>Weekly quests (+100 XP each)</div>
+          {weeklyQuests.map((wq) => (
+            <div key={wq.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 12px", borderRadius: 12, border: "1px solid var(--fc-border)" }}>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 15 }}>{wq.title}</div>
+                <div style={F.sub}>{wq.progress} of {wq.target}</div>
+              </div>
+              <Chip color={wq.done ? "#5802ae" : "#4a4a4a"}>{wq.done ? "Done" : `${wq.progress}/${wq.target}`}</Chip>
+            </div>
+          ))}
+          <Link to="/squad" className="fc-btn" onClick={() => setQuestsOpen(false)}>See all challenges</Link>
+        </div>
+      </Sheet>
     </div>
   );
 }

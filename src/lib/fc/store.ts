@@ -15,6 +15,23 @@ import {
 } from "./notifications";
 import { applyAppearance, type AppearanceMode } from "./theme";
 import type { UIMessage } from "ai";
+import {
+  applyMissedDay,
+  applyStreakMilestones,
+  awardXp,
+  buyFreeze,
+  dateKeyFrom,
+  freshUserGameState,
+  repairStreak,
+  resolveSundayLeague,
+  secureStreakDay,
+  seedJakeGameState,
+  type GameState,
+  type PrivacySettings,
+  type QueuedCelebration,
+  type XpEvent,
+} from "./game";
+import { CAN_FLUID_ML } from "./cores";
 
 export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
 export const MEALS: Array<{ id: MealType; label: string }> = [
@@ -92,11 +109,22 @@ export type ScheduledReminder = {
   fired: boolean;
 };
 
+export type XpToastState = {
+  xp: number;
+  label: string;
+  count: number;
+  updatedAt: number;
+};
+
 type Data = {
   appearance: AppearanceMode;
   xp: number;
   streakDays: number;
   streakLastSecuredDate: string | null;
+  game: GameState;
+  xpToast: XpToastState | null;
+  activeCelebration: QueuedCelebration | null;
+  sessionCelebrationShown: boolean;
   perfectDaySeenDate: string | null;
   perfectDayXpDate: string | null;
   demoCoresClosedDate: string | null;
@@ -207,11 +235,16 @@ function dateKeyOffset(days: number): string {
 export const initialData = (): Data => {
   const today = todayKey();
   const citrus = skuById("citrus-high");
+  const game = seedJakeGameState();
   return {
     appearance: "system",
-    xp: 640,
-    streakDays: 6,
-    streakLastSecuredDate: dateKeyOffset(-1),
+    xp: game.xp,
+    streakDays: game.streakDays,
+    streakLastSecuredDate: game.streakLastSecuredDate,
+    game,
+    xpToast: null,
+    activeCelebration: null,
+    sessionCelebrationShown: false,
     perfectDaySeenDate: null,
     perfectDayXpDate: null,
     demoCoresClosedDate: null,
@@ -284,6 +317,26 @@ export type ScanResult = { pts: number; msg: string; queued?: boolean; unlocked?
 type Actions = {
   set: (p: Partial<Data>) => void;
   setAppearance: (mode: AppearanceMode) => void;
+  dispatchXp: (event: XpEvent) => number;
+  recordCoachAction: (actionId: string, label?: string) => void;
+  claimDailyQuestXp: (questId: string, title: string) => void;
+  claimWeeklyQuestXp: (questId: string, title: string) => void;
+  inviteDemoFriend: (name?: string) => void;
+  buyStreakFreeze: () => { ok: boolean; reason?: string };
+  repairMissedStreak: () => { ok: boolean; reason?: string };
+  claimWalletReward: (id: string) => void;
+  setPrivacy: (patch: Partial<PrivacySettings>) => void;
+  dismissIntro: (key: string) => void;
+  clearXpToast: () => void;
+  dismissCelebration: () => void;
+  dismissFreezeNotice: () => void;
+  dismissSundayResult: () => void;
+  demoAdvanceDay: () => void;
+  demoMissDay: () => "frozen" | "broken";
+  demoJumpSunday: () => void;
+  demoGrantXp: (amount?: number) => void;
+  demoReach30DayStreak: () => void;
+  resetGameState: () => void;
   securePerfectDay: () => void;
   dismissPerfectDay: () => void;
   closeAllCores: () => void;
@@ -326,6 +379,35 @@ type Actions = {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+function mergeXpToast(cur: XpToastState | null, xp: number, label: string, nowMs = Date.now()): XpToastState {
+  if (cur && nowMs - cur.updatedAt <= 5000) {
+    const count = cur.count + 1;
+    return { xp: cur.xp + xp, label: `${count} actions`, count, updatedAt: nowMs };
+  }
+  return { xp, label, count: 1, updatedAt: nowMs };
+}
+
+function enqueueCelebration(
+  s: Pick<Data, "activeCelebration" | "sessionCelebrationShown" | "game">,
+  cel: QueuedCelebration,
+): { activeCelebration: QueuedCelebration | null; sessionCelebrationShown: boolean; game: GameState } {
+  if (!s.sessionCelebrationShown && !s.activeCelebration) {
+    return { activeCelebration: cel, sessionCelebrationShown: true, game: s.game };
+  }
+  if (s.game.queuedCelebrations.some((c) => c.id === cel.id)) {
+    return { activeCelebration: s.activeCelebration, sessionCelebrationShown: s.sessionCelebrationShown, game: s.game };
+  }
+  return {
+    activeCelebration: s.activeCelebration,
+    sessionCelebrationShown: s.sessionCelebrationShown,
+    game: { ...s.game, queuedCelebrations: [...s.game.queuedCelebrations, cel].slice(-8) },
+  };
+}
+
+function gameDateKey(game: GameState): string {
+  return dateKeyFrom(Date.now(), game.dayOffset);
+}
+
 function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
   if (raw["nutrients"] && typeof raw["nutrients"] === "object" && raw["kind"]) {
     return raw as unknown as LogEntry;
@@ -359,16 +441,242 @@ export const useDemo = create<Data & Actions>()(
         applyAppearance(appearance);
         set({ appearance });
       },
+      dispatchXp: (event) => {
+        let awarded = 0;
+        set((s) => {
+          const res = awardXp(s.game, event);
+          awarded = res.awarded;
+          if (res.awarded <= 0) return s;
+          let nextGame = res.state;
+          const toastNext = mergeXpToast(s.xpToast, res.awarded, event.label ?? res.state.xpLedger[0]?.label ?? "XP earned");
+          let celState = { activeCelebration: s.activeCelebration, sessionCelebrationShown: s.sessionCelebrationShown, game: nextGame };
+          if (res.leveledUp) {
+            celState = enqueueCelebration(celState, {
+              id: `lvl-${res.leveledUp.to}`,
+              kind: "level_up",
+              level: res.leveledUp.to,
+              title: res.leveledUp.title,
+              titleChanged: res.leveledUp.titleChanged,
+            });
+          }
+          return {
+            game: celState.game,
+            xp: celState.game.xp,
+            xpToast: toastNext,
+            activeCelebration: celState.activeCelebration,
+            sessionCelebrationShown: celState.sessionCelebrationShown,
+          };
+        });
+        return awarded;
+      },
+      recordCoachAction: (actionId, label = "Coach suggestion used") => {
+        const s = get();
+        const today = gameDateKey(s.game);
+        get().dispatchXp({ id: `coach-${actionId}-${today}`, type: "coach_action", label, date: today });
+        set((cur) => {
+          const count = cur.game.xpLedger.filter((e) => e.type === "coach_action").length;
+          if (count >= 3 && !cur.game.badges.includes("explorer-coach")) {
+            return { game: { ...cur.game, badges: [...cur.game.badges, "explorer-coach"] } };
+          }
+          return cur;
+        });
+      },
+      claimDailyQuestXp: (questId, title) => {
+        const s = get();
+        const today = gameDateKey(s.game);
+        get().dispatchXp({ id: `dq-${questId}-${today}`, type: "daily_quest", label: `Quest: ${title}`, date: today });
+      },
+      claimWeeklyQuestXp: (questId, title) => {
+        const s = get();
+        const today = gameDateKey(s.game);
+        get().dispatchXp({ id: `wq-${questId}-${today.slice(0, 7)}`, type: "weekly_quest", label: `Weekly: ${title}`, date: today });
+        set((cur) =>
+          cur.game.badges.includes("social-challenge")
+            ? cur
+            : { game: { ...cur.game, badges: [...cur.game.badges, "social-challenge"] } },
+        );
+      },
+      inviteDemoFriend: (name) => {
+        const pool = ["Hannah Patel", "Owen Davies", "Nadia Khan", "Rory Campbell", "Maya Lin"];
+        const s = get();
+        const pick = name ?? pool[s.game.friends.length % pool.length] ?? "Sam Taylor";
+        const initials = pick.split(" ").map((p) => p[0] ?? "").join("").slice(0, 2).toUpperCase();
+        const id = `fr-${uid()}`;
+        set((cur) => ({
+          game: {
+            ...cur.game,
+            friends: [{ id, name: pick, initials, streak: 1, level: 2, activeToday: true }, ...cur.game.friends],
+            badges: cur.game.badges.includes("social-friend") ? cur.game.badges : [...cur.game.badges, "social-friend"],
+          },
+        }));
+        const today = gameDateKey(get().game);
+        get().dispatchXp({ id: `friend-${id}`, type: "friend_joined", label: `${pick.split(" ")[0]} joined`, date: today });
+      },
+      buyStreakFreeze: () => {
+        const s = get();
+        const res = buyFreeze(s.game, s.points);
+        if (!res.ok) return { ok: false, ...(res.reason ? { reason: res.reason } : {}) };
+        set({ game: res.state, points: res.pointsAfter });
+        return { ok: true };
+      },
+      repairMissedStreak: () => {
+        const s = get();
+        const res = repairStreak(s.game, s.points);
+        if (!res.ok) return { ok: false, ...(res.reason ? { reason: res.reason } : {}) };
+        set({
+          game: res.state,
+          points: res.pointsAfter,
+          streakDays: res.state.streakDays,
+          streakLastSecuredDate: res.state.streakLastSecuredDate,
+        });
+        return { ok: true };
+      },
+      claimWalletReward: (id) =>
+        set((s) => ({
+          game: {
+            ...s.game,
+            walletRewards: s.game.walletRewards.map((r) => (r.id === id ? { ...r, claimed: true } : r)),
+          },
+        })),
+      setPrivacy: (patch) =>
+        set((s) => ({
+          game: { ...s.game, privacy: { ...s.game.privacy, ...patch } },
+        })),
+      dismissIntro: (key) =>
+        set((s) => ({
+          game: s.game.seenIntros.includes(key) ? s.game : { ...s.game, seenIntros: [...s.game.seenIntros, key] },
+        })),
+      clearXpToast: () => set({ xpToast: null }),
+      dismissCelebration: () => set({ activeCelebration: null }),
+      dismissFreezeNotice: () => set((s) => ({ game: { ...s.game, lastFreezeNotice: null } })),
+      dismissSundayResult: () =>
+        set((s) => ({
+          game: s.game.sundayResult ? { ...s.game, sundayResult: { ...s.game.sundayResult, seen: true } } : s.game,
+        })),
+      demoAdvanceDay: () =>
+        set((s) => {
+          const nextOffset = s.game.dayOffset + 1;
+          const nextDate = dateKeyFrom(Date.now(), nextOffset);
+          return {
+            game: { ...s.game, dayOffset: nextOffset, recapForceVisibleDate: nextDate },
+            demoCoresClosedDate: null,
+            perfectDaySeenDate: null,
+            perfectDayXpDate: null,
+            sessionCelebrationShown: false,
+          };
+        }),
+      demoMissDay: () => {
+        let outcome: "frozen" | "broken" = "frozen";
+        set((s) => {
+          const missedDate = dateKeyFrom(Date.now(), s.game.dayOffset - 1);
+          const res = applyMissedDay(s.game, missedDate);
+          outcome = res.outcome;
+          return {
+            game: res.state,
+            streakDays: res.state.streakDays,
+            streakLastSecuredDate: res.state.streakLastSecuredDate,
+          };
+        });
+        return outcome;
+      },
+      demoJumpSunday: () =>
+        set((s) => {
+          const { state: nextGame, result } = resolveSundayLeague(s.game);
+          const nextPoints = s.points + result.pointsWon;
+          let celState = { activeCelebration: s.activeCelebration, sessionCelebrationShown: s.sessionCelebrationShown, game: nextGame };
+          if (result.outcome === "promoted") {
+            celState = enqueueCelebration(celState, {
+              id: `league-promo-${result.weekKey}-${result.toTier}`,
+              kind: "league_promoted",
+              toTier: result.toTier,
+              rank: result.rank,
+              pointsWon: result.pointsWon,
+            });
+          }
+          return {
+            game: celState.game,
+            points: nextPoints,
+            activeCelebration: celState.activeCelebration,
+            sessionCelebrationShown: celState.sessionCelebrationShown,
+          };
+        }),
+      demoGrantXp: (amount = 500) => {
+        const s = get();
+        const today = gameDateKey(s.game);
+        get().dispatchXp({ id: `demo-grant-${uid()}`, type: "demo_grant", amount, label: "Demo XP grant", date: today });
+      },
+      demoReach30DayStreak: () =>
+        set((s) => {
+          const today = gameDateKey(s.game);
+          const bumped: GameState = {
+            ...s.game,
+            streakDays: Math.max(30, s.game.streakDays),
+            bestStreak: Math.max(31, s.game.bestStreak, 30),
+            milestoneDays: Math.max(30, s.game.milestoneDays),
+            streakLastSecuredDate: today,
+            streakCalendar: { ...s.game.streakCalendar, [today]: "secured" },
+          };
+          const res = applyStreakMilestones(bumped, { under16: isUnder16(s.dob) });
+          const toastNext = res.milestoneXp > 0 ? mergeXpToast(s.xpToast, res.milestoneXp, "30-day streak milestone") : s.xpToast;
+          return {
+            game: res.state,
+            xp: res.state.xp,
+            streakDays: res.state.streakDays,
+            streakLastSecuredDate: res.state.streakLastSecuredDate,
+            xpToast: toastNext,
+          };
+        }),
+      resetGameState: () =>
+        set((s) => {
+          const game = seedJakeGameState();
+          return {
+            game,
+            xp: game.xp,
+            streakDays: game.streakDays,
+            streakLastSecuredDate: game.streakLastSecuredDate,
+            xpToast: null,
+            activeCelebration: null,
+            sessionCelebrationShown: false,
+            demoCoresClosedDate: null,
+            perfectDaySeenDate: null,
+            perfectDayXpDate: null,
+            appearance: s.appearance,
+          };
+        }),
       securePerfectDay: () =>
         set((s) => {
           const today = todayKey();
           if (s.perfectDayXpDate === today) return s;
-          const continuing = s.streakLastSecuredDate === dateKeyOffset(-1);
+          const gDate = gameDateKey(s.game);
+          const xpRes = awardXp(s.game, { id: `perfect-${gDate}`, type: "perfect_day", label: "Perfect day", date: gDate });
+          const streakRes = secureStreakDay(xpRes.state, { perfect: true, under16: isUnder16(s.dob) });
+          let nextGame = streakRes.state;
+          if (!nextGame.badges.includes("fuel-perfect")) {
+            nextGame = { ...nextGame, badges: [...nextGame.badges, "fuel-perfect"] };
+          }
+          let celState = enqueueCelebration(
+            { activeCelebration: s.activeCelebration, sessionCelebrationShown: s.sessionCelebrationShown, game: nextGame },
+            { id: `perfect-${gDate}`, kind: "perfect_day" },
+          );
+          if (xpRes.leveledUp) {
+            celState = enqueueCelebration(celState, {
+              id: `lvl-${xpRes.leveledUp.to}`,
+              kind: "level_up",
+              level: xpRes.leveledUp.to,
+              title: xpRes.leveledUp.title,
+              titleChanged: xpRes.leveledUp.titleChanged,
+            });
+          }
+          const toastNext = xpRes.awarded > 0 ? mergeXpToast(s.xpToast, xpRes.awarded, "Perfect day") : s.xpToast;
           return {
-            xp: s.xp + 50,
+            game: celState.game,
+            xp: celState.game.xp,
             perfectDayXpDate: today,
-            streakLastSecuredDate: today,
-            streakDays: continuing ? s.streakDays + 1 : Math.max(1, s.streakDays),
+            streakLastSecuredDate: celState.game.streakLastSecuredDate,
+            streakDays: celState.game.streakDays,
+            xpToast: toastNext,
+            activeCelebration: celState.activeCelebration,
+            sessionCelebrationShown: celState.sessionCelebrationShown,
           };
         }),
       dismissPerfectDay: () => set({ perfectDaySeenDate: todayKey() }),
@@ -376,7 +684,25 @@ export const useDemo = create<Data & Actions>()(
       logRestDay: () =>
         set((s) => {
           const today = todayKey();
-          return s.restDaysLogged.includes(today) ? s : { restDaysLogged: [...s.restDaysLogged, today] };
+          if (s.restDaysLogged.includes(today)) return s;
+          const gDate = gameDateKey(s.game);
+          const xpRes = awardXp(s.game, {
+            id: `rest-${gDate}`,
+            type: "rest_day_logged",
+            label: "Planned rest logged",
+            date: gDate,
+            isPlannedRestDay: !s.isTrainingDay,
+          });
+          const streakRes = secureStreakDay(xpRes.state, { under16: isUnder16(s.dob) });
+          const toastNext = xpRes.awarded > 0 ? mergeXpToast(s.xpToast, xpRes.awarded, "Planned rest logged") : s.xpToast;
+          return {
+            restDaysLogged: [...s.restDaysLogged, today],
+            game: streakRes.state,
+            xp: streakRes.state.xp,
+            streakDays: streakRes.state.streakDays,
+            streakLastSecuredDate: streakRes.state.streakLastSecuredDate,
+            xpToast: toastNext,
+          };
         }),
       setSessionTime: (dayId, time) =>
         set((s) => ({
@@ -429,7 +755,22 @@ export const useDemo = create<Data & Actions>()(
         set((s) => ({
           coachFeedback: { ...s.coachFeedback, [messageId]: value },
         })),
-      reset: () => set({ ...initialData(), points: 0, scans: 0, log: [], claimed: [], waterMl: {} }),
+      reset: () => {
+        const fresh = freshUserGameState();
+        set({
+          ...initialData(),
+          game: fresh,
+          xp: 0,
+          streakDays: 0,
+          streakLastSecuredDate: null,
+          points: 0,
+          scans: 0,
+          log: [],
+          claimed: [],
+          waterMl: {},
+          workoutLog: [],
+        });
+      },
       skipToDemo: () =>
         set((s) => ({
           ...initialData(),
@@ -498,29 +839,88 @@ export const useDemo = create<Data & Actions>()(
       },
       logFood: (entry, recentItem) =>
         set((s) => {
+          const today = todayKey();
+          const gDate = gameDateKey(s.game);
+          const id = uid();
+          const newEntry: LogEntry = {
+            ...entry,
+            id,
+            date: today,
+            time: entry.time ?? nowTime(),
+            pts: 0,
+          };
+          const nextLog = [...s.log, newEntry];
           const nextRecents = recentItem
             ? [recentItem, ...s.recents.filter((r) => r.id !== recentItem.id)].slice(0, 12)
             : s.recents;
+          if (entry.kind === "4core") {
+            // Can logging never earns XP.
+            return { log: nextLog, recents: nextRecents };
+          }
+          let nextGame = s.game;
+          let toastNext = s.xpToast;
+          let celState = { activeCelebration: s.activeCelebration, sessionCelebrationShown: s.sessionCelebrationShown, game: nextGame };
+          const mealRes = awardXp(nextGame, { id: `meal-${id}`, type: "meal_logged", label: "Meal logged", date: gDate });
+          nextGame = mealRes.state;
+          if (mealRes.awarded > 0) toastNext = mergeXpToast(toastNext, mealRes.awarded, "Meal logged");
+          if (mealRes.leveledUp) {
+            celState = enqueueCelebration({ ...celState, game: nextGame }, { id: `lvl-${mealRes.leveledUp.to}`, kind: "level_up", level: mealRes.leveledUp.to, title: mealRes.leveledUp.title, titleChanged: mealRes.leveledUp.titleChanged });
+            nextGame = celState.game;
+          }
+          const todayFood = nextLog.filter((l) => l.date === today);
+          const totals = sumNutrients(todayFood.map((l) => l.nutrients));
+          const targets = computeTargets(s.profile, userAge(s.dob), s.isTrainingDay);
+          if (totals.protein >= targets.protein) {
+            const pRes = awardXp(nextGame, { id: `protein-${gDate}`, type: "protein_target_hit", label: "Protein target hit", date: gDate });
+            nextGame = pRes.state;
+            if (pRes.awarded > 0) toastNext = mergeXpToast(toastNext, pRes.awarded, "Protein target hit");
+          }
+          const mealSlots = new Set(todayFood.filter((l) => l.kind === "food").map((l) => l.meal));
+          if (mealSlots.size >= 3) {
+            const fullRes = awardXp(nextGame, { id: `foodlog-${gDate}`, type: "food_log_complete", label: "Full day logged", date: gDate });
+            nextGame = fullRes.state;
+            if (fullRes.awarded > 0) toastNext = mergeXpToast(toastNext, fullRes.awarded, "Full day logged");
+          }
+          const streakRes = secureStreakDay(nextGame, { under16: isUnder16(s.dob) });
+          nextGame = streakRes.state;
           return {
-            log: [
-              ...s.log,
-              {
-                ...entry,
-                id: uid(),
-                date: todayKey(),
-                time: entry.time ?? nowTime(),
-                pts: 0,
-              },
-            ],
+            log: nextLog,
             recents: nextRecents,
+            game: nextGame,
+            xp: nextGame.xp,
+            streakDays: nextGame.streakDays,
+            streakLastSecuredDate: nextGame.streakLastSecuredDate,
+            xpToast: toastNext,
+            activeCelebration: celState.activeCelebration,
+            sessionCelebrationShown: celState.sessionCelebrationShown,
           };
         }),
       deleteLog: (id) => set((s) => ({ log: s.log.filter((l) => l.id !== id) })),
       addWater: (ml) =>
         set((s) => {
           const k = todayKey();
+          const gDate = gameDateKey(s.game);
           const cur = s.waterMl[k] ?? 0;
-          return { waterMl: { ...s.waterMl, [k]: Math.max(0, cur + ml) } };
+          const nextWater = Math.max(0, cur + ml);
+          const canFluid = s.log.filter((l) => l.date === k && l.kind === "4core").reduce((sum, l) => sum + l.qty * CAN_FLUID_ML, 0);
+          const targets = computeTargets(s.profile, userAge(s.dob), s.isTrainingDay);
+          let nextGame = s.game;
+          let toastNext = s.xpToast;
+          if (nextWater + canFluid >= targets.waterMl) {
+            const wRes = awardXp(nextGame, { id: `water-${gDate}`, type: "water_target_hit", label: "Water target hit", date: gDate });
+            nextGame = wRes.state;
+            if (wRes.awarded > 0) toastNext = mergeXpToast(toastNext, wRes.awarded, "Water target hit");
+            const streakRes = secureStreakDay(nextGame, { under16: isUnder16(s.dob) });
+            nextGame = streakRes.state;
+          }
+          return {
+            waterMl: { ...s.waterMl, [k]: nextWater },
+            game: nextGame,
+            xp: nextGame.xp,
+            streakDays: nextGame.streakDays,
+            streakLastSecuredDate: nextGame.streakLastSecuredDate,
+            xpToast: toastNext,
+          };
         }),
       toggleFavourite: (item) =>
         set((s) => {
@@ -558,11 +958,49 @@ export const useDemo = create<Data & Actions>()(
           return { log: [...s.log, ...entries] };
         }),
       logWorkout: (entry) =>
-        set((s) => ({
-          workoutLog: [...s.workoutLog, { ...entry, id: `wk-${uid()}` }],
-          isTrainingDay: true,
-          readiness: { ...s.readiness, lastLoad: "high" },
-        })),
+        set((s) => {
+          const wkId = `wk-${uid()}`;
+          const gDate = gameDateKey(s.game);
+          const nextWorkouts = [...s.workoutLog, { ...entry, id: wkId }];
+          let nextGame = s.game;
+          let toastNext = s.xpToast;
+          let celState = { activeCelebration: s.activeCelebration, sessionCelebrationShown: s.sessionCelebrationShown, game: nextGame };
+          const wRes = awardXp(nextGame, { id: `workout-${wkId}`, type: "workout_finished", label: "Workout finished", date: gDate });
+          nextGame = wRes.state;
+          if (wRes.awarded > 0) toastNext = mergeXpToast(toastNext, wRes.awarded, "Workout finished");
+          if (wRes.leveledUp) {
+            celState = enqueueCelebration({ ...celState, game: nextGame }, { id: `lvl-${wRes.leveledUp.to}`, kind: "level_up", level: wRes.leveledUp.to, title: wRes.leveledUp.title, titleChanged: wRes.leveledUp.titleChanged });
+            nextGame = celState.game;
+          }
+          const prCount = Math.min(3, entry.prs?.length ?? 0);
+          for (let i = 0; i < prCount; i += 1) {
+            const prRes = awardXp(nextGame, { id: `pr-${wkId}-${i}`, type: "new_pr", workoutId: wkId, label: "New personal record", date: gDate });
+            nextGame = prRes.state;
+            if (prRes.awarded > 0) toastNext = mergeXpToast(toastNext, prRes.awarded, "New personal record");
+          }
+          const badges = new Set(nextGame.badges);
+          if (nextWorkouts.length >= 1) badges.add("strength-first");
+          if (nextWorkouts.length >= 10) badges.add("strength-10");
+          const totalPrs = nextWorkouts.reduce((acc, w) => acc + (w.prs?.length ?? 0), 0);
+          if (totalPrs >= 3) badges.add("strength-pr");
+          const totalVol = nextWorkouts.reduce((acc, w) => acc + (w.volumeKg ?? 0), 0);
+          if (totalVol >= 25000) badges.add("strength-volume");
+          nextGame = { ...nextGame, badges: Array.from(badges) };
+          const streakRes = secureStreakDay(nextGame, { under16: isUnder16(s.dob) });
+          nextGame = streakRes.state;
+          return {
+            workoutLog: nextWorkouts,
+            isTrainingDay: true,
+            readiness: { ...s.readiness, lastLoad: "high" },
+            game: nextGame,
+            xp: nextGame.xp,
+            streakDays: nextGame.streakDays,
+            streakLastSecuredDate: nextGame.streakLastSecuredDate,
+            xpToast: toastNext,
+            activeCelebration: celState.activeCelebration,
+            sessionCelebrationShown: celState.sessionCelebrationShown,
+          };
+        }),
       setProgramme: (programmeId, week) =>
         set((s) => ({
           programmeId,
@@ -643,7 +1081,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 8,
+      version: 9,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
@@ -656,7 +1094,7 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 8 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean" && typeof p["usualTrainingTime"] === "string" && typeof p["xp"] === "number") {
+        if (version >= 9 && p["game"] && typeof p["game"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
           return persisted as Data;
         }
         const base = initialData();
@@ -676,6 +1114,13 @@ export const useDemo = create<Data & Actions>()(
         return {
           ...base,
           ...(p as Partial<Data>),
+          game: (p["game"] && typeof p["game"] === "object") ? (p["game"] as GameState) : base.game,
+          xp: (p["game"] && typeof p["game"] === "object" && typeof (p["game"] as GameState).xp === "number") ? (p["game"] as GameState).xp : base.game.xp,
+          streakDays: (p["game"] && typeof p["game"] === "object" && typeof (p["game"] as GameState).streakDays === "number") ? (p["game"] as GameState).streakDays : base.game.streakDays,
+          streakLastSecuredDate: (p["game"] && typeof p["game"] === "object") ? (p["game"] as GameState).streakLastSecuredDate : base.game.streakLastSecuredDate,
+          xpToast: null,
+          activeCelebration: null,
+          sessionCelebrationShown: false,
           appearance: (p["appearance"] === "light" || p["appearance"] === "dark" || p["appearance"] === "system") ? p["appearance"] : base.appearance,
           usualTrainingTime: typeof p["usualTrainingTime"] === "string" ? p["usualTrainingTime"] : base.usualTrainingTime,
           sessionTimes: (p["sessionTimes"] && typeof p["sessionTimes"] === "object") ? (p["sessionTimes"] as Record<string, string>) : base.sessionTimes,
@@ -709,6 +1154,29 @@ export const useDemo = create<Data & Actions>()(
       partialize: ({
         set: _a,
         setAppearance: _a1,
+        dispatchXp: _g1,
+        recordCoachAction: _g2,
+        claimDailyQuestXp: _g3,
+        claimWeeklyQuestXp: _g4,
+        inviteDemoFriend: _g5,
+        buyStreakFreeze: _g6,
+        repairMissedStreak: _g7,
+        claimWalletReward: _g8,
+        setPrivacy: _g9,
+        dismissIntro: _g10,
+        clearXpToast: _g11,
+        dismissCelebration: _g12,
+        dismissFreezeNotice: _g13,
+        dismissSundayResult: _g14,
+        demoAdvanceDay: _g15,
+        demoMissDay: _g16,
+        demoJumpSunday: _g17,
+        demoGrantXp: _g18,
+        demoReach30DayStreak: _g19,
+        resetGameState: _g20,
+        xpToast: _g21,
+        activeCelebration: _g22,
+        sessionCelebrationShown: _g23,
         securePerfectDay: _a1a,
         dismissPerfectDay: _a1b,
         closeAllCores: _a1c,

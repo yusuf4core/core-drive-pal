@@ -132,12 +132,13 @@ export function AppHeader({ title }: { title: string }) {
           <h1 className="fc-screen-title">{title}</h1>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-          <span
+          <Link
+            to="/streak"
             aria-label={`${streakDays} day streak, ${secured ? "today secured" : "today not secured"}`}
-            style={{ minHeight: 48, padding: "0 10px", borderRadius: 999, border: `1px solid ${secured ? "#5802ae" : "rgba(255,255,255,0.36)"}`, background: secured ? "#5802ae" : "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--fc-font-display)", fontWeight: 800, fontSize: 16, fontVariantNumeric: "tabular-nums" }}
+            style={{ minHeight: 48, padding: "0 10px", borderRadius: 999, border: `1px solid ${secured ? "#5802ae" : "rgba(255,255,255,0.36)"}`, background: secured ? "#5802ae" : "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--fc-font-display)", fontWeight: 800, fontSize: 16, fontVariantNumeric: "tabular-nums", textDecoration: "none" }}
           >
             <FourMark size={13} color="#ffffff" />{streakDays}
-          </span>
+          </Link>
           <Link to="/rewards" aria-label={`${points} points, open Rewards`} className="fc-points-pill">
             <FourMark size={13} color="#ffffff" />{points} pts
           </Link>

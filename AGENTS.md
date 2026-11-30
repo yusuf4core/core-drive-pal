@@ -11,3 +11,4 @@
 
 - Keep 4 Cores calculations in `src/lib/fc/cores.ts` and their SVG rendering in `src/components/fc/HexCores.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
 - Use the shared 600px, 840px and 1200px layout breakpoints in `src/designs/4core-styles.css`; they define phone tabs, side rail, dashboard grids and the full sidebar consistently across screens.
+- Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `src/lib/fc/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.

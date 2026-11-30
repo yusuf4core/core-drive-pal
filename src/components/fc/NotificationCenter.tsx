@@ -10,6 +10,7 @@ import {
 } from "@/lib/fc/notifications";
 import { programmeById } from "@/lib/fc/programmes";
 import { initialData, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
+import { dateKeyFrom, rankedLeague, xpEarnedOnDate } from "@/lib/fc/game";
 
 function relativeTime(iso: string): string {
   const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -29,6 +30,8 @@ export function useNotifBuildState(): NotifBuildState {
   const cutKey = cutoff.toISOString().slice(0, 10);
   const sessionsThisWeek = s.workoutLog.filter((w) => w.date >= cutKey).length;
   const nextDay = prog.days[sessionsThisWeek % prog.days.length] ?? prog.days[0];
+  const todayKey = dateKeyFrom(Date.now(), s.game.dayOffset);
+  const rank = rankedLeague(s.game.leagueMembers).find((m) => m.isUser)?.rank ?? 6;
   return {
     total: fuel.total,
     targets: fuel.targets,
@@ -39,6 +42,10 @@ export function useNotifBuildState(): NotifBuildState {
     trainingDaysGoal: s.profile.trainingDays,
     age: userAge(s.dob),
     nextSessionName: nextDay ? nextDay.title : "Today's session",
+    streakDays: s.game.streakDays,
+    xpToday: xpEarnedOnDate(s.game, todayKey),
+    leagueRank: rank,
+    leagueTier: s.game.leagueTier,
   };
 }
 
@@ -201,7 +208,12 @@ export function PushBanner() {
         onClick={() => {
           markRead(banner.id);
           dismiss();
-          void nav({ to: banner.route });
+          if (banner.route === "/today?quick=1") {
+            void nav({ to: "/today" });
+            window.dispatchEvent(new Event("fc-open-quick"));
+          } else {
+            void nav({ to: banner.route });
+          }
         }}
         style={{
           flex: "1 1 0%",
@@ -286,6 +298,10 @@ export function NotificationScheduler() {
         const payload = buildNotification("caffeine-cutoff", buildState);
         const res = s.pushNotification(payload);
         if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "caffeine-cutoff": true }));
+      } else if (hr === 19 && s.game.streakLastSecuredDate !== todayStr && !firedScheduled["streak-risk"]) {
+        const payload = buildNotification("streak-risk", buildState);
+        const res = s.pushNotification(payload);
+        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "streak-risk": true }));
       } else if (day === 0 && hr >= 18 && !firedScheduled["weekly-checkin"]) {
         const payload = buildNotification("weekly-checkin", buildState);
         const res = s.pushNotification(payload);
@@ -367,6 +383,14 @@ export function NotificationScheduler() {
         >
           Close all 4 Cores
         </button>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoAdvanceDay(); setDemoOpen(false); void nav({ to: "/today" }); }}>Advance a day</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoMissDay(); setDemoOpen(false); void nav({ to: "/streak" }); }}>Miss a day</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoJumpSunday(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Sunday 20:00</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoGrantXp(500); setDemoOpen(false); }}>Grant 500 XP</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoReach30DayStreak(); setDemoOpen(false); void nav({ to: "/streak" }); }}>30-day streak</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.resetGameState(); setDemoOpen(false); }}>Reset game</button>
+        </div>
         <button
           type="button"
           className="fc-btn"

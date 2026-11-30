@@ -108,6 +108,7 @@ export function MealActionCard({
       },
       source: "quick-add",
     });
+    s.recordCoachAction(`meal-${meal.name}`, "Coach meal logged");
     onLogged();
     toast.success(`Logged ${meal.name} to Fuel`);
   };
@@ -197,6 +198,7 @@ export function ReminderActionCard({
   const s = useDemo();
   const schedule = () => {
     s.scheduleReminder(reminder);
+    s.recordCoachAction(`rem-${reminder.time}-${reminder.title}`, "Coach reminder set");
     s.pushNotification(
       {
         type: "coach-briefing",
@@ -249,6 +251,7 @@ export function WorkoutTweakActionCard({
       ...(tweak.exerciseId ? { exerciseId: tweak.exerciseId } : {}),
       ...(tweak.swapTo ? { swapTo: tweak.swapTo } : {}),
     });
+    s.recordCoachAction(`tweak-${tweak.dayId}`, "Workout tweaked");
     onDone();
     toast.success("Train plan updated");
   };
@@ -282,6 +285,7 @@ export function WaterActionCard({
   const s = useDemo();
   const logWater = () => {
     s.addWater(water.ml);
+    s.recordCoachAction(`water-${water.ml}`, "Coach water logged");
     onDone();
     toast.success(`Added ${water.ml} ml water`);
   };

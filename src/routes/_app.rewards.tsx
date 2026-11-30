@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { toast } from "sonner";
 import { FourMark } from "@/components/fc/Brand";
 import { OffersList } from "@/components/fc/OffersList";
 import { Chip, F, PageHeader, SegmentedControl, body, card } from "@/components/fc/ui";
@@ -59,6 +60,40 @@ function Rewards() {
                   <Chip color="#d8d8d8">50 pts a day max</Chip>
                 </div>
               </section>
+
+              {s.game.walletRewards.length > 0 && (
+                <section style={card} aria-labelledby="streak-wallet-title">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                    <h2 id="streak-wallet-title" style={{ ...F.bebas, margin: 0 }}>Streak rewards</h2>
+                    <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{s.game.walletRewards.length} unlocked</span>
+                  </div>
+                  <div>
+                    {s.game.walletRewards.map((rw) => (
+                      <div key={rw.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", borderTop: "1px solid var(--fc-border)", flexWrap: "wrap" }}>
+                        <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 16 }}>{rw.title}</div>
+                          <div style={{ ...F.sub, marginTop: 2 }}>{rw.detail}</div>
+                        </div>
+                        {rw.claimed ? (
+                          <Chip color="#5802ae">Claimed</Chip>
+                        ) : (
+                          <button
+                            type="button"
+                            className="fc-btn"
+                            style={{ height: 48, padding: "0 18px" }}
+                            onClick={() => {
+                              s.claimWalletReward(rw.id);
+                              toast.success(`${rw.title} claimed`);
+                            }}
+                          >
+                            Claim
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
