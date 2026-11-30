@@ -1,8 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { InfoButton } from "@/components/fc/Help";
 import { StreakIcon } from "@/components/fc/icons";
-import { Chip, F, PageHeader, SubScreenHeader, body, card } from "@/components/fc/ui";
+import { Chip, F, PageHeader, body, card } from "@/components/fc/ui";
 import {
   FREEZE_COST_POINTS,
   MAX_FREEZES,
@@ -52,7 +52,6 @@ function dayCellColors(status: StreakDayStatus | undefined, isToday: boolean) {
 
 function StreakScreen() {
   const s = useDemo();
-  const nav = useNavigate();
   const game = s.game;
   const today = effectiveStreakDate(Date.now(), game.dayOffset);
   const todayCalendarKey = dateKeyFrom(Date.now(), game.dayOffset);
@@ -74,11 +73,10 @@ function StreakScreen() {
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
-      <PageHeader title="Streak" />
+      <PageHeader title="Streak" backTo="/today" backLabel="Today" />
       <div style={{ ...body, paddingBottom: 28 }}>
         <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
-          <SubScreenHeader title="Daily streak" backLabel="Today" onBack={() => void nav({ to: "/today" })} />
-          <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", position: "relative", overflow: "hidden" }}>
+          <section style={{ ...card, background: "#000000", color: "#ffffff", position: "relative", overflow: "hidden" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative" }}>
               <span style={{ ...F.label, color: "#e5d4ff", display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <StreakIcon size={18} color="#e5d4ff" />

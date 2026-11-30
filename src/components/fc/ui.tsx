@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "@tanstack/react-router";
-import { FourMark } from "./Brand";
-import { BackIcon, CloseIcon, PointsIcon, StreakIcon } from "./icons";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { CoachAvatar, FourMark } from "./Brand";
+import { BackIcon, CloseIcon, HelpIcon, InboxIcon, PointsIcon, SettingsIcon, StreakIcon } from "./icons";
 import { caffeineState, todayKey } from "@/lib/fc/data";
+import { fmtInt } from "@/lib/fc/simple";
 import { useDemo } from "@/lib/fc/store";
-import { NotificationBell } from "./NotificationCenter";
+import { NotificationInboxSheet } from "./NotificationCenter";
 
 const label: CSSProperties = { fontFamily: "var(--fc-font-body)", fontSize: 14, fontWeight: 600, letterSpacing: 0, lineHeight: 1.35 };
 const brand: CSSProperties = { fontFamily: "var(--fc-font-display)", fontStretch: "125%", fontStyle: "italic", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.96 };
@@ -29,8 +30,8 @@ export const F = {
 export const card: CSSProperties = {
   background: "var(--fc-surface)",
   color: "var(--fc-text)",
-  border: "1px solid var(--fc-border)",
-  borderRadius: 14,
+  border: 0,
+  borderRadius: 16,
   padding: 16,
   display: "flex",
   flexDirection: "column",
@@ -194,38 +195,187 @@ export function SubScreenHeader({ title, backLabel = "Back", onBack }: { title: 
   );
 }
 
-export function AppHeader({ title }: { title: string }) {
+export function AppHeader({
+  title,
+  backTo,
+  onBack,
+  backLabel = "Back",
+}: {
+  title: string;
+  backTo?: string | undefined;
+  onBack?: (() => void) | undefined;
+  backLabel?: string | undefined;
+}) {
+  const nav = useNavigate();
   const points = useDemo((state) => state.points);
   const streakDays = useDemo((state) => state.streakDays);
   const secured = useDemo((state) => state.streakLastSecuredDate === todayKey());
+  const name = useDemo((state) => state.name);
+  const unread = useDemo((state) => state.notifications.filter((n) => !n.read).length);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("") || "4C";
+
+  const handleBack = () => {
+    if (onBack) onBack();
+    else if (backTo) void nav({ to: backTo });
+  };
+
+  const hasBack = Boolean(onBack || backTo);
+
+  const menuRow: CSSProperties = {
+    width: "100%",
+    minHeight: 52,
+    padding: "12px 14px",
+    borderRadius: 12,
+    border: 0,
+    background: "var(--fc-surface-2)",
+    color: "var(--fc-text)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    textAlign: "left",
+    fontSize: 16,
+    fontWeight: 600,
+  };
+
   return (
-    <header className="fc-app-header">
-      <div className="fc-app-header-inner">
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <FourMark size={22} color="#ffffff" />
-          <h1 className="fc-screen-title">{title}</h1>
+    <>
+      <header className="fc-app-header">
+        <div className="fc-app-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+            {hasBack ? (
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label={backLabel}
+                style={{
+                  width: 44,
+                  height: 44,
+                  minHeight: 44,
+                  marginLeft: -8,
+                  border: 0,
+                  borderRadius: 999,
+                  background: "transparent",
+                  color: "#ffffff",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <BackIcon size={22} color="#ffffff" />
+              </button>
+            ) : (
+              <FourMark size={22} color="#ffffff" />
+            )}
+            <h1 className="fc-screen-title">{title}</h1>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+            <Link
+              to="/streak"
+              aria-label={`${streakDays} day streak, ${secured ? "today secured" : "today not secured"}`}
+              className="fc-streak-pill"
+              style={{ border: secured ? 0 : "1px solid rgba(255,255,255,0.28)", background: secured ? "#5802ae" : "transparent" }}
+            >
+              <StreakIcon size={16} color="#ffffff" />{streakDays}
+            </Link>
+            <Link to="/rewards" aria-label={`${fmtInt(points)} points, open Rewards`} className="fc-points-pill">
+              <PointsIcon size={15} color="#ffffff" />{fmtInt(points)} pts
+            </Link>
+            <button
+              type="button"
+              className="fc-avatar-btn"
+              aria-label={unread > 0 ? `Account menu, ${unread} unread` : "Account menu"}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span>{initials}</span>
+              {unread > 0 && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    top: 7,
+                    right: 7,
+                    width: 10,
+                    height: 10,
+                    borderRadius: 999,
+                    background: "#eb0448",
+                    border: "2px solid #000000",
+                  }}
+                />
+              )}
+            </button>
+          </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-          <Link
-            to="/streak"
-            aria-label={`${streakDays} day streak, ${secured ? "today secured" : "today not secured"}`}
-            className="fc-streak-pill"
-            style={{ border: `1px solid ${secured ? "#5802ae" : "rgba(255,255,255,0.36)"}`, background: secured ? "#5802ae" : "transparent" }}
-          >
-            <StreakIcon size={16} color="#ffffff" />{streakDays}
-          </Link>
-          <Link to="/rewards" aria-label={`${points} points, open Rewards`} className="fc-points-pill">
-            <PointsIcon size={15} color="#ffffff" />{points} pts
-          </Link>
-          <NotificationBell />
+      </header>
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <button type="button" style={menuRow} onClick={() => { setMenuOpen(false); void nav({ to: "/profile" }); }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+              <span style={{ width: 32, height: 32, borderRadius: 999, background: "#5802ae", color: "#ffffff", fontSize: 13, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{initials}</span>
+              Profile
+            </span>
+            <span aria-hidden style={{ color: "var(--fc-text-muted)" }}>›</span>
+          </button>
+          <button type="button" style={menuRow} onClick={() => { setMenuOpen(false); setInboxOpen(true); }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+              <InboxIcon size={20} color="var(--fc-accent-text)" />
+              Inbox
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {unread > 0 && <Chip color="#eb0448">{unread > 9 ? "9+" : unread}</Chip>}
+              <span aria-hidden style={{ color: "var(--fc-text-muted)" }}>›</span>
+            </span>
+          </button>
+          <button type="button" style={menuRow} onClick={() => { setMenuOpen(false); void nav({ to: "/coach" }); }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+              <CoachAvatar size={26} />
+              4Core Coach
+            </span>
+            <span aria-hidden style={{ color: "var(--fc-text-muted)" }}>›</span>
+          </button>
+          <button type="button" style={menuRow} onClick={() => { setMenuOpen(false); void nav({ to: "/profile", search: { view: "help" } }); }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+              <HelpIcon size={20} color="var(--fc-accent-text)" />
+              Help
+            </span>
+            <span aria-hidden style={{ color: "var(--fc-text-muted)" }}>›</span>
+          </button>
+          <button type="button" style={menuRow} onClick={() => { setMenuOpen(false); void nav({ to: "/profile", search: { view: "settings" } }); }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+              <SettingsIcon size={20} color="var(--fc-accent-text)" />
+              Settings
+            </span>
+            <span aria-hidden style={{ color: "var(--fc-text-muted)" }}>›</span>
+          </button>
         </div>
-      </div>
-    </header>
+      </Sheet>
+      <NotificationInboxSheet open={inboxOpen} onClose={() => setInboxOpen(false)} />
+    </>
   );
 }
 
-export function PageHeader({ title }: { eyebrow?: string; title?: string }) {
-  return <AppHeader title={title ?? "4Core"} />;
+export function PageHeader({
+  title,
+  backTo,
+  onBack,
+  backLabel,
+}: {
+  eyebrow?: string;
+  title?: string;
+  backTo?: string | undefined;
+  onBack?: (() => void) | undefined;
+  backLabel?: string | undefined;
+}) {
+  return <AppHeader title={title ?? "4Core"} backTo={backTo} onBack={onBack} backLabel={backLabel} />;
 }
 
 export function SegmentedControl<T extends string>({ options, value, onChange, ariaLabel }: { options: ReadonlyArray<{ id: T; label: string }>; value: T; onChange: (v: T) => void; ariaLabel: string }) {

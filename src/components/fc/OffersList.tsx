@@ -73,42 +73,30 @@ export function OffersList({ showNotices = true }: { showNotices?: boolean }) {
       ) : (
         <div className="fc-card-grid" style={grid}>
           {active.map((offer) => {
-            const dark = offer.type === "foundation" || offer.type === "double-points";
             return (
               <article
                 key={offer.id}
                 style={{
                   ...card,
-                  background: offer.type === "foundation" ? "#5802ae" : dark ? "#000000" : "var(--fc-surface)",
-                  color: dark ? "#ffffff" : "var(--fc-text)",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <Chip color={dark ? "#ffffff" : "#5802ae"} border={dark ? "rgba(255,255,255,0.55)" : "var(--fc-accent-text)"}>
+                  <Chip color="#5802ae">
                     {offerTypeLabel(offer.type)}
                   </Chip>
-                  <span style={{ ...F.ocr, color: dark ? "#f0f0f0" : "var(--fc-text-muted)" }}>{formatCountdown(offer.expiresAt, nowMs)}</span>
+                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{formatCountdown(offer.expiresAt, nowMs)}</span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <div style={{ ...F.num, fontSize: 30, color: dark ? "#ffffff" : "var(--fc-accent-text)" }}>{offer.value}</div>
+                  <div style={{ ...F.num, fontSize: 28, color: "var(--fc-accent-text)" }}>{offer.value}</div>
                   <h3 style={{ margin: 0, fontSize: 20, lineHeight: 1.25 }}>{offer.title}</h3>
-                  <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: dark ? "#e8e8e8" : "var(--fc-text-muted)" }}>{offer.body}</p>
+                  <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "var(--fc-text-muted)" }}>{offer.body}</p>
                 </div>
-                <div style={{ fontFamily: "var(--fc-font-body)", fontSize: 14, lineHeight: 1.45, color: dark ? "#e8e8e8" : "var(--fc-text-muted)" }}>
+                <div style={{ fontFamily: "var(--fc-font-body)", fontSize: 14, lineHeight: 1.45, color: "var(--fc-text-muted)" }}>
                   {offer.reason}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: "auto" }}>
-                  {offer.code && (
-                    <button
-                      type="button"
-                      onClick={() => void copyCode(offer)}
-                      style={{ minHeight: 48, padding: "0 14px", borderRadius: 10, border: `1px dashed ${dark ? "rgba(255,255,255,0.6)" : "var(--fc-border-strong)"}`, background: "transparent", color: "inherit", ...F.ocr }}
-                    >
-                      {copiedId === offer.id ? "Copied" : offer.code}
-                    </button>
-                  )}
-                  <button type="button" className={dark ? "fc-btn-light" : "fc-btn"} onClick={() => handleAction(offer)}>
-                    {copiedId === offer.id && offer.code ? "Copied" : offer.cta}
+                  <button type="button" className="fc-btn" onClick={() => handleAction(offer)}>
+                    {copiedId === offer.id && offer.code ? `Copied ${offer.code}` : offer.cta}
                   </button>
                 </div>
               </article>

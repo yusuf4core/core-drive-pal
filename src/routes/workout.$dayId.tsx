@@ -12,6 +12,7 @@ import { todayKey } from "@/lib/fc/data";
 import { exerciseById, findExerciseByName, type Exercise } from "@/lib/fc/exercises";
 import { pageHead } from "@/lib/fc/head";
 import { buildFuellingPlan, computeReadiness, dayById, est1RM, progressionRule, type LoggedExercise, type LoggedSet } from "@/lib/fc/programmes";
+import { effortLabel, fmtInt, loadLabel, recoveryStatus, sessionDisplayName } from "@/lib/fc/simple";
 import { isUnder16, useCaffeine, useDemo, useHydrated } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/workout/$dayId")({
@@ -248,17 +249,20 @@ function WorkoutLogger() {
   const minutes = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
   const seconds = String(elapsedSec % 60).padStart(2, "0");
   const fuelRows = [{ label: "Pre · 60 to 90 min", text: fuelPlan.pre }, { label: "Can · 30 to 45 min", text: fuelPlan.canNote }, { label: "During", text: fuelPlan.intra }, { label: "Post · within 2h", text: fuelPlan.post }];
+  const simple = !s.advancedStats;
+  const displayTitle = sessionDisplayName(match.day.id, match.day.title, simple);
+  const recWord = recoveryStatus(readiness.score);
 
   if (!started) {
     return (
       <div className="fourcore-design fc-page" style={{ background: "var(--fc-bg)", minHeight: "100dvh" }}>
-        <header style={{ background: "#000000", color: "#ffffff", padding: "16px clamp(16px,4vw,40px)" }}><div style={{ maxWidth: 560, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><div><div style={{ ...F.bebas, color: "#d8bfff" }}>Session preview</div><div style={{ fontWeight: 700, fontSize: 20, marginTop: 4 }}>Week {s.programmeWeek}{isDeload ? " · Deload" : ""}</div></div><button className="fc-btn-light" style={{ minHeight: 44, height: 44, fontSize: 14 }} onClick={() => nav({ to: "/train" })}>Close</button></div></header>
+        <header style={{ background: "#000000", color: "#ffffff", padding: "16px clamp(16px,4vw,40px)" }}><div style={{ maxWidth: 560, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><div><div style={{ ...F.bebas, color: "#d8bfff" }}>Session preview</div><div style={{ fontWeight: 700, fontSize: 20, marginTop: 4 }}>Week {s.programmeWeek}{!simple && isDeload ? " · Deload" : ""}</div></div><button className="fc-btn-light" style={{ minHeight: 44, height: 44, fontSize: 14 }} onClick={() => nav({ to: "/train" })}>Close</button></div></header>
         <main style={{ maxWidth: 560, margin: "0 auto", padding: "24px 16px 48px", display: "flex", flexDirection: "column", gap: 16 }}>
-          <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }}><Chip color="#d8d8d8" style={{ alignSelf: "flex-start" }}>{match.day.estMinutes} min · {match.day.load} load</Chip><h1 style={{ ...F.big, fontSize: 44, margin: 0 }}>{match.day.title}</h1>{activeTweak && <div style={{ background: "rgba(155,92,255,0.2)", border: "1px solid #9b5cff", borderRadius: 10, padding: "10px 12px" }}><div style={{ fontWeight: 700, fontSize: 14 }}>Coach tweak: {activeTweak.title}</div><div style={{ fontSize: 14, color: "#e8e8e8" }}>{activeTweak.detail}</div></div>}<p style={{ ...F.body, color: "#d8d8d8", margin: 0 }}>{exercises.length} exercises. Tap any figure for form cues and muscles worked.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><button className="fc-btn-light" onClick={() => setStarted(true)}>Start session</button><Link to="/library" className="fc-btn-secondary" style={{ background: "transparent", color: "#ffffff", borderColor: "rgba(255,255,255,0.34)" }}>Exercise library</Link></div></section>
+          <section style={{ ...card, background: "#000000", color: "#ffffff" }}><Chip color="#d8d8d8" style={{ alignSelf: "flex-start" }}>{match.day.estMinutes} min · {loadLabel(match.day.load, simple)}</Chip><h1 style={{ ...F.big, fontSize: 40, margin: 0 }}>{displayTitle}</h1>{activeTweak && <div style={{ background: "rgba(155,92,255,0.2)", border: "1px solid #9b5cff", borderRadius: 10, padding: "10px 12px" }}><div style={{ fontWeight: 700, fontSize: 14 }}>Coach tweak: {activeTweak.title}</div><div style={{ fontSize: 14, color: "#e8e8e8" }}>{activeTweak.detail}</div></div>}<p style={{ ...F.body, color: "#d8d8d8", margin: 0 }}>{exercises.length} exercises. Tap any figure for form cues and muscles worked.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><button className="fc-btn-light" onClick={() => setStarted(true)}>Start</button><Link to="/library" className="fc-btn-secondary" style={{ background: "transparent", color: "#ffffff", borderColor: "rgba(255,255,255,0.34)" }}>Library</Link></div></section>
           <section style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <h2 style={{ ...F.bebas, margin: 0 }}>Exercises in this session</h2>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 2, ...F.sub }}>Tempo<InfoButton termId="tempo" /> Supersets<InfoButton termId="supersets" /></span>
+              {!simple && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, ...F.sub }}>Tempo<InfoButton termId="tempo" /> Supersets<InfoButton termId="supersets" /></span>}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {exercises.map((ex, idx) => {
@@ -275,7 +279,7 @@ function WorkoutLogger() {
                     </button>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: 16 }}>{ex.name}</div>
-                      <div style={F.sub}>{ex.sets.length} sets · {ex.sets[0]?.reps ?? 8} reps · RPE {ex.sets[0]?.rpe ?? 8}</div>
+                      <div style={F.sub}>{ex.sets.length} sets · {ex.sets[0]?.reps ?? 8} reps{simple ? "" : ` · RPE ${ex.sets[0]?.rpe ?? 8}`}</div>
                     </div>
                     <button type="button" className="fc-btn-secondary" style={{ height: 44, minHeight: 44, padding: "0 12px", fontSize: 14 }} onClick={() => setSwapIdx(idx)}>
                       Swap
@@ -285,7 +289,14 @@ function WorkoutLogger() {
               })}
             </div>
           </section>
-          <section style={card}><div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><h2 style={{ ...F.bebas, margin: 0 }}>Readiness</h2><InfoButton termId="readiness" /></div><div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}><ProgressRing value={readiness.score} display={String(readiness.score)} label={readiness.label} color={readiness.color} /><div style={{ flex: 1, minWidth: 180, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>{[{ label: "Sleep", value: `${s.readiness.sleepHours}h` }, { label: "Resting HR", value: `${s.readiness.restingHr} bpm`, termId: "resting-hr" }, { label: "HRV", value: `${s.readiness.hrvMs} ms`, termId: "hrv" }, { label: "Last load", value: s.readiness.lastLoad }].map((item) => <div key={item.label}><div style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 2 }}>{item.label}{item.termId && <InfoButton termId={item.termId} />}</div><div style={{ fontWeight: 700, fontSize: 16, marginTop: 4 }}>{item.value}</div></div>)}</div></div></section>
+          <section style={card}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><h2 style={{ ...F.bebas, margin: 0 }}>{simple ? `Recovery: ${recWord}` : "Readiness"}</h2>{!simple && <InfoButton termId="readiness" />}</div>
+            {simple ? (
+              <p style={{ ...F.sub, margin: 0 }}>{s.readiness.sleepHours}h sleep · ready for a {loadLabel(match.day.load, true).toLowerCase()}.</p>
+            ) : (
+              <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}><ProgressRing value={readiness.score} display={String(readiness.score)} label={readiness.label} color={readiness.color} /><div style={{ flex: 1, minWidth: 180, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>{[{ label: "Sleep", value: `${s.readiness.sleepHours}h` }, { label: "Resting HR", value: `${s.readiness.restingHr} bpm`, termId: "resting-hr" }, { label: "HRV", value: `${s.readiness.hrvMs} ms`, termId: "hrv" }, { label: "Last load", value: s.readiness.lastLoad }].map((item) => <div key={item.label}><div style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 2 }}>{item.label}{item.termId && <InfoButton termId={item.termId} />}</div><div style={{ fontWeight: 700, fontSize: 16, marginTop: 4 }}>{item.value}</div></div>)}</div></div>
+            )}
+          </section>
           <section style={card}><h2 style={{ ...F.bebas, margin: 0 }}>Session fuel</h2><p style={{ ...F.sub, margin: 0 }}>Matched to your training-day targets and caffeine budget.</p><div>{fuelRows.map((row) => <div key={row.label} style={{ padding: "14px 0", borderTop: "1px solid var(--fc-border)" }}><div style={{ ...F.bebas, color: "var(--fc-accent-text)" }}>{row.label}</div><p style={{ ...F.body, margin: "6px 0 0" }}>{row.text}</p></div>)}</div></section>
         </main>
         <ExerciseHowToSheet exercise={howTo} open={Boolean(howTo)} onClose={() => setHowTo(null)} />
@@ -310,24 +321,26 @@ function WorkoutLogger() {
 
   return (
     <div className="fourcore-design" style={{ background: "var(--fc-bg)", minHeight: "100dvh" }}>
-      <header style={{ background: "#000000", color: "#ffffff", padding: "16px clamp(16px,4vw,40px)", position: "sticky", top: 0, zIndex: 30 }}><div style={{ maxWidth: 560, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><div><div style={{ ...F.ocr, color: "#d8d8d8", display: "inline-flex", alignItems: "center", gap: 6 }}><TimerIcon size={14} color="#d8d8d8" />Week {s.programmeWeek}{isDeload ? " · Deload" : ""} · {minutes}:{seconds}</div><div style={{ fontWeight: 800, fontSize: 22, marginTop: 4 }}>{match.day.title}</div></div><div style={{ display: "flex", gap: 8 }}><button className="fc-btn-light" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px" }} onClick={() => nav({ to: "/train" })}>Close</button><button className="fc-btn" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 16px" }} onClick={finishWorkout}>Finish</button></div></div></header>
+      <header style={{ background: "#000000", color: "#ffffff", padding: "16px clamp(16px,4vw,40px)", position: "sticky", top: 0, zIndex: 30 }}><div style={{ maxWidth: 560, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><div><div style={{ ...F.ocr, color: "#d8d8d8", display: "inline-flex", alignItems: "center", gap: 6 }}><TimerIcon size={14} color="#d8d8d8" />Week {s.programmeWeek}{!simple && isDeload ? " · Deload" : ""} · {minutes}:{seconds}</div><div style={{ fontWeight: 800, fontSize: 22, marginTop: 4 }}>{displayTitle}</div></div><div style={{ display: "flex", gap: 8 }}><button className="fc-btn-light" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px" }} onClick={() => nav({ to: "/train" })}>Close</button><button className="fc-btn" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 16px" }} onClick={finishWorkout}>Finish</button></div></div></header>
       {restSec > 0 && <div style={{ background: "#5802ae", color: "#ffffff", padding: "12px 20px" }}><div style={{ maxWidth: 560, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><span style={{ ...F.ocr, display: "inline-flex", alignItems: "center", gap: 6 }}><TimerIcon size={16} color="#ffffff" />Rest · {Math.floor(restSec / 60)}:{String(restSec % 60).padStart(2, "0")}</span><div style={{ display: "flex", gap: 8 }}><button onClick={() => setRestSec((value) => value + 30)} style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid #ffffff", background: "transparent", color: "#ffffff", fontSize: 14 }}>+30s</button><button onClick={() => setRestSec(0)} style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: 0, background: "#ffffff", color: "#000000", fontSize: 14, fontWeight: 700 }}>Skip</button></div></div></div>}
 
       <main style={{ maxWidth: 560, margin: "0 auto", padding: "20px 16px 60px", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={{ ...card, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 14px" }}>
-          <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 4 }}>
-            Volume: <strong style={{ color: "var(--fc-text)" }}>{liveVolumeKg.toLocaleString("en-GB")} kg</strong>
-            <InfoButton termId="volume" />
-          </span>
-          <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 4 }}>
-            1RM <InfoButton termId="1rm" />
-            Tempo <InfoButton termId="tempo" />
-            Supersets <InfoButton termId="supersets" />
-            Deload <InfoButton termId="deload" />
-          </span>
-        </div>
+        {!simple && (
+          <div style={{ ...card, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 14px" }}>
+            <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 4 }}>
+              Volume: <strong style={{ color: "var(--fc-text)" }}>{fmtInt(liveVolumeKg)} kg</strong>
+              <InfoButton termId="volume" />
+            </span>
+            <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 4 }}>
+              1RM <InfoButton termId="1rm" />
+              Tempo <InfoButton termId="tempo" />
+              Supersets <InfoButton termId="supersets" />
+              Deload <InfoButton termId="deload" />
+            </span>
+          </div>
+        )}
 
-        <details style={{ ...card, padding: 16, gap: 0 }}><summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 16 }}>Readiness {readiness.score} · Session fuel</summary><div style={{ paddingTop: 12 }}><p style={{ ...F.sub, margin: "0 0 12px" }}>{s.readiness.sleepHours}h sleep · {s.readiness.hrvMs}ms HRV · {s.readiness.restingHr} bpm resting HR</p>{fuelRows.map((row) => <div key={row.label} style={{ padding: "10px 0", borderTop: "1px solid var(--fc-border)" }}><strong style={{ fontSize: 14 }}>{row.label}</strong><p style={{ ...F.sub, margin: "4px 0 0" }}>{row.text}</p></div>)}</div></details>
+        <details style={{ ...card, padding: 16, gap: 0 }}><summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 16 }}>{simple ? `Recovery: ${recWord} · Session fuel` : `Readiness ${readiness.score} · Session fuel`}</summary><div style={{ paddingTop: 12 }}><p style={{ ...F.sub, margin: "0 0 12px" }}>{simple ? `${s.readiness.sleepHours}h sleep` : `${s.readiness.sleepHours}h sleep · ${s.readiness.hrvMs}ms HRV · ${s.readiness.restingHr} bpm resting HR`}</p>{fuelRows.map((row) => <div key={row.label} style={{ padding: "10px 0", borderTop: "1px solid var(--fc-border)" }}><strong style={{ fontSize: 14 }}>{row.label}</strong><p style={{ ...F.sub, margin: "4px 0 0" }}>{row.text}</p></div>)}</div></details>
         {exercises.map((exercise, exerciseIndex) => {
           const template = match.day.exercises.find((item) => item.id === exercise.exerciseId);
           const meta = resolveExerciseMeta(exercise.exerciseId, exercise.name);
@@ -359,8 +372,8 @@ function WorkoutLogger() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <h2 style={{ fontWeight: 700, fontSize: 18, margin: 0 }}>{exercise.name}</h2>
                   <div style={{ ...F.sub, marginTop: 4 }}>
-                    {lastTop ? `Last: ${lastTop.weightKg}kg x ${lastTop.reps} @ RPE ${lastTop.rpe}` : "First time logged"}
-                    {bestToday1rm > 0 ? ` · Est. 1RM ${bestToday1rm}kg` : ""}
+                    {lastTop ? `Last: ${lastTop.weightKg}kg x ${lastTop.reps}${simple ? "" : ` @ RPE ${lastTop.rpe}`}` : "First time logged"}
+                    {!simple && bestToday1rm > 0 ? ` · Est. 1RM ${bestToday1rm}kg` : ""}
                   </div>
                 </div>
                 <button
@@ -394,10 +407,10 @@ function WorkoutLogger() {
                   style={{ height: 44, padding: "0 12px", borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", fontSize: 14 }}
                 />
               )}
-              {rule && <Chip color="#5802ae" style={{ alignSelf: "flex-start", whiteSpace: "normal" }}>{rule}</Chip>}
+              {!simple && rule && <Chip color="#5802ae" style={{ alignSelf: "flex-start", whiteSpace: "normal" }}>{rule}</Chip>}
               <div style={{ display: "grid", gridTemplateColumns: "28px 1fr 1fr 1fr 44px 36px", gap: 6, alignItems: "center", ...F.ocr, color: "var(--fc-text-muted)" }}>
                 <span>Set</span><span>kg</span><span>Reps</span>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2 }}>RPE<InfoButton termId="rpe" /></span>
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2 }}>{effortLabel(simple)}{!simple && <InfoButton termId="rpe" />}</span>
                 <span>Done</span><span aria-hidden="true" />
               </div>
               {exercise.sets.map((set, setIndex) => (

@@ -1,14 +1,16 @@
 import { nextReward, nowTime, todayKey } from "./data";
-import { computeReadiness, est1RM, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
+import { computeReadiness, est1RM, getWeekSchedule, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import type { DailyTargets, UserProfile } from "./goals";
 import type { Nutrients } from "./foods";
-import { isUnder16, useDemo, useTodayTotals, userAge, type DaySummary, type MealType } from "./store";
+import { loadLabel, recoveryStatus, sessionDisplayName } from "./simple";
+import { isUnder16, normalizeMealType, useDemo, useTodayTotals, userAge, type DaySummary, type MealType } from "./store";
 
 export type CoachContextPayload = {
   name: string;
   age: number;
   under16: boolean;
   under18: boolean;
+  simpleMode: boolean;
   sex: string;
   heightCm: number;
   weightKg: number;
@@ -174,8 +176,8 @@ export function defaultMealSlotForTime(hour: number, sessionTime: string | null)
   const sessMins = parseTimeMinutes(sessionTime);
   if (sessMins !== null) {
     const diff = sessMins - nowMins;
-    if (diff >= 0 && diff <= 150) return "pre-workout";
-    if (diff < 0 && diff >= -120) return "post-workout";
+    if (diff >= 0 && diff <= 150) return "before-training";
+    if (diff < 0 && diff >= -120) return "after-training";
   }
   if (hour < 11) return "breakfast";
   if (hour < 15) return "lunch";
@@ -187,6 +189,7 @@ export function buildCoachContext(args: {
   name: string;
   age: number;
   under16: boolean;
+  simpleMode?: boolean;
   profile: UserProfile;
   isTrainingDay: boolean;
   targets: DailyTargets;
@@ -206,10 +209,9 @@ export function buildCoachContext(args: {
   sessionPreferences: string[];
 }): CoachContextPayload {
   const prog = programmeById(args.programmeId);
-  const doneThisWeek = new Set(
-    args.workoutLog.filter((w) => w.programmeId === prog.id && w.week === args.programmeWeek).map((w) => w.dayId),
-  );
-  const nextDay = prog.days.find((d) => !doneThisWeek.has(d.id)) ?? prog.days[0]!;
+  const simpleMode = args.simpleMode ?? true;
+  const schedule = getWeekSchedule(prog, args.workoutLog, args.programmeWeek);
+  const nextDay = schedule.todaySession ?? schedule.nextSession;
   const rd = computeReadiness(args.readiness);
   const todayStr = todayKey();
   const loggedToday = args.workoutLog.some((w) => w.date === todayStr);
@@ -234,9 +236,9 @@ export function buildCoachContext(args: {
       const top = firstEx?.sets[0];
       return {
         date: w.date,
-        title: w.title,
+        title: sessionDisplayName(w.dayId, w.title, simpleMode),
         volumeKg: w.volumeKg,
-        topSet: firstEx && top ? `${firstEx.name} ${top.weightKg}kg x ${top.reps} @ RPE ${top.rpe}` : "Completed",
+        topSet: firstEx && top ? `${firstEx.name} ${top.weightKg}kg x ${top.reps}${simpleMode ? "" : ` @ RPE ${top.rpe}`}` : "Completed",
       };
     });
 
@@ -298,6 +300,7 @@ export function buildCoachContext(args: {
     age: args.age,
     under16: args.under16,
     under18,
+    simpleMode,
     sex: args.profile.sex,
     heightCm: args.profile.heightCm,
     weightKg: args.profile.weightKg,
@@ -324,14 +327,14 @@ export function buildCoachContext(args: {
       caffeine: avg(allCaf),
     },
     sessions: {
-      doneThisWeek: doneThisWeek.size,
+      doneThisWeek: schedule.doneCount,
       plannedThisWeek: prog.days.length,
       loggedToday,
       nextSessionId: nextDay.id,
-      nextSessionTitle: nextDay.title,
+      nextSessionTitle: sessionDisplayName(nextDay.id, nextDay.title, simpleMode),
       nextSessionTime,
       nextSessionMinutes: nextDay.estMinutes,
-      nextSessionLoad: nextDay.load,
+      nextSessionLoad: loadLabel(nextDay.load, simpleMode),
       programmeName: prog.name,
       programmeWeek: args.programmeWeek,
       hasTweak: args.hasTweakForDay ? args.hasTweakForDay(nextDay.id) : false,
@@ -345,7 +348,7 @@ export function buildCoachContext(args: {
     sessionPreferences: args.sessionPreferences,
     readiness: {
       score: rd.score,
-      label: rd.label,
+      label: simpleMode ? `Recovery: ${recoveryStatus(rd.score)}` : rd.label,
       sleepHours: args.readiness.sleepHours,
       restingHr: args.readiness.restingHr,
       hrvMs: args.readiness.hrvMs,
@@ -363,6 +366,7 @@ export function useCoachContext(): CoachContextPayload {
     name: s.name,
     age: userAge(s.dob),
     under16: isUnder16(s.dob),
+    simpleMode: !s.advancedStats,
     profile: s.profile,
     isTrainingDay: s.isTrainingDay,
     targets,
@@ -626,11 +630,12 @@ export function parseCoachReply(text: string, ctx?: CoachContextPayload): Parsed
   // Strip any incomplete trailing fenced block during streaming
   work = work.replace(/```(meal-suggestion|reminder|workout-tweak|water|can|quick-replies|follow-ups)[\s\S]*$/, "").trim();
 
-  const validMeals: MealType[] = ["breakfast", "pre-workout", "lunch", "post-workout", "dinner", "snacks"];
+  const validMeals: MealType[] = ["breakfast", "lunch", "dinner", "snacks", "before-training", "after-training"];
   let meal: MealSuggestion | null = null;
   if (mealRes.value?.name && typeof mealRes.value.kcal === "number") {
     const defaultSlot = ctx ? defaultMealSlotForTime(ctx.localHour, ctx.sessions.nextSessionTime) : "dinner";
-    const mealSlot = validMeals.includes(mealRes.value.meal as MealType) ? (mealRes.value.meal as MealType) : defaultSlot;
+    const normalized = normalizeMealType(mealRes.value.meal);
+    const mealSlot = validMeals.includes(normalized) ? normalized : defaultSlot;
     meal = {
       name: String(mealRes.value.name),
       meal: mealSlot,

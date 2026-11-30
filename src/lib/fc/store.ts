@@ -32,7 +32,7 @@ import {
   type QueuedCelebration,
   type XpEvent,
 } from "./game";
-import { CAN_FLUID_ML } from "./cores";
+import { CAN_FLUID_ML, canFluidMl } from "./cores";
 import {
   blockPersonInState,
   canSendGameSocialPush,
@@ -46,15 +46,22 @@ import {
   type SocialState,
 } from "./social";
 
-export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
+export type MealType = "breakfast" | "lunch" | "dinner" | "snacks" | "before-training" | "after-training";
 export const MEALS: Array<{ id: MealType; label: string }> = [
   { id: "breakfast", label: "Breakfast" },
-  { id: "pre-workout", label: "Pre-workout" },
   { id: "lunch", label: "Lunch" },
-  { id: "post-workout", label: "Post-workout" },
   { id: "dinner", label: "Dinner" },
   { id: "snacks", label: "Snacks" },
+  { id: "before-training", label: "Before training" },
+  { id: "after-training", label: "After training" },
 ];
+
+export function normalizeMealType(raw: unknown): MealType {
+  if (raw === "pre-workout") return "before-training";
+  if (raw === "post-workout") return "after-training";
+  if (raw === "breakfast" || raw === "lunch" || raw === "dinner" || raw === "snacks" || raw === "before-training" || raw === "after-training") return raw;
+  return "snacks";
+}
 
 export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued";
 
@@ -87,6 +94,7 @@ export type SavedMealItem = {
 export type SavedMeal = {
   id: string;
   name: string;
+  meal?: MealType;
   items: SavedMealItem[];
 };
 
@@ -186,6 +194,7 @@ type Data = {
   tabState: Record<string, { scrollY: number; segment?: string }>;
   equipmentOwned: EquipmentType[];
   planSwaps: Record<string, string>;
+  advancedStats: boolean;
   offline: boolean;
 };
 
@@ -215,19 +224,27 @@ function foodEntry(
 }
 
 function defaultSavedMeals(): SavedMeal[] {
-  const ids = ["uk-porridge-oats", "uk-whey-isolate", "uk-banana"];
-  const items: SavedMealItem[] = ids
-    .map((id) => ukFoodById(id))
-    .filter((f): f is FoodItem => Boolean(f))
-    .map((f) => ({
-      kind: "food" as const,
-      name: f.name,
-      ...(f.brand ? { brand: f.brand } : {}),
-      servingLabel: f.servingLabel,
-      qty: 1,
-      nutrients: nutrientsForItem(f, "serving", 1),
-    }));
-  return [{ id: "meal-usual-breakfast", name: "Usual breakfast", items }];
+  const toItems = (ids: string[]): SavedMealItem[] =>
+    ids
+      .map((id) => ukFoodById(id))
+      .filter((f): f is FoodItem => Boolean(f))
+      .map((f) => ({
+        kind: "food" as const,
+        name: f.name,
+        ...(f.brand ? { brand: f.brand } : {}),
+        servingLabel: f.servingLabel,
+        qty: 1,
+        nutrients: nutrientsForItem(f, "serving", 1),
+      }));
+  return [
+    { id: "meal-usual-breakfast", name: "Usual breakfast", meal: "breakfast", items: toItems(["uk-porridge-oats", "uk-whey-isolate", "uk-banana"]) },
+    { id: "meal-usual-lunch", name: "Usual lunch", meal: "lunch", items: toItems(["uk-chicken-rice-bowl"]) },
+    { id: "meal-usual-snack", name: "Usual snack", meal: "snacks", items: toItems(["uk-greek-yogurt", "uk-banana"]) },
+  ];
+}
+
+function normalizeCanLabel(label: string): string {
+  return label.replace(/500\s*ml/i, "330 ml").replace(/250\s*ml/i, "165 ml");
 }
 
 function defaultFavourites(): FoodItem[] {
@@ -282,11 +299,26 @@ export function refreshSeededDemoForToday<T extends Pick<Data, "log" | "waterMl"
     changed = true;
   }
 
-  // If seeded workouts exist and any seeded workout accidentally landed on today (e.g. old UTC date drift), reseed relative to local today
-  const hasSeededWorkoutOnToday = workoutLog.some(
-    (w) => SEED_WORKOUT_PREFIXES.some((p) => w.id.startsWith(p)) && w.date === today,
+  // Keep seeded meal slots and 330 ml can labels normalized
+  const normalizedLog = log.map((entry) => {
+    const meal = normalizeMealType(entry.meal);
+    const servingLabel = entry.kind === "4core" ? normalizeCanLabel(entry.servingLabel) : entry.servingLabel;
+    if (meal !== entry.meal || servingLabel !== entry.servingLabel) {
+      changed = true;
+      return { ...entry, meal, servingLabel };
+    }
+    return entry;
+  });
+  log = normalizedLog;
+
+  // If seeded Week 3 workouts exist for today or a future weekday, reseed relative to local today
+  const todayDate = new Date(`${today}T12:00:00`);
+  const seededWeek3Ids = new Set(seedJakeWorkouts(todayDate).filter((w) => w.week === 3).map((w) => w.id));
+  const hasInvalidSeededWeek3 = workoutLog.some(
+    (w) =>
+      w.id.startsWith("w3-") && (!seededWeek3Ids.has(w.id) || w.date >= today),
   );
-  if (hasSeededWorkoutOnToday) {
+  if (hasInvalidSeededWeek3) {
     const userWorkouts = workoutLog.filter((w) => !SEED_WORKOUT_PREFIXES.some((p) => w.id.startsWith(p)));
     workoutLog = [...seedJakeWorkouts(), ...userWorkouts];
     changed = true;
@@ -363,12 +395,12 @@ export const initialData = (): Data => {
         id: "seed",
         date: today,
         time: "07:10",
-        meal: "pre-workout",
+        meal: "before-training",
         kind: "4core",
         sku: "citrus-high",
         name: citrus.name,
         brand: "4Core",
-        servingLabel: "1 can (500ml)",
+        servingLabel: "1 can (330 ml)",
         qty: 1,
         nutrients: canNutrients("citrus-high", 1),
         source: "scan",
@@ -395,6 +427,7 @@ export const initialData = (): Data => {
     tabState: {},
     equipmentOwned: [...ALL_EQUIPMENT],
     planSwaps: {},
+    advancedStats: false,
     offline: false,
   };
 };
@@ -460,6 +493,7 @@ type Actions = {
   logManual: (skuId: string, portion: number, meal?: MealType) => void;
   logFood: (entry: Omit<LogEntry, "id" | "date" | "time" | "pts"> & { time?: string }, recentItem?: FoodItem) => void;
   deleteLog: (id: string) => void;
+  restoreLogEntry: (entry: LogEntry) => void;
   addWater: (ml: number) => void;
   toggleFavourite: (item: FoodItem) => void;
   saveMeal: (name: string, items: SavedMealItem[]) => void;
@@ -521,7 +555,13 @@ function gameDateKey(game: GameState): string {
 
 function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
   if (raw["nutrients"] && typeof raw["nutrients"] === "object" && raw["kind"]) {
-    return raw as unknown as LogEntry;
+    const entry = raw as unknown as LogEntry;
+    const meal = normalizeMealType(entry.meal);
+    const servingLabel = entry.kind === "4core" ? normalizeCanLabel(entry.servingLabel) : entry.servingLabel;
+    if (meal !== entry.meal || servingLabel !== entry.servingLabel) {
+      return { ...entry, meal, servingLabel };
+    }
+    return entry;
   }
   const skuId = typeof raw["sku"] === "string" ? raw["sku"] : "citrus-high";
   const portion = typeof raw["portion"] === "number" ? raw["portion"] : 1;
@@ -530,12 +570,12 @@ function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
     id: typeof raw["id"] === "string" ? raw["id"] : uid(),
     date: typeof raw["date"] === "string" ? raw["date"] : todayKey(),
     time: typeof raw["time"] === "string" ? raw["time"] : "07:10",
-    meal: "pre-workout",
+    meal: "before-training",
     kind: "4core",
     sku: skuId,
     name: sku.name,
     brand: "4Core",
-    servingLabel: portion < 1 ? "Half can (250ml)" : "1 can (500ml)",
+    servingLabel: portion < 1 ? "Half can (165 ml)" : "1 can (330 ml)",
     qty: portion,
     nutrients: canNutrients(skuId, portion),
     source: (typeof raw["source"] === "string" ? raw["source"] : "scan") as LogSource,
@@ -1217,12 +1257,12 @@ export const useDemo = create<Data & Actions>()(
           id: uid(),
           date: todayKey(),
           time: nowTime(),
-          meal: "pre-workout",
+          meal: "before-training",
           kind: "4core",
           sku: skuId,
           name: sku.name,
           brand: "4Core",
-          servingLabel: "1 can (500ml)",
+          servingLabel: "1 can (330 ml)",
           qty: 1,
           nutrients: canNutrients(skuId, 1),
           source: r.queued ? "queued" : r.pts ? "scan" : "scan · no pts",
@@ -1233,7 +1273,7 @@ export const useDemo = create<Data & Actions>()(
         set({ points: after, log: [...s.log, entry], scans: s.scans + 1 });
         return r;
       },
-      logManual: (skuId, portion, meal = "pre-workout") => {
+      logManual: (skuId, portion, meal = "before-training") => {
         const sku = skuById(skuId);
         set((s) => ({
           log: [
@@ -1247,7 +1287,7 @@ export const useDemo = create<Data & Actions>()(
               sku: skuId,
               name: sku.name,
               brand: "4Core",
-              servingLabel: portion < 1 ? "Half can (250ml)" : "1 can (500ml)",
+              servingLabel: portion < 1 ? "Half can (165 ml)" : "1 can (330 ml)",
               qty: portion,
               nutrients: canNutrients(skuId, portion),
               source: "manual",
@@ -1266,15 +1306,42 @@ export const useDemo = create<Data & Actions>()(
             id,
             date: today,
             time: entry.time ?? nowTime(),
+            meal: normalizeMealType(entry.meal),
             pts: 0,
           };
           const nextLog = [...s.log, newEntry];
           const nextRecents = recentItem
             ? [recentItem, ...s.recents.filter((r) => r.id !== recentItem.id)].slice(0, 12)
             : s.recents;
+          // Learn a usual when the same food is logged 2+ times
+          let nextSavedMeals = s.savedMeals;
+          if (newEntry.kind === "food") {
+            const matchCount = nextLog.filter((l) => l.kind === "food" && l.name.toLowerCase() === newEntry.name.toLowerCase()).length;
+            const alreadySaved = nextSavedMeals.some(
+              (m) => m.items.length === 1 && m.items[0]?.name.toLowerCase() === newEntry.name.toLowerCase(),
+            );
+            if (matchCount >= 2 && !alreadySaved) {
+              nextSavedMeals = [
+                {
+                  id: `usual-${uid()}`,
+                  name: newEntry.name,
+                  meal: newEntry.meal,
+                  items: [{
+                    kind: "food",
+                    name: newEntry.name,
+                    ...(newEntry.brand ? { brand: newEntry.brand } : {}),
+                    servingLabel: newEntry.servingLabel,
+                    qty: newEntry.qty,
+                    nutrients: newEntry.nutrients,
+                  }],
+                },
+                ...nextSavedMeals,
+              ].slice(0, 12);
+            }
+          }
           if (entry.kind === "4core") {
             // Can logging never earns XP.
-            return { log: nextLog, recents: nextRecents };
+            return { log: nextLog, recents: nextRecents, savedMeals: nextSavedMeals };
           }
           let nextGame = s.game;
           let toastNext = s.xpToast;
@@ -1305,6 +1372,7 @@ export const useDemo = create<Data & Actions>()(
           return {
             log: nextLog,
             recents: nextRecents,
+            savedMeals: nextSavedMeals,
             game: nextGame,
             xp: nextGame.xp,
             streakDays: nextGame.streakDays,
@@ -1315,6 +1383,7 @@ export const useDemo = create<Data & Actions>()(
           };
         }),
       deleteLog: (id) => set((s) => ({ log: s.log.filter((l) => l.id !== id) })),
+      restoreLogEntry: (entry) => set((s) => ({ log: s.log.some((l) => l.id === entry.id) ? s.log : [...s.log, entry] })),
       addWater: (ml) =>
         set((s) => {
           const k = todayKey();
@@ -1564,7 +1633,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 11,
+      version: 12,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
@@ -1577,7 +1646,7 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 11 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
+        if (version >= 12 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
           return refreshSeededDemoForToday(persisted as Data);
         }
         const base = initialData();
@@ -1624,6 +1693,7 @@ export const useDemo = create<Data & Actions>()(
           tabState: (p["tabState"] && typeof p["tabState"] === "object") ? (p["tabState"] as Record<string, { scrollY: number; segment?: string }>) : {},
           equipmentOwned: Array.isArray(p["equipmentOwned"]) && (p["equipmentOwned"] as EquipmentType[]).length > 0 ? (p["equipmentOwned"] as EquipmentType[]) : [...ALL_EQUIPMENT],
           planSwaps: (p["planSwaps"] && typeof p["planSwaps"] === "object") ? (p["planSwaps"] as Record<string, string>) : {},
+          advancedStats: typeof p["advancedStats"] === "boolean" ? p["advancedStats"] : false,
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
           profilePersonalised: Boolean(p["profilePersonalised"]) || hasProfileStats,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
@@ -1636,7 +1706,10 @@ export const useDemo = create<Data & Actions>()(
           waterMl: (p["waterMl"] as Record<string, number> | undefined) ?? base.waterMl,
           favourites: Array.isArray(p["favourites"]) ? (p["favourites"] as FoodItem[]) : base.favourites,
           recents: Array.isArray(p["recents"]) ? (p["recents"] as FoodItem[]) : base.recents,
-          savedMeals: Array.isArray(p["savedMeals"]) ? (p["savedMeals"] as SavedMeal[]) : base.savedMeals,
+          savedMeals:
+            Array.isArray(p["savedMeals"]) && (p["savedMeals"] as SavedMeal[]).length >= 2
+              ? (p["savedMeals"] as SavedMeal[])
+              : base.savedMeals,
           weekHistory: Array.isArray(p["weekHistory"]) ? (p["weekHistory"] as DaySummary[]) : base.weekHistory,
           log: oldLog,
         };
@@ -1704,6 +1777,7 @@ export const useDemo = create<Data & Actions>()(
         logManual: _e,
         logFood: _f,
         deleteLog: _g,
+        restoreLogEntry: _g0,
         addWater: _h,
         toggleFavourite: _i,
         saveMeal: _j,
@@ -1758,6 +1832,8 @@ export function useTodayTotals(): {
   total: Nutrients;
   from4Core: Nutrients;
   waterMl: number;
+  plainWaterMl: number;
+  canFluid: number;
   targets: DailyTargets;
 } {
   const log = useTodayLog();
@@ -1767,9 +1843,11 @@ export function useTodayTotals(): {
   const waterMap = useDemo((s) => s.waterMl);
   const total = sumNutrients(log.map((l) => l.nutrients ?? emptyNutrients()));
   const from4Core = sumNutrients(log.filter((l) => l.kind === "4core").map((l) => l.nutrients ?? emptyNutrients()));
-  const waterMl = waterMap[todayKey()] ?? 0;
+  const plainWaterMl = waterMap[todayKey()] ?? 0;
+  const canFluid = canFluidMl(log);
+  const waterMl = plainWaterMl + canFluid;
   const targets = computeTargets(profile, userAge(dob), isTrainingDay);
-  return { total, from4Core, waterMl, targets };
+  return { total, from4Core, waterMl, plainWaterMl, canFluid, targets };
 }
 
 let hydrated = false;

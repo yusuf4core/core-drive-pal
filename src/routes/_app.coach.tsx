@@ -13,6 +13,7 @@ import {
   WorkoutTweakActionCard,
 } from "@/components/fc/CoachCards";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
+import { ThumbDownIcon, ThumbUpIcon } from "@/components/fc/icons";
 import { F, PageHeader } from "@/components/fc/ui";
 import {
   buildRulesFallbackReply,
@@ -29,9 +30,13 @@ import { useDemo } from "@/lib/fc/store";
 import type { MealPhotoEstimate } from "@/lib/ai/coach.server";
 
 export const Route = createFileRoute("/_app/coach")({
-  validateSearch: (search): { q?: string } => {
+  validateSearch: (search): { q?: string; snap?: string } => {
     const q = typeof search["q"] === "string" ? search["q"].trim() : "";
-    return q ? { q } : {};
+    const snap = search["snap"] === "1" ? "1" : "";
+    const out: { q?: string; snap?: string } = {};
+    if (q) out.q = q;
+    if (snap) out.snap = snap;
+    return out;
   },
   head: pageHead("Coach", "Chat with your AI performance coach about food, training and recovery."),
   component: CoachPage,
@@ -101,6 +106,13 @@ function CoachPage() {
       inputRef.current?.focus();
     }
   }, [search.q]);
+
+  useEffect(() => {
+    if (search.snap === "1") {
+      toast("Tap Photo below to snap a meal for a macro estimate.");
+      photoInputRef.current?.click();
+    }
+  }, [search.snap]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -463,21 +475,21 @@ function CoachPage() {
                       <div style={{ display: "flex", gap: 6 }}>
                         <button
                           type="button"
-                          aria-label="Helpful reply"
+                          aria-label="Helpful"
                           aria-pressed={fb === "up"}
                           onClick={() => { s.setCoachFeedback(message.id, "up"); toast.success("Feedback saved"); }}
-                          style={{ minWidth: 44, minHeight: 44, borderRadius: 8, border: fb === "up" ? "1px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: fb === "up" ? "var(--fc-accent-soft)" : "transparent", color: "var(--fc-text)", fontSize: 14 }}
+                          style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 10, border: 0, background: fb === "up" ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", color: fb === "up" ? "var(--fc-accent-text)" : "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                         >
-                          Yes
+                          <ThumbUpIcon size={18} />
                         </button>
                         <button
                           type="button"
-                          aria-label="Not helpful reply"
+                          aria-label="Not helpful"
                           aria-pressed={fb === "down"}
                           onClick={() => { s.setCoachFeedback(message.id, "down"); toast.success("Feedback saved"); }}
-                          style={{ minWidth: 44, minHeight: 44, borderRadius: 8, border: fb === "down" ? "1px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: fb === "down" ? "var(--fc-accent-soft)" : "transparent", color: "var(--fc-text)", fontSize: 14 }}
+                          style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 10, border: 0, background: fb === "down" ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", color: fb === "down" ? "var(--fc-accent-text)" : "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                         >
-                          No
+                          <ThumbDownIcon size={18} />
                         </button>
                       </div>
                     </div>

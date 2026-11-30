@@ -143,8 +143,9 @@ export function CarbsIcon(props: IconProps) {
 export function FatIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M12 4C8.8 8.3 7 11.1 7 14a5 5 0 0 0 10 0c0-2.9-1.8-5.7-5-10Z" />
-      <path d="M12 10.5v5.5" />
+      <ellipse cx="12" cy="13" rx="6.5" ry="7.5" />
+      <circle cx="12" cy="14.5" r="2.6" />
+      <path d="M12 5.5V3.5" />
     </Svg>
   );
 }
@@ -273,9 +274,10 @@ export function TimerIcon(props: IconProps) {
 export function StreakIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M12 2.5 18 10.5a6 6 0 1 1-12 0L12 2.5Z" />
-      <path d="M9.2 15.2 12 12.2l2.8 3" />
-      <path d="M9.8 11.4 12 9l2.2 2.4" />
+      <path d="M5.5 19.5h13" />
+      <path d="M6.5 16.5 12 11l5.5 5.5" />
+      <path d="M7.5 11.5 12 6.8l4.5 4.7" />
+      <path d="M9.5 6.8 12 4l2.5 2.8" />
     </Svg>
   );
 }
@@ -438,6 +440,72 @@ export function SearchIcon(props: IconProps) {
     <Svg {...props}>
       <circle cx="11" cy="11" r="6.5" />
       <path d="M16 16l4.5 4.5" />
+    </Svg>
+  );
+}
+
+export function ThumbUpIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M7 11v9H4v-9h3Z" />
+      <path d="M7 11l3.2-6.4A1.8 1.8 0 0 1 13.6 5.5L13 9.5h5.5a2 2 0 0 1 1.9 2.5l-1.3 5.5a2.5 2.5 0 0 1-2.4 2H7" />
+    </Svg>
+  );
+}
+
+export function ThumbDownIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M7 13V4H4v9h3Z" />
+      <path d="M7 13l3.2 6.4a1.8 1.8 0 0 0 3.4-.9L13 14.5h5.5a2 2 0 0 0 1.9-2.5l-1.3-5.5a2.5 2.5 0 0 0-2.4-2H7" />
+    </Svg>
+  );
+}
+
+export function CameraIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 4 8.5Z" />
+      <circle cx="12" cy="14" r="3.2" />
+    </Svg>
+  );
+}
+
+export function RepeatIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M17 3l3 3-3 3" />
+      <path d="M4 11V9a3 3 0 0 1 3-3h13" />
+      <path d="M7 21l-3-3 3-3" />
+      <path d="M20 13v2a3 3 0 0 1-3 3H4" />
+    </Svg>
+  );
+}
+
+export function MoreHorizontalIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="6" cy="12" r="1.4" />
+      <circle cx="12" cy="12" r="1.4" />
+      <circle cx="18" cy="12" r="1.4" />
+    </Svg>
+  );
+}
+
+export function InboxIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 6h16l1.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19v-4.5L4 6Z" />
+      <path d="M2.5 14.5H8l1.5 2.5h5l1.5-2.5h5.5" />
+    </Svg>
+  );
+}
+
+export function SettingsIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2.5M12 18.5V21M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M3 12h2.5M18.5 12H21M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
     </Svg>
   );
 }

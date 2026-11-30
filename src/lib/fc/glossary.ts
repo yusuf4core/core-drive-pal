@@ -66,8 +66,8 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
     term: "Points vs XP",
     category: "4core",
     definition: "Points come from scanning 4Core cans and unlock free cans. XP comes from healthy habits.",
-    why: "Keeping them separate means you never need to drink more cans to level up or win a league.",
-    example: "Scanning a can gives +10 points and 0 XP. Logging a workout gives +30 XP and 0 points.",
+    why: "10 pts per scan. Points never spend when you claim a reward, and you never need to drink more cans to level up or win a league.",
+    example: "Scanning a can gives +10 points and 0 XP. Claiming a free can at 50 pts keeps your lifetime total at 50 pts.",
   },
   {
     id: "stim-tiers",
@@ -306,8 +306,8 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
     term: "Leagues and tiers",
     category: "game",
     definition: "Weekly 30-person XP tables across six tiers: Bronze, Silver, Gold, Platinum, Diamond and Apex.",
-    why: "Adds friendly weekly momentum. Top 7 promote, bottom 5 drop a tier.",
-    example: "Finish top 3 in Gold to earn promotion to Platinum plus bonus points.",
+    why: "Resets Mon 00:00 and locks Sun 20:00. Top 7 move up, bottom 5 drop a tier, and top 3 earn 30 / 20 / 10 bonus points.",
+    example: "Finish 1st in Gold to move up to Platinum and bank +30 bonus points.",
   },
   {
     id: "perfect-day",

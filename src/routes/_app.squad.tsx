@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app/squad")({
   component: Squad,
 });
 
-type Segment = "league" | "friends" | "challenges" | "crews";
+type Segment = "league" | "friends" | "challenges";
 const BADGE_FAMILIES: BadgeFamily[] = ["Consistency", "Strength", "Fuel", "Explorer", "Social"];
 const REACTIONS: Array<{ key: ReactionKey; label: string }> = [
   { key: "highFive", label: "High five" },
@@ -43,8 +43,9 @@ const REACTIONS: Array<{ key: ReactionKey; label: string }> = [
 function Squad() {
   const s = useDemo();
   const ctx = useCoachContext();
-  const savedSeg = s.tabState["/squad"]?.segment as Segment | undefined;
-  const [segment, setSegmentState] = useState<Segment>(savedSeg ?? "league");
+  const rawSeg = s.tabState["/squad"]?.segment;
+  const savedSeg: Segment = rawSeg === "friends" || rawSeg === "challenges" || rawSeg === "league" ? rawSeg : rawSeg === "crews" ? "friends" : "league";
+  const [segment, setSegmentState] = useState<Segment>(savedSeg);
   const setSegment = (nextSeg: Segment) => {
     setSegmentState(nextSeg);
     s.setTabState("/squad", { segment: nextSeg });
@@ -135,32 +136,19 @@ function Squad() {
           { id: "league", label: "League" },
           { id: "friends", label: "Friends" },
           { id: "challenges", label: "Challenges" },
-          { id: "crews", label: "Crews" },
         ]}
       />
       <div style={body}>
         <div className="fc-squad-grid">
-          <FirstRunTip id="tip-squad" text="Compete in weekly XP leagues, follow friends, join a crew or start a friendly duel." />
-          <section style={{ ...card, background: "#000000", color: "#ffffff", borderColor: "rgba(255,255,255,0.14)" }} aria-labelledby="you-title">
+          <section style={{ ...card, background: "#000000", color: "#ffffff" }} aria-labelledby="you-title">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ width: 52, height: 52, borderRadius: 999, background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700 }}>{initials}</span>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <span style={{ ...F.label, color: "#e5d4ff" }}>{lvl.title}</span>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  <h2 id="you-title" style={{ ...F.title, fontSize: 26, margin: "2px 0 0", whiteSpace: "nowrap" }}>Level {lvl.level}</h2>
+                  <h2 id="you-title" style={{ ...F.title, fontSize: 22, margin: 0 }}>Level {lvl.level} · {lvl.title}</h2>
                   <InfoButton termId="level" dark />
                 </div>
               </div>
-              <Link
-                to="/profile"
-                aria-label="Open Profile settings"
-                style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid rgba(255,255,255,0.28)", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none", flexShrink: 0 }}
-              >
-                <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
-                </svg>
-              </Link>
             </div>
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...F.data, fontSize: 14 }}>
@@ -185,6 +173,7 @@ function Squad() {
               </button>
             </div>
           </section>
+          <FirstRunTip id="tip-squad" text="Weekly XP leagues, friends, crews and challenges live here." />
 
           <div key={segment} className="fc-seg-panel" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {segment === "league" && !game.privacy.leagues && (
@@ -230,23 +219,20 @@ function Squad() {
                   </section>
                 )}
 
-                <section style={{ ...card, background: tierStyle.bg, color: tierStyle.fg, borderColor: tierStyle.border, gap: 12 }}>
+                <section style={{ ...card, gap: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <LeagueTierBadge tier={game.leagueTier} size={48} />
+                    <LeagueTierBadge tier={game.leagueTier} size={44} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                        <h3 style={{ ...F.title, fontSize: 24, margin: 0 }}>{game.leagueTier} league</h3>
-                        <span style={{ ...F.data, color: tierStyle.sub, fontWeight: 600 }}>Demo league data</span>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <h3 style={{ ...F.title, fontSize: 22, margin: 0 }}>{game.leagueTier} league</h3>
+                          <InfoButton termId="leagues" />
+                        </div>
                       </div>
-                      <div style={{ ...F.subDark, color: tierStyle.sub, marginTop: 2 }}>
-                        #{me?.rank ?? 6} of {ranked.length} · {game.weeklyXp} weekly XP
+                      <div style={{ ...F.sub, marginTop: 2 }}>
+                        #{me?.rank ?? 6} of {ranked.length} · {game.weeklyXp.toLocaleString("en-GB")} weekly XP
                       </div>
                     </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <Chip color="#ffffff" border="rgba(255,255,255,0.4)" dark>Resets Mon 00:00</Chip>
-                    <Chip color="#ffffff" border="rgba(255,255,255,0.4)" dark>Locks Sun 20:00</Chip>
-                    <Chip color="#ffffff" border="rgba(255,255,255,0.4)" dark>Top 3: 30 / 20 / 10 pts</Chip>
                   </div>
                 </section>
 
@@ -457,6 +443,62 @@ function Squad() {
                   </section>
                 </div>
               </div>
+              <div className="fc-squad-split" style={{ marginTop: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <section style={card}>
+                    <h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Your crews</h3>
+                    <p style={{ ...F.sub, margin: 0 }}>Groups of up to 20. Crew streak counts when at least half the crew shows up.</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      {social.crews.map((crew) => (
+                        <button
+                          key={crew.id}
+                          type="button"
+                          className="fc-row-btn"
+                          onClick={() => setSelectedCrewId(crew.id)}
+                          style={{
+                            borderRadius: 12,
+                            padding: "12px 10px",
+                            background: selectedCrew?.id === crew.id ? "var(--fc-accent-soft)" : "var(--fc-surface-2)",
+                          }}
+                        >
+                          <span>
+                            <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{crew.name}</span>
+                            <span style={{ ...F.sub, display: "block" }}>{crew.members.length} members · {crew.streakDays}d crew streak</span>
+                          </span>
+                          <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section style={card}>
+                    <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Join a crew</h3>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const res = s.joinCrewByCode(crewCode);
+                        if (res.ok) {
+                          toast.success(`Joined ${res.name}`);
+                          setCrewCode("");
+                        } else {
+                          toast.error(res.reason ?? "Could not join crew");
+                        }
+                      }}
+                      style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+                    >
+                      <input
+                        aria-label="Crew invite code"
+                        placeholder="Invite code (e.g. LONDON-4C)"
+                        value={crewCode}
+                        onChange={(e) => setCrewCode(e.target.value)}
+                        style={{ flex: "1 1 160px", height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", fontSize: 16 }}
+                      />
+                      <button type="submit" className="fc-btn">Join</button>
+                    </form>
+                  </section>
+                </div>
+                {selectedCrew && <CrewDetailCard crew={selectedCrew} />}
+              </div>
             )}
 
             {segment === "challenges" && (
@@ -589,67 +631,6 @@ function Squad() {
                   </div>
                 </section>
               </>
-            )}
-
-            {segment === "crews" && (
-              <div className="fc-squad-split">
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <section style={card}>
-                    <h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Your crews</h3>
-                    <p style={{ ...F.sub, margin: 0 }}>Groups of up to 20. Crew streak counts when at least half the crew shows up.</p>
-                    <div>
-                      {social.crews.map((crew) => (
-                        <button
-                          key={crew.id}
-                          type="button"
-                          className="fc-row-btn"
-                          onClick={() => setSelectedCrewId(crew.id)}
-                          style={{
-                            borderTop: "1px solid var(--fc-border)",
-                            borderRadius: 10,
-                            padding: "12px 8px",
-                            background: selectedCrew?.id === crew.id ? "var(--fc-accent-soft)" : "transparent",
-                          }}
-                        >
-                          <span>
-                            <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{crew.name}</span>
-                            <span style={{ ...F.sub, display: "block" }}>{crew.members.length} members · {crew.streakDays}d crew streak</span>
-                          </span>
-                          <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-
-                  <section style={card}>
-                    <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Join a crew</h3>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const res = s.joinCrewByCode(crewCode);
-                        if (res.ok) {
-                          toast.success(`Joined ${res.name}`);
-                          setCrewCode("");
-                        } else {
-                          toast.error(res.reason ?? "Could not join crew");
-                        }
-                      }}
-                      style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
-                    >
-                      <input
-                        aria-label="Crew invite code"
-                        placeholder="Invite code (e.g. LONDON-4C)"
-                        value={crewCode}
-                        onChange={(e) => setCrewCode(e.target.value)}
-                        style={{ flex: "1 1 160px", height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", fontSize: 16 }}
-                      />
-                      <button type="submit" className="fc-btn">Join</button>
-                    </form>
-                  </section>
-                </div>
-
-                {selectedCrew && <CrewDetailCard crew={selectedCrew} />}
-              </div>
             )}
           </div>
         </div>

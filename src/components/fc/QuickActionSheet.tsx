@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CoachAvatar } from "./Brand";
-import { CanIcon, MealIcon, ScanIcon, StrengthIcon, WaterGlassIcon } from "./icons";
+import { CameraIcon, CanIcon, MealIcon, RepeatIcon, ScanIcon, StrengthIcon, WaterGlassIcon } from "./icons";
 import { F, Sheet } from "./ui";
-import { programmeById } from "@/lib/fc/programmes";
+import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
+import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
 import { useDemo } from "@/lib/fc/store";
 
 export function QuickActionSheet({
@@ -20,10 +22,11 @@ export function QuickActionSheet({
   const nav = useNavigate();
   const s = useDemo();
   const prog = programmeById(s.programmeId);
-  const doneIds = new Set(
-    s.workoutLog.filter((w) => w.programmeId === prog.id && w.week === s.programmeWeek).map((w) => w.dayId),
-  );
-  const nextDay = prog.days.find((d) => !doneIds.has(d.id)) ?? prog.days[0]!;
+  const schedule = getWeekSchedule(prog, s.workoutLog, s.programmeWeek);
+  const nextDay = schedule.nextSession;
+  const simple = !s.advancedStats;
+  const nextTitle = sessionDisplayName(nextDay.id, nextDay.title, simple);
+  const [usualsOpen, setUsualsOpen] = useState(false);
 
   const go = (fn: () => void) => {
     onClose();
@@ -41,8 +44,8 @@ export function QuickActionSheet({
     minHeight: 54,
     padding: "12px 14px",
     borderRadius: 12,
-    border: "1px solid var(--fc-border)",
-    background: "var(--fc-surface)",
+    border: 0,
+    background: "var(--fc-surface-2)",
     color: "var(--fc-text)",
     display: "flex",
     alignItems: "center",
@@ -51,11 +54,26 @@ export function QuickActionSheet({
     textAlign: "left" as const,
   };
 
+  const topCardStyle = {
+    minHeight: 84,
+    padding: 14,
+    borderRadius: 14,
+    border: 0,
+    background: "var(--fc-surface-2)",
+    color: "var(--fc-text)",
+    display: "flex",
+    flexDirection: "column" as const,
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
+    textAlign: "left" as const,
+  };
+
   return (
-    <Sheet open={open} onClose={onClose} title={streakUrgent ? "Keep your streak" : "Log"}>
+    <Sheet open={open} onClose={() => { setUsualsOpen(false); onClose(); }} title={streakUrgent ? "Keep your streak" : "Log"}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {streakUrgent && (
-          <div style={{ ...rowStyle, background: "var(--fc-accent-soft)", borderColor: "var(--fc-accent-text)", flexWrap: "wrap" }}>
+          <div style={{ ...rowStyle, background: "var(--fc-accent-soft)", flexWrap: "wrap" }}>
             <div>
               <div style={{ fontWeight: 700, fontSize: 16 }}>Quickest ways to secure today</div>
               <div style={{ ...F.sub }}>Add water, log a meal or log a planned rest day.</div>
@@ -66,6 +84,66 @@ export function QuickActionSheet({
             </div>
           </div>
         )}
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => go(() => void nav({ to: "/coach", search: { snap: "1" } }))}
+            style={{ ...topCardStyle, background: "var(--fc-accent-soft)" }}
+          >
+            <CameraIcon size={22} color="var(--fc-accent-text)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>Snap a meal</div>
+              <div style={{ ...F.sub, fontSize: 13 }}>Photo estimate</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            aria-expanded={usualsOpen}
+            onClick={() => setUsualsOpen((v) => !v)}
+            style={topCardStyle}
+          >
+            <RepeatIcon size={22} color="var(--fc-accent-text)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>Repeat my usual</div>
+              <div style={{ ...F.sub, fontSize: 13 }}>{s.savedMeals.length} saved</div>
+            </div>
+          </button>
+        </div>
+
+        {usualsOpen && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: 12, background: "var(--fc-surface-2)" }}>
+            {s.savedMeals.length === 0 ? (
+              <div style={{ ...F.sub, padding: 6 }}>Log a meal twice and it appears here for one-tap repeat.</div>
+            ) : (
+              s.savedMeals.slice(0, 5).map((meal) => {
+                const kcal = meal.items.reduce((sum, i) => sum + i.nutrients.kcal, 0);
+                const protein = Math.round(meal.items.reduce((sum, i) => sum + i.nutrients.protein, 0));
+                const slot = meal.meal ?? "snacks";
+                return (
+                  <button
+                    key={meal.id}
+                    type="button"
+                    onClick={() => {
+                      s.logSavedMeal(meal.id, slot);
+                      toast.success(`Logged ${meal.name}`);
+                      setUsualsOpen(false);
+                      onClose();
+                    }}
+                    style={{ ...rowStyle, background: "var(--fc-surface)", minHeight: 48, padding: "10px 12px" }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: 15 }}>{meal.name}</div>
+                      <div style={{ ...F.sub, fontSize: 13 }}>{fmtInt(kcal)} kcal · {protein}g protein</div>
+                    </div>
+                    <span style={{ ...F.data, fontWeight: 700, color: "var(--fc-accent-text)" }}>Log</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => go(() => void nav({ to: "/scan" }))}
@@ -85,8 +163,8 @@ export function QuickActionSheet({
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <MealIcon size={22} color="var(--fc-accent-text)" />
             <div>
-              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Log meal</div>
-              <div style={{ ...F.sub }}>Search UK foods, quick add or saved meals</div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Search food</div>
+              <div style={{ ...F.sub }}>UK foods, quick add or saved meals</div>
             </div>
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
@@ -100,7 +178,7 @@ export function QuickActionSheet({
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <ScanIcon size={22} color="var(--fc-accent-text)" />
             <div>
-              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Scan a food barcode</div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Scan barcode</div>
               <div style={{ ...F.sub }}>Scan UK groceries into Fuel</div>
             </div>
           </div>
@@ -116,7 +194,7 @@ export function QuickActionSheet({
             <StrengthIcon size={22} color="var(--fc-accent-text)" />
             <div>
               <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Start session</div>
-              <div style={{ ...F.sub }}>{nextDay.title} · {nextDay.estMinutes} min</div>
+              <div style={{ ...F.sub }}>{nextTitle} · {nextDay.estMinutes} min</div>
             </div>
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
@@ -134,7 +212,7 @@ export function QuickActionSheet({
             <button
               type="button"
               onClick={() => addWater(250)}
-              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface-2)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14 }}
+              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: 0, background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14 }}
             >
               +250 ml
             </button>
@@ -152,7 +230,7 @@ export function QuickActionSheet({
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <CoachAvatar size={26} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Ask 4Core Coach</div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Ask the coach</div>
               <div style={{ ...F.sub }}>Macros, timing, recovery or lifts</div>
             </div>
           </div>

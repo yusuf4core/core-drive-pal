@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_app/offers")({
 function Offers() {
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
-      <PageHeader title="Offers" />
+      <PageHeader title="Offers" backTo="/today" backLabel="Back" />
       <div style={body}>
         <div style={{ maxWidth: 1040, margin: "0 auto" }}>
           <OffersList />

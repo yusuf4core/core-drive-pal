@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { AppsList } from "@/components/fc/Apps";
 import { HelpSection } from "@/components/fc/Help";
 import { useNotifBuildState } from "@/components/fc/NotificationCenter";
-import { Chip, EmptyState, F, PageHeader, Sheet, SubScreenHeader, ToggleRow, body, card } from "@/components/fc/ui";
+import { Chip, EmptyState, F, PageHeader, Sheet, ToggleRow, body, card } from "@/components/fc/ui";
 import { deliverFile } from "@/lib/fc/download";
 import { EQUIPMENT_TYPES } from "@/lib/fc/exercises";
 import { ACTIVITIES, DIETS, GOALS, activityLabel, computeTargets, dietLabel, goalLabel } from "@/lib/fc/goals";
@@ -27,12 +27,12 @@ export const Route = createFileRoute("/_app/profile")({
 
 const VIEW_COPY: Record<ProfileView, { title: string; desc: string }> = {
   account: { title: "Account", desc: "Sign-in, age check and consents" },
-  settings: { title: "Settings", desc: "Appearance and usual training time" },
-  privacy: { title: "Privacy and sharing", desc: "Profile visibility, leagues and what you share" },
-  goals: { title: "Goals and targets", desc: "Body stats, diet and daily targets" },
-  apps: { title: "Connected apps", desc: "Apple Health, Strava and Garmin" },
+  settings: { title: "Settings", desc: "Appearance, simple mode and training time" },
+  privacy: { title: "Privacy", desc: "Profile visibility, leagues and sharing" },
+  goals: { title: "Goals", desc: "Body stats, diet and daily targets" },
+  apps: { title: "Apps", desc: "Apple Health, Strava and Garmin" },
   notifications: { title: "Notifications", desc: "Reminders, offers and quiet hours" },
-  help: { title: "Help & glossary", desc: "How 4Core works and plain-English terms" },
+  help: { title: "Help", desc: "How 4Core works and plain-English terms" },
   data: { title: "Your data", desc: "Export or delete your local data" },
   demo: { title: "Demo controls", desc: "Test notifications and reset the demo" },
 };
@@ -96,12 +96,12 @@ function Profile() {
     toast.success("Test notification sent");
   };
 
-  const backButton = <SubScreenHeader title={view ? VIEW_COPY[view].title : "Profile"} backLabel="Profile" onBack={() => setView(null)} />;
+  const backButton = null;
   const title = view ? VIEW_COPY[view].title : "Profile";
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
-      <PageHeader title={title} />
+      <PageHeader title={title} onBack={view ? () => setView(null) : undefined} backLabel="Profile" />
       <div style={body}>
         <div key={view ?? "main"} className="fc-seg-panel" style={{ maxWidth: 760, margin: "0 auto", display: "flex", flexDirection: "column" }}>
           {!view && (
@@ -167,6 +167,18 @@ function Profile() {
                     </button>
                   ))}
                 </div>
+              </section>
+              <section style={{ ...card, marginTop: 16 }}>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Display level</h2>
+                <ToggleRow
+                  title="Advanced stats"
+                  desc="Show technical training terms like RPE, 1RM, tempo, deload and volume. Off by default for plain-English labels."
+                  on={s.advancedStats}
+                  onChange={(value) => {
+                    s.set({ advancedStats: value });
+                    toast.success(value ? "Advanced stats on" : "Simple mode on");
+                  }}
+                />
               </section>
               <section style={{ ...card, marginTop: 16 }}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Equipment I have</h2>

@@ -69,44 +69,42 @@ export function FirstRunTip({ id, text }: { id: string; text: string }) {
   if (dismissed) return null;
 
   return (
-    <div
-      role="note"
+    <button
+      type="button"
+      role="tooltip"
+      onClick={() => dismissTip(id)}
+      aria-label={`${text} Tap to dismiss`}
       style={{
-        background: "var(--fc-accent-soft)",
-        border: "1px solid var(--fc-accent-text)",
-        borderRadius: 12,
-        padding: "10px 12px 10px 14px",
-        display: "flex",
+        position: "relative",
+        background: "var(--fc-text)",
+        color: "var(--fc-bg)",
+        border: 0,
+        borderRadius: 10,
+        padding: "8px 12px",
+        minHeight: 44,
+        display: "inline-flex",
         alignItems: "center",
-        justifyContent: "space-between",
         gap: 10,
+        textAlign: "left",
+        maxWidth: "100%",
+        boxShadow: "0 6px 20px rgba(0,0,0,0.18)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-        <HelpIcon size={18} color="var(--fc-accent-text)" />
-        <span style={{ ...F.sub, color: "var(--fc-text)", fontSize: 14 }}>{text}</span>
-      </div>
-      <button
-        type="button"
-        aria-label="Dismiss tip"
-        onClick={() => dismissTip(id)}
+      <span
+        aria-hidden="true"
         style={{
-          width: 44,
-          height: 44,
-          minHeight: 44,
-          border: 0,
-          borderRadius: 999,
-          background: "transparent",
-          color: "var(--fc-text-muted)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
+          position: "absolute",
+          top: -5,
+          left: 18,
+          width: 10,
+          height: 10,
+          background: "var(--fc-text)",
+          transform: "rotate(45deg)",
         }}
-      >
-        <CloseIcon size={18} />
-      </button>
-    </div>
+      />
+      <span style={{ fontSize: 13, lineHeight: 1.4, fontWeight: 500 }}>{text}</span>
+      <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.78, whiteSpace: "nowrap" }}>Got it</span>
+    </button>
   );
 }
 

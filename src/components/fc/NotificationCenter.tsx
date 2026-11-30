@@ -51,9 +51,75 @@ export function useNotifBuildState(): NotifBuildState {
   };
 }
 
-export function NotificationBell() {
+export function NotificationInboxSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useDemo();
   const nav = useNavigate();
+  const unread = s.notifications.filter((n) => !n.read).length;
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Inbox">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <span style={{ ...F.sub }}>
+          {unread > 0 ? `${unread} unread` : "All caught up"}
+        </span>
+        {unread > 0 && (
+          <button
+            type="button"
+            onClick={() => s.markAllNotificationsRead()}
+            style={{ minHeight: 44, border: 0, background: "transparent", color: "var(--fc-accent-text)", fontWeight: 600, fontSize: 14, padding: "4px 8px" }}
+          >
+            Mark all read
+          </button>
+        )}
+      </div>
+      {s.notifications.length === 0 ? (
+        <div style={{ ...F.body, color: "var(--fc-text-muted)", padding: "12px 0" }}>
+          No messages yet. Fuel, training and reward updates land here.
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {s.notifications.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() => {
+                s.markNotificationRead(n.id);
+                onClose();
+                void nav({ to: n.route });
+              }}
+              style={{
+                textAlign: "left",
+                padding: 14,
+                borderRadius: 12,
+                border: 0,
+                background: n.read ? "var(--fc-surface-2)" : "var(--fc-accent-soft)",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 12,
+              }}
+            >
+              <FourAppIcon size={34} />
+              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>{n.title}</span>
+                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)", flexShrink: 0 }}>{relativeTime(n.createdAt)}</span>
+                </div>
+                <div style={{ fontSize: 14, color: "var(--fc-text-muted)", lineHeight: 1.45 }}>{n.body}</div>
+                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                  <Chip color="#5802ae">{n.category.charAt(0).toUpperCase() + n.category.slice(1)}</Chip>
+                  {!n.read && <Chip color="#eb0448">New</Chip>}
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+export function NotificationBell() {
+  const s = useDemo();
   const [open, setOpen] = useState(false);
   const unread = s.notifications.filter((n) => !n.read).length;
 
@@ -117,64 +183,7 @@ export function NotificationBell() {
         )}
       </button>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="Notifications">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <span style={{ ...F.sub }}>
-            {unread > 0 ? `${unread} unread` : "All caught up"}
-          </span>
-          {unread > 0 && (
-            <button
-              type="button"
-              onClick={() => s.markAllNotificationsRead()}
-              style={{ minHeight: 44, border: 0, background: "transparent", color: "var(--fc-accent-text)", fontWeight: 600, fontSize: 14, padding: "4px 8px" }}
-            >
-              Mark all read
-            </button>
-          )}
-        </div>
-        {s.notifications.length === 0 ? (
-          <div style={{ ...F.body, color: "var(--fc-text-muted)", padding: "12px 0" }}>
-            No notifications yet. Fuel, training and reward updates land here.
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {s.notifications.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => {
-                  s.markNotificationRead(n.id);
-                  setOpen(false);
-                  void nav({ to: n.route });
-                }}
-                style={{
-                  textAlign: "left",
-                  padding: 14,
-                  borderRadius: 10,
-                  border: n.read ? "1px solid var(--fc-border)" : "1px solid var(--fc-accent-text)",
-                  background: n.read ? "var(--fc-surface)" : "var(--fc-accent-soft)",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 12,
-                }}
-              >
-                <FourAppIcon size={34} />
-                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>{n.title}</span>
-                    <span style={{ ...F.ocr, color: "var(--fc-text-muted)", flexShrink: 0 }}>{relativeTime(n.createdAt)}</span>
-                  </div>
-                  <div style={{ fontSize: 14, color: "var(--fc-text-muted)", lineHeight: 1.45 }}>{n.body}</div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                    <Chip color="#5802ae">{n.category.charAt(0).toUpperCase() + n.category.slice(1)}</Chip>
-                    {!n.read && <Chip color="#eb0448">New</Chip>}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-      </Sheet>
+      <NotificationInboxSheet open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

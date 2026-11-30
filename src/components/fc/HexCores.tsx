@@ -1,9 +1,10 @@
 import { CheckIcon, CoreIcon } from "./icons";
 import { summarizeCores, type CoreDatum, type CoreId } from "@/lib/fc/cores";
 
-const CENTRE = 120;
-const STROKE_W = 14;
-const RADII: Record<CoreId, number> = { energy: 106, performance: 80, hydration: 54, recovery: 28 };
+const HEX_CENTRE = 36;
+const HEX_RADIUS = 29;
+const STROKE_W = 5.5;
+
 export const CORE_TOKEN: Record<CoreId, string> = {
   energy: "var(--fc-core-energy)",
   performance: "var(--fc-core-performance)",
@@ -12,8 +13,8 @@ export const CORE_TOKEN: Record<CoreId, string> = {
 };
 
 // Start mid-way along the top-right edge so all six corners are proper L joins with zero top-vertex seam.
-export function hexPath(radius: number): string {
-  const c = CENTRE;
+export function hexPath(radius: number, centre = 120): string {
+  const c = centre;
   const x = 0.866 * radius;
   const mx = c + x / 2;
   const my = c - (3 * radius) / 4;
@@ -31,7 +32,6 @@ export function CoreBadge({ core, closed = false, size = 32 }: { core: CoreId; c
         height: size,
         borderRadius: 10,
         background: closed ? "var(--fc-accent-soft)" : "var(--fc-surface-2)",
-        border: `1px solid ${closed ? color : "var(--fc-border)"}`,
         color,
         display: "inline-flex",
         alignItems: "center",
@@ -68,84 +68,79 @@ export function CoreBadge({ core, closed = false, size = 32 }: { core: CoreId; c
 export const HexSwatch = CoreBadge;
 
 function partialDash(value: number, radius: number): number {
-  // Account for the rounded end caps so an unclosed core always shows a clear visible gap.
   const perimeter = 6 * radius;
   const capPct = (STROKE_W / perimeter) * 100;
-  const maxVisible = Math.max(40, 100 - capPct - 10);
-  return Math.max(3, Math.min(maxVisible, value));
+  const maxVisible = Math.max(40, 100 - capPct - 8);
+  return Math.max(4, Math.min(maxVisible, value));
 }
 
-export function HexCores({ cores, size = 180, onSelect }: { cores: CoreDatum[]; size?: number; onSelect?: ((id: CoreId) => void) | undefined }) {
+export function HexCores({
+  cores,
+  onSelect,
+}: {
+  cores: CoreDatum[];
+  size?: number;
+  onSelect?: ((id: CoreId) => void) | undefined;
+}) {
   const { closedCount } = summarizeCores(cores);
   const label = cores.map((core) => `${core.name} core ${core.value}%`).join(", ");
+  const path = hexPath(HEX_RADIUS, HEX_CENTRE);
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 240 240"
-      role="img"
-      aria-label={`${closedCount} of 4 cores closed. ${label}`}
-      style={{ display: "block", overflow: "visible", touchAction: "manipulation" }}
-    >
+    <div className="fc-cores-row" role="group" aria-label={`${closedCount} of 4 cores closed. ${label}`}>
       {cores.map((core) => {
-        const radius = RADII[core.id];
-        const path = hexPath(radius);
+        const color = CORE_TOKEN[core.id];
         return (
-          <g key={core.id}>
-            <path d={path} fill="none" stroke="var(--fc-track)" strokeWidth={STROKE_W} strokeLinejoin="round" />
-            {core.closed ? (
-              <path
-                className="fc-core-progress"
-                d={path}
-                fill="none"
-                stroke={CORE_TOKEN[core.id]}
-                strokeWidth={STROKE_W}
-                strokeLinejoin="round"
-              />
-            ) : core.value > 0 ? (
-              <path
-                className="fc-core-progress"
-                d={path}
-                fill="none"
-                stroke={CORE_TOKEN[core.id]}
-                strokeWidth={STROKE_W}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                pathLength="100"
-                strokeDasharray={`${partialDash(core.value, radius)} 100`}
-              />
-            ) : null}
-            {onSelect && (
-              <path
-                d={path}
-                fill="none"
-                stroke="transparent"
-                strokeWidth="20"
-                strokeLinejoin="round"
-                pointerEvents="stroke"
-                onClick={() => onSelect(core.id)}
-                style={{ cursor: "pointer" }}
+          <button
+            key={core.id}
+            type="button"
+            className="fc-core-tile"
+            onClick={() => onSelect?.(core.id)}
+            aria-label={`${core.name}: ${core.detail}, ${core.value}%`}
+          >
+            <div style={{ position: "relative", width: 64, height: 64, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width={64} height={64} viewBox="0 0 72 72" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+                <path
+                  d={path}
+                  fill={core.closed ? color : "none"}
+                  stroke={core.closed ? color : "var(--fc-track)"}
+                  strokeWidth={STROKE_W}
+                  strokeLinejoin="round"
+                />
+                {!core.closed && core.value > 0 && (
+                  <path
+                    className="fc-core-progress"
+                    d={path}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={STROKE_W}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    pathLength="100"
+                    strokeDasharray={`${partialDash(core.value, HEX_RADIUS)} 100`}
+                  />
+                )}
+              </svg>
+              <span
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: core.closed ? "var(--fc-core-check)" : color,
+                }}
               >
-                <title>Open {core.name} core</title>
-              </path>
-            )}
-          </g>
+                {core.closed ? <CheckIcon size={22} color="var(--fc-core-check)" /> : <CoreIcon core={core.id} size={22} color={color} />}
+              </span>
+            </div>
+            <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, color: "var(--fc-text)" }}>{core.name}</span>
+            <span style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.2, color: "var(--fc-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+              {core.shortStatus}
+            </span>
+          </button>
         );
       })}
-      <text
-        x={CENTRE}
-        y={CENTRE + 6}
-        textAnchor="middle"
-        fill="var(--fc-text)"
-        style={{
-          fontFamily: "var(--fc-font-display)",
-          fontWeight: 800,
-          fontSize: 18,
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {closedCount}/4
-      </text>
-    </svg>
+    </div>
   );
 }

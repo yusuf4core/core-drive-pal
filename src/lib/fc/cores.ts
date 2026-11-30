@@ -1,4 +1,5 @@
 import type { LogEntry } from "./store";
+import { recoveryStatus } from "./simple";
 
 export const SLEEP_GOAL_HOURS = 8;
 export const CAN_FLUID_ML = 330;
@@ -11,6 +12,7 @@ export type CoreDatum = {
   value: number;
   closed: boolean;
   detail: string;
+  shortStatus: string;
 };
 
 export type CoreInputs = {
@@ -28,6 +30,7 @@ export type CoreInputs = {
   sleepHours: number;
   readinessScore: number;
   forceClosed?: boolean;
+  simpleMode?: boolean;
 };
 
 const cap = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -81,9 +84,14 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
           ? "Rest day logged"
           : "Log your rest day";
 
+  const recWord = recoveryStatus(input.readinessScore);
   const recoveryDetail = recoveryClosed
-    ? `Closed · ${formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours)} sleep`
-    : `${formatSleep(input.sleepHours)} · ${input.readinessScore} readiness`;
+    ? input.simpleMode
+      ? "Recovery: good"
+      : `Closed · ${formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours)} sleep`
+    : input.simpleMode
+      ? `Recovery: ${recWord}`
+      : `${formatSleep(input.sleepHours)} · ${input.readinessScore} readiness`;
 
   return [
     {
@@ -92,6 +100,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: energy,
       closed: energyClosed,
       detail: input.forceClosed ? "Calories and protein closed" : `${Math.round(input.kcal).toLocaleString("en-GB")} of ${input.kcalTarget.toLocaleString("en-GB")} kcal`,
+      shortStatus: energyClosed ? "Done" : `${energy}%`,
     },
     {
       id: "performance",
@@ -99,6 +108,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: performance,
       closed: performanceClosed,
       detail: performanceDetail,
+      shortStatus: performanceClosed ? "Done" : input.trainingDay ? (input.sessionTime ?? "Planned") : "Rest",
     },
     {
       id: "hydration",
@@ -106,6 +116,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: hydration,
       closed: hydrationClosed,
       detail: input.forceClosed ? "Water target closed" : `${formatLitres(hydrationMl)} of ${formatLitres(input.waterTargetMl)} L`,
+      shortStatus: hydrationClosed ? "Done" : `${formatLitres(hydrationMl)} L`,
     },
     {
       id: "recovery",
@@ -113,6 +124,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: recovery,
       closed: recoveryClosed,
       detail: recoveryDetail,
+      shortStatus: recoveryClosed ? "Good" : input.simpleMode ? recWord.charAt(0).toUpperCase() + recWord.slice(1) : `${recovery}%`,
     },
   ];
 }

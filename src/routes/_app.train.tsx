@@ -2,12 +2,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
-import { PrIcon, StrengthIcon } from "@/components/fc/icons";
+import { MoreHorizontalIcon, PrIcon, StrengthIcon } from "@/components/fc/icons";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, card, grid } from "@/components/fc/ui";
 import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { todayKey } from "@/lib/fc/data";
-import { PROGRAMMES, est1RM, programmeById } from "@/lib/fc/programmes";
+import { PROGRAMMES, est1RM, getWeekSchedule, programmeById } from "@/lib/fc/programmes";
 import { pageHead } from "@/lib/fc/head";
+import { bestLiftLabel, fmtInt, loadLabel, sessionDisplayName } from "@/lib/fc/simple";
 import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/train")({
@@ -34,16 +35,21 @@ function Train() {
     s.setTabState("/train", { segment: nextSeg });
   };
   const [progOpen, setProgOpen] = useState(false);
+  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
   const [trainTogetherOpen, setTrainTogetherOpen] = useState(false);
   const [liftId, setLiftId] = useState("back-squat");
   const prog = programmeById(s.programmeId);
   const under16 = isUnder16(s.dob);
+  const simple = !s.advancedStats;
   const activeTrainTogether = s.social.trainTogether.find((t) => t.status === "active");
-  const doneIds = new Set(s.workoutLog.filter((w) => w.programmeId === prog.id && w.week === s.programmeWeek).map((w) => w.dayId));
-  const nextDay = prog.days.find((d) => !doneIds.has(d.id)) ?? prog.days[0]!;
+  const schedule = getWeekSchedule(prog, s.workoutLog, s.programmeWeek);
+  const nextDay = schedule.todaySession ?? schedule.nextSession;
+  const isRestToday = !schedule.todaySession;
+  const todayDone = Boolean(schedule.todaySession && schedule.items.find((i) => i.day.id === schedule.todaySession?.id)?.done);
   const isDeload = s.programmeWeek % prog.deloadEvery === 0;
   const history = [...s.workoutLog].sort((a, b) => b.date.localeCompare(a.date));
   const sessionTime = s.sessionTimes[nextDay.id] ?? s.usualTrainingTime;
+  const nextTitle = sessionDisplayName(nextDay.id, nextDay.title, simple);
   const todayStr = todayKey();
   const activeTweak = s.workoutTweaks[nextDay.id]?.date === todayStr ? s.workoutTweaks[nextDay.id] : null;
   const restLogged = s.restDaysLogged.includes(todayStr);
@@ -86,30 +92,13 @@ function Train() {
       <SegmentedControl ariaLabel="Training sections" value={segment} onChange={setSegment} options={[{ id: "plan", label: "Plan" }, { id: "history", label: "History" }, { id: "progress", label: "Progress" }]} />
       <div style={body}>
         <div key={segment} className="fc-seg-panel" style={{ maxWidth: 1040, margin: "0 auto" }}>
-          <div style={{ ...F.sub, marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <StrengthIcon size={16} />
-              Week {s.programmeWeek}{isDeload ? " · Deload" : ""} · {prog.name}
-              {isDeload && <InfoButton termId="deload" />}
-            </span>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Link to="/library" className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px" }}>Exercise library</Link>
-              <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px" }} onClick={() => setProgOpen(true)}>Switch programme</button>
-            </div>
-          </div>
-
-          <div style={{ marginBottom: 16 }}>
-            <FirstRunTip id="tip-train" text="Start today's session to log sets and reps, or switch to Progress to track your estimated maxes." />
-          </div>
-
           {segment === "plan" && (
             <div className="fc-card-grid" style={grid}>
-              <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", gridColumn: "1 / -1" }}>
+              <section style={{ ...card, background: "#000000", color: "#ffffff", gridColumn: "1 / -1" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ ...F.bebas, color: "#d8bfff" }}>Today's session</span>
+                  <span style={{ ...F.bebas, color: "#d8bfff" }}>{isRestToday ? "Today · Rest day" : todayDone ? "Today · Done" : "Today's session"}</span>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#d8d8d8" }}>
-                      <span style={F.bebas}>Time</span>
                       <input
                         aria-label="Session time"
                         type="time"
@@ -118,13 +107,21 @@ function Train() {
                           s.setSessionTime(nextDay.id, e.target.value);
                           toast.success(`Session time set to ${e.target.value}`);
                         }}
-                        style={{ height: 48, borderRadius: 8, border: "1px solid rgba(255,255,255,0.28)", background: "#181818", color: "#ffffff", padding: "0 8px", ...F.ocr }}
+                        style={{ height: 44, borderRadius: 8, border: "1px solid rgba(255,255,255,0.24)", background: "#181818", color: "#ffffff", padding: "0 8px", ...F.ocr }}
                       />
                     </label>
-                    <Chip color="#d8d8d8">{nextDay.estMinutes} min · {nextDay.load} load</Chip>
+                    <Chip color="#d8d8d8">{nextDay.estMinutes} min · {loadLabel(nextDay.load, simple)}</Chip>
+                    <button
+                      type="button"
+                      aria-label="Session options"
+                      onClick={() => setSessionMenuOpen(true)}
+                      style={{ width: 44, height: 44, minHeight: 44, borderRadius: 10, border: "1px solid rgba(255,255,255,0.24)", background: "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                    >
+                      <MoreHorizontalIcon size={20} color="#ffffff" />
+                    </button>
                   </div>
                 </div>
-                <h2 style={{ ...F.big, fontSize: 40, lineHeight: 0.95, margin: 0 }}>{nextDay.title}</h2>
+                <h2 style={{ ...F.big, fontSize: 38, lineHeight: 0.96, margin: 0 }}>{nextTitle}</h2>
                 {activeTweak && (
                   <div style={{ background: "rgba(155,92,255,0.2)", border: "1px solid #9b5cff", borderRadius: 10, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <div>
@@ -138,63 +135,66 @@ function Train() {
                   {nextDay.exercises.slice(0, 3).map((exercise) => <div key={exercise.id} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{exercise.name}</span><span style={{ ...F.ocr, color: "#d8d8d8", whiteSpace: "nowrap" }}>{exercise.sets} x {exercise.reps}</span></div>)}
                   {nextDay.exercises.length > 3 && <span style={F.subDark}>+ {nextDay.exercises.length - 3} more in session preview</span>}
                 </div>
-                <p style={{ ...F.body, fontSize: 14, color: "#d8d8d8", margin: 0 }}>{isDeload ? "Deload: drop load 20 to 30% and stay crisp." : "Readiness and your fuelling plan are in the session preview."}</p>
+                {!simple && isDeload && <p style={{ ...F.body, fontSize: 14, color: "#d8d8d8", margin: 0 }}>Deload: drop load 20 to 30% and stay crisp.</p>}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  {!s.isTrainingDay && <button className="fc-btn-light" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</button>}
-                  <button className="fc-btn-light" onClick={() => nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } })}>Start session</button>
-                  {!under16 && (
-                    <button
-                      type="button"
-                      onClick={() => setTrainTogetherOpen(true)}
-                      style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 }}
-                    >
-                      {activeTrainTogether ? `With ${activeTrainTogether.friendName.split(" ")[0]}` : "Train together"}
-                    </button>
+                  {isRestToday ? (
+                    <button className="fc-btn-light" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</button>
+                  ) : (
+                    <button className="fc-btn-light" onClick={() => nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } })}>Start</button>
                   )}
-                  <Link
-                    to="/coach"
-                    search={{ q: `Fuel me for ${nextDay.title} at ${sessionTime} and tell me how to pace it.` }}
-                    style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16, display: "inline-flex", alignItems: "center", textDecoration: "none" }}
-                  >
-                    Ask coach
-                  </Link>
                 </div>
               </section>
 
-              <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 0 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 12 }}>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <FirstRunTip id="tip-train" text="Tap Start to log sets, or check Progress for your best lifts." />
+              </div>
+
+              <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>This week</h2>
-                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{doneIds.size} / {prog.days.length} done</span>
+                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{schedule.doneCount} / {prog.days.length} done</span>
                 </div>
-                {prog.days.map((day) => {
-                  const done = doneIds.has(day.id);
+                {schedule.items.map(({ day, done, isToday }) => {
+                  const dayTitle = sessionDisplayName(day.id, day.title, simple);
                   return (
-                    <div key={day.id} style={{ display: "flex", gap: 12, padding: "16px 0", borderTop: "1px solid var(--fc-border)", alignItems: "center" }}>
-                      <span style={{ ...F.bebas, width: 40, color: done ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{day.dayLabel}</span>
+                    <div key={day.id} style={{ display: "flex", gap: 12, padding: "12px 10px", borderRadius: 12, background: isToday ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", alignItems: "center" }}>
+                      <span style={{ ...F.bebas, width: 40, color: done || isToday ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{day.dayLabel}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, fontSize: 16 }}>{day.title}</div>
+                        <div style={{ fontWeight: 600, fontSize: 16 }}>{dayTitle}{isToday ? " · Today" : ""}</div>
                         <div style={F.sub}>{day.exercises.length} exercises · {day.estMinutes} min</div>
                       </div>
-                      {done ? <Chip color="#5802ae">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14 }} onClick={() => nav({ to: "/workout/$dayId", params: { dayId: day.id } })}>Start</button>}
+                      {done ? <Chip color="#5802ae">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14, border: 0, background: "var(--fc-surface)" }} onClick={() => nav({ to: "/workout/$dayId", params: { dayId: day.id } })}>Start</button>}
                     </div>
                   );
                 })}
               </section>
+
+              <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "4px 2px" }}>
+                <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <StrengthIcon size={16} />
+                  Week {s.programmeWeek}{!simple && isDeload ? " · Deload" : ""} · {prog.name}
+                  {!simple && isDeload && <InfoButton termId="deload" />}
+                </span>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <Link to="/library" className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px", border: 0 }}>Library</Link>
+                  <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px", border: 0 }} onClick={() => setProgOpen(true)}>Switch programme</button>
+                </div>
+              </div>
             </div>
           )}
 
           {segment === "history" && (
             <div className="fc-card-grid" style={grid}>
-              <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 0 }}>
-                <h2 style={{ ...F.bebas, margin: "0 0 12px" }}>Past workouts</h2>
+              <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 8 }}>
+                <h2 style={{ ...F.bebas, margin: "0 0 4px" }}>Past workouts</h2>
                 {history.length === 0 ? <EmptyState title="No workouts yet" message="Finish your first session and it will land here." action={<button className="fc-btn" onClick={() => setSegment("plan")}>View plan</button>} /> : history.map((workout) => (
-                  <div key={workout.id} style={{ padding: "16px 0", borderTop: "1px solid var(--fc-border)", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                  <div key={workout.id} style={{ padding: "12px 10px", borderRadius: 12, background: "var(--fc-surface-2)", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: 16 }}>{workout.title}</div>
+                      <div style={{ fontWeight: 700, fontSize: 16 }}>{sessionDisplayName(workout.dayId, workout.title, simple)}</div>
                       <div style={F.sub}>{workout.date} · Week {workout.week} · {workout.durationMin} min</div>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <div style={{ ...F.num, fontSize: 20 }}>{workout.volumeKg.toLocaleString()} kg</div>
+                      {!simple && <div style={{ ...F.num, fontSize: 20 }}>{fmtInt(workout.volumeKg)} kg</div>}
                       <div style={F.sub}>{workout.prs.length > 0 ? `${workout.prs.length} new PRs` : "Session logged"}</div>
                     </div>
                   </div>
@@ -221,8 +221,8 @@ function Train() {
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <h2 style={{ ...F.bebas, margin: 0 }}>Estimated 1RM</h2>
-                    <InfoButton termId="1rm" />
+                    <h2 style={{ ...F.bebas, margin: 0 }}>{bestLiftLabel(simple)}</h2>
+                    {!simple && <InfoButton termId="1rm" />}
                   </div>
                   {liftStalled && <Chip color="#b84400">Plateau</Chip>}
                 </div>
@@ -233,36 +233,25 @@ function Train() {
                   const max = Math.max(...liftTrend.map((item) => item.val), 60);
                   return <div key={`${point.date}-${i}`} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}><span style={F.ocr}>{point.val}kg</span><div style={{ width: "100%", height: `${Math.max(12, (point.val / max) * 80)}%`, background: i === liftTrend.length - 1 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0" }} /><span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{point.label}</span></div>;
                 })}</div>}
-                {liftTrend.length > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: "1px solid var(--fc-border)", paddingTop: 12 }}>
-                    <span style={F.sub}>{liftStalled ? `${selectedLift.label} has stalled.` : `Want to push ${selectedLift.label}?`}</span>
-                    <Link
-                      to="/coach"
-                      search={{ q: `My ${selectedLift.label} is sitting around ${liftTrend[liftTrend.length - 1]!.val}kg est 1RM. What should I tweak next session?` }}
-                      className="fc-btn-secondary"
-                      style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14 }}
-                    >
-                      Ask coach
-                    </Link>
-                  </div>
-                )}
               </section>
 
-              <section style={card}>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                  <h2 style={{ ...F.bebas, margin: 0 }}>Weekly volume</h2>
-                  <InfoButton termId="volume" />
-                </div>
-                {weeklyVol.length === 0 ? <EmptyState title="No volume yet" message="Your weekly training volume will build here." /> : <div style={{ height: 150, display: "flex", alignItems: "flex-end", gap: 14 }}>{weeklyVol.map((week, i) => <div key={week.label} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}><span style={F.ocr}>{(week.vol / 1000).toFixed(1)}t</span><div style={{ width: "100%", height: `${Math.max(12, (week.vol / maxVol) * 80)}%`, background: i === weeklyVol.length - 1 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0" }} /><span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{week.label}</span></div>)}</div>}
-              </section>
+              {!simple && (
+                <section style={card}>
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <h2 style={{ ...F.bebas, margin: 0 }}>Weekly volume</h2>
+                    <InfoButton termId="volume" />
+                  </div>
+                  {weeklyVol.length === 0 ? <EmptyState title="No volume yet" message="Your weekly training volume will build here." /> : <div style={{ height: 150, display: "flex", alignItems: "flex-end", gap: 14 }}>{weeklyVol.map((week, i) => <div key={week.label} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}><span style={F.ocr}>{(week.vol / 1000).toFixed(1)}t</span><div style={{ width: "100%", height: `${Math.max(12, (week.vol / maxVol) * 80)}%`, background: i === weeklyVol.length - 1 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0" }} /><span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{week.label}</span></div>)}</div>}
+                </section>
+              )}
 
               <section style={{ ...card, gridColumn: "1 / -1" }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                   <PrIcon size={18} color="var(--fc-accent-text)" />
                   <h2 style={{ ...F.bebas, margin: 0 }}>Personal records</h2>
-                  <InfoButton termId="pr" />
+                  {!simple && <InfoButton termId="pr" />}
                 </div>
-                {prList.length === 0 ? <EmptyState title="No PRs yet" message="Complete a main lift and your best estimates will appear here." /> : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>{prList.map((pr) => <div key={pr.id} style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 16 }}><div style={{ fontWeight: 700, fontSize: 16 }}>{pr.label}</div><div style={{ ...F.num, fontSize: 28, color: "var(--fc-accent-text)", marginTop: 6 }}>{pr.best1rm} kg</div><div style={{ ...F.sub, marginTop: 4 }}>Est. 1RM · best {pr.bestSet}</div></div>)}</div>}
+                {prList.length === 0 ? <EmptyState title="No PRs yet" message="Complete a main lift and your best lifts will appear here." /> : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>{prList.map((pr) => <div key={pr.id} style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16 }}><div style={{ fontWeight: 700, fontSize: 16 }}>{pr.label}</div><div style={{ ...F.num, fontSize: 28, color: "var(--fc-accent-text)", marginTop: 6 }}>{pr.best1rm} kg</div><div style={{ ...F.sub, marginTop: 4 }}>{simple ? `Best set ${pr.bestSet}` : `Est. 1RM · best ${pr.bestSet}`}</div></div>)}</div>}
               </section>
             </div>
           )}
@@ -285,6 +274,28 @@ function Train() {
             <span style={{ ...F.ocr, width: 36, textAlign: "center" }}>W{s.programmeWeek}</span>
             <button aria-label="Next week" onClick={() => s.setProgramme(s.programmeId, Math.min(12, s.programmeWeek + 1))} style={{ width: 44, height: 44, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface)", color: "var(--fc-text)", fontSize: 18 }}>+</button>
           </div>
+        </div>
+      </Sheet>
+      <Sheet open={sessionMenuOpen} onClose={() => setSessionMenuOpen(false)} title={nextTitle}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {!under16 && (
+            <button
+              type="button"
+              className="fc-btn-secondary"
+              style={{ border: 0, background: "var(--fc-surface-2)" }}
+              onClick={() => { setSessionMenuOpen(false); setTrainTogetherOpen(true); }}
+            >
+              {activeTrainTogether ? `Training with ${activeTrainTogether.friendName.split(" ")[0]}` : "Train together"}
+            </button>
+          )}
+          <button
+            type="button"
+            className="fc-btn-secondary"
+            style={{ border: 0, background: "var(--fc-surface-2)" }}
+            onClick={() => { setSessionMenuOpen(false); void nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } }); }}
+          >
+            Preview exercises
+          </button>
         </div>
       </Sheet>
       <TrainTogetherSheet

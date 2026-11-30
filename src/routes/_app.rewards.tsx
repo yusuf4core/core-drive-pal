@@ -42,7 +42,7 @@ function Rewards() {
         <div key={segment} className="fc-seg-panel" style={{ maxWidth: 1040, margin: "0 auto" }}>
           {segment === "points" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }}>
+              <section style={{ ...card, background: "#000000", color: "#ffffff" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                   <span style={{ ...F.bebas, color: "#d8bfff" }}>Lifetime points</span>
                   <InfoButton termId="points-vs-xp" dark />
@@ -50,13 +50,13 @@ function Rewards() {
                 <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
                   <div style={{ ...F.big, fontSize: "clamp(64px, 16vw, 80px)", lineHeight: 0.84, display: "inline-flex", alignItems: "center", gap: 12 }}>
                     <PointsIcon size={40} color="#9b5cff" />
-                    {s.points}
+                    {s.points.toLocaleString("en-GB")}
                   </div>
                   <div style={{ flex: "1 1 240px", maxWidth: 480 }}>
                     <div style={{ fontWeight: 700, fontSize: 18 }}>Next: {next.title}</div>
                     <div style={{ ...F.ocr, color: "#d8d8d8", marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <PointsIcon size={15} color="#d8d8d8" />
-                      {s.points} / {next.at} pts
+                      {s.points.toLocaleString("en-GB")} / {next.at.toLocaleString("en-GB")} pts
                     </div>
                   </div>
                 </div>
@@ -64,11 +64,6 @@ function Rewards() {
                   <div className="fc-grow" style={{ height: "100%", width: `${next.pct}%`, background: "#5802ae" }} />
                 </div>
                 <p style={{ ...F.body, color: "#e8e8e8", margin: 0 }}>{nextCopy(s.points, s.foundersClaimed)}</p>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <Chip color="#d8d8d8">10 pts per scan</Chip>
-                  <Chip color="#d8d8d8">Points never spend</Chip>
-                  <Chip color="#d8d8d8">50 pts a day max</Chip>
-                </div>
               </section>
 
               <section style={card}>
@@ -76,7 +71,7 @@ function Rewards() {
                   <h2 style={{ ...F.bebas, margin: 0 }}>Reward ladder</h2>
                   <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{s.claimed.length} claimed</span>
                 </div>
-                <div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {list.map((at) => {
                     const reward = rewardAt(at, s.foundersClaimed);
                     const reached = at <= s.points;
@@ -84,7 +79,7 @@ function Rewards() {
                     const claimed = s.claimed.includes(at);
                     const remaining = Math.max(0, at - s.points);
                     return (
-                      <div key={at} style={{ display: "flex", gap: 12, padding: "16px 0", borderTop: "1px solid var(--fc-border)", alignItems: "flex-start" }}>
+                      <div key={at} style={{ display: "flex", gap: 12, padding: "12px 12px", borderRadius: 12, background: "var(--fc-surface-2)", alignItems: "flex-start" }}>
                         <span aria-hidden style={{ width: 12, height: 12, marginTop: 8, borderRadius: 3, transform: "rotate(45deg)", background: reached ? "var(--fc-accent-text)" : "var(--fc-surface)", border: `2px solid ${reached ? "var(--fc-accent-text)" : isNext ? "var(--fc-text)" : "var(--fc-text-muted)"}`, flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>

@@ -81,9 +81,9 @@ export const PROGRAMMES: Programme[] = [
         load: "high",
         exercises: [
           { id: "bench-press", name: "Barbell Bench Press", sets: 4, reps: "6-8", targetRpe: 8, restSec: 150, isLower: false, alternatives: ["Dumbbell Bench Press", "Incline Barbell Press"] },
-          { id: "barbell-row", name: "Barbell Row", sets: 4, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Chest-Supported Row", "Cable Seated Row"] },
+          { id: "incline-db", name: "Incline Dumbbell Press", sets: 4, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Dumbbell Bench Press", "Machine Chest Press"] },
           { id: "ohp", name: "Overhead Press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Seated Dumbbell Press", "Landmine Press"] },
-          { id: "lat-pulldown", name: "Weighted Pull-up", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Lat Pulldown", "Neutral-Grip Pull-up"] },
+          { id: "lateral-raise", name: "Lateral Raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Cable Lateral Raise"] },
         ],
       },
       {
@@ -106,10 +106,11 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 55,
         load: "high",
         exercises: [
-          { id: "incline-db", name: "Incline Dumbbell Press", sets: 4, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Barbell Bench Press", "Machine Chest Press"] },
+          { id: "lat-pulldown", name: "Weighted Pull-up", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Lat Pulldown", "Neutral-Grip Pull-up"] },
           { id: "barbell-row", name: "Barbell Row", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Single-Arm DB Row", "T-Bar Row"] },
-          { id: "lateral-raise", name: "Lateral Raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Cable Lateral Raise"] },
+          { id: "cable-seated-row", name: "Seated Cable Row", sets: 3, reps: "10-12", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Chest-Supported DB Row", "Seated Machine Row"] },
           { id: "face-pull", name: "Cable Face Pull", sets: 3, reps: "12-15", targetRpe: 7.5, restSec: 60, isLower: false, alternatives: ["Rear Delt Fly"] },
+          { id: "hammer-curl", name: "Dumbbell Hammer Curl", sets: 3, reps: "10-12", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Alternating Dumbbell Curl", "EZ-Bar Curl"] },
         ],
       },
       {
@@ -288,6 +289,70 @@ export function dayById(dayId: string): { programme: Programme; day: ProgrammeDa
   return null;
 }
 
+const WEEKDAY_MAP: Record<string, number> = {
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+  Sun: 7,
+};
+
+export function weekdayNumber(d = new Date()): number {
+  return ((d.getDay() + 6) % 7) + 1;
+}
+
+export function dayLabelToWeekday(label: string): number {
+  return WEEKDAY_MAP[label] ?? 1;
+}
+
+function localKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export type WeekDaySchedule = {
+  day: ProgrammeDay;
+  weekday: number;
+  isToday: boolean;
+  isPast: boolean;
+  isFuture: boolean;
+  done: boolean;
+};
+
+export function getWeekSchedule(
+  prog: Programme,
+  workoutLog: WorkoutEntry[],
+  week: number,
+  now = new Date(),
+): {
+  items: WeekDaySchedule[];
+  todaySession: ProgrammeDay | null;
+  nextSession: ProgrammeDay;
+  doneCount: number;
+} {
+  const todayWd = weekdayNumber(now);
+  const todayStr = localKey(now);
+  const items: WeekDaySchedule[] = prog.days.map((day) => {
+    const wd = dayLabelToWeekday(day.dayLabel);
+    const done = workoutLog.some(
+      (w) => w.programmeId === prog.id && w.week === week && w.dayId === day.id && w.date <= todayStr,
+    );
+    return { day, weekday: wd, isToday: wd === todayWd, isPast: wd < todayWd, isFuture: wd > todayWd, done };
+  });
+  const todayItem = items.find((i) => i.isToday) ?? null;
+  const todaySession = todayItem ? todayItem.day : null;
+  const nextItem =
+    (todayItem && !todayItem.done ? todayItem : null) ??
+    items.find((i) => !i.done && i.weekday >= todayWd) ??
+    items.find((i) => !i.done) ??
+    items[0]!;
+  return { items, todaySession, nextSession: nextItem.day, doneCount: items.filter((i) => i.done).length };
+}
+
 export function est1RM(weightKg: number, reps: number): number {
   if (weightKg <= 0 || reps <= 0) return 0;
   if (reps === 1) return Math.round(weightKg);
@@ -356,16 +421,13 @@ export function buildFuellingPlan(
   return { pre, canNote, intra, post };
 }
 
-function daysAgoIso(n: number): string {
-  const d = new Date();
+function daysAgoIso(n: number, base = new Date()): string {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
   d.setDate(d.getDate() - n);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return localKey(d);
 }
 
-export function seedJakeWorkouts(): WorkoutEntry[] {
+export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
   const mk = (
     id: string,
     ago: number,
@@ -380,14 +442,42 @@ export function seedJakeWorkouts(): WorkoutEntry[] {
       (tot, ex) => tot + ex.sets.reduce((s, st) => s + st.weightKg * st.reps, 0),
       0,
     );
-    return { id, date: daysAgoIso(ago), week, programmeId: "build-upper-lower", dayId, title, durationMin, volumeKg, prs, exercises };
+    return { id, date: daysAgoIso(ago, now), week, programmeId: "build-upper-lower", dayId, title, durationMin, volumeKg, prs, exercises };
   };
+
+  const todayWd = weekdayNumber(now);
+  const week3: WorkoutEntry[] = [];
+  if (todayWd > 1) {
+    week3.push(
+      mk("w3-ua", todayWd - 1, 3, "bul-upper-a", "Upper A · Push Focus", 58, [
+        { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 52.5, reps: 8, rpe: 8, done: true }, { weightKg: 52.5, reps: 8, rpe: 8, done: true }, { weightKg: 52.5, reps: 7, rpe: 8.5, done: true }] },
+      ], ["Barbell Bench Press 80kg x 8"]),
+    );
+  }
+  if (todayWd > 2) {
+    week3.push(
+      mk("w3-la", todayWd - 2, 3, "bul-lower-a", "Lower A · Squat Focus", 63, [
+        { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }] },
+        { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
+      ], ["Back Squat 112.5kg x 6", "Romanian Deadlift 105kg x 8"]),
+    );
+  }
+  if (todayWd > 4) {
+    week3.push(
+      mk("w3-ub", todayWd - 4, 3, "bul-upper-b", "Upper B · Pull Focus", 55, [
+        { exerciseId: "lat-pulldown", name: "Weighted Pull-up", isLower: false, sets: [{ weightKg: 10, reps: 8, rpe: 8, done: true }, { weightKg: 10, reps: 8, rpe: 8, done: true }, { weightKg: 10, reps: 7, rpe: 8.5, done: true }] },
+        { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
+      ]),
+    );
+  }
 
   return [
     // Week 1
     mk("w1-ua", 18, 1, "bul-upper-a", "Upper A · Push Focus", 56, [
       { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }, { weightKg: 75, reps: 7, rpe: 9, done: true }] },
-      { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 70, reps: 8, rpe: 7.5, done: true }, { weightKg: 70, reps: 8, rpe: 8, done: true }, { weightKg: 70, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 30, reps: 10, rpe: 8, done: true }, { weightKg: 30, reps: 10, rpe: 8, done: true }, { weightKg: 30, reps: 9, rpe: 8.5, done: true }] },
       { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 47.5, reps: 8, rpe: 8, done: true }, { weightKg: 47.5, reps: 8, rpe: 8, done: true }, { weightKg: 47.5, reps: 8, rpe: 8.5, done: true }] },
     ]),
     mk("w1-la", 16, 1, "bul-lower-a", "Lower A · Squat Focus", 62, [
@@ -395,13 +485,13 @@ export function seedJakeWorkouts(): WorkoutEntry[] {
       { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 7.5, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
     ]),
     mk("w1-ub", 14, 1, "bul-upper-b", "Upper B · Pull Focus", 54, [
-      { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 30, reps: 10, rpe: 8, done: true }, { weightKg: 30, reps: 10, rpe: 8, done: true }, { weightKg: 30, reps: 9, rpe: 8.5, done: true }] },
+      { exerciseId: "lat-pulldown", name: "Weighted Pull-up", isLower: false, sets: [{ weightKg: 5, reps: 8, rpe: 8, done: true }, { weightKg: 5, reps: 8, rpe: 8, done: true }, { weightKg: 5, reps: 7, rpe: 8.5, done: true }] },
       { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 72.5, reps: 8, rpe: 8, done: true }, { weightKg: 72.5, reps: 8, rpe: 8, done: true }, { weightKg: 72.5, reps: 8, rpe: 8, done: true }] },
     ]),
     // Week 2
     mk("w2-ua", 11, 2, "bul-upper-a", "Upper A · Push Focus", 58, [
       { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 7.5, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
-      { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 8, rpe: 8.5, done: true }] },
       { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 50, reps: 8, rpe: 8, done: true }, { weightKg: 50, reps: 8, rpe: 8, done: true }, { weightKg: 50, reps: 8, rpe: 8, done: true }] },
     ]),
     mk("w2-la", 9, 2, "bul-lower-a", "Lower A · Squat Focus", 64, [
@@ -409,18 +499,9 @@ export function seedJakeWorkouts(): WorkoutEntry[] {
       { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }] },
     ], ["Back Squat 110kg x 6"]),
     mk("w2-ub", 7, 2, "bul-upper-b", "Upper B · Pull Focus", 55, [
-      { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 8, rpe: 8.5, done: true }] },
+      { exerciseId: "lat-pulldown", name: "Weighted Pull-up", isLower: false, sets: [{ weightKg: 7.5, reps: 8, rpe: 8, done: true }, { weightKg: 7.5, reps: 8, rpe: 8, done: true }, { weightKg: 7.5, reps: 7, rpe: 8.5, done: true }] },
       { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 7.5, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }] },
     ]),
-    // Week 3 (this week: Mon + Tue done, Thu ready!)
-    mk("w3-ua", 3, 3, "bul-upper-a", "Upper A · Push Focus", 58, [
-      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
-      { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
-      { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 52.5, reps: 8, rpe: 8, done: true }, { weightKg: 52.5, reps: 8, rpe: 8, done: true }, { weightKg: 52.5, reps: 7, rpe: 8.5, done: true }] },
-    ], ["Barbell Bench Press 80kg x 8"]),
-    mk("w3-la", 1, 3, "bul-lower-a", "Lower A · Squat Focus", 63, [
-      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }] },
-      { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
-    ], ["Back Squat 112.5kg x 6", "Romanian Deadlift 105kg x 8"]),
+    ...week3,
   ];
 }
