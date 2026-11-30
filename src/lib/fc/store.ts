@@ -32,6 +32,18 @@ import {
   type XpEvent,
 } from "./game";
 import { CAN_FLUID_ML } from "./cores";
+import {
+  blockPersonInState,
+  canSendGameSocialPush,
+  canSendReactionBatch,
+  crewStreakQualified,
+  finishChallengeInState,
+  seedJakeSocialState,
+  type ChallengeType,
+  type ReactionKey,
+  type SocialPerson,
+  type SocialState,
+} from "./social";
 
 export type MealType = "breakfast" | "pre-workout" | "lunch" | "post-workout" | "dinner" | "snacks";
 export const MEALS: Array<{ id: MealType; label: string }> = [
@@ -122,6 +134,7 @@ type Data = {
   streakDays: number;
   streakLastSecuredDate: string | null;
   game: GameState;
+  social: SocialState;
   xpToast: XpToastState | null;
   activeCelebration: QueuedCelebration | null;
   sessionCelebrationShown: boolean;
@@ -236,12 +249,14 @@ export const initialData = (): Data => {
   const today = todayKey();
   const citrus = skuById("citrus-high");
   const game = seedJakeGameState();
+  const social = seedJakeSocialState();
   return {
     appearance: "system",
     xp: game.xp,
     streakDays: game.streakDays,
     streakLastSecuredDate: game.streakLastSecuredDate,
     game,
+    social,
     xpToast: null,
     activeCelebration: null,
     sessionCelebrationShown: false,
@@ -302,7 +317,7 @@ export const initialData = (): Data => {
     weekHistory: DEFAULT_WEEK_HISTORY,
     scans: 1,
     consents: { terms: true, health: true, location: false, marketing: false },
-    notif: { fuel: true, training: true, rewards: true, offers: false, weeklyCheckin: true, coach: true },
+    notif: { fuel: true, training: true, rewards: true, offers: false, weeklyCheckin: true, coach: true, social: true },
     quietHours: { enabled: true, start: "22:00", end: "07:00" },
     notifications: seedInitialNotifications(),
     activeBanner: null,
@@ -325,6 +340,24 @@ type Actions = {
   buyStreakFreeze: () => { ok: boolean; reason?: string };
   repairMissedStreak: () => { ok: boolean; reason?: string };
   claimWalletReward: (id: string) => void;
+  redeemWalletReward: (id: string) => void;
+  acceptFriendRequest: (reqId: string) => void;
+  declineFriendRequest: (reqId: string) => void;
+  sendFriendRequest: (person: SocialPerson) => void;
+  toggleFeedReaction: (feedId: string, reaction: ReactionKey) => void;
+  blockPerson: (personId: string) => void;
+  reportPerson: (personId: string) => void;
+  createChallenge: (input: { type: ChallengeType; friend: SocialPerson; lengthDays: number; target?: number; title?: string }) => string;
+  acceptPendingChallenge: (challengeId: string) => void;
+  finishChallenge: (challengeId: string) => { won: boolean; xpBonus: number };
+  startTrainTogether: (input: { friend: SocialPerson; sessionId: string; sessionTitle: string; mode: "in_person" | "remote" }) => string;
+  completeTrainTogether: (id: string) => void;
+  joinCrewByCode: (code: string) => { ok: boolean; name?: string; reason?: string };
+  demoReceiveFriendRequest: () => void;
+  demoFriendPostsPr: () => void;
+  demoFinishLiveDuel: () => void;
+  demoFriendAcceptsTrainTogether: () => void;
+  demoCrewHitsStreakDay: () => void;
   setPrivacy: (patch: Partial<PrivacySettings>) => void;
   dismissIntro: (key: string) => void;
   clearXpToast: () => void;
@@ -538,6 +571,312 @@ export const useDemo = create<Data & Actions>()(
             walletRewards: s.game.walletRewards.map((r) => (r.id === id ? { ...r, claimed: true } : r)),
           },
         })),
+      redeemWalletReward: (id) =>
+        set((s) => ({
+          game: {
+            ...s.game,
+            walletRewards: s.game.walletRewards.map((r) => (r.id === id ? { ...r, claimed: true, redeemed: true } : r)),
+          },
+        })),
+      acceptFriendRequest: (reqId) =>
+        set((s) => {
+          const req = s.social.requests.find((r) => r.id === reqId);
+          if (!req) return s;
+          const exists = s.social.friends.some((f) => f.id === req.person.id);
+          const nextBadges = s.game.badges.includes("social-friend") ? s.game.badges : [...s.game.badges, "social-friend"];
+          return {
+            game: { ...s.game, badges: nextBadges },
+            social: {
+              ...s.social,
+              requests: s.social.requests.filter((r) => r.id !== reqId),
+              friends: exists ? s.social.friends : [req.person, ...s.social.friends],
+            },
+          };
+        }),
+      declineFriendRequest: (reqId) =>
+        set((s) => ({
+          social: {
+            ...s.social,
+            requests: s.social.requests.filter((r) => r.id !== reqId),
+          },
+        })),
+      sendFriendRequest: (person) =>
+        set((s) => {
+          if (s.social.friends.some((f) => f.id === person.id) || s.social.requests.some((r) => r.person.id === person.id)) {
+            return s;
+          }
+          return {
+            social: {
+              ...s.social,
+              requests: [
+                { id: `req-${uid()}`, direction: "outgoing", person, createdAt: new Date().toISOString() },
+                ...s.social.requests,
+              ],
+            },
+          };
+        }),
+      toggleFeedReaction: (feedId, reaction) =>
+        set((s) => ({
+          social: {
+            ...s.social,
+            feed: s.social.feed.map((item) => {
+              if (item.id !== feedId) return item;
+              const active = item.userReactions.includes(reaction);
+              return {
+                ...item,
+                userReactions: active ? item.userReactions.filter((r) => r !== reaction) : [...item.userReactions, reaction],
+                reactions: {
+                  ...item.reactions,
+                  [reaction]: Math.max(0, item.reactions[reaction] + (active ? -1 : 1)),
+                },
+              };
+            }),
+          },
+        })),
+      blockPerson: (personId) =>
+        set((s) => ({
+          social: blockPersonInState(s.social, personId),
+        })),
+      reportPerson: (personId) =>
+        set((s) => ({
+          social: {
+            ...s.social,
+            reportedIds: s.social.reportedIds.includes(personId) ? s.social.reportedIds : [...s.social.reportedIds, personId],
+          },
+        })),
+      createChallenge: ({ type, friend, lengthDays, target, title }) => {
+        const id = `ch-${uid()}`;
+        const start = todayKey();
+        const endDt = new Date(Date.now() + lengthDays * 86_400_000).toISOString().slice(0, 10);
+        const unit = type === "duel" ? "XP" : type === "goal" ? "sessions" : "days";
+        const label =
+          title ??
+          (type === "duel"
+            ? `1v1 XP duel with ${friend.name.split(" ")[0]}`
+            : type === "goal"
+              ? `${target ?? 20} sessions with ${friend.name.split(" ")[0]}`
+              : `${lengthDays}-day streak with ${friend.name.split(" ")[0]}`);
+        set((s) => ({
+          social: {
+            ...s.social,
+            challenges: [
+              {
+                id,
+                type,
+                title: label,
+                opponentIds: [friend.id],
+                opponentNames: [friend.name],
+                lengthDays,
+                status: "pending",
+                startDate: start,
+                endDate: endDt,
+                myProgress: type === "duel" ? 120 : 1,
+                opponentProgress: type === "duel" ? 95 : 1,
+                ...(target ? { target } : {}),
+                unit,
+              },
+              ...s.social.challenges,
+            ],
+          },
+        }));
+        return id;
+      },
+      acceptPendingChallenge: (challengeId) =>
+        set((s) => ({
+          social: {
+            ...s.social,
+            challenges: s.social.challenges.map((c) => (c.id === challengeId && c.status === "pending" ? { ...c, status: "live" } : c)),
+          },
+        })),
+      finishChallenge: (challengeId) => {
+        const s = get();
+        const res = finishChallengeInState(s.social, challengeId);
+        if (!res.finished) return { won: false, xpBonus: 0 };
+        set({ social: res.state });
+        const gDate = gameDateKey(get().game);
+        get().dispatchXp({
+          id: `ch-fin-${challengeId}`,
+          type: res.won ? "challenge_win" : "challenge_finish",
+          label: res.won ? "Challenge winner" : "Challenge finished",
+          date: gDate,
+        });
+        if (res.won) {
+          set((cur) => ({
+            game: cur.game.badges.includes("social-challenge")
+              ? cur.game
+              : { ...cur.game, badges: [...cur.game.badges, "social-challenge"] },
+          }));
+        }
+        return { won: res.won, xpBonus: res.xpBonus };
+      },
+      startTrainTogether: ({ friend, sessionId, sessionTitle, mode }) => {
+        const id = `tt-${uid()}`;
+        set((s) => ({
+          social: {
+            ...s.social,
+            trainTogether: [
+              {
+                id,
+                friendId: friend.id,
+                friendName: friend.name,
+                sessionId,
+                sessionTitle,
+                mode,
+                status: "active",
+                userDone: false,
+                friendDone: false,
+                createdAt: new Date().toISOString(),
+              },
+              ...s.social.trainTogether,
+            ],
+          },
+        }));
+        return id;
+      },
+      completeTrainTogether: (id) => {
+        const s = get();
+        const item = s.social.trainTogether.find((t) => t.id === id);
+        if (!item || item.status === "completed") return;
+        const initials = s.name.split(" ").map((p) => p[0] ?? "").join("").slice(0, 2).toUpperCase() || "JM";
+        const sharedCard = {
+          id: `feed-tt-${id}`,
+          authorId: "self",
+          authorName: s.name,
+          authorInitials: initials,
+          kind: "train_together" as const,
+          headline: `Trained ${item.sessionTitle} with ${item.friendName.split(" ")[0]}`,
+          detail: `${item.mode === "in_person" ? "In person" : "Remotely"} · Both finished (+20 XP)`,
+          createdAt: new Date().toISOString(),
+          reactions: { highFive: 1, fire: 1, flex: 0 },
+          userReactions: [] as ReactionKey[],
+        };
+        set((cur) => ({
+          social: {
+            ...cur.social,
+            trainTogether: cur.social.trainTogether.map((t) =>
+              t.id === id ? { ...t, status: "completed", userDone: true, friendDone: true } : t,
+            ),
+            feed: [sharedCard, ...cur.social.feed],
+          },
+        }));
+        const gDate = gameDateKey(get().game);
+        get().dispatchXp({ id: `tt-xp-${id}`, type: "train_together", label: "Trained together", date: gDate });
+      },
+      joinCrewByCode: (code) => {
+        const clean = code.trim().toUpperCase();
+        if (!clean) return { ok: false, reason: "Enter an invite code" };
+        const s = get();
+        if (s.social.crews.some((c) => c.inviteCode.toUpperCase() === clean)) {
+          return { ok: false, reason: "You are already in that crew" };
+        }
+        const newCrew = {
+          id: `crew-${uid()}`,
+          name: clean.startsWith("LONDON") ? "London Barbell Club" : `4Core Crew ${clean.slice(0, 6)}`,
+          inviteCode: clean,
+          maxMembers: 20,
+          partnerBadgeSlot: null,
+          streakDays: 5,
+          members: [
+            { id: "self", name: `${s.name} (You)`, initials: s.name.split(" ").map((p) => p[0] ?? "").join("").slice(0, 2).toUpperCase(), weeklyXp: s.game.weeklyXp, activeToday: true, isUser: true },
+            { id: "cm-new-1", name: "Elliot Grant", initials: "EG", weeklyXp: 710, activeToday: true },
+            { id: "cm-new-2", name: "Ruby Evans", initials: "RE", weeklyXp: 650, activeToday: true },
+            { id: "cm-new-3", name: "Noah Clark", initials: "NC", weeklyXp: 520, activeToday: false },
+          ],
+        };
+        set((cur) => ({ social: { ...cur.social, crews: [...cur.social.crews, newCrew] } }));
+        return { ok: true, name: newCrew.name };
+      },
+      demoReceiveFriendRequest: () => {
+        const person: SocialPerson = {
+          id: `fr-demo-${uid()}`,
+          name: "Freya Ward",
+          handle: "@freyaw",
+          initials: "FW",
+          level: 11,
+          title: "Contender",
+          streak: 17,
+          weeklyXp: 710,
+          badges: ["consistency-7", "strength-first"],
+          recentWorkouts: ["Upper A · 44 min"],
+          recentPrs: ["Back Squat 95 kg x 5"],
+          mutualCrews: ["Cambridge Lifters"],
+          activeToday: true,
+          privacy: { visibility: "friends", leagues: true, shareWorkouts: true, sharePrs: true, shareStreak: true, shareLevel: true },
+        };
+        set((s) => ({
+          social: {
+            ...s.social,
+            requests: [{ id: `req-${uid()}`, direction: "incoming", person, createdAt: new Date().toISOString() }, ...s.social.requests],
+          },
+        }));
+        get().pushNotification(
+          { type: "friend-request", category: "social", title: "New friend request", body: `${person.name} wants to join your 4Core squad.`, route: "/squad" },
+          { force: true },
+        );
+      },
+      demoFriendPostsPr: () => {
+        const s = get();
+        const friend = s.social.friends[0];
+        if (!friend) return;
+        const item = {
+          id: `feed-pr-${uid()}`,
+          authorId: friend.id,
+          authorName: friend.name,
+          authorInitials: friend.initials,
+          kind: "pr" as const,
+          headline: "Set a new Bench Press PR",
+          detail: "97.5 kg x 5 · Upper B",
+          createdAt: new Date().toISOString(),
+          reactions: { highFive: 1, fire: 2, flex: 1 },
+          userReactions: [] as ReactionKey[],
+        };
+        set((cur) => ({ social: { ...cur.social, feed: [item, ...cur.social.feed] } }));
+      },
+      demoFinishLiveDuel: () => {
+        const live = get().social.challenges.find((c) => c.status === "live");
+        if (!live) return;
+        const res = get().finishChallenge(live.id);
+        get().pushNotification(
+          {
+            type: "challenge-result",
+            category: "social",
+            title: "Challenge finished",
+            body: res.won ? `You won ${live.title}. +50 XP banked.` : `Finished ${live.title}. +20 XP banked.`,
+            route: "/squad",
+          },
+          { force: true },
+        );
+      },
+      demoFriendAcceptsTrainTogether: () => {
+        const s = get();
+        const active = s.social.trainTogether.find((t) => t.status !== "completed");
+        if (active) {
+          get().completeTrainTogether(active.id);
+          return;
+        }
+        const friend = s.social.friends[0];
+        if (!friend) return;
+        const id = get().startTrainTogether({ friend, sessionId: "upper-b", sessionTitle: "Upper B", mode: "remote" });
+        get().completeTrainTogether(id);
+      },
+      demoCrewHitsStreakDay: () => {
+        set((s) => {
+          const crews = s.social.crews.map((crew, idx) => {
+            if (idx !== 0) return crew;
+            const updatedMembers = crew.members.map((m, mi) => (mi < Math.ceil(crew.members.length / 2) ? { ...m, activeToday: true } : m));
+            const nextCrew = { ...crew, members: updatedMembers };
+            return { ...nextCrew, streakDays: crewStreakQualified(nextCrew) ? crew.streakDays + 1 : crew.streakDays };
+          });
+          return { social: { ...s.social, crews } };
+        });
+        const crew = get().social.crews[0];
+        if (crew) {
+          get().pushNotification(
+            { type: "crew-milestone", category: "social", title: `${crew.name} streak`, body: `Half the crew showed up today. Crew streak hit ${crew.streakDays} days.`, route: "/squad" },
+            { force: true },
+          );
+        }
+      },
       setPrivacy: (patch) =>
         set((s) => ({
           game: { ...s.game, privacy: { ...s.game.privacy, ...patch } },
@@ -629,8 +968,10 @@ export const useDemo = create<Data & Actions>()(
       resetGameState: () =>
         set((s) => {
           const game = seedJakeGameState();
+          const social = seedJakeSocialState();
           return {
             game,
+            social,
             xp: game.xp,
             streakDays: game.streakDays,
             streakLastSecuredDate: game.streakLastSecuredDate,
@@ -958,7 +1299,8 @@ export const useDemo = create<Data & Actions>()(
           return { log: [...s.log, ...entries] };
         }),
       logWorkout: (entry) =>
-        set((s) => {
+        (() => {
+          set((s) => {
           const wkId = `wk-${uid()}`;
           const gDate = gameDateKey(s.game);
           const nextWorkouts = [...s.workoutLog, { ...entry, id: wkId }];
@@ -1000,7 +1342,12 @@ export const useDemo = create<Data & Actions>()(
             activeCelebration: celState.activeCelebration,
             sessionCelebrationShown: celState.sessionCelebrationShown,
           };
-        }),
+          });
+          const activeTt = get().social.trainTogether.find((t) => t.status === "active");
+          if (activeTt) {
+            get().completeTrainTogether(activeTt.id);
+          }
+        })(),
       setProgramme: (programmeId, week) =>
         set((s) => ({
           programmeId,
@@ -1018,6 +1365,14 @@ export const useDemo = create<Data & Actions>()(
       pushNotification: (n, opts) => {
         const s = get();
         if (!opts?.force) {
+          const isGameSocial =
+            n.category === "social" || n.type === "streak-risk" || n.type === "league-update";
+          if (isGameSocial && !canSendGameSocialPush(s.social.gameSocialPushTimestamps)) {
+            return { delivered: false, reason: "Daily game/social push limit reached (1/day)" };
+          }
+          if (n.type === "post-reaction" && !canSendReactionBatch(s.social.reactionBatchTimestamps)) {
+            return { delivered: false, reason: "Reactions are batched once per hour" };
+          }
           const gate = canDeliverScheduledPush({
             category: n.category,
             ...(n.promotional !== undefined ? { promotional: n.promotional } : {}),
@@ -1039,6 +1394,17 @@ export const useDemo = create<Data & Actions>()(
           notifications: [item, ...cur.notifications].slice(0, 40),
           activeBanner: item,
           promoPushTimestamps: n.promotional ? [...cur.promoPushTimestamps, Date.now()].slice(-20) : cur.promoPushTimestamps,
+          social: {
+            ...cur.social,
+            gameSocialPushTimestamps:
+              n.category === "social" || n.type === "streak-risk" || n.type === "league-update"
+                ? [...cur.social.gameSocialPushTimestamps, Date.now()].slice(-10)
+                : cur.social.gameSocialPushTimestamps,
+            reactionBatchTimestamps:
+              n.type === "post-reaction"
+                ? [...cur.social.reactionBatchTimestamps, Date.now()].slice(-10)
+                : cur.social.reactionBatchTimestamps,
+          },
         }));
         void tryWebNotification(item.title, item.body);
         return { delivered: true };
@@ -1081,7 +1447,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 9,
+      version: 10,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
@@ -1094,7 +1460,7 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 9 && p["game"] && typeof p["game"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
+        if (version >= 10 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
           return persisted as Data;
         }
         const base = initialData();
@@ -1102,7 +1468,7 @@ export const useDemo = create<Data & Actions>()(
         const oldNotif = p["notif"] as Record<string, unknown> | undefined;
         const migratedNotif: NotifPrefs =
           oldNotif && typeof oldNotif["fuel"] === "boolean"
-            ? (oldNotif as unknown as NotifPrefs)
+            ? { ...(oldNotif as unknown as NotifPrefs), social: typeof oldNotif["social"] === "boolean" ? oldNotif["social"] : true }
             : {
                 fuel: true,
                 training: typeof oldNotif?.["streak"] === "boolean" ? oldNotif["streak"] : true,
@@ -1110,11 +1476,13 @@ export const useDemo = create<Data & Actions>()(
                 offers: false,
                 weeklyCheckin: typeof oldNotif?.["checkin"] === "boolean" ? oldNotif["checkin"] : true,
                 coach: true,
+                social: true,
               };
         return {
           ...base,
           ...(p as Partial<Data>),
           game: (p["game"] && typeof p["game"] === "object") ? (p["game"] as GameState) : base.game,
+          social: (p["social"] && typeof p["social"] === "object") ? (p["social"] as SocialState) : base.social,
           xp: (p["game"] && typeof p["game"] === "object" && typeof (p["game"] as GameState).xp === "number") ? (p["game"] as GameState).xp : base.game.xp,
           streakDays: (p["game"] && typeof p["game"] === "object" && typeof (p["game"] as GameState).streakDays === "number") ? (p["game"] as GameState).streakDays : base.game.streakDays,
           streakLastSecuredDate: (p["game"] && typeof p["game"] === "object") ? (p["game"] as GameState).streakLastSecuredDate : base.game.streakLastSecuredDate,
@@ -1162,6 +1530,24 @@ export const useDemo = create<Data & Actions>()(
         buyStreakFreeze: _g6,
         repairMissedStreak: _g7,
         claimWalletReward: _g8,
+        redeemWalletReward: _s0,
+        acceptFriendRequest: _s1,
+        declineFriendRequest: _s2,
+        sendFriendRequest: _s3,
+        toggleFeedReaction: _s4,
+        blockPerson: _s5,
+        reportPerson: _s6,
+        createChallenge: _s7,
+        acceptPendingChallenge: _s8,
+        finishChallenge: _s9,
+        startTrainTogether: _s10,
+        completeTrainTogether: _s11,
+        joinCrewByCode: _s12,
+        demoReceiveFriendRequest: _s13,
+        demoFriendPostsPr: _s14,
+        demoFinishLiveDuel: _s15,
+        demoFriendAcceptsTrainTogether: _s16,
+        demoCrewHitsStreakDay: _s17,
         setPrivacy: _g9,
         dismissIntro: _g10,
         clearXpToast: _g11,

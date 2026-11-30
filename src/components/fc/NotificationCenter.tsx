@@ -390,6 +390,11 @@ export function NotificationScheduler() {
           <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoGrantXp(500); setDemoOpen(false); }}>Grant 500 XP</button>
           <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoReach30DayStreak(); setDemoOpen(false); void nav({ to: "/streak" }); }}>30-day streak</button>
           <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.resetGameState(); setDemoOpen(false); }}>Reset game</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoReceiveFriendRequest(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Friend request</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoFriendPostsPr(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Friend PR</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoFinishLiveDuel(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Finish duel</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoFriendAcceptsTrainTogether(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Train together</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoCrewHitsStreakDay(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Crew streak</button>
         </div>
         <button
           type="button"

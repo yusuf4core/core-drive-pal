@@ -1,17 +1,14 @@
-# 4Core gamification and social: part 2 (game layer)
+# 4Core gamification and social: part 3 (social)
 
-## Core game engine
-- [x] Pure `src/lib/fc/game.ts` with XP events, caps, idempotency, 24h guard, levels, streaks, freezes/repairs, milestones, quests, badges and leagues
-- [x] Store integration (v9 migration, Jake seed: L12 Contender ~7,000 XP, 23d streak / best 31, 1 freeze, 9 badges, Gold 6th, 2/3 quests)
-- [x] XP toast merger (2s above tab bar, merges within 5s) and celebration queue (max 1 full-screen per session)
+## Pure social rules and store
+- [x] Create `src/lib/fc/social.ts` (friends, contacts demo, requests, feed + privacy filtering, reactions, report/block, challenges, train together, crews, 16+ age gate, 1/day push & 1/hr reaction batch rules)
+- [x] Update `src/lib/fc/game.ts`, `src/lib/fc/notifications.ts` and `src/lib/fc/store.ts` (v10 migration, Jake seed: 6 friends, 1 incoming request, live duel + collapsed history, Cambridge Lifters 12-member crew, wallet items, 5 social demo controls)
 
-## Screens and flows
-- [x] Streak screen (`/streak`) linked from header chip with month calendar, freeze buy (100 pts), repair (200 pts / 48h / monthly) and milestones
-- [x] Today updates: compact quest strip + Quests sheet, evening recap card (21:00), missed-day freeze/repair card, progressive disclosure intros
-- [x] Squad: You card (level, title, XP bar, streak, badge count, Profile gear), League (30 users, 6 tiers, promo/demo bands, Sunday results), Friends, Challenges (daily, weekly, community Foundation) and hexagon Badge grid
-- [x] Rewards wallet milestone items + Privacy and sharing in Profile + 6 new Demo controls
-- [x] Streak-at-risk 19:00 push opening Quick log with quickest options first
+## Screens and components
+- [x] `AddFriendsSheet.tsx`: Contacts (explainer -> permission -> Add/Invite), Search username, My QR code, Share invite link
+- [x] `SocialSheets.tsx`: Friend profile (with Report & Block), Create challenge, Train together, Crew view (with partner badge slot)
+- [x] Update `Squad` (16+ gate, League/Friends/Challenges/Crews, 600px+ side-by-side list & detail), `Today` (live challenge card only when live), `Train` (Train together), `Rewards` (Points/Wallet/Offers/Foundation with Claim & Redeem), `Profile` (social notifications + 5 demo controls)
 
 ## Verification
-- [x] Unit tests for XP caps, idempotency, 24h cutoff, scan = 0 XP, levels, streaks/freezes/repairs, leagues (6/6 game tests + 5/5 4 Cores tests pass)
-- [x] Browser audit at 390x844 and 1180x820 in light and dark across all new and existing flows (all passed, 0 console errors, 0 overflow, 0 undersized text)
+- [x] Unit tests for social privacy/block filtering, challenges XP (no points), crew streak half-threshold, under-16 lock, push daily cap & reaction hourly batch (6/6 social + 6/6 game + 5/5 cores pass)
+- [x] Browser audit at 390x844, 673x841 and 1180x820 in light and dark across all social flows (all passed, 0 console errors, 0 overflow, 0 text below 13px)

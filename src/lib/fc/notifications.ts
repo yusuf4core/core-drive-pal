@@ -13,9 +13,15 @@ export type NotifType =
   | "weekly-checkin"
   | "coach-briefing"
   | "evening-recap"
-  | "league-update";
+  | "league-update"
+  | "friend-request"
+  | "challenge-invite"
+  | "challenge-result"
+  | "train-together"
+  | "crew-milestone"
+  | "post-reaction";
 
-export type NotifCategory = "fuel" | "training" | "rewards" | "offers" | "weeklyCheckin" | "coach";
+export type NotifCategory = "fuel" | "training" | "rewards" | "offers" | "weeklyCheckin" | "coach" | "social";
 
 export type NotifPrefs = {
   fuel: boolean;
@@ -24,6 +30,7 @@ export type NotifPrefs = {
   offers: boolean;
   weeklyCheckin: boolean;
   coach: boolean;
+  social: boolean;
 };
 
 export type QuietHours = {
@@ -56,6 +63,12 @@ export const NOTIF_TYPE_LABELS: Array<{ type: NotifType; label: string; category
   { type: "coach-briefing", label: "Coach briefing ready", category: "coach" },
   { type: "evening-recap", label: "Evening recap (21:00)", category: "coach" },
   { type: "league-update", label: "League update", category: "training" },
+  { type: "friend-request", label: "Friend request", category: "social" },
+  { type: "challenge-invite", label: "Challenge invite", category: "social" },
+  { type: "challenge-result", label: "Challenge result", category: "social" },
+  { type: "train-together", label: "Train together", category: "social" },
+  { type: "crew-milestone", label: "Crew milestone", category: "social" },
+  { type: "post-reaction", label: "Post reactions", category: "social" },
 ];
 
 export function isInQuietHours(qh: QuietHours, now = new Date()): boolean {
@@ -216,6 +229,54 @@ export function buildNotification(type: NotifType, st: NotifBuildState): Omit<Ap
         category: "training",
         title: `${st.leagueTier ?? "Gold"} league update`,
         body: `You're #${st.leagueRank ?? 6} of 30. Top 7 move up on Sunday at 20:00.`,
+        route: "/squad",
+      };
+    case "friend-request":
+      return {
+        type,
+        category: "social",
+        title: "New friend request",
+        body: "Kieran Bell wants to join your 4Core squad.",
+        route: "/squad",
+      };
+    case "challenge-invite":
+      return {
+        type,
+        category: "social",
+        title: "Challenge invite",
+        body: "Callum invited you to a 1v1 XP duel this week.",
+        route: "/squad",
+      };
+    case "challenge-result":
+      return {
+        type,
+        category: "social",
+        title: "Challenge finished",
+        body: "You won the 1v1 XP duel with Callum. +50 XP banked.",
+        route: "/squad",
+      };
+    case "train-together":
+      return {
+        type,
+        category: "social",
+        title: "Train together invite",
+        body: "Callum invited you to Upper B today. +20 XP when you both finish.",
+        route: "/train",
+      };
+    case "crew-milestone":
+      return {
+        type,
+        category: "social",
+        title: "Cambridge Lifters streak",
+        body: "Half the crew showed up today. Crew streak hit 15 days.",
+        route: "/squad",
+      };
+    case "post-reaction":
+      return {
+        type,
+        category: "social",
+        title: "Squad reactions",
+        body: "3 friends reacted to your latest workout.",
         route: "/squad",
       };
   }

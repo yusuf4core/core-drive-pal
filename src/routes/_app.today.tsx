@@ -66,6 +66,7 @@ function Today() {
   const topOffer = offers.find((offer) => offer.status === "active");
   const firstName = s.name.split(" ")[0] ?? s.name;
   const under16 = isUnder16(s.dob);
+  const liveChallenges = under16 ? [] : s.social.challenges.filter((c) => c.status === "live");
 
   const dailyQuests = buildDailyQuests({
     hasBreakfast: todayLog.some((e) => e.kind === "food" && e.meal === "breakfast"),
@@ -245,6 +246,34 @@ function Today() {
           </section>
 
           <div className="fc-today-brief"><DailyBriefingCard compact showCoachLink /></div>
+
+          {liveChallenges.length > 0 && (
+            <section className="fc-today-greeting" style={card} aria-labelledby="live-ch-title">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <span style={{ ...F.label, color: "var(--fc-accent-text)" }}>Live challenge</span>
+                <Link to="/squad" style={{ ...F.data, fontWeight: 700, textDecoration: "none" }}>View in Squad ›</Link>
+              </div>
+              {liveChallenges.slice(0, 1).map((ch) => (
+                <div key={ch.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <h2 id="live-ch-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>{ch.title}</h2>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...F.data, fontSize: 14 }}>
+                    <span>You: <strong>{ch.myProgress} {ch.unit}</strong></span>
+                    <span>{ch.opponentNames[0]?.split(" ")[0] ?? "Opponent"}: <strong>{ch.opponentProgress} {ch.unit}</strong></span>
+                  </div>
+                  <div style={{ height: 8, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                    <div
+                      className="fc-grow"
+                      style={{
+                        height: "100%",
+                        width: `${Math.min(100, Math.round((ch.myProgress / Math.max(1, ch.myProgress + ch.opponentProgress)) * 100))}%`,
+                        background: "var(--fc-accent-text)",
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
 
           {showRecap && (
             <section className="fc-today-greeting" style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }} aria-labelledby="recap-title">

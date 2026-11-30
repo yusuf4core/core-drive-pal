@@ -2,10 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, card, grid } from "@/components/fc/ui";
+import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { todayKey } from "@/lib/fc/data";
 import { PROGRAMMES, est1RM, programmeById } from "@/lib/fc/programmes";
 import { pageHead } from "@/lib/fc/head";
-import { useDemo } from "@/lib/fc/store";
+import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/train")({
   head: pageHead("Training", "Your plan, workout history and lift progress without the clutter."),
@@ -26,8 +27,11 @@ function Train() {
   const s = useDemo();
   const [segment, setSegment] = useState<Segment>("plan");
   const [progOpen, setProgOpen] = useState(false);
+  const [trainTogetherOpen, setTrainTogetherOpen] = useState(false);
   const [liftId, setLiftId] = useState("back-squat");
   const prog = programmeById(s.programmeId);
+  const under16 = isUnder16(s.dob);
+  const activeTrainTogether = s.social.trainTogether.find((t) => t.status === "active");
   const doneIds = new Set(s.workoutLog.filter((w) => w.programmeId === prog.id && w.week === s.programmeWeek).map((w) => w.dayId));
   const nextDay = prog.days.find((d) => !doneIds.has(d.id)) ?? prog.days[0]!;
   const isDeload = s.programmeWeek % prog.deloadEvery === 0;
@@ -120,6 +124,15 @@ function Train() {
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                   {!s.isTrainingDay && <button className="fc-btn-light" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</button>}
                   <button className="fc-btn-light" onClick={() => nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } })}>Start session</button>
+                  {!under16 && (
+                    <button
+                      type="button"
+                      onClick={() => setTrainTogetherOpen(true)}
+                      style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 }}
+                    >
+                      {activeTrainTogether ? `With ${activeTrainTogether.friendName.split(" ")[0]}` : "Train together"}
+                    </button>
+                  )}
                   <Link
                     to="/coach"
                     search={{ q: `Fuel me for ${nextDay.title} at ${sessionTime} and tell me how to pace it.` }}
@@ -246,6 +259,12 @@ function Train() {
           </div>
         </div>
       </Sheet>
+      <TrainTogetherSheet
+        open={trainTogetherOpen}
+        sessionId={nextDay.id}
+        sessionTitle={nextDay.title}
+        onClose={() => setTrainTogetherOpen(false)}
+      />
     </div>
   );
 }

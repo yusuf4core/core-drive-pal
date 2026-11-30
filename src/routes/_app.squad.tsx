@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AddFriendsSheet } from "@/components/fc/AddFriendsSheet";
 import { FourMark } from "@/components/fc/Brand";
 import { HexBadge, IntroCard, LeagueTierBadge, QuestHexTick, leagueHeaderStyle } from "@/components/fc/GameVisuals";
+import { CreateChallengeSheet, CrewDetailCard, FriendProfileCard, ReactionIcon, TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, body, card } from "@/components/fc/ui";
 import { useCoachContext } from "@/lib/fc/coach-context";
 import {
@@ -13,24 +15,47 @@ import {
   rankedLeague,
   type BadgeFamily,
 } from "@/lib/fc/game";
+import {
+  friendsLeaderboard,
+  visibleFeedItems,
+  visibleFriends,
+  type ReactionKey,
+  type SocialPerson,
+} from "@/lib/fc/social";
 import { todayKey } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
-import { useDemo } from "@/lib/fc/store";
+import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/squad")({
-  head: pageHead("Squad", "Your level, league, friends and challenges with the 4Core squad."),
+  head: pageHead("Squad", "Your level, league, friends, challenges and crews with the 4Core squad."),
   component: Squad,
 });
 
-type Segment = "league" | "friends" | "challenges";
+type Segment = "league" | "friends" | "challenges" | "crews";
 const BADGE_FAMILIES: BadgeFamily[] = ["Consistency", "Strength", "Fuel", "Explorer", "Social"];
+const REACTIONS: Array<{ key: ReactionKey; label: string }> = [
+  { key: "highFive", label: "High five" },
+  { key: "fire", label: "Fire" },
+  { key: "flex", label: "Flex" },
+];
 
 function Squad() {
   const s = useDemo();
   const ctx = useCoachContext();
   const [segment, setSegment] = useState<Segment>("league");
   const [badgesOpen, setBadgesOpen] = useState(false);
+  const [addFriendsOpen, setAddFriendsOpen] = useState(false);
+  const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
+  const [mobileFriendSheet, setMobileFriendSheet] = useState(false);
+  const [challengeFriend, setChallengeFriend] = useState<SocialPerson | null>(null);
+  const [trainFriend, setTrainFriend] = useState<SocialPerson | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [crewCode, setCrewCode] = useState("");
+  const [selectedCrewId, setSelectedCrewId] = useState<string>(s.social.crews[0]?.id ?? "");
+
   const game = s.game;
+  const social = s.social;
+  const under16 = isUnder16(s.dob);
   const lvl = levelFromXp(game.xp);
   const initials = s.name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2);
   const ranked = rankedLeague(game.leagueMembers);
@@ -59,10 +84,39 @@ function Squad() {
   });
   const communityPct = Math.min(100, Math.round((game.communityProgress / game.communityTarget) * 100));
 
-  const inviteFriend = () => {
-    s.inviteDemoFriend();
-    toast.success("Friend joined your squad (+100 XP)");
+  const friends = visibleFriends(social.friends, social.blockedIds);
+  const incoming = social.requests.filter((r) => r.direction === "incoming" && !social.blockedIds.includes(r.person.id));
+  const outgoing = social.requests.filter((r) => r.direction === "outgoing" && !social.blockedIds.includes(r.person.id));
+  const leaderboard = friendsLeaderboard(social.friends, social.blockedIds, { name: s.name, initials, weeklyXp: game.weeklyXp });
+  const feed = visibleFeedItems(social.feed, social.friends, social.blockedIds, game.privacy);
+  const selectedFriend = friends.find((f) => f.id === selectedFriendId) ?? friends[0] ?? null;
+  const liveChallenges = social.challenges.filter((c) => c.status === "live" || c.status === "pending");
+  const finishedChallenges = social.challenges.filter((c) => c.status === "finished");
+  const selectedCrew = social.crews.find((c) => c.id === selectedCrewId) ?? social.crews[0] ?? null;
+
+  const openFriend = (person: SocialPerson) => {
+    setSelectedFriendId(person.id);
+    if (typeof window !== "undefined" && window.innerWidth < 600) {
+      setMobileFriendSheet(true);
+    }
   };
+
+  if (under16) {
+    return (
+      <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
+        <PageHeader title="Squad" />
+        <div style={body}>
+          <div style={{ maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+            <EmptyState
+              title="Squad is for 16 and over"
+              message="Friends, feeds, challenges, crews and leagues are locked under 16 to keep younger athletes safe. You still have full tracking, 4Core Coach and non-stim Rewards."
+              action={<Link to="/today" className="fc-btn">Back to Today</Link>}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
@@ -71,7 +125,12 @@ function Squad() {
         ariaLabel="Squad sections"
         value={segment}
         onChange={setSegment}
-        options={[{ id: "league", label: "League" }, { id: "friends", label: "Friends" }, { id: "challenges", label: "Challenges" }]}
+        options={[
+          { id: "league", label: "League" },
+          { id: "friends", label: "Friends" },
+          { id: "challenges", label: "Challenges" },
+          { id: "crews", label: "Crews" },
+        ]}
       />
       <div style={body}>
         <div className="fc-squad-grid">
@@ -234,40 +293,240 @@ function Squad() {
             )}
 
             {segment === "friends" && (
-              <>
-                <section style={card}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                    <div>
-                      <h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Your squad</h3>
-                      <p style={{ ...F.sub, margin: "4px 0 0" }}>Food and body data are never shared.</p>
+              <div className="fc-squad-split">
+                <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+                  <section style={card}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                      <div>
+                        <h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Friends ({friends.length})</h3>
+                        <p style={{ ...F.sub, margin: "4px 0 0" }}>Demo people. Food and body data are never shared.</p>
+                      </div>
+                      <button type="button" className="fc-btn" onClick={() => setAddFriendsOpen(true)}>Add friends</button>
                     </div>
-                    <button type="button" className="fc-btn" onClick={inviteFriend}>Invite friend (+100 XP)</button>
-                  </div>
-                  {game.friends.length === 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
-                      <FourMark size={40} color="var(--fc-text)" style={{ opacity: 0.1 }} />
-                      <div style={F.sub}>No squad mates yet. Invite a friend to earn 100 XP when they join.</div>
-                    </div>
-                  ) : (
-                    <div>
-                      {game.friends.map((fr) => (
-                        <div key={fr.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: "1px solid var(--fc-border)" }}>
-                          <span style={{ width: 40, height: 40, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{fr.initials}</span>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontWeight: 700, fontSize: 16 }}>{fr.name}</div>
-                            <div style={F.sub}>Level {fr.level} · {fr.streak}d streak</div>
+
+                    {incoming.length > 0 && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <span style={F.label}>Friend requests ({incoming.length})</span>
+                        {incoming.map((req) => (
+                          <div key={req.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: 12, borderRadius: 12, background: "var(--fc-accent-soft)", border: "1px solid var(--fc-accent-text)", flexWrap: "wrap" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <span style={{ width: 38, height: 38, borderRadius: 999, background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{req.person.initials}</span>
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 15 }}>{req.person.name}</div>
+                                <div style={F.sub}>{req.person.handle} · Level {req.person.level}</div>
+                              </div>
+                            </div>
+                            <div style={{ display: "flex", gap: 8 }}>
+                              <button type="button" className="fc-btn" style={{ height: 48, padding: "0 14px", fontSize: 14 }} onClick={() => { s.acceptFriendRequest(req.id); toast.success(`${req.person.name} added`); }}>Accept</button>
+                              <button type="button" className="fc-btn-secondary" style={{ height: 48, padding: "0 14px", fontSize: 14 }} onClick={() => { s.declineFriendRequest(req.id); toast.success("Request declined"); }}>Decline</button>
+                            </div>
                           </div>
-                          <Chip color={fr.activeToday ? "#5802ae" : "#4a4a4a"}>{fr.activeToday ? "Active today" : "Resting"}</Chip>
+                        ))}
+                      </div>
+                    )}
+
+                    {outgoing.length > 0 && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <span style={F.label}>Sent requests ({outgoing.length})</span>
+                        {outgoing.map((req) => (
+                          <div key={req.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 0", borderTop: "1px solid var(--fc-border)" }}>
+                            <span style={{ fontWeight: 600, fontSize: 15 }}>{req.person.name} ({req.person.handle})</span>
+                            <Chip color="#4a4a4a">Pending</Chip>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div>
+                      {friends.map((fr) => (
+                        <button
+                          key={fr.id}
+                          type="button"
+                          className="fc-row-btn"
+                          onClick={() => openFriend(fr)}
+                          style={{
+                            borderTop: "1px solid var(--fc-border)",
+                            borderRadius: 10,
+                            padding: "12px 8px",
+                            background: selectedFriend?.id === fr.id ? "var(--fc-accent-soft)" : "transparent",
+                          }}
+                        >
+                          <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                            <span style={{ width: 40, height: 40, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700, flexShrink: 0 }}>{fr.initials}</span>
+                            <span style={{ minWidth: 0 }}>
+                              <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{fr.name}</span>
+                              <span style={{ ...F.sub, display: "block" }}>Level {fr.level} · {fr.streak}d streak</span>
+                            </span>
+                          </span>
+                          <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section style={card} aria-labelledby="fr-lb-title">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <h3 id="fr-lb-title" style={{ ...F.title, fontSize: 18, margin: 0 }}>Friends top 5</h3>
+                      <span style={F.sub}>Weekly XP</span>
+                    </div>
+                    <div>
+                      {leaderboard.map((row) => (
+                        <div key={row.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderTop: "1px solid var(--fc-border)" }}>
+                          <span style={{ ...F.data, width: 22, fontWeight: 800, color: row.rank === 1 ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{row.rank}</span>
+                          <span style={{ width: 32, height: 32, borderRadius: 999, background: row.isUser ? "#5802ae" : "var(--fc-surface-2)", color: row.isUser ? "#ffffff" : "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{row.initials}</span>
+                          <span style={{ flex: 1, fontWeight: row.isUser ? 700 : 600, fontSize: 15 }}>{row.name}</span>
+                          <span style={{ ...F.data, fontWeight: 700 }}>{row.weeklyXp} XP</span>
                         </div>
                       ))}
                     </div>
+                  </section>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+                  {selectedFriend && (
+                    <div className="fc-desktop-only">
+                      <FriendProfileCard
+                        person={selectedFriend}
+                        onChallenge={(p) => setChallengeFriend(p)}
+                        onTrainTogether={(p) => setTrainFriend(p)}
+                        onBlocked={() => setSelectedFriendId(null)}
+                      />
+                    </div>
                   )}
-                </section>
-              </>
+
+                  <section style={card} aria-labelledby="feed-title">
+                    <h3 id="feed-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>Activity feed</h3>
+                    {feed.length === 0 ? (
+                      <p style={{ ...F.sub, margin: 0 }}>No shared activity yet.</p>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                        {feed.map((item) => (
+                          <article key={item.id} style={{ paddingTop: 14, borderTop: "1px solid var(--fc-border)", display: "flex", flexDirection: "column", gap: 8 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <span style={{ width: 36, height: 36, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{item.authorInitials}</span>
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 15 }}>{item.authorName}</div>
+                                <div style={{ ...F.sub, fontSize: 13 }}>{item.detail}</div>
+                              </div>
+                            </div>
+                            <div style={{ fontWeight: 600, fontSize: 16 }}>{item.headline}</div>
+                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                              {REACTIONS.map((rx) => {
+                                const active = item.userReactions.includes(rx.key);
+                                return (
+                                  <button
+                                    key={rx.key}
+                                    type="button"
+                                    aria-label={`${rx.label} (${item.reactions[rx.key]})`}
+                                    aria-pressed={active}
+                                    onClick={() => s.toggleFeedReaction(item.id, rx.key)}
+                                    style={{
+                                      minHeight: 48,
+                                      padding: "0 12px",
+                                      borderRadius: 999,
+                                      border: `1px solid ${active ? "var(--fc-accent-text)" : "var(--fc-border-strong)"}`,
+                                      background: active ? "var(--fc-accent-soft)" : "var(--fc-surface)",
+                                      color: active ? "var(--fc-accent-text)" : "var(--fc-text)",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 6,
+                                      ...F.data,
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    <ReactionIcon kind={rx.key} />
+                                    <span>{item.reactions[rx.key]}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </div>
             )}
 
             {segment === "challenges" && (
               <>
+                <section style={card} aria-labelledby="live-challenges-title">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <h3 id="live-challenges-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>Live challenges</h3>
+                    {friends[0] && (
+                      <button type="button" className="fc-btn-secondary" style={{ height: 48, padding: "0 14px", fontSize: 14 }} onClick={() => setChallengeFriend(friends[0]!)}>
+                        New challenge
+                      </button>
+                    )}
+                  </div>
+                  {liveChallenges.length === 0 ? (
+                    <p style={{ ...F.sub, margin: 0 }}>No live challenge right now. Pick a friend to start a 1v1 XP duel, goal or shared streak.</p>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      {liveChallenges.map((ch) => (
+                        <div key={ch.id} style={{ padding: 14, borderRadius: 12, border: "1px solid var(--fc-border)", background: "var(--fc-surface-2)", display: "flex", flexDirection: "column", gap: 10 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <span style={{ fontWeight: 700, fontSize: 16 }}>{ch.title}</span>
+                            <Chip color="#5802ae">{ch.status === "pending" ? "Waiting" : "Live"}</Chip>
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", ...F.data, fontSize: 14 }}>
+                            <span>You: <strong>{ch.myProgress} {ch.unit}</strong></span>
+                            <span>{ch.opponentNames[0]?.split(" ")[0]}: <strong>{ch.opponentProgress} {ch.unit}</strong></span>
+                          </div>
+                          <div style={{ height: 8, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                            <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, Math.round((ch.myProgress / Math.max(1, ch.myProgress + ch.opponentProgress)) * 100))}%`, background: "var(--fc-accent-text)" }} />
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <span style={F.sub}>Winner +50 XP · Finisher +20 XP · No points</span>
+                            {ch.status === "live" && (
+                              <button
+                                type="button"
+                                className="fc-btn-secondary"
+                                style={{ height: 48, padding: "0 14px", fontSize: 14 }}
+                                onClick={() => {
+                                  const res = s.finishChallenge(ch.id);
+                                  toast.success(res.won ? `Won challenge (+${res.xpBonus} XP)` : `Finished challenge (+${res.xpBonus} XP)`);
+                                }}
+                              >
+                                Finish (demo)
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {finishedChallenges.length > 0 && (
+                    <div>
+                      <button
+                        type="button"
+                        className="fc-btn-secondary"
+                        style={{ width: "100%", justifyContent: "space-between" }}
+                        aria-expanded={historyOpen}
+                        onClick={() => setHistoryOpen((v) => !v)}
+                      >
+                        <span>Finished history ({finishedChallenges.length})</span>
+                        <span>{historyOpen ? "Hide" : "Show"}</span>
+                      </button>
+                      {historyOpen && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+                          {finishedChallenges.map((ch) => (
+                            <div key={ch.id} style={{ padding: 12, borderRadius: 12, border: "1px solid var(--fc-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 15 }}>{ch.title}</div>
+                                <div style={F.sub}>You {ch.myProgress} vs {ch.opponentProgress} {ch.unit}</div>
+                              </div>
+                              <Chip color={ch.winnerId === "self" ? "#5802ae" : "#4a4a4a"}>{ch.winnerId === "self" ? "Winner" : "Finished"}</Chip>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
                 <section style={{ ...card, background: "#5802ae", color: "#ffffff", border: 0 }}>
                   <span style={{ ...F.label, color: "#e5d4ff" }}>Monthly community challenge</span>
                   <h3 style={{ ...F.brand, fontSize: 32, margin: 0 }}>25,000 sessions together.</h3>
@@ -321,6 +580,67 @@ function Squad() {
                 </section>
               </>
             )}
+
+            {segment === "crews" && (
+              <div className="fc-squad-split">
+                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <section style={card}>
+                    <h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Your crews</h3>
+                    <p style={{ ...F.sub, margin: 0 }}>Groups of up to 20. Crew streak counts when at least half the crew shows up.</p>
+                    <div>
+                      {social.crews.map((crew) => (
+                        <button
+                          key={crew.id}
+                          type="button"
+                          className="fc-row-btn"
+                          onClick={() => setSelectedCrewId(crew.id)}
+                          style={{
+                            borderTop: "1px solid var(--fc-border)",
+                            borderRadius: 10,
+                            padding: "12px 8px",
+                            background: selectedCrew?.id === crew.id ? "var(--fc-accent-soft)" : "transparent",
+                          }}
+                        >
+                          <span>
+                            <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{crew.name}</span>
+                            <span style={{ ...F.sub, display: "block" }}>{crew.members.length} members · {crew.streakDays}d crew streak</span>
+                          </span>
+                          <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section style={card}>
+                    <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Join a crew</h3>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const res = s.joinCrewByCode(crewCode);
+                        if (res.ok) {
+                          toast.success(`Joined ${res.name}`);
+                          setCrewCode("");
+                        } else {
+                          toast.error(res.reason ?? "Could not join crew");
+                        }
+                      }}
+                      style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+                    >
+                      <input
+                        aria-label="Crew invite code"
+                        placeholder="Invite code (e.g. LONDON-4C)"
+                        value={crewCode}
+                        onChange={(e) => setCrewCode(e.target.value)}
+                        style={{ flex: "1 1 160px", height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", fontSize: 16 }}
+                      />
+                      <button type="submit" className="fc-btn">Join</button>
+                    </form>
+                  </section>
+                </div>
+
+                {selectedCrew && <CrewDetailCard crew={selectedCrew} />}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -367,6 +687,25 @@ function Squad() {
           })}
         </div>
       </Sheet>
+      <Sheet open={mobileFriendSheet && Boolean(selectedFriend)} onClose={() => setMobileFriendSheet(false)} title={selectedFriend?.name ?? "Friend"}>
+        {selectedFriend && (
+          <FriendProfileCard
+            person={selectedFriend}
+            onChallenge={(p) => { setMobileFriendSheet(false); setChallengeFriend(p); }}
+            onTrainTogether={(p) => { setMobileFriendSheet(false); setTrainFriend(p); }}
+            onBlocked={() => { setMobileFriendSheet(false); setSelectedFriendId(null); }}
+          />
+        )}
+      </Sheet>
+      <AddFriendsSheet open={addFriendsOpen} onClose={() => setAddFriendsOpen(false)} />
+      <CreateChallengeSheet open={Boolean(challengeFriend)} friend={challengeFriend} onClose={() => setChallengeFriend(null)} />
+      <TrainTogetherSheet
+        open={Boolean(trainFriend)}
+        initialFriend={trainFriend}
+        sessionId={ctx.sessions.nextSessionId}
+        sessionTitle={ctx.sessions.nextSessionTitle}
+        onClose={() => setTrainFriend(null)}
+      />
     </div>
   );
 }

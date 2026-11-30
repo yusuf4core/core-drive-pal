@@ -12,6 +12,9 @@ export type XpEventType =
   | "perfect_day"
   | "friend_joined"
   | "streak_milestone"
+  | "challenge_win"
+  | "challenge_finish"
+  | "train_together"
   | "can_scan"
   | "demo_grant";
 
@@ -45,11 +48,14 @@ export type StreakMilestoneId = 7 | 30 | 60 | 100 | 365;
 
 export type WalletReward = {
   id: string;
-  milestoneDays: StreakMilestoneId;
+  milestoneDays?: StreakMilestoneId;
+  source?: "streak" | "league" | "referral";
+  kind?: "can" | "discount" | "merch" | "gift" | "points";
   title: string;
   detail: string;
   earnedAt: string;
   claimed: boolean;
+  redeemed?: boolean;
   nonStimOnly?: boolean;
 };
 
@@ -170,6 +176,9 @@ export const XP_RULES: Record<
   weekly_quest: { xp: 100, everyday: false, limit: 2, scope: "week", label: "Weekly quest done" },
   perfect_day: { xp: 50, everyday: false, limit: 1, scope: "day", label: "Perfect day" },
   friend_joined: { xp: 100, everyday: false, limit: 10, scope: "month", label: "Friend joined" },
+  challenge_win: { xp: 50, everyday: false, limit: 5, scope: "week", label: "Challenge winner" },
+  challenge_finish: { xp: 20, everyday: false, limit: 5, scope: "week", label: "Challenge finished" },
+  train_together: { xp: 20, everyday: false, limit: 2, scope: "day", label: "Trained together" },
   can_scan: { xp: 0, everyday: false, limit: 0, scope: "none", label: "Can scan" },
 };
 
@@ -541,10 +550,13 @@ export function applyStreakMilestones(
             {
               id: `streak-reward-${m.days}`,
               milestoneDays: m.days,
+              source: "streak" as const,
+              kind: (m.days === 30 ? "can" : m.days === 60 ? "discount" : m.days === 100 ? "merch" : "gift") as "can" | "discount" | "merch" | "gift",
               title: m.walletTitle,
               detail: opts.under16 && m.under16Detail ? m.under16Detail : (m.walletDetail ?? ""),
               earnedAt: today,
               claimed: false,
+              redeemed: false,
               ...(opts.under16 && m.days === 30 ? { nonStimOnly: true } : {}),
             },
             ...cur.walletRewards.filter((w) => w.milestoneDays !== m.days),
@@ -888,7 +900,28 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
     repairOffer: null,
     lastRepairMonth: null,
     unlockedMilestones: [7],
-    walletRewards: [],
+    walletRewards: [
+      {
+        id: "wallet-league-silver",
+        source: "league",
+        kind: "points",
+        title: "Silver league 2nd place",
+        detail: "20 bonus points banked from last week's league.",
+        earnedAt: dateKeyFrom(nowMs, -3),
+        claimed: true,
+        redeemed: true,
+      },
+      {
+        id: "wallet-ref-1",
+        source: "referral",
+        kind: "can",
+        title: "Friend invite bonus can",
+        detail: "Earned when Callum joined from your invite. Redeem for one can.",
+        earnedAt: dateKeyFrom(nowMs, -8),
+        claimed: false,
+        redeemed: false,
+      },
+    ],
     badges: [
       "consistency-7",
       "consistency-14",

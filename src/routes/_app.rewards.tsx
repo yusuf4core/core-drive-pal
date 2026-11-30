@@ -6,14 +6,14 @@ import { OffersList } from "@/components/fc/OffersList";
 import { Chip, F, PageHeader, SegmentedControl, body, card } from "@/components/fc/ui";
 import { FOUNDATION, nextCopy, nextReward, rewardAt, thresholds } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
-import { useDemo } from "@/lib/fc/store";
+import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/rewards")({
   head: pageHead("Rewards", "Lifetime points, member offers and the 4Core Foundation in one calm view."),
   component: Rewards,
 });
 
-type Segment = "points" | "offers" | "foundation";
+type Segment = "points" | "wallet" | "offers" | "foundation";
 
 function Rewards() {
   const s = useDemo();
@@ -21,6 +21,7 @@ function Rewards() {
   const [segment, setSegment] = useState<Segment>("points");
   const list = thresholds(Math.max(s.points, 900));
   const next = nextReward(s.points, s.foundersClaimed);
+  const under16 = isUnder16(s.dob);
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
@@ -29,7 +30,7 @@ function Rewards() {
         ariaLabel="Rewards sections"
         value={segment}
         onChange={setSegment}
-        options={[{ id: "points", label: "Points" }, { id: "offers", label: "Offers" }, { id: "foundation", label: "Foundation" }]}
+        options={[{ id: "points", label: "Points" }, { id: "wallet", label: "Wallet" }, { id: "offers", label: "Offers" }, { id: "foundation", label: "Foundation" }]}
       />
       <div style={body}>
         <div key={segment} className="fc-seg-panel" style={{ maxWidth: 1040, margin: "0 auto" }}>
@@ -60,40 +61,6 @@ function Rewards() {
                   <Chip color="#d8d8d8">50 pts a day max</Chip>
                 </div>
               </section>
-
-              {s.game.walletRewards.length > 0 && (
-                <section style={card} aria-labelledby="streak-wallet-title">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                    <h2 id="streak-wallet-title" style={{ ...F.bebas, margin: 0 }}>Streak rewards</h2>
-                    <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{s.game.walletRewards.length} unlocked</span>
-                  </div>
-                  <div>
-                    {s.game.walletRewards.map((rw) => (
-                      <div key={rw.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", borderTop: "1px solid var(--fc-border)", flexWrap: "wrap" }}>
-                        <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, fontSize: 16 }}>{rw.title}</div>
-                          <div style={{ ...F.sub, marginTop: 2 }}>{rw.detail}</div>
-                        </div>
-                        {rw.claimed ? (
-                          <Chip color="#5802ae">Claimed</Chip>
-                        ) : (
-                          <button
-                            type="button"
-                            className="fc-btn"
-                            style={{ height: 48, padding: "0 18px" }}
-                            onClick={() => {
-                              s.claimWalletReward(rw.id);
-                              toast.success(`${rw.title} claimed`);
-                            }}
-                          >
-                            Claim
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
 
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
@@ -130,6 +97,70 @@ function Rewards() {
                     );
                   })}
                 </div>
+              </section>
+            </div>
+          )}
+
+          {segment === "wallet" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <section style={card} aria-labelledby="wallet-title">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <div>
+                    <h2 id="wallet-title" style={{ ...F.title, fontSize: 22, margin: 0 }}>Rewards wallet</h2>
+                    <p style={{ ...F.sub, margin: "4px 0 0" }}>Streak milestones, league prizes and referral bonuses.</p>
+                  </div>
+                  <Chip color="#5802ae">{s.game.walletRewards.length} items</Chip>
+                </div>
+                {s.game.walletRewards.length === 0 ? (
+                  <p style={{ ...F.sub, margin: 0 }}>No wallet rewards yet. Hit a 30-day streak or place top 3 in your league.</p>
+                ) : (
+                  <div>
+                    {s.game.walletRewards.map((rw) => {
+                      const isCan = rw.kind === "can";
+                      const sourceLabel = rw.source === "league" ? "League prize" : rw.source === "referral" ? "Referral bonus" : "Streak milestone";
+                      return (
+                        <div key={rw.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 0", borderTop: "1px solid var(--fc-border)", flexWrap: "wrap" }}>
+                          <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+                            <span style={{ ...F.data, color: "var(--fc-accent-text)", fontWeight: 700 }}>{sourceLabel}</span>
+                            <div style={{ fontWeight: 700, fontSize: 16, marginTop: 2 }}>{rw.title}</div>
+                            <div style={{ ...F.sub, marginTop: 2 }}>
+                              {isCan && under16 ? "Non-stim 4Core cans only (under 16)." : rw.detail}
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                            {rw.redeemed ? (
+                              <Chip color="#4a4a4a">Redeemed</Chip>
+                            ) : rw.claimed ? (
+                              <button
+                                type="button"
+                                className="fc-btn"
+                                style={{ height: 48, padding: "0 18px" }}
+                                onClick={() => {
+                                  s.redeemWalletReward(rw.id);
+                                  toast.success(isCan && under16 ? "Redeemed (non-stim can)" : `${rw.title} redeemed`);
+                                }}
+                              >
+                                Redeem
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="fc-btn-secondary"
+                                style={{ height: 48, padding: "0 18px" }}
+                                onClick={() => {
+                                  s.claimWalletReward(rw.id);
+                                  toast.success(`${rw.title} claimed`);
+                                }}
+                              >
+                                Claim
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             </div>
           )}
