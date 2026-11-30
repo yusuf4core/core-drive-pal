@@ -35,6 +35,7 @@ function Train() {
   const sessionTime = s.sessionTimes[nextDay.id] ?? s.usualTrainingTime;
   const todayStr = todayKey();
   const activeTweak = s.workoutTweaks[nextDay.id]?.date === todayStr ? s.workoutTweaks[nextDay.id] : null;
+  const restLogged = s.restDaysLogged.includes(todayStr);
 
   const liftTrend = s.workoutLog.map((workout) => {
     const exercise = workout.exercises.find((e) => e.exerciseId === liftId);
@@ -80,7 +81,7 @@ function Train() {
           </div>
 
           {segment === "plan" && (
-            <div style={grid}>
+            <div className="fc-card-grid" style={grid}>
               <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", gridColumn: "1 / -1" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                   <span style={{ ...F.bebas, color: "#d8bfff" }}>Today's session</span>
@@ -95,7 +96,7 @@ function Train() {
                           s.setSessionTime(nextDay.id, e.target.value);
                           toast.success(`Session time set to ${e.target.value}`);
                         }}
-                        style={{ height: 36, borderRadius: 8, border: "1px solid rgba(255,255,255,0.28)", background: "#181818", color: "#ffffff", padding: "0 8px", ...F.ocr }}
+                        style={{ height: 48, borderRadius: 8, border: "1px solid rgba(255,255,255,0.28)", background: "#181818", color: "#ffffff", padding: "0 8px", ...F.ocr }}
                       />
                     </label>
                     <Chip color="#d8d8d8">{nextDay.estMinutes} min · {nextDay.load} load</Chip>
@@ -108,7 +109,7 @@ function Train() {
                       <div style={{ fontWeight: 700, fontSize: 14, color: "#ffffff" }}>Coach tweak: {activeTweak.title}</div>
                       <div style={{ fontSize: 14, color: "#e8e8e8" }}>{activeTweak.detail}</div>
                     </div>
-                    <button type="button" onClick={() => s.clearWorkoutTweak(nextDay.id)} style={{ minHeight: 36, padding: "0 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#ffffff", fontSize: 13, fontWeight: 600 }}>Reset</button>
+                    <button type="button" onClick={() => s.clearWorkoutTweak(nextDay.id)} style={{ minHeight: 48, padding: "0 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#ffffff", fontSize: 13, fontWeight: 600 }}>Reset</button>
                   </div>
                 )}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, ...F.body, color: "#e8e8e8" }}>
@@ -117,11 +118,12 @@ function Train() {
                 </div>
                 <p style={{ ...F.body, fontSize: 14, color: "#d8d8d8", margin: 0 }}>{isDeload ? "Deload: drop load 20 to 30% and stay crisp." : "Readiness and your fuelling plan are in the session preview."}</p>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  {!s.isTrainingDay && <button className="fc-btn-light" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</button>}
                   <button className="fc-btn-light" onClick={() => nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } })}>Start session</button>
                   <Link
                     to="/coach"
                     search={{ q: `Fuel me for ${nextDay.title} at ${sessionTime} and tell me how to pace it.` }}
-                    style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "'Inter Display', Inter, sans-serif", fontWeight: 700, fontSize: 16, display: "inline-flex", alignItems: "center", textDecoration: "none" }}
+                    style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16, display: "inline-flex", alignItems: "center", textDecoration: "none" }}
                   >
                     Ask coach
                   </Link>
@@ -151,7 +153,7 @@ function Train() {
           )}
 
           {segment === "history" && (
-            <div style={grid}>
+            <div className="fc-card-grid" style={grid}>
               <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 0 }}>
                 <h2 style={{ ...F.bebas, margin: "0 0 12px" }}>Past workouts</h2>
                 {history.length === 0 ? <EmptyState title="No workouts yet" message="Finish your first session and it will land here." action={<button className="fc-btn" onClick={() => setSegment("plan")}>View plan</button>} /> : history.map((workout) => (
@@ -184,7 +186,7 @@ function Train() {
           )}
 
           {segment === "progress" && (
-            <div style={grid}>
+            <div className="fc-card-grid" style={grid}>
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>Estimated 1RM</h2>

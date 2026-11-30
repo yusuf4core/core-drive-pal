@@ -107,7 +107,7 @@ function Fuel() {
           </div>
 
           {segment === "today" && (
-            <div style={grid}>
+            <div className="fc-card-grid" style={grid}>
               <section style={{ ...card, gridColumn: "1 / -1" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>Daily targets</h2>
@@ -147,7 +147,7 @@ function Fuel() {
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button className="fc-btn-secondary" onClick={() => addWater(250)}>+250 ml</button>
-                  <button className="fc-btn" onClick={() => addWater(500)}>+500 ml</button>
+                  <button className="fc-btn-secondary" onClick={() => addWater(500)}>+500 ml</button>
                   {waterPct < 80 && (
                     <Link
                       to="/coach"
@@ -205,7 +205,7 @@ function Fuel() {
           )}
 
           {segment === "nutrients" && (
-            <div style={grid}>
+            <div className="fc-card-grid" style={grid}>
               <section style={{ ...card, gridColumn: "1 / -1" }}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Micros and hydration</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12 }}>
@@ -229,7 +229,7 @@ function Fuel() {
           )}
 
           {segment === "trends" && (
-            <div style={grid}>
+            <div className="fc-card-grid" style={grid}>
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>{trendMode === "kcal" ? "Calories" : "Protein"}</h2>

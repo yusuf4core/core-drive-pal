@@ -56,8 +56,8 @@ export function NotificationBell() {
         onClick={() => setOpen(true)}
         style={{
           position: "relative",
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           borderRadius: 999,
           border: "1px solid rgba(255, 255, 255, 0.32)",
           background: "rgba(255, 255, 255, 0.06)",
@@ -82,7 +82,8 @@ export function NotificationBell() {
               borderRadius: 999,
               background: "#eb0448",
               color: "#ffffff",
-              fontFamily: "OCR-A, ui-monospace, monospace",
+              fontFamily: "var(--fc-font-body)",
+              fontVariantNumeric: "tabular-nums",
               fontSize: 13,
               minWidth: 20,
               height: 20,
@@ -312,13 +313,13 @@ export function NotificationScheduler() {
           right: 16,
           bottom: 92,
           zIndex: 80,
-          height: 40,
+          height: 48,
           padding: "0 14px",
           borderRadius: 999,
           border: "1px solid #b68cff",
           background: "#000000",
           color: "#ffffff",
-          fontFamily: "Inter, system-ui, sans-serif",
+          fontFamily: "var(--fc-font-body)",
           fontWeight: 700,
           fontSize: 13,
           boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
@@ -355,6 +356,17 @@ export function NotificationScheduler() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="fc-btn-secondary"
+          onClick={() => {
+            s.closeAllCores();
+            setDemoOpen(false);
+            void nav({ to: "/today" });
+          }}
+        >
+          Close all 4 Cores
+        </button>
         <button
           type="button"
           className="fc-btn"

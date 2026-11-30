@@ -298,10 +298,11 @@ function CoachPage() {
 
   return (
     <div className="fc-coach-shell">
-      <PageHeader title="Coach" right={overflowMenu} />
+      <PageHeader title="Coach" />
 
       <div className="fc-coach-thread" aria-label="4Core Coach chat">
-        <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", minHeight: 44 }}>{overflowMenu}</div>
           <DailyBriefingCard onSelectBullet={(question) => submitText(question)} />
 
           {messages.length === 0 && (
@@ -441,7 +442,7 @@ function CoachPage() {
                             disabled={busy}
                             onClick={() => submitText(chip)}
                             style={{
-                              minHeight: 40,
+                              minHeight: 48,
                               padding: "6px 12px",
                               borderRadius: 999,
                               border: "1px solid var(--fc-border-strong)",
@@ -465,18 +466,18 @@ function CoachPage() {
                           aria-label="Helpful reply"
                           aria-pressed={fb === "up"}
                           onClick={() => { s.setCoachFeedback(message.id, "up"); toast.success("Feedback saved"); }}
-                          style={{ minWidth: 36, minHeight: 36, borderRadius: 8, border: fb === "up" ? "1px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: fb === "up" ? "var(--fc-accent-soft)" : "transparent", color: "var(--fc-text)", fontSize: 14 }}
+                          style={{ minWidth: 44, minHeight: 44, borderRadius: 8, border: fb === "up" ? "1px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: fb === "up" ? "var(--fc-accent-soft)" : "transparent", color: "var(--fc-text)", fontSize: 14 }}
                         >
-                          👍
+                          Yes
                         </button>
                         <button
                           type="button"
                           aria-label="Not helpful reply"
                           aria-pressed={fb === "down"}
                           onClick={() => { s.setCoachFeedback(message.id, "down"); toast.success("Feedback saved"); }}
-                          style={{ minWidth: 36, minHeight: 36, borderRadius: 8, border: fb === "down" ? "1px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: fb === "down" ? "var(--fc-accent-soft)" : "transparent", color: "var(--fc-text)", fontSize: 14 }}
+                          style={{ minWidth: 44, minHeight: 44, borderRadius: 8, border: fb === "down" ? "1px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: fb === "down" ? "var(--fc-accent-soft)" : "transparent", color: "var(--fc-text)", fontSize: 14 }}
                         >
-                          👎
+                          No
                         </button>
                       </div>
                     </div>
@@ -505,7 +506,7 @@ function CoachPage() {
       </div>
 
       <div className="fc-coach-composer">
-        <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
           {activePrefs.length > 0 && (
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} aria-label="Active session context">
               {activePrefs.map((pref) => (
@@ -515,7 +516,7 @@ function CoachPage() {
                   onClick={() => s.removeCoachSessionPref(pref)}
                   aria-label={`Remove ${pref}`}
                   style={{
-                    minHeight: 32,
+                    minHeight: 48,
                     padding: "4px 10px",
                     borderRadius: 999,
                     border: "1px solid var(--fc-accent-text)",

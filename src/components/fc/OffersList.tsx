@@ -71,7 +71,7 @@ export function OffersList({ showNotices = true }: { showNotices?: boolean }) {
       {active.length === 0 ? (
         <EmptyState title="No offers right now" message="New member drops and partner perks will land here." />
       ) : (
-        <div style={grid}>
+        <div className="fc-card-grid" style={grid}>
           {active.map((offer) => {
             const dark = offer.type === "foundation" || offer.type === "double-points";
             return (
@@ -94,7 +94,7 @@ export function OffersList({ showNotices = true }: { showNotices?: boolean }) {
                   <h3 style={{ margin: 0, fontSize: 20, lineHeight: 1.25 }}>{offer.title}</h3>
                   <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: dark ? "#e8e8e8" : "var(--fc-text-muted)" }}>{offer.body}</p>
                 </div>
-                <div style={{ fontFamily: "Inter, system-ui, sans-serif", fontSize: 14, lineHeight: 1.45, color: dark ? "#e8e8e8" : "var(--fc-text-muted)" }}>
+                <div style={{ fontFamily: "var(--fc-font-body)", fontSize: 14, lineHeight: 1.45, color: dark ? "#e8e8e8" : "var(--fc-text-muted)" }}>
                   {offer.reason}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: "auto" }}>
@@ -120,7 +120,7 @@ export function OffersList({ showNotices = true }: { showNotices?: boolean }) {
       {past.length > 0 && (
         <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h2 style={{ ...F.bebas, margin: 0, color: "var(--fc-text-muted)" }}>Past offers</h2>
-          <div style={grid}>
+          <div className="fc-card-grid" style={grid}>
             {past.map((offer) => (
               <div key={offer.id} style={{ ...card, opacity: 0.76 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>

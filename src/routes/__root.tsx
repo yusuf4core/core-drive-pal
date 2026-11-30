@@ -20,8 +20,8 @@ function NotFoundComponent() {
   return (
     <div style={{ minHeight: "100vh", background: "#000000", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <div style={{ maxWidth: 420, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-        <div style={{ fontFamily: "OCR-A, monospace", fontSize: 13, color: "#b98cff", letterSpacing: 2 }}>404</div>
-        <h1 style={{ fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: 64, lineHeight: 0.86, margin: 0 }}>Nothing on this can.</h1>
+        <div style={{ fontFamily: "Geist, sans-serif", fontSize: 13, color: "#b98cff", fontWeight: 600 }}>404</div>
+        <h1 style={{ fontFamily: "Saira, sans-serif", fontStretch: "125%", fontStyle: "italic", fontWeight: 900, textTransform: "uppercase", fontSize: 64, lineHeight: 0.96, margin: 0 }}>Nothing on this can.</h1>
         <p style={{ fontSize: 16, color: "#d8d8d8", lineHeight: 1.45, margin: 0 }}>That page doesn't exist. Head back to today.</p>
         <Link to="/" style={{ marginTop: 10, background: "#5802ae", color: "#ffffff", padding: "14px 24px", borderRadius: 6, fontWeight: 600, textDecoration: "none" }}>
           Back to Today
@@ -85,8 +85,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#f5f5f5" },
     ],
     links: [
-      { rel: "preload", href: "/4core/8c0857b8-f6cd-4621-87d1-b5991a2c1024.otf", as: "font", type: "font/otf", crossOrigin: "anonymous" },
-      { rel: "preload", href: "/4core/497c8946-3774-4bd0-a33c-d3333b7d15f5.otf", as: "font", type: "font/otf", crossOrigin: "anonymous" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Saira:ital,wdth,wght@0,50..125,100..900;1,50..125,100..900&display=swap" },
       { rel: "preload", href: "/4core/2f50f8b7-f1c7-4bdd-9469-33ef94dc4dca.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",

@@ -230,7 +230,7 @@ export function FoodSearchSheet({
             aria-pressed={meal === m.id}
             onClick={() => setMeal(m.id)}
             style={{
-              fontFamily: "Inter, sans-serif",
+              fontFamily: "var(--fc-font-body)",
               fontWeight: 600,
               fontSize: 14,
               minHeight: 44,
@@ -338,8 +338,8 @@ export function FoodSearchSheet({
                       </div>
                     </div>
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "var(--fc-text)" }}>{serv.kcal} kcal</div>
-                      <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "var(--fc-accent-text)" }}>
+                      <div style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 13, color: "var(--fc-text)" }}>{serv.kcal} kcal</div>
+                      <div style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 13, color: "var(--fc-accent-text)" }}>
                         {serv.protein}g P
                       </div>
                     </div>
@@ -395,7 +395,7 @@ export function FoodSearchSheet({
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                style={{ ...field, width: 110, fontFamily: "OCR-A, ui-monospace, monospace", textAlign: "center" }}
+                style={{ ...field, width: 110, fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", textAlign: "center" }}
               />
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {(unitMode === "serving" ? ["0.5", "1", "1.5", "2"] : ["50", "100", "150", "200"]).map((v) => (

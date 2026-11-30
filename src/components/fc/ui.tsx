@@ -1,18 +1,27 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { FourMark } from "./Brand";
-import { caffeineState } from "@/lib/fc/data";
+import { caffeineState, todayKey } from "@/lib/fc/data";
 import { useDemo } from "@/lib/fc/store";
 import { NotificationBell } from "./NotificationCenter";
 
+const label: CSSProperties = { fontFamily: "var(--fc-font-body)", fontSize: 14, fontWeight: 600, letterSpacing: 0, lineHeight: 1.35 };
+const brand: CSSProperties = { fontFamily: "var(--fc-font-display)", fontStretch: "125%", fontStyle: "italic", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.96 };
+const data: CSSProperties = { fontFamily: "var(--fc-font-body)", fontSize: 13, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 };
+
 export const F = {
-  bebas: { fontFamily: "'Bebas Neue', Impact, sans-serif", fontSize: 14, letterSpacing: "0.08em" } as CSSProperties,
-  big: { fontFamily: "'Coolvetica Compressed', Impact, sans-serif", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.88 } as CSSProperties,
-  num: { fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, lineHeight: 1.05 } as CSSProperties,
-  ocr: { fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, letterSpacing: "0.04em" } as CSSProperties,
-  body: { fontSize: 16, lineHeight: 1.5 } as CSSProperties,
-  sub: { fontSize: 14, lineHeight: 1.45, color: "var(--fc-text-muted)" } as CSSProperties,
-  subDark: { fontSize: 14, lineHeight: 1.45, color: "#d8d8d8" } as CSSProperties,
+  label,
+  bebas: label,
+  title: { fontFamily: "var(--fc-font-display)", fontWeight: 700, lineHeight: 1.08 } as CSSProperties,
+  brand,
+  big: brand,
+  hero: { fontFamily: "var(--fc-font-display)", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" } as CSSProperties,
+  num: { fontFamily: "var(--fc-font-body)", fontWeight: 800, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" } as CSSProperties,
+  data,
+  ocr: data,
+  body: { fontFamily: "var(--fc-font-body)", fontSize: 16, lineHeight: 1.5 } as CSSProperties,
+  sub: { fontFamily: "var(--fc-font-body)", fontSize: 14, lineHeight: 1.45, color: "var(--fc-text-muted)" } as CSSProperties,
+  subDark: { fontFamily: "var(--fc-font-body)", fontSize: 14, lineHeight: 1.45, color: "#d8d8d8" } as CSSProperties,
 };
 
 export const card: CSSProperties = {
@@ -20,7 +29,7 @@ export const card: CSSProperties = {
   color: "var(--fc-text)",
   border: "1px solid var(--fc-border)",
   borderRadius: 14,
-  padding: "clamp(16px, 3vw, 24px)",
+  padding: 16,
   display: "flex",
   flexDirection: "column",
   gap: 16,
@@ -41,70 +50,22 @@ export function Chip({ children, color = "#4a4a4a", border, dark, style }: { chi
   const fg = safeChipColor(color, dark);
   const purpleOnDark = Boolean(dark && color.toLowerCase() === "#5802ae");
   return (
-    <span
-      style={{
-        fontFamily: "Inter, system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: 600,
-        lineHeight: 1.2,
-        border: `1px solid ${purpleOnDark ? "#5802ae" : border ?? fg}`,
-        background: purpleOnDark ? "#5802ae" : undefined,
-        color: purpleOnDark ? "#ffffff" : fg,
-        padding: "4px 10px",
-        borderRadius: 999,
-        whiteSpace: "nowrap",
-        display: "inline-flex",
-        alignItems: "center",
-        ...style,
-      }}
-    >
+    <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: `1px solid ${purpleOnDark ? "#5802ae" : border ?? fg}`, background: purpleOnDark ? "#5802ae" : undefined, color: purpleOnDark ? "#ffffff" : fg, padding: "4px 10px", borderRadius: 999, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", ...style }}>
       {children}
     </span>
   );
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return (
-    <span
-      style={{
-        fontFamily: "Inter, system-ui, sans-serif",
-        fontSize: 13,
-        fontWeight: 600,
-        lineHeight: 1.2,
-        border: "1px solid var(--fc-border-strong)",
-        color: "var(--fc-text)",
-        padding: "3px 10px",
-        borderRadius: 999,
-        display: "inline-flex",
-        alignItems: "center",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {children}
-    </span>
-  );
+  return <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: "1px solid var(--fc-border-strong)", color: "var(--fc-text)", padding: "3px 10px", borderRadius: 999, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>{children}</span>;
 }
 
 export function Primary({ children, onClick, disabled, style, light }: { children: ReactNode; onClick?: () => void; disabled?: boolean; style?: CSSProperties; light?: boolean }) {
-  return (
-    <button className={light ? "fc-btn-light" : "fc-btn"} disabled={disabled} onClick={onClick} style={style}>
-      {children}
-    </button>
-  );
+  return <button className={light ? "fc-btn-light" : "fc-btn"} disabled={disabled} onClick={onClick} style={style}>{children}</button>;
 }
 
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      aria-label={label}
-      aria-pressed={on}
-      onClick={() => onChange(!on)}
-      className="fc-toggle"
-      style={{ background: on ? "#5802ae" : "#4a4a4a" }}
-    >
-      <span style={{ left: on ? 23 : 3 }} />
-    </button>
-  );
+export function Toggle({ on, onChange, label: toggleLabel }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <button aria-label={toggleLabel} aria-pressed={on} onClick={() => onChange(!on)} className="fc-toggle" style={{ "--fc-toggle-bg": on ? "#5802ae" : "#4a4a4a" } as CSSProperties}><span style={{ left: on ? 23 : 3 }} /></button>;
 }
 
 export function ToggleRow({ title, desc, on, onChange, dark }: { title: string; desc?: string; on: boolean; onChange: (v: boolean) => void; dark?: boolean }) {
@@ -134,22 +95,10 @@ export function CaffeineCard({ total, scale, action }: { total: number; scale?: 
   const labelText = st.chip === "in range" ? "In range" : st.chip.charAt(0).toUpperCase() + st.chip.slice(1);
   return (
     <div style={card}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <span style={F.bebas}>Caffeine today</span>
-        <Chip color={st.chip === "in range" ? "#4a4a4a" : st.color}>{labelText}</Chip>
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span style={{ ...F.num, fontSize: 32 }}>{total}</span>
-        <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>/ 400 mg</span>
-      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><span style={F.label}>Caffeine today</span><Chip color={st.chip === "in range" ? "#4a4a4a" : st.color}>{labelText}</Chip></div>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}><span style={{ ...F.hero, fontSize: 32 }}>{total}</span><span style={{ ...F.data, color: "var(--fc-text-muted)" }}>/ 400 mg</span></div>
       <CaffeineBar total={total} />
-      {scale && (
-        <div style={{ position: "relative", height: 18, ...F.ocr, color: "var(--fc-text-muted)" }}>
-          <span style={{ position: "absolute", left: 0 }}>0</span>
-          <span style={{ position: "absolute", left: "75%", transform: "translateX(-50%)" }}>300</span>
-          <span style={{ position: "absolute", right: 0 }}>400</span>
-        </div>
-      )}
+      {scale && <div style={{ position: "relative", height: 18, ...F.data, color: "var(--fc-text-muted)" }}><span style={{ position: "absolute", left: 0 }}>0</span><span style={{ position: "absolute", left: "75%", transform: "translateX(-50%)" }}>300</span><span style={{ position: "absolute", right: 0 }}>400</span></div>}
       <div style={{ ...F.body, color: "var(--fc-text)", textWrap: "pretty" }}>{st.msg}</div>
       {action}
     </div>
@@ -160,12 +109,10 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
   if (!open) return null;
   return (
     <div className="fc-sheet-wrap" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fc-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="fc-sheet" onClick={(event) => event.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <span style={F.bebas}>{title}</span>
-          <button onClick={onClose} style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 16, fontWeight: 600 }}>
-            Close
-          </button>
+          <span style={{ ...F.title, fontSize: 24 }}>{title}</span>
+          <button onClick={onClose} style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 16, fontWeight: 600 }}>Close</button>
         </div>
         {children}
       </div>
@@ -173,136 +120,63 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
   );
 }
 
-export function AppHeader({ title, right }: { title: string; right?: ReactNode }) {
-  const points = useDemo((s) => s.points);
-  const name = useDemo((s) => s.name);
-  const initials = name
-    .split(" ")
-    .map((w) => w[0] ?? "")
-    .join("")
-    .slice(0, 2);
-
+export function AppHeader({ title }: { title: string }) {
+  const points = useDemo((state) => state.points);
+  const streakDays = useDemo((state) => state.streakDays);
+  const secured = useDemo((state) => state.streakLastSecuredDate === todayKey());
   return (
-    <header style={{ background: "#000000", color: "#ffffff", padding: "12px clamp(16px, 4vw, 32px)" }}>
-      <div style={{ maxWidth: 1040, margin: "0 auto", minHeight: 48, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+    <header className="fc-app-header">
+      <div className="fc-app-header-inner">
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <FourMark size={24} color="#ffffff" />
-          <h1 style={{ margin: 0, fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 800, fontSize: "clamp(24px, 5vw, 30px)", lineHeight: 1.1, letterSpacing: "-0.02em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {title}
-          </h1>
+          <h1 className="fc-screen-title">{title}</h1>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-          {right}
-          <Link
-            to="/rewards"
-            aria-label={`${points} points, open Rewards`}
-            style={{
-              minHeight: 44,
-              padding: "0 12px",
-              borderRadius: 999,
-              border: "1px solid #5802ae",
-              background: "#5802ae",
-              color: "#ffffff",
-              ...F.ocr,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              textDecoration: "none",
-              whiteSpace: "nowrap",
-            }}
+          <span
+            aria-label={`${streakDays} day streak, ${secured ? "today secured" : "today not secured"}`}
+            style={{ minHeight: 48, padding: "0 10px", borderRadius: 999, border: `1px solid ${secured ? "#5802ae" : "rgba(255,255,255,0.36)"}`, background: secured ? "#5802ae" : "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--fc-font-display)", fontWeight: 800, fontSize: 16, fontVariantNumeric: "tabular-nums" }}
           >
-            <FourMark size={13} color="#ffffff" />
-            {points} pts
+            <FourMark size={13} color="#ffffff" />{streakDays}
+          </span>
+          <Link to="/rewards" aria-label={`${points} points, open Rewards`} className="fc-points-pill">
+            <FourMark size={13} color="#ffffff" />{points} pts
           </Link>
           <NotificationBell />
-          <Link
-            to="/profile"
-            aria-label="Profile"
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 999,
-              border: "1px solid rgba(255, 255, 255, 0.36)",
-              color: "#ffffff",
-              fontFamily: "'Inter Display', Inter, system-ui, sans-serif",
-              fontWeight: 700,
-              fontSize: 14,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              textDecoration: "none",
-              flexShrink: 0,
-            }}
-          >
-            {initials}
-          </Link>
         </div>
       </div>
     </header>
   );
 }
 
-export function PageHeader({ title, right }: { eyebrow?: string; title?: string; right?: ReactNode }) {
-  return <AppHeader title={title ?? "4Core"} right={right} />;
+export function PageHeader({ title }: { eyebrow?: string; title?: string }) {
+  return <AppHeader title={title ?? "4Core"} />;
 }
 
-export function SegmentedControl<T extends string>({
-  options,
-  value,
-  onChange,
-  ariaLabel,
-}: {
-  options: ReadonlyArray<{ id: T; label: string }>;
-  value: T;
-  onChange: (v: T) => void;
-  ariaLabel: string;
-}) {
+export function SegmentedControl<T extends string>({ options, value, onChange, ariaLabel }: { options: ReadonlyArray<{ id: T; label: string }>; value: T; onChange: (v: T) => void; ariaLabel: string }) {
   return (
     <div className="fc-seg-bar">
       <div className="fc-seg-track" role="tablist" aria-label={ariaLabel}>
-        {options.map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            role="tab"
-            aria-selected={value === opt.id}
-            className="fc-seg-btn"
-            onClick={() => onChange(opt.id)}
-          >
-            {opt.label}
-          </button>
-        ))}
+        {options.map((option) => <button key={option.id} type="button" role="tab" aria-selected={value === option.id} className="fc-seg-btn" onClick={() => onChange(option.id)}>{option.label}</button>)}
       </div>
     </div>
   );
 }
 
-export function ProgressRing({ value, label, display, color = "var(--fc-accent-text)" }: { value: number; label: string; display: string; color?: string }) {
+export function ProgressRing({ value, label: ringLabel, display, color = "var(--fc-accent-text)" }: { value: number; label: string; display: string; color?: string }) {
   const pct = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
-  const r = 34;
-  const circumference = 2 * Math.PI * r;
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
   const stroke = color.toLowerCase() === "#5802ae" ? "var(--fc-accent-text)" : color;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, minWidth: 0 }}>
       <div style={{ position: "relative", width: 84, height: 84, flexShrink: 0 }}>
         <svg width={84} height={84} viewBox="0 0 84 84" style={{ transform: "rotate(-90deg)" }} aria-hidden>
-          <circle cx={42} cy={42} r={r} fill="none" stroke="var(--fc-track)" strokeWidth={7} />
-          <circle
-            cx={42}
-            cy={42}
-            r={r}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={7}
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - pct / 100)}
-            style={{ transition: "stroke-dashoffset 360ms cubic-bezier(0.22,1,0.36,1)" }}
-          />
+          <circle cx={42} cy={42} r={radius} fill="none" stroke="var(--fc-track)" strokeWidth={7} />
+          <circle cx={42} cy={42} r={radius} fill="none" stroke={stroke} strokeWidth={7} strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct / 100)} style={{ transition: "stroke-dashoffset 360ms cubic-bezier(0.22,1,0.36,1)" }} />
         </svg>
         <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", ...F.num, fontSize: 20, color: "var(--fc-text)" }}>{display}</span>
       </div>
-      <span style={{ fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: "var(--fc-text)", textAlign: "center" }}>{label}</span>
+      <span style={{ fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: "var(--fc-text)", textAlign: "center" }}>{ringLabel}</span>
     </div>
   );
 }
@@ -310,7 +184,7 @@ export function ProgressRing({ value, label, display, color = "var(--fc-accent-t
 export function EmptyState({ title, message, action }: { title: string; message: string; action?: ReactNode }) {
   return (
     <div style={{ ...card, alignItems: "flex-start", gap: 12 }}>
-      <FourMark size={44} color="var(--fc-text)" style={{ opacity: 0.14 }} />
+      <FourMark size={44} color="var(--fc-text)" style={{ opacity: 0.1 }} />
       <div style={{ fontWeight: 700, fontSize: 18, color: "var(--fc-text)" }}>{title}</div>
       <div style={{ ...F.sub, maxWidth: "46ch" }}>{message}</div>
       {action}
@@ -319,14 +193,7 @@ export function EmptyState({ title, message, action }: { title: string; message:
 }
 
 export const body: CSSProperties = { padding: "clamp(16px, 3.5vw, 32px)" };
-export const grid: CSSProperties = {
-  maxWidth: 1040,
-  margin: "0 auto",
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-  gap: 16,
-  alignItems: "start",
-};
+export const grid: CSSProperties = { maxWidth: 1200, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16, alignItems: "start" };
 
 export const TAB_ICONS = {
   today: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
@@ -335,13 +202,11 @@ export const TAB_ICONS = {
   plus: "M12 5v14M5 12h14",
   train: "M3 12h4l3-8 4 16 3-8h4",
   coach: "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z",
+  squad: "M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75",
   rewards: "M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
 } as const;
+
 export function Icon({ d, size = 22 }: { d: string; size?: number }) {
-  return (
-    <svg fill="none" width={size} height={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path d={d} />
-    </svg>
-  );
+  return <svg fill="none" width={size} height={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} viewBox="0 0 24 24"><path d={d} /></svg>;
 }

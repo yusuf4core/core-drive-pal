@@ -71,6 +71,9 @@ function Profile() {
       account: { name: s.name, email: s.email, dob: s.dob },
       profile: s.profile,
       points: s.points,
+      xp: s.xp,
+      streakDays: s.streakDays,
+      restDaysLogged: s.restDaysLogged,
       claimedRewards: s.claimed,
       consents: s.consents,
       notifications: s.notif,
@@ -259,6 +262,7 @@ function Profile() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 8 }}>{NOTIF_TYPE_LABELS.map((item) => <button key={item.type} className="fc-btn-secondary" style={{ minHeight: 48, height: "auto", padding: 12, fontSize: 14, textAlign: "left" }} onClick={() => triggerNotification(item.type)}>{item.label}</button>)}</div>
                 <ToggleRow title="Demo: offline" desc="Scans queue and award 0 pts until you are back online." on={s.offline} onChange={(value) => s.set({ offline: value })} />
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  <button className="fc-btn-secondary" onClick={() => { s.closeAllCores(); nav({ to: "/today" }); }}>Close all 4 Cores</button>
                   <button className="fc-btn-secondary" onClick={() => { s.set({ onboarded: false, onboardStep: 0 }); nav({ to: "/onboarding" }); }}>Replay onboarding</button>
                   <button className="fc-btn" onClick={() => { s.set({ ...initialData(), appearance: s.appearance, onboarded: true, dob: { d: "14", m: "03", y: "1994" }, profilePersonalised: true }); toast.success("Demo reset"); nav({ to: "/today" }); }}>Reset demo</button>
                 </div>

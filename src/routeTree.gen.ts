@@ -18,6 +18,7 @@ import { Route as AppOffersRouteImport } from './routes/_app.offers'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppRewardsRouteImport } from './routes/_app.rewards'
 import { Route as AppScanRouteImport } from './routes/_app.scan'
+import { Route as AppSquadRouteImport } from './routes/_app.squad'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
 import { Route as AppTrainRouteImport } from './routes/_app.train'
 import { Route as ApiCoachRouteImport } from './routes/api/coach'
@@ -69,6 +70,11 @@ const AppScanRoute = AppScanRouteImport.update({
   path: '/scan',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSquadRoute = AppSquadRouteImport.update({
+  id: '/squad',
+  path: '/squad',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTodayRoute = AppTodayRouteImport.update({
   id: '/today',
   path: '/today',
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/rewards': typeof AppRewardsRoute
   '/scan': typeof AppScanRoute
+  '/squad': typeof AppSquadRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/rewards': typeof AppRewardsRoute
   '/scan': typeof AppScanRoute
+  '/squad': typeof AppSquadRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/rewards': typeof AppRewardsRoute
   '/_app/scan': typeof AppScanRoute
+  '/_app/squad': typeof AppSquadRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/rewards'
     | '/scan'
+    | '/squad'
     | '/today'
     | '/train'
     | '/api/coach'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/rewards'
     | '/scan'
+    | '/squad'
     | '/today'
     | '/train'
     | '/api/coach'
@@ -194,6 +205,7 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/rewards'
     | '/_app/scan'
+    | '/_app/squad'
     | '/_app/today'
     | '/_app/train'
     | '/api/coach'
@@ -277,6 +289,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppScanRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/squad': {
+      id: '/_app/squad'
+      path: '/squad'
+      fullPath: '/squad'
+      preLoaderRoute: typeof AppSquadRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/today': {
       id: '/_app/today'
       path: '/today'
@@ -329,6 +348,7 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppRewardsRoute: typeof AppRewardsRoute
   AppScanRoute: typeof AppScanRoute
+  AppSquadRoute: typeof AppSquadRoute
   AppTodayRoute: typeof AppTodayRoute
   AppTrainRoute: typeof AppTrainRoute
 }
@@ -340,6 +360,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppRewardsRoute: AppRewardsRoute,
   AppScanRoute: AppScanRoute,
+  AppSquadRoute: AppSquadRoute,
   AppTodayRoute: AppTodayRoute,
   AppTrainRoute: AppTrainRoute,
 }

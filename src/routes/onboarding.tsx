@@ -14,10 +14,10 @@ export const Route = createFileRoute("/onboarding")({
   component: Onboarding,
 });
 
-const white = { minHeight: 52, border: 0, borderRadius: 10, background: "#ffffff", color: "#000000", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 } as const;
-const ghost = { minHeight: 52, border: "1px solid rgba(255,255,255,0.3)", borderRadius: 10, background: "transparent", color: "#ffffff", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 } as const;
+const white = { minHeight: 52, border: 0, borderRadius: 10, background: "#ffffff", color: "#000000", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 } as const;
+const ghost = { minHeight: 52, border: "1px solid rgba(255,255,255,0.3)", borderRadius: 10, background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 } as const;
 const text = { minHeight: 48, border: 0, background: "transparent", color: "#d8d8d8", fontSize: 16 } as const;
-const input = { height: 56, width: "100%", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 10, background: "#1a1a1a", color: "#ffffff", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 22, textAlign: "center", outline: "none" } as const;
+const input = { height: 56, width: "100%", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 10, background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 22, textAlign: "center", outline: "none" } as const;
 
 function Onboarding() {
   const hydrated = useHydrated();

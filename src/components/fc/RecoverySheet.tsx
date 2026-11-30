@@ -1,0 +1,30 @@
+import { Link } from "@tanstack/react-router";
+import { F, Sheet } from "./ui";
+import { SLEEP_GOAL_HOURS, formatSleep } from "@/lib/fc/cores";
+import { computeReadiness } from "@/lib/fc/programmes";
+import { useDemo } from "@/lib/fc/store";
+
+export function RecoverySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const s = useDemo();
+  const readiness = computeReadiness(s.readiness);
+  const rows = [
+    { label: "Sleep", value: `${formatSleep(s.readiness.sleepHours)} of ${SLEEP_GOAL_HOURS}h` },
+    { label: "Resting heart rate", value: `${s.readiness.restingHr} bpm` },
+    { label: "Heart rate variability", value: `${s.readiness.hrvMs} ms` },
+    { label: "Readiness", value: `${readiness.score} of 100 · ${readiness.label}` },
+  ];
+  return (
+    <Sheet open={open} onClose={onClose} title="Recovery core">
+      <p style={{ ...F.body, margin: 0 }}>Sleep and readiness close this core. Aim for {SLEEP_GOAL_HOURS}h sleep and readiness of 60 or more.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        {rows.map((row) => (
+          <div key={row.label} style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16 }}>
+            <div style={F.sub}>{row.label}</div>
+            <div style={{ ...F.data, fontSize: 16, fontWeight: 700, marginTop: 6 }}>{row.value}</div>
+          </div>
+        ))}
+      </div>
+      <Link to="/coach" search={{ q: `My sleep was ${formatSleep(s.readiness.sleepHours)} and readiness is ${readiness.score}. What should I do for recovery today?` }} className="fc-btn" onClick={onClose}>Ask about recovery</Link>
+    </Sheet>
+  );
+}

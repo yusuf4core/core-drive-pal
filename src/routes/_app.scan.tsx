@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FourMark } from "@/components/fc/Brand";
-import { CaffeineBar, Chip, F } from "@/components/fc/ui";
+import { CaffeineBar, Chip, F, PageHeader } from "@/components/fc/ui";
 import { SKUS, caffeineState, rewardAt, skuById } from "@/lib/fc/data";
 import { DEMO_BARCODE, lookupBarcode, nutrientsForItem, type FoodItem } from "@/lib/fc/foods";
 import { pageHead } from "@/lib/fc/head";
@@ -44,7 +44,9 @@ function Scan() {
   const start = (sku: string, rescan = false) => setPhase({ k: "checking", sku, rescan });
 
   return (
-    <div className="fc-page" style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)", minHeight: "calc(100dvh - 68px)" }}>
+    <>
+      <PageHeader title="Scan" />
+      <div className="fc-page" style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)", minHeight: "calc(100dvh - 132px)" }}>
       <div style={{ width: "100%", maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 4, borderRadius: 10, background: "#141414", border: "1px solid rgba(255,255,255,0.14)" }}>
           {(
@@ -104,14 +106,14 @@ function Scan() {
             </div>
             <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "1 / 1", margin: "0 auto", borderRadius: 14, background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
               <div style={{ position: "absolute", inset: 24, border: "2px solid #5802ae", borderRadius: 4, clipPath: "polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%)" }} />
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: "#9e9e9e", fontFamily: "OCR-A, ui-monospace, monospace", letterSpacing: "0.12em" }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: "#9e9e9e", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", letterSpacing: "0.12em" }}>
                 <span style={{ fontSize: 18 }}>7QK2 M9XF 4TJ8</span>
                 <span style={{ fontSize: 13 }}>L2609 · 17.09.27</span>
               </div>
             </div>
             {manual ? (
               <form onSubmit={(e) => { e.preventDefault(); if (code.trim()) start("citrus-high"); }} style={{ display: "flex", gap: 10 }}>
-                <input aria-label="Can code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="7QK2 M9XF 4TJ8" style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 16, padding: "0 14px" }} />
+                <input aria-label="Can code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="7QK2 M9XF 4TJ8" style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 16, padding: "0 14px" }} />
                 <button type="submit" className="fc-btn" disabled={!code.trim()} style={{ padding: "0 20px" }}>Check</button>
               </form>
             ) : (
@@ -148,6 +150,7 @@ function Scan() {
         {mode === "can" && phase.k === "result" && <Result key="res" sku={phase.sku} r={phase.r} total={total} points={points} founders={founders} onAgain={() => setPhase({ k: "aim" })} onDone={() => nav({ to: "/today" })} onClaim={(at) => nav({ to: "/claim/$points", params: { points: String(at) } })} />}
       </div>
     </div>
+    </>
   );
 }
 
@@ -282,7 +285,7 @@ function FoodBarcodeScanner({
           <span style={{ ...F.bebas, color: "#bfbfbf" }}>Servings</span>
           <div style={{ display: "flex", gap: 8 }}>
             {[0.5, 1, 1.5, 2].map((q) => (
-              <button key={q} aria-pressed={qty === q} onClick={() => setQty(q)} style={{ height: 40, padding: "0 14px", borderRadius: 8, border: qty === q ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: qty === q ? "#1a0a2e" : "transparent", color: "#ffffff", fontWeight: 600 }}>
+              <button key={q} aria-pressed={qty === q} onClick={() => setQty(q)} style={{ height: 48, padding: "0 14px", borderRadius: 8, border: qty === q ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: qty === q ? "#1a0a2e" : "transparent", color: "#ffffff", fontWeight: 600 }}>
                 {q}x
               </button>
             ))}
@@ -290,7 +293,7 @@ function FoodBarcodeScanner({
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {MEALS.map((m) => (
-            <button key={m.id} aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: 14, minHeight: 44, padding: "8px 14px", borderRadius: 999, border: meal === m.id ? "1px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: meal === m.id ? "#5802ae" : "transparent", color: "#ffffff" }}>
+            <button key={m.id} aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} style={{ fontFamily: "var(--fc-font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, padding: "8px 14px", borderRadius: 999, border: meal === m.id ? "1px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: meal === m.id ? "#5802ae" : "transparent", color: "#ffffff" }}>
               {m.label.toLowerCase()}
             </button>
           ))}
@@ -336,7 +339,7 @@ function FoodBarcodeScanner({
           value={barcode}
           onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ""))}
           placeholder="5000159484695"
-          style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 16, padding: "0 14px" }}
+          style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 16, padding: "0 14px" }}
         />
         <button type="submit" className="fc-btn" disabled={!barcode.trim() || status === "loading"} style={{ padding: "0 20px" }}>
           {status === "loading" ? "..." : "Look up"}
@@ -395,7 +398,7 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
       <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
           <span style={F.bebas}>Caffeine today</span>
-          <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13 }}>{total} / 400mg</span>
+          <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 13 }}>{total} / 400mg</span>
         </div>
         <CaffeineBar total={total} />
         {total >= 300 ? (
@@ -405,7 +408,7 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
         )}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <button onClick={onAgain} style={{ height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontFamily: "'Inter Display', Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 16 }}>Scan another</button>
+        <button onClick={onAgain} style={{ height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 }}>Scan another</button>
         <button className="fc-btn" onClick={onDone} style={{ padding: 0 }}>Done</button>
       </div>
     </div>

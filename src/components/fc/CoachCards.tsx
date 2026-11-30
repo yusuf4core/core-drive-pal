@@ -122,10 +122,10 @@ export function MealActionCard({
         <div style={F.sub}>Spotted: {meal.items.join(", ")}</div>
       )}
       <div style={{ fontFamily: "var(--fc-font-body)", fontSize: 14, fontWeight: 600, lineHeight: 1.4, color: "var(--fc-text-muted)" }}>
-        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{kcal}</span> kcal ·{" "}
-        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{protein}</span>g P ·{" "}
-        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{carbs}</span>g C ·{" "}
-        <span style={{ fontFamily: "var(--fc-font-ocr)" }}>{fat}</span>g F
+        <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums" }}>{kcal}</span> kcal ·{" "}
+        <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums" }}>{protein}</span>g P ·{" "}
+        <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums" }}>{carbs}</span>g C ·{" "}
+        <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums" }}>{fat}</span>g F
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label="Portion size">
@@ -137,7 +137,7 @@ export function MealActionCard({
               aria-pressed={portion === p}
               onClick={() => setPortion(p)}
               style={{
-                minHeight: 36,
+                minHeight: 48,
                 padding: "0 10px",
                 borderRadius: 8,
                 border: portion === p ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border-strong)",
@@ -157,7 +157,7 @@ export function MealActionCard({
           value={slot}
           onChange={(e) => setSlot(e.target.value as MealType)}
           style={{
-            minHeight: 36,
+            minHeight: 48,
             borderRadius: 8,
             border: "1px solid var(--fc-border-strong)",
             background: "var(--fc-surface)",

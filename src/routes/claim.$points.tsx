@@ -124,7 +124,7 @@ function Claim() {
           ) : (
             done && (
               <>
-                <div style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 13, color: "var(--fc-text-muted)" }}>ref {done.ref}</div>
+                <div style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 13, color: "var(--fc-text-muted)" }}>ref {done.ref}</div>
                 <div style={{ ...F.big, fontSize: "clamp(72px, 16vw, 140px)", color: "var(--fc-accent-text)" }}>Claimed.</div>
                 <div style={{ fontSize: 17, lineHeight: 1.5 }}>
                   {done.slot ? `Founders Package · slot ${done.slot} of 300. ` : ""}
@@ -187,7 +187,7 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
       {kind === "sixpack" && !off && (
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button aria-label="Remove one" disabled={qty === 0} onClick={() => onQty(-1)} style={step}>−</button>
-          <span style={{ fontFamily: "OCR-A, ui-monospace, monospace", fontSize: 18, width: 16, textAlign: "center" }}>{qty}</span>
+          <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 18, width: 16, textAlign: "center" }}>{qty}</span>
           <button aria-label="Add one" disabled={full} onClick={() => onQty(1)} style={step}>+</button>
         </div>
       )}

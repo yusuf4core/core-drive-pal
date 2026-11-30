@@ -94,6 +94,13 @@ export type ScheduledReminder = {
 
 type Data = {
   appearance: AppearanceMode;
+  xp: number;
+  streakDays: number;
+  streakLastSecuredDate: string | null;
+  perfectDaySeenDate: string | null;
+  perfectDayXpDate: string | null;
+  demoCoresClosedDate: string | null;
+  restDaysLogged: string[];
   onboarded: boolean;
   onboardStep: number;
   name: string;
@@ -191,11 +198,24 @@ export const DEFAULT_WEEK_HISTORY: DaySummary[] = [
   { daysAgo: 1, kcal: 2840, protein: 166, caffeine: 0 },
 ];
 
+function dateKeyOffset(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 export const initialData = (): Data => {
   const today = todayKey();
   const citrus = skuById("citrus-high");
   return {
     appearance: "system",
+    xp: 640,
+    streakDays: 6,
+    streakLastSecuredDate: dateKeyOffset(-1),
+    perfectDaySeenDate: null,
+    perfectDayXpDate: null,
+    demoCoresClosedDate: null,
+    restDaysLogged: [],
     onboarded: false,
     onboardStep: 0,
     name: "Jake Morgan",
@@ -264,6 +284,10 @@ export type ScanResult = { pts: number; msg: string; queued?: boolean; unlocked?
 type Actions = {
   set: (p: Partial<Data>) => void;
   setAppearance: (mode: AppearanceMode) => void;
+  securePerfectDay: () => void;
+  dismissPerfectDay: () => void;
+  closeAllCores: () => void;
+  logRestDay: () => void;
   setSessionTime: (dayId: string, time: string) => void;
   applyWorkoutTweak: (dayId: string, tweak: Omit<WorkoutTweak, "date">) => void;
   clearWorkoutTweak: (dayId: string) => void;
@@ -335,6 +359,25 @@ export const useDemo = create<Data & Actions>()(
         applyAppearance(appearance);
         set({ appearance });
       },
+      securePerfectDay: () =>
+        set((s) => {
+          const today = todayKey();
+          if (s.perfectDayXpDate === today) return s;
+          const continuing = s.streakLastSecuredDate === dateKeyOffset(-1);
+          return {
+            xp: s.xp + 50,
+            perfectDayXpDate: today,
+            streakLastSecuredDate: today,
+            streakDays: continuing ? s.streakDays + 1 : Math.max(1, s.streakDays),
+          };
+        }),
+      dismissPerfectDay: () => set({ perfectDaySeenDate: todayKey() }),
+      closeAllCores: () => set({ demoCoresClosedDate: todayKey(), perfectDaySeenDate: null }),
+      logRestDay: () =>
+        set((s) => {
+          const today = todayKey();
+          return s.restDaysLogged.includes(today) ? s : { restDaysLogged: [...s.restDaysLogged, today] };
+        }),
       setSessionTime: (dayId, time) =>
         set((s) => ({
           sessionTimes: { ...s.sessionTimes, [dayId]: time },
@@ -600,7 +643,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 7,
+      version: 8,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
@@ -613,7 +656,7 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 7 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean" && typeof p["usualTrainingTime"] === "string") {
+        if (version >= 8 && p["profile"] && p["workoutLog"] && p["quietHours"] && typeof p["profilePersonalised"] === "boolean" && typeof p["usualTrainingTime"] === "string" && typeof p["xp"] === "number") {
           return persisted as Data;
         }
         const base = initialData();
@@ -666,6 +709,10 @@ export const useDemo = create<Data & Actions>()(
       partialize: ({
         set: _a,
         setAppearance: _a1,
+        securePerfectDay: _a1a,
+        dismissPerfectDay: _a1b,
+        closeAllCores: _a1c,
+        logRestDay: _a1d,
         setSessionTime: _a2,
         applyWorkoutTweak: _a3,
         clearWorkoutTweak: _a4,
