@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { FourMark } from "./Brand";
+import { BackIcon, CloseIcon, PointsIcon, StreakIcon } from "./icons";
 import { caffeineState, todayKey } from "@/lib/fc/data";
 import { useDemo } from "@/lib/fc/store";
 import { NotificationBell } from "./NotificationCenter";
@@ -106,16 +108,76 @@ export function CaffeineCard({ total, scale, action }: { total: number; scale?: 
 }
 
 export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title: string }) {
-  if (!open) return null;
-  return (
-    <div className="fc-sheet-wrap" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fc-sheet" onClick={(event) => event.stopPropagation()}>
+  const [dragY, setDragY] = useState(0);
+  const startY = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setDragY(0);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fc-sheet-wrap fourcore-design" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        className="fc-sheet"
+        onClick={(event) => event.stopPropagation()}
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}
+        onTouchStart={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollTop <= 0) startY.current = e.touches[0]?.clientY ?? null;
+          else startY.current = null;
+        }}
+        onTouchMove={(e) => {
+          if (startY.current === null) return;
+          const delta = (e.touches[0]?.clientY ?? startY.current) - startY.current;
+          if (delta > 0) setDragY(delta);
+        }}
+        onTouchEnd={() => {
+          if (dragY > 70) onClose();
+          setDragY(0);
+          startY.current = null;
+        }}
+      >
+        <div className="fc-sheet-handle" aria-hidden="true" />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <span style={{ ...F.title, fontSize: 24 }}>{title}</span>
-          <button onClick={onClose} style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 16, fontWeight: 600 }}>Close</button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <span>Close</span>
+            <CloseIcon size={18} />
+          </button>
         </div>
         {children}
       </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function SubScreenHeader({ title, backLabel = "Back", onBack }: { title: string; backLabel?: string; onBack: () => void }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+      <button
+        type="button"
+        className="fc-btn-secondary"
+        onClick={onBack}
+        aria-label={backLabel}
+        style={{ height: 48, padding: "0 14px", gap: 6, flexShrink: 0 }}
+      >
+        <BackIcon size={18} />
+        <span>{backLabel}</span>
+      </button>
+      <h2 style={{ ...F.title, fontSize: 22, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</h2>
     </div>
   );
 }
@@ -127,20 +189,18 @@ export function AppHeader({ title }: { title: string }) {
   return (
     <header className="fc-app-header">
       <div className="fc-app-header-inner">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <FourMark size={24} color="#ffffff" />
-          <h1 className="fc-screen-title">{title}</h1>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+        <h1 className="fc-screen-title">{title}</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           <Link
             to="/streak"
             aria-label={`${streakDays} day streak, ${secured ? "today secured" : "today not secured"}`}
-            style={{ minHeight: 48, padding: "0 10px", borderRadius: 999, border: `1px solid ${secured ? "#5802ae" : "rgba(255,255,255,0.36)"}`, background: secured ? "#5802ae" : "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--fc-font-display)", fontWeight: 800, fontSize: 16, fontVariantNumeric: "tabular-nums", textDecoration: "none" }}
+            className="fc-streak-pill"
+            style={{ border: `1px solid ${secured ? "#5802ae" : "rgba(255,255,255,0.36)"}`, background: secured ? "#5802ae" : "transparent" }}
           >
-            <FourMark size={13} color="#ffffff" />{streakDays}
+            <StreakIcon size={16} color="#ffffff" />{streakDays}
           </Link>
           <Link to="/rewards" aria-label={`${points} points, open Rewards`} className="fc-points-pill">
-            <FourMark size={13} color="#ffffff" />{points} pts
+            <PointsIcon size={15} color="#ffffff" />{points} pts
           </Link>
           <NotificationBell />
         </div>

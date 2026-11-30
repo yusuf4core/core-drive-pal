@@ -2,7 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
+import { FirstRunTip, InfoButton } from "@/components/fc/Help";
+import { CaffeineIcon, CarbsIcon, CreatineIcon, FatIcon, FibreIcon, MealIcon, ProteinIcon, WaterGlassIcon } from "@/components/fc/icons";
 import { CaffeineCard, Chip, EmptyState, F, PageHeader, SegmentedControl, Tag, body, card, grid } from "@/components/fc/ui";
+import { formatLitres } from "@/lib/fc/cores";
 import { WEEK_FIXED, longDate, skuById } from "@/lib/fc/data";
 import { sumNutrients } from "@/lib/fc/foods";
 import { goalLabel } from "@/lib/fc/goals";
@@ -37,12 +40,12 @@ function CalorieRing({ eaten, target }: { eaten: number; target: number }) {
   );
 }
 
-function MacroBar({ label, value, target, color, note }: { label: string; value: number; target: number; color: string; note?: string | undefined }) {
+function MacroBar({ label, value, target, color, note, icon }: { label: string; value: number; target: number; color: string; note?: string | undefined; icon?: React.ReactNode }) {
   const pct = Math.min(100, target > 0 ? (value / target) * 100 : 0);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={F.bebas}>{label}</span>
+        <span style={{ ...F.bebas, display: "inline-flex", alignItems: "center", gap: 6 }}>{icon}{label}</span>
         <span style={F.ocr}>{fmt(value)}g / {target}g</span>
       </div>
       <div style={{ height: 10, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
@@ -57,7 +60,12 @@ function Fuel() {
   const s = useDemo();
   const log = useTodayLog();
   const { total, from4Core, waterMl, targets } = useTodayTotals();
-  const [segment, setSegment] = useState<Segment>("today");
+  const savedSeg = s.tabState["/intake"]?.segment as Segment | undefined;
+  const [segment, setSegmentState] = useState<Segment>(savedSeg ?? "today");
+  const setSegment = (nextSeg: Segment) => {
+    setSegmentState(nextSeg);
+    s.setTabState("/intake", { segment: nextSeg });
+  };
   const [sheetMeal, setSheetMeal] = useState<MealType | null>(null);
   const [trendMode, setTrendMode] = useState<"kcal" | "protein">("kcal");
 
@@ -75,12 +83,12 @@ function Fuel() {
   const waterPct = Math.min(100, (waterMl / targets.waterMl) * 100);
 
   const micros = [
-    { label: "Fibre", val: `${fmt(total.fibre)}g`, target: `${targets.fibre}g`, pct: (total.fibre / targets.fibre) * 100, note: "" },
-    { label: "Sodium", val: `${total.sodium}mg`, target: `${targets.sodium}mg`, pct: (total.sodium / targets.sodium) * 100, note: from4Core.sodium ? `${from4Core.sodium}mg from 4Core` : "" },
-    { label: "Potassium", val: `${total.potassium}mg`, target: `${targets.potassium}mg`, pct: (total.potassium / targets.potassium) * 100, note: from4Core.potassium ? `${from4Core.potassium}mg from 4Core` : "" },
-    { label: "Water", val: `${(waterMl / 1000).toFixed(2)}L`, target: `${(targets.waterMl / 1000).toFixed(1)}L`, pct: waterPct, note: "" },
-    { label: "Caffeine", val: `${total.caffeine}mg`, target: `${targets.caffeineCap}mg`, pct: (total.caffeine / targets.caffeineCap) * 100, note: from4Core.caffeine ? `${from4Core.caffeine}mg from 4Core` : "" },
-    { label: "Creatine", val: `${fmt(total.creatine)}g`, target: `${targets.creatine}g`, pct: (total.creatine / targets.creatine) * 100, note: from4Core.creatine ? `${fmt(from4Core.creatine)}g from 4Core` : "" },
+    { label: "Fibre", val: `${fmt(total.fibre)}g`, target: `${targets.fibre}g`, pct: (total.fibre / targets.fibre) * 100, note: "", icon: <FibreIcon size={16} />, termId: "macros" },
+    { label: "Sodium", val: `${total.sodium}mg`, target: `${targets.sodium}mg`, pct: (total.sodium / targets.sodium) * 100, note: from4Core.sodium ? `${from4Core.sodium}mg from 4Core` : "", icon: <WaterGlassIcon size={16} />, termId: "core-hydration" },
+    { label: "Potassium", val: `${total.potassium}mg`, target: `${targets.potassium}mg`, pct: (total.potassium / targets.potassium) * 100, note: from4Core.potassium ? `${from4Core.potassium}mg from 4Core` : "", icon: <WaterGlassIcon size={16} />, termId: "core-hydration" },
+    { label: "Water", val: `${formatLitres(waterMl)} L`, target: `${formatLitres(targets.waterMl)} L`, pct: waterPct, note: "", icon: <WaterGlassIcon size={16} />, termId: "core-hydration" },
+    { label: "Caffeine", val: `${total.caffeine}mg`, target: `${targets.caffeineCap}mg`, pct: (total.caffeine / targets.caffeineCap) * 100, note: from4Core.caffeine ? `${from4Core.caffeine}mg from 4Core` : "", icon: <CaffeineIcon size={16} />, termId: "caffeine-400" },
+    { label: "Creatine", val: `${fmt(total.creatine)}g`, target: `${targets.creatine}g`, pct: (total.creatine / targets.creatine) * 100, note: from4Core.creatine ? `${fmt(from4Core.creatine)}g from 4Core` : "", icon: <CreatineIcon size={16} />, termId: "creatine" },
   ];
 
   const addWater = (ml: number) => {
@@ -106,11 +114,18 @@ function Fuel() {
             <span>{s.profilePersonalised ? "Personalised targets" : "Using starter targets"}</span>
           </div>
 
+          <div style={{ marginBottom: 16 }}>
+            <FirstRunTip id="tip-fuel" text="Track meals, water and 4Core cans here. Targets adjust automatically between training and rest days." />
+          </div>
+
           {segment === "today" && (
             <div className="fc-card-grid" style={grid}>
               <section style={{ ...card, gridColumn: "1 / -1" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                  <h2 style={{ ...F.bebas, margin: 0 }}>Daily targets</h2>
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <h2 style={{ ...F.bebas, margin: 0 }}>Daily targets</h2>
+                    <InfoButton termId="training-vs-rest-targets" />
+                  </div>
                   <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14 }} onClick={() => s.set({ isTrainingDay: !s.isTrainingDay })}>
                     {s.isTrainingDay ? "Training day" : "Rest day"}
                   </button>
@@ -118,9 +133,9 @@ function Fuel() {
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" }}>
                   <CalorieRing eaten={total.kcal} target={targets.kcal} />
                   <div style={{ flex: "1 1 240px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-                    <MacroBar label="Protein" value={total.protein} target={targets.protein} color="var(--fc-accent-text)" note={from4Core.protein > 0 ? `${fmt(from4Core.protein)}g from 4Core` : undefined} />
-                    <MacroBar label="Carbs" value={total.carbs} target={targets.carbs} color="var(--fc-bar)" />
-                    <MacroBar label="Fat" value={total.fat} target={targets.fat} color="var(--fc-text-muted)" />
+                    <MacroBar icon={<ProteinIcon size={16} color="var(--fc-accent-text)" />} label="Protein" value={total.protein} target={targets.protein} color="var(--fc-accent-text)" note={from4Core.protein > 0 ? `${fmt(from4Core.protein)}g from 4Core` : undefined} />
+                    <MacroBar icon={<CarbsIcon size={16} />} label="Carbs" value={total.carbs} target={targets.carbs} color="var(--fc-bar)" />
+                    <MacroBar icon={<FatIcon size={16} color="var(--fc-text-muted)" />} label="Fat" value={total.fat} target={targets.fat} color="var(--fc-text-muted)" />
                   </div>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", borderTop: "1px solid var(--fc-border)", paddingTop: 12 }}>
@@ -138,10 +153,14 @@ function Fuel() {
 
               <section style={{ ...card, gridColumn: "1 / -1" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <h2 style={{ ...F.bebas, margin: 0 }}>Water</h2>
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <WaterGlassIcon size={18} color="var(--fc-core-hydration)" />
+                    <h2 style={{ ...F.bebas, margin: 0 }}>Water</h2>
+                    <InfoButton termId="core-hydration" />
+                  </div>
                   <Chip color="#5802ae">{Math.round(waterPct)}% of target</Chip>
                 </div>
-                <div style={{ ...F.num, fontSize: 32 }}>{(waterMl / 1000).toFixed(2)}L <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>/ {(targets.waterMl / 1000).toFixed(1)}L</span></div>
+                <div style={{ ...F.num, fontSize: 32 }}>{formatLitres(waterMl)} L <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>/ {formatLitres(targets.waterMl)} L</span></div>
                 <div style={{ height: 10, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
                   <div className="fc-grow" style={{ height: "100%", width: `${waterPct}%`, background: "var(--fc-accent-text)" }} />
                 </div>
@@ -166,10 +185,13 @@ function Fuel() {
           {segment === "meals" && (
             <section style={{ ...card, padding: 16, gap: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 12 }}>
-                <h2 style={{ ...F.bebas, margin: 0 }}>Today's meals</h2>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <MealIcon size={18} color="var(--fc-accent-text)" />
+                  <h2 style={{ ...F.bebas, margin: 0 }}>Today's meals</h2>
+                </div>
                 <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{log.length} items</span>
               </div>
-              {log.length === 0 && <EmptyState title="Nothing logged yet" message="Add your first meal. Search, quick add or use a saved meal." action={<button className="fc-btn" onClick={() => setSheetMeal("breakfast")}>Log food</button>} />}
+              {log.length === 0 && <EmptyState title="Nothing logged yet" message="Add your first meal. Search, quick add or use a saved meal." action={<button className="fc-btn" onClick={() => setSheetMeal("breakfast")}>Log meal</button>} />}
               {MEALS.map((meal) => {
                 const items = log.filter((entry) => entry.meal === meal.id);
                 const mealTotal = sumNutrients(items.map((item) => item.nutrients));
@@ -211,8 +233,8 @@ function Fuel() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12 }}>
                   {micros.map((micro) => (
                     <div key={micro.label} style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}>
-                        <span style={F.bebas}>{micro.label}</span>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                        <span style={{ ...F.bebas, display: "inline-flex", alignItems: "center", gap: 5 }}>{micro.icon}{micro.label}<InfoButton termId={micro.termId} /></span>
                         <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{micro.target}</span>
                       </div>
                       <div style={{ ...F.num, fontSize: 28 }}>{micro.val}</div>

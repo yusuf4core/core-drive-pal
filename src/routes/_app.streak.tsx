@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { FourMark } from "@/components/fc/Brand";
-import { Chip, F, PageHeader, body, card } from "@/components/fc/ui";
+import { InfoButton } from "@/components/fc/Help";
+import { StreakIcon } from "@/components/fc/icons";
+import { Chip, F, PageHeader, SubScreenHeader, body, card } from "@/components/fc/ui";
 import {
   FREEZE_COST_POINTS,
   MAX_FREEZES,
@@ -51,6 +52,7 @@ function dayCellColors(status: StreakDayStatus | undefined, isToday: boolean) {
 
 function StreakScreen() {
   const s = useDemo();
+  const nav = useNavigate();
   const game = s.game;
   const today = effectiveStreakDate(Date.now(), game.dayOffset);
   const todayCalendarKey = dateKeyFrom(Date.now(), game.dayOffset);
@@ -75,10 +77,14 @@ function StreakScreen() {
       <PageHeader title="Streak" />
       <div style={{ ...body, paddingBottom: 28 }}>
         <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+          <SubScreenHeader title="Daily streak" backLabel="Today" onBack={() => void nav({ to: "/today" })} />
           <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", position: "relative", overflow: "hidden" }}>
-            <FourMark size={160} color="#ffffff" style={{ position: "absolute", right: -14, bottom: -20, opacity: 0.08, pointerEvents: "none" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative" }}>
-              <span style={{ ...F.label, color: "#e5d4ff" }}>Current streak</span>
+              <span style={{ ...F.label, color: "#e5d4ff", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <StreakIcon size={18} color="#e5d4ff" />
+                Current streak
+                <InfoButton termId="streak" dark />
+              </span>
               <Chip color={secured ? "#5802ae" : "#d8d8d8"} dark>{secured ? "Today secured" : "One log secures today"}</Chip>
             </div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", position: "relative" }}>
@@ -87,7 +93,7 @@ function StreakScreen() {
             </div>
             <div style={{ display: "flex", gap: 20, flexWrap: "wrap", ...F.subDark, position: "relative" }}>
               <span>Best: <strong style={{ color: "#ffffff" }}>{game.bestStreak} days</strong></span>
-              <span>Freezes held: <strong style={{ color: "#ffffff" }}>{game.freezes} of {MAX_FREEZES}</strong></span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>Freezes held: <strong style={{ color: "#ffffff" }}>{game.freezes} of {MAX_FREEZES}</strong><InfoButton termId="streak-freeze" dark /></span>
               <span>Grace window: <strong style={{ color: "#ffffff" }}>until 03:00</strong></span>
             </div>
             <p style={{ ...F.subDark, margin: 0, position: "relative" }}>

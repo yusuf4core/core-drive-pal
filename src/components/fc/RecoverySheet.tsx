@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { InfoButton } from "./Help";
+import { HeartRateIcon, HrvIcon, ReadinessIcon, SleepIcon } from "./icons";
 import { F, Sheet } from "./ui";
 import { SLEEP_GOAL_HOURS, formatSleep } from "@/lib/fc/cores";
 import { computeReadiness } from "@/lib/fc/programmes";
@@ -8,10 +10,10 @@ export function RecoverySheet({ open, onClose }: { open: boolean; onClose: () =>
   const s = useDemo();
   const readiness = computeReadiness(s.readiness);
   const rows = [
-    { label: "Sleep", value: `${formatSleep(s.readiness.sleepHours)} of ${SLEEP_GOAL_HOURS}h` },
-    { label: "Resting heart rate", value: `${s.readiness.restingHr} bpm` },
-    { label: "Heart rate variability", value: `${s.readiness.hrvMs} ms` },
-    { label: "Readiness", value: `${readiness.score} of 100 · ${readiness.label}` },
+    { label: "Sleep", value: `${formatSleep(s.readiness.sleepHours)} of ${SLEEP_GOAL_HOURS}h`, icon: <SleepIcon size={18} color="var(--fc-core-recovery)" />, termId: "core-recovery" },
+    { label: "Resting HR", value: `${s.readiness.restingHr} bpm`, icon: <HeartRateIcon size={18} color="var(--fc-core-recovery)" />, termId: "resting-hr" },
+    { label: "HRV", value: `${s.readiness.hrvMs} ms`, icon: <HrvIcon size={18} color="var(--fc-core-recovery)" />, termId: "hrv" },
+    { label: "Readiness", value: `${readiness.score} of 100 · ${readiness.label}`, icon: <ReadinessIcon size={18} color="var(--fc-core-recovery)" />, termId: "readiness" },
   ];
   return (
     <Sheet open={open} onClose={onClose} title="Recovery core">
@@ -19,7 +21,10 @@ export function RecoverySheet({ open, onClose }: { open: boolean; onClose: () =>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {rows.map((row) => (
           <div key={row.label} style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16 }}>
-            <div style={F.sub}>{row.label}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+              <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>{row.icon}{row.label}</span>
+              <InfoButton termId={row.termId} />
+            </div>
             <div style={{ ...F.data, fontSize: 16, fontWeight: 700, marginTop: 6 }}>{row.value}</div>
           </div>
         ))}

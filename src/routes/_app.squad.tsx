@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AddFriendsSheet } from "@/components/fc/AddFriendsSheet";
 import { FourMark } from "@/components/fc/Brand";
+import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { HexBadge, IntroCard, LeagueTierBadge, QuestHexTick, leagueHeaderStyle } from "@/components/fc/GameVisuals";
 import { CreateChallengeSheet, CrewDetailCard, FriendProfileCard, ReactionIcon, TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, body, card } from "@/components/fc/ui";
@@ -42,7 +43,12 @@ const REACTIONS: Array<{ key: ReactionKey; label: string }> = [
 function Squad() {
   const s = useDemo();
   const ctx = useCoachContext();
-  const [segment, setSegment] = useState<Segment>("league");
+  const savedSeg = s.tabState["/squad"]?.segment as Segment | undefined;
+  const [segment, setSegmentState] = useState<Segment>(savedSeg ?? "league");
+  const setSegment = (nextSeg: Segment) => {
+    setSegmentState(nextSeg);
+    s.setTabState("/squad", { segment: nextSeg });
+  };
   const [badgesOpen, setBadgesOpen] = useState(false);
   const [addFriendsOpen, setAddFriendsOpen] = useState(false);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
@@ -134,12 +140,16 @@ function Squad() {
       />
       <div style={body}>
         <div className="fc-squad-grid">
+          <FirstRunTip id="tip-squad" text="Compete in weekly XP leagues, follow friends, join a crew or start a friendly duel." />
           <section style={{ ...card, background: "#000000", color: "#ffffff", borderColor: "rgba(255,255,255,0.14)" }} aria-labelledby="you-title">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ width: 52, height: 52, borderRadius: 999, background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700 }}>{initials}</span>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <span style={{ ...F.label, color: "#e5d4ff" }}>{lvl.title}</span>
-                <h2 id="you-title" style={{ ...F.title, fontSize: 26, margin: "2px 0 0", whiteSpace: "nowrap" }}>Level {lvl.level}</h2>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <h2 id="you-title" style={{ ...F.title, fontSize: 26, margin: "2px 0 0", whiteSpace: "nowrap" }}>Level {lvl.level}</h2>
+                  <InfoButton termId="level" dark />
+                </div>
               </div>
               <Link
                 to="/profile"
@@ -154,7 +164,7 @@ function Squad() {
             </div>
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12, ...F.data, fontSize: 14 }}>
-                <span>{lvl.progressXp.toLocaleString("en-GB")} of {lvl.neededXp.toLocaleString("en-GB")} XP</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{lvl.progressXp.toLocaleString("en-GB")} of {lvl.neededXp.toLocaleString("en-GB")} XP<InfoButton termId="xp" dark /></span>
                 <span>Level {lvl.level + 1} next</span>
               </div>
               <div style={{ height: 10, borderRadius: 999, background: "#2a2a2a", overflow: "hidden", marginTop: 8 }}>

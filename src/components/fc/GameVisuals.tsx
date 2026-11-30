@@ -1,4 +1,4 @@
-import { FourMark } from "./Brand";
+import { BadgeIcon, LeagueIcon } from "./icons";
 import type { LeagueTier } from "@/lib/fc/game";
 import { F } from "./ui";
 
@@ -27,7 +27,7 @@ export function HexBadge({
         />
       </svg>
       <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <FourMark size={Math.round(size * 0.44)} color={earned ? "#ffffff" : "var(--fc-text-muted)"} style={{ opacity: earned ? 1 : 0.35 }} />
+        <BadgeIcon size={Math.round(size * 0.46)} color={earned ? "#ffffff" : "var(--fc-text-muted)"} style={{ opacity: earned ? 1 : 0.35 }} />
       </span>
     </span>
   );
@@ -114,7 +114,7 @@ export function LeagueTierBadge({ tier, size = 44 }: { tier: LeagueTier; size?: 
         boxShadow: tier === "Diamond" || tier === "Core" ? "inset 0 1px 0 rgba(255,255,255,0.35)" : undefined,
       }}
     >
-      <FourMark size={Math.round(size * 0.54)} color={st.fg} />
+      <LeagueIcon size={Math.round(size * 0.54)} color={st.fg} />
     </span>
   );
 }

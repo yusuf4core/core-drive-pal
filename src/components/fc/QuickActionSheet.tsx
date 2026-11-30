@@ -1,5 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { CoachAvatar } from "./Brand";
+import { CanIcon, MealIcon, ScanIcon, StrengthIcon, WaterGlassIcon } from "./icons";
 import { F, Sheet } from "./ui";
 import { programmeById } from "@/lib/fc/programmes";
 import { useDemo } from "@/lib/fc/store";
@@ -50,17 +52,17 @@ export function QuickActionSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={streakUrgent ? "Keep your streak" : "Quick log"}>
+    <Sheet open={open} onClose={onClose} title={streakUrgent ? "Keep your streak" : "Log"}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {streakUrgent && (
           <div style={{ ...rowStyle, background: "var(--fc-accent-soft)", borderColor: "var(--fc-accent-text)", flexWrap: "wrap" }}>
             <div>
               <div style={{ fontWeight: 700, fontSize: 16 }}>Quickest ways to secure today</div>
-              <div style={{ ...F.sub }}>Add water, log food or log a planned rest day.</div>
+              <div style={{ ...F.sub }}>Add water, log a meal or log a planned rest day.</div>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="fc-btn" style={{ height: 48, padding: "0 16px" }} onClick={() => addWater(500)}>+500 ml water</button>
-              <button type="button" className="fc-btn-secondary" style={{ height: 48, padding: "0 16px" }} onClick={() => go(onOpenFood)}>Log food</button>
+              <button type="button" className="fc-btn-secondary" style={{ height: 48, padding: "0 16px" }} onClick={() => go(onOpenFood)}>Log meal</button>
             </div>
           </div>
         )}
@@ -69,17 +71,23 @@ export function QuickActionSheet({
           onClick={() => go(() => void nav({ to: "/scan" }))}
           style={{ ...rowStyle, background: "#5802ae", color: "#ffffff", border: 0 }}
         >
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16 }}>Scan a 4Core can</div>
-            <div style={{ fontSize: 14, color: "#f3e8ff" }}>Bank 10 points and log nutrients</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <CanIcon size={22} color="#ffffff" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>Scan a 4Core can</div>
+              <div style={{ fontSize: 14, color: "#f3e8ff" }}>Bank 10 points and log nutrients</div>
+            </div>
           </div>
           <span style={{ ...F.ocr, color: "#ffffff" }}>+10 pts</span>
         </button>
 
         <button type="button" onClick={() => go(onOpenFood)} style={rowStyle}>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Log food</div>
-            <div style={{ ...F.sub }}>Search UK foods, quick add or saved meals</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <MealIcon size={22} color="var(--fc-accent-text)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Log meal</div>
+              <div style={{ ...F.sub }}>Search UK foods, quick add or saved meals</div>
+            </div>
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
@@ -89,9 +97,12 @@ export function QuickActionSheet({
           onClick={() => go(() => void nav({ to: "/scan", search: { mode: "food" } }))}
           style={rowStyle}
         >
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Scan a food barcode</div>
-            <div style={{ ...F.sub }}>Scan UK groceries into Fuel</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <ScanIcon size={22} color="var(--fc-accent-text)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Scan a food barcode</div>
+              <div style={{ ...F.sub }}>Scan UK groceries into Fuel</div>
+            </div>
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
@@ -101,17 +112,23 @@ export function QuickActionSheet({
           onClick={() => go(() => void nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } }))}
           style={rowStyle}
         >
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Start workout</div>
-            <div style={{ ...F.sub }}>{nextDay.title} · {nextDay.estMinutes} min</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <StrengthIcon size={22} color="var(--fc-accent-text)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Start session</div>
+              <div style={{ ...F.sub }}>{nextDay.title} · {nextDay.estMinutes} min</div>
+            </div>
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
 
         <div style={{ ...rowStyle, flexWrap: "wrap" }}>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Add water</div>
-            <div style={{ ...F.sub }}>Quick hydration top-up</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <WaterGlassIcon size={22} color="var(--fc-accent-text)" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Add water</div>
+              <div style={{ ...F.sub }}>Quick hydration top-up</div>
+            </div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button
@@ -132,9 +149,12 @@ export function QuickActionSheet({
         </div>
 
         <button type="button" onClick={() => go(() => void nav({ to: "/coach" }))} style={rowStyle}>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Ask the coach</div>
-            <div style={{ ...F.sub }}>Macros, timing, recovery or lifts</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+            <CoachAvatar size={26} />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16, color: "var(--fc-text)" }}>Ask 4Core Coach</div>
+              <div style={{ ...F.sub }}>Macros, timing, recovery or lifts</div>
+            </div>
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>

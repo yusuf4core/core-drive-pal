@@ -2,8 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppsList } from "@/components/fc/Apps";
+import { HelpSection } from "@/components/fc/Help";
 import { useNotifBuildState } from "@/components/fc/NotificationCenter";
-import { Chip, EmptyState, F, PageHeader, Sheet, ToggleRow, body, card } from "@/components/fc/ui";
+import { Chip, EmptyState, F, PageHeader, Sheet, SubScreenHeader, ToggleRow, body, card } from "@/components/fc/ui";
 import { deliverFile } from "@/lib/fc/download";
 import { ACTIVITIES, DIETS, GOALS, activityLabel, computeTargets, dietLabel, goalLabel } from "@/lib/fc/goals";
 import { pageHead } from "@/lib/fc/head";
@@ -11,8 +12,8 @@ import { NOTIF_TYPE_LABELS, buildNotification, requestWebNotificationPermission,
 import { initialData, isUnder16, useDemo, userAge } from "@/lib/fc/store";
 import type { AppearanceMode } from "@/lib/fc/theme";
 
-type ProfileView = "account" | "settings" | "privacy" | "goals" | "apps" | "notifications" | "data" | "demo";
-const VIEWS: ProfileView[] = ["account", "settings", "privacy", "goals", "apps", "notifications", "data", "demo"];
+type ProfileView = "account" | "settings" | "privacy" | "goals" | "apps" | "notifications" | "help" | "data" | "demo";
+const VIEWS: ProfileView[] = ["account", "settings", "privacy", "goals", "apps", "notifications", "help", "data", "demo"];
 
 export const Route = createFileRoute("/_app/profile")({
   validateSearch: (search): { view?: ProfileView } => {
@@ -30,6 +31,7 @@ const VIEW_COPY: Record<ProfileView, { title: string; desc: string }> = {
   goals: { title: "Goals and targets", desc: "Body stats, diet and daily targets" },
   apps: { title: "Connected apps", desc: "Apple Health, Strava and Garmin" },
   notifications: { title: "Notifications", desc: "Reminders, offers and quiet hours" },
+  help: { title: "Help & glossary", desc: "How 4Core works and plain-English terms" },
   data: { title: "Your data", desc: "Export or delete your local data" },
   demo: { title: "Demo controls", desc: "Test notifications and reset the demo" },
 };
@@ -93,7 +95,7 @@ function Profile() {
     toast.success("Test notification sent");
   };
 
-  const backButton = <button className="fc-btn-secondary" style={{ alignSelf: "flex-start", marginBottom: 16 }} onClick={() => setView(null)}>Back to Profile</button>;
+  const backButton = <SubScreenHeader title={view ? VIEW_COPY[view].title : "Profile"} backLabel="Profile" onBack={() => setView(null)} />;
   const title = view ? VIEW_COPY[view].title : "Profile";
 
   return (
@@ -124,6 +126,13 @@ function Profile() {
                   </button>
                 ))}
               </section>
+            </>
+          )}
+
+          {view === "help" && (
+            <>
+              {backButton}
+              <HelpSection />
             </>
           )}
 

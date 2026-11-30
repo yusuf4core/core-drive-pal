@@ -121,7 +121,13 @@ export function caffeineState(total: number) {
 export const WEEK_FIXED = [180, 360, 0, 180, 180, 0];
 
 /* ---------- Dates ---------- */
-export const todayKey = () => new Date().toISOString().slice(0, 10);
+export function localDateKey(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+export const todayKey = () => localDateKey();
 export const nowTime = () => new Date().toTimeString().slice(0, 5);
 export const longDate = (d = new Date()) =>
   d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });

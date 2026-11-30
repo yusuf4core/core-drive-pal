@@ -180,6 +180,9 @@ type Data = {
   activeBanner: AppNotification | null;
   redeemedOffers: string[];
   promoPushTimestamps: number[];
+  firedScheduledDates: Record<string, string>;
+  dismissedTips: string[];
+  tabState: Record<string, { scrollY: number; segment?: string }>;
   offline: boolean;
 };
 
@@ -243,6 +246,67 @@ function dateKeyOffset(days: number): string {
   const date = new Date();
   date.setDate(date.getDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+const SEED_LOG_IDS = new Set(["seed-oats", "seed-whey", "seed-banana", "seed", "seed-lunch", "seed-yogurt"]);
+const SEED_WORKOUT_PREFIXES = ["w1-", "w2-", "w3-"];
+
+/**
+ * Keeps Jake's seeded demo meals, water and recent workouts aligned with the current calendar date
+ * when a persisted demo session is reopened on a later day. Never overwrites user-logged today data.
+ */
+export function refreshSeededDemoForToday<T extends Pick<Data, "log" | "waterMl" | "workoutLog" | "notifications" | "email">>(
+  data: T,
+  today = todayKey(),
+): T {
+  let changed = false;
+  let log = data.log;
+  let waterMl = data.waterMl;
+  let workoutLog = data.workoutLog;
+  let notifications = data.notifications;
+
+  const hasTodayLog = log.some((entry) => entry.date === today);
+  const hasStaleSeededLog = log.some((entry) => SEED_LOG_IDS.has(entry.id) && entry.date !== today);
+  if (!hasTodayLog && hasStaleSeededLog) {
+    log = log.map((entry) => (SEED_LOG_IDS.has(entry.id) ? { ...entry, date: today } : entry));
+    changed = true;
+  }
+
+  const todayWater = waterMl[today];
+  const olderWaterKeys = Object.keys(waterMl).filter((k) => k !== today && (waterMl[k] ?? 0) > 0);
+  if ((todayWater === undefined || todayWater === 0) && olderWaterKeys.length > 0 && hasStaleSeededLog) {
+    waterMl = { ...waterMl, [today]: 1250 };
+    changed = true;
+  }
+
+  // If seeded workouts exist and any seeded workout accidentally landed on today (e.g. old UTC date drift), reseed relative to local today
+  const hasSeededWorkoutOnToday = workoutLog.some(
+    (w) => SEED_WORKOUT_PREFIXES.some((p) => w.id.startsWith(p)) && w.date === today,
+  );
+  if (hasSeededWorkoutOnToday) {
+    const userWorkouts = workoutLog.filter((w) => !SEED_WORKOUT_PREFIXES.some((p) => w.id.startsWith(p)));
+    workoutLog = [...seedJakeWorkouts(), ...userWorkouts];
+    changed = true;
+  }
+
+  // Deduplicate repeated scheduled notifications from earlier versions so the bell doesn't stay stuck at 9+
+  const seenKeys = new Set<string>();
+  const dedupedNotifs: AppNotification[] = [];
+  for (const n of notifications) {
+    const day = (n.createdAt ?? "").slice(0, 10);
+    const key = `${n.type}:${day}`;
+    if (seenKeys.has(key)) {
+      changed = true;
+      continue;
+    }
+    seenKeys.add(key);
+    dedupedNotifs.push(n);
+  }
+  if (dedupedNotifs.length !== notifications.length) {
+    notifications = dedupedNotifs;
+  }
+
+  return changed ? { ...data, log, waterMl, workoutLog, notifications } : data;
 }
 
 export const initialData = (): Data => {
@@ -323,6 +387,9 @@ export const initialData = (): Data => {
     activeBanner: null,
     redeemedOffers: [],
     promoPushTimestamps: [],
+    firedScheduledDates: {},
+    dismissedTips: [],
+    tabState: {},
     offline: false,
   };
 };
@@ -407,6 +474,10 @@ type Actions = {
   dismissBanner: () => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  markScheduledFired: (type: string, date: string) => void;
+  dismissTip: (id: string) => void;
+  setTabState: (route: string, patch: { scrollY?: number; segment?: string }) => void;
+  refreshDemoDate: () => void;
   deleteAllData: () => void;
 };
 
@@ -1418,6 +1489,29 @@ export const useDemo = create<Data & Actions>()(
         set((s) => ({
           notifications: s.notifications.map((x) => ({ ...x, read: true })),
         })),
+      markScheduledFired: (type, date) =>
+        set((s) => ({
+          firedScheduledDates: { ...s.firedScheduledDates, [type]: date },
+        })),
+      dismissTip: (id) =>
+        set((s) => ({
+          dismissedTips: s.dismissedTips.includes(id) ? s.dismissedTips : [...s.dismissedTips, id],
+        })),
+      setTabState: (route, patch) =>
+        set((s) => {
+          const prev = s.tabState[route] ?? { scrollY: 0 };
+          const next: { scrollY: number; segment?: string } = {
+            scrollY: patch.scrollY ?? prev.scrollY,
+          };
+          const seg = patch.segment ?? prev.segment;
+          if (seg !== undefined) next.segment = seg;
+          return { tabState: { ...s.tabState, [route]: next } };
+        }),
+      refreshDemoDate: () =>
+        set((s) => {
+          const next = refreshSeededDemoForToday(s);
+          return next === s ? s : { log: next.log, waterMl: next.waterMl, workoutLog: next.workoutLog, notifications: next.notifications };
+        }),
       deleteAllData: () => {
         set({
           ...initialData(),
@@ -1435,6 +1529,9 @@ export const useDemo = create<Data & Actions>()(
           activeBanner: null,
           redeemedOffers: [],
           promoPushTimestamps: [],
+          firedScheduledDates: {},
+          dismissedTips: [],
+          tabState: {},
         });
         if (typeof window !== "undefined") {
           try {
@@ -1447,7 +1544,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 10,
+      version: 11,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
@@ -1460,8 +1557,8 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 10 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
-          return persisted as Data;
+        if (version >= 11 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
+          return refreshSeededDemoForToday(persisted as Data);
         }
         const base = initialData();
         const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
@@ -1478,7 +1575,7 @@ export const useDemo = create<Data & Actions>()(
                 coach: true,
                 social: true,
               };
-        return {
+        const migrated: Data = {
           ...base,
           ...(p as Partial<Data>),
           game: (p["game"] && typeof p["game"] === "object") ? (p["game"] as GameState) : base.game,
@@ -1502,6 +1599,9 @@ export const useDemo = create<Data & Actions>()(
           activeBanner: null,
           redeemedOffers: Array.isArray(p["redeemedOffers"]) ? (p["redeemedOffers"] as string[]) : base.redeemedOffers,
           promoPushTimestamps: Array.isArray(p["promoPushTimestamps"]) ? (p["promoPushTimestamps"] as number[]) : base.promoPushTimestamps,
+          firedScheduledDates: (p["firedScheduledDates"] && typeof p["firedScheduledDates"] === "object") ? (p["firedScheduledDates"] as Record<string, string>) : {},
+          dismissedTips: Array.isArray(p["dismissedTips"]) ? (p["dismissedTips"] as string[]) : [],
+          tabState: (p["tabState"] && typeof p["tabState"] === "object") ? (p["tabState"] as Record<string, { scrollY: number; segment?: string }>) : {},
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
           profilePersonalised: Boolean(p["profilePersonalised"]) || hasProfileStats,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
@@ -1518,6 +1618,7 @@ export const useDemo = create<Data & Actions>()(
           weekHistory: Array.isArray(p["weekHistory"]) ? (p["weekHistory"] as DaySummary[]) : base.weekHistory,
           log: oldLog,
         };
+        return refreshSeededDemoForToday(migrated);
       },
       partialize: ({
         set: _a,
@@ -1597,6 +1698,10 @@ export const useDemo = create<Data & Actions>()(
         dismissBanner: _u,
         markNotificationRead: _v,
         markAllNotificationsRead: _w,
+        markScheduledFired: _w1,
+        dismissTip: _w2,
+        setTabState: _w3,
+        refreshDemoDate: _w4,
         deleteAllData: _x,
         activeBanner: _y,
         ...d
@@ -1649,6 +1754,7 @@ export function useHydrated() {
   useEffect(() => {
     if (hydrated) return;
     Promise.resolve(useDemo.persist.rehydrate()).then(() => {
+      useDemo.getState().refreshDemoDate();
       hydrated = true;
       setOk(true);
     });

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FourMark } from "@/components/fc/Brand";
+import { PointsIcon } from "@/components/fc/icons";
 import { CaffeineBar, Chip, F, PageHeader } from "@/components/fc/ui";
 import { SKUS, caffeineState, rewardAt, skuById } from "@/lib/fc/data";
 import { DEMO_BARCODE, lookupBarcode, nutrientsForItem, type FoodItem } from "@/lib/fc/foods";
@@ -379,7 +379,7 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
       </div>
       <div style={{ fontSize: 17, lineHeight: 1.5, color: "#e8e8e8" }}>{r.msg}</div>
       <div style={{ ...F.ocr, color: "#bfbfbf", display: "inline-flex", alignItems: "center", gap: 6 }}>
-        <FourMark size={13} color="#bfbfbf" />
+        <PointsIcon size={15} color="#bfbfbf" />
         {points} lifetime points
       </div>
       {r.unlocked && (

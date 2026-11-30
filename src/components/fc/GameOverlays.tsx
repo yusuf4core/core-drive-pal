@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { FourMark } from "./Brand";
+import { XpIcon } from "./icons";
 import { F } from "./ui";
 import { useDemo } from "@/lib/fc/store";
 
@@ -41,7 +42,7 @@ export function XpToastBar() {
         pointerEvents: "none",
       }}
     >
-      <FourMark size={16} color="#9b5cff" />
+      <XpIcon size={18} color="#9b5cff" />
       <span style={{ fontFamily: "var(--fc-font-display)", fontWeight: 800, fontSize: 18, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
         +{xpToast.xp} XP
       </span>

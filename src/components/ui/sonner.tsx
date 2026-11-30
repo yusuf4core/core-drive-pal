@@ -1,5 +1,5 @@
 import { Toaster as Sonner } from "sonner";
-import { FourMark } from "@/components/fc/Brand";
+import { CheckIcon } from "@/components/fc/icons";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
@@ -8,7 +8,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       className="toaster group"
       icons={{
-        success: <FourMark size={16} color="var(--fc-accent-text)" />,
+        success: <CheckIcon size={18} color="var(--fc-accent-text)" />,
       }}
       toastOptions={{
         style: {

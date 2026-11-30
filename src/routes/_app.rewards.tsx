@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { FourMark } from "@/components/fc/Brand";
+import { InfoButton } from "@/components/fc/Help";
+import { PointsIcon } from "@/components/fc/icons";
 import { OffersList } from "@/components/fc/OffersList";
 import { Chip, F, PageHeader, SegmentedControl, body, card } from "@/components/fc/ui";
 import { FOUNDATION, nextCopy, nextReward, rewardAt, thresholds } from "@/lib/fc/data";
@@ -18,7 +19,12 @@ type Segment = "points" | "wallet" | "offers" | "foundation";
 function Rewards() {
   const s = useDemo();
   const nav = useNavigate();
-  const [segment, setSegment] = useState<Segment>("points");
+  const savedSeg = s.tabState["/rewards"]?.segment as Segment | undefined;
+  const [segment, setSegmentState] = useState<Segment>(savedSeg ?? "points");
+  const setSegment = (nextSeg: Segment) => {
+    setSegmentState(nextSeg);
+    s.setTabState("/rewards", { segment: nextSeg });
+  };
   const list = thresholds(Math.max(s.points, 900));
   const next = nextReward(s.points, s.foundersClaimed);
   const under16 = isUnder16(s.dob);
@@ -37,16 +43,19 @@ function Rewards() {
           {segment === "points" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }}>
-                <span style={{ ...F.bebas, color: "#d8bfff" }}>Lifetime points</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <span style={{ ...F.bebas, color: "#d8bfff" }}>Lifetime points</span>
+                  <InfoButton termId="points-vs-xp" dark />
+                </div>
                 <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
                   <div style={{ ...F.big, fontSize: "clamp(64px, 16vw, 80px)", lineHeight: 0.84, display: "inline-flex", alignItems: "center", gap: 12 }}>
-                    <FourMark size={40} color="#9b5cff" />
+                    <PointsIcon size={40} color="#9b5cff" />
                     {s.points}
                   </div>
                   <div style={{ flex: "1 1 240px", maxWidth: 480 }}>
                     <div style={{ fontWeight: 700, fontSize: 18 }}>Next: {next.title}</div>
                     <div style={{ ...F.ocr, color: "#d8d8d8", marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                      <FourMark size={13} color="#d8d8d8" />
+                      <PointsIcon size={15} color="#d8d8d8" />
                       {s.points} / {next.at} pts
                     </div>
                   </div>
@@ -80,7 +89,7 @@ function Rewards() {
                         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                             <span style={{ ...F.num, fontSize: 28, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <FourMark size={16} color={reached ? "var(--fc-accent-text)" : "var(--fc-text-muted)"} />
+                              <PointsIcon size={18} color={reached ? "var(--fc-accent-text)" : "var(--fc-text-muted)"} />
                               {at.toLocaleString("en-GB")}
                             </span>
                             <strong style={{ fontSize: 16 }}>{reward.title}</strong>

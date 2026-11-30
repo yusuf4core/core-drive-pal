@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { FirstRunTip, InfoButton } from "@/components/fc/Help";
+import { PrIcon, StrengthIcon } from "@/components/fc/icons";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, card, grid } from "@/components/fc/ui";
 import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { todayKey } from "@/lib/fc/data";
@@ -25,7 +27,12 @@ const MAIN_LIFTS = [
 function Train() {
   const nav = useNavigate();
   const s = useDemo();
-  const [segment, setSegment] = useState<Segment>("plan");
+  const savedSeg = s.tabState["/train"]?.segment as Segment | undefined;
+  const [segment, setSegmentState] = useState<Segment>(savedSeg ?? "plan");
+  const setSegment = (nextSeg: Segment) => {
+    setSegmentState(nextSeg);
+    s.setTabState("/train", { segment: nextSeg });
+  };
   const [progOpen, setProgOpen] = useState(false);
   const [trainTogetherOpen, setTrainTogetherOpen] = useState(false);
   const [liftId, setLiftId] = useState("back-squat");
@@ -80,8 +87,16 @@ function Train() {
       <div style={body}>
         <div key={segment} className="fc-seg-panel" style={{ maxWidth: 1040, margin: "0 auto" }}>
           <div style={{ ...F.sub, marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <span>Week {s.programmeWeek}{isDeload ? " · Deload" : ""} · {prog.name}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <StrengthIcon size={16} />
+              Week {s.programmeWeek}{isDeload ? " · Deload" : ""} · {prog.name}
+              {isDeload && <InfoButton termId="deload" />}
+            </span>
             <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14 }} onClick={() => setProgOpen(true)}>Switch programme</button>
+          </div>
+
+          <div style={{ marginBottom: 16 }}>
+            <FirstRunTip id="tip-train" text="Start today's session to log sets and reps, or switch to Progress to track your estimated maxes." />
           </div>
 
           {segment === "plan" && (
@@ -202,7 +217,10 @@ function Train() {
             <div className="fc-card-grid" style={grid}>
               <section style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <h2 style={{ ...F.bebas, margin: 0 }}>Estimated 1RM</h2>
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    <h2 style={{ ...F.bebas, margin: 0 }}>Estimated 1RM</h2>
+                    <InfoButton termId="1rm" />
+                  </div>
                   {liftStalled && <Chip color="#b84400">Plateau</Chip>}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -228,12 +246,19 @@ function Train() {
               </section>
 
               <section style={card}>
-                <h2 style={{ ...F.bebas, margin: 0 }}>Weekly volume</h2>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <h2 style={{ ...F.bebas, margin: 0 }}>Weekly volume</h2>
+                  <InfoButton termId="volume" />
+                </div>
                 {weeklyVol.length === 0 ? <EmptyState title="No volume yet" message="Your weekly training volume will build here." /> : <div style={{ height: 150, display: "flex", alignItems: "flex-end", gap: 14 }}>{weeklyVol.map((week, i) => <div key={week.label} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%", justifyContent: "flex-end" }}><span style={F.ocr}>{(week.vol / 1000).toFixed(1)}t</span><div style={{ width: "100%", height: `${Math.max(12, (week.vol / maxVol) * 80)}%`, background: i === weeklyVol.length - 1 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0" }} /><span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{week.label}</span></div>)}</div>}
               </section>
 
               <section style={{ ...card, gridColumn: "1 / -1" }}>
-                <h2 style={{ ...F.bebas, margin: 0 }}>Personal records</h2>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <PrIcon size={18} color="var(--fc-accent-text)" />
+                  <h2 style={{ ...F.bebas, margin: 0 }}>Personal records</h2>
+                  <InfoButton termId="pr" />
+                </div>
                 {prList.length === 0 ? <EmptyState title="No PRs yet" message="Complete a main lift and your best estimates will appear here." /> : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>{prList.map((pr) => <div key={pr.id} style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 16 }}><div style={{ fontWeight: 700, fontSize: 16 }}>{pr.label}</div><div style={{ ...F.num, fontSize: 28, color: "var(--fc-accent-text)", marginTop: 6 }}>{pr.best1rm} kg</div><div style={{ ...F.sub, marginTop: 4 }}>Est. 1RM · best {pr.bestSet}</div></div>)}</div>}
               </section>
             </div>

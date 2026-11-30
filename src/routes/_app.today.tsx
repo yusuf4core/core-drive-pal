@@ -1,15 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FourMark } from "@/components/fc/Brand";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
-import { HexCores, HexSwatch } from "@/components/fc/HexCores";
+import { FirstRunTip, InfoButton } from "@/components/fc/Help";
+import { CoreBadge, HexCores } from "@/components/fc/HexCores";
 import { IntroCard, QuestHexTick } from "@/components/fc/GameVisuals";
+import { ChallengeIcon } from "@/components/fc/icons";
 import { RecoverySheet } from "@/components/fc/RecoverySheet";
 import { WaterSheet } from "@/components/fc/WaterSheet";
 import { Chip, F, PageHeader, Sheet, body, card } from "@/components/fc/ui";
 import { useCoachContext } from "@/lib/fc/coach-context";
-import { buildCores, type CoreId } from "@/lib/fc/cores";
+import { buildCores, summarizeCores, type CoreId } from "@/lib/fc/cores";
 import { claimableList, longDate, nextReward, todayKey } from "@/lib/fc/data";
 import { buildDailyQuests, buildWeeklyQuests, dateKeyFrom, rankedLeague, xpEarnedOnDate } from "@/lib/fc/game";
 import { pageHead } from "@/lib/fc/head";
@@ -57,8 +58,7 @@ function Today() {
     readinessScore: ctx.readiness.score,
     forceClosed: s.demoCoresClosedDate === today,
   });
-  const closedCount = cores.filter((core) => core.closed).length;
-  const allClosed = closedCount === 4;
+  const { closedCount, allClosed } = summarizeCores(cores);
   const proteinLeft = ctx.remaining.protein;
   const ready = claimableList(s.points, s.claimed, s.foundersClaimed)[0];
   const next = nextReward(s.points, s.foundersClaimed);
@@ -125,9 +125,9 @@ function Today() {
     coachPrompt: `How should I finish my fuel and training today to stay on track for ${next.title}?`,
   };
   if (s.profilePersonalised && proteinLeft >= 30) {
-    nextUp = { eyebrow: "Fuel gap", title: `${proteinLeft}g protein to go.`, copy: "Log dinner and close the gap without guessing.", cta: "Log food", action: () => setFoodOpen(true), coachPrompt: `I have ${ctx.remaining.kcal} kcal and ${proteinLeft}g protein left today. What should I eat next?` };
+    nextUp = { eyebrow: "Fuel gap", title: `${proteinLeft}g protein to go.`, copy: "Log your next meal and close the gap without guessing.", cta: "Log meal", action: () => setFoodOpen(true), coachPrompt: `I have ${ctx.remaining.kcal} kcal and ${proteinLeft}g protein left today. What should I eat next?` };
   }
-  if (s.profilePersonalised && s.isTrainingDay) {
+  if (s.profilePersonalised && s.isTrainingDay && !ctx.sessions.loggedToday) {
     const timeText = ctx.sessions.nextSessionTime ? ` at ${ctx.sessions.nextSessionTime}` : "";
     nextUp = {
       eyebrow: ctx.sessions.nextSessionTime ? `Next up · ${ctx.sessions.nextSessionTime}` : "Next up",
@@ -153,20 +153,26 @@ function Today() {
       <PageHeader title="Your day" />
       <div style={{ ...body, paddingBottom: 24 }}>
         <div className="fc-today-grid">
-          <div className="fc-today-greeting" style={{ ...F.sub, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-            <span>{greetingText()}, {firstName}.</span><span>{longDate()}</span>
+          <div className="fc-today-greeting" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ ...F.sub, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <span>{greetingText()}, {firstName}.</span><span>{longDate()}</span>
+            </div>
+            <FirstRunTip id="tip-today" text="Your 4 Cores track daily fuel, training, hydration and recovery. Tap any core to log." />
           </div>
 
           <section className="fc-today-cores" style={{ ...card, gap: 12 }} aria-labelledby="cores-title">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <h2 id="cores-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>Your 4 Cores</h2>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <h2 id="cores-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>Your 4 Cores</h2>
+                <InfoButton termId="four-cores" />
+              </div>
               <span style={{ ...F.data, fontSize: 14, fontWeight: 600, color: "var(--fc-text-muted)" }}>{closedCount} of 4 closed</span>
             </div>
             <div style={{ display: "flex", justifyContent: "center", padding: "4px 0" }}><HexCores cores={cores} size={180} onSelect={openCore} /></div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
               {cores.map((core) => (
                 <button key={core.id} onClick={() => openCore(core.id)} aria-label={`Open ${core.name} core, ${core.value} percent`} style={{ minHeight: 64, padding: "8px 6px", border: 0, borderRadius: 10, background: "transparent", color: "var(--fc-text)", display: "flex", alignItems: "flex-start", gap: 8, textAlign: "left" }}>
-                  <HexSwatch core={core.id} />
+                  <CoreBadge core={core.id} closed={core.closed} />
                   <span style={{ minWidth: 0 }}>
                     <span style={{ ...F.label, display: "block" }}>{core.name}</span>
                     <span style={{ ...F.sub, display: "block", fontSize: 13, marginTop: 3 }}>{core.detail}</span>
@@ -235,13 +241,12 @@ function Today() {
           )}
 
           <section className="fc-today-next" style={{ ...card, background: allClosed ? "#5802ae" : "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)", gap: 12, position: "relative", overflow: "hidden" }} aria-labelledby="next-up-title">
-            <FourMark size={180} color="#ffffff" style={{ position: "absolute", right: -16, bottom: -22, opacity: 0.09, pointerEvents: "none" }} />
             <span style={{ ...F.label, color: "#e5d4ff", position: "relative" }}>{nextUp.eyebrow}</span>
             <h2 id="next-up-title" style={{ ...F.brand, fontSize: "clamp(32px, 7vw, 44px)", margin: 0, position: "relative" }}>{nextUp.title}</h2>
             <p style={{ margin: 0, ...F.body, color: "#f0f0f0", maxWidth: "52ch", position: "relative" }}>{nextUp.copy}</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", position: "relative" }}>
               <button className="fc-btn-light" onClick={nextUp.action}>{nextUp.cta}</button>
-              <Link to="/coach" search={{ q: nextUp.coachPrompt }} style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Ask coach</Link>
+              <Link to="/coach" search={{ q: nextUp.coachPrompt }} style={{ minHeight: 52, padding: "0 18px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.34)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Ask Coach</Link>
             </div>
           </section>
 
@@ -250,7 +255,7 @@ function Today() {
           {liveChallenges.length > 0 && (
             <section className="fc-today-greeting" style={card} aria-labelledby="live-ch-title">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                <span style={{ ...F.label, color: "var(--fc-accent-text)" }}>Live challenge</span>
+                <span style={{ ...F.label, color: "var(--fc-accent-text)", display: "inline-flex", alignItems: "center", gap: 6 }}><ChallengeIcon size={16} />Live challenge</span>
                 <Link to="/squad" style={{ ...F.data, fontWeight: 700, textDecoration: "none" }}>View in Squad ›</Link>
               </div>
               {liveChallenges.slice(0, 1).map((ch) => (

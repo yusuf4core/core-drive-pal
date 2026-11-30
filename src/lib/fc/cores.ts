@@ -42,24 +42,32 @@ export function formatSleep(hours: number): string {
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 }
 
+export function formatLitres(ml: number): string {
+  const safe = Math.max(0, Number.isFinite(ml) ? ml : 0);
+  const rounded = (safe / 1000).toFixed(1).replace(/\.0$/, "");
+  return rounded === "-0" ? "0" : rounded;
+}
+
+export function summarizeCores(cores: CoreDatum[]): { closedCount: number; allClosed: boolean } {
+  const closedCount = cores.filter((core) => core.closed).length;
+  return { closedCount, allClosed: closedCount === 4 };
+}
+
 export function buildCores(input: CoreInputs): CoreDatum[] {
   const kcalPct = ratio(input.kcal, input.kcalTarget);
   const proteinPct = ratio(input.protein, input.proteinTarget);
   const hydrationMl = input.waterMl + input.canCount * CAN_FLUID_ML;
   const sleepPct = ratio(input.sleepHours, SLEEP_GOAL_HOURS);
-  const recoveryClosed = input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= 60;
 
-  let energy = Math.round((kcalPct + proteinPct) / 2);
-  let performance = input.workoutLoggedToday || (!input.trainingDay && input.restDayLogged) ? 100 : 0;
-  let hydration = Math.round(ratio(hydrationMl, input.waterTargetMl));
-  let recovery = recoveryClosed ? 100 : Math.round(sleepPct * 0.65 + cap(input.readinessScore) * 0.35);
+  const energyClosed = input.forceClosed || (kcalPct >= 100 && proteinPct >= 100);
+  const performanceClosed = input.forceClosed || input.workoutLoggedToday || (!input.trainingDay && input.restDayLogged);
+  const hydrationClosed = input.forceClosed || ratio(hydrationMl, input.waterTargetMl) >= 100;
+  const recoveryClosed = input.forceClosed || (input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= 60);
 
-  if (input.forceClosed) {
-    energy = 100;
-    performance = 100;
-    hydration = 100;
-    recovery = 100;
-  }
+  const energy = energyClosed ? 100 : Math.min(92, Math.round((kcalPct + proteinPct) / 2));
+  const performance = performanceClosed ? 100 : 0;
+  const hydration = hydrationClosed ? 100 : Math.min(92, Math.round(ratio(hydrationMl, input.waterTargetMl)));
+  const recovery = recoveryClosed ? 100 : Math.min(92, Math.round(sleepPct * 0.65 + cap(input.readinessScore) * 0.35));
 
   const performanceDetail = input.forceClosed
     ? "Session done"
@@ -73,7 +81,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
           ? "Rest day logged"
           : "Log your rest day";
 
-  const recoveryDetail = recovery === 100
+  const recoveryDetail = recoveryClosed
     ? `Closed · ${formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours)} sleep`
     : `${formatSleep(input.sleepHours)} · ${input.readinessScore} readiness`;
 
@@ -82,28 +90,28 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       id: "energy",
       name: "Energy",
       value: energy,
-      closed: energy >= 100,
+      closed: energyClosed,
       detail: input.forceClosed ? "Calories and protein closed" : `${Math.round(input.kcal).toLocaleString("en-GB")} of ${input.kcalTarget.toLocaleString("en-GB")} kcal`,
     },
     {
       id: "performance",
       name: "Performance",
       value: performance,
-      closed: performance >= 100,
+      closed: performanceClosed,
       detail: performanceDetail,
     },
     {
       id: "hydration",
       name: "Hydration",
       value: hydration,
-      closed: hydration >= 100,
-      detail: input.forceClosed ? "Water target closed" : `${(hydrationMl / 1000).toFixed(1)} of ${(input.waterTargetMl / 1000).toFixed(1)} L`,
+      closed: hydrationClosed,
+      detail: input.forceClosed ? "Water target closed" : `${formatLitres(hydrationMl)} of ${formatLitres(input.waterTargetMl)} L`,
     },
     {
       id: "recovery",
       name: "Recovery",
       value: recovery,
-      closed: recovery >= 100,
+      closed: recoveryClosed,
       detail: recoveryDetail,
     },
   ];

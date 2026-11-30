@@ -2,7 +2,8 @@ import { createFileRoute, Navigate, useNavigate, useRouter } from "@tanstack/rea
 import { useState } from "react";
 import { toast } from "sonner";
 import "../designs/4core-styles.css";
-import { FourMark, FourSplash } from "@/components/fc/Brand";
+import { FourSplash } from "@/components/fc/Brand";
+import { CloseIcon, PointsIcon } from "@/components/fc/icons";
 import { F, Tag } from "@/components/fc/ui";
 import { SKUS, claimableList, nextCopy, rewardAt, skuById, stimLabel, type Sku } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
@@ -59,14 +60,13 @@ function Claim() {
 
   return (
     <div className="fourcore-design" style={{ background: "var(--fc-bg)", position: "relative", overflow: "hidden" }}>
-      <FourMark size={320} color="var(--fc-accent-text)" style={{ position: "fixed", right: -48, bottom: -48, opacity: 0.08, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ background: "#000000", color: "#ffffff", padding: "0 clamp(20px, 4vw, 48px)", paddingTop: "env(safe-area-inset-top)", position: "relative", zIndex: 1 }}>
         <div style={{ maxWidth: 1120, margin: "0 auto", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <span style={{ ...F.bebas, display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <FourMark size={18} color="#ffffff" />
+            <PointsIcon size={18} color="#9b5cff" />
             {at} point reward
           </span>
-          <button onClick={close} style={{ height: 44, padding: "0 4px", border: 0, background: "transparent", color: "#bfbfbf", fontSize: 16 }}>Close</button>
+          <button onClick={close} aria-label="Close" style={{ height: 48, padding: "0 8px", border: 0, background: "transparent", color: "#d8d8d8", fontSize: 16, display: "inline-flex", alignItems: "center", gap: 6 }}><span>Close</span><CloseIcon size={18} /></button>
         </div>
       </div>
       <div style={{ padding: "clamp(20px, 4vw, 48px)", paddingBottom: "calc(clamp(20px, 4vw, 48px) + env(safe-area-inset-bottom))", position: "relative", zIndex: 1 }}>

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { FourAppIcon } from "./Brand";
+import { BellIcon } from "./icons";
 import { Chip, F, Sheet } from "./ui";
+import { todayKey } from "@/lib/fc/data";
 import {
   NOTIF_TYPE_LABELS,
   buildNotification,
@@ -75,11 +77,23 @@ export function NotificationBell() {
           flexShrink: 0,
         }}
       >
-        <svg fill="none" width={20} height={20} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} viewBox="0 0 24 24">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
-        {unread > 0 && (
+        <BellIcon size={20} />
+        {unread > 0 && unread <= 9 && (
+          <span
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              top: 9,
+              right: 9,
+              width: 10,
+              height: 10,
+              borderRadius: 999,
+              background: "#eb0448",
+              border: "2px solid #000000",
+            }}
+          />
+        )}
+        {unread > 9 && (
           <span
             style={{
               position: "absolute",
@@ -98,7 +112,7 @@ export function NotificationBell() {
               textAlign: "center",
             }}
           >
-            {unread > 9 ? "9+" : unread}
+            9+
           </span>
         )}
       </button>
@@ -262,7 +276,6 @@ export function NotificationScheduler() {
   const buildState = useNotifBuildState();
   const [demoQuery, setDemoQuery] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
-  const [firedScheduled, setFiredScheduled] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -276,9 +289,10 @@ export function NotificationScheduler() {
       const now = new Date();
       const hr = now.getHours();
       const nowHHMM = now.toTimeString().slice(0, 5);
-      const todayStr = now.toISOString().slice(0, 10);
+      const todayStr = todayKey();
       const day = now.getDay();
       const proteinLeft = Math.max(0, Math.round(buildState.targets.protein - buildState.total.protein));
+      const fired = s.firedScheduledDates ?? {};
 
       for (const rem of s.scheduledReminders) {
         if (!rem.fired && rem.date === todayStr && rem.time <= nowHHMM) {
@@ -290,27 +304,27 @@ export function NotificationScheduler() {
         }
       }
 
-      if (hr === 18 && proteinLeft >= 25 && !firedScheduled["protein-gap"]) {
+      if (hr === 18 && proteinLeft >= 25 && fired["protein-gap"] !== todayStr) {
         const payload = buildNotification("protein-gap", buildState);
         const res = s.pushNotification(payload);
-        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "protein-gap": true }));
-      } else if (hr === 16 && buildState.total.caffeine > 0 && !firedScheduled["caffeine-cutoff"]) {
+        if (res.delivered) s.markScheduledFired("protein-gap", todayStr);
+      } else if (hr === 16 && buildState.total.caffeine > 0 && fired["caffeine-cutoff"] !== todayStr) {
         const payload = buildNotification("caffeine-cutoff", buildState);
         const res = s.pushNotification(payload);
-        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "caffeine-cutoff": true }));
-      } else if (hr === 19 && s.game.streakLastSecuredDate !== todayStr && !firedScheduled["streak-risk"]) {
+        if (res.delivered) s.markScheduledFired("caffeine-cutoff", todayStr);
+      } else if (hr === 19 && s.game.streakLastSecuredDate !== todayStr && fired["streak-risk"] !== todayStr) {
         const payload = buildNotification("streak-risk", buildState);
         const res = s.pushNotification(payload);
-        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "streak-risk": true }));
-      } else if (day === 0 && hr >= 18 && !firedScheduled["weekly-checkin"]) {
+        if (res.delivered) s.markScheduledFired("streak-risk", todayStr);
+      } else if (day === 0 && hr >= 18 && fired["weekly-checkin"] !== todayStr) {
         const payload = buildNotification("weekly-checkin", buildState);
         const res = s.pushNotification(payload);
-        if (res.delivered) setFiredScheduled((prev) => ({ ...prev, "weekly-checkin": true }));
+        if (res.delivered) s.markScheduledFired("weekly-checkin", todayStr);
       }
     };
     const id = window.setInterval(checkDue, 60_000);
     return () => window.clearInterval(id);
-  }, [buildState, firedScheduled, s]);
+  }, [buildState, s]);
 
   const triggerNow = (type: NotifType) => {
     const payload = buildNotification(type, buildState);
