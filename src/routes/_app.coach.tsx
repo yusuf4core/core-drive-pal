@@ -186,7 +186,16 @@ function CoachPage() {
     }
   }, [status, messages]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages.length, status]);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (messages.length === 0) {
+      if (threadRef.current) threadRef.current.scrollTop = 0;
+      if (typeof window !== "undefined") window.scrollTo(0, 0);
+      return;
+    }
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages.length, status]);
 
   const submitText = (text: string) => {
     const clean = text.trim();
@@ -283,7 +292,7 @@ function CoachPage() {
     <div className="fc-coach-shell">
       <PageHeader title="Coach" />
 
-      <div className="fc-coach-thread" aria-label="4Core Coach chat">
+      <div ref={threadRef} className="fc-coach-thread" aria-label="4Core Coach chat">
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
             {messages.length > 0 ? (

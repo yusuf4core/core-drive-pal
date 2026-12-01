@@ -26,7 +26,7 @@ import { triggerHaptic } from "@/lib/fc/workout-session";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/today")({
-  head: pageHead("Your day", "Your 4 Cores, next action, daily coaching and member offer at a glance."),
+  head: pageHead("Today", "Your 4 Cores, next action, daily coaching and member offer at a glance."),
   component: Today,
 });
 
@@ -329,7 +329,7 @@ function Today() {
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
-      <PageHeader title="Your day" showBell />
+      <PageHeader title="Today" showBell />
       <ConfettiBurst triggerKey={confettiEvent?.key ?? null} size={confettiEvent?.size ?? "small"} />
       <div style={{ ...body, paddingBottom: 24 }}>
         <div className="fc-today-grid">

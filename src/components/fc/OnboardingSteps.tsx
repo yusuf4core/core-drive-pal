@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { toast } from "sonner";
 import { HexRing } from "./HexCores";
 import { InfoIcon, StreakIcon } from "./icons";
@@ -6,8 +7,9 @@ import { formatLitres } from "@/lib/fc/cores";
 import {
   ageBandDefaults,
   buildOnboardingWeekPlan,
+  firstLogDrinksRemaining,
   formatStreakLabel,
-  onboardingGoalLabel,
+  onboardingGoalPhrase,
   type InviteProfile,
   type PendingOnboarding,
 } from "@/lib/fc/onboarding";
@@ -40,7 +42,8 @@ export function PlanPreviewStep({
   onConfirm: () => void;
   onChangeGoal: () => void;
 }) {
-  const rows = buildOnboardingWeekPlan(pending.goal, pending.trainingDays, pending.timeSlot);
+  const goal = pending.goal ?? "build";
+  const rows = buildOnboardingWeekPlan(goal, pending.trainingDays, pending.timeSlot);
   const coreLabels = [
     { id: "energy" as const, label: "Energy" },
     { id: "performance" as const, label: "Performance" },
@@ -53,7 +56,7 @@ export function PlanPreviewStep({
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <h1 style={h1Style}>Your week</h1>
           <p style={{ ...F.sub, margin: 0 }}>
-            Built for {onboardingGoalLabel(pending.goal).toLowerCase()}, {pending.trainingDays} days.
+            Built for {onboardingGoalPhrase(goal)}, {pending.trainingDays} days a week.
           </p>
         </div>
         <div style={surfaceCard}>
@@ -104,7 +107,7 @@ export function FirstLogStep({
 }) {
   const logged = pending.firstDrinkLogged;
   const pct = Math.min(100, Math.round((waterMl / Math.max(1, waterTargetMl)) * 100));
-  const drinksLeft = Math.max(1, Math.ceil(Math.max(0, waterTargetMl - waterMl) / 500));
+  const drinksLeft = firstLogDrinksRemaining(waterMl, waterTargetMl, 250);
 
   const shareProgress = async () => {
     const text = "Started my Hydration core and 1-day streak on 4Core.";
@@ -136,7 +139,11 @@ export function FirstLogStep({
         {logged ? (
           <>
             <p style={{ ...F.body, color: "var(--fc-text-muted)", margin: 0, maxWidth: 320 }}>
-              {drinksLeft} more drinks closes it today. Your streak starts today.
+              {drinksLeft === 0
+                ? "Hydration target closed for today. Your streak starts today."
+                : drinksLeft === 1
+                  ? "1 more drink closes it today. Your streak starts today."
+                  : `${drinksLeft} more drinks closes it today. Your streak starts today.`}
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
               <span style={{ padding: "8px 14px", borderRadius: 999, background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontWeight: 700, fontSize: 14 }}>
@@ -196,9 +203,11 @@ export function SaveProgressStep({
   age: number;
   onToggleHealth: (v: boolean) => void;
   onToggleMarketing: (v: boolean) => void;
-  onCommit: (provider: "apple" | "google" | "email") => void;
+  onCommit: (provider: "apple" | "google" | "email", firstName?: string) => void;
   onOpenPrivacy: () => void;
 }) {
+  const [emailMode, setEmailMode] = useState(false);
+  const [firstName, setFirstName] = useState("");
   const defaults = ageBandDefaults(age);
   const disabled = !pending.healthConsent;
   return (
@@ -247,9 +256,43 @@ export function SaveProgressStep({
         <button type="button" className="fc-btn-secondary" style={{ width: "100%" }} disabled={disabled} onClick={() => onCommit("google")}>
           Continue with Google
         </button>
-        <button type="button" className="fc-btn-secondary" style={{ width: "100%" }} disabled={disabled} onClick={() => onCommit("email")}>
-          Use email
-        </button>
+        {!emailMode ? (
+          <button type="button" className="fc-btn-secondary" style={{ width: "100%" }} disabled={disabled} onClick={() => setEmailMode(true)}>
+            Use email
+          </button>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 14, background: "var(--fc-surface)" }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "var(--fc-text-muted)" }}>First name</span>
+              <input
+                type="text"
+                placeholder="Alex"
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                style={{
+                  height: 48,
+                  padding: "0 14px",
+                  borderRadius: 10,
+                  border: "1px solid var(--fc-border-strong)",
+                  background: "var(--fc-input-bg)",
+                  color: "var(--fc-text)",
+                  fontSize: 16,
+                  fontWeight: 500,
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="fc-btn"
+              style={{ width: "100%" }}
+              disabled={disabled}
+              onClick={() => onCommit("email", firstName.trim() || "Alex")}
+            >
+              Continue with email
+            </button>
+          </div>
+        )}
         <button type="button" onClick={onOpenPrivacy} style={{ background: "transparent", border: 0, color: "var(--fc-text-muted)", fontSize: 14, fontWeight: 600, minHeight: 44 }}>
           Privacy and terms
         </button>

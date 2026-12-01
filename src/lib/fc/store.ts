@@ -11,7 +11,7 @@ import {
   timeForTrainingSlot,
   type PendingOnboarding,
 } from "./onboarding";
-import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
+import { FRESH_PROFILE, JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
 import { programmeForGoal, seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import {
   canDeliverScheduledPush,
@@ -48,6 +48,7 @@ import {
   canSendReactionBatch,
   crewStreakQualified,
   finishChallengeInState,
+  freshSocialState,
   seedJakeSocialState,
   type ChallengeType,
   type ReactionKey,
@@ -467,6 +468,89 @@ export const initialData = (): Data => {
   };
 };
 
+export const freshData = (): Data => {
+  const today = todayKey();
+  const game = freshUserGameState();
+  const social = freshSocialState("@alex");
+  return {
+    appearance: "system",
+    xp: 0,
+    streakDays: 0,
+    streakLastSecuredDate: null,
+    game,
+    social,
+    xpToast: null,
+    activeCelebration: null,
+    sessionCelebrationShown: false,
+    perfectDaySeenDate: null,
+    perfectDayXpDate: null,
+    demoCoresClosedDate: null,
+    restDaysLogged: [],
+    onboarded: false,
+    onboardStep: 0,
+    name: "Alex",
+    email: "",
+    dob: null,
+    profile: { ...FRESH_PROFILE },
+    profilePersonalised: false,
+    isTrainingDay: true,
+    usualTrainingTime: "18:30",
+    sessionTimes: {},
+    workoutTweaks: {},
+    programmeId: "build-upper-lower",
+    programmeWeek: 1,
+    workoutLog: [],
+    readiness: { sleepHours: 7.5, restingHr: 60, hrvMs: 60, lastLoad: "moderate" },
+    coachMessages: [],
+    coachFeedback: {},
+    coachSessionPrefs: { date: today, items: [] },
+    dailyBriefing: null,
+    scheduledReminders: [],
+    points: 0,
+    foundersClaimed: 212,
+    claimed: [],
+    apps: { apple: false, strava: false },
+    log: [],
+    waterMl: {},
+    favourites: [],
+    recents: [],
+    savedMeals: [],
+    weekHistory: [],
+    scans: 0,
+    consents: { terms: false, health: false, location: false, marketing: false },
+    notif: {
+      ...defaultNotifPrefsForAge(18),
+      training: false,
+      sessionReminders: false,
+      morningDigest: false,
+      streakAtRisk: false,
+      offers: false,
+      social: false,
+      squadActivity: false,
+    },
+    quietHours: { enabled: true, start: "22:00", end: "07:00" },
+    notifications: [],
+    activeBanner: null,
+    redeemedOffers: [],
+    promoPushTimestamps: [],
+    firedScheduledDates: {},
+    dismissedTips: [],
+    tabState: {},
+    equipmentOwned: [...ALL_EQUIPMENT],
+    planSwaps: {},
+    advancedStats: false,
+    offline: false,
+    pendingOnboarding: defaultPendingOnboarding(),
+    gettingStartedDismissed: false,
+    joinedInviteSquad: null,
+    activeWorkout: null,
+    workoutSound: true,
+    coachHistory: [],
+    weeklyRecapSeenWeek: null,
+    morningDigestSentDate: null,
+  };
+};
+
 export type ScanResult = { pts: number; msg: string; queued?: boolean; unlocked?: number };
 
 type Actions = {
@@ -562,7 +646,7 @@ type Actions = {
   deleteAllData: () => void;
   updatePendingOnboarding: (patch: Partial<PendingOnboarding>) => void;
   recordOnboardingFirstDrink: () => void;
-  commitOnboarding: (args: { provider: "apple" | "google" | "email"; email?: string }) => { ok: boolean; reason?: string };
+  commitOnboarding: (args: { provider: "apple" | "google" | "email"; email?: string; firstName?: string }) => { ok: boolean; reason?: string };
   joinInvitedSquad: (inviteCode: string) => { ok: boolean; reason?: string; squadName?: string };
   dismissGettingStarted: () => void;
 };
@@ -644,7 +728,7 @@ export function migrateSavedMeal(raw: SavedMeal): SavedMeal {
 export const useDemo = create<Data & Actions>()(
   persist(
     (set, get) => ({
-      ...initialData(),
+      ...freshData(),
       set: (p) => set(p),
       setAppearance: (appearance) => {
         applyAppearance(appearance);
@@ -1726,7 +1810,7 @@ export const useDemo = create<Data & Actions>()(
             pendingOnboarding: { ...s.pendingOnboarding, firstDrinkLogged: true },
           };
         }),
-      commitOnboarding: ({ provider, email }) => {
+      commitOnboarding: ({ provider, email, firstName }) => {
         const cur = get();
         const pending = cur.pendingOnboarding;
         if (!pending.healthConsent) {
@@ -1735,34 +1819,63 @@ export const useDemo = create<Data & Actions>()(
         const dt = parseDob(pending.dob);
         const age = dt ? ageOf(dt) : 18;
         const defaults = ageBandDefaults(age);
-        const prog = programmeForGoal(pending.goal);
+        const chosenGoal = pending.goal ?? "build";
+        const prog = programmeForGoal(chosenGoal);
         const usualTime = timeForTrainingSlot(pending.timeSlot);
         const canBonus = pending.canCode ? 10 : 0;
-        const nextEmail = email?.trim() || (provider === "apple" ? "member@icloud.com" : provider === "google" ? "member@gmail.com" : "member@4corefuel.com");
-        const nextPrivacy = {
-          ...cur.game.privacy,
-          visibility: defaults.socialEnabledByDefault ? cur.game.privacy.visibility : ("private" as const),
+        const cleanName = firstName?.trim() || "Alex";
+        const handleSlug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") || "alex";
+        const nextEmail = email?.trim() || (provider === "apple" ? `${handleSlug}@icloud.com` : provider === "google" ? `${handleSlug}@gmail.com` : `${handleSlug}@4corefuel.com`);
+        const today = todayKey();
+        const fresh = freshData();
+        const nextPrivacy: PrivacySettings = {
+          visibility: defaults.socialEnabledByDefault ? "friends" : "private",
+          leagues: defaults.socialEnabledByDefault,
           shareWorkouts: defaults.socialEnabledByDefault,
           sharePrs: defaults.socialEnabledByDefault,
           shareStreak: defaults.socialEnabledByDefault,
           shareLevel: defaults.socialEnabledByDefault,
         };
+        const freshGame = freshUserGameState();
+        const committedGame: GameState = {
+          ...freshGame,
+          xp: 10,
+          weeklyXp: 10,
+          activeDays: 1,
+          streakDays: 1,
+          bestStreak: 1,
+          milestoneDays: 1,
+          streakLastSecuredDate: today,
+          streakCalendar: { [today]: "secured" as const },
+          privacy: nextPrivacy,
+        };
+        const firstWaterMl = pending.firstDrinkLogged ? { [today]: Math.max(250, cur.waterMl[today] ?? 250) } : {};
         set((s) => ({
+          ...fresh,
+          appearance: s.appearance,
           onboarded: true,
           onboardStep: 0,
+          name: cleanName,
           email: nextEmail,
           dob: pending.dob,
           profile: {
-            ...s.profile,
-            goal: pending.goal,
+            ...FRESH_PROFILE,
+            goal: chosenGoal,
             trainingDays: pending.trainingDays,
           },
           profilePersonalised: false,
           programmeId: prog.id,
           programmeWeek: 1,
           usualTrainingTime: usualTime,
-          points: s.points + canBonus,
-          scans: s.scans + (canBonus > 0 ? 1 : 0),
+          points: 10 + canBonus,
+          scans: canBonus > 0 ? 1 : 0,
+          waterMl: firstWaterMl,
+          xp: committedGame.xp,
+          streakDays: committedGame.streakDays,
+          streakLastSecuredDate: committedGame.streakLastSecuredDate,
+          game: committedGame,
+          social: freshSocialState(`@${handleSlug}`),
+          apps: { apple: false, strava: false },
           consents: {
             terms: true,
             health: true,
@@ -1771,13 +1884,13 @@ export const useDemo = create<Data & Actions>()(
           },
           notif: {
             ...defaultNotifPrefsForAge(age),
+            training: false,
+            sessionReminders: false,
+            morningDigest: false,
+            streakAtRisk: false,
             offers: defaults.hideMarketingCheckbox ? false : pending.marketingConsent,
             social: defaults.socialEnabledByDefault,
             squadActivity: defaults.socialEnabledByDefault,
-          },
-          game: {
-            ...s.game,
-            privacy: nextPrivacy,
           },
           gettingStartedDismissed: false,
         }));
@@ -1848,35 +1961,8 @@ export const useDemo = create<Data & Actions>()(
       },
       dismissGettingStarted: () => set({ gettingStartedDismissed: true }),
       deleteAllData: () => {
-        const freshGame = freshUserGameState();
         set({
-          ...initialData(),
-          onboarded: false,
-          onboardStep: 0,
-          game: freshGame,
-          xp: 0,
-          streakDays: 0,
-          streakLastSecuredDate: null,
-          points: 0,
-          scans: 0,
-          log: [],
-          claimed: [],
-          waterMl: {},
-          workoutLog: [],
-          coachMessages: [],
-          dailyBriefing: null,
-          notifications: [],
-          activeBanner: null,
-          redeemedOffers: [],
-          promoPushTimestamps: [],
-          firedScheduledDates: {},
-          dismissedTips: [],
-          tabState: {},
-          equipmentOwned: [...ALL_EQUIPMENT],
-          pendingOnboarding: defaultPendingOnboarding(),
-          gettingStartedDismissed: false,
-          joinedInviteSquad: null,
-          planSwaps: {},
+          ...freshData(),
         });
         if (typeof window !== "undefined") {
           try {
@@ -1892,7 +1978,7 @@ export const useDemo = create<Data & Actions>()(
       version: 13,
       skipHydration: true,
       migrate: (persisted, version) => {
-        if (!persisted || typeof persisted !== "object") return initialData();
+        if (!persisted || typeof persisted !== "object") return freshData();
         const p = persisted as Record<string, unknown>;
         const storedProfile = p["profile"] as Partial<UserProfile> | undefined;
         const hasProfileStats =

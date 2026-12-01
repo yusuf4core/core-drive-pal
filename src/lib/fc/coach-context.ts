@@ -467,12 +467,25 @@ export function buildRulesBriefing(ctx: CoachContextPayload): string[] {
     b1 = `Fuel: protein is done at ${ctx.consumed.protein}g. Add roughly ${round10(ctx.remaining.kcal)} kcal of carbs and veg across your next meals.`;
   }
 
+function isCardioSessionTitle(title: string): boolean {
+  return /\b(run|cardio|bike|cycle|row|swim|interval|tempo|zone 2|erg)\b/i.test(title);
+}
+
+function cardioTrainingCue(title: string): string {
+  if (/\b(fast|threshold|interval|tempo)\b/i.test(title)) {
+    return "Keep the 1 km reps hard but steady, you should be able to say a few words.";
+  }
+  return "Keep the pace easy and steady, you should be able to hold a short conversation.";
+}
+
   const b2 = ctx.sessions.loggedToday
     ? `Training: session banked (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} this week). Keep the rest of today light.`
     : sessionTime
-      ? ctx.simpleMode
-        ? `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Keep your top sets hard, with 2 reps left.`
-        : `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Hit your top sets at RPE 8 with clean reps.`
+      ? isCardioSessionTitle(ctx.sessions.nextSessionTitle)
+        ? `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. ${cardioTrainingCue(ctx.sessions.nextSessionTitle)}`
+        : ctx.simpleMode
+          ? `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Keep your top sets hard, with 2 reps left.`
+          : `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Hit your top sets at RPE 8 with clean reps.`
       : `Training: ${ctx.sessions.nextSessionTitle} is next (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} done). Set a time on Train to lock it in.`;
 
   const recoveryLead = ctx.simpleMode

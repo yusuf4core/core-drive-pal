@@ -36,6 +36,16 @@ export const JAKE_PROFILE: UserProfile = {
   goal: "build",
 };
 
+export const FRESH_PROFILE: UserProfile = {
+  sex: "male",
+  heightCm: 0,
+  weightKg: 0,
+  activity: "moderate",
+  trainingDays: 4,
+  diet: "omnivore",
+  goal: "build",
+};
+
 export const GOALS: Array<{ id: GoalType; label: string; desc: string }> = [
   { id: "build", label: "Build muscle", desc: "Lean surplus, high protein" },
   { id: "lean", label: "Lean out", desc: "Controlled deficit, keep muscle" },
@@ -98,7 +108,12 @@ export function computeTargets(profile: UserProfile, age: number, isTrainingDay:
   const fatShare = isTrainingDay ? 0.24 : 0.27;
   const fat = Math.round((kcal * fatShare) / 9);
   const carbs = Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  const waterMl = Math.round((safeWeight * 35 + (isTrainingDay ? 750 : 0)) / 50) * 50;
+  const hasWeight = Number.isFinite(profile.weightKg) && profile.weightKg > 0;
+  const waterMl = hasWeight
+    ? Math.round((safeWeight * 35 + (isTrainingDay ? (safeAge < 18 ? 250 : 500) : 0)) / 50) * 50
+    : safeAge < 18
+      ? 2000
+      : 2250;
 
   return {
     kcal,

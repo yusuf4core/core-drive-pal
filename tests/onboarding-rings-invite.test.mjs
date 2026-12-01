@@ -1,10 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import { buildCores, clampCorePct } from "../src/lib/fc/cores.ts";
 import { todayKey } from "../src/lib/fc/data.ts";
+import { FRESH_PROFILE, computeTargets } from "../src/lib/fc/goals.ts";
 import {
+  ONBOARDING_QUESTION_COUNT,
   ageBandDefaults,
   buildGettingStartedItems,
+  defaultPendingOnboarding,
+  firstLogDrinksRemaining,
+  formatQuestionProgress,
   formatStreakLabel,
+  onboardingGoalPhrase,
 } from "../src/lib/fc/onboarding.ts";
 import { useDemo } from "../src/lib/fc/store.ts";
 
@@ -35,6 +41,7 @@ describe("Onboarding, 4 Cores rings, streaks and friend invites", () => {
 
   it("keeps onboarding answers pending until required health consent is ticked", () => {
     useDemo.getState().deleteAllData();
+    expect(useDemo.getState().pendingOnboarding.goal).toBeNull();
     useDemo.getState().updatePendingOnboarding({
       dob: { d: "10", m: "05", y: "2002" },
       goal: "perform",
@@ -54,7 +61,76 @@ describe("Onboarding, 4 Cores rings, streaks and friend invites", () => {
     expect(useDemo.getState().onboarded).toBe(true);
     expect(useDemo.getState().profile.goal).toBe("perform");
     expect(useDemo.getState().profile.trainingDays).toBe(5);
-    expect(useDemo.getState().points).toBe(10);
+    expect(useDemo.getState().points).toBe(20);
+  });
+
+  it("creates a fresh profile on real onboarding (not Jake demo data)", () => {
+    useDemo.getState().deleteAllData();
+    const today = todayKey();
+    expect(useDemo.getState().waterMl[today] ?? 0).toBe(0);
+
+    useDemo.getState().updatePendingOnboarding({
+      dob: { d: "14", m: "06", y: "2009" },
+      goal: "perform",
+      trainingDays: 4,
+      healthConsent: true,
+    });
+    useDemo.getState().recordOnboardingFirstDrink();
+    const res = useDemo.getState().commitOnboarding({ provider: "email", firstName: "Maya" });
+    expect(res.ok).toBe(true);
+
+    const state = useDemo.getState();
+    expect(state.name).toBe("Maya");
+    expect(state.streakDays).toBe(1);
+    expect(state.points).toBe(10);
+    expect(state.xp).toBe(10);
+    expect(state.waterMl[today]).toBe(250);
+    expect(state.log.length).toBe(0);
+    expect(state.workoutLog.length).toBe(0);
+    expect(state.apps.apple).toBe(false);
+    expect(state.apps.strava).toBe(false);
+    expect(state.social.friends.length).toBe(0);
+    expect(state.notif.training).toBe(false);
+
+    const gs = buildGettingStartedItems({
+      age: 17,
+      waterMlToday: state.waterMl[today] ?? 0,
+      hasConnectedApp: state.apps.apple || state.apps.strava,
+      remindersEnabled: state.notif.training,
+      hasFriendsOrCrew: state.social.friends.length > 0 || state.social.crews.length > 0,
+      profilePersonalised: state.profilePersonalised,
+      hasAskedCoach: state.coachMessages.some((m) => m.role === "user"),
+    });
+    expect(gs.length).toBe(6);
+    expect(gs.filter((i) => i.done).length).toBe(1);
+  });
+
+  it("uses sensible teen/default water targets and 250 ml glass counts", () => {
+    const teenDefault = computeTargets({ ...FRESH_PROFILE, goal: "perform" }, 17, true);
+    expect(teenDefault.waterMl).toBeGreaterThanOrEqual(2000);
+    expect(teenDefault.waterMl).toBeLessThanOrEqual(2500);
+
+    const adultDefault = computeTargets({ ...FRESH_PROFILE, goal: "build" }, 24, true);
+    expect(adultDefault.waterMl).toBeGreaterThanOrEqual(2000);
+    expect(adultDefault.waterMl).toBeLessThanOrEqual(2500);
+
+    const teenWithWeight = computeTargets({ ...FRESH_PROFILE, weightKg: 60, heightCm: 170 }, 17, false);
+    expect(teenWithWeight.waterMl).toBe(2100);
+
+    expect(firstLogDrinksRemaining(250, 2000, 250)).toBe(7);
+    expect(firstLogDrinksRemaining(250, 2250, 250)).toBe(8);
+  });
+
+  it("uses 3 quick questions, no preselected goal and natural goal phrases", () => {
+    expect(ONBOARDING_QUESTION_COUNT).toBe(3);
+    expect(formatQuestionProgress(1)).toBe("1 of 3 quick questions");
+    expect(formatQuestionProgress(2)).toBe("2 of 3 quick questions");
+    expect(formatQuestionProgress(3)).toBe("3 of 3 quick questions");
+    expect(defaultPendingOnboarding().goal).toBeNull();
+    expect(onboardingGoalPhrase("perform")).toBe("getting fitter for sport");
+    expect(onboardingGoalPhrase("build")).toBe("building muscle");
+    expect(onboardingGoalPhrase("maintain")).toBe("more energy");
+    expect(onboardingGoalPhrase("lean")).toBe("better recovery");
   });
 
   it("logs 250 ml of water on first log and starts the streak at 1", () => {

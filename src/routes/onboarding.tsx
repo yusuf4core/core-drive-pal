@@ -7,11 +7,12 @@ import { BackIcon, InfoIcon } from "@/components/fc/icons";
 import { FirstLogStep, InvitePostSignupStep, PlanPreviewStep, SaveProgressStep } from "@/components/fc/OnboardingSteps";
 import { F, Sheet } from "@/components/fc/ui";
 import { ageOf, parseDob, todayKey } from "@/lib/fc/data";
-import { computeTargets } from "@/lib/fc/goals";
+import { FRESH_PROFILE, computeTargets } from "@/lib/fc/goals";
 import { pageHead } from "@/lib/fc/head";
 import {
   ONBOARDING_GOALS,
   TRAINING_TIME_SLOTS,
+  formatQuestionProgress,
   inviteByCode,
 } from "@/lib/fc/onboarding";
 import { useDemo, useHydrated } from "@/lib/fc/store";
@@ -83,7 +84,11 @@ function Onboarding() {
   const parsedDob = parseDob(pending.dob);
   const pendingAge = parsedDob ? ageOf(parsedDob) : 18;
   const todayWater = s.waterMl[todayKey()] ?? 0;
-  const starterWaterTarget = computeTargets({ ...s.profile, goal: pending.goal, trainingDays: pending.trainingDays }, pendingAge, true).waterMl;
+  const starterWaterTarget = computeTargets(
+    { ...FRESH_PROFILE, goal: pending.goal ?? "build", trainingDays: pending.trainingDays },
+    pendingAge,
+    true,
+  ).waterMl;
 
   const go = (next: number) => {
     setErr("");
@@ -108,8 +113,8 @@ function Onboarding() {
     go(2);
   };
 
-  const handleCommit = (provider: "apple" | "google" | "email") => {
-    const res = s.commitOnboarding({ provider });
+  const handleCommit = (provider: "apple" | "google" | "email", firstName?: string) => {
+    const res = s.commitOnboarding(firstName ? { provider, firstName } : { provider });
     if (!res.ok) {
       toast.error(res.reason ?? "Could not save your progress");
       return;
@@ -273,7 +278,7 @@ function Onboarding() {
                 <button type="button" className="fc-btn" style={{ width: "100%" }} onClick={validateDobAndNext}>
                   Next
                 </button>
-                <span style={{ ...F.sub, textAlign: "center", fontSize: 13 }}>1 of 4 quick questions</span>
+                <span style={{ ...F.sub, textAlign: "center", fontSize: 13 }}>{formatQuestionProgress(1)}</span>
               </div>
             </>
           ) : step === 2 ? (
@@ -311,7 +316,7 @@ function Onboarding() {
                   })}
                 </div>
               </div>
-              <span style={{ ...F.sub, textAlign: "center", fontSize: 13 }}>2 of 4 quick questions</span>
+              <span style={{ ...F.sub, textAlign: "center", fontSize: 13 }}>{formatQuestionProgress(2)}</span>
             </>
           ) : step === 3 ? (
             <>
@@ -379,7 +384,7 @@ function Onboarding() {
                 <button type="button" className="fc-btn" style={{ width: "100%" }} onClick={() => go(4)}>
                   Build my plan
                 </button>
-                <span style={{ ...F.sub, textAlign: "center", fontSize: 13 }}>3 of 4 quick questions</span>
+                <span style={{ ...F.sub, textAlign: "center", fontSize: 13 }}>{formatQuestionProgress(3)}</span>
               </div>
             </>
           ) : step === 4 ? (

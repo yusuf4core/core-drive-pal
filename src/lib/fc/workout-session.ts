@@ -1,10 +1,38 @@
 import type { LoggedExercise, LoggedSet } from "./programmes";
+import type { Exercise } from "./exercises";
 
 export type ActiveExercise = LoggedExercise & {
   slotIndex?: number | undefined;
   note?: string | undefined;
   restSec?: number | undefined;
+  hasHistory?: boolean | undefined;
 };
+
+export function starterWeightKg(
+  exercise: Pick<Exercise, "equipment" | "isLower" | "type"> | undefined,
+  fallbackIsLower: boolean,
+): number {
+  if (!exercise) return fallbackIsLower ? 20 : 10;
+  if (
+    exercise.type === "cardio" ||
+    exercise.type === "mobility" ||
+    exercise.equipment === "bodyweight" ||
+    exercise.equipment === "band"
+  ) {
+    return 0;
+  }
+  if (exercise.equipment === "barbell") return 20;
+  if (exercise.equipment === "dumbbell") return exercise.isLower ? 10 : 6;
+  if (exercise.equipment === "kettlebell") return exercise.isLower ? 12 : 8;
+  if (exercise.equipment === "cable") return 10;
+  if (exercise.equipment === "machine") return exercise.isLower ? 25 : 15;
+  return 0;
+}
+
+export function formatSetsDone(count: number): string {
+  const safe = Math.max(0, Math.round(Number.isFinite(count) ? count : 0));
+  return safe === 1 ? "1 set done" : `${safe} sets done`;
+}
 
 export type ActiveWorkoutDraft = {
   dayId: string;

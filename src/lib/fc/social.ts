@@ -562,3 +562,19 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     reactionBatchTimestamps: [],
   };
 }
+
+export function freshSocialState(handle = "@alex"): SocialState {
+  return {
+    handle,
+    friends: [],
+    requests: [],
+    blockedIds: [],
+    reportedIds: [],
+    feed: [],
+    challenges: [],
+    trainTogether: [],
+    crews: [],
+    gameSocialPushTimestamps: [],
+    reactionBatchTimestamps: [],
+  };
+}

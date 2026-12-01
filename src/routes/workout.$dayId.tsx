@@ -20,12 +20,14 @@ import {
   createRestTimer,
   deleteExerciseAt,
   deleteSetAt,
+  formatSetsDone,
   nextIncompleteFocus,
   playSoftChime,
   restSecondsRemaining,
   restoreExerciseAt,
   restoreSetAt,
   skipRestTimer,
+  starterWeightKg,
   triggerHaptic,
   type ActiveExercise,
   type RestTimerState,
@@ -75,8 +77,12 @@ function WorkoutLogger() {
       const effectiveId = swappedMeta?.id ?? exercise.id;
       const effectiveName = swappedMeta?.name ?? exercise.name;
       const effectiveLower = swappedMeta?.isLower ?? exercise.isLower;
+      const meta = swappedMeta ?? resolveExerciseMeta(effectiveId, effectiveName);
       const last = findLastSets(effectiveId);
-      const defaultWeight = last?.[0]?.weightKg ?? (effectiveLower ? 60 : 40);
+      const hasHistory = Boolean(last && last.length > 0);
+      const defaultWeight = hasHistory
+        ? (last?.[0]?.weightKg ?? starterWeightKg(meta, effectiveLower))
+        : starterWeightKg(meta, effectiveLower);
       const defaultReps = last?.[0]?.reps ?? (parseInt(exercise.reps, 10) || 8);
       return {
         slotIndex,
@@ -84,6 +90,7 @@ function WorkoutLogger() {
         name: effectiveName,
         isLower: effectiveLower,
         restSec: exercise.restSec,
+        hasHistory,
         sets: Array.from({ length: exercise.sets }, (_, index) => ({
           weightKg: last?.[index]?.weightKg ?? defaultWeight,
           reps: last?.[index]?.reps ?? defaultReps,
@@ -435,7 +442,7 @@ function WorkoutLogger() {
   const bottomSpace = (restRemaining > 0 ? 84 : 0) + (totalSetsDone > 0 ? 82 : 24);
 
   return (
-    <div className="fourcore-design fc-page" style={{ background: "var(--fc-bg)", minHeight: "100dvh", paddingBottom: bottomSpace }}>
+    <div className="fourcore-design" style={{ background: "var(--fc-bg)", minHeight: "100dvh", paddingBottom: bottomSpace }}>
       <header style={{ background: "#000000", color: "#ffffff", padding: "10px clamp(12px,3vw,28px)", paddingTop: "max(10px, env(safe-area-inset-top))", position: "sticky", top: 0, zIndex: 25 }}>
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -449,7 +456,7 @@ function WorkoutLogger() {
             </button>
             <div style={{ minWidth: 0 }}>
               <h1 style={{ ...F.title, fontSize: 20, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{displayTitle}</h1>
-              <div style={{ ...F.data, color: "#c4c4c4" }}>{formatClock(elapsedSec)} · {totalSetsDone} sets done</div>
+              <div style={{ ...F.data, color: "#c4c4c4" }}>{formatClock(elapsedSec)} · {formatSetsDone(totalSetsDone)}</div>
             </div>
           </div>
           <button
@@ -466,7 +473,7 @@ function WorkoutLogger() {
         </div>
       </header>
 
-      <main style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <main className="fc-page" style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
         {focusedExercise && focusedSet ? (
           <section style={{ ...card, gap: 16 }} aria-label="Current exercise">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
@@ -506,6 +513,11 @@ function WorkoutLogger() {
                 <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-accent-text)" }}>
                   {focusedSet.weightKg} kg
                 </span>
+                {safeSetIdx === 0 && !focusedExercise.hasHistory && focusedMeta?.type !== "cardio" && focusedMeta?.equipment !== "bodyweight" && (
+                  <p style={{ ...F.sub, margin: "8px 0 0", fontSize: 14 }}>
+                    Pick a weight you can do 8 times with good form
+                  </p>
+                )}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -706,18 +718,20 @@ function WorkoutLogger() {
         </section>
       </main>
 
-      <div
-        style={{
-          position: "fixed",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 35,
-          background: "var(--fc-surface)",
-          borderTop: "1px solid var(--fc-border)",
-          padding: "10px 16px max(14px, env(safe-area-inset-bottom))",
-        }}
-      >
+      {(restRemaining > 0 || totalSetsDone > 0) && (
+        <div
+          data-testid="workout-bottom-bar"
+          style={{
+            position: "fixed",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 35,
+            background: "var(--fc-surface)",
+            borderTop: "1px solid var(--fc-border)",
+            padding: "10px 16px max(14px, env(safe-area-inset-bottom))",
+          }}
+        >
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
           {restRemaining > 0 && (
             <div
@@ -764,7 +778,8 @@ function WorkoutLogger() {
             </button>
           )}
         </div>
-      </div>
+        </div>
+      )}
 
       <ExerciseHowToSheet exercise={howTo} open={Boolean(howTo)} onClose={() => setHowTo(null)} />
 

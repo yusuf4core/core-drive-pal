@@ -316,24 +316,48 @@ export function ExerciseInstructionalGraphic({
         />
       </div>
       {showCues && shortCues.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>
+        <ul
+          style={{
+            listStyle: "none",
+            margin: 0,
+            padding: "10px 12px",
+            width: "100%",
+            borderRadius: 12,
+            background: "var(--fc-surface-2)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            textAlign: "left",
+          }}
+        >
           {shortCues.map((cue) => (
-            <span
+            <li
               key={cue}
               style={{
-                fontSize: 13,
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 8,
+                fontSize: 14,
                 fontWeight: 500,
                 color: "var(--fc-text-muted)",
-                background: "var(--fc-surface-2)",
-                padding: "4px 10px",
-                borderRadius: 999,
                 lineHeight: 1.35,
               }}
             >
-              {cue}
-            </span>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 999,
+                  background: "var(--fc-accent-text)",
+                  marginTop: 7,
+                  flexShrink: 0,
+                }}
+              />
+              <span>{cue}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

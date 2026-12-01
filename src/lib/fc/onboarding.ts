@@ -8,7 +8,7 @@ export type TrainingTimeSlot = "morning" | "after-work" | "evening";
 
 export type PendingOnboarding = {
   dob: Dob;
-  goal: GoalType;
+  goal: GoalType | null;
   trainingDays: number;
   timeSlot: TrainingTimeSlot;
   canCode: string | null;
@@ -94,7 +94,7 @@ export function inviteByCode(code: string | null | undefined): InviteProfile | n
 export function defaultPendingOnboarding(): PendingOnboarding {
   return {
     dob: { d: "", m: "", y: "" },
-    goal: "build",
+    goal: null,
     trainingDays: 4,
     timeSlot: "evening",
     canCode: null,
@@ -103,6 +103,13 @@ export function defaultPendingOnboarding(): PendingOnboarding {
     healthConsent: false,
     marketingConsent: false,
   };
+}
+
+export const ONBOARDING_QUESTION_COUNT = 3;
+
+export function formatQuestionProgress(index: number): string {
+  const safe = Math.max(1, Math.min(ONBOARDING_QUESTION_COUNT, Math.round(index)));
+  return `${safe} of ${ONBOARDING_QUESTION_COUNT} quick questions`;
 }
 
 export function ageBand(age: number): AgeBand {
@@ -160,6 +167,19 @@ export function timeForTrainingSlot(slot: TrainingTimeSlot): string {
 
 export function onboardingGoalLabel(goal: GoalType): string {
   return ONBOARDING_GOALS.find((g) => g.id === goal)?.label ?? "Build muscle";
+}
+
+export function onboardingGoalPhrase(goal: GoalType | null | undefined): string {
+  if (goal === "perform") return "getting fitter for sport";
+  if (goal === "maintain") return "more energy";
+  if (goal === "lean") return "better recovery";
+  return "building muscle";
+}
+
+export function firstLogDrinksRemaining(waterMl: number, targetMl: number, glassMl = 250): number {
+  const remaining = Math.max(0, targetMl - waterMl);
+  if (remaining <= 0) return 0;
+  return Math.ceil(remaining / Math.max(1, glassMl));
 }
 
 const DAY_SETS: Record<number, string[]> = {

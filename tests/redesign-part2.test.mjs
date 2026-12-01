@@ -4,10 +4,12 @@ import {
   createRestTimer,
   deleteExerciseAt,
   deleteSetAt,
+  formatSetsDone,
   restSecondsRemaining,
   restoreExerciseAt,
   restoreSetAt,
   skipRestTimer,
+  starterWeightKg,
 } from "../src/lib/fc/workout-session.ts";
 import { countActiveSheetFilters, filterExercises } from "../src/lib/fc/exercises.ts";
 import { computeWeeklyRecap, recapDisplayName, shouldAutoShowWeeklyRecap } from "../src/lib/fc/recap.ts";
@@ -69,6 +71,21 @@ describe("Set and exercise delete with undo", () => {
     const restored = restoreExerciseAt(next, 0, removed);
     expect(restored.length).toBe(2);
     expect(restored[0]?.exerciseId).toBe("bench-press");
+  });
+
+  test("uses empty-bar, light-dumbbell or bodyweight defaults when no history exists", () => {
+    expect(starterWeightKg({ equipment: "barbell", isLower: true, type: "strength" }, true)).toBe(20);
+    expect(starterWeightKg({ equipment: "barbell", isLower: false, type: "strength" }, false)).toBe(20);
+    expect(starterWeightKg({ equipment: "dumbbell", isLower: false, type: "strength" }, false)).toBe(6);
+    expect(starterWeightKg({ equipment: "dumbbell", isLower: true, type: "strength" }, true)).toBe(10);
+    expect(starterWeightKg({ equipment: "bodyweight", isLower: true, type: "strength" }, true)).toBe(0);
+    expect(starterWeightKg({ equipment: "bodyweight", isLower: true, type: "cardio" }, true)).toBe(0);
+  });
+
+  test("pluralises workout sets done correctly", () => {
+    expect(formatSetsDone(0)).toBe("0 sets done");
+    expect(formatSetsDone(1)).toBe("1 set done");
+    expect(formatSetsDone(4)).toBe("4 sets done");
   });
 });
 

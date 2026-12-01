@@ -135,12 +135,11 @@ export function NotificationBell() {
     <>
       <button
         type="button"
+        className="fc-bell-btn"
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         onClick={() => setOpen(true)}
         style={{
           position: "relative",
-          width: 48,
-          height: 48,
           borderRadius: 999,
           border: "1px solid rgba(255, 255, 255, 0.32)",
           background: "rgba(255, 255, 255, 0.06)",

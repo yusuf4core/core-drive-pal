@@ -121,7 +121,7 @@ function Train() {
                     </button>
                   </div>
                 </div>
-                <h2 style={{ ...F.big, fontSize: 38, lineHeight: 0.96, margin: 0 }}>{nextTitle}</h2>
+                <h2 style={{ ...F.title, fontSize: 32, lineHeight: 1.08, margin: 0 }}>{nextTitle}</h2>
                 {activeTweak && (
                   <div style={{ background: "rgba(155,92,255,0.2)", border: "1px solid #9b5cff", borderRadius: 10, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <div>
