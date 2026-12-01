@@ -91,6 +91,24 @@ export const EXERCISE_TYPES: ReadonlyArray<{ id: ExerciseType; label: string }> 
   { id: "mobility", label: "Mobility" },
 ];
 
+export const MOVEMENT_PATTERNS: ReadonlyArray<{ id: MovementPattern; label: string }> = [
+  { id: "squat", label: "Squat" },
+  { id: "hinge", label: "Hinge" },
+  { id: "push", label: "Push" },
+  { id: "pull", label: "Pull" },
+  { id: "lunge", label: "Lunge" },
+  { id: "carry", label: "Carry" },
+  { id: "core", label: "Core" },
+  { id: "cardio", label: "Cardio" },
+  { id: "mobility", label: "Mobility" },
+];
+
+export const DIFFICULTIES: ReadonlyArray<{ id: Difficulty; label: string }> = [
+  { id: "beginner", label: "Beginner" },
+  { id: "intermediate", label: "Intermediate" },
+  { id: "advanced", label: "Advanced" },
+];
+
 export const MUSCLE_LABELS: Record<MuscleZone, string> = {
   chest: "Chest",
   front_delts: "Front shoulders",
@@ -389,6 +407,8 @@ export function filterExercises(opts: {
   query?: string | undefined;
   muscleGroup?: MuscleGroup | "all" | undefined;
   equipment?: EquipmentType | "all" | undefined;
+  movementPattern?: MovementPattern | "all" | undefined;
+  difficulty?: Difficulty | "all" | undefined;
   type?: ExerciseType | "all" | undefined;
   ownedOnly?: boolean | undefined;
   ownedEquipment?: EquipmentType[] | undefined;
@@ -398,6 +418,8 @@ export function filterExercises(opts: {
   return EXERCISES.filter((ex) => {
     if (opts.muscleGroup && opts.muscleGroup !== "all" && ex.muscleGroup !== opts.muscleGroup) return false;
     if (opts.equipment && opts.equipment !== "all" && ex.equipment !== opts.equipment) return false;
+    if (opts.movementPattern && opts.movementPattern !== "all" && ex.movementPattern !== opts.movementPattern) return false;
+    if (opts.difficulty && opts.difficulty !== "all" && ex.difficulty !== opts.difficulty) return false;
     if (opts.type && opts.type !== "all" && ex.type !== opts.type) return false;
     if (ownedSet && !ownedSet.has(ex.equipment)) return false;
     if (!q) return true;
@@ -408,4 +430,18 @@ export function filterExercises(opts: {
       ex.primaryMuscles.some((m) => MUSCLE_LABELS[m].toLowerCase().includes(q))
     );
   });
+}
+
+export function countActiveSheetFilters(opts: {
+  equipment?: EquipmentType | "all" | undefined;
+  movementPattern?: MovementPattern | "all" | undefined;
+  difficulty?: Difficulty | "all" | undefined;
+  ownedOnly?: boolean | undefined;
+}): number {
+  let count = 0;
+  if (opts.equipment && opts.equipment !== "all") count += 1;
+  if (opts.movementPattern && opts.movementPattern !== "all") count += 1;
+  if (opts.difficulty && opts.difficulty !== "all") count += 1;
+  if (opts.ownedOnly) count += 1;
+  return count;
 }

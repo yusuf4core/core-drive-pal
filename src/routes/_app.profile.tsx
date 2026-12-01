@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { AppsList } from "@/components/fc/Apps";
 import { HelpSection } from "@/components/fc/Help";
 import { useNotifBuildState } from "@/components/fc/NotificationCenter";
+import { WeeklyRecapStory } from "@/components/fc/WeeklyRecapStory";
 import { Chip, EmptyState, F, PageHeader, Sheet, ToggleRow, body, card } from "@/components/fc/ui";
 import { deliverFile } from "@/lib/fc/download";
 import { EQUIPMENT_TYPES } from "@/lib/fc/exercises";
@@ -44,6 +45,8 @@ function Profile() {
   const notifState = useNotifBuildState();
   const [view, setView] = useState<ProfileView | null>(search.view ?? null);
   const [sheet, setSheet] = useState<"delete" | "goals" | null>(null);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const [primerOpen, setPrimerOpen] = useState(false);
   const [pushPerm, setPushPerm] = useState<NotificationPermission | "unsupported">("default");
   const under16 = isUnder16(s.dob);
   const age = userAge(s.dob);
@@ -68,6 +71,12 @@ function Profile() {
     s.set({ consents: { ...s.consents, [key]: value } });
   };
   const setNotification = (key: keyof typeof s.notif) => (value: boolean) => s.set({ notif: { ...s.notif, [key]: value } });
+  const toggleNotifWithPrimer = (patch: Partial<typeof s.notif>, turningOn: boolean) => {
+    s.set({ notif: { ...s.notif, ...patch } });
+    if (turningOn && pushPerm === "default") {
+      setPrimerOpen(true);
+    }
+  };
 
   const exportData = () => {
     const payload = {
@@ -106,12 +115,17 @@ function Profile() {
         <div key={view ?? "main"} className="fc-seg-panel" style={{ maxWidth: 760, margin: "0 auto", display: "flex", flexDirection: "column" }}>
           {!view && (
             <>
-              <section style={{ ...card, flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
-                <div style={{ width: 56, height: 56, flexShrink: 0, borderRadius: 999, background: "#5802ae", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", ...F.num, fontSize: 20 }}>{s.name.split(" ").map((word) => word[0]).join("")}</div>
-                <div style={{ minWidth: 0 }}>
-                  <h2 style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>{s.name}</h2>
-                  <div style={{ ...F.sub, overflowWrap: "anywhere", marginTop: 4 }}>{s.email}</div>
+              <section style={{ ...card, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+                  <div style={{ width: 56, height: 56, flexShrink: 0, borderRadius: 999, background: "#5802ae", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", ...F.num, fontSize: 20 }}>{s.name.split(" ").map((word) => word[0]).join("")}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <h2 style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>{s.name}</h2>
+                    <div style={{ ...F.sub, overflowWrap: "anywhere", marginTop: 4 }}>{s.email}</div>
+                  </div>
                 </div>
+                <button type="button" className="fc-btn-secondary" style={{ height: 44, minHeight: 44, padding: "0 14px", fontSize: 14 }} onClick={() => setRecapOpen(true)}>
+                  Weekly recap
+                </button>
               </section>
               <section style={{ ...card, padding: 0, gap: 0, overflow: "hidden" }} aria-label="Profile settings">
                 {VIEWS.map((item) => (
@@ -345,16 +359,63 @@ function Profile() {
               {backButton}
               <section style={{ ...card, padding: "8px 16px", gap: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0 4px" }}><h2 style={{ ...F.bebas, margin: 0 }}>Notifications</h2><Chip color={pushPerm === "granted" ? "#5802ae" : "#4a4a4a"}>{pushPerm === "granted" ? "Push on" : pushPerm === "unsupported" ? "In-app only" : "In-app"}</Chip></div>
-                <ToggleRow title="Fuel reminders" desc="Can window, protein gap, hydration and caffeine cut-off." on={s.notif.fuel} onChange={setNotification("fuel")} />
-                <ToggleRow title="Training" desc="Session reminders and streak-at-risk alerts." on={s.notif.training} onChange={setNotification("training")} />
-                <ToggleRow title="Rewards" desc="Free cans, Founders Package and raffle entries." on={s.notif.rewards} onChange={setNotification("rewards")} />
-                <ToggleRow title="Offers" desc={s.consents.marketing ? "Max 3 promotional pushes a week." : "Turn this on to allow marketing and offer pushes."} on={s.consents.marketing && s.notif.offers} onChange={(value) => { if (value && !s.consents.marketing) s.set({ consents: { ...s.consents, marketing: true }, notif: { ...s.notif, offers: true } }); else setNotification("offers")(value); }} />
-                <ToggleRow title="Weekly check-in" desc="Sunday summary of sessions, protein and points." on={s.notif.weeklyCheckin} onChange={setNotification("weeklyCheckin")} />
-                <ToggleRow title="Coach" desc="When your daily performance briefing is ready." on={s.notif.coach} onChange={setNotification("coach")} />
-                <ToggleRow title="Social and squad" desc="Friend requests, challenges, train together, crew milestones and hourly reactions. Max 1 game or social push a day." on={s.notif.social} onChange={setNotification("social")} />
+                <ToggleRow
+                  title="Morning digest"
+                  desc="One short morning message with your session and water goal."
+                  on={s.notif.morningDigest !== false}
+                  onChange={(value) => toggleNotifWithPrimer({ morningDigest: value, coach: value }, value)}
+                />
+                {s.notif.morningDigest !== false && (
+                  <div style={{ padding: "0 0 14px" }}>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 200 }}>
+                      <span style={F.bebas}>Digest time</span>
+                      <input
+                        type="time"
+                        aria-label="Morning digest time"
+                        value={s.notif.morningDigestTime ?? "08:00"}
+                        onChange={(event) => s.set({ notif: { ...s.notif, morningDigestTime: event.target.value } })}
+                        style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 10px", ...F.ocr }}
+                      />
+                    </label>
+                  </div>
+                )}
+                <ToggleRow
+                  title="Session reminders"
+                  desc="Pre-session fuel window and training start nudges."
+                  on={s.notif.sessionReminders !== false}
+                  onChange={(value) => toggleNotifWithPrimer({ sessionReminders: value, training: value, fuel: value }, value)}
+                />
+                <ToggleRow
+                  title="Streak at risk (evening)"
+                  desc="A gentle evening nudge if you have not logged yet."
+                  on={s.notif.streakAtRisk !== false}
+                  onChange={(value) => toggleNotifWithPrimer({ streakAtRisk: value }, value)}
+                />
+                {!under16 && (
+                  <ToggleRow
+                    title="Squad activity"
+                    desc="Friend requests, challenges, train together and crew streaks."
+                    on={Boolean(s.notif.squadActivity ?? s.notif.social)}
+                    onChange={(value) => toggleNotifWithPrimer({ squadActivity: value, social: value }, value)}
+                  />
+                )}
+                {!under16 && (
+                  <ToggleRow
+                    title="Offers"
+                    desc={s.consents.marketing ? "Member drops and partner perks. Max 3 a week." : "Off by default. Turn on to receive member drops and offers."}
+                    on={s.consents.marketing && s.notif.offers}
+                    onChange={(value) => {
+                      if (value && !s.consents.marketing) {
+                        s.set({ consents: { ...s.consents, marketing: true }, notif: { ...s.notif, offers: true } });
+                        if (pushPerm === "default") setPrimerOpen(true);
+                      } else {
+                        toggleNotifWithPrimer({ offers: value }, value);
+                      }
+                    }}
+                  />
+                )}
                 <ToggleRow title="Quiet hours" desc={`Mute scheduled pushes between ${s.quietHours.start} and ${s.quietHours.end}.`} on={s.quietHours.enabled} onChange={(value) => s.set({ quietHours: { ...s.quietHours, enabled: value } })} />
                 {s.quietHours.enabled && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: "12px 0 16px" }}>{([{ label: "From", key: "start" as const }, { label: "Until", key: "end" as const }]).map((field) => <label key={field.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>{field.label}</span><input type="time" value={s.quietHours[field.key]} onChange={(event) => s.set({ quietHours: { ...s.quietHours, [field.key]: event.target.value } })} style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 10px", ...F.ocr }} /></label>)}</div>}
-                <button className="fc-btn-secondary" style={{ alignSelf: "flex-start", margin: "12px 0 16px" }} onClick={async () => { const result = await requestWebNotificationPermission(); setPushPerm(result); toast.success(result === "granted" ? "Browser push enabled" : "Browser push not enabled"); }}>{pushPerm === "granted" ? "Browser push enabled" : "Enable browser push"}</button>
               </section>
             </>
           )}
@@ -380,6 +441,7 @@ function Profile() {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 8 }}>{NOTIF_TYPE_LABELS.map((item) => <button key={item.type} className="fc-btn-secondary" style={{ minHeight: 48, height: "auto", padding: 12, fontSize: 14, textAlign: "left" }} onClick={() => triggerNotification(item.type)}>{item.label}</button>)}</div>
                 <ToggleRow title="Demo: offline" desc="Scans queue and award 0 pts until you are back online." on={s.offline} onChange={(value) => s.set({ offline: value })} />
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                  <button className="fc-btn-secondary" onClick={() => setRecapOpen(true)}>Open weekly recap</button>
                   <button className="fc-btn-secondary" onClick={() => { s.closeAllCores(); nav({ to: "/today" }); }}>Close all 4 Cores</button>
                   <button className="fc-btn-secondary" onClick={() => { s.demoAdvanceDay(); toast.success("Advanced to next day"); nav({ to: "/today" }); }}>Advance a day</button>
                   <button className="fc-btn-secondary" onClick={() => { const outcome = s.demoMissDay(); toast.success(outcome === "frozen" ? "Missed day covered by freeze" : "Missed day logged · repair open"); nav({ to: "/streak" }); }}>Miss a day</button>
@@ -420,6 +482,29 @@ function Profile() {
         <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16 }}><span style={F.bebas}>Training target</span><div style={{ ...F.num, fontSize: 24, marginTop: 6 }}>{trainTargets.kcal} kcal · {trainTargets.protein}g P</div></div>
         <button className="fc-btn" onClick={() => { s.set({ profilePersonalised: true }); setSheet(null); toast.success("Targets personalised"); }}>Save targets</button>
       </Sheet>
+
+      <Sheet open={primerOpen} onClose={() => setPrimerOpen(false)} title="Allow browser notifications?">
+        <p style={{ ...F.body, margin: 0, color: "var(--fc-text-muted)" }}>
+          We only send the reminders you turned on, and never during your quiet hours ({s.quietHours.start} to {s.quietHours.end}).
+        </p>
+        <button
+          type="button"
+          className="fc-btn"
+          onClick={async () => {
+            setPrimerOpen(false);
+            const result = await requestWebNotificationPermission();
+            setPushPerm(result);
+            toast.success(result === "granted" ? "Notifications enabled" : "In-app notifications stay on");
+          }}
+        >
+          Allow notifications
+        </button>
+        <button type="button" className="fc-btn-secondary" onClick={() => setPrimerOpen(false)}>
+          Keep in-app only
+        </button>
+      </Sheet>
+
+      <WeeklyRecapStory open={recapOpen} onClose={() => setRecapOpen(false)} />
     </div>
   );
 }

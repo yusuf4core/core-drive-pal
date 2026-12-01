@@ -10,8 +10,9 @@ import {
   type NotifBuildState,
   type NotifType,
 } from "@/lib/fc/notifications";
-import { programmeById } from "@/lib/fc/programmes";
+import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
 import { initialData, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
+import { sessionDisplayName } from "@/lib/fc/simple";
 import { dateKeyFrom, rankedLeague, xpEarnedOnDate } from "@/lib/fc/game";
 
 function relativeTime(iso: string): string {
@@ -31,9 +32,14 @@ export function useNotifBuildState(): NotifBuildState {
   cutoff.setDate(cutoff.getDate() - 7);
   const cutKey = cutoff.toISOString().slice(0, 10);
   const sessionsThisWeek = s.workoutLog.filter((w) => w.date >= cutKey).length;
-  const nextDay = prog.days[sessionsThisWeek % prog.days.length] ?? prog.days[0];
+  const schedule = getWeekSchedule(prog, s.workoutLog, s.programmeWeek);
+  const nextDay = schedule.todaySession ?? schedule.nextSession;
+  const isRestToday = !schedule.todaySession;
   const todayKey = dateKeyFrom(Date.now(), s.game.dayOffset);
   const rank = rankedLeague(s.game.leagueMembers).find((m) => m.isUser)?.rank ?? 6;
+  const simple = !s.advancedStats;
+  const nextSessionName = nextDay ? sessionDisplayName(nextDay.id, nextDay.title, simple) : "Full body";
+  const nextSessionTime = nextDay ? (s.sessionTimes[nextDay.id] ?? s.usualTrainingTime) : s.usualTrainingTime;
   return {
     total: fuel.total,
     targets: fuel.targets,
@@ -43,7 +49,9 @@ export function useNotifBuildState(): NotifBuildState {
     sessionsThisWeek,
     trainingDaysGoal: s.profile.trainingDays,
     age: userAge(s.dob),
-    nextSessionName: nextDay ? nextDay.title : "Today's session",
+    nextSessionName,
+    nextSessionTime,
+    isRestToday,
     streakDays: s.game.streakDays,
     xpToday: xpEarnedOnDate(s.game, todayKey),
     leagueRank: rank,
@@ -317,6 +325,18 @@ export function NotificationScheduler() {
         const payload = buildNotification("protein-gap", buildState);
         const res = s.pushNotification(payload);
         if (res.delivered) s.markScheduledFired("protein-gap", todayStr);
+      } else if (
+        s.notif.morningDigest !== false &&
+        nowHHMM >= (s.notif.morningDigestTime ?? "08:00") &&
+        s.morningDigestSentDate !== todayStr &&
+        fired["morning-digest"] !== todayStr
+      ) {
+        const payload = buildNotification("morning-digest", buildState);
+        const res = s.pushNotification(payload);
+        if (res.delivered) {
+          s.markScheduledFired("morning-digest", todayStr);
+          s.markMorningDigestSent(todayStr);
+        }
       } else if (hr === 16 && buildState.total.caffeine > 0 && fired["caffeine-cutoff"] !== todayStr) {
         const payload = buildNotification("caffeine-cutoff", buildState);
         const res = s.pushNotification(payload);

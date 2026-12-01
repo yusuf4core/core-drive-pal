@@ -15,12 +15,14 @@ import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } fro
 import { programmeForGoal, seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import {
   canDeliverScheduledPush,
+  defaultNotifPrefsForAge,
   seedInitialNotifications,
   tryWebNotification,
   type AppNotification,
   type NotifPrefs,
   type QuietHours,
 } from "./notifications";
+import type { ActiveWorkoutDraft } from "./workout-session";
 import { applyAppearance, type AppearanceMode } from "./theme";
 import type { UIMessage } from "ai";
 import {
@@ -147,6 +149,13 @@ export type XpToastState = {
   updatedAt: number;
 };
 
+export type CoachConversation = {
+  id: string;
+  title: string;
+  date: string;
+  messages: UIMessage[];
+};
+
 type Data = {
   appearance: AppearanceMode;
   xp: number;
@@ -175,8 +184,11 @@ type Data = {
   programmeId: string;
   programmeWeek: number;
   workoutLog: WorkoutEntry[];
+  activeWorkout: ActiveWorkoutDraft | null;
+  workoutSound: boolean;
   readiness: ReadinessMetrics;
   coachMessages: UIMessage[];
+  coachHistory: CoachConversation[];
   coachFeedback: Record<string, "up" | "down">;
   coachSessionPrefs: { date: string; items: string[] };
   dailyBriefing: DailyBriefing | null;
@@ -209,6 +221,8 @@ type Data = {
   pendingOnboarding: PendingOnboarding;
   gettingStartedDismissed: boolean;
   joinedInviteSquad: string | null;
+  weeklyRecapSeenWeek: string | null;
+  morningDigestSentDate: string | null;
 };
 
 function foodEntry(
@@ -429,7 +443,7 @@ export const initialData = (): Data => {
     weekHistory: DEFAULT_WEEK_HISTORY,
     scans: 1,
     consents: { terms: true, health: true, location: false, marketing: false },
-    notif: { fuel: true, training: true, rewards: true, offers: false, weeklyCheckin: true, coach: true, social: true },
+    notif: defaultNotifPrefsForAge(32),
     quietHours: { enabled: true, start: "22:00", end: "07:00" },
     notifications: seedInitialNotifications(),
     activeBanner: null,
@@ -445,6 +459,11 @@ export const initialData = (): Data => {
     pendingOnboarding: defaultPendingOnboarding(),
     gettingStartedDismissed: false,
     joinedInviteSquad: null,
+    activeWorkout: null,
+    workoutSound: true,
+    coachHistory: [],
+    weeklyRecapSeenWeek: null,
+    morningDigestSentDate: null,
   };
 };
 
@@ -517,8 +536,13 @@ type Actions = {
   logSavedMeal: (mealId: string, mealSlot: MealType) => void;
   logWorkout: (entry: Omit<WorkoutEntry, "id">) => void;
   setProgramme: (programmeId: string, week?: number) => void;
+  saveActiveWorkout: (draft: ActiveWorkoutDraft | null) => void;
+  setWorkoutSound: (on: boolean) => void;
   setCoachMessages: (messages: UIMessage[]) => void;
   clearCoachMessages: () => void;
+  archiveCoachThread: (messages: UIMessage[]) => void;
+  markWeeklyRecapSeen: (weekKey: string) => void;
+  markMorningDigestSent: (date: string) => void;
   setDailyBriefing: (b: DailyBriefing | null) => void;
   claim: (at: number, founders: boolean) => void;
   redeemOffer: (id: string) => void;
@@ -1535,8 +1559,38 @@ export const useDemo = create<Data & Actions>()(
           programmeId,
           programmeWeek: week ?? s.programmeWeek,
         })),
+      saveActiveWorkout: (activeWorkout) => set({ activeWorkout }),
+      setWorkoutSound: (workoutSound) => set({ workoutSound }),
       setCoachMessages: (coachMessages) => set({ coachMessages }),
       clearCoachMessages: () => set({ coachMessages: [] }),
+      archiveCoachThread: (messages) =>
+        set((s) => {
+          if (!messages || messages.length === 0) return {};
+          const firstUser = messages.find((m) => m.role === "user");
+          const rawTitle = firstUser
+            ? firstUser.parts
+                .filter((p): p is { type: "text"; text: string } => p.type === "text")
+                .map((p) => p.text)
+                .join("")
+                .trim()
+            : "Coach chat";
+          const title = rawTitle.length > 52 ? `${rawTitle.slice(0, 52)}...` : rawTitle || "Coach chat";
+          const lastId = messages[messages.length - 1]?.id ?? uid();
+          const existingIdx = s.coachHistory.findIndex((c) => c.id === `thread-${messages[0]?.id ?? lastId}`);
+          const entry: CoachConversation = {
+            id: `thread-${messages[0]?.id ?? lastId}`,
+            title,
+            date: todayKey(),
+            messages,
+          };
+          const nextHistory =
+            existingIdx >= 0
+              ? s.coachHistory.map((c, idx) => (idx === existingIdx ? entry : c))
+              : [entry, ...s.coachHistory].slice(0, 20);
+          return { coachHistory: nextHistory };
+        }),
+      markWeeklyRecapSeen: (weeklyRecapSeenWeek) => set({ weeklyRecapSeenWeek }),
+      markMorningDigestSent: (morningDigestSentDate) => set({ morningDigestSentDate }),
       setDailyBriefing: (dailyBriefing) => set({ dailyBriefing }),
       claim: (at, founders) =>
         set((s) => ({ claimed: [...s.claimed, at], foundersClaimed: founders ? s.foundersClaimed + 1 : s.foundersClaimed })),
@@ -1716,9 +1770,10 @@ export const useDemo = create<Data & Actions>()(
             marketing: defaults.hideMarketingCheckbox ? false : pending.marketingConsent,
           },
           notif: {
-            ...s.notif,
+            ...defaultNotifPrefsForAge(age),
             offers: defaults.hideMarketingCheckbox ? false : pending.marketingConsent,
             social: defaults.socialEnabledByDefault,
+            squadActivity: defaults.socialEnabledByDefault,
           },
           game: {
             ...s.game,
@@ -1834,7 +1889,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 12,
+      version: 13,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return initialData();
@@ -1847,7 +1902,7 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 12 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
+        if (version >= 13 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
           return refreshSeededDemoForToday(persisted as Data);
         }
         const base = initialData();
@@ -1855,19 +1910,25 @@ export const useDemo = create<Data & Actions>()(
         const oldNotif = p["notif"] as Record<string, unknown> | undefined;
         const migratedNotif: NotifPrefs =
           oldNotif && typeof oldNotif["fuel"] === "boolean"
-            ? { ...(oldNotif as unknown as NotifPrefs), social: typeof oldNotif["social"] === "boolean" ? oldNotif["social"] : true }
-            : {
-                fuel: true,
-                training: typeof oldNotif?.["streak"] === "boolean" ? oldNotif["streak"] : true,
-                rewards: typeof oldNotif?.["milestones"] === "boolean" ? oldNotif["milestones"] : true,
-                offers: false,
-                weeklyCheckin: typeof oldNotif?.["checkin"] === "boolean" ? oldNotif["checkin"] : true,
-                coach: true,
-                social: true,
-              };
+            ? {
+                ...defaultNotifPrefsForAge(32),
+                ...(oldNotif as unknown as NotifPrefs),
+                social: typeof oldNotif["social"] === "boolean" ? oldNotif["social"] : true,
+                squadActivity: typeof oldNotif["squadActivity"] === "boolean" ? oldNotif["squadActivity"] : (typeof oldNotif["social"] === "boolean" ? oldNotif["social"] : true),
+                morningDigest: typeof oldNotif["morningDigest"] === "boolean" ? oldNotif["morningDigest"] : true,
+                morningDigestTime: typeof oldNotif["morningDigestTime"] === "string" ? oldNotif["morningDigestTime"] : "08:00",
+                sessionReminders: typeof oldNotif["sessionReminders"] === "boolean" ? oldNotif["sessionReminders"] : true,
+                streakAtRisk: typeof oldNotif["streakAtRisk"] === "boolean" ? oldNotif["streakAtRisk"] : true,
+              }
+            : defaultNotifPrefsForAge(32);
         const migrated: Data = {
           ...base,
           ...(p as Partial<Data>),
+          activeWorkout: (p["activeWorkout"] && typeof p["activeWorkout"] === "object") ? (p["activeWorkout"] as ActiveWorkoutDraft) : null,
+          workoutSound: typeof p["workoutSound"] === "boolean" ? p["workoutSound"] : true,
+          coachHistory: Array.isArray(p["coachHistory"]) ? (p["coachHistory"] as CoachConversation[]) : [],
+          weeklyRecapSeenWeek: typeof p["weeklyRecapSeenWeek"] === "string" ? p["weeklyRecapSeenWeek"] : null,
+          morningDigestSentDate: typeof p["morningDigestSentDate"] === "string" ? p["morningDigestSentDate"] : null,
           game: (p["game"] && typeof p["game"] === "object") ? (p["game"] as GameState) : base.game,
           social: (p["social"] && typeof p["social"] === "object") ? (p["social"] as SocialState) : base.social,
           xp: (p["game"] && typeof p["game"] === "object" && typeof (p["game"] as GameState).xp === "number") ? (p["game"] as GameState).xp : base.game.xp,
@@ -1989,8 +2050,13 @@ export const useDemo = create<Data & Actions>()(
         logSavedMeal: _l,
         logWorkout: _n,
         setProgramme: _o,
+        saveActiveWorkout: _o1,
+        setWorkoutSound: _o2,
         setCoachMessages: _p,
         clearCoachMessages: _q,
+        archiveCoachThread: _q1,
+        markWeeklyRecapSeen: _q2,
+        markMorningDigestSent: _q3,
         setDailyBriefing: _r,
         claim: _m,
         redeemOffer: _s,

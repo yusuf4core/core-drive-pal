@@ -3,6 +3,7 @@ import type { DailyTargets } from "./goals";
 import type { Nutrients } from "./foods";
 
 export type NotifType =
+  | "morning-digest"
   | "fuel-window"
   | "protein-gap"
   | "hydration"
@@ -24,6 +25,11 @@ export type NotifType =
 export type NotifCategory = "fuel" | "training" | "rewards" | "offers" | "weeklyCheckin" | "coach" | "social";
 
 export type NotifPrefs = {
+  morningDigest?: boolean;
+  morningDigestTime?: string; // "08:00"
+  sessionReminders?: boolean;
+  streakAtRisk?: boolean;
+  squadActivity?: boolean;
   fuel: boolean;
   training: boolean;
   rewards: boolean;
@@ -52,6 +58,7 @@ export type AppNotification = {
 };
 
 export const NOTIF_TYPE_LABELS: Array<{ type: NotifType; label: string; category: NotifCategory }> = [
+  { type: "morning-digest", label: "Morning digest", category: "coach" },
   { type: "fuel-window", label: "Fuel window", category: "fuel" },
   { type: "protein-gap", label: "Protein gap (18:00)", category: "fuel" },
   { type: "hydration", label: "Hydration nudge", category: "fuel" },
@@ -118,11 +125,50 @@ export type NotifBuildState = {
   trainingDaysGoal: number;
   age: number;
   nextSessionName: string;
+  nextSessionTime?: string;
+  isRestToday?: boolean;
   streakDays?: number;
   xpToday?: number;
   leagueRank?: number;
   leagueTier?: string;
 };
+
+export function defaultNotifPrefsForAge(age: number): NotifPrefs {
+  const isAdult = age >= 18;
+  return {
+    morningDigest: true,
+    morningDigestTime: "08:00",
+    sessionReminders: true,
+    streakAtRisk: true,
+    squadActivity: isAdult,
+    fuel: true,
+    training: true,
+    rewards: true,
+    offers: false,
+    weeklyCheckin: true,
+    coach: true,
+    social: isAdult,
+  };
+}
+
+export function formatLitresShort(ml: number): string {
+  const l = ml / 1000;
+  const rounded = Math.round(l * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded} L` : `${rounded.toFixed(1)} L`;
+}
+
+export function buildMorningDigestBody(opts: {
+  nextSessionName: string;
+  sessionTime: string;
+  waterTargetMl: number;
+  isRestToday?: boolean | undefined;
+}): string {
+  const water = formatLitresShort(opts.waterTargetMl);
+  if (opts.isRestToday) {
+    return `Morning. Rest day today. Aim for ${water} water.`;
+  }
+  return `Morning. ${opts.sessionTime} ${opts.nextSessionName} today. Aim for ${water} water.`;
+}
 
 export function buildNotification(type: NotifType, st: NotifBuildState): Omit<AppNotification, "id" | "createdAt" | "read"> {
   const proteinLeft = Math.max(0, Math.round(st.targets.protein - st.total.protein));
@@ -131,6 +177,19 @@ export function buildNotification(type: NotifType, st: NotifBuildState): Omit<Ap
   const under16 = st.age < 16;
 
   switch (type) {
+    case "morning-digest":
+      return {
+        type,
+        category: "coach",
+        title: "Morning digest",
+        body: buildMorningDigestBody({
+          nextSessionName: st.nextSessionName,
+          sessionTime: st.nextSessionTime ?? "18:00",
+          waterTargetMl: st.targets.waterMl,
+          isRestToday: st.isRestToday,
+        }),
+        route: "/today",
+      };
     case "fuel-window":
       return {
         type,

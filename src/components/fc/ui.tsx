@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CoachAvatar, FourMark } from "./Brand";
+import { CountUpNumber } from "./Feedback";
 import { BackIcon, CloseIcon, HelpIcon, InboxIcon, PointsIcon, SettingsIcon, StreakIcon } from "./icons";
 import { caffeineState, todayKey } from "@/lib/fc/data";
 import { formatStreakLabel } from "@/lib/fc/onboarding";
 import { fmtInt } from "@/lib/fc/simple";
 import { useDemo } from "@/lib/fc/store";
-import { NotificationInboxSheet } from "./NotificationCenter";
+import { NotificationBell, NotificationInboxSheet } from "./NotificationCenter";
 
 const label: CSSProperties = { fontFamily: "var(--fc-font-body)", fontSize: 14, fontWeight: 600, letterSpacing: 0, lineHeight: 1.35 };
 const brand: CSSProperties = { fontFamily: "var(--fc-font-display)", fontStretch: "125%", fontStyle: "italic", fontWeight: 900, textTransform: "uppercase", lineHeight: 0.96 };
@@ -233,11 +234,13 @@ export function AppHeader({
   backTo,
   onBack,
   backLabel = "Back",
+  showBell = false,
 }: {
   title: string;
   backTo?: string | undefined;
   onBack?: (() => void) | undefined;
   backLabel?: string | undefined;
+  showBell?: boolean | undefined;
 }) {
   const nav = useNavigate();
   const points = useDemo((state) => state.points);
@@ -321,8 +324,10 @@ export function AppHeader({
               <span>{streakDays}</span><StreakIcon size={16} />
             </Link>
             <Link to="/rewards" aria-label={`${fmtInt(points)} points, open Rewards`} className="fc-points-pill">
-              <PointsIcon size={15} color="#ffffff" />{fmtInt(points)} pts
+              <PointsIcon size={15} color="#ffffff" />
+              <CountUpNumber value={points} format={(n) => `${fmtInt(n)} pts`} />
             </Link>
+            {showBell && <NotificationBell />}
             <button
               type="button"
               className="fc-avatar-btn"
@@ -401,14 +406,16 @@ export function PageHeader({
   backTo,
   onBack,
   backLabel,
+  showBell,
 }: {
   eyebrow?: string;
   title?: string;
   backTo?: string | undefined;
   onBack?: (() => void) | undefined;
   backLabel?: string | undefined;
+  showBell?: boolean | undefined;
 }) {
-  return <AppHeader title={title ?? "4Core"} backTo={backTo} onBack={onBack} backLabel={backLabel} />;
+  return <AppHeader title={title ?? "4Core"} backTo={backTo} onBack={onBack} backLabel={backLabel} showBell={showBell} />;
 }
 
 export function SegmentedControl<T extends string>({ options, value, onChange, ariaLabel }: { options: ReadonlyArray<{ id: T; label: string }>; value: T; onChange: (v: T) => void; ariaLabel: string }) {

@@ -14,8 +14,9 @@ import {
 } from "@/components/fc/CoachCards";
 import { DailyBriefingCard } from "@/components/fc/DailyBriefingCard";
 import { ThumbDownIcon, ThumbUpIcon } from "@/components/fc/icons";
-import { F, PageHeader } from "@/components/fc/ui";
+import { F, PageHeader, Sheet } from "@/components/fc/ui";
 import {
+  buildRulesBriefing,
   buildRulesFallbackReply,
   buildStarterPrompts,
   defaultMealSlotForTime,
@@ -77,7 +78,7 @@ function CoachPage() {
   const search = Route.useSearch();
   const ctx = useCoachContext();
   const [input, setInput] = useState(search.q ?? "");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoThumbs, setPhotoThumbs] = useState<Record<string, string>>({});
   const [doneActions, setDoneActions] = useState<Record<string, boolean>>({});
@@ -90,15 +91,45 @@ function CoachPage() {
   ctxRef.current = ctx;
 
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/coach", body: () => ({ context: ctxRef.current }) }), []);
+  // Coach always opens fresh; archive any leftover messages from an earlier visit.
+  useEffect(() => {
+    if (s.coachMessages.length > 0) {
+      s.archiveCoachThread(s.coachMessages);
+      s.clearCoachMessages();
+    }
+  }, []);
+
   const { messages, setMessages, sendMessage, status, stop } = useChat({
     id: "4core-coach-demo",
-    messages: s.coachMessages,
+    messages: [],
     transport,
     onError: (error) => setErrMsg(error.message || "Coach could not reply right now. Try again in a moment."),
   });
   const busy = status === "submitted" || status === "streaming" || photoBusy;
-  const starterPrompts = useMemo(() => buildStarterPrompts(ctx), [ctx.localHour, ctx.sessions.loggedToday, ctx.sessions.nextSessionTime, ctx.remaining.protein, ctx.readiness.score, ctx.nextReward.title]);
+  const briefingLines = useMemo(() => buildRulesBriefing(ctx).slice(0, 3), [ctx]);
+  const starterPrompts = useMemo(() => {
+    const sessionTime = ctx.sessions.nextSessionTime || "18:00";
+    const dynamic = [
+      ctx.sessions.loggedToday
+        ? "What should I eat after training?"
+        : `What should I eat before ${sessionTime}?`,
+      "Am I drinking enough?",
+      ctx.readiness.score < 70 ? "Can I train if I'm tired?" : "Can I train if I'm sore?",
+      "Swap today's session",
+    ];
+    return dynamic.length === 4 ? dynamic : buildStarterPrompts(ctx).slice(0, 4);
+  }, [ctx.sessions.loggedToday, ctx.sessions.nextSessionTime, ctx.readiness.score, ctx]);
   const activePrefs = s.coachSessionPrefs.date === todayKey() ? s.coachSessionPrefs.items : [];
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+
+  useEffect(() => {
+    return () => {
+      if (messagesRef.current.length > 0) {
+        s.archiveCoachThread(messagesRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (search.q) {
@@ -122,7 +153,9 @@ function CoachPage() {
   }, [input]);
 
   useEffect(() => {
-    if (messages.length > 0 && status === "ready") s.setCoachMessages(messages);
+    if (messages.length > 0 && status === "ready") {
+      s.archiveCoachThread(messages);
+    }
   }, [messages, status]);
 
   // Contradiction check: verify latest assistant message matches shared computed context
@@ -244,68 +277,6 @@ function CoachPage() {
 
   const markDone = (key: string) => setDoneActions((prev) => ({ ...prev, [key]: true }));
 
-  const overflowMenu = (
-    <div style={{ position: "relative" }}>
-      <button
-        type="button"
-        aria-label="Coach options"
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen((v) => !v)}
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 999,
-          border: "1px solid rgba(255,255,255,0.32)",
-          background: "rgba(255,255,255,0.06)",
-          color: "#ffffff",
-          fontSize: 20,
-          fontWeight: 700,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        ⋯
-      </button>
-      {menuOpen && (
-        <div
-          role="menu"
-          style={{
-            position: "absolute",
-            right: 0,
-            top: 50,
-            minWidth: 180,
-            zIndex: 50,
-            background: "var(--fc-surface)",
-            color: "var(--fc-text)",
-            border: "1px solid var(--fc-border-strong)",
-            borderRadius: 12,
-            padding: 6,
-            boxShadow: "0 12px 32px rgba(0,0,0,0.28)",
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-          }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMessages([]);
-              s.clearCoachMessages();
-              setErrMsg(null);
-              setMenuOpen(false);
-              toast.success("Started a new chat");
-            }}
-            style={{ minHeight: 44, padding: "0 12px", border: 0, borderRadius: 8, background: "transparent", color: "var(--fc-text)", fontWeight: 600, fontSize: 14, textAlign: "left" }}
-          >
-            New chat
-          </button>
-        </div>
-      )}
-    </div>
-  );
-
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
 
   return (
@@ -314,38 +285,119 @@ function CoachPage() {
 
       <div className="fc-coach-thread" aria-label="4Core Coach chat">
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", justifyContent: "flex-end", minHeight: 44 }}>{overflowMenu}</div>
-          <DailyBriefingCard onSelectBullet={(question) => submitText(question)} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            {messages.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (messages.length > 0) s.archiveCoachThread(messages);
+                  setMessages([]);
+                  setErrMsg(null);
+                }}
+                style={{ minHeight: 44, border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 14, fontWeight: 600, padding: "0 6px" }}
+              >
+                New chat
+              </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              style={{ minHeight: 44, border: 0, background: "transparent", color: "var(--fc-accent-text)", fontSize: 14, fontWeight: 700, padding: "0 6px" }}
+            >
+              History{s.coachHistory.length > 0 ? ` (${s.coachHistory.length})` : ""}
+            </button>
+          </div>
 
           {messages.length === 0 && (
-            <section aria-label="Suggested questions" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ ...F.bebas, color: "var(--fc-text-muted)" }}>Quick starts for {ctx.currentTime}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                {starterPrompts.map((prompt) => (
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, paddingTop: 4, textAlign: "center" }}>
+                <CoachAvatar size={56} />
+                <h2 style={{ ...F.title, fontSize: 22, margin: 0 }}>Today's briefing</h2>
+              </div>
+
+              <section
+                aria-label="Today's briefing"
+                style={{
+                  background: "var(--fc-surface)",
+                  borderRadius: 16,
+                  padding: 16,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                {briefingLines.map((line) => (
+                  <p key={line} style={{ ...F.body, fontSize: 15, margin: 0, color: "var(--fc-text)" }}>
+                    {line}
+                  </p>
+                ))}
+                <span style={{ ...F.sub, fontSize: 13 }}>Guidance, not medical advice.</span>
+              </section>
+
+              <section aria-label="Suggested questions" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  {starterPrompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => submitText(prompt)}
+                      className="fc-press"
+                      style={{
+                        minHeight: 60,
+                        padding: "12px 14px",
+                        borderRadius: 14,
+                        border: 0,
+                        background: "var(--fc-surface)",
+                        color: "var(--fc-text)",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        lineHeight: 1.35,
+                        textAlign: "left",
+                      }}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+
+          <Sheet open={historyOpen} onClose={() => setHistoryOpen(false)} title="Chat history">
+            {s.coachHistory.length === 0 ? (
+              <p style={{ ...F.sub, margin: 0 }}>No previous conversations yet. Your chats are saved here automatically.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {s.coachHistory.map((conv) => (
                   <button
-                    key={prompt}
+                    key={conv.id}
                     type="button"
-                    disabled={busy}
-                    onClick={() => submitText(prompt)}
+                    onClick={() => {
+                      setMessages(conv.messages);
+                      setHistoryOpen(false);
+                    }}
                     style={{
-                      minHeight: 60,
+                      textAlign: "left",
                       padding: "12px 14px",
                       borderRadius: 12,
-                      border: "1px solid var(--fc-border)",
-                      background: "var(--fc-surface)",
+                      border: 0,
+                      background: "var(--fc-surface-2)",
                       color: "var(--fc-text)",
-                      fontSize: 14,
-                      fontWeight: 600,
-                      lineHeight: 1.35,
-                      textAlign: "left",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
                     }}
                   >
-                    {prompt}
+                    <span style={{ fontWeight: 700, fontSize: 15 }}>{conv.title}</span>
+                    <span style={{ ...F.sub, fontSize: 13 }}>{conv.date} · {conv.messages.length} messages</span>
                   </button>
                 ))}
               </div>
-            </section>
-          )}
+            )}
+          </Sheet>
 
           {messages.map((message) => {
             const isUser = message.role === "user";

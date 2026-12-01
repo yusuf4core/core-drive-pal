@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
 import { Chip, F, Sheet } from "./ui";
-import { MUSCLE_LABELS, type Exercise, type MuscleZone, type PoseKey } from "@/lib/fc/exercises";
+import { MUSCLE_LABELS, type Exercise, type MovementPattern, type MuscleZone, type PoseKey } from "@/lib/fc/exercises";
 
 type Pt = [number, number];
 type Frame = {
@@ -123,55 +122,71 @@ function highlightPart(muscles: MuscleZone[]): "upper" | "arms" | "core" | "lowe
   return "upper";
 }
 
-export function ExerciseFigure({
-  pose,
-  primaryMuscles,
-  size = 64,
-  animate = true,
+export type PatternTemplate =
+  | "squat"
+  | "hinge"
+  | "push_horizontal"
+  | "push_vertical"
+  | "pull_horizontal"
+  | "pull_vertical"
+  | "lunge"
+  | "carry"
+  | "core"
+  | "cardio";
+
+export function resolvePatternTemplate(pose: PoseKey, movementPattern?: MovementPattern): PatternTemplate {
+  if (pose === "bench" || pose === "pushup" || pose === "fly" || pose === "dip") return "push_horizontal";
+  if (pose === "press" || pose === "tricep") return "push_vertical";
+  if (pose === "row" || pose === "curl") return "pull_horizontal";
+  if (pose === "pulldown" || pose === "pullup") return "pull_vertical";
+  if (pose === "squat" || pose === "leg_ext" || pose === "calf") return "squat";
+  if (pose === "hinge") return "hinge";
+  if (pose === "lunge") return "lunge";
+  if (pose === "carry") return "carry";
+  if (pose === "plank" || pose === "crunch" || pose === "twist" || pose === "stretch") return "core";
+  if (pose === "run" || pose === "bike" || pose === "row_erg" || pose === "jump") return "cardio";
+  if (movementPattern === "push") return "push_horizontal";
+  if (movementPattern === "pull") return "pull_horizontal";
+  if (movementPattern === "hinge") return "hinge";
+  if (movementPattern === "lunge") return "lunge";
+  if (movementPattern === "carry") return "carry";
+  if (movementPattern === "core" || movementPattern === "mobility") return "core";
+  if (movementPattern === "cardio") return "cardio";
+  return "squat";
+}
+
+const TEMPLATE_TO_POSE: Record<PatternTemplate, PoseKey> = {
+  squat: "squat",
+  hinge: "hinge",
+  push_horizontal: "bench",
+  push_vertical: "press",
+  pull_horizontal: "row",
+  pull_vertical: "pullup",
+  lunge: "lunge",
+  carry: "carry",
+  core: "plank",
+  cardio: "run",
+};
+
+function FigurePoseSvg({
+  f,
+  part,
+  offsetX = 0,
 }: {
-  pose: PoseKey;
-  primaryMuscles: MuscleZone[];
-  size?: number | undefined;
-  animate?: boolean | undefined;
+  f: Frame;
+  part: "upper" | "arms" | "core" | "lower";
+  offsetX?: number;
 }) {
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    if (!animate || typeof window === "undefined") return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setStep((v) => (v === 0 ? 1 : 0)), 1400);
-    return () => window.clearInterval(id);
-  }, [animate]);
-
-  const frames = POSES[pose] ?? POSES.squat;
-  const f = frames[step] ?? frames[0];
-  const part = highlightPart(primaryMuscles);
   const baseStroke = "var(--fc-text)";
   const accentStroke = "var(--fc-accent-text)";
-  const trans = { transition: "all 480ms cubic-bezier(0.22, 1, 0.36, 1)" } as const;
-
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 96 96"
-      fill="none"
-      aria-hidden="true"
-      style={{
-        borderRadius: 12,
-        background: "var(--fc-surface-2)",
-        border: "1px solid var(--fc-border)",
-        flexShrink: 0,
-        display: "block",
-      }}
-    >
-      {/* Floor guide */}
-      <line x1="12" y1="86" x2="84" y2="86" stroke="var(--fc-border-strong)" strokeWidth="1.5" strokeLinecap="round" />
+    <g transform={`translate(${offsetX}, 0)`}>
+      <line x1="10" y1="86" x2="86" y2="86" stroke="var(--fc-border-strong)" strokeWidth="1.5" strokeLinecap="round" />
       {f.bench && (
-        <line x1={f.bench[0][0]} y1={f.bench[0][1]} x2={f.bench[1][0]} y2={f.bench[1][1]} stroke="var(--fc-text-muted)" strokeWidth="2.5" strokeLinecap="round" style={trans} />
+        <line x1={f.bench[0][0]} y1={f.bench[0][1]} x2={f.bench[1][0]} y2={f.bench[1][1]} stroke="var(--fc-text-muted)" strokeWidth="2.5" strokeLinecap="round" />
       )}
       {f.prop && (
-        <line x1={f.prop[0][0]} y1={f.prop[0][1]} x2={f.prop[1][0]} y2={f.prop[1][1]} stroke="var(--fc-text-muted)" strokeWidth="2.5" strokeLinecap="round" style={trans} />
+        <line x1={f.prop[0][0]} y1={f.prop[0][1]} x2={f.prop[1][0]} y2={f.prop[1][1]} stroke="var(--fc-text-muted)" strokeWidth="2.5" strokeLinecap="round" />
       )}
       {/* Torso */}
       <line
@@ -180,31 +195,147 @@ export function ExerciseFigure({
         x2={f.hip[0]}
         y2={f.hip[1]}
         stroke={part === "upper" || part === "core" ? accentStroke : baseStroke}
-        strokeWidth={part === "upper" || part === "core" ? 4 : 3}
+        strokeWidth={part === "upper" || part === "core" ? 4.2 : 3}
         strokeLinecap="round"
-        style={trans}
       />
       {/* Arm */}
       <polyline
         points={`${f.neck[0]},${f.neck[1]} ${f.elbow[0]},${f.elbow[1]} ${f.hand[0]},${f.hand[1]}`}
         stroke={part === "arms" || part === "upper" ? accentStroke : baseStroke}
-        strokeWidth={part === "arms" ? 3.5 : 2.75}
+        strokeWidth={part === "arms" ? 3.8 : 2.8}
         strokeLinecap="round"
         strokeLinejoin="round"
-        style={trans}
       />
       {/* Leg */}
       <polyline
         points={`${f.hip[0]},${f.hip[1]} ${f.knee[0]},${f.knee[1]} ${f.foot[0]},${f.foot[1]}`}
         stroke={part === "lower" ? accentStroke : baseStroke}
-        strokeWidth={part === "lower" ? 3.8 : 2.75}
+        strokeWidth={part === "lower" ? 4 : 2.8}
         strokeLinecap="round"
         strokeLinejoin="round"
-        style={trans}
       />
       {/* Head */}
-      <circle cx={f.head[0]} cy={f.head[1]} r="6.5" stroke={baseStroke} strokeWidth="2.5" fill="var(--fc-surface)" style={trans} />
+      <circle cx={f.head[0]} cy={f.head[1]} r="6.2" stroke={baseStroke} strokeWidth="2.4" fill="var(--fc-surface)" />
+    </g>
+  );
+}
+
+/** Side-by-side Start -> End flat line-art figure with accent target muscles */
+export function ExerciseFigure({
+  pose,
+  primaryMuscles,
+  movementPattern,
+  size = 64,
+  compact = false,
+}: {
+  pose: PoseKey;
+  primaryMuscles: MuscleZone[];
+  movementPattern?: MovementPattern | undefined;
+  size?: number | undefined;
+  animate?: boolean | undefined;
+  compact?: boolean | undefined;
+}) {
+  const template = resolvePatternTemplate(pose, movementPattern);
+  const frames = POSES[pose] ?? POSES[TEMPLATE_TO_POSE[template]] ?? POSES.squat;
+  const startFrame = frames[0];
+  const endFrame = frames[1];
+  const part = highlightPart(primaryMuscles);
+
+  if (compact) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 96 96"
+        fill="none"
+        aria-hidden="true"
+        style={{
+          borderRadius: 12,
+          background: "var(--fc-surface-2)",
+          flexShrink: 0,
+          display: "block",
+        }}
+      >
+        <FigurePoseSvg f={endFrame} part={part} />
+      </svg>
+    );
+  }
+
+  const width = Math.round(size * 2.15);
+  const height = size;
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 216 102"
+      fill="none"
+      aria-hidden="true"
+      style={{
+        width: "100%",
+        maxWidth: width,
+        height: "auto",
+        borderRadius: 12,
+        background: "var(--fc-surface-2)",
+        flexShrink: 0,
+        display: "block",
+      }}
+    >
+      <FigurePoseSvg f={startFrame} part={part} offsetX={4} />
+      {/* Direction arrow */}
+      <path d="M103 48h10m0 0-3.5-3.5M113 48l-3.5 3.5" stroke="var(--fc-accent-text)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <FigurePoseSvg f={endFrame} part={part} offsetX={116} />
+      <text x="52" y="98" textAnchor="middle" fill="var(--fc-text-muted)" fontSize="9.5" fontWeight="600" fontFamily="var(--fc-font-body)">
+        Start
+      </text>
+      <text x="164" y="98" textAnchor="middle" fill="var(--fc-accent-text)" fontSize="9.5" fontWeight="700" fontFamily="var(--fc-font-body)">
+        End
+      </text>
     </svg>
+  );
+}
+
+export function ExerciseInstructionalGraphic({
+  exercise,
+  height = 112,
+  showCues = true,
+}: {
+  exercise: Exercise;
+  height?: number;
+  showCues?: boolean;
+}) {
+  const shortCues = exercise.cues.slice(0, 3);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", justifyContent: "center" }}>
+        <ExerciseFigure
+          pose={exercise.pose}
+          movementPattern={exercise.movementPattern}
+          primaryMuscles={exercise.primaryMuscles}
+          size={height}
+        />
+      </div>
+      {showCues && shortCues.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>
+          {shortCues.map((cue) => (
+            <span
+              key={cue}
+              style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: "var(--fc-text-muted)",
+                background: "var(--fc-surface-2)",
+                padding: "4px 10px",
+                borderRadius: 999,
+                lineHeight: 1.35,
+              }}
+            >
+              {cue}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -297,23 +428,21 @@ export function ExerciseHowToSheet({
     <Sheet open={open && Boolean(exercise)} onClose={onClose} title={exercise?.name ?? "How to"} sidePanel>
       {exercise && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-            <ExerciseFigure pose={exercise.pose} primaryMuscles={exercise.primaryMuscles} size={116} />
-            <div style={{ flex: "1 1 160px", display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <Chip color="#5802ae">{exercise.equipment}</Chip>
-                <Chip color="#4a4a4a">{exercise.difficulty}</Chip>
-                <Chip color="#4a4a4a">{exercise.movementPattern}</Chip>
-              </div>
-              <div style={F.sub}>
-                Primary: <strong style={{ color: "var(--fc-text)" }}>{exercise.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}</strong>
-              </div>
-              {exercise.secondaryMuscles.length > 0 && (
-                <div style={F.sub}>
-                  Secondary: {exercise.secondaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}
-                </div>
-              )}
+          <ExerciseInstructionalGraphic exercise={exercise} height={124} showCues={false} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <Chip color="#5802ae">{exercise.equipment}</Chip>
+              <Chip color="#4a4a4a">{exercise.difficulty}</Chip>
+              <Chip color="#4a4a4a">{exercise.movementPattern}</Chip>
             </div>
+            <div style={F.sub}>
+              Primary: <strong style={{ color: "var(--fc-text)" }}>{exercise.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}</strong>
+            </div>
+            {exercise.secondaryMuscles.length > 0 && (
+              <div style={F.sub}>
+                Secondary: {exercise.secondaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}
+              </div>
+            )}
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

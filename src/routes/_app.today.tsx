@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ConfettiBurst } from "@/components/fc/Feedback";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
 import { GettingStartedCard } from "@/components/fc/GettingStartedCard";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
@@ -8,6 +9,7 @@ import { QuestHexTick } from "@/components/fc/GameVisuals";
 import { CheckIcon } from "@/components/fc/icons";
 import { RecoverySheet } from "@/components/fc/RecoverySheet";
 import { WaterSheet } from "@/components/fc/WaterSheet";
+import { WeeklyRecapStory } from "@/components/fc/WeeklyRecapStory";
 import { F, PageHeader, body, card } from "@/components/fc/ui";
 import { buildRulesBriefing, useCoachContext } from "@/lib/fc/coach-context";
 import { buildCores, summarizeCores, type CoreId } from "@/lib/fc/cores";
@@ -17,8 +19,10 @@ import { buildDailyQuests, dateKeyFrom } from "@/lib/fc/game";
 import { pageHead } from "@/lib/fc/head";
 import { formatCountdown, getTargetedOffers } from "@/lib/fc/offers";
 import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
+import { shouldAutoShowWeeklyRecap } from "@/lib/fc/recap";
 import { fmtGrams, fmtInt, sessionDisplayName } from "@/lib/fc/simple";
 import { MEALS, isUnder16, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
+import { triggerHaptic } from "@/lib/fc/workout-session";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/today")({
@@ -58,6 +62,14 @@ function Today() {
   const [foodOpen, setFoodOpen] = useState(false);
   const [waterOpen, setWaterOpen] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const [confettiEvent, setConfettiEvent] = useState<{ key: number; size: "small" | "big" } | null>(null);
+
+  useEffect(() => {
+    if (shouldAutoShowWeeklyRecap(s.weeklyRecapSeenWeek)) {
+      setRecapOpen(true);
+    }
+  }, [s.weeklyRecapSeenWeek]);
 
   const simple = !s.advancedStats;
   const today = todayKey();
@@ -95,8 +107,12 @@ function Today() {
     for (const c of cores) nextMap[c.id] = c.closed;
     if (prevClosedRef.current) {
       const newlyClosed = cores.filter((c) => c.closed && !prevClosedRef.current?.[c.id]);
-      if (newlyClosed.length > 0 && !allClosed) {
-        toast.success(`${newlyClosed[0]!.name} core closed.`);
+      if (newlyClosed.length > 0) {
+        triggerHaptic(allClosed ? [25, 40, 25, 40] : 20);
+        setConfettiEvent({ key: Date.now(), size: allClosed ? "big" : "small" });
+        if (!allClosed) {
+          toast.success(`${newlyClosed[0]!.name} core closed.`);
+        }
       }
     }
     prevClosedRef.current = nextMap;
@@ -313,7 +329,8 @@ function Today() {
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
-      <PageHeader title="Your day" />
+      <PageHeader title="Your day" showBell />
+      <ConfettiBurst triggerKey={confettiEvent?.key ?? null} size={confettiEvent?.size ?? "small"} />
       <div style={{ ...body, paddingBottom: 24 }}>
         <div className="fc-today-grid">
           <section className="fc-today-cores" style={{ ...card, gap: 12 }} aria-labelledby="cores-title">
@@ -329,6 +346,23 @@ function Today() {
           </section>
 
           <GettingStartedCard />
+
+          {s.activeWorkout && s.activeWorkout.date === today && (
+            <section className="fc-today-greeting" style={{ ...card, background: "var(--fc-accent-soft)", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ minWidth: 0, flex: "1 1 180px" }}>
+                <div style={{ ...F.label, color: "var(--fc-accent-text)" }}>Workout in progress</div>
+                <div style={{ fontWeight: 700, fontSize: 16, marginTop: 2 }}>{s.activeWorkout.dayTitle}</div>
+              </div>
+              <button
+                type="button"
+                className="fc-btn"
+                style={{ height: 48, padding: "0 18px" }}
+                onClick={() => void nav({ to: "/workout/$dayId", params: { dayId: s.activeWorkout!.dayId } })}
+              >
+                Resume
+              </button>
+            </section>
+          )}
 
           {activeCrew && samFriend && (
             <section className="fc-today-greeting" style={{ ...card, padding: "12px 16px", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
@@ -500,6 +534,7 @@ function Today() {
       <FoodSearchSheet open={foodOpen} onClose={() => setFoodOpen(false)} initialMeal="dinner" />
       <WaterSheet open={waterOpen} onClose={() => setWaterOpen(false)} />
       <RecoverySheet open={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
+      <WeeklyRecapStory open={recapOpen} onClose={() => setRecapOpen(false)} />
     </div>
   );
 }

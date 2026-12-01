@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { toast } from "sonner";
 import { InfoButton } from "@/components/fc/Help";
 import { StreakIcon } from "@/components/fc/icons";
+import { WeeklyRecapStory } from "@/components/fc/WeeklyRecapStory";
 import { Chip, F, PageHeader, body, card } from "@/components/fc/ui";
 import { formatStreakLabel } from "@/lib/fc/onboarding";
 import {
@@ -53,6 +55,7 @@ function dayCellColors(status: StreakDayStatus | undefined, isToday: boolean) {
 
 function StreakScreen() {
   const s = useDemo();
+  const [recapOpen, setRecapOpen] = useState(false);
   const game = s.game;
   const today = effectiveStreakDate(Date.now(), game.dayOffset);
   const todayCalendarKey = dateKeyFrom(Date.now(), game.dayOffset);
@@ -97,6 +100,11 @@ function StreakScreen() {
             <p style={{ ...F.subDark, margin: 0, position: "relative" }}>
               Log food, finish a workout, log a planned rest day or hit your water target. Perfect days count double towards milestones.
             </p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", position: "relative" }}>
+              <button type="button" className="fc-btn-light" style={{ height: 48 }} onClick={() => setRecapOpen(true)}>
+                Weekly recap
+              </button>
+            </div>
           </section>
 
           {game.lastFreezeNotice && (
@@ -207,6 +215,7 @@ function StreakScreen() {
           </section>
         </div>
       </div>
+      <WeeklyRecapStory open={recapOpen} onClose={() => setRecapOpen(false)} />
     </div>
   );
 }

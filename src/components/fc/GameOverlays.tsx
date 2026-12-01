@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { FourMark } from "./Brand";
+import { ConfettiBurst, CountUpNumber } from "./Feedback";
 import { HexRing } from "./HexCores";
 import { XpIcon } from "./icons";
 import { F } from "./ui";
@@ -45,7 +46,7 @@ export function XpToastBar() {
     >
       <XpIcon size={18} color="#9b5cff" />
       <span style={{ fontFamily: "var(--fc-font-display)", fontWeight: 800, fontSize: 18, lineHeight: 1, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-        +{xpToast.xp} XP
+        +<CountUpNumber value={xpToast.xp} /> XP
       </span>
       <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 14, color: "#e5e5e5", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
         {xpToast.label}
@@ -83,6 +84,7 @@ export function CelebrationModal() {
   if (celebration.kind === "perfect_day") {
     return createPortal(
       <div className="fc-perfect fourcore-design" role="dialog" aria-modal="true" aria-labelledby="cel-title">
+        <ConfettiBurst triggerKey="perfect-day-modal" size="big" />
         <FourMark size={112} color="#ffffff" draw />
         <div style={{ display: "flex", gap: 12, justifyContent: "center" }} aria-label="All 4 Cores closed">
           {(["energy", "performance", "hydration", "recovery"] as const).map((id) => (
