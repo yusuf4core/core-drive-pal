@@ -146,6 +146,14 @@ const MAIN_LIFTS = [
   { id: "ohp", label: "Overhead Press" },
 ];
 
+export function plainEffortFromRpe(rpe: number): string {
+  if (rpe >= 9.5) return "all-out effort";
+  if (rpe >= 8.5) return "very hard, 1 rep left";
+  if (rpe >= 7.5) return "hard but you had 2 reps left";
+  if (rpe >= 6.5) return "solid effort, 3 reps left";
+  return "light and controlled";
+}
+
 function findStalledLift(workoutLog: WorkoutEntry[]): { id: string; label: string; best1rm: number } | null {
   for (const lift of MAIN_LIFTS) {
     const points = workoutLog
@@ -238,7 +246,10 @@ export function buildCoachContext(args: {
         date: w.date,
         title: sessionDisplayName(w.dayId, w.title, simpleMode),
         volumeKg: w.volumeKg,
-        topSet: firstEx && top ? `${firstEx.name} ${top.weightKg}kg x ${top.reps}${simpleMode ? "" : ` @ RPE ${top.rpe}`}` : "Completed",
+        topSet:
+          firstEx && top
+            ? `${firstEx.name} ${top.weightKg}kg x ${top.reps}${simpleMode ? ` (${plainEffortFromRpe(top.rpe)})` : ` @ RPE ${top.rpe}`}`
+            : "Completed",
       };
     });
 
@@ -459,13 +470,18 @@ export function buildRulesBriefing(ctx: CoachContextPayload): string[] {
   const b2 = ctx.sessions.loggedToday
     ? `Training: session banked (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} this week). Keep the rest of today light.`
     : sessionTime
-      ? `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Hit your top sets at RPE 8 with clean reps.`
+      ? ctx.simpleMode
+        ? `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Keep your top sets hard, with 2 reps left.`
+        : `Training: ${ctx.sessions.nextSessionTitle} is set for ${sessionTime}. Hit your top sets at RPE 8 with clean reps.`
       : `Training: ${ctx.sessions.nextSessionTitle} is next (${ctx.sessions.doneThisWeek}/${ctx.sessions.plannedThisWeek} done). Set a time on Train to lock it in.`;
 
+  const recoveryLead = ctx.simpleMode
+    ? ctx.readiness.label
+    : `Recovery: readiness is ${ctx.readiness.score}/100`;
   const b3 =
     ctx.status.after_caffeine_cutoff || ctx.consumed.caffeine >= 300
-      ? `Recovery: readiness is ${ctx.readiness.score}/100. Skip caffeine for the rest of today and drink about ${waterLeftL}L water to go.`
-      : `Recovery: readiness is ${ctx.readiness.score}/100 after ${ctx.readiness.sleepHours}h sleep. About ${waterLeftL}L water to go today.`;
+      ? `${recoveryLead}. Skip caffeine for the rest of today and drink about ${waterLeftL} L water to go.`
+      : `${recoveryLead} after ${ctx.readiness.sleepHours}h sleep. About ${waterLeftL} L water to go today.`;
 
   return [b1, b2, b3];
 }
@@ -490,7 +506,7 @@ export function buildStarterPrompts(ctx: CoachContextPayload): string[] {
     prompts.push("Am I on track with my macros today?");
   }
   if (ctx.readiness.score < 70) {
-    prompts.push(`Should I go lighter at ${ctx.readiness.score} readiness?`);
+    prompts.push(ctx.simpleMode ? "Should I go lighter with low recovery today?" : `Should I go lighter at ${ctx.readiness.score} readiness?`);
   } else {
     prompts.push(`How close am I to ${ctx.nextReward.title}?`);
   }

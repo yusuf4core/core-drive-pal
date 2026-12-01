@@ -110,7 +110,7 @@ function CoachPage() {
   useEffect(() => {
     if (search.snap === "1") {
       toast("Tap Photo below to snap a meal for a macro estimate.");
-      photoInputRef.current?.click();
+      fileRef.current?.click();
     }
   }, [search.snap]);
 

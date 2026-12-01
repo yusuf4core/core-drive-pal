@@ -289,6 +289,7 @@ function Squad() {
             )}
 
             {segment === "friends" && (
+              <>
               <div className="fc-squad-split">
                 <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
                   <section style={card}>
@@ -499,6 +500,7 @@ function Squad() {
                 </div>
                 {selectedCrew && <CrewDetailCard crew={selectedCrew} />}
               </div>
+              </>
             )}
 
             {segment === "challenges" && (

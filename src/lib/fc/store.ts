@@ -57,9 +57,12 @@ export const MEALS: Array<{ id: MealType; label: string }> = [
 ];
 
 export function normalizeMealType(raw: unknown): MealType {
-  if (raw === "pre-workout") return "before-training";
-  if (raw === "post-workout") return "after-training";
-  if (raw === "breakfast" || raw === "lunch" || raw === "dinner" || raw === "snacks" || raw === "before-training" || raw === "after-training") return raw;
+  if (typeof raw !== "string") return "snacks";
+  const key = raw.trim().toLowerCase().replace(/\s+/g, "-");
+  if (key === "pre-workout" || key === "preworkout" || key === "before-training") return "before-training";
+  if (key === "post-workout" || key === "postworkout" || key === "after-training") return "after-training";
+  if (key === "breakfast" || key === "lunch" || key === "dinner" || key === "snacks") return key;
+  if (key === "snack") return "snacks";
   return "snacks";
 }
 
@@ -553,7 +556,7 @@ function gameDateKey(game: GameState): string {
   return dateKeyFrom(Date.now(), game.dayOffset);
 }
 
-function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
+export function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
   if (raw["nutrients"] && typeof raw["nutrients"] === "object" && raw["kind"]) {
     const entry = raw as unknown as LogEntry;
     const meal = normalizeMealType(entry.meal);
@@ -580,6 +583,19 @@ function migrateLogEntry(raw: Record<string, unknown>): LogEntry {
     nutrients: canNutrients(skuId, portion),
     source: (typeof raw["source"] === "string" ? raw["source"] : "scan") as LogSource,
     pts: typeof raw["pts"] === "number" ? raw["pts"] : 0,
+  };
+}
+
+export function migrateSavedMeal(raw: SavedMeal): SavedMeal {
+  const items: SavedMealItem[] = (Array.isArray(raw.items) ? raw.items : []).map((it) => ({
+    ...it,
+    servingLabel: it.kind === "4core" ? normalizeCanLabel(it.servingLabel) : it.servingLabel,
+  }));
+  return {
+    id: raw.id,
+    name: raw.name,
+    ...(raw.meal !== undefined ? { meal: normalizeMealType(raw.meal) } : {}),
+    items,
   };
 }
 
@@ -1321,19 +1337,20 @@ export const useDemo = create<Data & Actions>()(
               (m) => m.items.length === 1 && m.items[0]?.name.toLowerCase() === newEntry.name.toLowerCase(),
             );
             if (matchCount >= 2 && !alreadySaved) {
+              const item: SavedMealItem = {
+                kind: "food",
+                name: newEntry.name,
+                ...(newEntry.brand ? { brand: newEntry.brand } : {}),
+                servingLabel: newEntry.servingLabel,
+                qty: newEntry.qty,
+                nutrients: newEntry.nutrients,
+              };
               nextSavedMeals = [
                 {
                   id: `usual-${uid()}`,
                   name: newEntry.name,
                   meal: newEntry.meal,
-                  items: [{
-                    kind: "food",
-                    name: newEntry.name,
-                    ...(newEntry.brand ? { brand: newEntry.brand } : {}),
-                    servingLabel: newEntry.servingLabel,
-                    qty: newEntry.qty,
-                    nutrients: newEntry.nutrients,
-                  }],
+                  items: [item],
                 },
                 ...nextSavedMeals,
               ].slice(0, 12);
@@ -1708,7 +1725,7 @@ export const useDemo = create<Data & Actions>()(
           recents: Array.isArray(p["recents"]) ? (p["recents"] as FoodItem[]) : base.recents,
           savedMeals:
             Array.isArray(p["savedMeals"]) && (p["savedMeals"] as SavedMeal[]).length >= 2
-              ? (p["savedMeals"] as SavedMeal[])
+              ? (p["savedMeals"] as SavedMeal[]).map(migrateSavedMeal)
               : base.savedMeals,
           weekHistory: Array.isArray(p["weekHistory"]) ? (p["weekHistory"] as DaySummary[]) : base.weekHistory,
           log: oldLog,
