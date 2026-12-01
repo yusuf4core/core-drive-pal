@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { InfoButton } from "@/components/fc/Help";
 import { StreakIcon } from "@/components/fc/icons";
 import { Chip, F, PageHeader, body, card } from "@/components/fc/ui";
+import { formatStreakLabel } from "@/lib/fc/onboarding";
 import {
   FREEZE_COST_POINTS,
   MAX_FREEZES,
@@ -79,15 +80,14 @@ function StreakScreen() {
           <section style={{ ...card, background: "#000000", color: "#ffffff", position: "relative", overflow: "hidden" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative" }}>
               <span style={{ ...F.label, color: "#e5d4ff", display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <StreakIcon size={18} color="#e5d4ff" />
-                Current streak
+                {formatStreakLabel(game.streakDays)}
                 <InfoButton termId="streak" dark />
               </span>
               <Chip color={secured ? "#5802ae" : "#d8d8d8"} dark>{secured ? "Today secured" : "One log secures today"}</Chip>
             </div>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap", position: "relative" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", position: "relative" }} aria-label={formatStreakLabel(game.streakDays)}>
               <span style={{ ...F.hero, fontSize: "clamp(64px, 16vw, 80px)", lineHeight: 0.9 }}>{game.streakDays}</span>
-              <span style={{ ...F.title, fontSize: 24, color: "#e5d4ff" }}>{game.streakDays === 1 ? "day" : "days"}</span>
+              <StreakIcon size={40} />
             </div>
             <div style={{ display: "flex", gap: 20, flexWrap: "wrap", ...F.subDark, position: "relative" }}>
               <span>Best: <strong style={{ color: "#ffffff" }}>{game.bestStreak} days</strong></span>

@@ -4,8 +4,15 @@ import { persist } from "zustand/middleware";
 import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
 import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
 import { ALL_EQUIPMENT, type EquipmentType } from "./exercises";
+import {
+  ageBandDefaults,
+  defaultPendingOnboarding,
+  inviteByCode,
+  timeForTrainingSlot,
+  type PendingOnboarding,
+} from "./onboarding";
 import { JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
-import { seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
+import { programmeForGoal, seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import {
   canDeliverScheduledPush,
   seedInitialNotifications,
@@ -199,6 +206,9 @@ type Data = {
   planSwaps: Record<string, string>;
   advancedStats: boolean;
   offline: boolean;
+  pendingOnboarding: PendingOnboarding;
+  gettingStartedDismissed: boolean;
+  joinedInviteSquad: string | null;
 };
 
 function foodEntry(
@@ -432,6 +442,9 @@ export const initialData = (): Data => {
     planSwaps: {},
     advancedStats: false,
     offline: false,
+    pendingOnboarding: defaultPendingOnboarding(),
+    gettingStartedDismissed: false,
+    joinedInviteSquad: null,
   };
 };
 
@@ -523,6 +536,11 @@ type Actions = {
   setPlanSwap: (dayId: string, slotIndex: number, exerciseId: string) => void;
   refreshDemoDate: () => void;
   deleteAllData: () => void;
+  updatePendingOnboarding: (patch: Partial<PendingOnboarding>) => void;
+  recordOnboardingFirstDrink: () => void;
+  commitOnboarding: (args: { provider: "apple" | "google" | "email"; email?: string }) => { ok: boolean; reason?: string };
+  joinInvitedSquad: (inviteCode: string) => { ok: boolean; reason?: string; squadName?: string };
+  dismissGettingStarted: () => void;
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -1616,11 +1634,174 @@ export const useDemo = create<Data & Actions>()(
           const next = refreshSeededDemoForToday(s);
           return next === s ? s : { log: next.log, waterMl: next.waterMl, workoutLog: next.workoutLog, notifications: next.notifications };
         }),
+      updatePendingOnboarding: (patch) =>
+        set((s) => ({
+          pendingOnboarding: { ...s.pendingOnboarding, ...patch },
+        })),
+      recordOnboardingFirstDrink: () =>
+        set((s) => {
+          const k = todayKey();
+          const gDate = gameDateKey(s.game);
+          const already = s.pendingOnboarding.firstDrinkLogged;
+          const curWater = s.waterMl[k] ?? 0;
+          const nextWater = already ? curWater : curWater + 250;
+          let nextGame = s.game;
+          if (!already) {
+            const xpRes = awardXp(nextGame, {
+              id: `onboarding-first-drink-${gDate}`,
+              type: "water_target_hit",
+              label: "First drink logged",
+              date: gDate,
+            });
+            nextGame = {
+              ...xpRes.state,
+              xp: Math.max(10, s.game.xp + 10),
+              streakDays: Math.max(1, s.game.streakDays),
+              bestStreak: Math.max(1, s.game.bestStreak),
+              streakLastSecuredDate: k,
+              streakCalendar: { ...s.game.streakCalendar, [k]: "secured" as const },
+              activeDays: Math.max(1, s.game.activeDays),
+            };
+          }
+          return {
+            waterMl: { ...s.waterMl, [k]: nextWater },
+            game: nextGame,
+            xp: nextGame.xp,
+            streakDays: nextGame.streakDays,
+            streakLastSecuredDate: nextGame.streakLastSecuredDate,
+            pendingOnboarding: { ...s.pendingOnboarding, firstDrinkLogged: true },
+          };
+        }),
+      commitOnboarding: ({ provider, email }) => {
+        const cur = get();
+        const pending = cur.pendingOnboarding;
+        if (!pending.healthConsent) {
+          return { ok: false, reason: "Please agree to health and training data use to continue." };
+        }
+        const dt = parseDob(pending.dob);
+        const age = dt ? ageOf(dt) : 18;
+        const defaults = ageBandDefaults(age);
+        const prog = programmeForGoal(pending.goal);
+        const usualTime = timeForTrainingSlot(pending.timeSlot);
+        const canBonus = pending.canCode ? 10 : 0;
+        const nextEmail = email?.trim() || (provider === "apple" ? "member@icloud.com" : provider === "google" ? "member@gmail.com" : "member@4corefuel.com");
+        const nextPrivacy = {
+          ...cur.game.privacy,
+          visibility: defaults.socialEnabledByDefault ? cur.game.privacy.visibility : ("private" as const),
+          shareWorkouts: defaults.socialEnabledByDefault,
+          sharePrs: defaults.socialEnabledByDefault,
+          shareStreak: defaults.socialEnabledByDefault,
+          shareLevel: defaults.socialEnabledByDefault,
+        };
+        set((s) => ({
+          onboarded: true,
+          onboardStep: 0,
+          email: nextEmail,
+          dob: pending.dob,
+          profile: {
+            ...s.profile,
+            goal: pending.goal,
+            trainingDays: pending.trainingDays,
+          },
+          profilePersonalised: false,
+          programmeId: prog.id,
+          programmeWeek: 1,
+          usualTrainingTime: usualTime,
+          points: s.points + canBonus,
+          scans: s.scans + (canBonus > 0 ? 1 : 0),
+          consents: {
+            terms: true,
+            health: true,
+            location: false,
+            marketing: defaults.hideMarketingCheckbox ? false : pending.marketingConsent,
+          },
+          notif: {
+            ...s.notif,
+            offers: defaults.hideMarketingCheckbox ? false : pending.marketingConsent,
+            social: defaults.socialEnabledByDefault,
+          },
+          game: {
+            ...s.game,
+            privacy: nextPrivacy,
+          },
+          gettingStartedDismissed: false,
+        }));
+        return { ok: true };
+      },
+      joinInvitedSquad: (inviteCode) => {
+        const cur = get();
+        const age = userAge(cur.dob);
+        if (!ageBandDefaults(age).canJoinSquad) {
+          return { ok: false, reason: "Squads open up when you're 16. Nothing about you is shared." };
+        }
+        const inv = inviteByCode(inviteCode);
+        if (!inv) return { ok: false, reason: "Invite not found." };
+        set((s) => {
+          const hasFriend = s.social.friends.some((f) => f.id === inv.inviterId);
+          const inviterFriend: SocialPerson = {
+            id: inv.inviterId,
+            name: inv.inviterName,
+            handle: `@${inv.code}`,
+            initials: inv.inviterInitials,
+            level: 9,
+            title: "Regular",
+            streak: inv.inviterStreak,
+            weeklyXp: 820,
+            badges: ["first-workout", "streak-7"],
+            recentWorkouts: ["Lower A · 58 min"],
+            recentPrs: ["Back Squat 100kg x 5"],
+            mutualCrews: [inv.squadName],
+            activeToday: true,
+            privacy: {
+              visibility: "friends",
+              leagues: true,
+              shareWorkouts: true,
+              sharePrs: true,
+              shareStreak: true,
+              shareLevel: true,
+            },
+          };
+          const hasCrew = s.social.crews.some((c) => c.id === inv.squadId);
+          const newCrew = {
+            id: inv.squadId,
+            name: inv.squadName,
+            inviteCode: inv.code.toUpperCase(),
+            maxMembers: 20,
+            partnerBadgeSlot: null,
+            streakDays: inv.inviterStreak,
+            members: [
+              ...inv.members.map((m) => ({
+                id: m.id,
+                name: m.name,
+                initials: m.initials,
+                weeklyXp: m.weeklyXp,
+                activeToday: m.activeToday,
+              })),
+              { id: "self", name: s.name || "You", initials: (s.name || "Y").slice(0, 1).toUpperCase(), weeklyXp: s.game.weeklyXp, activeToday: true, isUser: true },
+            ],
+          };
+          return {
+            joinedInviteSquad: inv.code,
+            social: {
+              ...s.social,
+              friends: hasFriend ? s.social.friends : [inviterFriend, ...s.social.friends],
+              crews: hasCrew ? s.social.crews : [newCrew, ...s.social.crews],
+            },
+          };
+        });
+        return { ok: true, squadName: inv.squadName };
+      },
+      dismissGettingStarted: () => set({ gettingStartedDismissed: true }),
       deleteAllData: () => {
+        const freshGame = freshUserGameState();
         set({
           ...initialData(),
           onboarded: false,
           onboardStep: 0,
+          game: freshGame,
+          xp: 0,
+          streakDays: 0,
+          streakLastSecuredDate: null,
           points: 0,
           scans: 0,
           log: [],
@@ -1637,6 +1818,9 @@ export const useDemo = create<Data & Actions>()(
           dismissedTips: [],
           tabState: {},
           equipmentOwned: [...ALL_EQUIPMENT],
+          pendingOnboarding: defaultPendingOnboarding(),
+          gettingStartedDismissed: false,
+          joinedInviteSquad: null,
           planSwaps: {},
         });
         if (typeof window !== "undefined") {
@@ -1711,6 +1895,9 @@ export const useDemo = create<Data & Actions>()(
           equipmentOwned: Array.isArray(p["equipmentOwned"]) && (p["equipmentOwned"] as EquipmentType[]).length > 0 ? (p["equipmentOwned"] as EquipmentType[]) : [...ALL_EQUIPMENT],
           planSwaps: (p["planSwaps"] && typeof p["planSwaps"] === "object") ? (p["planSwaps"] as Record<string, string>) : {},
           advancedStats: typeof p["advancedStats"] === "boolean" ? p["advancedStats"] : false,
+          pendingOnboarding: (p["pendingOnboarding"] && typeof p["pendingOnboarding"] === "object") ? { ...defaultPendingOnboarding(), ...(p["pendingOnboarding"] as Partial<PendingOnboarding>) } : defaultPendingOnboarding(),
+          gettingStartedDismissed: typeof p["gettingStartedDismissed"] === "boolean" ? p["gettingStartedDismissed"] : false,
+          joinedInviteSquad: typeof p["joinedInviteSquad"] === "string" ? p["joinedInviteSquad"] : null,
           profile: (p["profile"] as UserProfile | undefined) ?? base.profile,
           profilePersonalised: Boolean(p["profilePersonalised"]) || hasProfileStats,
           isTrainingDay: typeof p["isTrainingDay"] === "boolean" ? p["isTrainingDay"] : base.isTrainingDay,
@@ -1817,6 +2004,11 @@ export const useDemo = create<Data & Actions>()(
         toggleEquipment: _w3a,
         setPlanSwap: _w3b,
         refreshDemoDate: _w4,
+        updatePendingOnboarding: _w5,
+        recordOnboardingFirstDrink: _w6,
+        commitOnboarding: _w7,
+        joinInvitedSquad: _w8,
+        dismissGettingStarted: _w9,
         deleteAllData: _x,
         activeBanner: _y,
         ...d

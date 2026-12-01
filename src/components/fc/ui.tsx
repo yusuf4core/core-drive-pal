@@ -4,6 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { CoachAvatar, FourMark } from "./Brand";
 import { BackIcon, CloseIcon, HelpIcon, InboxIcon, PointsIcon, SettingsIcon, StreakIcon } from "./icons";
 import { caffeineState, todayKey } from "@/lib/fc/data";
+import { formatStreakLabel } from "@/lib/fc/onboarding";
 import { fmtInt } from "@/lib/fc/simple";
 import { useDemo } from "@/lib/fc/store";
 import { NotificationInboxSheet } from "./NotificationCenter";
@@ -61,6 +62,38 @@ export function Chip({ children, color = "#4a4a4a", border, dark, style }: { chi
 
 export function Tag({ children }: { children: ReactNode }) {
   return <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: "1px solid var(--fc-border-strong)", color: "var(--fc-text)", padding: "3px 10px", borderRadius: 999, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>{children}</span>;
+}
+
+export function StreakBadge({
+  days,
+  size = 16,
+  fontSize = 14,
+  color,
+}: {
+  days: number;
+  size?: number;
+  fontSize?: number;
+  color?: string;
+}) {
+  return (
+    <span
+      aria-label={formatStreakLabel(days)}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 3,
+        fontFamily: "var(--fc-font-body)",
+        fontSize,
+        fontWeight: 700,
+        fontVariantNumeric: "tabular-nums",
+        color: color ?? "inherit",
+        whiteSpace: "nowrap",
+      }}
+    >
+      <span>{days}</span>
+      <StreakIcon size={size} />
+    </span>
+  );
 }
 
 export function Primary({ children, onClick, disabled, style, light }: { children: ReactNode; onClick?: () => void; disabled?: boolean; style?: CSSProperties; light?: boolean }) {
@@ -281,11 +314,11 @@ export function AppHeader({
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
             <Link
               to="/streak"
-              aria-label={`${streakDays} day streak, ${secured ? "today secured" : "today not secured"}`}
+              aria-label={`${formatStreakLabel(streakDays)}, ${secured ? "today secured" : "today not secured"}`}
               className="fc-streak-pill"
               style={{ border: secured ? 0 : "1px solid rgba(255,255,255,0.28)", background: secured ? "#5802ae" : "transparent" }}
             >
-              <StreakIcon size={16} color="#ffffff" />{streakDays}
+              <span>{streakDays}</span><StreakIcon size={16} />
             </Link>
             <Link to="/rewards" aria-label={`${fmtInt(points)} points, open Rewards`} className="fc-points-pill">
               <PointsIcon size={15} color="#ffffff" />{fmtInt(points)} pts

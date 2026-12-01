@@ -6,7 +6,7 @@ import { FourMark } from "@/components/fc/Brand";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { HexBadge, IntroCard, LeagueTierBadge, QuestHexTick, leagueHeaderStyle } from "@/components/fc/GameVisuals";
 import { CreateChallengeSheet, CrewDetailCard, FriendProfileCard, ReactionIcon, TrainTogetherSheet } from "@/components/fc/SocialSheets";
-import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, body, card } from "@/components/fc/ui";
+import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, StreakBadge, body, card } from "@/components/fc/ui";
 import { useCoachContext } from "@/lib/fc/coach-context";
 import {
   BADGES,
@@ -161,7 +161,7 @@ function Squad() {
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link to="/streak" className="fc-btn-light" style={{ minHeight: 48, height: 48, padding: "0 16px", fontSize: 14, background: "transparent", color: "#ffffff", border: "1px solid rgba(255,255,255,0.34)" }}>
-                {game.streakDays}d streak
+                <StreakBadge days={game.streakDays} size={16} fontSize={14} color="#ffffff" />
               </Link>
               <button
                 type="button"
@@ -352,7 +352,10 @@ function Squad() {
                             <span style={{ width: 40, height: 40, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700, flexShrink: 0 }}>{fr.initials}</span>
                             <span style={{ minWidth: 0 }}>
                               <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{fr.name}</span>
-                              <span style={{ ...F.sub, display: "block" }}>Level {fr.level} · {fr.streak}d streak</span>
+                              <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                <span>Level {fr.level} ·</span>
+                                <StreakBadge days={fr.streak} size={14} fontSize={13} />
+                              </span>
                             </span>
                           </span>
                           <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
@@ -464,11 +467,39 @@ function Squad() {
                         >
                           <span>
                             <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{crew.name}</span>
-                            <span style={{ ...F.sub, display: "block" }}>{crew.members.length} members · {crew.streakDays}d crew streak</span>
+                            <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <span>{crew.members.length} members ·</span>
+                              <StreakBadge days={crew.streakDays} size={14} fontSize={13} />
+                            </span>
                           </span>
                           <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
                         </button>
                       ))}
+                    </div>
+                  </section>
+
+                  <section style={card}>
+                    <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Invite a friend</h3>
+                    <p style={{ ...F.sub, margin: 0 }}>Share your link so a friend can set up and join your squad.</p>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="fc-btn"
+                        onClick={() => {
+                          const url = `${window.location.origin}/invite/sam`;
+                          if (navigator.share) {
+                            void navigator.share({ title: "Join my 4Core squad", url });
+                          } else if (navigator.clipboard) {
+                            void navigator.clipboard.writeText(url);
+                            toast.success("Invite link copied");
+                          }
+                        }}
+                      >
+                        Share invite link
+                      </button>
+                      <Link to="/invite/$code" params={{ code: "sam" }} className="fc-btn-secondary" style={{ height: 48, padding: "0 14px", fontSize: 14 }}>
+                        Preview /invite/sam
+                      </Link>
                     </div>
                   </section>
 

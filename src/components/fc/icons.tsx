@@ -271,14 +271,28 @@ export function TimerIcon(props: IconProps) {
 }
 
 /* ---------- Game and social ---------- */
-export function StreakIcon(props: IconProps) {
+export const STREAK_FLAME_COLOR = "#F26B1D";
+
+export function StreakIcon({ size = 24, color = STREAK_FLAME_COLOR, className, style }: IconProps) {
   return (
-    <Svg {...props}>
-      <path d="M5.5 19.5h13" />
-      <path d="M6.5 16.5 12 11l5.5 5.5" />
-      <path d="M7.5 11.5 12 6.8l4.5 4.7" />
-      <path d="M9.5 6.8 12 4l2.5 2.8" />
-    </Svg>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      style={{ flexShrink: 0, display: "inline-block", ...style }}
+    >
+      <path
+        d="M12.6 2.4c.5 3.1-1.3 5-2.7 6.5-1.4 1.5-2.9 3.1-2.9 6.1a5 5 0 0 0 10 0c0-2.6-1.4-4.7-2.6-6.2-.2 1.2-.9 2-1.9 2.3.9-2.2 1.1-5.6.1-8.7Z"
+        fill={color}
+      />
+      <path
+        d="M12 19.2a2.4 2.4 0 0 1-2.4-2.4c0-1.4.9-2.4 1.9-3.4.5 1 .9 1.6 1.8 2.1.7.4 1.1 1 1.1 1.3a2.4 2.4 0 0 1-2.4 2.4Z"
+        fill="#FFD27D"
+      />
+    </svg>
   );
 }
 

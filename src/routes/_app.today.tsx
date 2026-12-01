@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
+import { GettingStartedCard } from "@/components/fc/GettingStartedCard";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { HexCores } from "@/components/fc/HexCores";
 import { QuestHexTick } from "@/components/fc/GameVisuals";
@@ -88,11 +89,25 @@ function Today() {
     simpleMode: simple,
   });
   const { closedCount, allClosed } = summarizeCores(cores);
+  const prevClosedRef = useRef<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    const nextMap: Record<string, boolean> = {};
+    for (const c of cores) nextMap[c.id] = c.closed;
+    if (prevClosedRef.current) {
+      const newlyClosed = cores.filter((c) => c.closed && !prevClosedRef.current?.[c.id]);
+      if (newlyClosed.length > 0 && !allClosed) {
+        toast.success(`${newlyClosed[0]!.name} core closed.`);
+      }
+    }
+    prevClosedRef.current = nextMap;
+  }, [cores, allClosed]);
   const ready = claimableList(s.points, s.claimed, s.foundersClaimed)[0];
   const offers = getTargetedOffers({ points: s.points, foundersClaimed: s.foundersClaimed, scans: s.scans, log: s.log, workoutLog: s.workoutLog, age: userAge(s.dob), dob: s.dob, marketingConsent: s.consents.marketing, redeemedIds: s.redeemedOffers });
   const topOffer = offers.find((offer) => offer.status === "active");
   const under16 = isUnder16(s.dob);
   const liveChallenges = under16 ? [] : s.social.challenges.filter((c) => c.status === "live");
+  const activeCrew = !under16 ? s.social.crews[0] ?? null : null;
+  const samFriend = !under16 ? s.social.friends.find((f) => f.name.toLowerCase().startsWith("sam")) ?? s.social.friends[0] ?? null : null;
 
   const dailyQuests = buildDailyQuests({
     hasBreakfast: todayLog.some((e) => e.kind === "food" && e.meal === "breakfast"),
@@ -312,6 +327,64 @@ function Today() {
             <HexCores cores={cores} onSelect={openCore} />
             <FirstRunTip id="tip-today" text="Tap any hexagon to log or see your progress." />
           </section>
+
+          <GettingStartedCard />
+
+          {activeCrew && samFriend && (
+            <section className="fc-today-greeting" style={{ ...card, padding: "12px 16px", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                <div style={{ display: "inline-flex", alignItems: "center" }} aria-hidden="true">
+                  {activeCrew.members.slice(0, 3).map((m, idx) => (
+                    <span
+                      key={m.id}
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 999,
+                        background: idx === 0 ? "#5802ae" : "var(--fc-surface-2)",
+                        color: idx === 0 ? "#ffffff" : "var(--fc-text)",
+                        border: "2px solid var(--fc-surface)",
+                        marginLeft: idx === 0 ? 0 : -8,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {m.initials}
+                    </span>
+                  ))}
+                </div>
+                <span style={{ fontSize: 14, fontWeight: 600, color: "var(--fc-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {samFriend.name.split(" ")[0]} closed Performance
+                </span>
+              </div>
+              <Link to="/squad" style={{ fontSize: 14, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap", minHeight: 44, display: "inline-flex", alignItems: "center" }}>
+                Squad
+              </Link>
+            </section>
+          )}
+
+          {activeCrew && samFriend && hasPlannedToday && !ctx.sessions.loggedToday && (
+            <section className="fc-today-greeting" style={{ ...card, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>Train together</div>
+                <div style={F.sub}>{samFriend.name.split(" ")[0]} is training at {sessionTime} too. Join in?</div>
+              </div>
+              <button
+                type="button"
+                className="fc-btn-secondary"
+                style={{ height: 44, minHeight: 44, padding: "0 16px", fontSize: 14 }}
+                onClick={() => {
+                  s.startTrainTogether({ friend: samFriend, sessionId: sessionDay.id, sessionTitle, mode: "remote" });
+                  toast.success(`Invited ${samFriend.name.split(" ")[0]} to train together`);
+                }}
+              >
+                Join in
+              </button>
+            </section>
+          )}
 
           {s.game.lastFreezeNotice && (
             <section className="fc-today-greeting" style={{ ...card, background: "var(--fc-accent-soft)", flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>

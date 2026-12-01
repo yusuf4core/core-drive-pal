@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { FourMark } from "./Brand";
+import { HexRing } from "./HexCores";
 import { XpIcon } from "./icons";
 import { F } from "./ui";
 import { useDemo } from "@/lib/fc/store";
@@ -83,6 +84,11 @@ export function CelebrationModal() {
     return createPortal(
       <div className="fc-perfect fourcore-design" role="dialog" aria-modal="true" aria-labelledby="cel-title">
         <FourMark size={112} color="#ffffff" draw />
+        <div style={{ display: "flex", gap: 12, justifyContent: "center" }} aria-label="All 4 Cores closed">
+          {(["energy", "performance", "hydration", "recovery"] as const).map((id) => (
+            <HexRing key={id} core={id} percent={100} size={52} strokeWidth={5} closed />
+          ))}
+        </div>
         <h2 id="cel-title" style={{ ...F.brand, fontSize: "clamp(42px, 11vw, 72px)", margin: 0, textAlign: "center" }}>
           4 Cores closed.
         </h2>

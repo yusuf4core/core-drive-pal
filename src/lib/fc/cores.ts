@@ -36,6 +36,10 @@ export type CoreInputs = {
 const cap = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 const ratio = (value: number, target: number) => cap(target > 0 ? (value / target) * 100 : 0);
 
+export function clampCorePct(value: number): number {
+  return Math.round(cap(value));
+}
+
 export function canFluidMl(log: Pick<LogEntry, "kind" | "qty">[]): number {
   return log.filter((entry) => entry.kind === "4core").reduce((total, entry) => total + entry.qty * CAN_FLUID_ML, 0);
 }
@@ -67,10 +71,10 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
   const hydrationClosed = input.forceClosed || ratio(hydrationMl, input.waterTargetMl) >= 100;
   const recoveryClosed = input.forceClosed || (input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= 60);
 
-  const energy = energyClosed ? 100 : Math.min(92, Math.round((kcalPct + proteinPct) / 2));
+  const energy = energyClosed ? 100 : Math.min(99, clampCorePct((kcalPct + proteinPct) / 2));
   const performance = performanceClosed ? 100 : 0;
-  const hydration = hydrationClosed ? 100 : Math.min(92, Math.round(ratio(hydrationMl, input.waterTargetMl)));
-  const recovery = recoveryClosed ? 100 : Math.min(92, Math.round(sleepPct * 0.65 + cap(input.readinessScore) * 0.35));
+  const hydration = hydrationClosed ? 100 : Math.min(99, clampCorePct(ratio(hydrationMl, input.waterTargetMl)));
+  const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * 0.65 + cap(input.readinessScore) * 0.35));
 
   const performanceDetail = input.forceClosed
     ? "Session done"
