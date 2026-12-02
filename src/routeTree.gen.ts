@@ -23,6 +23,7 @@ import { Route as AppSquadRouteImport } from './routes/_app.squad'
 import { Route as AppStreakRouteImport } from './routes/_app.streak'
 import { Route as AppTodayRouteImport } from './routes/_app.today'
 import { Route as AppTrainRouteImport } from './routes/_app.train'
+import { Route as AppWrappedRouteImport } from './routes/_app.wrapped'
 import { Route as ApiCoachRouteImport } from './routes/api/coach'
 import { Route as ApiCoachMealPhotoRouteImport } from './routes/api/coach-meal-photo'
 import { Route as BadgeIdRouteImport } from './routes/badge.$id'
@@ -106,6 +107,11 @@ const AppTrainRoute = AppTrainRouteImport.update({
   path: '/train',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWrappedRoute = AppWrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiCoachRoute = ApiCoachRouteImport.update({
   id: '/api/coach',
   path: '/api/coach',
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/streak': typeof AppStreakRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
+  '/wrapped': typeof AppWrappedRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
   '/badge/$id': typeof BadgeIdRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/streak': typeof AppStreakRoute
   '/today': typeof AppTodayRoute
   '/train': typeof AppTrainRoute
+  '/wrapped': typeof AppWrappedRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
   '/badge/$id': typeof BadgeIdRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/_app/streak': typeof AppStreakRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/train': typeof AppTrainRoute
+  '/_app/wrapped': typeof AppWrappedRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
   '/badge/$id': typeof BadgeIdRoute
@@ -274,6 +283,7 @@ export interface FileRouteTypes {
     | '/streak'
     | '/today'
     | '/train'
+    | '/wrapped'
     | '/api/coach'
     | '/api/coach-meal-photo'
     | '/badge/$id'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/streak'
     | '/today'
     | '/train'
+    | '/wrapped'
     | '/api/coach'
     | '/api/coach-meal-photo'
     | '/badge/$id'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/_app/streak'
     | '/_app/today'
     | '/_app/train'
+    | '/_app/wrapped'
     | '/api/coach'
     | '/api/coach-meal-photo'
     | '/badge/$id'
@@ -463,6 +475,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrainRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/wrapped': {
+      id: '/_app/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof AppWrappedRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/coach': {
       id: '/api/coach'
       path: '/api/coach'
@@ -569,6 +588,7 @@ interface AppRouteChildren {
   AppStreakRoute: typeof AppStreakRoute
   AppTodayRoute: typeof AppTodayRoute
   AppTrainRoute: typeof AppTrainRoute
+  AppWrappedRoute: typeof AppWrappedRoute
   AppChatChatIdRoute: typeof AppChatChatIdRoute
   AppExerciseIdRoute: typeof AppExerciseIdRoute
 }
@@ -585,6 +605,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppStreakRoute: AppStreakRoute,
   AppTodayRoute: AppTodayRoute,
   AppTrainRoute: AppTrainRoute,
+  AppWrappedRoute: AppWrappedRoute,
   AppChatChatIdRoute: AppChatChatIdRoute,
   AppExerciseIdRoute: AppExerciseIdRoute,
 }

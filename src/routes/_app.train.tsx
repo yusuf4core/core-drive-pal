@@ -1,3 +1,4 @@
+import { DiscoveryCollections } from "@/components/fc/DiscoveryCollections";
 import { feedbackAdjustment } from "@/lib/fc/session-feedback";
 import { userAge } from "@/lib/fc/store";
 import { PlanOverview, WhyThisPlan } from "@/components/fc/TrainingPlan";
@@ -162,6 +163,7 @@ function Train() {
                 </div>
               </section>
 </>}
+              <div style={{ gridColumn: "1 / -1" }}><DiscoveryCollections kind="exercise" /></div>
 
               <div style={{ gridColumn: "1 / -1" }}>
                 <WhyThisPlan />

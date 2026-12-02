@@ -2,7 +2,7 @@ import { measurementErrors } from "@/lib/fc/shortcuts";
 import { AdminFeedbackPanel } from "@/components/fc/SessionFeedback";
 import { TrainingPlanSettings } from "@/components/fc/TrainingPlan";
 import { validBodyMeasurements } from "@/lib/fc/goals";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { LeaderBadgeCollection } from "@/components/fc/GroupLeaderBadge";
@@ -141,6 +141,7 @@ function Profile() {
                 </button>
               </section>
               <section style={card}><h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Badges</h3><LeaderBadgeCollection /></section>
+              <Link className="fc-row-btn fc-wrapped-entry" to="/wrapped"><span>4Core Wrapped</span><span aria-hidden>›</span></Link>
               <h3 className="fc-section-label">Your account</h3>
               <section className="fc-grouped-list" aria-label="Profile settings">
                 {VIEWS.map((item) => (

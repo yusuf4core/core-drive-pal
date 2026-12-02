@@ -176,6 +176,8 @@ export type CoachConversation = {
 };
 
 type Data = {
+  coreHistory?: Record<string, import("./cores").CoreId[]>;
+  wrappedSeenMonths?: string[];
   startedDate?: string;
   sessionFeedback?: SessionFeedback[];
   feedbackList?: FeedbackRecord[];
@@ -443,6 +445,7 @@ export const initialData = (): Data => {
     coachSessionPrefs: { date: today, items: [] },
     dailyBriefing: null,
     scheduledReminders: [],
+    startedDate: "2026-11-03", sessionFeedback: [], feedbackList: [], answeredCheckins: [], coreHistory: {}, wrappedSeenMonths: [],
     points: 260,
     foundersClaimed: 212,
     claimed: [],
@@ -507,6 +510,7 @@ export const freshData = (): Data => {
   const game = freshUserGameState();
   const social = freshSocialState("@alex");
   return {
+    startedDate: today, sessionFeedback: [], feedbackList: [], answeredCheckins: [], coreHistory: {}, wrappedSeenMonths: [],
     workoutPosts: [],
     hiddenFeedIds: [],
     reportedFeedIds: [],

@@ -1,3 +1,4 @@
+import { discoveryProgramme } from "./discovery";
 import { seedTwelveWeekHistory } from "./training-history";
 import type { GoalType, UserProfile } from "./goals";
 import type { CardioSummary } from "./tracking";
@@ -289,6 +290,7 @@ export function programmeForGoal(goal: GoalType): Programme {
 }
 
 export function dayById(dayId: string, generated?: Programme | null): { programme: Programme; day: ProgrammeDay } | null {
+  if (dayId.startsWith("discovery-")) { const programme = discoveryProgramme(dayId); const day = programme?.days[0]; if (programme && day) return { programme, day }; }
   const customDay = generated?.days.find(d => d.id === dayId);
   if (generated && customDay) return { programme: generated, day: customDay };
   for (const programme of PROGRAMMES) {

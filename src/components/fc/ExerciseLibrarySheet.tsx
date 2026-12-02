@@ -1,3 +1,4 @@
+import { DiscoveryCollections } from "./DiscoveryCollections";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
@@ -136,6 +137,7 @@ export function ExerciseBrowser({
         </button>
       </div>
 
+      {!onPick && <DiscoveryCollections kind="exercise" />}
       <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4 }}>
         <button type="button" aria-pressed={muscleGroup === "all"} onClick={() => setMuscleGroup("all")} style={pillStyle(muscleGroup === "all")}>All</button>
         {MUSCLE_GROUPS.map((m) => (

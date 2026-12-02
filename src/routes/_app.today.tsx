@@ -329,6 +329,12 @@ function Today() {
     };
   }
 
+  const coreHistoryKey = cores.filter(c => c.closed).map(c => c.id).join(",");
+  useEffect(() => {
+    const latest = useDemo.getState();
+    if ((latest.coreHistory?.[today] ?? []).join(",") !== coreHistoryKey) latest.set({ coreHistory: { ...(latest.coreHistory ?? {}), [today]: cores.filter(c => c.closed).map(c => c.id) } });
+  }, [today, coreHistoryKey]);
+
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
       <PageHeader title="Today" showBell />

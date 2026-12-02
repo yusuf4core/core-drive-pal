@@ -1,3 +1,4 @@
+import { DiscoveryCollections } from "@/components/fc/DiscoveryCollections";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -147,6 +148,7 @@ function Fuel() {
                     <MacroBar icon={<FatIcon size={16} color="var(--fc-text-muted)" />} label="Fat" value={total.fat} target={targets.fat} color="var(--fc-text-muted)" />
                   </div>
                 </div>
+                <button className="fc-btn-secondary" onClick={() => setSegment("meals")}>Browse food collections</button>
                 <FirstRunTip id="tip-fuel" text="Use the purple + button to log meals, water or scan a can." />
               </section>
 
@@ -171,6 +173,7 @@ function Fuel() {
             </div>
           )}
 
+          {segment === "meals" && <DiscoveryCollections kind="food" />}
           {segment === "meals" && (
             <section style={{ ...card, padding: 16, gap: 0 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 8 }}>

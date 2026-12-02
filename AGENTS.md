@@ -35,3 +35,5 @@
 - Keep feedback-driven progression and check-in timing pure in session-feedback; store local feedback alongside the existing demo account and apply adaptations only when building a new session.
 
 - Keep cross-domain search and contextual suggestion rules in shortcuts, and invert local log changes through log-undo so undo preserves later actions and the same rules cover every log entry point.
+
+- Keep month aggregation in wrapped and discovery filtering/session definitions in discovery; demo month fixtures must stay separate from real log data and monthly images reuse the story renderer.

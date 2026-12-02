@@ -5,7 +5,7 @@ export const UNDO_WINDOW_MS = 5000;
 export type UndoState = { log: LogEntry[]; waterMl: Record<string, number>; workoutLog: WorkoutEntry[]; restDaysLogged: string[]; game: GameState; xp: number; streakDays: number; streakLastSecuredDate: string | null };
 export type UndoChange = { before: UndoState; after: UndoState; expiresAt: number };
 export function captureLogChange(before: UndoState, after: UndoState, nowMs = Date.now()): UndoChange | null {
-  return before.log === after.log && before.waterMl === after.waterMl && before.workoutLog === after.workoutLog && before.restDaysLogged === after.restDaysLogged ? null : { before, after, expiresAt: nowMs + UNDO_WINDOW_MS };
+  return JSON.stringify(before.log) === JSON.stringify(after.log) && JSON.stringify(before.waterMl) === JSON.stringify(after.waterMl) && JSON.stringify(before.workoutLog) === JSON.stringify(after.workoutLog) && JSON.stringify(before.restDaysLogged) === JSON.stringify(after.restDaysLogged) ? null : { before, after, expiresAt: nowMs + UNDO_WINDOW_MS };
 }
 function restoreArray<T>(before: T[], after: T[], current: T[], key: (item: T) => string): T[] {
   const added = new Set(after.filter(v => !before.some(old => key(old) === key(v))).map(key));

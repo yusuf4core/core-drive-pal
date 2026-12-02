@@ -1,0 +1,20 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, Share2, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { Wordmark } from "@/components/fc/Brand";
+import { PageHeader } from "@/components/fc/ui";
+import { computeWrapped, demoNovemberWrapped, previousMonth, wrappedCards } from "@/lib/fc/wrapped";
+import { shareStoryCard } from "@/lib/fc/story-share";
+import { useDemo, userAge } from "@/lib/fc/store";
+import { pageHead } from "@/lib/fc/head";
+export const Route=createFileRoute("/_app/wrapped")({head:pageHead("4Core Wrapped","Your month of sessions, streaks, food and 4 Cores in one personal story."),component:Wrapped});
+function Wrapped(){
+ const s=useDemo(),[month,setMonth]=useState(previousMonth()),[index,setIndex]=useState(0),[height,setHeight]=useState<1350|1920>(1920),touch=useRef(0);
+ const stats=computeWrapped(s.email==="jake.morgan@icloud.com"&&month==="2026-11"?demoNovemberWrapped():{month,log:s.log,workouts:s.workoutLog,calendar:s.game.streakCalendar,coreHistory:s.coreHistory??{}}),firstName=s.name.split(" ")[0]||"You",cards=wrappedCards(stats,firstName),card=cards[index];
+ useEffect(()=>{if(!(s.wrappedSeenMonths??[]).includes(month))s.set({wrappedSeenMonths:[...(s.wrappedSeenMonths??[]),month]});},[month]);
+ if(!card)return null;
+ const move=(delta:number)=>setIndex(n=>Math.max(0,Math.min(cards.length-1,n+delta)));
+ return <div className="fc-page"><PageHeader title="4Core Wrapped" backTo="/profile"/><main className="fc-wrapped-page"><div className="fc-wrapped-toolbar"><label>Month<input className="fc-field" type="month" aria-label="Wrapped month" value={month} max={previousMonth()} onChange={e=>{if(/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)){setMonth(e.target.value);setIndex(0);}}}/></label><span>{index+1} of {cards.length}</span></div><article className={`fc-wrapped-card ${height===1350?"fc-wrapped-post":""}`} onTouchStart={e=>{touch.current=e.touches[0]?.clientX??0;}} onTouchEnd={e=>{const dx=(e.changedTouches[0]?.clientX??touch.current)-touch.current;if(Math.abs(dx)>40)move(dx<0?1:-1);}}><Wordmark height={28} style={{filter:"brightness(0) invert(1)"}}/><div><span>{card.firstName}</span><h2>{card.title}</h2></div><strong className="fc-wrapped-value">{card.value}</strong><p>{card.detail}</p><footer>{card.dateLabel}</footer></article><div className="fc-wrapped-nav"><Button variant="ghost" size="icon" aria-label="Previous card" disabled={index===0} onClick={()=>move(-1)}><ChevronLeft/></Button><div className="fc-story-dots">{cards.map((c,i)=><Button key={c.title} variant="ghost" aria-label={`Show card ${i+1}`} aria-pressed={i===index} onClick={()=>setIndex(i)}><span/></Button>)}</div><Button variant="ghost" size="icon" aria-label="Next card" disabled={index===cards.length-1} onClick={()=>move(1)}><ChevronRight/></Button></div><div className="fc-choice-row"><Button className="fc-btn-secondary" aria-pressed={height===1920} onClick={()=>setHeight(1920)}>Story 9:16</Button><Button className="fc-btn-secondary" aria-pressed={height===1350} onClick={()=>setHeight(1350)}>Post 4:5</Button></div>{userAge(s.dob)>=16&&<div className="fc-choice-row"><Button className="fc-btn" onClick={()=>void shareStoryCard(card,height,`${firstName}'s ${card.dateLabel} on 4Core`).catch(()=>toast.error("Could not share card"))}><Share2/>Share this card</Button><Button className="fc-btn-secondary" onClick={()=>void navigator.clipboard.writeText(`${window.location.origin}/invite/${encodeURIComponent(firstName.toLowerCase())}`).then(()=>toast.success("Invite link copied"))}><Copy/>Copy invite link</Button></div>}<Link className="fc-btn-secondary" to="/today">Done</Link></main></div>;
+}
