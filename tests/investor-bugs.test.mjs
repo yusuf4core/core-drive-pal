@@ -9,5 +9,5 @@ it("Wednesday is rest and Thursday has the Back and arms session", () => {
 });
 it("accepts sensible measurements including decimal kg and rejects empty and out of range", () => {
  expect(validBodyMeasurements(178,72.5)).toBe(true);
- for (const [h,w] of [[0,0],[119,72],[241,72],[178,34],[178,251],[NaN,72]]) expect(validBodyMeasurements(h,w)).toBe(false);
+ for (const [h,w] of [[0,0],[119,72],[241,72],[178,29],[178,251],[NaN,72]]) expect(validBodyMeasurements(h,w)).toBe(false);
 });

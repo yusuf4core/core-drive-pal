@@ -1,3 +1,4 @@
+import { ContextShortcut } from "@/components/fc/SmartShortcuts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfettiBurst } from "@/components/fc/Feedback";
@@ -346,6 +347,7 @@ function Today() {
             <FirstRunTip id="tip-today" text="Tap any hexagon to log or see your progress." />
           </section>
 
+          <ContextShortcut />
           <GettingStartedCard />
 
           {s.activeWorkout && s.activeWorkout.date === today && (

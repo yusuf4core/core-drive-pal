@@ -1,3 +1,4 @@
+import { ConnectPrompt } from "@/components/fc/SmartShortcuts";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -31,7 +32,7 @@ function Rewards() {
 
   return (
     <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
-      <PageHeader title="Rewards" />
+      <PageHeader title="Rewards" /><ConnectPrompt kind="points" />
       <SegmentedControl
         ariaLabel="Rewards sections"
         value={segment}

@@ -141,5 +141,5 @@ export function dietLabel(diet: DietType): string {
   return DIETS.find((d) => d.id === diet)?.label ?? "Omnivore";
 }
 export function validBodyMeasurements(height: number, weight: number): boolean {
-  return Number.isFinite(height) && height >= 120 && height <= 240 && Number.isFinite(weight) && weight >= 35 && weight <= 250;
+  return Number.isFinite(height) && height >= 120 && height <= 240 && Number.isFinite(weight) && weight >= 30 && weight <= 250;
 }

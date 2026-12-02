@@ -1,3 +1,4 @@
+import { measurementErrors } from "@/lib/fc/shortcuts";
 import { AdminFeedbackPanel } from "@/components/fc/SessionFeedback";
 import { TrainingPlanSettings } from "@/components/fc/TrainingPlan";
 import { validBodyMeasurements } from "@/lib/fc/goals";
@@ -39,7 +40,7 @@ const VIEW_COPY: Record<ProfileView, { title: string; desc: string }> = {
   notifications: { title: "Notifications", desc: "Reminders, offers and quiet hours" },
   help: { title: "Help", desc: "How 4Core works and plain-English terms" },
   data: { title: "Your data", desc: "Export or delete your local data" },
-  admin: { title: "Admin (demo)", desc: "Feedback on this device" },
+  admin: { title: "Admin", desc: "Feedback on this device" },
   demo: { title: "Demo controls", desc: "Test notifications and reset the demo" },
 };
 
@@ -59,6 +60,7 @@ function Profile() {
   const [pushPerm, setPushPerm] = useState<NotificationPermission | "unsupported">("default");
   const under16 = isUnder16(s.dob);
   const age = userAge(s.dob);
+  const errors = measurementErrors(s.profile.heightCm, s.profile.weightKg);
   const trainTargets = computeTargets(s.profile, age, true);
   const restTargets = computeTargets(s.profile, age, false);
   const setP = (patch: Partial<typeof s.profile>) => s.set({ profile: { ...s.profile, ...patch } });
@@ -497,15 +499,16 @@ function Profile() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>{GOALS.map((goal) => <button key={goal.id} aria-pressed={s.profile.goal === goal.id} onClick={() => setP({ goal: goal.id })} style={{ textAlign: "left", padding: 14, borderRadius: "var(--fc-radius-pill)", border: s.profile.goal === goal.id ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: s.profile.goal === goal.id ? "var(--fc-accent-soft)" : "var(--fc-surface)", color: "var(--fc-text)" }}><div style={{ fontWeight: 700, fontSize: 16 }}>{goal.label}</div><div style={{ ...F.sub, marginTop: 4 }}>{goal.desc}</div></button>)}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
           <div><span style={F.bebas}>Sex</span><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginTop: 6 }}>{(["male", "female"] as const).map((sex) => <button key={sex} aria-pressed={s.profile.sex === sex} onClick={() => setP({ sex })} style={{ minHeight: 44, borderRadius: "var(--fc-radius-pill)", border: s.profile.sex === sex ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: s.profile.sex === sex ? "var(--fc-accent-soft)" : "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 600, fontSize: 14 }}>{sex === "male" ? "M" : "F"}</button>)}</div></div>
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Height cm</span><input inputMode="numeric" type="number" min={120} max={240} placeholder="e.g. 178" value={s.profile.heightCm || ""} onChange={(event) => setP({ heightCm: Number(event.target.value) || 0 })} style={{ height: 48, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Weight kg</span><input inputMode="numeric" type="number" min={35} max={250} step="0.1" placeholder="e.g. 72" value={s.profile.weightKg || ""} onChange={(event) => setP({ weightKg: Number(event.target.value) || 0 })} style={{ height: 48, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Height cm</span><input inputMode="numeric" aria-invalid={!!errors.height} type="number" min={120} max={240} placeholder="e.g. 178" value={s.profile.heightCm || ""} onChange={(event) => setP({ heightCm: Number(event.target.value) || 0 })} style={{ height: 48, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={F.bebas}>Weight kg</span><input inputMode="numeric" aria-invalid={!!errors.weight} type="number" min={30} max={250} step="0.1" placeholder="e.g. 72" value={s.profile.weightKg || ""} onChange={(event) => setP({ weightKg: Number(event.target.value) || 0 })} style={{ height: 48, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", textAlign: "center", ...F.ocr, fontSize: 16 }} /></label>
         </div>
+        <div className="fc-inline-errors" aria-live="polite">{errors.height && <p>{errors.height}</p>}{errors.weight && <p>{errors.weight}</p>}</div>
         <div><span style={F.bebas}>Activity</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>{ACTIVITIES.map((activity) => <button key={activity.id} aria-pressed={s.profile.activity === activity.id} className="fc-btn-secondary" onClick={() => setP({ activity: activity.id })} style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14, borderColor: s.profile.activity === activity.id ? "var(--fc-accent-text)" : undefined, background: s.profile.activity === activity.id ? "var(--fc-accent-soft)" : "var(--fc-surface)" }}>{activity.label}</button>)}</div></div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><span style={F.bebas}>Training days</span><div style={{ display: "flex", alignItems: "center", gap: 10 }}><button aria-label="Fewer training days" className="fc-btn-secondary" style={{ width: 44, minHeight: 44, height: 44, padding: 0 }} onClick={() => setP({ trainingDays: Math.max(2, s.profile.trainingDays - 1) })}>-</button><span style={{ ...F.ocr, width: 24, textAlign: "center" }}>{s.profile.trainingDays}</span><button aria-label="More training days" className="fc-btn-secondary" style={{ width: 44, minHeight: 44, height: 44, padding: 0 }} onClick={() => setP({ trainingDays: Math.min(6, s.profile.trainingDays + 1) })}>+</button></div></div>
         <div><span style={F.bebas}>Diet</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>{DIETS.map((diet) => <button key={diet.id} aria-pressed={s.profile.diet === diet.id} className="fc-btn-secondary" onClick={() => setP({ diet: diet.id })} style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14, borderColor: s.profile.diet === diet.id ? "var(--fc-accent-text)" : undefined, background: s.profile.diet === diet.id ? "var(--fc-accent-soft)" : "var(--fc-surface)" }}>{diet.label}</button>)}</div></div>
         <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 16 }}><span style={F.bebas}>Training target</span><div style={{ ...F.num, fontSize: 24, marginTop: 6 }}>{trainTargets.kcal} kcal · {trainTargets.protein}g P</div></div>
         <TrainingPlanSettings />
-        <button className="fc-btn" onClick={() => { if (!validBodyMeasurements(s.profile.heightCm, s.profile.weightKg)) { toast.error("Enter a height from 120 to 240 cm and weight from 35 to 250 kg"); return; } s.set({ profilePersonalised: true }); setSheet(null); toast.success("Targets personalised"); }}>Save targets</button>
+        <button className="fc-btn" onClick={() => { if (!validBodyMeasurements(s.profile.heightCm, s.profile.weightKg)) { toast.error("Enter a height from 120 to 240 cm and weight from 30 to 250 kg"); return; } s.set({ profilePersonalised: true }); setSheet(null); toast.success("Targets personalised"); }}>Save targets</button>
       </Sheet>
 
       <Sheet open={primerOpen} onClose={() => setPrimerOpen(false)} title="Allow browser notifications?">

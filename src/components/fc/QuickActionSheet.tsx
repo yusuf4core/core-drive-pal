@@ -1,3 +1,5 @@
+import { unifiedSearch, type QuickResult } from "@/lib/fc/shortcuts";
+import { nutrientsForItem } from "@/lib/fc/foods";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -29,6 +31,16 @@ export function QuickActionSheet({
   const nextDay = schedule.nextSession;
   const simple = !s.advancedStats;
   const nextTitle = sessionDisplayName(nextDay.id, nextDay.title, simple);
+  const [query, setQuery] = useState("");
+  const results = unifiedSearch(query);
+  const pickResult = (result: QuickResult) => {
+    if (result.food) { const food = result.food; s.logFood({ kind: "food", name: food.name, servingLabel: food.servingLabel, qty: 1, nutrients: nutrientsForItem(food, "serving", 1), meal: "snacks", source: "search" }, food); onClose(); }
+    else if (result.exerciseId) go(() => void nav({ to: "/exercise/$id", params: { id: result.exerciseId ?? "" } }));
+    else if (result.cardioId) go(() => void nav({ to: "/cardio/$dayId", params: { dayId: result.cardioId ?? "" } }));
+    else if (result.action === "water") addWater(250);
+    else if (result.action === "rest") { s.logRestDay(); onClose(); }
+    else go(() => void nav({ to: result.action === "scan" ? "/scan" : "/coach" }));
+  };
   const [usualsOpen, setUsualsOpen] = useState(false);
   const [cardioOpen, setCardioOpen] = useState(false);
 
@@ -74,8 +86,9 @@ export function QuickActionSheet({
   };
 
   return (
-    <><Sheet open={open} onClose={() => { setUsualsOpen(false); onClose(); }} title={streakUrgent ? "Keep your streak" : "Log"}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <><Sheet open={open} onClose={() => { setQuery(""); setUsualsOpen(false); onClose(); }} title={streakUrgent ? "Keep your streak" : "Log"}>
+      <label className="fc-feedback-stack"><span className="sr-only">Search everything</span><input className="fc-field" aria-label="Search everything" value={query} onChange={e => setQuery(e.target.value)} placeholder="Food, exercises, cardio or water" /></label>
+      {query.trim() ? <div className="fc-grouped-list" aria-label="Search results">{results.length ? results.map(result => <Button key={`${result.kind}-${result.id}`} variant="ghost" className="fc-row-btn" onClick={() => pickResult(result)}><span><strong>{result.title}</strong><span className="fc-search-detail">{result.detail}</span></span><span aria-hidden>›</span></Button>) : <p>No matches. Try banana, bench, 5k run or water.</p>}</div> : <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {streakUrgent && (
           <div style={{ ...rowStyle, background: "var(--fc-accent-soft)", flexWrap: "wrap" }}>
             <div>
@@ -242,7 +255,7 @@ export function QuickActionSheet({
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
-      </div>
+      </div>}
     </Sheet>
     <StartCardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} /></>
   );

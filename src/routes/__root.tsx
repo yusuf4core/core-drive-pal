@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { applyAppearance } from "@/lib/fc/theme";
+import { LogUndoObserver } from "@/components/fc/SmartShortcuts";
 import { useDemo } from "@/lib/fc/store";
 
 import appCss from "../styles.css?url";
@@ -140,7 +141,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeSync />
+      <ThemeSync /><LogUndoObserver />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" />

@@ -198,6 +198,8 @@ function WorkoutLogger() {
     }
   }, [hydrated, matchedDayId, finished, exercises, focusExIdx, focusSetIdx, displayTitle, today]);
 
+  useEffect(() => { const undo = () => setFinished(null); window.addEventListener("fc-log-undone", undo); return () => window.removeEventListener("fc-log-undone", undo); }, []);
+
   if (!hydrated) return <FourSplash />;
   if (match && isCardioDay(match.day)) return <Navigate to="/cardio/$dayId" params={{ dayId: match.day.id }} replace />;
   if (!match) {
@@ -231,6 +233,13 @@ function WorkoutLogger() {
     );
   };
 
+  const completeListSet = (exIdx: number, setIdx: number) => {
+    const set = exercises[exIdx]?.sets[setIdx], ex = exercises[exIdx];
+    if (!set || !ex) return;
+    updateSet(exIdx, setIdx, { done: !set.done });
+    if (!set.done) setRestTimer(createRestTimer(ex.restSec ?? 90));
+    toast("Set logged", { duration: 5000, action: { label: "Undo", onClick: () => { updateSet(exIdx, setIdx, { done: set.done }); setRestTimer(skipRestTimer()); } } });
+  };
   const completeCurrentSet = () => {
     if (!focusedExercise || !focusedSet) return;
     const nextDone = !focusedSet.done;
@@ -240,6 +249,7 @@ function WorkoutLogger() {
         : { ...ex, sets: ex.sets.map((st, j) => (j !== safeSetIdx ? st : { ...st, done: nextDone })) },
     );
     setExercises(nextExercises);
+    toast("Set logged", { duration: 5000, action: { label: "Undo", onClick: () => { updateSet(safeExIdx, safeSetIdx, { done: focusedSet.done }); setFocusExIdx(safeExIdx); setFocusSetIdx(safeSetIdx); setRestTimer(skipRestTimer()); } } });
     if (nextDone) {
       setTickPopKey((k) => k + 1);
       triggerHaptic(22);
@@ -520,7 +530,7 @@ function WorkoutLogger() {
       <main className="fc-page" style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="fc-logger-summary"><span>{formatClock(elapsedSec)}</span><span>{fmtInt(exercises.reduce((n,e)=>n+e.sets.filter(st=>st.done).reduce((m,st)=>m+st.weightKg*st.reps,0),0))} kg</span><span>{totalSetsDone} sets</span><div className="fc-logger-muscles"><BodyMuscleMap primary={[...new Set(exercises.flatMap(e=>resolveExerciseMeta(e.exerciseId,e.name)?.primaryMuscles??[]))]} secondary={[]}/></div></div>
         <div className="fc-plan-chips"><Button className="fc-btn-secondary" aria-pressed={!listView} onClick={()=>setListView(false)}>Focus view</Button><Button className="fc-btn-secondary" aria-pressed={listView} onClick={()=>setListView(true)}>List view</Button><Button variant="ghost" onClick={()=>setDiscardOpen(true)}>Discard workout</Button></div>
-        {listView ? <WorkoutList exercises={exercises} previous={findLastSets} updateSet={updateSet} updateExercise={(i,p)=>setExercises(prev=>prev.map((e,j)=>i===j?{...e,...p}:e))} addSet={addSet} options={(exIdx,setIdx)=>setMenuTarget(setIdx===undefined?{exIdx}:{exIdx,setIdx})} toggleSet={(i,j)=>{const ex=exercises[i],st=ex?.sets[j];if(!ex||!st)return;updateSet(i,j,{done:!st.done});if(!st.done){setRestTimer(createRestTimer(ex.restSec??90,Date.now()));triggerHaptic(22);}}}/> : focusedExercise && focusedSet ? (
+        {listView ? <WorkoutList exercises={exercises} previous={findLastSets} updateSet={updateSet} updateExercise={(i,p)=>setExercises(prev=>prev.map((e,j)=>i===j?{...e,...p}:e))} addSet={addSet} options={(exIdx,setIdx)=>setMenuTarget(setIdx===undefined?{exIdx}:{exIdx,setIdx})} toggleSet={completeListSet}/> : focusedExercise && focusedSet ? (
           <section style={{ ...card, gap: 16 }} aria-label="Current exercise">
             {adjustmentNote && <p className="fc-muted">{adjustmentNote}</p>}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
