@@ -5,7 +5,7 @@ import { DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences } from "
 import type { Programme } from "./programmes";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
 import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
 import { ALL_EQUIPMENT, type EquipmentType } from "./exercises";
@@ -2080,6 +2080,11 @@ export const useDemo = create<Data & Actions>()(
       name: "4core-demo",
       version: 17,
       skipHydration: true,
+      storage: createJSONStorage((): StateStorage =>
+        typeof window === "undefined"
+          ? { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+          : window.localStorage,
+      ),
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return freshData();
         const p = persisted as Record<string, unknown>;

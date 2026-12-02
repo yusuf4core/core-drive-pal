@@ -28,6 +28,7 @@ export function CardioRouteMap({ progress }: { progress: number }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    if (import.meta.env.SSR || typeof window === "undefined") return;
     let mounted = true;
     let cleanupMap: LeafletMap | null = null;
     void import("leaflet").then((L) => {

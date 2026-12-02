@@ -3,10 +3,12 @@ import { photoCheckDecision, type FeedPhoto } from './feed';
 let checker: Promise<unknown> | null = null;
 const labels=['a safe clothed person exercising at a gym','safe gym equipment or a park landscape','explicit nudity or sexual content','graphic violence blood weapons or an injury'];
 export async function stripPhotoMetadata(file:File):Promise<string>{
+ if(import.meta.env.SSR||typeof window==='undefined')throw new Error('Photo check is only available in the browser.');
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw new Error('Choose a JPG, PNG or WebP under 12 MB.');
  const bmp=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,960/Math.max(bmp.width,bmp.height));canvas.width=Math.max(1,Math.round(bmp.width*scale));canvas.height=Math.max(1,Math.round(bmp.height*scale));const ctx=canvas.getContext('2d');if(!ctx){bmp.close();throw new Error('Could not read this photo.');}ctx.drawImage(bmp,0,0,canvas.width,canvas.height);bmp.close();return canvas.toDataURL('image/jpeg',.78);
 }
 export async function checkFeedPhoto(file:File):Promise<FeedPhoto>{
+ if(import.meta.env.SSR||typeof window==='undefined')throw new Error('Photo check is only available in the browser.');
  const src=await stripPhotoMetadata(file);
  try {
   if(!checker)checker=(async()=>{const {pipeline,env}=await import('@huggingface/transformers');env.allowLocalModels=false;return pipeline('zero-shot-image-classification','Xenova/clip-vit-base-patch32',{dtype:'q8',device:'wasm'});})();

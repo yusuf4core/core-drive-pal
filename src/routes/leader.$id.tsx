@@ -16,7 +16,8 @@ function LeaderShare(){
   const award=s.game.leaderBadges?.find((b)=>b.id===id);
   if(!ready)return <FourSplash/>;
   if(!award || isUnder16(s.dob))return <div className="fourcore-design fc-page"><PageHeader title="Badge" backTo="/profile"/><p>Badge not available.</p></div>;
-  const link=`${window.location.origin}/badge/${encodeURIComponent(leaderShareId(award))}`;
+  const origin=typeof window==="undefined"?"https://app.4corefuel.com":window.location.origin;
+  const link=`${origin}/badge/${encodeURIComponent(leaderShareId(award))}`;
   const text=`${leaderShareText(award)}. ${award.groupName}. ${link}`;
   const image=async(destination:string)=>{try{await document.fonts.ready;const canvas=renderLeaderImage(award,height);const blob=await new Promise<Blob|null>((resolve)=>canvas.toBlob(resolve,"image/png"));if(!blob){toast.error("Could not make share card");return;}const file=new File([blob],`4core-group-leader-${height}.png`,{type:"image/png"});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:leaderShareText(award),text});}else{downloadBlob(blob,file.name);toast.success(destination==="Instagram Stories"?"Card saved for Instagram Stories":"Share card saved");}}catch(error){if((error as DOMException).name!=="AbortError")toast.error("Could not share card");}};
   const shareText=(destination:string)=>{const encoded=encodeURIComponent(text);window.open(destination==="WhatsApp"?`https://wa.me/?text=${encoded}`:destination==="X"?`https://twitter.com/intent/tweet?text=${encoded}`:`sms:?&body=${encoded}`,destination==="Messages"?"_self":"_blank","noopener,noreferrer");};
