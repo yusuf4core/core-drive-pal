@@ -17,11 +17,11 @@ export function AppsList({ dark }: { dark?: boolean }) {
       {right}
     </div>
   );
-  const connect = (key: "apple" | "strava") => (
+  const connect = (key: "apple" | "strava" | "garmin") => (
     <button
       onClick={() => {
         set({ apps: { ...apps, [key]: true } });
-        toast.success(`${key === "apple" ? "Apple Health" : "Strava"} connected`);
+        toast.success(`${key === "apple" ? "Apple Health" : key === "garmin" ? "Garmin" : "Strava"} connected`);
       }}
       style={{ minHeight: 48, padding: "0 16px", borderRadius: 10, border: `1px solid ${dark ? "#ffffff" : "var(--fc-border-strong)"}`, background: "transparent", color: dark ? "#ffffff" : "var(--fc-text)", fontWeight: 600, fontSize: 14 }}
     >
@@ -32,7 +32,7 @@ export function AppsList({ dark }: { dark?: boolean }) {
     <div>
       {row("Apple Health", "Workouts, activity, energy", apps.apple ? connected : connect("apple"))}
       {row("Strava", "Activity feed, session detail", apps.strava ? connected : connect("strava"))}
-      {row("Garmin Connect", "Activity, recovery, sleep", <Chip color={sub} dark={dark}>Coming soon</Chip>)}
+      {row("Garmin Connect", "Activity, recovery, sleep", apps.garmin ? connected : connect("garmin"))}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import "../designs/4core-styles.css";
@@ -7,10 +7,12 @@ import { ExerciseHowToSheet, ExerciseInstructionalGraphic } from "@/components/f
 import { ExerciseBrowser, SwapExerciseSheet } from "@/components/fc/ExerciseLibrarySheet";
 import { ConfettiBurst, CountUpNumber } from "@/components/fc/Feedback";
 import { HexRing } from "@/components/fc/HexCores";
-import { BackIcon, CheckIcon, MoreHorizontalIcon, TimerIcon } from "@/components/fc/icons";
+import { BackIcon, CheckIcon, MoreHorizontalIcon, ShareIcon, TimerIcon } from "@/components/fc/icons";
 import { F, Sheet, card } from "@/components/fc/ui";
 import { todayKey } from "@/lib/fc/data";
 import { exerciseById, findExerciseByName, type Exercise } from "@/lib/fc/exercises";
+import { isCardioDay } from "@/lib/fc/cardio-entry";
+import { showsRepsInput, showsWeightInput, type TrackingType } from "@/lib/fc/tracking";
 import { pageHead } from "@/lib/fc/head";
 import { dayById, est1RM, type LoggedSet } from "@/lib/fc/programmes";
 import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
@@ -46,6 +48,12 @@ function formatClock(sec: number): string {
   const m = String(Math.floor(sec / 60)).padStart(2, "0");
   const s = String(sec % 60).padStart(2, "0");
   return `${m}:${s}`;
+}
+
+function formatActiveSet(set: LoggedSet, type: TrackingType): string {
+  if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
+  if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
+  return `${set.reps} reps · ${set.weightKg} kg`;
 }
 
 function WorkoutLogger() {
@@ -170,6 +178,7 @@ function WorkoutLogger() {
   }, [hydrated, matchedDayId, finished, exercises, focusExIdx, focusSetIdx, displayTitle, today]);
 
   if (!hydrated) return <FourSplash />;
+  if (match && isCardioDay(match.day)) return <Navigate to="/cardio/$dayId" params={{ dayId: match.day.id }} replace />;
   if (!match) {
     return (
       <div className="fourcore-design" style={{ background: "#000000", color: "#ffffff", minHeight: "100dvh", padding: 32 }}>
@@ -188,6 +197,7 @@ function WorkoutLogger() {
     : 0;
   const focusedSet = focusedExercise?.sets[safeSetIdx];
   const focusedMeta = focusedExercise ? resolveExerciseMeta(focusedExercise.exerciseId, focusedExercise.name) : undefined;
+  const focusedTrackingType: TrackingType = focusedMeta?.trackingType ?? "strength";
   const totalSetsDone = exercises.reduce((sum, ex) => sum + ex.sets.filter((st) => st.done).length, 0);
 
   const updateSet = (exIdx: number, setIdx: number, patch: Partial<LoggedSet>) => {
@@ -431,7 +441,11 @@ function WorkoutLogger() {
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <button type="button" className="fc-btn" onClick={() => nav({ to: "/today" })}>Back to Your day</button>
+            <button type="button" className="fc-btn" onClick={() => {
+              const id = useDemo.getState().workoutLog[useDemo.getState().workoutLog.length - 1]?.id;
+              if (id) void nav({ to: "/share/$workoutId", params: { workoutId: id } });
+            }}><ShareIcon size={20} />Share workout</button>
+            <button type="button" className="fc-btn-secondary" onClick={() => nav({ to: "/today" })}>Back to Today</button>
             <button type="button" className="fc-btn-light" onClick={() => nav({ to: "/train" })}>View Training</button>
           </div>
         </div>
@@ -507,12 +521,14 @@ function WorkoutLogger() {
             <div style={{ background: "var(--fc-surface-2)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ textAlign: "center" }}>
                 <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-text)" }}>
-                  {focusedSet.reps} reps
+                  {showsRepsInput(focusedTrackingType) ? `${focusedSet.reps} reps` : `${focusedSet.reps} sec`}
                 </span>
-                <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-text-muted)", margin: "0 10px" }}>·</span>
-                <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-accent-text)" }}>
-                  {focusedSet.weightKg} kg
-                </span>
+                {showsWeightInput(focusedTrackingType) && <>
+                  <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-text-muted)", margin: "0 10px" }}>·</span>
+                  <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-accent-text)" }}>
+                    {focusedSet.weightKg} kg
+                  </span>
+                </>}
                 {safeSetIdx === 0 && !focusedExercise.hasHistory && focusedMeta?.type !== "cardio" && focusedMeta?.equipment !== "bodyweight" && (
                   <p style={{ ...F.sub, margin: "8px 0 0", fontSize: 14 }}>
                     Pick a weight you can do 8 times with good form
@@ -520,30 +536,30 @@ function WorkoutLogger() {
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div style={{ display: "grid", gridTemplateColumns: showsWeightInput(focusedTrackingType) ? "1fr 1fr" : "1fr", gap: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: 12, padding: 4 }}>
                   <button
                     type="button"
                     aria-label="Decrease reps"
                     className="fc-press"
-                    onClick={() => updateSet(safeExIdx, safeSetIdx, { reps: Math.max(1, focusedSet.reps - 1) })}
+                    onClick={() => updateSet(safeExIdx, safeSetIdx, { reps: Math.max(showsRepsInput(focusedTrackingType) ? 1 : 5, focusedSet.reps - (showsRepsInput(focusedTrackingType) ? 1 : 5)) })}
                     style={{ width: 48, height: 48, border: 0, borderRadius: 10, background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
                   >
                     −
                   </button>
-                  <span style={{ ...F.data, fontWeight: 700 }}>Reps</span>
+                  <span style={{ ...F.data, fontWeight: 700 }}>{showsRepsInput(focusedTrackingType) ? "Reps" : "Seconds"}</span>
                   <button
                     type="button"
                     aria-label="Increase reps"
                     className="fc-press"
-                    onClick={() => updateSet(safeExIdx, safeSetIdx, { reps: focusedSet.reps + 1 })}
+                    onClick={() => updateSet(safeExIdx, safeSetIdx, { reps: focusedSet.reps + (showsRepsInput(focusedTrackingType) ? 1 : 5) })}
                     style={{ width: 48, height: 48, border: 0, borderRadius: 10, background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
                   >
                     +
                   </button>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: 12, padding: 4 }}>
+                {showsWeightInput(focusedTrackingType) && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: 12, padding: 4 }}>
                   <button
                     type="button"
                     aria-label="Decrease weight by 2.5 kg"
@@ -563,7 +579,7 @@ function WorkoutLogger() {
                   >
                     +
                   </button>
-                </div>
+                </div>}
               </div>
 
               <div style={{ display: "flex", justifyContent: "center", paddingTop: 4 }}>
@@ -696,7 +712,7 @@ function WorkoutLogger() {
                         >
                           <span style={{ ...F.data, fontWeight: 700, width: 44 }}>Set {setIdx + 1}</span>
                           <span style={{ ...F.data, fontSize: 14, fontWeight: 600 }}>
-                            {st.reps} reps · {st.weightKg} kg
+                            {formatActiveSet(st, resolveExerciseMeta(ex.exerciseId, ex.name)?.trackingType ?? "strength")}
                           </span>
                           {st.done && <CheckIcon size={16} color="var(--fc-accent-text)" />}
                         </button>

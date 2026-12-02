@@ -1,4 +1,5 @@
 import type { GoalType, UserProfile } from "./goals";
+import type { CardioSummary } from "./tracking";
 
 export type ExerciseTemplate = {
   id: string;
@@ -55,6 +56,7 @@ export type WorkoutEntry = {
   volumeKg: number;
   prs: string[];
   exercises: LoggedExercise[];
+  cardio?: CardioSummary | undefined;
 };
 
 export type ReadinessMetrics = {

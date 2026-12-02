@@ -2,11 +2,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
-import { MoreHorizontalIcon, PrIcon, StrengthIcon } from "@/components/fc/icons";
+import { MoreHorizontalIcon, PrIcon, ShareIcon, StrengthIcon } from "@/components/fc/icons";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, card, grid } from "@/components/fc/ui";
 import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { todayKey } from "@/lib/fc/data";
 import { PROGRAMMES, est1RM, getWeekSchedule, programmeById } from "@/lib/fc/programmes";
+import { workoutRouteForDay } from "@/lib/fc/cardio-entry";
 import { pageHead } from "@/lib/fc/head";
 import { bestLiftLabel, fmtInt, loadLabel, sessionDisplayName } from "@/lib/fc/simple";
 import { isUnder16, useDemo } from "@/lib/fc/store";
@@ -140,7 +141,7 @@ function Train() {
                   {isRestToday ? (
                     <button className="fc-btn-light" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</button>
                   ) : (
-                    <button className="fc-btn-light" onClick={() => nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } })}>Start</button>
+                    <button className="fc-btn-light" onClick={() => nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } })}>Start</button>
                   )}
                 </div>
               </section>
@@ -163,7 +164,7 @@ function Train() {
                         <div style={{ fontWeight: 600, fontSize: 16 }}>{dayTitle}{isToday ? " · Today" : ""}</div>
                         <div style={F.sub}>{day.exercises.length} exercises · {day.estMinutes} min</div>
                       </div>
-                      {done ? <Chip color="#5802ae">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14, border: 0, background: "var(--fc-surface)" }} onClick={() => nav({ to: "/workout/$dayId", params: { dayId: day.id } })}>Start</button>}
+                      {done ? <Chip color="#5802ae">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14, border: 0, background: "var(--fc-surface)" }} onClick={() => nav({ to: workoutRouteForDay(day), params: { dayId: day.id } })}>Start</button>}
                     </div>
                   );
                 })}
@@ -196,6 +197,7 @@ function Train() {
                     <div style={{ textAlign: "right" }}>
                       {!simple && <div style={{ ...F.num, fontSize: 20 }}>{fmtInt(workout.volumeKg)} kg</div>}
                       <div style={F.sub}>{workout.prs.length > 0 ? `${workout.prs.length} new PRs` : "Session logged"}</div>
+                      <Link to="/share/$workoutId" params={{ workoutId: workout.id }} className="fc-btn-secondary" style={{ minHeight: 44, height: 44, marginTop: 8, padding: "0 12px", fontSize: 14 }}><ShareIcon size={16} />Share</Link>
                     </div>
                   </div>
                 ))}
@@ -292,7 +294,7 @@ function Train() {
             type="button"
             className="fc-btn-secondary"
             style={{ border: 0, background: "var(--fc-surface-2)" }}
-            onClick={() => { setSessionMenuOpen(false); void nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } }); }}
+            onClick={() => { setSessionMenuOpen(false); void nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } }); }}
           >
             Preview exercises
           </button>

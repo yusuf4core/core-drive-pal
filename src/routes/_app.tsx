@@ -8,7 +8,8 @@ import { PlusIcon, PointsIcon } from "@/components/fc/icons";
 import { Icon, TAB_ICONS, F } from "@/components/fc/ui";
 import { NotificationScheduler, PushBanner } from "@/components/fc/NotificationCenter";
 import { QuickActionSheet } from "@/components/fc/QuickActionSheet";
-import { useDemo, useHydrated } from "@/lib/fc/store";
+import { isUnder16, useDemo, useHydrated } from "@/lib/fc/store";
+import { filterBlockedChats, totalChatUnread } from "@/lib/fc/chat";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
@@ -36,6 +37,7 @@ function AppLayout() {
   const ok = useHydrated();
   const onboarded = useDemo((state) => state.onboarded);
   const points = useDemo((state) => state.points);
+  const chatUnread = useDemo((state) => state.messagingEnabled && !isUnder16(state.dob) ? totalChatUnread(filterBlockedChats(state.chats, state.social.blockedIds)) : 0);
   const { pathname } = useLocation();
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickStreakMode, setQuickStreakMode] = useState(false);
@@ -83,6 +85,7 @@ function AppLayout() {
   }, []);
   if (!ok) return <FourSplash />;
   if (!onboarded) return <Navigate to="/onboarding" />;
+  const mobileChatBadge = (key: string) => key === "squad" && chatUnread > 0 ? <span className="fc-tab-unread" aria-label={`${chatUnread} unread messages`}>{chatUnread > 9 ? "9+" : chatUnread}</span> : null;
   return (
     <div className="fourcore-design">
       <PushBanner />
@@ -98,7 +101,7 @@ function AppLayout() {
         <nav>
           {SIDE_TABS.map((tab) => (
             <Link key={tab.to} to={tab.to} className="fc-side-link" activeProps={{ className: "active" }}>
-              <Icon d={TAB_ICONS[tab.key]} /><span>{tab.label}</span><span className="fc-side-dot" aria-hidden="true" />
+              <Icon d={TAB_ICONS[tab.key]} /><span>{tab.label}</span>{tab.key === "squad" && chatUnread > 0 && <span className="fc-nav-unread" aria-label={`${chatUnread} unread messages`}>{chatUnread > 9 ? "9+" : chatUnread}</span>}<span className="fc-side-dot" aria-hidden="true" />
             </Link>
           ))}
         </nav>
@@ -111,7 +114,7 @@ function AppLayout() {
       <nav className="fc-tabbar" aria-label="Tabs">
         {MOBILE_LEFT.map((tab) => (
           <Link key={tab.to} to={tab.to} className="fc-tab" activeProps={{ className: "active" }}>
-            <span className="bar" /><span style={{ display: "flex", width: 24, height: 24, alignItems: "center", justifyContent: "center" }}><Icon d={TAB_ICONS[tab.key]} /></span><span>{tab.label}</span>
+            <span className="bar" /><span style={{ position: "relative", display: "flex", width: 24, height: 24, alignItems: "center", justifyContent: "center" }}><Icon d={TAB_ICONS[tab.key]} />{mobileChatBadge(tab.key)}</span><span>{tab.label}</span>
           </Link>
         ))}
         <button type="button" className="fc-tab" aria-label="Log" onClick={() => setQuickOpen(true)}>
@@ -119,7 +122,7 @@ function AppLayout() {
         </button>
         {MOBILE_RIGHT.map((tab) => (
           <Link key={tab.to} to={tab.to} className="fc-tab" activeProps={{ className: "active" }}>
-            <span className="bar" /><span style={{ display: "flex", width: 24, height: 24, alignItems: "center", justifyContent: "center" }}><Icon d={TAB_ICONS[tab.key]} /></span><span>{tab.label}</span>
+            <span className="bar" /><span style={{ position: "relative", display: "flex", width: 24, height: 24, alignItems: "center", justifyContent: "center" }}><Icon d={TAB_ICONS[tab.key]} />{mobileChatBadge(tab.key)}</span><span>{tab.label}</span>
           </Link>
         ))}
       </nav>

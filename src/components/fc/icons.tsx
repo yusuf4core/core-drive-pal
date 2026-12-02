@@ -515,6 +515,64 @@ export function InboxIcon(props: IconProps) {
   );
 }
 
+export function MessageIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 4.5h16v12H9l-5 4v-16Z" />
+      <path d="M8 9h8M8 12.5h5" />
+    </Svg>
+  );
+}
+
+export function ShareIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="18" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="18.5" r="2.5" />
+      <path d="m8.2 10.8 7.5-4M8.2 13.2l7.5 4" />
+    </Svg>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return <Svg {...props}><path d="m8 5 11 7-11 7V5Z" /></Svg>;
+}
+
+export function PauseIcon(props: IconProps) {
+  return <Svg {...props}><path d="M8 5v14M16 5v14" /></Svg>;
+}
+
+export function StopIcon(props: IconProps) {
+  return <Svg {...props}><rect x="6" y="6" width="12" height="12" rx="2" /></Svg>;
+}
+
+export function RouteIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" />
+      <path d="M8 18h3a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7" />
+    </Svg>
+  );
+}
+
+export function LinkIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m9.5 14.5 5-5M7.5 16.5l-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0M16.5 7.5l1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0" />
+    </Svg>
+  );
+}
+
+export function AppleHealthIcon({ size = 24, color = "currentColor", className, style }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className} style={{ flexShrink: 0, ...style }}>
+      <path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.5 3.2c0 6.1-8.5 11.2-8.5 11.2Z" fill={color} />
+      <path d="M6 12h3l1.5-3 2.5 6 1.5-3h3" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function SettingsIcon(props: IconProps) {
   return (
     <Svg {...props}>

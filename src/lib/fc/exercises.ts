@@ -1,3 +1,5 @@
+import { trackingTypeForExercise, type TrackingType } from "./tracking";
+
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
 export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "legs" | "glutes" | "core" | "full_body";
 export type MuscleZone =
@@ -55,6 +57,7 @@ export type Exercise = {
   secondaryMuscles: MuscleZone[];
   equipment: EquipmentType;
   type: ExerciseType;
+  trackingType: TrackingType;
   difficulty: Difficulty;
   isLower: boolean;
   pose: PoseKey;
@@ -351,6 +354,7 @@ export const EXERCISES: Exercise[] = ROWS.map(
     secondaryMuscles,
     equipment,
     type,
+    trackingType: trackingTypeForExercise({ id, name, type, equipment, movementPattern }),
     difficulty,
     isLower: muscleGroup === "legs" || muscleGroup === "glutes" || movementPattern === "squat" || movementPattern === "hinge" || movementPattern === "lunge",
     pose,

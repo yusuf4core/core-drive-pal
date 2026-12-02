@@ -55,6 +55,15 @@ import {
   type SocialPerson,
   type SocialState,
 } from "./social";
+import {
+  canUseMessaging,
+  filterBlockedChats,
+  markThreadRead,
+  moderateChatMessage,
+  seedDemoChats,
+  toggleMessageReaction,
+  type ChatThread,
+} from "./chat";
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snacks" | "before-training" | "after-training";
 export const MEALS: Array<{ id: MealType; label: string }> = [
@@ -197,7 +206,9 @@ type Data = {
   points: number;
   foundersClaimed: number;
   claimed: number[];
-  apps: { apple: boolean; strava: boolean };
+  apps: { apple: boolean; strava: boolean; garmin: boolean };
+  chats: ChatThread[];
+  messagingEnabled: boolean;
   log: LogEntry[];
   waterMl: Record<string, number>;
   favourites: FoodItem[];
@@ -414,7 +425,9 @@ export const initialData = (): Data => {
     points: 260,
     foundersClaimed: 212,
     claimed: [],
-    apps: { apple: true, strava: false },
+    apps: { apple: true, strava: false, garmin: false },
+    chats: seedDemoChats(),
+    messagingEnabled: true,
     log: [
       foodEntry("seed-oats", today, "06:40", "breakfast", "uk-porridge-oats", 1),
       foodEntry("seed-whey", today, "06:40", "breakfast", "uk-whey-isolate", 1),
@@ -509,7 +522,9 @@ export const freshData = (): Data => {
     points: 0,
     foundersClaimed: 212,
     claimed: [],
-    apps: { apple: false, strava: false },
+    apps: { apple: false, strava: false, garmin: false },
+    chats: [],
+    messagingEnabled: true,
     log: [],
     waterMl: {},
     favourites: [],
@@ -619,6 +634,10 @@ type Actions = {
   deleteSavedMeal: (id: string) => void;
   logSavedMeal: (mealId: string, mealSlot: MealType) => void;
   logWorkout: (entry: Omit<WorkoutEntry, "id">) => void;
+  sendChatMessage: (chatId: string, text: string) => { ok: boolean; reason?: string; masked?: boolean };
+  markChatRead: (chatId: string) => void;
+  toggleChatReaction: (chatId: string, messageId: string, reaction: string) => void;
+  setMessagingEnabled: (enabled: boolean) => void;
   setProgramme: (programmeId: string, week?: number) => void;
   saveActiveWorkout: (draft: ActiveWorkoutDraft | null) => void;
   setWorkoutSound: (on: boolean) => void;
@@ -896,6 +915,7 @@ export const useDemo = create<Data & Actions>()(
       blockPerson: (personId) =>
         set((s) => ({
           social: blockPersonInState(s.social, personId),
+          chats: filterBlockedChats(s.chats, [...s.social.blockedIds, personId]),
         })),
       reportPerson: (personId) =>
         set((s) => ({
@@ -1591,7 +1611,7 @@ export const useDemo = create<Data & Actions>()(
       logWorkout: (entry) =>
         (() => {
           set((s) => {
-          const wkId = `wk-${uid()}`;
+          const wkId = `wk-${entry.cardio ? "cardio" : "strength"}-${uid()}`;
           const gDate = gameDateKey(s.game);
           const nextWorkouts = [...s.workoutLog, { ...entry, id: wkId }];
           let nextGame = s.game;
@@ -1638,6 +1658,40 @@ export const useDemo = create<Data & Actions>()(
             get().completeTrainTogether(activeTt.id);
           }
         })(),
+      sendChatMessage: (chatId, rawText) => {
+        const current = get();
+        const age = userAge(current.dob);
+        if (!canUseMessaging(age, current.messagingEnabled)) {
+          return { ok: false, reason: age < 16 ? "Messaging is for 16 and over." : "Messaging is switched off in Settings." };
+        }
+        const moderated = moderateChatMessage(rawText, age);
+        if (!moderated.ok) return moderated;
+        const newMessage = {
+          id: `msg-${uid()}`,
+          senderId: "self",
+          senderName: current.name,
+          text: moderated.text,
+          sentAt: new Date().toISOString(),
+          readBy: ["self"],
+          reactions: {},
+        };
+        let found = false;
+        set((s) => ({
+          chats: s.chats.map((thread) => {
+            if (thread.id !== chatId) return thread;
+            found = true;
+            return { ...thread, messages: [...thread.messages, newMessage] };
+          }),
+        }));
+        return found ? { ok: true, masked: moderated.masked } : { ok: false, reason: "That chat is no longer available." };
+      },
+      markChatRead: (chatId) => set((s) => ({
+        chats: s.chats.map((thread) => thread.id === chatId ? markThreadRead(thread) : thread),
+      })),
+      toggleChatReaction: (chatId, messageId, reaction) => set((s) => ({
+        chats: s.chats.map((thread) => thread.id === chatId ? toggleMessageReaction(thread, messageId, reaction) : thread),
+      })),
+      setMessagingEnabled: (messagingEnabled) => set({ messagingEnabled }),
       setProgramme: (programmeId, week) =>
         set((s) => ({
           programmeId,
@@ -1875,7 +1929,7 @@ export const useDemo = create<Data & Actions>()(
           streakLastSecuredDate: committedGame.streakLastSecuredDate,
           game: committedGame,
           social: freshSocialState(`@${handleSlug}`),
-          apps: { apple: false, strava: false },
+          apps: { apple: false, strava: false, garmin: false },
           consents: {
             terms: true,
             health: true,
@@ -1975,7 +2029,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 13,
+      version: 14,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return freshData();
@@ -1988,7 +2042,7 @@ export const useDemo = create<Data & Actions>()(
           typeof storedProfile?.weightKg === "number" &&
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
-        if (version >= 13 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"]) {
+        if (version >= 14 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"] && Array.isArray(p["chats"])) {
           return refreshSeededDemoForToday(persisted as Data);
         }
         const base = initialData();
@@ -2051,6 +2105,9 @@ export const useDemo = create<Data & Actions>()(
           programmeId: typeof p["programmeId"] === "string" ? p["programmeId"] : base.programmeId,
           programmeWeek: typeof p["programmeWeek"] === "number" ? p["programmeWeek"] : base.programmeWeek,
           workoutLog: Array.isArray(p["workoutLog"]) ? (p["workoutLog"] as WorkoutEntry[]) : base.workoutLog,
+          apps: { ...base.apps, ...((p["apps"] && typeof p["apps"] === "object") ? p["apps"] as Partial<Data["apps"]> : {}) },
+          chats: Array.isArray(p["chats"]) ? p["chats"] as ChatThread[] : (p["email"] === "jake.morgan@icloud.com" ? seedDemoChats() : []),
+          messagingEnabled: typeof p["messagingEnabled"] === "boolean" ? p["messagingEnabled"] : true,
           readiness: (p["readiness"] as ReadinessMetrics | undefined) ?? base.readiness,
           coachMessages: Array.isArray(p["coachMessages"]) ? (p["coachMessages"] as UIMessage[]) : base.coachMessages,
           dailyBriefing: (p["dailyBriefing"] as DailyBriefing | null | undefined) ?? base.dailyBriefing,
@@ -2135,6 +2192,10 @@ export const useDemo = create<Data & Actions>()(
         deleteSavedMeal: _k,
         logSavedMeal: _l,
         logWorkout: _n,
+        sendChatMessage: _chat1,
+        markChatRead: _chat2,
+        toggleChatReaction: _chat3,
+        setMessagingEnabled: _chat4,
         setProgramme: _o,
         saveActiveWorkout: _o1,
         setWorkoutSound: _o2,

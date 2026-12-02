@@ -13,3 +13,4 @@
 - Use the shared 600px, 840px and 1200px layout breakpoints in `src/designs/4core-styles.css`; they define phone tabs, side rail, dashboard grids and the full sidebar consistently across screens.
 - Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `src/lib/fc/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.
 - Keep all social rules (privacy/block feed filtering, 16+ age gate, challenges, crew streak half-threshold, 1/day game-social push cap and hourly reaction batching) pure in `src/lib/fc/social.ts` alongside `game.ts`.
+- Keep cardio timers, pace, tracking types and PR maths pure in `src/lib/fc/tracking.ts`, chat moderation in `chat.ts`, and workout share rules in `share.ts`; routes only render and dispatch their results.

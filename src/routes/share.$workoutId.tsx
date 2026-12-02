@@ -1,0 +1,227 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import "../designs/4core-styles.css";
+import { FourMark, FourSplash } from "@/components/fc/Brand";
+import { RouteLineSvg } from "@/components/fc/CardioRouteMap";
+import { BodyMuscleMap } from "@/components/fc/ExerciseFigure";
+import { HexRing } from "@/components/fc/HexCores";
+import { BackIcon, LinkIcon, ShareIcon, StreakIcon } from "@/components/fc/icons";
+import { F } from "@/components/fc/ui";
+import { exerciseById, type MuscleZone } from "@/lib/fc/exercises";
+import { pageHead } from "@/lib/fc/head";
+import { computeReadiness } from "@/lib/fc/programmes";
+import { recapDisplayName } from "@/lib/fc/recap";
+import { formatDistance, publicWorkout, renderWorkoutShareImage, shareUrl, workoutComparison, workoutShareText, type ShareBackground } from "@/lib/fc/share";
+import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
+import { useDemo, useHydrated, useTodayTotals, userAge } from "@/lib/fc/store";
+import { buildCores } from "@/lib/fc/cores";
+import { formatDuration, formatPace } from "@/lib/fc/tracking";
+
+export const Route = createFileRoute("/share/$workoutId")({
+  head: pageHead("Share workout", "Share your session, route, muscles and 4 Cores with friends."),
+  component: ShareWorkout,
+});
+
+function ShareWorkout() {
+  const { workoutId } = Route.useParams();
+  const nav = useNavigate();
+  const hydrated = useHydrated();
+  const s = useDemo();
+  const { total, waterMl, targets } = useTodayTotals();
+  const [index, setIndex] = useState(0);
+  const [background, setBackground] = useState<ShareBackground>("brand");
+  const touchStart = useRef<number | null>(null);
+  const workout = s.workoutLog.find((item) => item.id === workoutId) ?? publicWorkout(workoutId);
+  const firstName = recapDisplayName(s.name, userAge(s.dob)) ?? "4Core athlete";
+  const readiness = computeReadiness(s.readiness);
+  const cores = buildCores({
+    kcal: total.kcal,
+    kcalTarget: targets.kcal,
+    protein: total.protein,
+    proteinTarget: targets.protein,
+    waterMl,
+    waterTargetMl: targets.waterMl,
+    canCount: 0,
+    trainingDay: true,
+    workoutLoggedToday: true,
+    restDayLogged: false,
+    sessionTime: null,
+    sleepHours: s.readiness.sleepHours,
+    readinessScore: readiness.score,
+    simpleMode: !s.advancedStats,
+  });
+  const closedCount = cores.filter((core) => core.closed).length;
+  const title = sessionDisplayName(workout.dayId, workout.title, !s.advancedStats);
+  const link = shareUrl(workout.id);
+  const shareText = workoutShareText(workout, firstName);
+
+  if (!hydrated) return <FourSplash />;
+
+  const makeFile = async (): Promise<File | null> => {
+    const dataUrl = renderWorkoutShareImage({ workout, firstName, cardIndex: index, background, streakDays: s.streakDays, coresClosed: closedCount });
+    if (!dataUrl) return null;
+    const blob = await (await fetch(dataUrl)).blob();
+    return new File([blob], `4core-${workout.id}-${index + 1}.png`, { type: "image/png" });
+  };
+
+  const shareImage = async (destination = "More") => {
+    try {
+      const file = await makeFile();
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${firstName} on 4Core`, text: `${shareText} ${link}` });
+        return;
+      }
+      if (file) {
+        const url = URL.createObjectURL(file);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = file.name;
+        anchor.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast.success(destination === "Instagram Stories" ? "Card saved. Add it to your Instagram Story." : "Share card saved");
+        return;
+      }
+    } catch (error) {
+      if ((error as DOMException).name === "AbortError") return;
+    }
+    toast.error("Could not share the image. Try Copy link instead.");
+  };
+
+  const copy = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error(`Could not copy ${label.toLowerCase()}`);
+    }
+  };
+
+  const openTextShare = (kind: "WhatsApp" | "Messages" | "X") => {
+    const text = encodeURIComponent(`${shareText} ${link}`);
+    const href = kind === "WhatsApp" ? `https://wa.me/?text=${text}` : kind === "X" ? `https://twitter.com/intent/tweet?text=${text}` : `sms:?&body=${text}`;
+    window.open(href, kind === "Messages" ? "_self" : "_blank", "noopener,noreferrer");
+  };
+
+  const cardStyle = {
+    borderRadius: 20,
+    minHeight: 430,
+    padding: 20,
+    background: background === "brand" ? "#0a0a0a" : background === "light" ? "#ffffff" : "repeating-conic-gradient(#ececec 0 25%, #ffffff 0 50%) 50% / 24px 24px",
+    color: background === "brand" ? "#ffffff" : "#000000",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 16,
+    overflow: "hidden",
+  };
+  const muted = background === "brand" ? "#c4c4c4" : "#4a4a4a";
+  const accent = background === "brand" ? "#9b5cff" : "#5802ae";
+
+  return (
+    <div className="fourcore-design" style={{ minHeight: "100dvh", background: "var(--fc-bg)", color: "var(--fc-text)", paddingBottom: 32 }}>
+      <header style={{ background: "#000000", color: "#ffffff", padding: "8px 12px", paddingTop: "max(8px, env(safe-area-inset-top))" }}>
+        <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", alignItems: "center", gap: 8 }}>
+          <button aria-label="Back to workout history" onClick={() => void nav({ to: "/train" })} style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "transparent", color: "#ffffff" }}><BackIcon size={22} color="#ffffff" /></button>
+          <div><h1 style={{ ...F.title, fontSize: 24, margin: 0 }}>Nice work.</h1><div style={{ ...F.subDark, fontSize: 13 }}>Pick a card and share it</div></div>
+        </div>
+      </header>
+      <main className="fc-page" style={{ maxWidth: 560, margin: "0 auto", padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div
+          style={cardStyle}
+          onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }}
+          onTouchEnd={(event) => {
+            if (touchStart.current === null) return;
+            const dx = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current;
+            touchStart.current = null;
+            if (dx < -45) setIndex((current) => Math.min(3, current + 1));
+            if (dx > 45) setIndex((current) => Math.max(0, current - 1));
+          }}
+          aria-label={`Share card ${index + 1} of 4`}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <FourMark size={34} color={accent} />
+            <span style={{ fontSize: 14, fontWeight: 600, color: muted }}>{firstName} · 4Core</span>
+          </div>
+          {index === 0 && (
+            <>
+              <span style={{ ...F.label, color: accent }}>Workout complete</span>
+              <h2 style={{ ...F.title, fontSize: 34, margin: 0 }}>{title}</h2>
+              <div style={{ ...F.hero, fontSize: 64, color: accent }}>{workout.cardio ? `${formatDistance(workout.cardio.distanceKm)} km` : `${workout.durationMin} min`}</div>
+              <p style={{ fontSize: 18, lineHeight: 1.5, margin: 0 }}>{workout.cardio ? `${formatDuration(workout.cardio.durationSec)} · ${formatPace(workout.cardio.avgPaceSecKm)}` : `${fmtInt(workout.volumeKg)} kg moved · ${workout.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} sets`}</p>
+            </>
+          )}
+          {index === 1 && (
+            <>
+              <span style={{ ...F.label, color: accent }}>{workout.cardio ? "Your route" : "Muscles worked"}</span>
+              <h2 style={{ ...F.title, fontSize: 30, margin: 0 }}>{workout.cardio ? "Every kilometre counts." : title}</h2>
+              {workout.cardio ? <RouteLineSvg progress={1} height={230} /> : <BodyMuscleMap primary={primaryMuscles(workout.exercises.map((exercise) => exercise.exerciseId))} secondary={secondaryMuscles(workout.exercises.map((exercise) => exercise.exerciseId))} />}
+            </>
+          )}
+          {index === 2 && (
+            <>
+              <span style={{ ...F.label, color: accent }}>Perspective</span>
+              <ComparisonIllustration cardio={Boolean(workout.cardio)} accent={accent} />
+              <h2 style={{ ...F.title, fontSize: 30, margin: 0, lineHeight: 1.2 }}>{workoutComparison(workout)}</h2>
+            </>
+          )}
+          {index === 3 && (
+            <>
+              <span style={{ ...F.label, color: accent }}>4 Cores</span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8 }}>
+                {cores.map((core) => <div key={core.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}><HexRing core={core.id} percent={core.value} size={58} closed={core.closed} /><span style={{ fontSize: 13, fontWeight: 600 }}>{core.name}</span></div>)}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ ...F.hero, fontSize: 58 }}>{s.streakDays}</span><StreakIcon size={42} /></div>
+              <p style={{ fontSize: 18, margin: 0 }}>{closedCount} of 4 closed today.</p>
+            </>
+          )}
+          <span style={{ marginTop: "auto", fontSize: 13, color: muted }}>Fuel, train and recover.</span>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "center", gap: 8 }} aria-label="Choose share card">
+          {[0, 1, 2, 3].map((cardIndex) => <button key={cardIndex} aria-label={`Show card ${cardIndex + 1}`} aria-pressed={index === cardIndex} onClick={() => setIndex(cardIndex)} style={{ width: 44, height: 44, minHeight: 44, border: 0, background: "transparent", padding: 16 }}><span style={{ display: "block", width: 8, height: 8, borderRadius: 999, background: index === cardIndex ? "var(--fc-accent-text)" : "var(--fc-border-strong)" }} /></button>)}
+        </div>
+
+        <div className="fc-seg-track" role="radiogroup" aria-label="Card background">
+          {(["brand", "light", "transparent"] as const).map((mode) => <button key={mode} role="radio" aria-checked={background === mode} className="fc-seg-btn" onClick={() => setBackground(mode)}>{mode === "brand" ? "Brand" : mode === "light" ? "Light" : "Sticker"}</button>)}
+        </div>
+
+        <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 style={{ ...F.title, fontSize: 20, margin: 0 }}>Share</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
+            <button className="fc-btn" onClick={() => void shareImage("Instagram Stories")}>Instagram Stories</button>
+            <button className="fc-btn-secondary" onClick={() => openTextShare("WhatsApp")}>WhatsApp</button>
+            <button className="fc-btn-secondary" onClick={() => openTextShare("Messages")}>Messages</button>
+            <button className="fc-btn-secondary" onClick={() => openTextShare("X")}>X</button>
+            <button className="fc-btn-secondary" onClick={() => void shareImage()}><ShareIcon size={18} />More</button>
+            <button className="fc-btn-secondary" onClick={() => void copy(link, "Link")}><LinkIcon size={18} />Copy link</button>
+          </div>
+          <button className="fc-btn-secondary" onClick={() => void copy(`${shareText} ${link}`, "Text")}>Copy text</button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function primaryMuscles(ids: string[]): MuscleZone[] {
+  return Array.from(new Set(ids.flatMap((id) => exerciseById(id)?.primaryMuscles ?? [])));
+}
+
+function secondaryMuscles(ids: string[]): MuscleZone[] {
+  return Array.from(new Set(ids.flatMap((id) => exerciseById(id)?.secondaryMuscles ?? [])));
+}
+
+function ComparisonIllustration({ cardio, accent }: { cardio: boolean; accent: string }) {
+  if (cardio) return (
+    <svg viewBox="0 0 320 130" width="100%" role="img" aria-label="Football pitches illustration">
+      {Array.from({ length: 5 }, (_, idx) => <g key={idx} transform={`translate(${idx * 62} 15)`}><rect width="52" height="96" rx="4" fill="none" stroke={accent} strokeWidth="3" /><line x1="0" y1="48" x2="52" y2="48" stroke={accent} strokeWidth="2" /><circle cx="26" cy="48" r="10" fill="none" stroke={accent} strokeWidth="2" /></g>)}
+    </svg>
+  );
+  return (
+    <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Double-decker bus illustration">
+      <rect x="36" y="14" width="248" height="108" rx="18" fill={accent} />
+      <rect x="54" y="28" width="46" height="30" rx="4" fill="#ffffff" /><rect x="108" y="28" width="46" height="30" rx="4" fill="#ffffff" /><rect x="162" y="28" width="46" height="30" rx="4" fill="#ffffff" /><rect x="216" y="28" width="46" height="30" rx="4" fill="#ffffff" />
+      <rect x="54" y="68" width="92" height="30" rx="4" fill="#ffffff" /><rect x="154" y="68" width="108" height="30" rx="4" fill="#ffffff" />
+      <circle cx="88" cy="124" r="17" fill="#4a4a4a" /><circle cx="232" cy="124" r="17" fill="#4a4a4a" />
+    </svg>
+  );
+}

@@ -94,6 +94,8 @@ function Profile() {
       foodAndCanLog: s.log,
       waterMl: s.waterMl,
       workoutLog: s.workoutLog,
+      chats: s.chats,
+      messagingEnabled: s.messagingEnabled,
       redeemedOffers: s.redeemedOffers,
     };
     void deliverFile(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }), "4core-my-data.json");
@@ -193,6 +195,22 @@ function Profile() {
                     toast.success(value ? "Advanced stats on" : "Simple mode on");
                   }}
                 />
+              </section>
+              <section style={{ ...card, marginTop: 16 }}>
+                <h2 style={{ ...F.bebas, margin: 0 }}>Messaging</h2>
+                {under16 ? (
+                  <p style={{ ...F.sub, margin: 0 }}>Friend and squad messages unlock at 16. Tracking and 4Core Coach stay available.</p>
+                ) : (
+                  <ToggleRow
+                    title="Friend and squad messages"
+                    desc="Turn off all chats. Your messages stay on this device until you delete your data."
+                    on={s.messagingEnabled}
+                    onChange={(value) => {
+                      s.setMessagingEnabled(value);
+                      toast.success(value ? "Messaging on" : "Messaging off");
+                    }}
+                  />
+                )}
               </section>
               <section style={{ ...card, marginTop: 16 }}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Equipment I have</h2>

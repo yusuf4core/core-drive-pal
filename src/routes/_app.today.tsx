@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfettiBurst } from "@/components/fc/Feedback";
 import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
 import { GettingStartedCard } from "@/components/fc/GettingStartedCard";
+import { workoutRouteForDay } from "@/lib/fc/cardio-entry";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { HexCores } from "@/components/fc/HexCores";
 import { QuestHexTick } from "@/components/fc/GameVisuals";
@@ -218,7 +219,7 @@ function Today() {
           : {
               cta: {
                 label: "Start",
-                onClick: () => void nav({ to: "/workout/$dayId", params: { dayId: sessionDay.id } }),
+                onClick: () => void nav({ to: workoutRouteForDay(sessionDay), params: { dayId: sessionDay.id } }),
               },
             }),
       });

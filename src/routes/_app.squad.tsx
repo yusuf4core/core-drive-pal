@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AddFriendsSheet } from "@/components/fc/AddFriendsSheet";
+import { ChatList } from "@/components/fc/ChatList";
 import { FourMark } from "@/components/fc/Brand";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { HexBadge, IntroCard, LeagueTierBadge, QuestHexTick, leagueHeaderStyle } from "@/components/fc/GameVisuals";
@@ -292,6 +293,7 @@ function Squad() {
               <>
               <div className="fc-squad-split">
                 <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+                  <ChatList />
                   <section style={card}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                       <div>
