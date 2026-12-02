@@ -35,6 +35,7 @@ import { Route as ShareWorkoutIdRouteImport } from './routes/share.$workoutId'
 import { Route as WIdRouteImport } from './routes/w.$id'
 import { Route as WorkoutDayIdRouteImport } from './routes/workout.$dayId'
 import { Route as AppChatChatIdRouteImport } from './routes/_app.chat.$chatId'
+import { Route as AppExerciseIdRouteImport } from './routes/_app.exercise.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -165,6 +166,11 @@ const AppChatChatIdRoute = AppChatChatIdRouteImport.update({
   path: '/chat/$chatId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppExerciseIdRoute = AppExerciseIdRouteImport.update({
+  id: '/exercise/$id',
+  path: '/exercise/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
+  '/exercise/$id': typeof AppExerciseIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
   '/chat/$chatId': typeof AppChatChatIdRoute
+  '/exercise/$id': typeof AppExerciseIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -248,6 +256,7 @@ export interface FileRoutesById {
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
   '/_app/chat/$chatId': typeof AppChatChatIdRoute
+  '/_app/exercise/$id': typeof AppExerciseIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -277,6 +286,7 @@ export interface FileRouteTypes {
     | '/w/$id'
     | '/workout/$dayId'
     | '/chat/$chatId'
+    | '/exercise/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/w/$id'
     | '/workout/$dayId'
     | '/chat/$chatId'
+    | '/exercise/$id'
   id:
     | '__root__'
     | '/'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/w/$id'
     | '/workout/$dayId'
     | '/_app/chat/$chatId'
+    | '/_app/exercise/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -535,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatChatIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/exercise/$id': {
+      id: '/_app/exercise/$id'
+      path: '/exercise/$id'
+      fullPath: '/exercise/$id'
+      preLoaderRoute: typeof AppExerciseIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -551,6 +570,7 @@ interface AppRouteChildren {
   AppTodayRoute: typeof AppTodayRoute
   AppTrainRoute: typeof AppTrainRoute
   AppChatChatIdRoute: typeof AppChatChatIdRoute
+  AppExerciseIdRoute: typeof AppExerciseIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -566,6 +586,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTodayRoute: AppTodayRoute,
   AppTrainRoute: AppTrainRoute,
   AppChatChatIdRoute: AppChatChatIdRoute,
+  AppExerciseIdRoute: AppExerciseIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

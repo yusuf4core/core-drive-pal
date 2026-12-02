@@ -23,3 +23,5 @@
 - Share image renderers receive their output height and reflow content rather than cropping a story image; both supported sizes must retain the logo, name and bottom stats.
 
 - Keep tailored training constraints and evidence in the pure training-plan module; previews must expose infeasible volume, equipment and time combinations rather than claim compliance or override youth caps.
+
+- Exercise progress metrics are pure in exercise-progress and exclude incomplete and warm-up sets from records; seeded history is demo-only and never changes fresh accounts.

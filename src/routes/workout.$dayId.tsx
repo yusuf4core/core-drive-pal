@@ -1,3 +1,9 @@
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { WorkoutList } from "@/components/fc/WorkoutList";
+import { BodyMuscleMap } from "@/components/fc/ExerciseFigure";
+import { canRecordLiftPr } from "@/lib/fc/exercise-progress";
+import { userAge } from "@/lib/fc/store";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -77,7 +83,7 @@ function WorkoutLogger() {
       ? s.activeWorkout
       : null;
 
-  const [exercises, setExercises] = useState<ActiveExercise[]>(() => {
+  const buildExercises = (): ActiveExercise[] => {
     if (existingDraft) return existingDraft.exercises.map((exercise) => ({ ...exercise, exerciseId: canonicalExerciseId(exercise.exerciseId, exercise.name) }));
     if (!match) return [];
     return match.day.exercises.map((exercise, slotIndex) => {
@@ -108,7 +114,14 @@ function WorkoutLogger() {
         })),
       };
     });
-  });
+  };
+  const [exercises, setExercises] = useState<ActiveExercise[]>(buildExercises);
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || restoredRef.current) return;
+    restoredRef.current = true;
+    setExercises(buildExercises());
+  }, [hydrated]);
 
   const [focusExIdx, setFocusExIdx] = useState<number>(existingDraft?.focusExerciseIdx ?? 0);
   const [focusSetIdx, setFocusSetIdx] = useState<number>(existingDraft?.focusSetIdx ?? 0);
@@ -127,6 +140,8 @@ function WorkoutLogger() {
   const [howTo, setHowTo] = useState<Exercise | null>(null);
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
   const [menuTarget, setMenuTarget] = useState<{ exIdx: number; setIdx?: number } | null>(null);
+  const [listView, setListView] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const startedAtRef = useRef<number>(existingDraft?.startedAt ?? Date.now());
@@ -276,7 +291,7 @@ function WorkoutLogger() {
     const current = exercises[exIdx];
     if (!current) return;
     const history = findLastSets(replacement.id);
-    const fallbackWeight = replacement.equipment === "bodyweight" ? 0 : replacement.isLower ? 60 : 30;
+    const fallbackWeight = starterWeightKg(replacement, replacement.isLower);
     setExercises((prev) =>
       prev.map((ex, i) => {
         if (i !== exIdx) return ex;
@@ -303,7 +318,7 @@ function WorkoutLogger() {
 
   const addExerciseFromLibrary = (ex: Exercise) => {
     const last = findLastSets(ex.id);
-    const defaultWeight = last?.[0]?.weightKg ?? (ex.equipment === "bodyweight" ? 0 : ex.isLower ? 60 : 30);
+    const defaultWeight = last?.[0]?.weightKg ?? starterWeightKg(ex, ex.isLower);
     const defaultReps = last?.[0]?.reps ?? 10;
     setExercises((prev) => [
       ...prev,
@@ -328,11 +343,12 @@ function WorkoutLogger() {
     const completed = exercises
       .map((ex) => ({ ...ex, sets: ex.sets.filter((st) => st.done) }))
       .filter((ex) => ex.sets.length > 0);
-    const used = (completed.length > 0 ? completed : exercises).map(({ exerciseId, name, isLower, sets }) => ({
+    if (completed.length === 0) { toast.error("Complete at least one set first"); return; }
+    const used = completed.map(({ exerciseId, name, isLower, sets, note, restSec }) => ({
       exerciseId,
       name,
       isLower,
-      sets,
+      sets, note, restSec,
     }));
     const volumeKg = used.reduce((tot, ex) => tot + ex.sets.reduce((sum, st) => sum + st.weightKg * st.reps, 0), 0);
     const setsDone = used.reduce((tot, ex) => tot + ex.sets.length, 0);
@@ -340,7 +356,7 @@ function WorkoutLogger() {
     const prs: string[] = [];
     for (const ex of used) {
       const meta = resolveExerciseMeta(ex.exerciseId, ex.name);
-      if (isAssistedExercise(meta)) continue;
+      if (isAssistedExercise(meta) || !canRecordLiftPr(userAge(s.dob), ex.exerciseId)) continue;
       let historicBest = 0;
       for (const w of s.workoutLog) {
         for (const prevEx of w.exercises) {
@@ -351,6 +367,7 @@ function WorkoutLogger() {
       let todayBest = 0;
       let todayLabel = "";
       for (const st of ex.sets) {
+        if (st.setType === "warmup") continue;
         const est = est1RM(st.weightKg, st.reps);
         if (est > todayBest) {
           todayBest = est;
@@ -491,14 +508,16 @@ function WorkoutLogger() {
       </header>
 
       <main className="fc-page" style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-        {focusedExercise && focusedSet ? (
+        <div className="fc-logger-summary"><span>{formatClock(elapsedSec)}</span><span>{fmtInt(exercises.reduce((n,e)=>n+e.sets.filter(st=>st.done).reduce((m,st)=>m+st.weightKg*st.reps,0),0))} kg</span><span>{totalSetsDone} sets</span><div className="fc-logger-muscles"><BodyMuscleMap primary={[...new Set(exercises.flatMap(e=>resolveExerciseMeta(e.exerciseId,e.name)?.primaryMuscles??[]))]} secondary={[]}/></div></div>
+        <div className="fc-plan-chips"><Button className="fc-btn-secondary" aria-pressed={!listView} onClick={()=>setListView(false)}>Focus view</Button><Button className="fc-btn-secondary" aria-pressed={listView} onClick={()=>setListView(true)}>List view</Button><Button variant="ghost" onClick={()=>setDiscardOpen(true)}>Discard workout</Button></div>
+        {listView ? <WorkoutList exercises={exercises} previous={findLastSets} updateSet={updateSet} updateExercise={(i,p)=>setExercises(prev=>prev.map((e,j)=>i===j?{...e,...p}:e))} addSet={addSet} options={(exIdx,setIdx)=>setMenuTarget(setIdx===undefined?{exIdx}:{exIdx,setIdx})} toggleSet={(i,j)=>{const ex=exercises[i],st=ex?.sets[j];if(!ex||!st)return;updateSet(i,j,{done:!st.done});if(!st.done){setRestTimer(createRestTimer(ex.restSec??90,Date.now()));triggerHaptic(22);}}}/> : focusedExercise && focusedSet ? (
           <section style={{ ...card, gap: 16 }} aria-label="Current exercise">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ ...F.label, color: "var(--fc-accent-text)" }}>
                   Exercise {safeExIdx + 1} of {exercises.length} · Set {safeSetIdx + 1} of {focusedExercise.sets.length}
                 </div>
-                <h2 style={{ ...F.title, fontSize: 26, margin: "4px 0 0" }}>{focusedExercise.name}</h2>
+                <h2 style={{ ...F.title, fontSize: 26, margin: "4px 0 0" }}><Link to="/exercise/$id" params={{id:focusedExercise.exerciseId}}>{focusedExercise.name}</Link></h2>
               </div>
               <button
                 type="button"
@@ -619,7 +638,7 @@ function WorkoutLogger() {
           </section>
         )}
 
-        <section style={{ ...card, gap: 12 }} aria-label="Session sets and exercises">
+        {!listView && <section style={{ ...card, gap: 12 }} aria-label="Session sets and exercises">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Up next</h3>
             <button
@@ -734,7 +753,7 @@ function WorkoutLogger() {
               </div>
             ))}
           </div>
-        </section>
+        </section>}
       </main>
 
       {(restRemaining > 0 || totalSetsDone > 0) && (
@@ -800,6 +819,7 @@ function WorkoutLogger() {
         </div>
       )}
 
+      <Sheet open={discardOpen} onClose={()=>setDiscardOpen(false)} title="Discard workout?"><p>Your unfinished sets and notes will be removed. Saved workouts stay safe.</p><Button className="fc-btn" onClick={()=>{s.saveActiveWorkout(null);void nav({to:'/train'});}}>Discard workout</Button><Button className="fc-btn-secondary" onClick={()=>setDiscardOpen(false)}>Keep training</Button></Sheet>
       <ExerciseHowToSheet exercise={howTo} open={Boolean(howTo)} onClose={() => setHowTo(null)} />
 
       <SwapExerciseSheet
@@ -853,12 +873,13 @@ function WorkoutLogger() {
             >
               Add set
             </button>
+            {menuTarget.setIdx !== undefined && <Button className="fc-btn-secondary" onClick={()=>{const idx=menuTarget.setIdx;if(idx===undefined)return;const st=exercises[menuTarget.exIdx]?.sets[idx];if(st)updateSet(menuTarget.exIdx,idx,{setType:st.setType==='warmup'?'working':'warmup'});setMenuTarget(null);}}>Toggle warm-up set</Button>}
             {menuTarget.setIdx !== undefined && (
               <button
                 type="button"
                 className="fc-btn-secondary"
                 style={{ color: "var(--fc-danger)", borderColor: "var(--fc-danger)" }}
-                onClick={() => handleDeleteSet(menuTarget.exIdx, menuTarget.setIdx!)}
+                onClick={() => { if (menuTarget.setIdx !== undefined) handleDeleteSet(menuTarget.exIdx, menuTarget.setIdx); }}
               >
                 Delete set {menuTarget.setIdx + 1}
               </button>

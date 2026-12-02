@@ -1,3 +1,4 @@
+import { seedTwelveWeekHistory } from "./training-history";
 import type { GoalType, UserProfile } from "./goals";
 import type { CardioSummary } from "./tracking";
 
@@ -36,6 +37,7 @@ export type LoggedSet = {
   reps: number;
   rpe: number;
   done: boolean;
+  setType?: "working" | "warmup";
 };
 
 export type LoggedExercise = {
@@ -43,6 +45,8 @@ export type LoggedExercise = {
   name: string;
   isLower: boolean;
   sets: LoggedSet[];
+  note?: string | undefined;
+  restSec?: number | undefined;
 };
 
 export type WorkoutEntry = {
@@ -479,6 +483,7 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
   }
 
   return [
+    ...seedTwelveWeekHistory(now),
     // Week 1
     mk("w1-ua", 18, 1, "bul-upper-a", "Upper A · Push Focus", 56, [
       { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }, { weightKg: 75, reps: 7, rpe: 9, done: true }] },

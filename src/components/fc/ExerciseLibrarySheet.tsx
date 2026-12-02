@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import { ExerciseFigure, ExerciseHowToSheet, ExerciseInstructionalGraphic } from "./ExerciseFigure";
 import { SearchIcon } from "./icons";
@@ -179,7 +181,7 @@ export function ExerciseBrowser({
               <ExerciseFigure pose={ex.pose} movementPattern={ex.movementPattern} primaryMuscles={ex.primaryMuscles} size={56} compact />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 16 }}>{ex.name}</div>
+              <Link to="/exercise/$id" params={{ id: ex.id }} style={{ fontWeight: 700, fontSize: 16 }}>{ex.name}</Link>
               <div style={{ ...F.sub, fontSize: 13, marginTop: 2 }}>
                 {ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")} · {ex.equipment}
               </div>
@@ -359,7 +361,7 @@ export function SwapExerciseSheet({
                 >
                   <ExerciseFigure pose={ex.pose} movementPattern={ex.movementPattern} primaryMuscles={ex.primaryMuscles} size={56} compact />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 16 }}>{ex.name}</div>
+                    <Link to="/exercise/$id" params={{ id: ex.id }} style={{ fontWeight: 700, fontSize: 16 }}>{ex.name}</Link>
                     <div style={{ ...F.sub, fontSize: 13, marginTop: 2 }}>{ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", ")}</div>
                   </div>
                   <Chip color="#5802ae">{ex.equipment}</Chip>

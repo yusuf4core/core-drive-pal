@@ -210,7 +210,7 @@ function Train() {
                   <div key={workout.id} style={{ padding: "12px 10px", borderRadius: 12, background: "var(--fc-surface-2)", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 16 }}>{sessionDisplayName(workout.dayId, workout.title, simple)}</div>
-                      <div style={F.sub}>{workout.date} · Week {workout.week} · {workout.durationMin} min</div>
+                      <div style={F.sub}>{workout.date} · Week {workout.week} · {workout.durationMin} min</div><div className="fc-plan-stack">{workout.exercises.map(e=><Link key={e.exerciseId} to="/exercise/$id" params={{id:e.exerciseId}}>{e.name}</Link>)}</div>
                     </div>
                     <div style={{ textAlign: "right" }}>
                       {!simple && <div style={{ ...F.num, fontSize: 20 }}>{fmtInt(workout.volumeKg)} kg</div>}

@@ -2051,7 +2051,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 15,
+      version: 16,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return freshData();
@@ -2065,7 +2065,9 @@ export const useDemo = create<Data & Actions>()(
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
         if (version >= 14 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"] && Array.isArray(p["chats"])) {
-          return upgradeGroups(refreshSeededDemoForToday(persisted as Data));
+          const upgraded = upgradeGroups(refreshSeededDemoForToday(persisted as Data));
+          if (upgraded.email === "jake.morgan@icloud.com" && !upgraded.workoutLog.some(w => w.id.startsWith("history-12w-"))) upgraded.workoutLog = [...seedJakeWorkouts().filter(w => w.id.startsWith("history-12w-")), ...upgraded.workoutLog];
+          return upgraded;
         }
         const base = initialData();
         const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
