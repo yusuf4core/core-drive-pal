@@ -29,3 +29,5 @@
 - Workout feed data stays local; social.ts owns visibility, age gates and comment rules, and browser-only lazy photo checks re-encode pixels without metadata and reject unavailable or uncertain moderation.
 
 - Use the semantic corner tokens in `src/styles.css` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.
+
+- Streak protection stays in the event-driven game module; story image export uses a shared height-aware renderer so milestones and monthly stories retain the logo and footer in both ratios.

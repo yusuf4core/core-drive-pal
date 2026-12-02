@@ -107,14 +107,14 @@ describe("4Core game layer rules", () => {
     expect(jakeRank).toBe(6);
   });
 
-  test("streaks use freezes automatically, allow 48h repair once a month, and enforce under-16 30-day non-stim reward", () => {
-    const jake = seedJakeGameState(NOW);
+  test("streaks use freezes automatically, allow 24h two-core repair, and enforce under-16 30-day non-stim reward", () => {
+    const jake = { ...seedJakeGameState(NOW), streakCalendar: {} };
     // Buy 1 freeze for 100 pts (1 -> 2), cannot buy 3rd
-    const bought = buyFreeze(jake, 260);
+    const bought = buyFreeze(jake);
     expect(bought.ok).toBe(true);
-    expect(bought.pointsAfter).toBe(160);
+    expect(bought.state.xp).toBe(jake.xp - 200);
     expect(bought.state.freezes).toBe(2);
-    expect(buyFreeze(bought.state, 160).ok).toBe(false);
+    expect(buyFreeze(bought.state).ok).toBe(false);
 
     // Miss day with 1 freeze -> frozen
     const frozen = applyMissedDay(jake, "2026-11-29", NOW);
@@ -129,9 +129,9 @@ describe("4Core game layer rules", () => {
     expect(broken.state.repairOffer?.previousStreak).toBe(23);
 
     // Repair for 200 pts
-    const repaired = repairStreak(broken.state, 260, NOW);
+    const repaired = repairStreak(broken.state, 2, NOW);
     expect(repaired.ok).toBe(true);
-    expect(repaired.pointsAfter).toBe(60);
+    expect(repaired.state.xp).toBe(broken.state.xp);
     expect(repaired.state.streakDays).toBe(23);
 
     // 30-day milestone for under-16 -> non-stim free can

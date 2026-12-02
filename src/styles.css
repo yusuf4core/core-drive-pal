@@ -75,6 +75,8 @@
   --fc-radius-pill: 999px;
   --fc-radius-detail: 2px;
   --fc-radius-none: 0;
+  --fc-story-bg: #5802ae;
+  --fc-story-ink: #fff;
   --radius: var(--fc-radius-card);
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);

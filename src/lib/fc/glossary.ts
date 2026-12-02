@@ -283,15 +283,15 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
     category: "game",
     definition: "A safety net that protects your streak if you miss one day.",
     why: "Life happens. A freeze stops one busy day from wiping out weeks of work.",
-    example: "Earn freezes from milestones or claim one for 200 XP (up to 2 held).",
+    example: "Earn one every 7 streak days or buy one for 200 XP. Hold up to 2.",
   },
   {
     id: "streak-repair",
     term: "Streak repair",
     category: "game",
-    definition: "A once-a-month way to restore a broken streak within 48 hours.",
+    definition: "A way to restore a broken streak within 24 hours of the missed day.",
     why: "Gives you a fair second chance if a freeze was not available.",
-    example: "Complete a workout or close 3 Cores within 48 hours to restore your streak.",
+    example: "Close 2 Cores today within the 24-hour window. No XP or points needed.",
   },
   {
     id: "quests",

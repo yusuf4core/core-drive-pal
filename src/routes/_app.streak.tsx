@@ -7,9 +7,8 @@ import { WeeklyRecapStory } from "@/components/fc/WeeklyRecapStory";
 import { Chip, F, PageHeader, body, card } from "@/components/fc/ui";
 import { formatStreakLabel } from "@/lib/fc/onboarding";
 import {
-  FREEZE_COST_POINTS,
+  FREEZE_COST_XP,
   MAX_FREEZES,
-  REPAIR_COST_POINTS,
   STREAK_MILESTONES,
   dateKeyFrom,
   effectiveStreakDate,
@@ -17,6 +16,8 @@ import {
   type StreakDayStatus,
 } from "@/lib/fc/game";
 import { pageHead } from "@/lib/fc/head";
+import { useClosedCores } from "@/components/fc/StreakProtection";
+import { Snowflake } from "lucide-react";
 import { useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/streak")({
@@ -55,6 +56,7 @@ function dayCellColors(status: StreakDayStatus | undefined, isToday: boolean) {
 
 function StreakScreen() {
   const s = useDemo();
+  const closedCores = useClosedCores();
   const [recapOpen, setRecapOpen] = useState(false);
   const game = s.game;
   const today = effectiveStreakDate(Date.now(), game.dayOffset);
@@ -70,7 +72,7 @@ function StreakScreen() {
   };
 
   const onRepair = () => {
-    const res = s.repairMissedStreak();
+    const res = s.repairMissedStreak(closedCores);
     if (res.ok) toast.success("Streak repaired");
     else toast.error(res.reason ?? "Could not repair streak");
   };
@@ -98,7 +100,7 @@ function StreakScreen() {
               <span>Grace window: <strong style={{ color: "#ffffff" }}>until 03:00</strong></span>
             </div>
             <p style={{ ...F.subDark, margin: 0, position: "relative" }}>
-              Log food, finish a workout, log a planned rest day or hit your water target. Perfect days count double towards milestones.
+              Log food, finish a workout, log a planned rest day or hit your water target. Each day counts once.
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", position: "relative" }}>
               <button type="button" className="fc-btn-light" style={{ height: 48 }} onClick={() => setRecapOpen(true)}>
@@ -120,10 +122,10 @@ function StreakScreen() {
               <div style={{ ...F.label, color: "var(--fc-warn)" }}>Missed day</div>
               <div style={{ fontWeight: 700, fontSize: 18 }}>Restore your {game.repairOffer.previousStreak}-day streak</div>
               <p style={{ ...F.sub, margin: 0, color: "var(--fc-text)" }}>
-                Available within 48 hours for {REPAIR_COST_POINTS} points, once a month. You have {s.points} points.
+                Close 2 Cores today within 24 hours to repair. {closedCores} of 2 closed. No XP or points needed.
               </p>
-              <button type="button" className="fc-btn" style={{ alignSelf: "flex-start" }} onClick={onRepair}>
-                Repair for {REPAIR_COST_POINTS} pts
+              <button type="button" className="fc-btn" style={{ alignSelf: "flex-start" }} disabled={closedCores < 2} onClick={onRepair}>
+                Repair your streak
               </button>
             </section>
           )}
@@ -163,7 +165,7 @@ function StreakScreen() {
                       fontWeight: isToday || status ? 700 : 500,
                     }}
                   >
-                    {cell.day}
+                    {cell.day}{status === "frozen" && <Snowflake size={12} aria-hidden />}
                   </div>
                 );
               })}
@@ -176,13 +178,13 @@ function StreakScreen() {
               <span style={{ ...F.data, fontWeight: 700 }}>{game.freezes} / {MAX_FREEZES} held</span>
             </div>
             <p style={{ ...F.sub, margin: 0 }}>
-              Earn 1 freeze every 7 streak days, or buy 1 for {FREEZE_COST_POINTS} points. Freezes cover a missed day automatically.
+              Earn 1 freeze every 7 streak days, or buy 1 for {FREEZE_COST_XP} XP. Freezes cover a missed day automatically.
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <button type="button" className="fc-btn-secondary" disabled={game.freezes >= MAX_FREEZES} onClick={onBuyFreeze}>
-                {game.freezes >= MAX_FREEZES ? "Max freezes held" : `Buy 1 freeze (${FREEZE_COST_POINTS} pts)`}
+                {game.freezes >= MAX_FREEZES ? "Max freezes held" : `Buy 1 freeze (${FREEZE_COST_XP} XP)`}
               </button>
-              <span style={F.sub}>Points balance: {s.points} pts</span>
+              <span style={F.sub}>XP balance: {s.game.xp} XP</span>
             </div>
           </section>
 

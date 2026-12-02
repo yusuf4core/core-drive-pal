@@ -116,3 +116,5 @@ html.fc-dark{
 .fc-hero-card,.fc-today-cores{border-radius:var(--fc-radius-hero)!important}
 .fc-seg-btn{flex:1 1 auto;padding:0 6px}
 .fc-set-row button:has(>svg:only-child){width:44px;height:44px;min-width:44px;min-height:44px!important}
+
+.fc-streak-hero{display:flex;align-items:center;justify-content:center;gap:12px;font:800 80px/1 var(--fc-font-display)}.fc-story-title{font:700 30px/1.2 var(--fc-font-display);margin:0}

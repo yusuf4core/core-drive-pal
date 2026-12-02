@@ -340,7 +340,7 @@ export function NotificationScheduler() {
         const payload = buildNotification("caffeine-cutoff", buildState);
         const res = s.pushNotification(payload);
         if (res.delivered) s.markScheduledFired("caffeine-cutoff", todayStr);
-      } else if (hr === 19 && s.game.streakLastSecuredDate !== todayStr && fired["streak-risk"] !== todayStr) {
+      } else if (hr >= 19 && hr < 22 && !s.log.some(l => l.date === todayStr) && !s.workoutLog.some(w => w.date === todayStr) && !((s.waterMl[todayStr] ?? 0) > 0) && !s.restDaysLogged.includes(todayStr) && fired["streak-risk"] !== todayStr) {
         const payload = buildNotification("streak-risk", buildState);
         const res = s.pushNotification(payload);
         if (res.delivered) s.markScheduledFired("streak-risk", todayStr);
@@ -350,6 +350,7 @@ export function NotificationScheduler() {
         if (res.delivered) s.markScheduledFired("weekly-checkin", todayStr);
       }
     };
+    checkDue();
     const id = window.setInterval(checkDue, 60_000);
     return () => window.clearInterval(id);
   }, [buildState, s]);

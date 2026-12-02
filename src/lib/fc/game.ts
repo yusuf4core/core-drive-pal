@@ -45,7 +45,7 @@ export type XpLedgerEntry = {
 
 export type StreakDayStatus = "secured" | "perfect" | "frozen" | "missed";
 
-export type StreakMilestoneId = 7 | 30 | 60 | 100 | 365;
+export type StreakMilestoneId = 7 | 30 | 50 | 100 | 365;
 
 export type WalletReward = {
   id: string;
@@ -92,6 +92,7 @@ export type PrivacySettings = {
 export type QueuedCelebration =
   | { id: string; kind: "level_up"; level: number; title: string; titleChanged: boolean }
   | { id: string; kind: "perfect_day" }
+  | { id: string; kind: "streak_milestone"; days: StreakMilestoneId }
   | { id: string; kind: "league_promoted"; toTier: LeagueTier; rank: number; pointsWon: number };
 
 export type BadgeFamily = "Consistency" | "Strength" | "Fuel" | "Explorer" | "Social";
@@ -156,9 +157,8 @@ export type GameState = {
 
 export const DAILY_EVERYDAY_XP_CAP = 300;
 export const MAX_FREEZES = 2;
-export const FREEZE_COST_POINTS = 100;
-export const REPAIR_COST_POINTS = 200;
-export const REPAIR_WINDOW_MS = 48 * 3_600_000;
+export const FREEZE_COST_XP = 200;
+export const REPAIR_WINDOW_MS = 24 * 3_600_000;
 
 export const LEAGUE_TIERS: LeagueTier[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"];
 
@@ -195,7 +195,7 @@ export const STREAK_MILESTONES: Array<{
   walletDetail?: string;
   under16Detail?: string;
 }> = [
-  { days: 7, title: "7-day streak", xp: 100, freezes: 1, badgeId: "consistency-7" },
+  { days: 7, title: "7-day streak", xp: 100, freezes: 0, badgeId: "consistency-7" },
   {
     days: 30,
     title: "30-day streak",
@@ -207,12 +207,12 @@ export const STREAK_MILESTONES: Array<{
     under16Detail: "Unlocked at 30 streak days. Non-stim cans only (under 16).",
   },
   {
-    days: 60,
-    title: "60-day streak",
+    days: 50,
+    title: "50-day streak",
     xp: 0,
     freezes: 0,
     walletTitle: "10% off next shop order",
-    walletDetail: "Unlocked at 60 streak days. Use code STREAK10.",
+    walletDetail: "Unlocked at 50 streak days. Use code STREAK10.",
   },
   {
     days: 100,
@@ -494,7 +494,7 @@ export function secureStreakDay(
   if (!alreadySecured) {
     nextStreak = state.streakDays + 1;
     nextBest = Math.max(state.bestStreak, nextStreak);
-    nextMilestoneDays = state.milestoneDays + (opts.perfect ? 2 : 1);
+    nextMilestoneDays = state.milestoneDays + 1;
     nextActiveDays = state.activeDays + 1;
     nextFreezeProgress = state.freezeEarnProgress + 1;
     if (nextFreezeProgress >= 7) {
@@ -503,7 +503,7 @@ export function secureStreakDay(
     }
   } else if (opts.perfect && prevStatus !== "perfect") {
     // Upgrading today from secured to perfect adds the second milestone day
-    nextMilestoneDays = state.milestoneDays + 1;
+    nextMilestoneDays = state.milestoneDays;
   }
 
   const nextCalendar: Record<string, StreakDayStatus> = {
@@ -521,7 +521,7 @@ export function secureStreakDay(
     freezeEarnProgress: nextFreezeProgress,
     streakLastSecuredDate: today,
     streakCalendar: nextCalendar,
-    repairOffer: null,
+    repairOffer: state.repairOffer,
   };
 
   const milestoneRes = applyStreakMilestones(nextState, { under16: Boolean(opts.under16), nowMs });
@@ -543,7 +543,7 @@ export function applyStreakMilestones(
   const newMilestones: StreakMilestoneId[] = [];
   let milestoneXp = 0;
 
-  const effectiveCount = Math.max(cur.streakDays, cur.milestoneDays);
+  const effectiveCount = cur.streakDays;
   for (const m of STREAK_MILESTONES) {
     if (effectiveCount >= m.days && !cur.unlockedMilestones.includes(m.days)) {
       newMilestones.push(m.days);
@@ -555,7 +555,7 @@ export function applyStreakMilestones(
               id: `streak-reward-${m.days}`,
               milestoneDays: m.days,
               source: "streak" as const,
-              kind: (m.days === 30 ? "can" : m.days === 60 ? "discount" : m.days === 100 ? "merch" : "gift") as "can" | "discount" | "merch" | "gift",
+              kind: (m.days === 30 ? "can" : m.days === 50 ? "discount" : m.days === 100 ? "merch" : "gift") as "can" | "discount" | "merch" | "gift",
               title: m.walletTitle,
               detail: opts.under16 && m.under16Detail ? m.under16Detail : (m.walletDetail ?? ""),
               earnedAt: today,
@@ -573,6 +573,7 @@ export function applyStreakMilestones(
         badges,
         freezes,
         walletRewards,
+        queuedCelebrations: [...cur.queuedCelebrations, { id: `streak-${m.days}`, kind: "streak_milestone", days: m.days }],
       };
 
       if (m.xp > 0) {
@@ -595,6 +596,7 @@ export function applyMissedDay(
   missedDate: string,
   nowMs = Date.now(),
 ): { state: GameState; outcome: "frozen" | "broken" } {
+  if (state.streakCalendar[missedDate] === "frozen" || state.streakCalendar[missedDate] === "missed" || state.streakCalendar[missedDate] === "secured" || state.streakCalendar[missedDate] === "perfect") return { state, outcome: state.streakCalendar[missedDate] === "missed" ? "broken" : "frozen" };
   if (state.freezes > 0) {
     const remaining = state.freezes - 1;
     return {
@@ -610,7 +612,7 @@ export function applyMissedDay(
   }
   const effectiveNow = nowMs + state.dayOffset * 86_400_000;
   const monthKey = missedDate.slice(0, 7);
-  const canRepair = state.lastRepairMonth !== monthKey && state.streakDays > 0;
+  const canRepair = state.streakDays > 0;
   return {
     outcome: "broken",
     state: {
@@ -619,61 +621,48 @@ export function applyMissedDay(
       streakCalendar: { ...state.streakCalendar, [missedDate]: "missed" },
       lastFreezeNotice: null,
       repairOffer: canRepair
-        ? { missedDate, expiresAt: effectiveNow + REPAIR_WINDOW_MS, previousStreak: state.streakDays }
+        ? { missedDate, expiresAt: Math.min(effectiveNow, Date.parse(`${missedDate}T00:00:00`) + 86_400_000) + REPAIR_WINDOW_MS, previousStreak: state.streakDays }
         : null,
     },
   };
 }
 
-export function repairStreak(
-  state: GameState,
-  points: number,
-  nowMs = Date.now(),
-): { ok: boolean; state: GameState; pointsAfter: number; reason?: string } {
-  if (!state.repairOffer) return { ok: false, state, pointsAfter: points, reason: "No missed day to repair" };
+export function expireStreakRepair(state: GameState, nowMs = Date.now()): GameState {
   const effectiveNow = nowMs + state.dayOffset * 86_400_000;
-  if (effectiveNow > state.repairOffer.expiresAt) {
-    return { ok: false, state: { ...state, repairOffer: null }, pointsAfter: points, reason: "48-hour repair window passed" };
-  }
-  const monthKey = state.repairOffer.missedDate.slice(0, 7);
-  if (state.lastRepairMonth === monthKey) {
-    return { ok: false, state, pointsAfter: points, reason: "Streak repair is once a month" };
-  }
-  if (points < REPAIR_COST_POINTS) {
-    return { ok: false, state, pointsAfter: points, reason: `Needs ${REPAIR_COST_POINTS} points` };
-  }
-  return {
-    ok: true,
-    pointsAfter: points - REPAIR_COST_POINTS,
-    state: {
-      ...state,
-      streakDays: state.repairOffer.previousStreak,
-      streakCalendar: { ...state.streakCalendar, [state.repairOffer.missedDate]: "frozen" },
-      repairOffer: null,
-      lastRepairMonth: monthKey,
-    },
-  };
+  return state.repairOffer && effectiveNow >= state.repairOffer.expiresAt ? { ...state, repairOffer: null, milestoneDays: state.streakDays, freezeEarnProgress: 0 } : state;
 }
 
-export function buyFreeze(
-  state: GameState,
-  points: number,
-): { ok: boolean; state: GameState; pointsAfter: number; reason?: string } {
-  if (state.freezes >= MAX_FREEZES) {
-    return { ok: false, state, pointsAfter: points, reason: "You already hold the maximum 2 freezes" };
+export function repairStreak(state: GameState, closedCores: number, nowMs = Date.now()): { ok: boolean; state: GameState; reason?: string } {
+  const next = expireStreakRepair(state, nowMs);
+  if (!next.repairOffer) return { ok: false, state: next, reason: "The 24-hour repair window has ended" };
+  if (closedCores < 2) return { ok: false, state: next, reason: "Close 2 Cores today to repair your streak" };
+  const today = dateKeyFrom(nowMs, next.dayOffset);
+  const days = next.repairOffer.previousStreak + (next.streakCalendar[today] === "secured" || next.streakCalendar[today] === "perfect" ? 1 : 0);
+  return { ok: true, state: { ...next, streakDays: days, bestStreak: Math.max(next.bestStreak, days), milestoneDays: days, streakCalendar: { ...next.streakCalendar, [next.repairOffer.missedDate]: "frozen" }, repairOffer: null } };
+}
+
+export function buyFreeze(state: GameState): { ok: boolean; state: GameState; reason?: string } {
+  if (state.freezes >= MAX_FREEZES) return { ok: false, state, reason: "You already hold 2 freezes" };
+  if (state.xp < FREEZE_COST_XP) return { ok: false, state, reason: "Earn 200 XP to buy a freeze" };
+  return { ok: true, state: { ...state, xp: state.xp - FREEZE_COST_XP, freezes: state.freezes + 1 } };
+}
+
+export function reconcileStreak(state: GameState, nowMs = Date.now()): GameState {
+  let next = expireStreakRepair(state, nowMs);
+  const today = dateKeyFrom(nowMs, next.dayOffset);
+  const last = next.streakLastSecuredDate;
+  if (!last || last >= today || next.streakDays === 0) return next;
+  let cursor = Date.parse(`${last}T12:00:00`)+86_400_000;
+  for (let i = 0; i < 370 && dateKeyFrom(cursor, 0) < today; i++, cursor += 86_400_000) {
+    const key = dateKeyFrom(cursor, 0);
+    next = applyMissedDay(next, key, nowMs).state;
+    if (next.streakDays === 0) break;
   }
-  if (points < FREEZE_COST_POINTS) {
-    return { ok: false, state, pointsAfter: points, reason: `Needs ${FREEZE_COST_POINTS} points` };
-  }
-  return {
-    ok: true,
-    pointsAfter: points - FREEZE_COST_POINTS,
-    state: { ...state, freezes: state.freezes + 1 },
-  };
+  return expireStreakRepair(next, nowMs);
 }
 
 export function nextStreakMilestone(streakDays: number, milestoneDays: number) {
-  const count = Math.max(streakDays, milestoneDays);
+  const count = streakDays;
   const next = STREAK_MILESTONES.find((m) => m.days > count) ?? STREAK_MILESTONES[STREAK_MILESTONES.length - 1]!;
   return {
     ...next,

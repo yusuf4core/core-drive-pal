@@ -604,7 +604,7 @@ type Actions = {
   claimWeeklyQuestXp: (questId: string, title: string) => void;
   inviteDemoFriend: (name?: string) => void;
   buyStreakFreeze: () => { ok: boolean; reason?: string };
-  repairMissedStreak: () => { ok: boolean; reason?: string };
+  repairMissedStreak: (closedCores: number) => { ok: boolean; reason?: string };
   claimWalletReward: (id: string) => void;
   redeemWalletReward: (id: string) => void;
   acceptFriendRequest: (reqId: string) => void;
@@ -919,18 +919,18 @@ export const useDemo = create<Data & Actions>()(
       },
       buyStreakFreeze: () => {
         const s = get();
-        const res = buyFreeze(s.game, s.points);
+        const res = buyFreeze(s.game);
         if (!res.ok) return { ok: false, ...(res.reason ? { reason: res.reason } : {}) };
-        set({ game: res.state, points: res.pointsAfter });
+        set({ game: res.state, xp: res.state.xp });
         return { ok: true };
       },
-      repairMissedStreak: () => {
+      repairMissedStreak: (closedCores) => {
         const s = get();
-        const res = repairStreak(s.game, s.points);
+        const res = repairStreak(s.game, closedCores);
         if (!res.ok) return { ok: false, ...(res.reason ? { reason: res.reason } : {}) };
         set({
           game: res.state,
-          points: res.pointsAfter,
+          xp: res.state.xp,
           streakDays: res.state.streakDays,
           streakLastSecuredDate: res.state.streakLastSecuredDate,
         });

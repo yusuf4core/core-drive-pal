@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { FourMark } from "./Brand";
+import { FourMark, Wordmark } from "./Brand";
 import { ConfettiBurst, CountUpNumber } from "./Feedback";
 import { HexRing } from "./HexCores";
-import { XpIcon } from "./icons";
+import { shareStoryCard } from "@/lib/fc/story-share";
+import { XpIcon, StreakIcon } from "./icons";
 import { F } from "./ui";
 import { useDemo } from "@/lib/fc/store";
 
@@ -56,12 +57,24 @@ export function XpToastBar() {
 }
 
 export function CelebrationModal() {
+  const [storyHeight, setStoryHeight] = useState<1350 | 1920>(1920);
+  const firstName = useDemo(s => s.name.split(" ")[0] || "You");
   const celebration = useDemo((s) => s.activeCelebration);
   const dismiss = useDemo((s) => s.dismissCelebration);
   const dismissPerfectDay = useDemo((s) => s.dismissPerfectDay);
   const dismissSundayResult = useDemo((s) => s.dismissSundayResult);
 
   if (!celebration || typeof document === "undefined") return null;
+
+  if (celebration.kind === "streak_milestone") return createPortal(
+    <div className="fc-perfect fourcore-design" role="dialog" aria-modal="true" aria-label="Streak milestone">
+      <ConfettiBurst triggerKey={celebration.id} size="big" />
+      <Wordmark height={36} style={{ filter: "brightness(0) invert(1)" }} />
+      <div className="fc-streak-hero"><span>{celebration.days}</span><StreakIcon size={44} /></div>
+      <h2 className="fc-story-title">{celebration.days}-day streak</h2><p>{firstName}, you kept showing up.</p>
+      <div className="fc-group-actions"><button className="fc-btn-light" aria-pressed={storyHeight === 1920} onClick={() => setStoryHeight(1920)}>Story 9:16</button><button className="fc-btn-light" aria-pressed={storyHeight === 1350} onClick={() => setStoryHeight(1350)}>Post 4:5</button></div>
+      <div className="fc-group-actions"><button className="fc-btn" onClick={() => void shareStoryCard({ firstName, title: "Streak", value: `${celebration.days} days`, detail: `${firstName} hit a ${celebration.days}-day streak on 4Core`, dateLabel: new Date().toLocaleDateString("en-GB") }, storyHeight, `${firstName} hit a ${celebration.days}-day streak on 4Core`).catch(() => toast.error("Could not share card"))}>Share</button><button className="fc-btn-light" onClick={dismiss}>Done</button></div>
+    </div>, document.body);
 
   const close = () => {
     if (celebration.kind === "perfect_day") dismissPerfectDay();
