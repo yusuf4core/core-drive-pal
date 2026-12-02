@@ -33,7 +33,36 @@ export function muscleForZone(zone:MuscleZone): PlanMuscle|null {
  if(zone==='abs'||zone==='obliques')return 'core';
  return PLAN_MUSCLES.find(m=>m===zone)??null;
 }
-export function directMuscles(ex:Exercise):PlanMuscle[]{return [...new Set(ex.primaryMuscles.map(muscleForZone).filter((m):m is PlanMuscle=>m!==null))];}
+export function primaryMuscle(ex:Exercise):PlanMuscle|null{const first=ex.primaryMuscles[0];return first?muscleForZone(first):null;}
+export function directMuscles(ex:Exercise):PlanMuscle[]{const p=primaryMuscle(ex);return p?[p]:[];}
+const HEAVY_SQUAT_IDS=new Set(['back-squat','front-squat','box-squat','hack-squat','leg-press','pendulum-squat','goblet-squat','kb-goblet-squat','bodyweight-squat','thruster-db']);
+const HEAVY_HINGE_IDS=new Set(['rdl','conv-deadlift','sumo-deadlift','trap-bar-deadlift','db-rdl']);
+const HEAVY_UPPER_IDS=new Set(['bench-press','incline-bb-press','decline-bb-press','ohp','barbell-row','pendlay-row','t-bar-row','weighted-pull-up','neutral-pullup','chin-up']);
+const ISOLATION_IDS=new Set(['leg-extension','leg-curl','lying-leg-curl','nordic-curl','cable-glute-kickback','hip-abduction','banded-lateral-walk','straight-arm-pulldown','db-pullover','bb-shrug','front-raise-db','face-pull']);
+const ISOLATION_POSES=new Set(['curl','fly','tricep','leg_ext']);
+export function isHeavyBilateralSquat(ex:Exercise):boolean{return HEAVY_SQUAT_IDS.has(ex.id);}
+export function isHeavyHinge(ex:Exercise):boolean{return HEAVY_HINGE_IDS.has(ex.id);}
+export type ExerciseTier=1|2|3|4|5;
+export function exerciseTier(ex:Exercise):ExerciseTier{
+ const pm=primaryMuscle(ex);
+ if(pm==='calves')return 4;
+ if(pm==='core')return 5;
+ if(HEAVY_SQUAT_IDS.has(ex.id)||HEAVY_HINGE_IDS.has(ex.id)||HEAVY_UPPER_IDS.has(ex.id))return 1;
+ if(ISOLATION_IDS.has(ex.id)||ISOLATION_POSES.has(ex.pose))return 3;
+ return 2;
+}
+function tierSubOrder(ex:Exercise):number{
+ const pm=primaryMuscle(ex);
+ const tier=exerciseTier(ex);
+ if(tier===1){if(HEAVY_SQUAT_IDS.has(ex.id))return 0;if(HEAVY_HINGE_IDS.has(ex.id))return 1;if(pm==='chest')return 2;if(pm==='shoulders')return 3;return 4;}
+ if(tier===2){const map:Partial<Record<PlanMuscle,number>>={quads:0,chest:0,glutes:1,back:1,hamstrings:2,shoulders:2,triceps:3,biceps:3};return map[pm??'core']??4;}
+ if(tier===3){const map:Partial<Record<PlanMuscle,number>>={quads:0,chest:0,hamstrings:1,back:1,glutes:2,shoulders:2,biceps:3,triceps:4};return map[pm??'core']??5;}
+ if(tier===4)return ex.id==='calf-raise'?0:1;
+ return ex.pose==='plank'?1:0;
+}
+function restForTier(tier:ExerciseTier):number{return tier===1?150:tier===2?120:tier===3?75:60;}
+function isVerticalPull(ex:Exercise):boolean{return ex.pose==='pulldown'||ex.pose==='pullup';}
+function isHorizontalPull(ex:Exercise):boolean{return ex.pose==='row';}
 export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):boolean{
  if(ex.type!=='strength')return false;
  if(p.equipment==='dumbbells'&&!['dumbbell','bodyweight'].includes(ex.equipment))return false;
@@ -45,16 +74,29 @@ export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):bo
  if(p.injuries.includes('lower-back')&&(ex.primaryMuscles.includes('lower_back')||ex.secondaryMuscles.includes('lower_back')||/deadlift|rdl|bent.over/i.test(ex.name)))return false;
  return true;
 }
-const preferred:Record<PlanMuscle,string[]> = {
- chest:['bench-press','cable-chest-fly','db-bench-press','floor-press-db','push-up','incline-push-up'],
- back:['lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row'],
+const preferredA:Record<PlanMuscle,string[]> = {
+ chest:['bench-press','cable-chest-fly','db-bench-press','db-chest-fly','push-up','incline-push-up'],
+ back:['cable-seated-row','lat-pulldown','single-arm-db-row','chest-supported-row','inverted-row'],
  shoulders:['seated-db-press','lateral-raise','pike-push-up','front-raise-db'],
- biceps:['db-bicep-curl','hammer-curl','incline-db-curl'],
- triceps:['cable-tricep-pushdown','overhead-cable-ext','db-overhead-tricep','diamond-push-up'],
- quads:['hack-squat','leg-extension','goblet-squat','reverse-lunge','bodyweight-squat'],
- hamstrings:['leg-curl','rdl','db-rdl','single-leg-rdl'],
- glutes:['hip-thrust','glute-bridge','single-leg-bridge'],
- calves:['calf-raise','seated-calf-raise'],core:['dead-bug','bicycle-crunch','front-plank','hanging-leg-raise']
+ biceps:['db-bicep-curl','hammer-curl','cable-bicep-curl','bb-bicep-curl'],
+ triceps:['cable-tricep-pushdown','overhead-cable-ext','db-overhead-tricep','diamond-push-up','bench-dip'],
+ quads:['back-squat','leg-extension','goblet-squat','reverse-lunge','bodyweight-squat'],
+ hamstrings:['rdl','leg-curl','db-rdl','single-leg-rdl'],
+ glutes:['single-leg-bridge','cable-glute-kickback','glute-bridge','curtsy-lunge','hip-abduction'],
+ calves:['calf-raise','seated-calf-raise'],
+ core:['cable-crunch','dead-bug','bicycle-crunch','front-plank']
+};
+const preferredB:Record<PlanMuscle,string[]> = {
+ chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
+ back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown'],
+ shoulders:['ohp','face-pull','machine-shoulder-press','cable-lateral-raise','arnold-press','rear-delt-fly','pike-push-up','front-raise-db'],
+ biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
+ triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],
+ quads:['hack-squat','split-squat','leg-press','walking-lunge','leg-extension','goblet-squat','reverse-lunge','bodyweight-squat'],
+ hamstrings:['single-leg-rdl','lying-leg-curl','leg-curl','db-rdl','rdl'],
+ glutes:['hip-thrust','hip-abduction','cable-pull-through','curtsy-lunge','glute-bridge','single-leg-bridge'],
+ calves:['calf-raise','seated-calf-raise'],
+ core:['hanging-knee-raise','front-plank','pallof-press','side-plank','dead-bug','bicycle-crunch']
 };
 export type TailoredPlan = Programme & {preferences:PlanPreferences; muscleSets:Record<PlanMuscle,number>; targetBand:[number,number]; issues:string[]; feasible:boolean; age:number; frequencies:Record<PlanMuscle,number>};
 export function estimateSessionMinutes(exercises:ExerciseTemplate[],cardioMinutes=0):number{
@@ -75,30 +117,83 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
  const issues:string[]=[];const target=input.age<18||p.experience==='beginner'?10:12;
  const candidates=EXERCISES.filter(e=>allowedPlanExercise(e,p,input.age));
  const labels:Record<number,string[]>={2:['Mon','Thu'],3:['Mon','Wed','Fri'],4:['Mon','Tue','Thu','Sat'],5:['Mon','Tue','Thu','Fri','Sat'],6:['Mon','Tue','Wed','Thu','Fri','Sat']};
+ const seenCount=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,0])) as Record<PlanMuscle,number>;
+ const usedByMuscle=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,new Set<string>()])) as Record<PlanMuscle,Set<string>>;
  const generated:ProgrammeDay[]=focus.map((groups,i)=>{
   const chosen=new Map<string,Exercise>();
+  const canAdd=(e:Exercise)=>{
+   if(chosen.has(e.id))return false;
+   if(isHeavyBilateralSquat(e)&&[...chosen.values()].some(isHeavyBilateralSquat))return false;
+   if(isHeavyHinge(e)&&[...chosen.values()].some(isHeavyHinge))return false;
+   return true;
+  };
   for(const group of groups){
-   const pool=candidates.filter(e=>directMuscles(e).includes(group)).sort((a,b)=>{const ai=preferred[group].indexOf(a.id),bi=preferred[group].indexOf(b.id);return (ai<0?100:ai)-(bi<0?100:bi);});
-   const already=[...chosen.values()].filter(e=>directMuscles(e).includes(group));
-   const first=already[0]??pool[0];if(first)chosen.set(first.id,first);
-   const second=pool.find(e=>e.id!==first?.id&&e.name!==first?.name&&e.pose!==first?.pose)??pool.find(e=>e.id!==first?.id&&e.name!==first?.name);
-   if(second)chosen.set(second.id,second);else issues.push(`Two suitable ${group} exercises are not available with these equipment and injury choices.`);
+   const variant=seenCount[group]%2;
+   seenCount[group]++;
+   const pref=variant===0?preferredA[group]:preferredB[group];
+   const prevUsed=usedByMuscle[group];
+   const pool=candidates.filter(e=>primaryMuscle(e)===group).sort((a,b)=>{
+    const ai=pref.indexOf(a.id),bi=pref.indexOf(b.id);
+    const pa=ai<0?100:ai,pb=bi<0?100:bi;
+    if(pa!==pb)return pa-pb;
+    if(variant===1){const ua=prevUsed.has(a.id)?1:0,ub=prevUsed.has(b.id)?1:0;if(ua!==ub)return ua-ub;}
+    return exerciseTier(a)-exerciseTier(b);
+   });
+   const first=pool.find(canAdd);
+   if(first){chosen.set(first.id,first);prevUsed.add(first.id);}
+   const second=
+    (group==='back'&&first?pool.find(e=>canAdd(e)&&e.name!==first.name&&((isHorizontalPull(first)&&isVerticalPull(e))||(isVerticalPull(first)&&isHorizontalPull(e)))):undefined)
+    ??pool.find(e=>canAdd(e)&&e.name!==first?.name&&e.pose!==first?.pose)
+    ??pool.find(e=>canAdd(e)&&e.name!==first?.name);
+   if(second){chosen.set(second.id,second);prevUsed.add(second.id);}
+   else issues.push(`Two suitable ${group} exercises are not available with these equipment and injury choices.`);
   }
-  // Primary-muscle overlap must also have two distinct movements.
-  for(let pass=0;pass<PLAN_MUSCLES.length;pass++){
-   let changed=false;for(const m of PLAN_MUSCLES){const matches=[...chosen.values()].filter(e=>directMuscles(e).includes(m));if(matches.length===1){const extra=candidates.find(e=>directMuscles(e).includes(m)&&!chosen.has(e.id));if(extra){chosen.set(extra.id,extra);changed=true;}else issues.push(`Cannot safely pair ${m} in session ${i+1}.`);}}
-   if(!changed)break;
-  }
-  const exercises:ExerciseTemplate[]=[...chosen.values()].sort((a,b)=>Number(['curl','fly','tricep','calf','crunch','plank'].includes(a.pose))-Number(['curl','fly','tricep','calf','crunch','plank'].includes(b.pose))).map(e=>({id:e.id,name:e.name,sets:2,reps:e.trackingType==='time'?'30':'8-12',targetRpe:input.age<18?7:8,restSec:['curl','fly','tricep','calf','crunch','plank'].includes(e.pose)?90:150,isLower:e.isLower,alternatives:[]}));
+  const exercises:ExerciseTemplate[]=[...chosen.values()]
+   .sort((a,b)=>exerciseTier(a)-exerciseTier(b)||tierSubOrder(a)-tierSubOrder(b))
+   .map(e=>{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:2,reps:e.trackingType==='time'?'30':tier===1?'6-10':'8-12',targetRpe:input.age<18?7:8,restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};});
   const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??`Day ${i+1}`):groups.map(g=>g==='back'?'Back':g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
   return {id:`tailored-${resolved}-${i}`,dayLabel:labels[days]?.[i]??'Mon',title,estMinutes:0,load:'moderate',exercises};
  });
- const counts=()=>Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.reduce((sum,d)=>sum+d.exercises.reduce((n,e)=>n+(directMuscles(EXERCISES.find(x=>x.id===e.id) as Exercise).includes(m)?e.sets:0),0),0)])) as Record<PlanMuscle,number>;
- let totals=counts();
- for(const m of PLAN_MUSCLES){let safety=0;while(totals[m]<target&&safety++<60){const eligible=generated.flatMap(d=>d.exercises.map(e=>({d,e}))).filter(({e})=>{const meta=EXERCISES.find(x=>x.id===e.id);return meta&&directMuscles(meta).includes(m)&&e.sets<10&&directMuscles(meta).every(g=>totals[g]<20);}).sort((a,b)=>estimateSessionMinutes(a.d.exercises)-estimateSessionMinutes(b.d.exercises)||a.e.sets-b.e.sets);const next=eligible[0];if(!next)break;next.e.sets++;totals=counts();}}
- const frequencies=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.filter(d=>d.exercises.some(e=>{const meta=EXERCISES.find(x=>x.id===e.id);return meta&&directMuscles(meta).includes(m);})).length])) as Record<PlanMuscle,number>;
+ const finisher=input.goal==='lean'||input.goal==='perform'||resolved==='hybrid'?10:0;
  const cap=Math.min(input.age<18?60:75,Math.max(45,p.minutes));
- generated.forEach((d,i)=>{const finisher=input.goal==='lean'||input.goal==='perform'||resolved==='hybrid'?10:0;d.estMinutes=Math.max(45,estimateSessionMinutes(d.exercises,finisher));if(d.estMinutes>cap)issues.push(`Session ${i+1} needs about ${d.estMinutes} minutes, above your ${cap}-minute limit. Try more days or fewer focus groups.`);});
+ const counts=()=>Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.reduce((sum,d)=>sum+d.exercises.reduce((n,e)=>n+(primaryMuscle(EXERCISES.find(x=>x.id===e.id) as Exercise)===m?e.sets:0),0),0)])) as Record<PlanMuscle,number>;
+ let totals=counts();
+ for(const m of PLAN_MUSCLES){
+  let safety=0;
+  while(totals[m]<target&&safety++<60){
+   const eligible=generated.flatMap(d=>d.exercises.map(e=>({d,e,meta:EXERCISES.find(x=>x.id===e.id) as Exercise})))
+    .filter(({e,meta})=>meta&&primaryMuscle(meta)===m&&e.sets<10&&totals[m]<20)
+    .sort((a,b)=>{
+     const aFits=estimateSessionMinutes(a.d.exercises.map(x=>x===a.e?{...x,sets:x.sets+1}:x),finisher)<=cap?0:1;
+     const bFits=estimateSessionMinutes(b.d.exercises.map(x=>x===b.e?{...x,sets:x.sets+1}:x),finisher)<=cap?0:1;
+     return aFits-bFits||estimateSessionMinutes(a.d.exercises,finisher)-estimateSessionMinutes(b.d.exercises,finisher)||a.e.sets-b.e.sets||exerciseTier(a.meta)-exerciseTier(b.meta);
+    });
+   const next=eligible[0];if(!next)break;next.e.sets++;totals=counts();
+  }
+ }
+ // Trim over-cap sessions by reducing sets (minimum 2 per exercise) before flagging infeasibility.
+ for(const d of generated){
+  let safety=0;
+  while(estimateSessionMinutes(d.exercises,finisher)>cap&&safety++<40){
+   const reducible=d.exercises.filter(e=>e.sets>2);
+   if(reducible.length===0)break;
+   // Prefer moving a set to another session training the same muscle that still fits under cap.
+   let moved=false;
+   for(const e of [...reducible].sort((a,b)=>b.restSec-a.restSec||b.sets-a.sets)){
+    const pm=primaryMuscle(EXERCISES.find(x=>x.id===e.id) as Exercise);if(!pm)continue;
+    const receiver=generated.filter(o=>o!==d).flatMap(o=>o.exercises.map(oe=>({o,oe})))
+     .find(({o,oe})=>primaryMuscle(EXERCISES.find(x=>x.id===oe.id) as Exercise)===pm&&oe.sets<6&&estimateSessionMinutes(o.exercises.map(x=>x===oe?{...x,sets:x.sets+1}:x),finisher)<=cap);
+    if(receiver){e.sets--;receiver.oe.sets++;moved=true;break;}
+   }
+   if(moved){totals=counts();continue;}
+   // Otherwise reduce the highest-rest/highest-set exercise down to minimum 2 sets.
+   const drop=[...reducible].sort((a,b)=>b.restSec-a.restSec||b.sets-a.sets)[0];
+   if(!drop)break;
+   drop.sets--;totals=counts();
+  }
+ }
+ const frequencies=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.filter(d=>d.exercises.some(e=>{const meta=EXERCISES.find(x=>x.id===e.id);return meta&&primaryMuscle(meta)===m;})).length])) as Record<PlanMuscle,number>;
+ generated.forEach((d,i)=>{d.estMinutes=Math.max(45,estimateSessionMinutes(d.exercises,finisher));if(d.estMinutes>cap)issues.push(`Session ${i+1} needs about ${d.estMinutes} minutes, above your ${cap}-minute limit. Try more days or fewer focus groups.`);});
  for(const m of PLAN_MUSCLES)if(totals[m]<target||totals[m]>20)issues.push(`${m}: ${totals[m]} sets, outside the ${target} to 20 target.`);
  const unique=[...new Set(issues)];
  return {id:`tailored-${resolved}`,name:SPLITS.find(s=>s.id===resolved)?.label??'Tailored plan',goal:input.goal,daysPerWeek:days,deloadEvery:input.age<18||p.experience==='beginner'?5:6,summary:'Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load.',days:generated,preferences:p,muscleSets:totals,targetBand:[target,20],issues:unique,feasible:unique.length===0,age:input.age,frequencies};
