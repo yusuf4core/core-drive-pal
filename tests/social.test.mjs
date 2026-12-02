@@ -14,9 +14,9 @@ import {
 const NOW = Date.parse("2026-11-30T14:00:00Z");
 
 describe("4Core social rules", () => {
-  test("Jake seed has 6 friends, 1 incoming request, 1 live duel, 1 finished challenge and 2 groups with 8 and 5 members", () => {
+  test("Jake seed has 9 friends, 1 incoming request, 1 live duel, 1 finished challenge and 2 groups with 8 and 5 members", () => {
     const s = seedJakeSocialState(NOW);
-    expect(s.friends.length).toBe(6);
+    expect(s.friends.length).toBe(9);
     expect(s.requests.filter((r) => r.direction === "incoming").length).toBe(1);
     expect(s.challenges.filter((c) => c.status === "live").length).toBe(1);
     expect(s.challenges.filter((c) => c.status === "finished").length).toBe(1);

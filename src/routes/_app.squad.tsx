@@ -1,3 +1,4 @@
+import { WorkoutFeed } from "@/components/fc/WorkoutFeed";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/_app/squad")({
   component: Squad,
 });
 
-type Segment = "league" | "friends" | "challenges";
+type Segment = "feed" | "league" | "friends" | "challenges";
 const BADGE_FAMILIES: BadgeFamily[] = ["Consistency", "Strength", "Fuel", "Explorer", "Social"];
 const REACTIONS: Array<{ key: ReactionKey; label: string }> = [
   { key: "highFive", label: "High five" },
@@ -47,7 +48,7 @@ function Squad() {
   const s = useDemo();
   const ctx = useCoachContext();
   const rawSeg = s.tabState["/squad"]?.segment;
-  const savedSeg: Segment = rawSeg === "friends" || rawSeg === "challenges" || rawSeg === "league" ? rawSeg : rawSeg === "crews" ? "friends" : "league";
+  const savedSeg: Segment = rawSeg === "feed" || rawSeg === "friends" || rawSeg === "challenges" || rawSeg === "league" ? rawSeg : rawSeg === "crews" ? "friends" : "feed";
   const [segment, setSegmentState] = useState<Segment>(savedSeg);
   const setSegment = (nextSeg: Segment) => {
     setSegmentState(nextSeg);
@@ -108,7 +109,7 @@ function Squad() {
     }
   };
 
-  if (under16) {
+  if (under16 && segment !== "feed") {
     return (
       <div className="fc-page" style={{ background: "var(--fc-bg)" }}>
         <PageHeader title="Squad" />
@@ -133,6 +134,7 @@ function Squad() {
         value={segment}
         onChange={setSegment}
         options={[
+          { id: "feed", label: "Feed" },
           { id: "league", label: "League" },
           { id: "friends", label: "Friends" },
           { id: "challenges", label: "Challenges" },
@@ -140,7 +142,7 @@ function Squad() {
       />
       <div style={body}>
         <div className="fc-squad-grid">
-          <section style={{ ...card, background: "#000000", color: "#ffffff" }} aria-labelledby="you-title">
+          {segment !== "feed" && <section style={{ ...card, background: "#000000", color: "#ffffff" }} aria-labelledby="you-title">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ width: 52, height: 52, borderRadius: 999, background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700 }}>{initials}</span>
               <div style={{ minWidth: 0, flex: 1 }}>
@@ -172,10 +174,11 @@ function Squad() {
                 {game.badges.length} badges
               </button>
             </div>
-          </section>
-          <FirstRunTip id="tip-squad" text="Weekly XP leagues, friends, groups and challenges live here." />
+          </section>}
+          {segment !== "feed" && <FirstRunTip id="tip-squad" text="Weekly XP leagues, friends, groups and challenges live here." />}
 
           <div key={segment} className="fc-seg-panel" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {segment === "feed" && <WorkoutFeed />}
             {segment === "league" && !game.privacy.leagues && (
               <EmptyState
                 title="Leagues are switched off"

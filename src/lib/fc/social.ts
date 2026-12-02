@@ -1,3 +1,5 @@
+import { moderateChatMessage } from "./chat";
+import type { WorkoutPost, FeedVisibility } from "./feed";
 import { groupLeaderWindow, previousLeaderWindow, type GroupXp, type GroupLeaderAward } from "./game";
 import type { PrivacySettings } from "./game";
 
@@ -420,6 +422,9 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     },
   ];
 
+  for (const [id, name, initials] of [['fr-sam','Sam Taylor','ST'],['fr-jas','Jas Patel','JP'],['fr-maya','Maya Lin','ML']]) {
+    if (id && name && initials && !friends.some(f=>f.id===id)) friends.push({id,name,initials,handle:`@${name.toLowerCase().replace(/ /g,'')}`,level:12,title:'Contender',streak:12,weeklyXp:820,badges:['strength-first'],recentWorkouts:['Easy run · 32 min'],recentPrs:[],mutualCrews:['Leg Day Legends'],activeToday:true,privacy:DEFAULT_PRIVACY});
+  }
   const incoming: FriendRequest = {
     id: "req-kieran",
     direction: "incoming",
@@ -611,3 +616,9 @@ export function groupFromInviteToken(token: string): Crew | null {
     return { id: data["id"].slice(0,80), name: data["name"].slice(0,40), description: typeof data["description"] === "string" ? data["description"].slice(0,120) : "", iconColour: data["iconColour"] === "grey" ? "grey" : data["iconColour"] === "black" ? "black" : "purple", inviteCode: data["inviteCode"].slice(0,80), ownerId: data["ownerId"] === "self" ? "fr-jake" : typeof data["ownerId"] === "string" ? data["ownerId"] : members[0]?.id ?? "", maxMembers: GROUP_CAP, partnerBadgeSlot: null, streakDays: 0, members, xpEvents: [], lastLeaderEnd: groupLeaderWindow(Date.now()).start };
   } catch { return null; }
 }
+
+export function visibleWorkoutPosts(posts:WorkoutPost[],args:{age:number;friendIds:string[];groupIds:string[];blockedIds:string[];hiddenIds:string[]}):WorkoutPost[]{
+ return posts.filter(p=>{if(args.blockedIds.includes(p.authorId)||args.hiddenIds.includes(p.id))return false;if(p.authorId==='self')return true;if(p.visibility==='private')return false;const friend=args.friendIds.includes(p.authorId);if(args.age<16)return friend&&p.visibility==='friends';return p.visibility==='friends'?friend:p.groupIds.some(id=>args.groupIds.includes(id));}).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+}
+export function validateWorkoutPost(age:number,photos:Array<{checked:boolean}>,visibility:FeedVisibility){if(photos.length>4)return {ok:false,reason:'Choose up to 4 photos.'};if(age<16&&photos.length)return {ok:false,reason:'Photos unlock at 16.'};if(age<16&&visibility==='groups')return {ok:false,reason:'Groups unlock at 16.'};if(photos.some(p=>p.checked!==true))return {ok:false,reason:'Every photo needs to pass the safety check.'};return {ok:true,reason:''};}
+export function moderateFeedComment(text:string,age:number){if(age<16)return {ok:false as const,reason:'Comments unlock at 16.'};return moderateChatMessage(text.slice(0,500),age);}

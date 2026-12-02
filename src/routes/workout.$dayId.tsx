@@ -1,3 +1,4 @@
+import { PostWorkoutSheet } from "@/components/fc/WorkoutFeed";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { WorkoutList } from "@/components/fc/WorkoutList";
@@ -141,6 +142,7 @@ function WorkoutLogger() {
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
   const [menuTarget, setMenuTarget] = useState<{ exIdx: number; setIdx?: number } | null>(null);
   const [listView, setListView] = useState(false);
+  const [postOpen, setPostOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -460,7 +462,9 @@ function WorkoutLogger() {
             </div>
           )}
 
+          <PostWorkoutSheet workout={s.workoutLog.at(-1) ?? null} open={postOpen} onClose={()=>setPostOpen(false)}/>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <Button className="fc-btn" onClick={()=>setPostOpen(true)}>Post to feed</Button>
             <button type="button" className="fc-btn" onClick={() => {
               const id = useDemo.getState().workoutLog[useDemo.getState().workoutLog.length - 1]?.id;
               if (id) void nav({ to: "/share/$workoutId", params: { workoutId: id } });

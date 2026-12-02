@@ -1,3 +1,5 @@
+import { seedWorkoutPosts } from "./feed";
+import type { WorkoutPost } from "./feed";
 import { DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences } from "./training-plan";
 import type { Programme } from "./programmes";
 import { useEffect, useState } from "react";
@@ -173,6 +175,9 @@ export type CoachConversation = {
 };
 
 type Data = {
+  workoutPosts?: WorkoutPost[];
+  hiddenFeedIds?: string[];
+  reportedFeedIds?: string[];
   appearance: AppearanceMode;
   xp: number;
   streakDays: number;
@@ -397,6 +402,9 @@ export const initialData = (): Data => {
   const social = seedJakeSocialState();
   const game = seedLeaderDemo(seedJakeGameState(), social);
   return {
+    workoutPosts: seedWorkoutPosts(),
+    hiddenFeedIds: [],
+    reportedFeedIds: [],
     appearance: "system",
     xp: game.xp,
     streakDays: game.streakDays,
@@ -494,6 +502,9 @@ export const freshData = (): Data => {
   const game = freshUserGameState();
   const social = freshSocialState("@alex");
   return {
+    workoutPosts: [],
+    hiddenFeedIds: [],
+    reportedFeedIds: [],
     appearance: "system",
     xp: 0,
     streakDays: 0,
@@ -2051,7 +2062,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 16,
+      version: 17,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return freshData();
@@ -2067,6 +2078,8 @@ export const useDemo = create<Data & Actions>()(
         if (version >= 14 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"] && Array.isArray(p["chats"])) {
           const upgraded = upgradeGroups(refreshSeededDemoForToday(persisted as Data));
           if (upgraded.email === "jake.morgan@icloud.com" && !upgraded.workoutLog.some(w => w.id.startsWith("history-12w-"))) upgraded.workoutLog = [...seedJakeWorkouts().filter(w => w.id.startsWith("history-12w-")), ...upgraded.workoutLog];
+          if (upgraded.email === "jake.morgan@icloud.com") { const seeded = seedJakeSocialState().friends; upgraded.social = { ...upgraded.social, friends: [...upgraded.social.friends, ...seeded.filter(f=>['fr-sam','fr-jas','fr-maya'].includes(f.id)&&!upgraded.social.friends.some(x=>x.id===f.id)&&!upgraded.social.blockedIds.includes(f.id))] }; }
+          if (!upgraded.workoutPosts) upgraded.workoutPosts = upgraded.email === "jake.morgan@icloud.com" ? seedWorkoutPosts() : [];
           return upgraded;
         }
         const base = initialData();

@@ -25,3 +25,5 @@
 - Keep tailored training constraints and evidence in the pure training-plan module; previews must expose infeasible volume, equipment and time combinations rather than claim compliance or override youth caps.
 
 - Exercise progress metrics are pure in exercise-progress and exclude incomplete and warm-up sets from records; seeded history is demo-only and never changes fresh accounts.
+
+- Workout feed data stays local; social.ts owns visibility, age gates and comment rules, and browser-only lazy photo checks re-encode pixels without metadata and reject unavailable or uncertain moderation.

@@ -1,3 +1,5 @@
+import { PostWorkoutSheet } from "@/components/fc/WorkoutFeed";
+import { Button } from "@/components/ui/button";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -51,6 +53,7 @@ function CardioTracker() {
   const appleConnected = Boolean(quickPlan) || s.apps.apple;
   const [timer, setTimer] = useState<SessionTimer>(IDLE_TIMER);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [postOpen, setPostOpen] = useState(false);
   const [finished, setFinished] = useState<{ id: string; summary: ReturnType<typeof buildCardioSummary>; prs: string[]; performanceBefore: number } | null>(null);
   const started = timer.running || timer.accumulatedMs > 0;
   const elapsedSec = timerElapsedSeconds(timer, nowMs);
@@ -158,6 +161,8 @@ function CardioTracker() {
             ))}
           </section>
           {finished.prs.length > 0 && <section style={{ background: "var(--fc-accent-soft)", borderRadius: 16, padding: 16 }}><span style={{ ...F.label, color: "var(--fc-accent-text)" }}>New personal bests</span>{finished.prs.map((pr) => <div key={pr} style={{ fontWeight: 700, marginTop: 8 }}>{pr}</div>)}</section>}
+          <PostWorkoutSheet workout={s.workoutLog.find(w=>w.id===finished.id)??null} open={postOpen} onClose={()=>setPostOpen(false)}/>
+          <Button className="fc-btn" onClick={()=>setPostOpen(true)}>Post to feed</Button>
           <button className="fc-btn" onClick={() => void nav({ to: "/share/$workoutId", params: { workoutId: finished.id } })}><ShareIcon size={20} />Share workout</button>
           <button className="fc-btn-secondary" onClick={() => void nav({ to: "/train" })}>Back to Training</button>
         </main>
