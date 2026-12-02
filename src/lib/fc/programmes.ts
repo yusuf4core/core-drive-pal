@@ -275,7 +275,8 @@ export const PROGRAMMES: Programme[] = [
   },
 ];
 
-export function programmeById(id: string): Programme {
+export function programmeById(id: string, generated?: Programme | null): Programme {
+  if (generated?.id === id) return generated;
   return PROGRAMMES.find((p) => p.id === id) ?? PROGRAMMES[0]!;
 }
 
@@ -283,7 +284,9 @@ export function programmeForGoal(goal: GoalType): Programme {
   return PROGRAMMES.find((p) => p.goal === goal) ?? PROGRAMMES[0]!;
 }
 
-export function dayById(dayId: string): { programme: Programme; day: ProgrammeDay } | null {
+export function dayById(dayId: string, generated?: Programme | null): { programme: Programme; day: ProgrammeDay } | null {
+  const customDay = generated?.days.find(d => d.id === dayId);
+  if (generated && customDay) return { programme: generated, day: customDay };
   for (const programme of PROGRAMMES) {
     const day = programme.days.find((d) => d.id === dayId);
     if (day) return { programme, day };

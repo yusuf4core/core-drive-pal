@@ -1,3 +1,5 @@
+import { DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences } from "./training-plan";
+import type { Programme } from "./programmes";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -195,6 +197,8 @@ type Data = {
   usualTrainingTime: string;
   sessionTimes: Record<string, string>;
   workoutTweaks: Record<string, WorkoutTweak>;
+  generatedProgramme?: Programme | null;
+  planPreferences?: PlanPreferences;
   programmeId: string;
   programmeWeek: number;
   workoutLog: WorkoutEntry[];
@@ -1947,7 +1951,8 @@ export const useDemo = create<Data & Actions>()(
         const age = dt ? ageOf(dt) : 18;
         const defaults = ageBandDefaults(age);
         const chosenGoal = pending.goal ?? "build";
-        const prog = programmeForGoal(chosenGoal);
+        const generated = generateTrainingPlan({ days: pending.trainingDays, goal: chosenGoal, age, preferences: { ...DEFAULT_PLAN_PREFS, split: pending.split ?? "auto" } });
+        const prog = generated.feasible ? generated : programmeForGoal(chosenGoal);
         const usualTime = timeForTrainingSlot(pending.timeSlot);
         const canBonus = pending.canCode ? 10 : 0;
         const cleanName = firstName?.trim() || "Alex";
@@ -1991,6 +1996,8 @@ export const useDemo = create<Data & Actions>()(
             trainingDays: pending.trainingDays,
           },
           profilePersonalised: false,
+          generatedProgramme: generated.feasible ? generated : null,
+          planPreferences: generated.preferences,
           programmeId: prog.id,
           programmeWeek: 1,
           usualTrainingTime: usualTime,

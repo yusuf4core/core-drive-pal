@@ -77,7 +77,7 @@ function Today() {
   const gameDate = dateKeyFrom(Date.now(), s.game.dayOffset);
   const todayLog = s.log.filter((entry) => entry.date === today);
   const canCount = todayLog.filter((entry) => entry.kind === "4core").reduce((total, entry) => total + entry.qty, 0);
-  const prog = programmeById(s.programmeId);
+  const prog = programmeById(s.programmeId, s.generatedProgramme);
   const schedule = getWeekSchedule(prog, s.workoutLog, s.programmeWeek);
   const sessionDay = schedule.todaySession ?? schedule.nextSession;
   const hasPlannedToday = Boolean(schedule.todaySession);

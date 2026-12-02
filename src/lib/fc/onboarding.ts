@@ -1,3 +1,4 @@
+import type { Split } from "./training-plan";
 import { seedDemoGroups, groupFromInviteToken, type Crew } from "./social";
 import type { Dob } from "./data";
 import type { GoalType } from "./goals";
@@ -10,6 +11,7 @@ export type TrainingTimeSlot = "morning" | "after-work" | "evening";
 export type PendingOnboarding = {
   dob: Dob;
   goal: GoalType | null;
+  split?: Split;
   trainingDays: number;
   timeSlot: TrainingTimeSlot;
   canCode: string | null;

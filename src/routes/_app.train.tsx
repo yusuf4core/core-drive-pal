@@ -1,3 +1,5 @@
+import { PlanOverview, WhyThisPlan } from "@/components/fc/TrainingPlan";
+import type { TailoredPlan } from "@/lib/fc/training-plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -43,7 +45,7 @@ function Train() {
   const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
   const [trainTogetherOpen, setTrainTogetherOpen] = useState(false);
   const [liftId, setLiftId] = useState("back-squat");
-  const prog = programmeById(s.programmeId);
+  const prog = programmeById(s.programmeId, s.generatedProgramme);
   const under16 = isUnder16(s.dob);
   const simple = !s.advancedStats;
   const activeTrainTogether = s.social.trainTogether.find((t) => t.status === "active");
@@ -155,6 +157,8 @@ function Train() {
 </>}
 
               <div style={{ gridColumn: "1 / -1" }}>
+                <WhyThisPlan />
+                {s.generatedProgramme && "muscleSets" in s.generatedProgramme && <PlanOverview plan={s.generatedProgramme as TailoredPlan} />}
                 <Button className="fc-btn-secondary w-full" onClick={() => setCardioOpen(true)}>Start cardio</Button>
                 <FirstRunTip id="tip-train" text="Tap Start to log sets, or check Progress for your best lifts." />
               </div>

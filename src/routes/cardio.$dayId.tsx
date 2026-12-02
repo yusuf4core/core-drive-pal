@@ -45,7 +45,7 @@ function CardioTracker() {
   const nav = useNavigate();
   const hydrated = useHydrated();
   const s = useDemo();
-  const match = dayById(dayId);
+  const match = dayById(dayId, s.generatedProgramme);
   const quickPlan = quickCardioPlan(dayId);
   const plan = quickPlan ?? (match ? cardioPlanForDay(match.day) : null);
   const appleConnected = Boolean(quickPlan) || s.apps.apple;

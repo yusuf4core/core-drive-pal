@@ -21,3 +21,5 @@
 - Group and badge public links carry validated local-demo snapshots only; this lets shared pages open on another device without introducing backend storage.
 
 - Share image renderers receive their output height and reflow content rather than cropping a story image; both supported sizes must retain the logo, name and bottom stats.
+
+- Keep tailored training constraints and evidence in the pure training-plan module; previews must expose infeasible volume, equipment and time combinations rather than claim compliance or override youth caps.

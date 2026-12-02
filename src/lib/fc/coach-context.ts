@@ -1,3 +1,4 @@
+import type { Programme } from "./programmes";
 import { nextReward, nowTime, todayKey } from "./data";
 import { exerciseLoadLabel } from "./exercises";
 import { computeReadiness, est1RM, getWeekSchedule, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
@@ -206,6 +207,7 @@ export function buildCoachContext(args: {
   from4Core: Nutrients;
   waterMl: number;
   weekHistory: DaySummary[];
+  generatedProgramme?: Programme | null;
   programmeId: string;
   programmeWeek: number;
   readiness: ReadinessMetrics;
@@ -217,7 +219,7 @@ export function buildCoachContext(args: {
   foundersClaimed: number;
   sessionPreferences: string[];
 }): CoachContextPayload {
-  const prog = programmeById(args.programmeId);
+  const prog = programmeById(args.programmeId, args.generatedProgramme);
   const simpleMode = args.simpleMode ?? true;
   const schedule = getWeekSchedule(prog, args.workoutLog, args.programmeWeek);
   const nextDay = schedule.todaySession ?? schedule.nextSession;
@@ -386,6 +388,7 @@ export function useCoachContext(): CoachContextPayload {
     from4Core,
     waterMl,
     weekHistory: s.weekHistory,
+    generatedProgramme: s.generatedProgramme ?? null,
     programmeId: s.programmeId,
     programmeWeek: s.programmeWeek,
     readiness: s.readiness,

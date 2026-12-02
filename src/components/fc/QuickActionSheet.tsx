@@ -24,7 +24,7 @@ export function QuickActionSheet({
 }) {
   const nav = useNavigate();
   const s = useDemo();
-  const prog = programmeById(s.programmeId);
+  const prog = programmeById(s.programmeId, s.generatedProgramme);
   const schedule = getWeekSchedule(prog, s.workoutLog, s.programmeWeek);
   const nextDay = schedule.nextSession;
   const simple = !s.advancedStats;

@@ -27,7 +27,7 @@ function relativeTime(iso: string): string {
 export function useNotifBuildState(): NotifBuildState {
   const s = useDemo();
   const fuel = useTodayTotals();
-  const prog = programmeById(s.programmeId);
+  const prog = programmeById(s.programmeId, s.generatedProgramme);
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 7);
   const cutKey = cutoff.toISOString().slice(0, 10);

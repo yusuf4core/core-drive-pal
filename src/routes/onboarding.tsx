@@ -1,3 +1,4 @@
+import { SplitPicker } from "@/components/fc/TrainingPlan";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -324,6 +325,7 @@ function Onboarding() {
               <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <h1 style={h1Style}>How often do you train?</h1>
+                  <SplitPicker days={pending.trainingDays} value={pending.split ?? "auto"} onChange={split => s.updatePendingOnboarding({ split })} />
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
                     {[2, 3, 4, 5, 6].map((n) => {
                       const active = pending.trainingDays === n;

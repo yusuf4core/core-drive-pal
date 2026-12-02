@@ -62,7 +62,7 @@ function WorkoutLogger() {
   const nav = useNavigate();
   const hydrated = useHydrated();
   const s = useDemo();
-  const match = dayById(dayId);
+  const match = dayById(dayId, s.generatedProgramme);
   const today = todayKey();
 
   const findLastSets = (exerciseId: string): LoggedSet[] | null => {
