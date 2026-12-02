@@ -7,6 +7,9 @@ import { F, Sheet } from "./ui";
 import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
 import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
 import { useDemo } from "@/lib/fc/store";
+import { StartCardioSheet } from "./StartCardioSheet";
+import { workoutRouteForDay } from "@/lib/fc/cardio-entry";
+import { Button } from "@/components/ui/button";
 
 export function QuickActionSheet({
   open,
@@ -27,6 +30,7 @@ export function QuickActionSheet({
   const simple = !s.advancedStats;
   const nextTitle = sessionDisplayName(nextDay.id, nextDay.title, simple);
   const [usualsOpen, setUsualsOpen] = useState(false);
+  const [cardioOpen, setCardioOpen] = useState(false);
 
   const go = (fn: () => void) => {
     onClose();
@@ -70,7 +74,7 @@ export function QuickActionSheet({
   };
 
   return (
-    <Sheet open={open} onClose={() => { setUsualsOpen(false); onClose(); }} title={streakUrgent ? "Keep your streak" : "Log"}>
+    <><Sheet open={open} onClose={() => { setUsualsOpen(false); onClose(); }} title={streakUrgent ? "Keep your streak" : "Log"}>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {streakUrgent && (
           <div style={{ ...rowStyle, background: "var(--fc-accent-soft)", flexWrap: "wrap" }}>
@@ -187,7 +191,7 @@ export function QuickActionSheet({
 
         <button
           type="button"
-          onClick={() => go(() => void nav({ to: "/workout/$dayId", params: { dayId: nextDay.id } }))}
+          onClick={() => go(() => void nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } }))}
           style={rowStyle}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
@@ -199,6 +203,8 @@ export function QuickActionSheet({
           </div>
           <span style={{ fontSize: 18, color: "var(--fc-text-muted)" }}>›</span>
         </button>
+
+        <Button variant="ghost" onClick={() => { onClose(); setCardioOpen(true); }} style={rowStyle}>Start cardio<span aria-hidden="true">›</span></Button>
 
         <div style={{ ...rowStyle, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
@@ -238,5 +244,6 @@ export function QuickActionSheet({
         </button>
       </div>
     </Sheet>
+    <StartCardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} /></>
   );
 }

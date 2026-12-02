@@ -1,5 +1,9 @@
 # Investor demo roadmap
 
+- [x] Add Train and Log cardio selection, and Jake's Wednesday easy run.
+- [x] Correct weighted bodyweight and audit all exercise tracking types.
+- [x] Run tests and check both fixes at 375x667.
+
 - [x] Add pure exercise tracking types, timestamp timer, pace maths, simulated Apple Health metrics, intervals, splits and cardio PR rules.
 - [x] Build the planned-session cardio tracker with start/pause/stop, outdoor OpenStreetMap route, live metrics and full finish summary.
 - [x] Add swipeable workout share cards, image export, share actions and public `/w/$id` pages linked to invite onboarding.

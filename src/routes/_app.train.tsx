@@ -5,9 +5,11 @@ import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { MoreHorizontalIcon, PrIcon, ShareIcon, StrengthIcon } from "@/components/fc/icons";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, card, grid } from "@/components/fc/ui";
 import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
+import { StartCardioSheet } from "@/components/fc/StartCardioSheet";
+import { Button } from "@/components/ui/button";
 import { todayKey } from "@/lib/fc/data";
 import { PROGRAMMES, est1RM, getWeekSchedule, programmeById } from "@/lib/fc/programmes";
-import { workoutRouteForDay } from "@/lib/fc/cardio-entry";
+import { demoCardioForAccount, workoutRouteForDay } from "@/lib/fc/cardio-entry";
 import { pageHead } from "@/lib/fc/head";
 import { bestLiftLabel, fmtInt, loadLabel, sessionDisplayName } from "@/lib/fc/simple";
 import { isUnder16, useDemo } from "@/lib/fc/store";
@@ -36,6 +38,8 @@ function Train() {
     s.setTabState("/train", { segment: nextSeg });
   };
   const [progOpen, setProgOpen] = useState(false);
+  const [cardioOpen, setCardioOpen] = useState(false);
+  const demoCardio = demoCardioForAccount(s.email);
   const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
   const [trainTogetherOpen, setTrainTogetherOpen] = useState(false);
   const [liftId, setLiftId] = useState("back-squat");
@@ -147,13 +151,14 @@ function Train() {
               </section>
 
               <div style={{ gridColumn: "1 / -1" }}>
+                <Button className="fc-btn-secondary w-full" onClick={() => setCardioOpen(true)}>Start cardio</Button>
                 <FirstRunTip id="tip-train" text="Tap Start to log sets, or check Progress for your best lifts." />
               </div>
 
               <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>This week</h2>
-                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{schedule.doneCount} / {prog.days.length} done</span>
+                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{schedule.doneCount + (demoCardio && s.workoutLog.some((w) => w.dayId === demoCardio.id && w.week === s.programmeWeek) ? 1 : 0)} / {prog.days.length + (demoCardio ? 1 : 0)} done</span>
                 </div>
                 {schedule.items.map(({ day, done, isToday }) => {
                   const dayTitle = sessionDisplayName(day.id, day.title, simple);
@@ -168,6 +173,11 @@ function Train() {
                     </div>
                   );
                 })}
+                {demoCardio && <div style={{ display: "flex", gap: 12, padding: "12px 10px", borderRadius: 12, background: "var(--fc-surface-2)", alignItems: "center" }}>
+                  <span style={{ ...F.label, width: 40 }}>Wed</span>
+                  <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600 }}>{demoCardio.title}</div><div style={F.sub}>Outdoor · 30 min</div></div>
+                  <Button className="fc-btn-secondary" onClick={() => void nav({ to: "/cardio/$dayId", params: { dayId: demoCardio.id } })}>Start</Button>
+                </div>}
               </section>
 
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "4px 2px" }}>
@@ -278,6 +288,7 @@ function Train() {
           </div>
         </div>
       </Sheet>
+      <StartCardioSheet open={cardioOpen} onClose={() => setCardioOpen(false)} />
       <Sheet open={sessionMenuOpen} onClose={() => setSessionMenuOpen(false)} title={nextTitle}>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {!under16 && (

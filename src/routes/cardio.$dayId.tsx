@@ -11,6 +11,7 @@ import { F } from "@/components/fc/ui";
 import { todayKey } from "@/lib/fc/data";
 import { pageHead } from "@/lib/fc/head";
 import { dayById } from "@/lib/fc/programmes";
+import { quickCardioPlan } from "@/lib/fc/cardio-entry";
 import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
 import { useDemo, useHydrated } from "@/lib/fc/store";
 import {
@@ -45,16 +46,18 @@ function CardioTracker() {
   const hydrated = useHydrated();
   const s = useDemo();
   const match = dayById(dayId);
-  const plan = match ? cardioPlanForDay(match.day) : null;
+  const quickPlan = quickCardioPlan(dayId);
+  const plan = quickPlan ?? (match ? cardioPlanForDay(match.day) : null);
+  const appleConnected = Boolean(quickPlan) || s.apps.apple;
   const [timer, setTimer] = useState<SessionTimer>(IDLE_TIMER);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [finished, setFinished] = useState<{ id: string; summary: ReturnType<typeof buildCardioSummary>; prs: string[]; performanceBefore: number } | null>(null);
   const started = timer.running || timer.accumulatedMs > 0;
   const elapsedSec = timerElapsedSeconds(timer, nowMs);
   const distanceKm = plan ? Math.min(plan.targetDistanceKm, simulatedDistanceKm(elapsedSec, plan.targetDistanceKm)) : 0;
-  const live = simulateLiveCardio(elapsedSec, distanceKm, s.apps.apple);
+  const live = simulateLiveCardio(elapsedSec, distanceKm, appleConnected);
   const intervals = plan ? intervalState(plan, elapsedSec) : null;
-  const displayTitle = match ? sessionDisplayName(match.day.id, match.day.title, !s.advancedStats) : "Cardio";
+  const displayTitle = quickPlan?.title ?? (match ? sessionDisplayName(match.day.id, match.day.title, !s.advancedStats) : "Cardio");
 
   useEffect(() => {
     if (!timer.running) return;
@@ -63,7 +66,7 @@ function CardioTracker() {
   }, [timer.running]);
 
   if (!hydrated) return <FourSplash />;
-  if (!match || !plan) {
+  if (!plan) {
     return (
       <div className="fourcore-design" style={{ padding: 32, background: "var(--fc-bg)", color: "var(--fc-text)" }}>
         <h1 style={F.title}>Session not found.</h1>
@@ -95,15 +98,15 @@ function CardioTracker() {
     const paused = pauseSessionTimer(timer, Date.now());
     setTimer(paused);
     const finalSeconds = timerElapsedSeconds(paused, Date.now());
-    const summary = buildCardioSummary({ plan, durationSec: finalSeconds, distanceKm, appleConnected: s.apps.apple });
+    const summary = buildCardioSummary({ plan, durationSec: finalSeconds, distanceKm, appleConnected });
     const prs = cardioPrs(s.workoutLog, summary);
     const performanceBefore = s.workoutLog.some((workout) => workout.date === todayKey()) ? 100 : 0;
     s.logWorkout({
       date: todayKey(),
       week: s.programmeWeek,
-      programmeId: match.programme.id,
-      dayId: match.day.id,
-      title: match.day.title,
+      programmeId: match?.programme.id ?? s.programmeId,
+      dayId,
+      title: plan.title,
       durationMin: Math.max(1, Math.round(finalSeconds / 60)),
       volumeKg: 0,
       prs,
@@ -199,10 +202,10 @@ function CardioTracker() {
         <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <AppleHealthIcon size={30} color="#eb0448" />
-            <div style={{ flex: 1 }}><strong style={{ fontSize: 16 }}>Apple Health</strong><div style={F.sub}>{s.apps.apple ? "Synced from Apple Health" : "Connect for simulated live heart rate and steps"}</div></div>
-            {!s.apps.apple && <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14 }} onClick={() => { s.set({ apps: { ...s.apps, apple: true } }); toast.success("Apple Health connected"); }}>Connect</button>}
+            <div style={{ flex: 1 }}><strong style={{ fontSize: 16 }}>Apple Health</strong><div style={F.sub}>{appleConnected ? "Simulated live heart rate and steps" : "Connect for simulated live heart rate and steps"}</div></div>
+            {!appleConnected && <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 12px", fontSize: 14 }} onClick={() => { s.set({ apps: { ...s.apps, apple: true } }); toast.success("Apple Health connected"); }}>Connect</button>}
           </div>
-          {s.apps.apple && <span style={{ ...F.label, color: "var(--fc-accent-text)", display: "inline-flex", alignItems: "center", gap: 6 }}><CheckIcon size={16} />Connected on this iPhone demo</span>}
+          {appleConnected && <span style={{ ...F.label, color: "var(--fc-accent-text)", display: "inline-flex", alignItems: "center", gap: 6 }}><CheckIcon size={16} />Connected on this iPhone demo</span>}
         </section>
 
         {plan.outdoor && <section style={{ display: "flex", flexDirection: "column", gap: 8 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><TimerIcon size={18} color="var(--fc-accent-text)" /><h2 style={{ ...F.title, fontSize: 20, margin: 0 }}>Your route</h2></div><CardioRouteMap progress={distanceKm / plan.targetDistanceKm} /></section>}

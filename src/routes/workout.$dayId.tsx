@@ -12,7 +12,7 @@ import { F, Sheet, card } from "@/components/fc/ui";
 import { todayKey } from "@/lib/fc/data";
 import { exerciseById, findExerciseByName, type Exercise } from "@/lib/fc/exercises";
 import { isCardioDay } from "@/lib/fc/cardio-entry";
-import { showsRepsInput, showsWeightInput, type TrackingType } from "@/lib/fc/tracking";
+import { formatTrackedWeight, showsRepsInput, showsWeightInput, type TrackingType } from "@/lib/fc/tracking";
 import { pageHead } from "@/lib/fc/head";
 import { dayById, est1RM, type LoggedSet } from "@/lib/fc/programmes";
 import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
@@ -53,7 +53,8 @@ function formatClock(sec: number): string {
 function formatActiveSet(set: LoggedSet, type: TrackingType): string {
   if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
   if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
-  return `${set.reps} reps · ${set.weightKg} kg`;
+  if (type === "band") return `${set.reps} reps · band`;
+  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type)}`;
 }
 
 function WorkoutLogger() {
@@ -526,7 +527,7 @@ function WorkoutLogger() {
                 {showsWeightInput(focusedTrackingType) && <>
                   <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-text-muted)", margin: "0 10px" }}>·</span>
                   <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-accent-text)" }}>
-                    {focusedSet.weightKg} kg
+                    {formatTrackedWeight(focusedSet.weightKg, focusedTrackingType)}
                   </span>
                 </>}
                 {safeSetIdx === 0 && !focusedExercise.hasHistory && focusedMeta?.type !== "cardio" && focusedMeta?.equipment !== "bodyweight" && (
@@ -569,7 +570,7 @@ function WorkoutLogger() {
                   >
                     −
                   </button>
-                  <span style={{ ...F.data, fontWeight: 700 }}>kg</span>
+                  <span style={{ ...F.data, fontWeight: 700 }}>{focusedTrackingType === "weighted-bodyweight" ? "+kg" : "kg"}</span>
                   <button
                     type="button"
                     aria-label="Increase weight by 2.5 kg"

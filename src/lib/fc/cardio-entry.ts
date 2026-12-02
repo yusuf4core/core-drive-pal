@@ -1,5 +1,33 @@
 import { exerciseById } from "./exercises";
 import type { ProgrammeDay } from "./programmes";
+import { cardioPlanForDay, type CardioPlan } from "./tracking";
+
+export const CARDIO_ACTIVITIES = ["Run", "Walk", "Cycle", "Row", "Intervals", "Other"] as const;
+export type CardioActivity = typeof CARDIO_ACTIVITIES[number];
+
+export function cardioEntryId(activity: CardioActivity, outdoor: boolean): string {
+  return `quick-${activity.toLowerCase()}-${outdoor ? "outdoor" : "indoor"}`;
+}
+
+export const DEMO_CARDIO_DAY: ProgrammeDay = {
+  id: "demo-easy-run", dayLabel: "Wed", title: "Easy run 5 km", estMinutes: 30, load: "low",
+  exercises: [{ id: "run-z2", name: "Easy run", sets: 1, reps: "30 min", targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }],
+};
+
+export function demoCardioForAccount(email: string): ProgrammeDay | null {
+  return email === "jake.morgan@icloud.com" ? DEMO_CARDIO_DAY : null;
+}
+
+export function quickCardioPlan(id: string): CardioPlan | null {
+  if (id === DEMO_CARDIO_DAY.id) return cardioPlanForDay(DEMO_CARDIO_DAY);
+  const activity = CARDIO_ACTIVITIES.find((item) => id === cardioEntryId(item, true) || id === cardioEntryId(item, false));
+  if (!activity) return null;
+  return {
+    title: activity, outdoor: id.endsWith("-outdoor"), trackingType: activity === "Intervals" ? "intervals" : "cardio",
+    targetDistanceKm: activity === "Cycle" ? 20 : activity === "Walk" || activity === "Row" ? 3 : 5,
+    workSec: activity === "Intervals" ? 60 : 0, restSec: activity === "Intervals" ? 30 : 0, rounds: activity === "Intervals" ? 8 : 1,
+  };
+}
 
 export function isCardioDay(day: ProgrammeDay): boolean {
   return day.exercises.length > 0 && day.exercises.every((template) => {

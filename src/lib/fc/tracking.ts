@@ -1,7 +1,7 @@
 import type { Exercise } from "./exercises";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes";
 
-export type TrackingType = "strength" | "bodyweight" | "time" | "cardio" | "intervals";
+export type TrackingType = "strength" | "weighted-bodyweight" | "bodyweight" | "band" | "loaded-time" | "time" | "cardio" | "intervals";
 
 export function trackingTypeForExercise(
   exercise: Pick<Exercise, "id" | "name" | "type" | "equipment" | "movementPattern">,
@@ -13,19 +13,26 @@ export function trackingTypeForExercise(
     return "time";
   }
   if (exercise.type === "mobility") return "time";
+  if (exercise.movementPattern === "carry") return "loaded-time";
+  if (/weighted|loaded/.test(text) && exercise.equipment === "bodyweight") return "weighted-bodyweight";
+  if (exercise.equipment === "band") return "band";
   if (exercise.equipment === "bodyweight") {
-    if (/plank|hold|dead-bug|hollow/.test(text)) return "time";
+    if (/plank|hold/.test(text)) return "time";
     return "bodyweight";
   }
   return "strength";
 }
 
 export function showsRepsInput(type: TrackingType): boolean {
-  return type === "strength" || type === "bodyweight";
+  return type === "strength" || type === "weighted-bodyweight" || type === "bodyweight" || type === "band";
 }
 
 export function showsWeightInput(type: TrackingType): boolean {
-  return type === "strength";
+  return type === "strength" || type === "weighted-bodyweight" || type === "loaded-time";
+}
+
+export function formatTrackedWeight(weightKg: number, type: TrackingType): string {
+  return `${type === "weighted-bodyweight" ? "+" : ""}${weightKg} kg`;
 }
 
 export type SessionTimer = {
