@@ -77,7 +77,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
                 width: "100%",
                 minHeight: 56,
                 padding: "12px 14px",
-                borderRadius: 12,
+                borderRadius: "var(--fc-radius-pill)",
                 border: "1px solid var(--fc-border)",
                 background: "var(--fc-surface-2)",
                 color: "var(--fc-text)",
@@ -109,7 +109,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
       )}
 
       {tab === "contacts" && contactsStep === "permission" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 16, borderRadius: 12, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface-2)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 16, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface-2)" }}>
           <div style={{ fontWeight: 700, fontSize: 17 }}>Allow 4Core to access Contacts?</div>
           <p style={{ ...F.sub, margin: 0 }}>
             Simulated permission prompt for the demo. Nothing is ever sent automatically.
@@ -131,7 +131,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
             return (
               <div key={c.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid var(--fc-border)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                  <span style={{ width: 40, height: 40, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{c.initials}</span>
+                  <span style={{ width: 40, height: 40, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{c.initials}</span>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 16 }}>{c.name}</div>
                     <div style={F.sub}>{p.handle}</div>
@@ -163,7 +163,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
             return (
               <div key={c.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 0", borderTop: "1px solid var(--fc-border)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                  <span style={{ width: 40, height: 40, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{c.initials}</span>
+                  <span style={{ width: 40, height: 40, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{c.initials}</span>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 16 }}>{c.name}</div>
                     <div style={F.sub}>{c.phoneMask}</div>
@@ -194,7 +194,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
             placeholder="Search by @username or name"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            style={{ height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 14px", fontSize: 16 }}
+            style={{ height: 48, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 14px", fontSize: 16 }}
           />
           {results.map((p) => {
             const isFriend = friendIds.has(p.id);
@@ -230,7 +230,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
 
       {tab === "qr" && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center" }}>
-          <div style={{ padding: 18, borderRadius: 16, background: "#ffffff", border: "1px solid var(--fc-border)" }}>
+          <div style={{ padding: 18, borderRadius: "var(--fc-radius-card)", background: "#ffffff", border: "1px solid var(--fc-border)" }}>
             <svg width={168} height={168} viewBox="0 0 21 21" role="img" aria-label={`QR code for ${s.social.handle}`}>
               <rect width={21} height={21} fill="#ffffff" />
               <path fill="#000000" d="M1 1h6v6H1zm1 1v4h4V2zm1 1h2v2H3zM14 1h6v6h-6zm1 1v4h4V2zm1 1h2v2h-2zM1 14h6v6H1zm1 1v4h4v-4zm1 1h2v2H3zM9 2h2v2H9zm0 4h1v3H9zm2 1h2v2h-2zm-3 3h3v2H8zm5 0h2v3h-2zm-4 4h2v2H9zm4 1h2v2h-2zm3-5h2v2h-2zm-1 4h4v2h-4zm1 3h2v2h-2zm-7 2h2v1H9z" />
@@ -246,7 +246,7 @@ export function AddFriendsSheet({ open, onClose }: { open: boolean; onClose: () 
       {tab === "link" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <p style={{ ...F.body, margin: 0 }}>Share your invite link. When a friend joins, you earn 100 XP.</p>
-          <div style={{ padding: 12, borderRadius: 10, background: "var(--fc-surface-2)", ...F.data, overflowWrap: "anywhere" }}>{inviteUrl}</div>
+          <div style={{ padding: 12, borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)", ...F.data, overflowWrap: "anywhere" }}>{inviteUrl}</div>
           <button type="button" className="fc-btn" onClick={() => void shareInvite()}>Share invite link</button>
         </div>
       )}

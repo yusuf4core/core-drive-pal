@@ -34,7 +34,7 @@ export function XpToastBar() {
         background: "#000000",
         color: "#ffffff",
         border: "1px solid rgba(155,92,255,0.65)",
-        borderRadius: 999,
+        borderRadius: "var(--fc-radius-pill)",
         padding: "10px 18px",
         display: "inline-flex",
         alignItems: "center",

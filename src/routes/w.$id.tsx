@@ -44,14 +44,14 @@ function PublicWorkoutPage() {
     <div className="fourcore-design" style={{ minHeight: "100dvh", background: "#0a0a0a", color: "#ffffff", padding: "max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom))" }}>
       <main style={{ maxWidth: 480, margin: "0 auto", display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}><FourMark size={42} color="#9b5cff" /><span style={{ ...F.label, color: "#c4c4c4" }}>{displayName} · 4Core</span></div>
-        <section style={{ background: "#151515", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+        <section style={{ background: "#151515", borderRadius: "var(--fc-radius-card)", padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
           <span style={{ ...F.label, color: "#9b5cff" }}>Workout complete</span>
           <h1 style={{ ...F.title, fontSize: 38, margin: 0 }}>{workout.title}</h1>
           <div style={{ ...F.hero, fontSize: 64, color: "#9b5cff" }}>{workout.cardio ? `${formatDistance(workout.cardio.distanceKm)} km` : `${workout.durationMin} min`}</div>
           <p style={{ ...F.body, color: "#d8d8d8", margin: 0 }}>{workout.cardio ? `${formatDuration(workout.cardio.durationSec)} · ${formatPace(workout.cardio.avgPaceSecKm)} · ${workout.cardio.avgHr} bpm average` : `${fmtInt(workout.volumeKg)} kg moved · ${workout.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} sets`}</p>
           {workout.cardio && <RouteLineSvg progress={1} height={220} />}
           <p style={{ ...F.body, margin: 0 }}>{workoutComparison(workout)}</p>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#1f1f1f", borderRadius: 14, padding: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, background: "#1f1f1f", borderRadius: "var(--fc-radius-card)", padding: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}><HexRing core="performance" percent={100} size={48} closed /><span style={{ fontSize: 14 }}>Performance closed</span></div>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, ...F.num, fontSize: 20 }}>23<StreakIcon size={24} /></span>
           </div>

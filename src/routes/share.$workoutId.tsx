@@ -105,7 +105,7 @@ function ShareWorkout() {
   };
 
   const cardStyle = {
-    borderRadius: 20,
+    borderRadius: "var(--fc-radius-card)",
     minHeight: ratio === 1350 ? 480 : 560,
     padding: 20,
     background: background === "brand" ? "#0a0a0a" : background === "light" ? "#ffffff" : "repeating-conic-gradient(#ececec 0 25%, #ffffff 0 50%) 50% / 24px 24px",
@@ -122,7 +122,7 @@ function ShareWorkout() {
     <div className="fourcore-design" style={{ minHeight: "100dvh", background: "var(--fc-bg)", color: "var(--fc-text)", paddingBottom: 32 }}>
       <header style={{ background: "#000000", color: "#ffffff", padding: "8px 12px", paddingTop: "max(8px, env(safe-area-inset-top))" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", alignItems: "center", gap: 8 }}>
-          <button aria-label="Back to workout history" onClick={() => void nav({ to: "/train" })} style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "transparent", color: "#ffffff" }}><BackIcon size={22} color="#ffffff" /></button>
+          <button aria-label="Back to workout history" onClick={() => void nav({ to: "/train" })} style={{ width: 44, height: 44, border: 0, borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff" }}><BackIcon size={22} color="#ffffff" /></button>
           <div><h1 style={{ ...F.title, fontSize: 24, margin: 0 }}>Nice work.</h1><div style={{ ...F.subDark, fontSize: 13 }}>Pick a card and share it</div></div>
         </div>
       </header>
@@ -179,7 +179,7 @@ function ShareWorkout() {
         </div>
 
         <div style={{ display: "flex", justifyContent: "center", gap: 8 }} aria-label="Choose share card">
-          {[0, 1, 2, 3].map((cardIndex) => <button key={cardIndex} aria-label={`Show card ${cardIndex + 1}`} aria-pressed={index === cardIndex} onClick={() => setIndex(cardIndex)} style={{ width: 44, height: 44, minHeight: 44, border: 0, background: "transparent", padding: 16 }}><span style={{ display: "block", width: 8, height: 8, borderRadius: 999, background: index === cardIndex ? "var(--fc-accent-text)" : "var(--fc-border-strong)" }} /></button>)}
+          {[0, 1, 2, 3].map((cardIndex) => <button key={cardIndex} aria-label={`Show card ${cardIndex + 1}`} aria-pressed={index === cardIndex} onClick={() => setIndex(cardIndex)} style={{ width: 44, height: 44, minHeight: 44, border: 0, background: "transparent", padding: 16 }}><span style={{ display: "block", width: 8, height: 8, borderRadius: "var(--fc-radius-pill)", background: index === cardIndex ? "var(--fc-accent-text)" : "var(--fc-border-strong)" }} /></button>)}
         </div>
 
         <div className="fc-seg-track" role="radiogroup" aria-label="Image ratio"><button className="fc-seg-btn" aria-checked={ratio === 1920} role="radio" onClick={() => setRatio(1920)}>Story 9:16</button><button className="fc-seg-btn" aria-checked={ratio === 1350} role="radio" onClick={() => setRatio(1350)}>Post 4:5</button></div>
@@ -187,7 +187,7 @@ function ShareWorkout() {
           {(["brand", "light", "transparent"] as const).map((mode) => <button key={mode} role="radio" aria-checked={background === mode} className="fc-seg-btn" onClick={() => setBackground(mode)}>{mode === "brand" ? "Brand" : mode === "light" ? "Light" : "Sticker"}</button>)}
         </div>
 
-        <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+        <section style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
           <h2 style={{ ...F.title, fontSize: 20, margin: 0 }}>Share</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
             <button className="fc-btn" onClick={() => void shareImage("Instagram Stories")}>Instagram Stories</button>

@@ -152,7 +152,7 @@ function StreakScreen() {
                     aria-label={`${cell.key}: ${c.label}`}
                     style={{
                       minHeight: 40,
-                      borderRadius: 10,
+                      borderRadius: "var(--fc-radius-inner)",
                       border: `1px solid ${c.border}`,
                       background: c.bg,
                       color: c.fg,

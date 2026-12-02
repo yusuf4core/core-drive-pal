@@ -47,7 +47,7 @@ export function QuickActionSheet({
     width: "100%",
     minHeight: 54,
     padding: "12px 14px",
-    borderRadius: 12,
+    borderRadius: "var(--fc-radius-inner)",
     border: 0,
     background: "var(--fc-surface-2)",
     color: "var(--fc-text)",
@@ -61,7 +61,7 @@ export function QuickActionSheet({
   const topCardStyle = {
     minHeight: 84,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: "var(--fc-radius-inner)",
     border: 0,
     background: "var(--fc-surface-2)",
     color: "var(--fc-text)",
@@ -116,7 +116,7 @@ export function QuickActionSheet({
         </div>
 
         {usualsOpen && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: 12, background: "var(--fc-surface-2)" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)" }}>
             {s.savedMeals.length === 0 ? (
               <div style={{ ...F.sub, padding: 6 }}>Log a meal twice and it appears here for one-tap repeat.</div>
             ) : (
@@ -218,14 +218,14 @@ export function QuickActionSheet({
             <button
               type="button"
               onClick={() => addWater(250)}
-              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: 0, background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14 }}
+              style={{ minHeight: 44, padding: "0 14px", borderRadius: "var(--fc-radius-pill)", border: 0, background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14 }}
             >
               +250 ml
             </button>
             <button
               type="button"
               onClick={() => addWater(500)}
-              style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 14 }}
+              style={{ minHeight: 44, padding: "0 14px", borderRadius: "var(--fc-radius-pill)", border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 14 }}
             >
               +500 ml
             </button>

@@ -18,7 +18,7 @@ const pill = (active: boolean) =>
   ({
     height: 36,
     padding: "0 12px",
-    borderRadius: 8,
+    borderRadius: "var(--fc-radius-inner)",
     border: active ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)",
     background: active ? "var(--fc-accent-soft)" : "var(--fc-surface)",
     color: active ? "var(--fc-accent-text)" : "var(--fc-text)",
@@ -31,7 +31,7 @@ const field = {
   height: 46,
   width: "100%",
   border: "1px solid var(--fc-border-strong)",
-  borderRadius: 8,
+  borderRadius: "var(--fc-radius-inner)",
   padding: "0 12px",
   fontSize: 16,
   background: "var(--fc-input-bg)",
@@ -235,7 +235,7 @@ export function FoodSearchSheet({
               fontSize: 14,
               minHeight: 44,
               padding: "8px 14px",
-              borderRadius: 999,
+              borderRadius: "var(--fc-radius-pill)",
               border: meal === m.id ? "1px solid #5802ae" : "1px solid var(--fc-border)",
               background: meal === m.id ? "#5802ae" : "var(--fc-surface)",
               color: meal === m.id ? "#ffffff" : "var(--fc-text-muted)",
@@ -259,7 +259,7 @@ export function FoodSearchSheet({
               style={field}
             />
             {query && (
-              <button onClick={() => setQuery("")} style={{ height: 46, padding: "0 12px", border: "1px solid var(--fc-border)", borderRadius: 8, background: "var(--fc-surface)", color: "var(--fc-text)", fontSize: 13 }}>
+              <button onClick={() => setQuery("")} style={{ height: 46, padding: "0 12px", border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface)", color: "var(--fc-text)", fontSize: 13 }}>
                 Clear
               </button>
             )}
@@ -303,7 +303,7 @@ export function FoodSearchSheet({
           {loading ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} style={{ height: 56, borderRadius: 8, background: "var(--fc-surface-2)" }} />
+                <div key={i} style={{ height: 56, borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)" }} />
               ))}
             </div>
           ) : results.length === 0 ? (
@@ -366,7 +366,7 @@ export function FoodSearchSheet({
               <button
                 aria-label={isFav(picked.id) ? "Remove favourite" : "Save favourite"}
                 onClick={() => s.toggleFavourite(picked)}
-                style={{ height: 44, padding: "0 12px", borderRadius: 8, border: "1px solid var(--fc-border)", background: "var(--fc-surface)", fontSize: 16, color: isFav(picked.id) ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}
+                style={{ height: 44, padding: "0 12px", borderRadius: "var(--fc-radius-pill)", border: "1px solid var(--fc-border)", background: "var(--fc-surface)", fontSize: 16, color: isFav(picked.id) ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}
               >
                 {isFav(picked.id) ? "★" : "☆"}
               </button>
@@ -406,7 +406,7 @@ export function FoodSearchSheet({
               </div>
             </div>
 
-            <div style={{ background: "var(--fc-surface-2)", borderRadius: 10, padding: 14, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
+            <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
               {[
                 ["Kcal", String(preview.kcal)],
                 ["Protein", `${preview.protein}g`],
@@ -451,7 +451,7 @@ export function FoodSearchSheet({
               {s.savedMeals.map((m) => {
                 const tot = sumNutrients(m.items.map((i) => i.nutrients));
                 return (
-                  <div key={m.id} style={{ border: "1px solid var(--fc-border)", borderRadius: 10, padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <div key={m.id} style={{ border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: 16 }}>{m.name}</div>
                       <div style={{ fontSize: 14, color: "var(--fc-text-muted)" }}>
@@ -461,14 +461,14 @@ export function FoodSearchSheet({
                     <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                       <button
                         onClick={() => { s.logSavedMeal(m.id, meal); toast.success("Saved meal logged"); onClose(); }}
-                        style={{ minHeight: 48, padding: "0 14px", borderRadius: 8, border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 14 }}
+                        style={{ minHeight: 48, padding: "0 14px", borderRadius: "var(--fc-radius-pill)", border: 0, background: "#5802ae", color: "#ffffff", fontWeight: 700, fontSize: 14 }}
                       >
                         Log
                       </button>
                       <button
                         aria-label={`Delete ${m.name}`}
                         onClick={() => s.deleteSavedMeal(m.id)}
-                        style={{ width: 48, height: 48, borderRadius: 8, border: "1px solid var(--fc-border)", background: "var(--fc-surface)", color: "var(--fc-text-muted)", fontSize: 16 }}
+                        style={{ width: 48, height: 48, borderRadius: "var(--fc-radius-pill)", border: "1px solid var(--fc-border)", background: "var(--fc-surface)", color: "var(--fc-text-muted)", fontSize: 16 }}
                       >
                         ×
                       </button>
@@ -478,7 +478,7 @@ export function FoodSearchSheet({
               })}
               <button
                 onClick={() => setCreatingMeal(true)}
-                style={{ height: 46, borderRadius: 8, border: "1px solid var(--fc-border-strong)", background: "transparent", color: "var(--fc-text)", fontWeight: 600, fontSize: 14 }}
+                style={{ height: 46, borderRadius: "var(--fc-radius-pill)", border: "1px solid var(--fc-border-strong)", background: "transparent", color: "var(--fc-text)", fontWeight: 600, fontSize: 14 }}
               >
                 + Build saved meal
               </button>
@@ -487,7 +487,7 @@ export function FoodSearchSheet({
             <>
               <input placeholder="Meal name (e.g. Post-gym bowl)" value={newMealName} onChange={(e) => setNewMealName(e.target.value)} style={field} />
               <div style={{ ...F.bebas, fontSize: 13, color: "var(--fc-text-muted)" }}>Pick items to combine</div>
-              <div style={{ display: "flex", flexDirection: "column", maxHeight: 220, overflow: "auto", border: "1px solid var(--fc-border)", borderRadius: 8 }}>
+              <div style={{ display: "flex", flexDirection: "column", maxHeight: 220, overflow: "auto", border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-inner)" }}>
                 {UK_FOODS.slice(0, 12).map((f) => {
                   const on = pickedIds.includes(f.id);
                   return (
@@ -514,7 +514,7 @@ export function FoodSearchSheet({
                 })}
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <button onClick={() => setCreatingMeal(false)} style={{ height: 48, borderRadius: 8, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 600 }}>
+                <button onClick={() => setCreatingMeal(false)} style={{ height: 48, borderRadius: "var(--fc-radius-pill)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 600 }}>
                   Cancel
                 </button>
                 <button className="fc-btn" style={{ height: 48, padding: 0 }} disabled={!newMealName.trim() || pickedIds.length === 0} onClick={submitNewMeal}>
@@ -530,7 +530,7 @@ export function FoodSearchSheet({
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
             {SKUS.filter((k) => k.launched).map((k) => (
-              <button key={k.id} aria-label={k.name} aria-pressed={sku === k.id} className="fc-select" onClick={() => setSku(k.id)} style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: sku === k.id ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", borderRadius: 14, padding: 10, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 0 }}>
+              <button key={k.id} aria-label={k.name} aria-pressed={sku === k.id} className="fc-select" onClick={() => setSku(k.id)} style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: sku === k.id ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-card)", padding: 10, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 0 }}>
                 <img alt="" src={k.img} style={{ height: 84, width: "auto" }} />
                 <span style={{ fontWeight: 600, fontSize: 13 }}>{k.name}</span>
               </button>
@@ -538,7 +538,7 @@ export function FoodSearchSheet({
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {[1, 0.5].map((p) => (
-              <button key={p} aria-pressed={portion === p} onClick={() => setPortion(p)} className="fc-select" style={{ height: 48, borderRadius: 8, border: portion === p ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 600, fontSize: 16 }}>
+              <button key={p} aria-pressed={portion === p} onClick={() => setPortion(p)} className="fc-select" style={{ height: 48, borderRadius: "var(--fc-radius-pill)", border: portion === p ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 600, fontSize: 16 }}>
                 {p === 1 ? "Full can" : "Half can"}
               </button>
             ))}

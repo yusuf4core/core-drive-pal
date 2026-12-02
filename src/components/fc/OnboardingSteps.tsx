@@ -26,7 +26,7 @@ const h1Style = {
 
 const surfaceCard = {
   background: "var(--fc-surface)",
-  borderRadius: 16,
+  borderRadius: "var(--fc-radius-card)",
   padding: 16,
   display: "flex",
   flexDirection: "column" as const,
@@ -146,12 +146,12 @@ export function FirstLogStep({
                   : `${drinksLeft} more drinks closes it today. Your streak starts today.`}
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-              <span style={{ padding: "8px 14px", borderRadius: 999, background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontWeight: 700, fontSize: 14 }}>
+              <span style={{ padding: "8px 14px", borderRadius: "var(--fc-radius-pill)", background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontWeight: 700, fontSize: 14 }}>
                 +10 XP
               </span>
               <span
                 aria-label={formatStreakLabel(1)}
-                style={{ padding: "8px 14px", borderRadius: 999, background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}
+                style={{ padding: "8px 14px", borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface)", color: "var(--fc-text)", fontWeight: 700, fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}
               >
                 <span>1-day streak</span>
                 <StreakIcon size={16} />
@@ -218,12 +218,12 @@ export function SaveProgressStep({
           <p style={{ ...F.sub, margin: 0 }}>Keep your plan, streak and points.</p>
         </div>
         {pending.canCode && (
-          <div style={{ padding: "10px 14px", borderRadius: 12, background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontSize: 14, fontWeight: 600 }}>
+          <div style={{ padding: "10px 14px", borderRadius: "var(--fc-radius-inner)", background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontSize: 14, fontWeight: 600 }}>
             +10 points from your can will be added now.
           </div>
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", padding: 14, borderRadius: 14, background: "var(--fc-surface)" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", padding: 14, borderRadius: "var(--fc-radius-card)", background: "var(--fc-surface)" }}>
             <input
               type="checkbox"
               checked={pending.healthConsent}
@@ -235,7 +235,7 @@ export function SaveProgressStep({
             </span>
           </label>
           {!defaults.hideMarketingCheckbox && (
-            <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", padding: 14, borderRadius: 14, background: "var(--fc-surface)" }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", padding: 14, borderRadius: "var(--fc-radius-card)", background: "var(--fc-surface)" }}>
               <input
                 type="checkbox"
                 checked={pending.marketingConsent}
@@ -261,7 +261,7 @@ export function SaveProgressStep({
             Use email
           </button>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 14, background: "var(--fc-surface)" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: "var(--fc-radius-card)", background: "var(--fc-surface)" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span style={{ fontSize: 14, fontWeight: 600, color: "var(--fc-text-muted)" }}>First name</span>
               <input
@@ -273,7 +273,7 @@ export function SaveProgressStep({
                 style={{
                   height: 48,
                   padding: "0 14px",
-                  borderRadius: 10,
+                  borderRadius: "var(--fc-radius-inner)",
                   border: "1px solid var(--fc-border-strong)",
                   background: "var(--fc-input-bg)",
                   color: "var(--fc-text)",
@@ -350,7 +350,7 @@ export function InvitePostSignupStep({
           {invite.members.map((m) => (
             <div key={m.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "4px 0" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 34, height: 34, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>
+                <span style={{ width: 34, height: 34, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>
                   {m.initials}
                 </span>
                 <span style={{ fontWeight: 600, fontSize: 16 }}>{m.name}</span>

@@ -27,3 +27,5 @@
 - Exercise progress metrics are pure in exercise-progress and exclude incomplete and warm-up sets from records; seeded history is demo-only and never changes fresh accounts.
 
 - Workout feed data stays local; social.ts owns visibility, age gates and comment rules, and browser-only lazy photo checks re-encode pixels without metadata and reject unavailable or uncertain moderation.
+
+- Use the semantic corner tokens in `src/styles.css` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.

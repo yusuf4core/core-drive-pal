@@ -144,7 +144,7 @@ function Squad() {
         <div className="fc-squad-grid">
           {segment !== "feed" && <section style={{ ...card, background: "#000000", color: "#ffffff" }} aria-labelledby="you-title">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ width: 52, height: 52, borderRadius: 999, background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700 }}>{initials}</span>
+              <span style={{ width: 52, height: 52, borderRadius: "var(--fc-radius-pill)", background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700 }}>{initials}</span>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                   <h2 id="you-title" style={{ ...F.title, fontSize: 22, margin: 0 }}>Level {lvl.level} · {lvl.title}</h2>
@@ -157,7 +157,7 @@ function Squad() {
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{lvl.progressXp.toLocaleString("en-GB")} of {lvl.neededXp.toLocaleString("en-GB")} XP<InfoButton termId="xp" dark /></span>
                 <span>Level {lvl.level + 1} next</span>
               </div>
-              <div style={{ height: 10, borderRadius: 999, background: "#2a2a2a", overflow: "hidden", marginTop: 8 }}>
+              <div style={{ height: 10, borderRadius: "var(--fc-radius-pill)", background: "#2a2a2a", overflow: "hidden", marginTop: 8 }}>
                 <div className="fc-grow" style={{ height: "100%", width: `${lvl.pct}%`, background: "#9b5cff" }} />
               </div>
             </div>
@@ -290,9 +290,9 @@ function Squad() {
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         <span style={F.label}>Friend requests ({incoming.length})</span>
                         {incoming.map((req) => (
-                          <div key={req.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: 12, borderRadius: 12, background: "var(--fc-accent-soft)", border: "1px solid var(--fc-accent-text)", flexWrap: "wrap" }}>
+                          <div key={req.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: 12, borderRadius: "var(--fc-radius-inner)", background: "var(--fc-accent-soft)", border: "1px solid var(--fc-accent-text)", flexWrap: "wrap" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                              <span style={{ width: 38, height: 38, borderRadius: 999, background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{req.person.initials}</span>
+                              <span style={{ width: 38, height: 38, borderRadius: "var(--fc-radius-pill)", background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{req.person.initials}</span>
                               <div>
                                 <div style={{ fontWeight: 700, fontSize: 15 }}>{req.person.name}</div>
                                 <div style={F.sub}>{req.person.handle} · Level {req.person.level}</div>
@@ -319,7 +319,7 @@ function Squad() {
                       </div>
                     )}
 
-                    <div>
+                    <div className="fc-grouped-list" aria-label="Friends">
                       {friends.map((fr) => (
                         <button
                           key={fr.id}
@@ -327,14 +327,11 @@ function Squad() {
                           className="fc-row-btn"
                           onClick={() => openFriend(fr)}
                           style={{
-                            borderTop: "1px solid var(--fc-border)",
-                            borderRadius: 10,
-                            padding: "12px 8px",
                             background: selectedFriend?.id === fr.id ? "var(--fc-accent-soft)" : "transparent",
                           }}
                         >
                           <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-                            <span style={{ width: 40, height: 40, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700, flexShrink: 0 }}>{fr.initials}</span>
+                            <span style={{ width: 40, height: 40, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700, flexShrink: 0 }}>{fr.initials}</span>
                             <span style={{ minWidth: 0 }}>
                               <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{fr.name}</span>
                               <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -354,7 +351,7 @@ function Squad() {
                       <h3 id="fr-lb-title" style={{ ...F.title, fontSize: 18, margin: 0 }}>Friends top 5</h3>
                       <span style={F.sub}>Weekly XP</span>
                     </div>
-                    <div>
+                    <div className="fc-grouped-list" aria-label="Friends leaderboard">
                       {leaderboard.map((row) => (
                         <div key={row.id} className="fc-leaderboard-row"><span>{row.rank}</span><span className="fc-rank-avatar">{row.initials}</span><span className="fc-rank-name">{row.name}</span><span className="fc-rank-xp">{row.weeklyXp} XP</span></div>
                       ))}
@@ -383,7 +380,7 @@ function Squad() {
                         {feed.map((item) => (
                           <article key={item.id} style={{ paddingTop: 14, borderTop: "1px solid var(--fc-border)", display: "flex", flexDirection: "column", gap: 8 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                              <span style={{ width: 36, height: 36, borderRadius: 999, background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{item.authorInitials}</span>
+                              <span style={{ width: 36, height: 36, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{item.authorInitials}</span>
                               <div>
                                 <div style={{ fontWeight: 700, fontSize: 15 }}>{item.authorName}</div>
                                 <div style={{ ...F.sub, fontSize: 13 }}>{item.detail}</div>
@@ -403,7 +400,7 @@ function Squad() {
                                     style={{
                                       minHeight: 48,
                                       padding: "0 12px",
-                                      borderRadius: 999,
+                                      borderRadius: "var(--fc-radius-pill)",
                                       border: `1px solid ${active ? "var(--fc-accent-text)" : "var(--fc-border-strong)"}`,
                                       background: active ? "var(--fc-accent-soft)" : "var(--fc-surface)",
                                       color: active ? "var(--fc-accent-text)" : "var(--fc-text)",
@@ -447,7 +444,7 @@ function Squad() {
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                       {liveChallenges.map((ch) => (
-                        <div key={ch.id} style={{ padding: 14, borderRadius: 12, border: "1px solid var(--fc-border)", background: "var(--fc-surface-2)", display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div key={ch.id} style={{ padding: 14, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border)", background: "var(--fc-surface-2)", display: "flex", flexDirection: "column", gap: 10 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                             <span style={{ fontWeight: 700, fontSize: 16 }}>{ch.title}</span>
                             <Chip color="#5802ae">{ch.status === "pending" ? "Waiting" : "Live"}</Chip>
@@ -456,7 +453,7 @@ function Squad() {
                             <span>You: <strong>{ch.myProgress} {ch.unit}</strong></span>
                             <span>{ch.opponentNames[0]?.split(" ")[0]}: <strong>{ch.opponentProgress} {ch.unit}</strong></span>
                           </div>
-                          <div style={{ height: 8, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                          <div style={{ height: 8, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-track)", overflow: "hidden" }}>
                             <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, Math.round((ch.myProgress / Math.max(1, ch.myProgress + ch.opponentProgress)) * 100))}%`, background: "var(--fc-accent-text)" }} />
                           </div>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -495,7 +492,7 @@ function Squad() {
                       {historyOpen && (
                         <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
                           {finishedChallenges.map((ch) => (
-                            <div key={ch.id} style={{ padding: 12, borderRadius: 12, border: "1px solid var(--fc-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            <div key={ch.id} style={{ padding: 12, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                               <div>
                                 <div style={{ fontWeight: 700, fontSize: 15 }}>{ch.title}</div>
                                 <div style={F.sub}>You {ch.myProgress} vs {ch.opponentProgress} {ch.unit}</div>
@@ -520,7 +517,7 @@ function Squad() {
                       <span>{game.communityProgress.toLocaleString("en-GB")} sessions</span>
                       <span>{communityPct}%</span>
                     </div>
-                    <div style={{ height: 10, borderRadius: 999, background: "rgba(255,255,255,0.24)", overflow: "hidden", marginTop: 6 }}>
+                    <div style={{ height: 10, borderRadius: "var(--fc-radius-pill)", background: "rgba(255,255,255,0.24)", overflow: "hidden", marginTop: 6 }}>
                       <div className="fc-grow" style={{ height: "100%", width: `${communityPct}%`, background: "#ffffff" }} />
                     </div>
                   </div>
@@ -553,7 +550,7 @@ function Squad() {
                           <span style={{ fontWeight: 700, fontSize: 16 }}>{wq.title}</span>
                           <Chip color={wq.done ? "#5802ae" : "#4a4a4a"}>{wq.progress} / {wq.target}</Chip>
                         </div>
-                        <div style={{ height: 8, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden", marginTop: 8 }}>
+                        <div style={{ height: 8, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-track)", overflow: "hidden", marginTop: 8 }}>
                           <div className="fc-grow" style={{ height: "100%", width: `${Math.round((wq.progress / wq.target) * 100)}%`, background: "var(--fc-accent-text)" }} />
                         </div>
                       </div>
@@ -587,7 +584,7 @@ function Squad() {
                         key={badge.id}
                         style={{
                           padding: 12,
-                          borderRadius: 12,
+                          borderRadius: "var(--fc-radius-inner)",
                           border: `1px solid ${earned ? "var(--fc-accent-text)" : "var(--fc-border)"}`,
                           background: earned ? "var(--fc-accent-soft)" : "var(--fc-surface-2)",
                           display: "flex",

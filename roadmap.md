@@ -1,5 +1,7 @@
 # Investor demo update
 
+- [ ] Rounded visual pass: tokenise corners and controls, inset-group lists, then check every screen in both phone sizes and themes.
+
 - [x] Part 1: Rest-day cards, leaderboard rows, target inputs and uncropped branded share cards.
 - [x] Part 2: Evidence-based tailored plans and plan preview.
 - [x] Part 3: Exercise detail, list logger and 12-week history.

@@ -11,7 +11,7 @@ export function RouteLineSvg({ progress = 1, height = 220 }: { progress?: number
     return `${Math.round(x)},${Math.round(y)}`;
   };
   return (
-    <svg viewBox="0 0 360 220" width="100%" height={height} role="img" aria-label="Simulated route around Hyde Park, London" style={{ display: "block", background: "var(--fc-surface-2)", borderRadius: 16 }}>
+    <svg viewBox="0 0 360 220" width="100%" height={height} role="img" aria-label="Simulated route around Hyde Park, London" style={{ display: "block", background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)" }}>
       <path d="M0 52C80 22 130 80 218 50s108-22 142-8M0 176c80-36 136 18 224-12s94-24 136-4" stroke="var(--fc-border)" strokeWidth="12" fill="none" />
       <polyline points={HYDE_PARK_ROUTE.map(project).join(" ")} fill="none" stroke="var(--fc-border-strong)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
       <polyline points={points.map(project).join(" ")} fill="none" stroke="var(--fc-accent-text)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
@@ -66,7 +66,7 @@ export function CardioRouteMap({ progress }: { progress: number }) {
   }, [progress]);
 
   return (
-    <div style={{ position: "relative", height: 240, borderRadius: 16, overflow: "hidden", background: "var(--fc-surface-2)" }} aria-label="Outdoor route map">
+    <div style={{ position: "relative", height: 240, borderRadius: "var(--fc-radius-inner)", overflow: "hidden", background: "var(--fc-surface-2)" }} aria-label="Outdoor route map">
       {!ready && <RouteLineSvg progress={progress} height={240} />}
       <div ref={elementRef} style={{ position: "absolute", inset: 0, opacity: ready ? 1 : 0, transition: "opacity 200ms" }} />
     </div>

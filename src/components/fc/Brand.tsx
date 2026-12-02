@@ -54,7 +54,7 @@ export function FourAppIcon({ size = 38 }: { size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.24),
+        borderRadius: "var(--fc-radius-pill)",
         background: "#000000",
         border: "1px solid rgba(255, 255, 255, 0.16)",
         display: "inline-flex",
@@ -75,7 +75,7 @@ export function CoachAvatar({ size = 32 }: { size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: 999,
+        borderRadius: "var(--fc-radius-pill)",
         background: "#5802ae",
         display: "inline-flex",
         alignItems: "center",

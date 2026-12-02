@@ -135,7 +135,7 @@ function CardioTracker() {
             <h1 style={{ ...F.title, fontSize: 38, margin: "6px 0" }}>{displayTitle} done.</h1>
             <p style={{ ...F.sub, margin: 0 }}>{summary.source === "Apple Health" ? "Apple Health metrics included." : "Manual session metrics."}</p>
           </div>
-          <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 16, display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 16 }}>
+          <section style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 16, display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 16 }}>
             <Metric label="Distance" value={`${summary.distanceKm.toFixed(2)} km`} />
             <Metric label="Time" value={formatDuration(summary.durationSec)} />
             <Metric label="Average pace" value={formatPace(summary.avgPaceSecKm)} />
@@ -145,22 +145,22 @@ function CardioTracker() {
             <Metric label="Steps" value={fmtInt(summary.steps)} />
             <Metric label="Performance" value="100% closed" />
           </section>
-          <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 16 }}>
+          <section style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 16 }}>
             <h2 style={{ ...F.title, fontSize: 20, margin: "0 0 12px" }}>Heart rate zones</h2>
-            <div style={{ display: "flex", height: 16, borderRadius: 999, overflow: "hidden", gap: 2 }} aria-label="Heart rate zone minutes">
+            <div style={{ display: "flex", height: 16, borderRadius: "var(--fc-radius-pill)", overflow: "hidden", gap: 2 }} aria-label="Heart rate zone minutes">
               {summary.heartRateZones.map((minutes, idx) => <span key={idx} style={{ flex: Math.max(1, minutes), background: ZONE_COLOURS[idx] }} title={`Zone ${idx + 1}: ${minutes} min`} />)}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 10, ...F.sub, fontSize: 13 }}>
               {summary.heartRateZones.map((minutes, idx) => <span key={idx}>Z{idx + 1} {minutes}m</span>)}
             </div>
           </section>
-          <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 16 }}>
+          <section style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 16 }}>
             <h2 style={{ ...F.title, fontSize: 20, margin: "0 0 12px" }}>Splits per km</h2>
             {summary.splits.length === 0 ? <p style={{ ...F.sub, margin: 0 }}>Splits appear after your first full kilometre.</p> : summary.splits.map((split) => (
               <div key={split.km} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", ...F.data, fontSize: 14 }}><span>{split.km} km</span><strong>{formatDuration(split.timeSec)} · {formatPace(split.paceSecKm)}</strong></div>
             ))}
           </section>
-          {finished.prs.length > 0 && <section style={{ background: "var(--fc-accent-soft)", borderRadius: 16, padding: 16 }}><span style={{ ...F.label, color: "var(--fc-accent-text)" }}>New personal bests</span>{finished.prs.map((pr) => <div key={pr} style={{ fontWeight: 700, marginTop: 8 }}>{pr}</div>)}</section>}
+          {finished.prs.length > 0 && <section style={{ background: "var(--fc-accent-soft)", borderRadius: "var(--fc-radius-card)", padding: 16 }}><span style={{ ...F.label, color: "var(--fc-accent-text)" }}>New personal bests</span>{finished.prs.map((pr) => <div key={pr} style={{ fontWeight: 700, marginTop: 8 }}>{pr}</div>)}</section>}
           <PostWorkoutSheet workout={s.workoutLog.find(w=>w.id===finished.id)??null} open={postOpen} onClose={()=>setPostOpen(false)}/>
           <Button className="fc-btn" onClick={()=>setPostOpen(true)}>Post to feed</Button>
           <button className="fc-btn" onClick={() => void nav({ to: "/share/$workoutId", params: { workoutId: finished.id } })}><ShareIcon size={20} />Share workout</button>
@@ -174,16 +174,16 @@ function CardioTracker() {
     <div className="fourcore-design" style={{ minHeight: "100dvh", background: "var(--fc-bg)", color: "var(--fc-text)", paddingBottom: 32 }}>
       <header style={{ background: "#000000", color: "#ffffff", padding: "8px 12px", paddingTop: "max(8px, env(safe-area-inset-top))" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", alignItems: "center", gap: 8 }}>
-          <button aria-label="Back to Training" onClick={() => void nav({ to: "/train" })} style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "transparent", color: "#ffffff" }}><BackIcon size={22} color="#ffffff" /></button>
+          <button aria-label="Back to Training" onClick={() => void nav({ to: "/train" })} style={{ width: 44, height: 44, border: 0, borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff" }}><BackIcon size={22} color="#ffffff" /></button>
           <div><h1 style={{ ...F.title, fontSize: 22, margin: 0 }}>{displayTitle}</h1><div style={{ ...F.subDark, fontSize: 13 }}>{plan.targetDistanceKm} km target{plan.trackingType === "intervals" ? ` · ${plan.rounds} rounds` : ""}</div></div>
         </div>
       </header>
       <main className="fc-page" style={{ maxWidth: 560, margin: "0 auto", padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
-        <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 20, textAlign: "center" }}>
+        <section style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 20, textAlign: "center" }}>
           <span style={{ ...F.label, color: timer.running ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{timer.running ? "Session running" : started ? "Paused" : "Ready"}</span>
           <div style={{ ...F.hero, fontSize: "clamp(64px, 19vw, 88px)", margin: "10px 0", fontVariantNumeric: "tabular-nums" }} aria-live="off">{formatDuration(elapsedSec)}</div>
           {intervals && plan.trackingType === "intervals" && (
-            <div style={{ background: "var(--fc-accent-soft)", borderRadius: 12, padding: 12, marginBottom: 16 }}>
+            <div style={{ background: "var(--fc-accent-soft)", borderRadius: "var(--fc-radius-inner)", padding: 12, marginBottom: 16 }}>
               <strong style={{ fontSize: 18 }}>Round {intervals.round} of {plan.rounds} · {intervals.phase === "done" ? "Complete" : intervals.phase === "work" ? "Work" : "Rest"}</strong>
               <div style={{ ...F.num, fontSize: 28, marginTop: 4 }}>{intervals.phase === "done" ? "Done" : formatDuration(intervals.remainingSec)}</div>
             </div>
@@ -204,7 +204,7 @@ function CardioTracker() {
           <LiveMetric label="Steps" value={fmtInt(live.steps)} unit={`${fmtInt(live.calories)} kcal`} />
         </section>
 
-        <section style={{ background: "var(--fc-surface)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+        <section style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <AppleHealthIcon size={30} color="#eb0448" />
             <div style={{ flex: 1 }}><strong style={{ fontSize: 16 }}>Apple Health</strong><div style={F.sub}>{appleConnected ? "Simulated live heart rate and steps" : "Connect for simulated live heart rate and steps"}</div></div>
@@ -220,7 +220,7 @@ function CardioTracker() {
 }
 
 function LiveMetric({ label, value, unit }: { label: string; value: string; unit: string }) {
-  return <div style={{ background: "var(--fc-surface)", borderRadius: 14, padding: 14 }}><span style={F.sub}>{label}</span><div style={{ ...F.num, fontSize: 28, marginTop: 4 }}>{value}</div><div style={{ ...F.sub, fontSize: 13 }}>{unit}</div></div>;
+  return <div style={{ background: "var(--fc-surface)", borderRadius: "var(--fc-radius-card)", padding: 14 }}><span style={F.sub}>{label}</span><div style={{ ...F.num, fontSize: 28, marginTop: 4 }}>{value}</div><div style={{ ...F.sub, fontSize: 13 }}>{unit}</div></div>;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {

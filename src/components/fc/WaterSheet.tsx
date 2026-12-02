@@ -39,7 +39,7 @@ export function WaterSheet({ open, onClose }: { open: boolean; onClose: () => vo
             placeholder="750 ml"
             value={custom}
             onChange={(event) => setCustom(event.target.value.replace(/\D/g, ""))}
-            style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", ...F.data, fontSize: 16 }}
+            style={{ flex: 1, minWidth: 0, height: 48, borderRadius: "var(--fc-radius-inner)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", ...F.data, fontSize: 16 }}
           />
           <button className="fc-btn-secondary" disabled={!custom || Number(custom) < 50} onClick={() => add(Number(custom))}>Add</button>
         </span>

@@ -48,7 +48,7 @@ function Scan() {
       <PageHeader title="Scan" />
       <div className="fc-page" style={{ background: "#000000", color: "#ffffff", padding: "clamp(20px, 4vw, 48px)", minHeight: "calc(100dvh - 132px)" }}>
       <div style={{ width: "100%", maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 4, borderRadius: 10, background: "#141414", border: "1px solid rgba(255,255,255,0.14)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 4, borderRadius: "var(--fc-radius-inner)", background: "#141414", border: "1px solid rgba(255,255,255,0.14)" }}>
           {(
             [
               ["can", "4Core can"],
@@ -61,7 +61,7 @@ function Scan() {
               onClick={() => { setMode(m); setPhase({ k: "aim" }); }}
               style={{
                 height: 44,
-                borderRadius: 7,
+                borderRadius: "var(--fc-radius-pill)",
                 border: 0,
                 background: mode === m ? "#5802ae" : "transparent",
                 color: mode === m ? "#ffffff" : "#bfbfbf",
@@ -104,8 +104,8 @@ function Scan() {
               <div style={{ ...F.big, fontSize: "clamp(48px, 10vw, 72px)" }}>Open the can.</div>
               <div style={{ fontSize: 16, color: "#e8e8e8" }}>Point at the code under the tab, on the inside of the lid.</div>
             </div>
-            <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "1 / 1", margin: "0 auto", borderRadius: 14, background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              <div style={{ position: "absolute", inset: 24, border: "2px solid #5802ae", borderRadius: 4, clipPath: "polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%)" }} />
+            <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "1 / 1", margin: "0 auto", borderRadius: "var(--fc-radius-card)", background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+              <div style={{ position: "absolute", inset: 24, border: "2px solid #5802ae", borderRadius: "var(--fc-radius-detail)", clipPath: "polygon(0 0, 22% 0, 22% 3px, 3px 3px, 3px 22%, 0 22%, 0 78%, 3px 78%, 3px calc(100% - 3px), 22% calc(100% - 3px), 22% 100%, 78% 100%, 78% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 78%, 100% 78%, 100% 22%, calc(100% - 3px) 22%, calc(100% - 3px) 3px, 78% 3px, 78% 0, 100% 0, 100% 100%, 0 100%)" }} />
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, color: "#9e9e9e", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", letterSpacing: "0.12em" }}>
                 <span style={{ fontSize: 18 }}>7QK2 M9XF 4TJ8</span>
                 <span style={{ fontSize: 13 }}>L2609 · 17.09.27</span>
@@ -113,7 +113,7 @@ function Scan() {
             </div>
             {manual ? (
               <form onSubmit={(e) => { e.preventDefault(); if (code.trim()) start("citrus-high"); }} style={{ display: "flex", gap: 10 }}>
-                <input aria-label="Can code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="7QK2 M9XF 4TJ8" style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 16, padding: "0 14px" }} />
+                <input aria-label="Can code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="7QK2 M9XF 4TJ8" style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: "var(--fc-radius-inner)", background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 16, padding: "0 14px" }} />
                 <button type="submit" className="fc-btn" disabled={!code.trim()} style={{ padding: "0 20px" }}>Check</button>
               </form>
             ) : (
@@ -121,16 +121,16 @@ function Scan() {
                 Can't scan? Enter the code
               </button>
             )}
-            <div style={{ border: "1px dashed rgba(255, 255, 255, 0.16)", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ border: "1px dashed rgba(255, 255, 255, 0.16)", borderRadius: "var(--fc-radius-card)", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ ...F.sub, color: "#d8d8d8" }}>Demo · tap a can</div>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 {SKUS.filter((k) => k.launched).map((k) => (
-                  <button key={k.id} aria-label={k.name} onClick={() => start(k.id)} style={{ flex: "1 1 72px", height: 112, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", padding: 8 }}>
+                  <button key={k.id} aria-label={k.name} onClick={() => start(k.id)} style={{ flex: "1 1 72px", height: 112, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: "var(--fc-radius-inner)", background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", padding: 8 }}>
                     <img alt="" src={k.img} style={{ height: "100%", width: "auto" }} />
                   </button>
                 ))}
               </div>
-              <button onClick={() => start("citrus-high", true)} style={{ height: 44, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontSize: 14 }}>
+              <button onClick={() => start("citrus-high", true)} style={{ height: 44, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff", fontSize: 14 }}>
                 Re-scan a code already used
               </button>
             </div>
@@ -245,7 +245,7 @@ function FoodBarcodeScanner({
         <div style={{ ...F.big, fontSize: "clamp(48px, 12vw, 72px)" }}>{item.name}</div>
         <div style={{ fontSize: 16, color: "#e8e8e8" }}>Added to your daily log. Food scans track macros and earn 0 points.</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <button onClick={() => { setStatus("idle"); setItem(null); setBarcode(""); }} style={{ height: 52, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontWeight: 700, fontSize: 16 }}>
+          <button onClick={() => { setStatus("idle"); setItem(null); setBarcode(""); }} style={{ height: 52, border: "1px solid rgba(255,255,255,0.16)", borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff", fontWeight: 700, fontSize: 16 }}>
             Scan another
           </button>
           <button className="fc-btn" onClick={onDone} style={{ padding: 0 }}>
@@ -268,7 +268,7 @@ function FoodBarcodeScanner({
         <div style={{ ...F.sub, color: "#d8d8d8" }}>
           {item.brand ? `${item.brand} · ` : ""}{item.servingLabel} · 0 pts
         </div>
-        <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: 18, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
+        <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-card)", padding: 18, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, textAlign: "center" }}>
           {[
             ["Kcal", String(preview.kcal)],
             ["Protein", `${preview.protein}g`],
@@ -285,7 +285,7 @@ function FoodBarcodeScanner({
           <span style={{ ...F.bebas, color: "#bfbfbf" }}>Servings</span>
           <div style={{ display: "flex", gap: 8 }}>
             {[0.5, 1, 1.5, 2].map((q) => (
-              <button key={q} aria-pressed={qty === q} onClick={() => setQty(q)} style={{ height: 48, padding: "0 14px", borderRadius: 8, border: qty === q ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: qty === q ? "#1a0a2e" : "transparent", color: "#ffffff", fontWeight: 600 }}>
+              <button key={q} aria-pressed={qty === q} onClick={() => setQty(q)} style={{ height: 48, padding: "0 14px", borderRadius: "var(--fc-radius-pill)", border: qty === q ? "2px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: qty === q ? "#1a0a2e" : "transparent", color: "#ffffff", fontWeight: 600 }}>
                 {q}x
               </button>
             ))}
@@ -293,13 +293,13 @@ function FoodBarcodeScanner({
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {MEALS.map((m) => (
-            <button key={m.id} aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} style={{ fontFamily: "var(--fc-font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, padding: "8px 14px", borderRadius: 999, border: meal === m.id ? "1px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: meal === m.id ? "#5802ae" : "transparent", color: "#ffffff" }}>
+            <button key={m.id} aria-pressed={meal === m.id} onClick={() => setMeal(m.id)} style={{ fontFamily: "var(--fc-font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, padding: "8px 14px", borderRadius: "var(--fc-radius-pill)", border: meal === m.id ? "1px solid #b68cff" : "1px solid rgba(255,255,255,0.2)", background: meal === m.id ? "#5802ae" : "transparent", color: "#ffffff" }}>
               {m.label.toLowerCase()}
             </button>
           ))}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <button onClick={() => { setStatus("idle"); setItem(null); }} style={{ height: 52, border: "1px solid rgba(255,255,255,0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontWeight: 700, fontSize: 16 }}>
+          <button onClick={() => { setStatus("idle"); setItem(null); }} style={{ height: 52, border: "1px solid rgba(255,255,255,0.16)", borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff", fontWeight: 700, fontSize: 16 }}>
             Cancel
           </button>
           <button className="fc-btn" style={{ padding: 0 }} onClick={() => { onLog(item, qty, meal); setStatus("logged"); }}>
@@ -318,7 +318,7 @@ function FoodBarcodeScanner({
         <div style={{ fontSize: 16, color: "#e8e8e8" }}>Log UK groceries straight into Fuel. Food scans never earn points.</div>
       </div>
 
-      <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "4 / 3", margin: "0 auto", borderRadius: 14, background: "#0a0a0a", border: "1px solid rgba(255,255,255,0.14)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", gap: 12 }}>
+      <div style={{ position: "relative", width: "100%", maxWidth: 340, aspectRatio: "4 / 3", margin: "0 auto", borderRadius: "var(--fc-radius-card)", background: "#0a0a0a", border: "1px solid rgba(255,255,255,0.14)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", gap: 12 }}>
         {camActive ? (
           <video ref={videoRef} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
@@ -339,7 +339,7 @@ function FoodBarcodeScanner({
           value={barcode}
           onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ""))}
           placeholder="5000159484695"
-          style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 16, padding: "0 14px" }}
+          style={{ flex: 1, minWidth: 0, height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: "var(--fc-radius-inner)", background: "#1a1a1a", color: "#ffffff", fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 16, padding: "0 14px" }}
         />
         <button type="submit" className="fc-btn" disabled={!barcode.trim() || status === "loading"} style={{ padding: "0 20px" }}>
           {status === "loading" ? "..." : "Look up"}
@@ -350,12 +350,12 @@ function FoodBarcodeScanner({
         <div style={{ fontSize: 14, color: "#ef6003" }}>No product found for {barcode}. Try another barcode or search in Fuel.</div>
       )}
 
-      <div style={{ border: "1px dashed rgba(255,255,255,0.16)", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ border: "1px dashed rgba(255,255,255,0.16)", borderRadius: "var(--fc-radius-card)", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ ...F.sub, color: "#d8d8d8" }}>Demo · test a UK barcode</div>
         <button
           onClick={() => void runLookup(DEMO_BARCODE)}
           disabled={status === "loading"}
-          style={{ height: 44, border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, background: "transparent", color: "#ffffff", fontSize: 14, fontWeight: 600 }}
+          style={{ height: 44, border: "1px solid rgba(255,255,255,0.2)", borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff", fontSize: 14, fontWeight: 600 }}
         >
           Try a demo barcode ({DEMO_BARCODE})
         </button>
@@ -383,7 +383,7 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
         {points} lifetime points
       </div>
       {r.unlocked && (
-        <div style={{ background: "#5802ae", borderRadius: 14, padding: "20px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px" }}>
+        <div style={{ background: "#5802ae", borderRadius: "var(--fc-radius-card)", padding: "20px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px" }}>
           <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: 4 }}>
             <div style={F.bebas}>Unlocked · {r.unlocked} points</div>
             <div style={{ ...F.big, fontSize: 32, lineHeight: 0.95 }}>{rewardAt(r.unlocked, founders).title}</div>
@@ -395,20 +395,20 @@ function Result({ sku, r, total, points, founders, onAgain, onDone, onClaim }: {
           )}
         </div>
       )}
-      <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ background: "var(--fc-surface)", color: "var(--fc-text)", border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-card)", padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
           <span style={F.bebas}>Caffeine today</span>
           <span style={{ fontFamily: "var(--fc-font-data)", fontVariantNumeric: "tabular-nums", fontSize: 13 }}>{total} / 400mg</span>
         </div>
         <CaffeineBar total={total} />
         {total >= 300 ? (
-          <div style={{ background: st.color, color: "#ffffff", borderRadius: 8, padding: "10px 12px", fontSize: 16, lineHeight: 1.5 }}>{st.msg}</div>
+          <div style={{ background: st.color, color: "#ffffff", borderRadius: "var(--fc-radius-inner)", padding: "10px 12px", fontSize: 16, lineHeight: 1.5 }}>{st.msg}</div>
         ) : (
           <div style={{ fontSize: 16, lineHeight: 1.5 }}>{st.msg}</div>
         )}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <button onClick={onAgain} style={{ height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: 8, background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 }}>Scan another</button>
+        <button onClick={onAgain} style={{ height: 52, border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff", fontFamily: "var(--fc-font-body)", fontWeight: 700, fontSize: 16 }}>Scan another</button>
         <button className="fc-btn" onClick={onDone} style={{ padding: 0 }}>Done</button>
       </div>
     </div>

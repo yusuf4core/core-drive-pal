@@ -33,7 +33,7 @@ export const card: CSSProperties = {
   background: "var(--fc-surface)",
   color: "var(--fc-text)",
   border: 0,
-  borderRadius: 16,
+  borderRadius: "var(--fc-radius-card)",
   padding: 16,
   display: "flex",
   flexDirection: "column",
@@ -55,14 +55,14 @@ export function Chip({ children, color = "#4a4a4a", border, dark, style }: { chi
   const fg = safeChipColor(color, dark);
   const purpleOnDark = Boolean(dark && color.toLowerCase() === "#5802ae");
   return (
-    <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: `1px solid ${purpleOnDark ? "#5802ae" : border ?? fg}`, background: purpleOnDark ? "#5802ae" : undefined, color: purpleOnDark ? "#ffffff" : fg, padding: "4px 10px", borderRadius: 999, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", ...style }}>
+    <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: `1px solid ${purpleOnDark ? "#5802ae" : border ?? fg}`, background: purpleOnDark ? "#5802ae" : undefined, color: purpleOnDark ? "#ffffff" : fg, padding: "4px 10px", borderRadius: "var(--fc-radius-pill)", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", ...style }}>
       {children}
     </span>
   );
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: "1px solid var(--fc-border-strong)", color: "var(--fc-text)", padding: "3px 10px", borderRadius: 999, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>{children}</span>;
+  return <span style={{ fontFamily: "var(--fc-font-body)", fontSize: 13, fontWeight: 600, lineHeight: 1.2, border: "1px solid var(--fc-border-strong)", color: "var(--fc-text)", padding: "3px 10px", borderRadius: "var(--fc-radius-pill)", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>{children}</span>;
 }
 
 export function StreakBadge({
@@ -107,7 +107,7 @@ export function Toggle({ on, onChange, label: toggleLabel }: { on: boolean; onCh
 
 export function ToggleRow({ title, desc, on, onChange, dark }: { title: string; desc?: string; on: boolean; onChange: (v: boolean) => void; dark?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0", borderTop: `1px solid ${dark ? "rgba(255, 255, 255, 0.16)" : "var(--fc-border)"}` }}>
+    <div className="fc-toggle-row" style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 0" }}>
       <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.4 }}>{title}</div>
         {desc && <div style={{ fontSize: 14, color: dark ? "#d8d8d8" : "var(--fc-text-muted)", lineHeight: 1.45 }}>{desc}</div>}
@@ -120,8 +120,8 @@ export function ToggleRow({ title, desc, on, onChange, dark }: { title: string; 
 export function CaffeineBar({ total }: { total: number }) {
   const st = caffeineState(total);
   return (
-    <div style={{ position: "relative", height: 10, borderRadius: 2, background: "var(--fc-track)" }}>
-      <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, (total / 400) * 100)}%`, background: st.color === "#5802ae" ? "var(--fc-accent-text)" : st.color, borderRadius: 2 }} />
+    <div style={{ position: "relative", height: 10, borderRadius: "var(--fc-radius-detail)", background: "var(--fc-track)" }}>
+      <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, (total / 400) * 100)}%`, background: st.color === "#5802ae" ? "var(--fc-accent-text)" : st.color, borderRadius: "var(--fc-radius-detail)" }} />
       <div style={{ position: "absolute", left: "75%", top: -4, width: 2, height: 18, background: "var(--fc-text)" }} />
     </div>
   );
@@ -198,9 +198,9 @@ export function Sheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            style={{ minHeight: 48, padding: "0 8px", border: 0, background: "transparent", color: "var(--fc-text-muted)", fontSize: 15, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}
+            className="fc-icon-btn"
+            style={{ border: 0, background: "var(--fc-surface-2)", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
           >
-            <span>Close</span>
             <CloseIcon size={18} />
           </button>
         </div>
@@ -216,13 +216,12 @@ export function SubScreenHeader({ title, backLabel = "Back", onBack }: { title: 
     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
       <button
         type="button"
-        className="fc-btn-secondary"
+        className="fc-btn-secondary fc-icon-btn"
         onClick={onBack}
         aria-label={backLabel}
-        style={{ height: 48, padding: "0 14px", gap: 6, flexShrink: 0 }}
+        style={{ flexShrink: 0 }}
       >
         <BackIcon size={18} />
-        <span>{backLabel}</span>
       </button>
       <h2 style={{ ...F.title, fontSize: 22, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</h2>
     </div>
@@ -267,11 +266,11 @@ export function AppHeader({
 
   const menuRow: CSSProperties = {
     width: "100%",
-    minHeight: 52,
-    padding: "12px 14px",
-    borderRadius: 12,
+    minHeight: 60,
+    padding: "12px 16px",
+    borderRadius: "inherit",
     border: 0,
-    background: "var(--fc-surface-2)",
+    background: "transparent",
     color: "var(--fc-text)",
     display: "flex",
     alignItems: "center",
@@ -298,7 +297,7 @@ export function AppHeader({
                   minHeight: 44,
                   marginLeft: -8,
                   border: 0,
-                  borderRadius: 999,
+                  borderRadius: "var(--fc-radius-pill)",
                   background: "transparent",
                   color: "#ffffff",
                   display: "inline-flex",
@@ -344,7 +343,7 @@ export function AppHeader({
                     right: 7,
                     width: 10,
                     height: 10,
-                    borderRadius: 999,
+                    borderRadius: "var(--fc-radius-pill)",
                     background: "#eb0448",
                     border: "2px solid #000000",
                   }}
@@ -355,10 +354,10 @@ export function AppHeader({
         </div>
       </header>
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={name}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="fc-grouped-list" aria-label="Account">
           <button type="button" style={menuRow} onClick={() => { setMenuOpen(false); void nav({ to: "/profile" }); }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
-              <span style={{ width: 32, height: 32, borderRadius: 999, background: "#5802ae", color: "#ffffff", fontSize: 13, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{initials}</span>
+              <span style={{ width: 32, height: 32, borderRadius: "var(--fc-radius-pill)", background: "#5802ae", color: "#ffffff", fontSize: 13, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{initials}</span>
               Profile
             </span>
             <span aria-hidden style={{ color: "var(--fc-text-muted)" }}>›</span>

@@ -330,7 +330,7 @@ function CoachPage() {
                 aria-label="Today's briefing"
                 style={{
                   background: "var(--fc-surface)",
-                  borderRadius: 16,
+                  borderRadius: "var(--fc-radius-card)",
                   padding: 16,
                   display: "flex",
                   flexDirection: "column",
@@ -357,7 +357,7 @@ function CoachPage() {
                       style={{
                         minHeight: 60,
                         padding: "12px 14px",
-                        borderRadius: 14,
+                        borderRadius: "var(--fc-radius-pill)",
                         border: 0,
                         background: "var(--fc-surface)",
                         color: "var(--fc-text)",
@@ -391,7 +391,7 @@ function CoachPage() {
                     style={{
                       textAlign: "left",
                       padding: "12px 14px",
-                      borderRadius: 12,
+                      borderRadius: "var(--fc-radius-inner)",
                       border: 0,
                       background: "var(--fc-surface-2)",
                       color: "var(--fc-text)",
@@ -437,12 +437,12 @@ function CoachPage() {
                 }}
               >
                 {isUser ? (
-                  <div style={{ background: "#5802ae", color: "#ffffff", borderRadius: "14px 14px 4px 14px", padding: "12px 16px", ...F.body, display: "flex", flexDirection: "column", gap: 8 }}>
-                    {thumb && <img alt="Meal photo" src={thumb} style={{ width: 180, maxHeight: 140, objectFit: "cover", borderRadius: 8 }} />}
+                  <div style={{ background: "#5802ae", color: "#ffffff", borderRadius: "var(--fc-radius-card)", padding: "12px 16px", ...F.body, display: "flex", flexDirection: "column", gap: 8 }}>
+                    {thumb && <img alt="Meal photo" src={thumb} style={{ width: 180, maxHeight: 140, objectFit: "cover", borderRadius: "var(--fc-radius-inner)" }} />}
                     <span style={{ whiteSpace: "pre-wrap" }}>{rawText}</span>
                   </div>
                 ) : (
-                  <div style={{ background: "var(--fc-surface)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div style={{ background: "var(--fc-surface)", border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-card)", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
                     <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
                       <CoachAvatar size={30} />
                       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -517,7 +517,7 @@ function CoachPage() {
                             style={{
                               minHeight: 48,
                               padding: "6px 12px",
-                              borderRadius: 999,
+                              borderRadius: "var(--fc-radius-pill)",
                               border: "1px solid var(--fc-border-strong)",
                               background: "var(--fc-surface-2)",
                               color: "var(--fc-text)",
@@ -539,7 +539,7 @@ function CoachPage() {
                           aria-label="Helpful"
                           aria-pressed={fb === "up"}
                           onClick={() => { s.setCoachFeedback(message.id, "up"); toast.success("Feedback saved"); }}
-                          style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 10, border: 0, background: fb === "up" ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", color: fb === "up" ? "var(--fc-accent-text)" : "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                          style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: "var(--fc-radius-pill)", border: 0, background: fb === "up" ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", color: fb === "up" ? "var(--fc-accent-text)" : "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                         >
                           <ThumbUpIcon size={18} />
                         </button>
@@ -548,7 +548,7 @@ function CoachPage() {
                           aria-label="Not helpful"
                           aria-pressed={fb === "down"}
                           onClick={() => { s.setCoachFeedback(message.id, "down"); toast.success("Feedback saved"); }}
-                          style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 10, border: 0, background: fb === "down" ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", color: fb === "down" ? "var(--fc-accent-text)" : "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                          style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: "var(--fc-radius-pill)", border: 0, background: fb === "down" ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", color: fb === "down" ? "var(--fc-accent-text)" : "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                         >
                           <ThumbDownIcon size={18} />
                         </button>
@@ -562,7 +562,7 @@ function CoachPage() {
 
           {(status === "submitted" || photoBusy) && (
             <div style={{ display: "flex", alignItems: "center", gap: 10, ...F.body, color: "var(--fc-accent-text)", padding: "4px 0" }}>
-              <span style={{ width: 32, height: 32, borderRadius: 999, background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              <span style={{ width: 32, height: 32, borderRadius: "var(--fc-radius-pill)", background: "#5802ae", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                 <FourMark size={18} color="#ffffff" className="fc-pulse" />
               </span>
               <span>{photoBusy ? "Estimating your meal..." : "4Core Coach is thinking..."}</span>
@@ -570,7 +570,7 @@ function CoachPage() {
           )}
 
           {errMsg && (
-            <div role="alert" style={{ background: "var(--fc-danger-bg)", border: "1px solid var(--fc-danger)", color: "var(--fc-danger)", borderRadius: 10, padding: 12, ...F.body }}>
+            <div role="alert" style={{ background: "var(--fc-danger-bg)", border: "1px solid var(--fc-danger)", color: "var(--fc-danger)", borderRadius: "var(--fc-radius-inner)", padding: 12, ...F.body }}>
               {errMsg}
             </div>
           )}
@@ -591,7 +591,7 @@ function CoachPage() {
                   style={{
                     minHeight: 48,
                     padding: "4px 10px",
-                    borderRadius: 999,
+                    borderRadius: "var(--fc-radius-pill)",
                     border: "1px solid var(--fc-accent-text)",
                     background: "var(--fc-accent-soft)",
                     color: "var(--fc-accent-text)",
@@ -655,7 +655,7 @@ function CoachPage() {
                 minWidth: 0,
                 minHeight: 48,
                 maxHeight: 132,
-                borderRadius: 12,
+                borderRadius: "var(--fc-radius-inner)",
                 border: "1px solid var(--fc-border-strong)",
                 background: "var(--fc-input-bg)",
                 color: "var(--fc-text)",

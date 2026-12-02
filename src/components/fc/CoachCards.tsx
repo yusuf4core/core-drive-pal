@@ -63,7 +63,7 @@ export function CoachMarkdown({ text }: { text: string }) {
 
 const actionCardStyle = {
   border: "1px solid var(--fc-accent-text)",
-  borderRadius: 12,
+  borderRadius: "var(--fc-radius-inner)",
   padding: 14,
   background: "var(--fc-accent-soft)",
   display: "flex",
@@ -140,7 +140,7 @@ export function MealActionCard({
               style={{
                 minHeight: 48,
                 padding: "0 10px",
-                borderRadius: 8,
+                borderRadius: "var(--fc-radius-pill)",
                 border: portion === p ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border-strong)",
                 background: portion === p ? "var(--fc-surface)" : "transparent",
                 color: "var(--fc-text)",
@@ -159,7 +159,7 @@ export function MealActionCard({
           onChange={(e) => setSlot(e.target.value as MealType)}
           style={{
             minHeight: 48,
-            borderRadius: 8,
+            borderRadius: "var(--fc-radius-inner)",
             border: "1px solid var(--fc-border-strong)",
             background: "var(--fc-surface)",
             color: "var(--fc-text)",

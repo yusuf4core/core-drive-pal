@@ -175,7 +175,7 @@ export function WeeklyRecapStory({
                 style={{
                   width: "100%",
                   height: 4,
-                  borderRadius: 999,
+                  borderRadius: "var(--fc-radius-pill)",
                   background: idx <= index ? "#9b5cff" : "rgba(255,255,255,0.22)",
                   display: "block",
                 }}
@@ -196,7 +196,7 @@ export function WeeklyRecapStory({
             type="button"
             aria-label="Close weekly recap"
             onClick={closeAll}
-            style={{ width: 44, height: 44, minHeight: 44, border: 0, borderRadius: 999, background: "rgba(255,255,255,0.1)", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+            style={{ width: 44, height: 44, minHeight: 44, border: 0, borderRadius: "var(--fc-radius-pill)", background: "rgba(255,255,255,0.1)", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
           >
             <CloseIcon size={20} color="#ffffff" />
           </button>
@@ -206,7 +206,7 @@ export function WeeklyRecapStory({
         <div
           style={{
             flex: 1,
-            borderRadius: 20,
+            borderRadius: "var(--fc-radius-card)",
             background: "radial-gradient(circle at 50% 25%, rgba(88,2,174,0.34), #141414 70%)",
             padding: 24,
             display: "flex",

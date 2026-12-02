@@ -104,7 +104,7 @@ export function LeagueTierBadge({ tier, size = 44 }: { tier: LeagueTier; size?: 
       style={{
         width: size,
         height: size,
-        borderRadius: 12,
+        borderRadius: "var(--fc-radius-inner)",
         background: st.bg,
         border: `1px solid ${st.border}`,
         display: "inline-flex",
@@ -137,7 +137,7 @@ export function IntroCard({
       style={{
         background: "var(--fc-accent-soft)",
         border: "1px solid var(--fc-accent-text)",
-        borderRadius: 14,
+        borderRadius: "var(--fc-radius-card)",
         padding: 16,
         display: "flex",
         alignItems: "center",

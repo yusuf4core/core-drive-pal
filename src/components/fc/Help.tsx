@@ -34,7 +34,7 @@ export function InfoButton({
           padding: 0,
           margin: "-10px -8px",
           border: 0,
-          borderRadius: 999,
+          borderRadius: "var(--fc-radius-pill)",
           background: "transparent",
           color: dark ? "#d8d8d8" : "var(--fc-text-muted)",
           display: "inline-flex",
@@ -49,11 +49,11 @@ export function InfoButton({
       <Sheet open={open} onClose={() => setOpen(false)} title={entry.term}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <p style={{ ...F.body, margin: 0, fontWeight: 600 }}>{entry.definition}</p>
-          <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={{ ...F.label, color: "var(--fc-accent-text)" }}>Why it matters</span>
             <p style={{ ...F.body, fontSize: 15, margin: 0 }}>{entry.why}</p>
           </div>
-          <div style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={F.label}>Example</span>
             <p style={{ ...F.sub, margin: 0, color: "var(--fc-text)" }}>{entry.example}</p>
           </div>
@@ -79,7 +79,7 @@ export function FirstRunTip({ id, text }: { id: string; text: string }) {
         background: "var(--fc-text)",
         color: "var(--fc-bg)",
         border: 0,
-        borderRadius: 10,
+        borderRadius: "var(--fc-radius-pill)",
         padding: "8px 12px",
         minHeight: 44,
         display: "inline-flex",
@@ -152,7 +152,7 @@ export function HelpSection() {
         <h2 style={{ ...F.title, fontSize: 20, margin: 0 }}>How 4Core works</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12 }}>
           {HOW_IT_WORKS.map((item) => (
-            <div key={item.title} style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div key={item.title} style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ fontWeight: 700, fontSize: 16 }}>{item.title}</div>
               <p style={{ ...F.sub, margin: 0 }}>{item.body}</p>
             </div>
@@ -179,7 +179,7 @@ export function HelpSection() {
               width: "100%",
               height: 48,
               padding: "0 14px 0 42px",
-              borderRadius: 10,
+              borderRadius: "var(--fc-radius-inner)",
               border: "1px solid var(--fc-border-strong)",
               background: "var(--fc-input-bg)",
               color: "var(--fc-text)",
@@ -199,7 +199,7 @@ export function HelpSection() {
                 style={{
                   minHeight: 44,
                   padding: "0 14px",
-                  borderRadius: 999,
+                  borderRadius: "var(--fc-radius-pill)",
                   border: active ? "1px solid #5802ae" : "1px solid var(--fc-border-strong)",
                   background: active ? "#5802ae" : "var(--fc-surface)",
                   color: active ? "#ffffff" : "var(--fc-text)",
@@ -243,11 +243,11 @@ export function HelpSection() {
         {selected && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <p style={{ ...F.body, margin: 0, fontWeight: 600 }}>{selected.definition}</p>
-            <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
               <span style={{ ...F.label, color: "var(--fc-accent-text)" }}>Why it matters</span>
               <p style={{ ...F.body, fontSize: 15, margin: 0 }}>{selected.why}</p>
             </div>
-            <div style={{ border: "1px solid var(--fc-border)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
               <span style={F.label}>Example</span>
               <p style={{ ...F.sub, margin: 0, color: "var(--fc-text)" }}>{selected.example}</p>
             </div>

@@ -96,13 +96,13 @@ export function GettingStartedCard() {
             <CloseIcon size={18} />
           </button>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div className="fc-grouped-list" aria-label="Getting started tasks">
           {items.map((item) => (
             <button
               key={item.id}
               type="button"
               className="fc-row-btn"
-              style={{ minHeight: 48, padding: "8px 6px", borderRadius: 10 }}
+              style={{ minHeight: 60 }}
               onClick={() => (item.done ? undefined : setPrimer(item))}
             >
               <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
@@ -111,7 +111,7 @@ export function GettingStartedCard() {
                   style={{
                     width: 22,
                     height: 22,
-                    borderRadius: 999,
+                    borderRadius: "var(--fc-radius-pill)",
                     background: item.done ? "#5802ae" : "transparent",
                     border: item.done ? "2px solid #5802ae" : "2px solid var(--fc-border-strong)",
                     color: "#ffffff",
@@ -136,7 +136,7 @@ export function GettingStartedCard() {
       <Sheet open={Boolean(primer)} onClose={() => setPrimer(null)} title={primer?.label ?? ""}>
         {primer && (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16, paddingTop: 6 }}>
-            <span style={{ width: 56, height: 56, borderRadius: 16, background: "var(--fc-accent-soft)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ width: 56, height: 56, borderRadius: "var(--fc-radius-card)", background: "var(--fc-accent-soft)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
               <PrimerIcon id={primer.id} />
             </span>
             <p style={{ ...F.body, color: "var(--fc-text-muted)", margin: 0, maxWidth: 340 }}>

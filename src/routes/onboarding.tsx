@@ -45,7 +45,7 @@ const fieldInput = {
   height: 60,
   width: "100%",
   border: "1px solid var(--fc-border-strong)",
-  borderRadius: 12,
+  borderRadius: "var(--fc-radius-inner)",
   background: "var(--fc-input-bg)",
   color: "var(--fc-text)",
   fontFamily: "var(--fc-font-body)",
@@ -163,7 +163,7 @@ function Onboarding() {
                 style={{
                   flex: 1,
                   height: 3,
-                  borderRadius: 999,
+                  borderRadius: "var(--fc-radius-pill)",
                   background: postInviteStep || idx <= step ? "#5802ae" : "var(--fc-border-strong)",
                   transition: "background 220ms",
                 }}
@@ -210,14 +210,14 @@ function Onboarding() {
             <>
               <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 20 }}>
                 {invite ? (
-                  <span style={{ width: 88, height: 88, borderRadius: 999, background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--fc-font-display)", fontWeight: 700, fontSize: 38 }}>
+                  <span style={{ width: 88, height: 88, borderRadius: "var(--fc-radius-pill)", background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--fc-font-display)", fontWeight: 700, fontSize: 38 }}>
                     {invite.inviterInitials}
                   </span>
                 ) : (
                   <FourMark size={88} color="var(--fc-text)" />
                 )}
                 {(search.can || pending.canCode) && (
-                  <span style={{ padding: "8px 14px", borderRadius: 999, background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontSize: 14, fontWeight: 700 }}>
+                  <span style={{ padding: "8px 14px", borderRadius: "var(--fc-radius-pill)", background: "var(--fc-accent-soft)", color: "var(--fc-accent-text)", fontSize: 14, fontWeight: 700 }}>
                     +10 points waiting from your can
                   </span>
                 )}
@@ -268,8 +268,8 @@ function Onboarding() {
                     </label>
                   ))}
                 </div>
-                {err && <div role="alert" style={{ color: "#ffffff", background: "#b40036", padding: "10px 12px", borderRadius: 10, fontSize: 14 }}>{err}</div>}
-                <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 14, borderRadius: 14, background: "var(--fc-surface)" }}>
+                {err && <div role="alert" style={{ color: "#ffffff", background: "#b40036", padding: "10px 12px", borderRadius: "var(--fc-radius-inner)", fontSize: 14 }}>{err}</div>}
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: 14, borderRadius: "var(--fc-radius-card)", background: "var(--fc-surface)" }}>
                   <InfoIcon size={18} color="var(--fc-accent-text)" style={{ marginTop: 2 }} />
                   <p style={{ ...F.sub, margin: 0 }}>
                     Under 18? Social and offers stay off until you choose to turn them on.
@@ -302,7 +302,7 @@ function Onboarding() {
                         style={{
                           textAlign: "left",
                           padding: 18,
-                          borderRadius: 16,
+                          borderRadius: "var(--fc-radius-card)",
                           border: active ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)",
                           background: active ? "var(--fc-accent-soft)" : "var(--fc-surface)",
                           color: "var(--fc-text)",
@@ -337,7 +337,7 @@ function Onboarding() {
                           onClick={() => s.updatePendingOnboarding({ trainingDays: n })}
                           style={{
                             height: 56,
-                            borderRadius: 14,
+                            borderRadius: "var(--fc-radius-pill)",
                             border: active ? "2px solid #5802ae" : "1px solid var(--fc-border)",
                             background: active ? "#5802ae" : "var(--fc-surface)",
                             color: active ? "#ffffff" : "var(--fc-text)",
@@ -365,7 +365,7 @@ function Onboarding() {
                         onClick={() => s.updatePendingOnboarding({ timeSlot: slot.id })}
                         style={{
                           padding: "14px 16px",
-                          borderRadius: 14,
+                          borderRadius: "var(--fc-radius-pill)",
                           border: active ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)",
                           background: active ? "var(--fc-accent-soft)" : "var(--fc-surface)",
                           color: "var(--fc-text)",

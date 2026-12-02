@@ -19,13 +19,19 @@
  */
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-sm: var(--fc-radius-inner);
+  --radius-md: var(--fc-radius-inner);
+  --radius-lg: var(--fc-radius-card);
+  --radius-xl: var(--fc-radius-card);
+  --radius-2xl: var(--fc-radius-hero);
+  --radius-3xl: var(--fc-radius-hero);
+  --radius-4xl: var(--fc-radius-hero);
+  --radius-card: var(--fc-radius-card);
+  --radius-inner: var(--fc-radius-inner);
+  --radius-hero: var(--fc-radius-hero);
+  --radius-sheet: var(--fc-radius-sheet);
+  --radius-pill: var(--fc-radius-pill);
+  --radius-detail: var(--fc-radius-detail);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -62,7 +68,14 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --fc-radius-card: 28px;
+  --fc-radius-hero: 32px;
+  --fc-radius-inner: 20px;
+  --fc-radius-sheet: 32px;
+  --fc-radius-pill: 999px;
+  --fc-radius-detail: 2px;
+  --fc-radius-none: 0;
+  --radius: var(--fc-radius-card);
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);

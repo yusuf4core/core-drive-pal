@@ -81,7 +81,7 @@ export function DailyBriefingCard({
                 textAlign: "left",
                 padding: "10px 12px",
                 minHeight: 44,
-                borderRadius: 10,
+                borderRadius: "var(--fc-radius-pill)",
                 border: "1px solid var(--fc-border)",
                 background: "var(--fc-surface-2)",
                 color: "var(--fc-text)",
@@ -107,7 +107,7 @@ export function DailyBriefingCard({
         <CoachLabel label="4Core Coach" dark />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <Chip color={source === "ai" ? "#d8bfff" : "#d8d8d8"}>{loading ? "Updating" : source === "ai" ? "AI briefing" : "Rules briefing"}</Chip>
-          <button onClick={() => void refresh()} disabled={loading} style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#ffffff", fontSize: 14, fontWeight: 600 }}>Refresh</button>
+          <button onClick={() => void refresh()} disabled={loading} style={{ minHeight: 44, padding: "0 12px", borderRadius: "var(--fc-radius-pill)", border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#ffffff", fontSize: 14, fontWeight: 600 }}>Refresh</button>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -120,7 +120,7 @@ export function DailyBriefingCard({
               textAlign: "left",
               padding: "10px 12px",
               minHeight: 44,
-              borderRadius: 10,
+              borderRadius: "var(--fc-radius-pill)",
               border: "1px solid rgba(255,255,255,0.16)",
               background: "rgba(255,255,255,0.06)",
               color: "#f2f2f2",

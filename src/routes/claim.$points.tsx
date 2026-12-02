@@ -111,7 +111,7 @@ function Claim() {
           ) : step === "check" ? (
             <>
               <Title t="Check and claim." />
-              <div style={{ background: "var(--fc-surface)", border: "1px solid var(--fc-border)", borderRadius: 14, padding: "8px 24px", maxWidth: 640 }}>
+              <div style={{ background: "var(--fc-surface)", border: "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-card)", padding: "8px 24px", maxWidth: 640 }}>
                 <Row k="Reward" v={label} />
                 <Row k="Deliver to" v={<>{s.name}<br />14 Mill Road<br />Cambridge CB1 2AD</>} extra={<span style={{ color: "var(--fc-accent-text)", fontWeight: 600, fontSize: 14 }}>Change</span>} />
               </div>
@@ -173,7 +173,7 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
       {note && <div style={{ ...F.sub, fontSize: 14, color: kind === "founders" && k.launched ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{note}</div>}
     </>
   );
-  const base = { background: "var(--fc-surface)", color: "var(--fc-text)", border: selected ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", borderRadius: 14, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: off ? 0.4 : 1, minWidth: 0 } as const;
+  const base = { background: "var(--fc-surface)", color: "var(--fc-text)", border: selected ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)", borderRadius: "var(--fc-radius-card)", padding: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, opacity: off ? 0.4 : 1, minWidth: 0 } as const;
 
   if (kind === "can")
     return (
@@ -194,4 +194,4 @@ function SkuCard({ k, kind, selected, blocked, qty, onPick, onQty, full }: { k: 
     </div>
   );
 }
-const step = { width: 44, height: 44, borderRadius: 8, border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface)", color: "var(--fc-text)", fontSize: 20, lineHeight: 1 } as const;
+const step = { width: 44, height: 44, borderRadius: "var(--fc-radius-pill)", border: "1px solid var(--fc-border-strong)", background: "var(--fc-surface)", color: "var(--fc-text)", fontSize: 20, lineHeight: 1 } as const;

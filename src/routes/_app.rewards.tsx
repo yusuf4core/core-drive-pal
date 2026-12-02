@@ -60,7 +60,7 @@ function Rewards() {
                     </div>
                   </div>
                 </div>
-                <div style={{ height: 10, borderRadius: 999, background: "#2a2a2a", overflow: "hidden" }}>
+                <div style={{ height: 10, borderRadius: "var(--fc-radius-pill)", background: "#2a2a2a", overflow: "hidden" }}>
                   <div className="fc-grow" style={{ height: "100%", width: `${next.pct}%`, background: "#5802ae" }} />
                 </div>
                 <p style={{ ...F.body, color: "#e8e8e8", margin: 0 }}>{nextCopy(s.points, s.foundersClaimed)}</p>
@@ -79,8 +79,8 @@ function Rewards() {
                     const claimed = s.claimed.includes(at);
                     const remaining = Math.max(0, at - s.points);
                     return (
-                      <div key={at} style={{ display: "flex", gap: 12, padding: "12px 12px", borderRadius: 12, background: "var(--fc-surface-2)", alignItems: "flex-start" }}>
-                        <span aria-hidden style={{ width: 12, height: 12, marginTop: 8, borderRadius: 3, transform: "rotate(45deg)", background: reached ? "var(--fc-accent-text)" : "var(--fc-surface)", border: `2px solid ${reached ? "var(--fc-accent-text)" : isNext ? "var(--fc-text)" : "var(--fc-text-muted)"}`, flexShrink: 0 }} />
+                      <div key={at} style={{ display: "flex", gap: 12, padding: "12px 12px", borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)", alignItems: "flex-start" }}>
+                        <span aria-hidden style={{ width: 12, height: 12, marginTop: 8, borderRadius: "var(--fc-radius-detail)", transform: "rotate(45deg)", background: reached ? "var(--fc-accent-text)" : "var(--fc-surface)", border: `2px solid ${reached ? "var(--fc-accent-text)" : isNext ? "var(--fc-text)" : "var(--fc-text-muted)"}`, flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
                           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
                             <span style={{ ...F.num, fontSize: 28, display: "inline-flex", alignItems: "center", gap: 6 }}>

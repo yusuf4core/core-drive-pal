@@ -46,7 +46,7 @@ export function FriendProfileCard({
     <section style={{ ...card, gap: 16 }} aria-label={`${person.name} profile`}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-          <span style={{ width: 52, height: 52, borderRadius: 999, background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700, flexShrink: 0 }}>
+          <span style={{ width: 52, height: 52, borderRadius: "var(--fc-radius-pill)", background: "#5802ae", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontSize: 16, fontWeight: 700, flexShrink: 0 }}>
             {person.initials}
           </span>
           <div style={{ minWidth: 0 }}>
@@ -68,11 +68,11 @@ export function FriendProfileCard({
             •••
           </button>
           {menuOpen && (
-            <div style={{ position: "absolute", right: 0, top: 52, zIndex: 20, minWidth: 168, background: "var(--fc-surface)", border: "1px solid var(--fc-border-strong)", borderRadius: 12, padding: 6, boxShadow: "0 12px 30px rgba(0,0,0,0.22)", display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ position: "absolute", right: 0, top: 52, zIndex: 20, minWidth: 168, background: "var(--fc-surface)", border: "1px solid var(--fc-border-strong)", borderRadius: "var(--fc-radius-inner)", padding: 6, boxShadow: "0 12px 30px rgba(0,0,0,0.22)", display: "flex", flexDirection: "column", gap: 4 }}>
               <button
                 type="button"
                 className="fc-row-btn"
-                style={{ minHeight: 48, borderRadius: 8, fontSize: 14, fontWeight: 600 }}
+                style={{ minHeight: 48, borderRadius: "var(--fc-radius-pill)", fontSize: 14, fontWeight: 600 }}
                 onClick={() => {
                   s.reportPerson(person.id);
                   setMenuOpen(false);
@@ -84,7 +84,7 @@ export function FriendProfileCard({
               <button
                 type="button"
                 className="fc-row-btn"
-                style={{ minHeight: 48, borderRadius: 8, fontSize: 14, fontWeight: 600, color: "var(--fc-danger)" }}
+                style={{ minHeight: 48, borderRadius: "var(--fc-radius-pill)", fontSize: 14, fontWeight: 600, color: "var(--fc-danger)" }}
                 onClick={() => {
                   s.blockPerson(person.id);
                   setMenuOpen(false);
@@ -192,7 +192,7 @@ export function CreateChallengeSheet({
               onClick={() => setType(id)}
               style={{
                 padding: 14,
-                borderRadius: 12,
+                borderRadius: "var(--fc-radius-pill)",
                 border: type === id ? "2px solid var(--fc-accent-text)" : "1px solid var(--fc-border)",
                 background: type === id ? "var(--fc-accent-soft)" : "var(--fc-surface)",
                 color: "var(--fc-text)",
@@ -341,7 +341,7 @@ export function CrewDetailCard({ crew }: { crew: Crew }) {
       <section style={{ ...card, background: "#000000", color: "#ffffff", border: "1px solid rgba(255,255,255,0.14)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <span style={{ ...F.label, color: "#e5d4ff" }}>Group · {crew.members.length} of {crew.maxMembers}</span>
-          <span style={{ ...F.data, color: "#d8d8d8", border: "1px dashed rgba(255,255,255,0.28)", borderRadius: 999, padding: "4px 10px" }}>
+          <span style={{ ...F.data, color: "#d8d8d8", border: "1px dashed rgba(255,255,255,0.28)", borderRadius: "var(--fc-radius-pill)", padding: "4px 10px" }}>
             {crew.partnerBadgeSlot ?? "Gym partner slot"}
           </span>
         </div>
@@ -376,7 +376,7 @@ export function CrewDetailCard({ crew }: { crew: Crew }) {
             }}
           >
             <span style={{ ...F.data, width: 24, fontWeight: 700, color: "var(--fc-text-muted)" }}>{idx + 1}</span>
-            <span style={{ width: 34, height: 34, borderRadius: 999, background: m.isUser ? "#5802ae" : "var(--fc-surface-2)", color: m.isUser ? "#ffffff" : "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{m.initials}</span>
+            <span style={{ width: 34, height: 34, borderRadius: "var(--fc-radius-pill)", background: m.isUser ? "#5802ae" : "var(--fc-surface-2)", color: m.isUser ? "#ffffff" : "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{m.initials}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: m.isUser ? 700 : 600, fontSize: 15 }}>{m.name}</div>
               <div style={{ ...F.sub, fontSize: 13 }}>{m.activeToday ? "Active today" : "Not logged yet"}</div>

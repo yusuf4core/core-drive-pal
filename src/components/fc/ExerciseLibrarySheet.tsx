@@ -64,7 +64,7 @@ export function ExerciseBrowser({
   const pillStyle = (active: boolean) => ({
     minHeight: 44,
     padding: "0 12px",
-    borderRadius: 999,
+    borderRadius: "var(--fc-radius-pill)",
     border: active ? "1px solid #5802ae" : "1px solid var(--fc-border-strong)",
     background: active ? "#5802ae" : "var(--fc-surface)",
     color: active ? "#ffffff" : "var(--fc-text)",
@@ -90,7 +90,7 @@ export function ExerciseBrowser({
               width: "100%",
               height: 48,
               padding: "0 14px 0 42px",
-              borderRadius: 10,
+              borderRadius: "var(--fc-radius-inner)",
               border: "1px solid var(--fc-border-strong)",
               background: "var(--fc-input-bg)",
               color: "var(--fc-text)",
@@ -107,7 +107,7 @@ export function ExerciseBrowser({
             height: 48,
             minHeight: 48,
             padding: "0 14px",
-            borderRadius: 10,
+            borderRadius: "var(--fc-radius-pill)",
             flexShrink: 0,
             fontSize: 14,
             borderColor: activeFilterCount > 0 ? "#5802ae" : "var(--fc-border-strong)",
@@ -120,7 +120,7 @@ export function ExerciseBrowser({
                 minWidth: 20,
                 height: 20,
                 padding: "0 6px",
-                borderRadius: 999,
+                borderRadius: "var(--fc-radius-pill)",
                 background: "#5802ae",
                 color: "#ffffff",
                 fontSize: 13,
@@ -158,27 +158,19 @@ export function ExerciseBrowser({
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="fc-grouped-list" aria-label="Exercises">
         {list.slice(0, 60).map((ex) => (
           <div
             key={ex.id}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              padding: 12,
-              borderRadius: 12,
-              border: "1px solid var(--fc-border)",
-              background: "var(--fc-surface)",
-            }}
+            className="fc-grouped-row"
           >
             <button
               type="button"
               aria-label={`How to do ${ex.name}`}
               onClick={() => setHowTo(ex)}
-              style={{ padding: 0, border: 0, background: "transparent", minHeight: 56, flexShrink: 0 }}
+              style={{ padding: 0, border: 0, background: "transparent", minHeight: 48, flexShrink: 0 }}
             >
-              <ExerciseFigure pose={ex.pose} movementPattern={ex.movementPattern} primaryMuscles={ex.primaryMuscles} size={56} compact />
+              <ExerciseFigure pose={ex.pose} movementPattern={ex.movementPattern} primaryMuscles={ex.primaryMuscles} size={40} compact />
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
               <Link to="/exercise/$id" params={{ id: ex.id }} style={{ fontWeight: 700, fontSize: 16 }}>{ex.name}</Link>
@@ -191,8 +183,8 @@ export function ExerciseBrowser({
                 {pickLabel}
               </button>
             ) : (
-              <button type="button" className="fc-btn-secondary" style={{ height: 44, minHeight: 44, padding: "0 12px", fontSize: 14 }} onClick={() => setHowTo(ex)}>
-                How-to
+              <button type="button" className="fc-btn-secondary fc-exercise-chevron" aria-label={`How to do ${ex.name}`} onClick={() => setHowTo(ex)}>
+                <span aria-hidden>›</span>
               </button>
             )}
           </div>
@@ -296,7 +288,7 @@ export function SwapExerciseSheet({
     <Sheet open={open} onClose={closeAll} title={`Swap ${currentName}`} sidePanel>
       {pending ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 14, borderRadius: 12, background: "var(--fc-surface-2)" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 14, borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)" }}>
             <ExerciseInstructionalGraphic exercise={pending} height={96} />
             <div>
               <div style={{ fontWeight: 700, fontSize: 17 }}>{pending.name}</div>
@@ -352,7 +344,7 @@ export function SwapExerciseSheet({
                     alignItems: "center",
                     gap: 12,
                     padding: 12,
-                    borderRadius: 12,
+                    borderRadius: "var(--fc-radius-pill)",
                     border: "1px solid var(--fc-border)",
                     background: "var(--fc-surface)",
                     color: "var(--fc-text)",

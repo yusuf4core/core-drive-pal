@@ -433,19 +433,19 @@ function WorkoutLogger() {
           <h1 style={{ ...F.title, fontSize: "clamp(34px, 9vw, 48px)", margin: 0 }}>{displayTitle} done.</h1>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-            <div style={{ background: "#151515", borderRadius: 14, padding: 14 }}>
+            <div style={{ background: "#151515", borderRadius: "var(--fc-radius-card)", padding: 14 }}>
               <span style={{ ...F.subDark, fontSize: 13 }}>Duration</span>
               <div style={{ ...F.hero, fontSize: 28, marginTop: 4 }}>{finished.durationMin} min</div>
             </div>
-            <div style={{ background: "#151515", borderRadius: 14, padding: 14 }}>
+            <div style={{ background: "#151515", borderRadius: "var(--fc-radius-card)", padding: 14 }}>
               <span style={{ ...F.subDark, fontSize: 13 }}>Sets</span>
               <div style={{ ...F.hero, fontSize: 28, marginTop: 4 }}>{finished.setsDone}</div>
             </div>
-            <div style={{ background: "#151515", borderRadius: 14, padding: 14 }}>
+            <div style={{ background: "#151515", borderRadius: "var(--fc-radius-card)", padding: 14 }}>
               <span style={{ ...F.subDark, fontSize: 13 }}>Volume</span>
               <div style={{ ...F.hero, fontSize: 26, marginTop: 4 }}>{fmtInt(finished.volumeKg)} kg</div>
             </div>
-            <div style={{ background: "#151515", borderRadius: 14, padding: 14 }}>
+            <div style={{ background: "#151515", borderRadius: "var(--fc-radius-card)", padding: 14 }}>
               <span style={{ ...F.subDark, fontSize: 13 }}>XP earned</span>
               <div style={{ ...F.hero, fontSize: 28, marginTop: 4, color: "#c9a6ff" }}>
                 +<CountUpNumber value={finished.xpEarned} /> XP
@@ -454,7 +454,7 @@ function WorkoutLogger() {
           </div>
 
           {finished.prs.length > 0 && (
-            <div style={{ background: "rgba(88,2,174,0.28)", borderRadius: 14, padding: 16 }}>
+            <div style={{ background: "rgba(88,2,174,0.28)", borderRadius: "var(--fc-radius-card)", padding: 16 }}>
               <div style={{ ...F.label, color: "#e5d4ff" }}>New personal best</div>
               {finished.prs.map((pr) => (
                 <div key={pr} style={{ fontWeight: 700, fontSize: 16, marginTop: 6 }}>{pr}</div>
@@ -488,7 +488,7 @@ function WorkoutLogger() {
               type="button"
               aria-label="Leave workout"
               onClick={leaveMidWorkout}
-              style={{ width: 44, height: 44, minHeight: 44, marginLeft: -8, border: 0, borderRadius: 999, background: "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+              style={{ width: 44, height: 44, minHeight: 44, marginLeft: -8, border: 0, borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
             >
               <BackIcon size={22} color="#ffffff" />
             </button>
@@ -504,7 +504,7 @@ function WorkoutLogger() {
               s.setWorkoutSound(!s.workoutSound);
               toast(s.workoutSound ? "Rest chime muted" : "Rest chime on");
             }}
-            style={{ minHeight: 44, height: 44, padding: "0 12px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.24)", background: "transparent", color: "#ffffff", fontSize: 13, fontWeight: 600 }}
+            style={{ minHeight: 44, height: 44, padding: "0 12px", borderRadius: "var(--fc-radius-pill)", border: "1px solid rgba(255,255,255,0.24)", background: "transparent", color: "#ffffff", fontSize: 13, fontWeight: 600 }}
           >
             {s.workoutSound ? "Sound on" : "Muted"}
           </button>
@@ -527,7 +527,7 @@ function WorkoutLogger() {
                 type="button"
                 aria-label={`Options for ${focusedExercise.name}`}
                 onClick={() => setMenuTarget({ exIdx: safeExIdx, setIdx: safeSetIdx })}
-                style={{ width: 48, height: 48, minHeight: 48, borderRadius: 12, border: 0, background: "var(--fc-surface-2)", color: "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+                style={{ width: 48, height: 48, minHeight: 48, borderRadius: "var(--fc-radius-pill)", border: 0, background: "var(--fc-surface-2)", color: "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
               >
                 <MoreHorizontalIcon size={20} />
               </button>
@@ -544,7 +544,7 @@ function WorkoutLogger() {
               </button>
             )}
 
-            <div style={{ background: "var(--fc-surface-2)", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ textAlign: "center" }}>
                 <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-text)" }}>
                   {showsRepsInput(focusedTrackingType) ? `${focusedSet.reps} reps` : `${focusedSet.reps} sec`}
@@ -563,13 +563,13 @@ function WorkoutLogger() {
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: showsWeightInput(focusedTrackingType) ? "1fr 1fr" : "1fr", gap: 10 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: 12, padding: 4 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: "var(--fc-radius-inner)", padding: 4 }}>
                   <button
                     type="button"
                     aria-label="Decrease reps"
                     className="fc-press"
                     onClick={() => updateSet(safeExIdx, safeSetIdx, { reps: Math.max(showsRepsInput(focusedTrackingType) ? 1 : 5, focusedSet.reps - (showsRepsInput(focusedTrackingType) ? 1 : 5)) })}
-                    style={{ width: 48, height: 48, border: 0, borderRadius: 10, background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
+                    style={{ width: 48, height: 48, border: 0, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
                   >
                     −
                   </button>
@@ -579,19 +579,19 @@ function WorkoutLogger() {
                     aria-label="Increase reps"
                     className="fc-press"
                     onClick={() => updateSet(safeExIdx, safeSetIdx, { reps: focusedSet.reps + (showsRepsInput(focusedTrackingType) ? 1 : 5) })}
-                    style={{ width: 48, height: 48, border: 0, borderRadius: 10, background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
+                    style={{ width: 48, height: 48, border: 0, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
                   >
                     +
                   </button>
                 </div>
 
-                {showsWeightInput(focusedTrackingType) && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: 12, padding: 4 }}>
+                {showsWeightInput(focusedTrackingType) && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--fc-surface)", borderRadius: "var(--fc-radius-inner)", padding: 4 }}>
                   <button
                     type="button"
                     aria-label="Decrease weight by 2.5 kg"
                     className="fc-press"
                     onClick={() => updateSet(safeExIdx, safeSetIdx, { weightKg: Math.max(0, Math.round((focusedSet.weightKg - 2.5) * 10) / 10) })}
-                    style={{ width: 48, height: 48, border: 0, borderRadius: 10, background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
+                    style={{ width: 48, height: 48, border: 0, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
                   >
                     −
                   </button>
@@ -601,7 +601,7 @@ function WorkoutLogger() {
                     aria-label="Increase weight by 2.5 kg"
                     className="fc-press"
                     onClick={() => updateSet(safeExIdx, safeSetIdx, { weightKg: Math.round((focusedSet.weightKg + 2.5) * 10) / 10 })}
-                    style={{ width: 48, height: 48, border: 0, borderRadius: 10, background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
+                    style={{ width: 48, height: 48, border: 0, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-surface-2)", color: "var(--fc-text)", fontSize: 22, fontWeight: 700 }}
                   >
                     +
                   </button>
@@ -620,7 +620,7 @@ function WorkoutLogger() {
                     width: 72,
                     height: 72,
                     minHeight: 72,
-                    borderRadius: 999,
+                    borderRadius: "var(--fc-radius-pill)",
                     border: 0,
                     background: "#5802ae",
                     color: "#ffffff",
@@ -660,7 +660,7 @@ function WorkoutLogger() {
                 key={`${ex.exerciseId}-${exIdx}`}
                 style={{
                   padding: 12,
-                  borderRadius: 12,
+                  borderRadius: "var(--fc-radius-inner)",
                   background: exIdx === safeExIdx ? "var(--fc-accent-soft)" : "var(--fc-surface-2)",
                   display: "flex",
                   flexDirection: "column",
@@ -683,7 +683,7 @@ function WorkoutLogger() {
                     type="button"
                     aria-label={`Options for ${ex.name}`}
                     onClick={() => setMenuTarget({ exIdx })}
-                    style={{ width: 44, height: 44, minHeight: 44, borderRadius: 10, border: 0, background: "transparent", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                    style={{ width: 44, height: 44, minHeight: 44, borderRadius: "var(--fc-radius-pill)", border: 0, background: "transparent", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                   >
                     <MoreHorizontalIcon size={18} />
                   </button>
@@ -713,7 +713,7 @@ function WorkoutLogger() {
                           justifyContent: "space-between",
                           gap: 8,
                           padding: "4px 8px",
-                          borderRadius: 10,
+                          borderRadius: "var(--fc-radius-inner)",
                           background: isFocused ? "var(--fc-surface)" : "transparent",
                         }}
                       >
@@ -746,7 +746,7 @@ function WorkoutLogger() {
                           type="button"
                           aria-label={`Set ${setIdx + 1} options`}
                           onClick={() => setMenuTarget({ exIdx, setIdx })}
-                          style={{ width: 44, height: 44, minHeight: 44, border: 0, borderRadius: 8, background: "transparent", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                          style={{ width: 44, height: 44, minHeight: 44, border: 0, borderRadius: "var(--fc-radius-pill)", background: "transparent", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}
                         >
                           <MoreHorizontalIcon size={16} />
                         </button>
@@ -785,7 +785,7 @@ function WorkoutLogger() {
                 justifyContent: "space-between",
                 gap: 10,
                 background: "var(--fc-surface-2)",
-                borderRadius: 12,
+                borderRadius: "var(--fc-radius-inner)",
                 padding: "8px 12px",
               }}
             >

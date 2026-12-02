@@ -23,7 +23,7 @@ function NotFoundComponent() {
         <div style={{ fontFamily: "Geist, sans-serif", fontSize: 13, color: "#b98cff", fontWeight: 600 }}>404</div>
         <h1 style={{ fontFamily: "Saira, sans-serif", fontStretch: "125%", fontStyle: "italic", fontWeight: 900, textTransform: "uppercase", fontSize: 64, lineHeight: 0.96, margin: 0 }}>Nothing on this can.</h1>
         <p style={{ fontSize: 16, color: "#d8d8d8", lineHeight: 1.45, margin: 0 }}>That page doesn't exist. Head back to today.</p>
-        <Link to="/" style={{ marginTop: 10, background: "#5802ae", color: "#ffffff", padding: "14px 24px", borderRadius: 6, fontWeight: 600, textDecoration: "none" }}>
+        <Link to="/" style={{ marginTop: 10, background: "#5802ae", color: "#ffffff", padding: "14px 24px", borderRadius: "var(--fc-radius-inner)", fontWeight: 600, textDecoration: "none" }}>
           Back to Today
         </Link>
       </div>

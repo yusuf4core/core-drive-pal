@@ -250,7 +250,7 @@ export function ExerciseFigure({
         fill="none"
         aria-hidden="true"
         style={{
-          borderRadius: 12,
+          borderRadius: "var(--fc-radius-inner)",
           background: "var(--fc-surface-2)",
           flexShrink: 0,
           display: "block",
@@ -275,7 +275,7 @@ export function ExerciseFigure({
         width: "100%",
         maxWidth: width,
         height: "auto",
-        borderRadius: 12,
+        borderRadius: "var(--fc-radius-inner)",
         background: "var(--fc-surface-2)",
         flexShrink: 0,
         display: "block",
@@ -322,7 +322,7 @@ export function ExerciseInstructionalGraphic({
             margin: 0,
             padding: "10px 12px",
             width: "100%",
-            borderRadius: 12,
+            borderRadius: "var(--fc-radius-inner)",
             background: "var(--fc-surface-2)",
             display: "flex",
             flexDirection: "column",
@@ -348,7 +348,7 @@ export function ExerciseInstructionalGraphic({
                 style={{
                   width: 6,
                   height: 6,
-                  borderRadius: 999,
+                  borderRadius: "var(--fc-radius-pill)",
                   background: "var(--fc-accent-text)",
                   marginTop: 7,
                   flexShrink: 0,
@@ -380,7 +380,7 @@ export function BodyMuscleMap({
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
       {/* Front silhouette */}
-      <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+      <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 12, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
         <span style={{ ...F.data, color: "var(--fc-text-muted)", fontWeight: 600 }}>Front</span>
         <svg width="108" height="164" viewBox="0 0 110 170" fill="none" role="img" aria-label="Front muscle map">
           <circle cx="55" cy="16" r="10" fill="var(--fc-surface)" stroke={stroke} strokeWidth="1.5" />
@@ -408,7 +408,7 @@ export function BodyMuscleMap({
       </div>
 
       {/* Back silhouette */}
-      <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 12, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+      <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 12, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
         <span style={{ ...F.data, color: "var(--fc-text-muted)", fontWeight: 600 }}>Back</span>
         <svg width="108" height="164" viewBox="0 0 110 170" fill="none" role="img" aria-label="Back muscle map">
           <circle cx="55" cy="16" r="10" fill="var(--fc-surface)" stroke={stroke} strokeWidth="1.5" />
@@ -484,7 +484,7 @@ export function ExerciseHowToSheet({
             <BodyMuscleMap primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} />
           </div>
 
-          <div style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 14, display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={F.label}>Common mistakes</span>
             <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4, ...F.sub, color: "var(--fc-text)" }}>
               {exercise.mistakes.map((m) => <li key={m}>{m}</li>)}

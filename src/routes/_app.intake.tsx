@@ -49,8 +49,8 @@ function MacroBar({ label, value, target, color, note, icon }: { label: string; 
         <span style={{ ...F.bebas, display: "inline-flex", alignItems: "center", gap: 6 }}>{icon}{label}</span>
         <span style={F.ocr}>{fmtWhole(value)}g / {fmtInt(target)}g</span>
       </div>
-      <div style={{ height: 10, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
-        <div className="fc-grow" style={{ height: "100%", width: `${pct}%`, background: color, borderRadius: 999 }} />
+      <div style={{ height: 10, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-track)", overflow: "hidden" }}>
+        <div className="fc-grow" style={{ height: "100%", width: `${pct}%`, background: color, borderRadius: "var(--fc-radius-pill)" }} />
       </div>
       {note && <span style={{ ...F.sub, color: "var(--fc-accent-text)" }}>{note}</span>}
     </div>
@@ -160,7 +160,7 @@ function Fuel() {
                   <Chip color="#5802ae">{Math.round(waterPct)}% of target</Chip>
                 </div>
                 <div style={{ ...F.num, fontSize: 32 }}>{formatLitres(waterMl)} L <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>/ {formatLitres(targets.waterMl)} L</span></div>
-                <div style={{ height: 10, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                <div style={{ height: 10, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-track)", overflow: "hidden" }}>
                   <div className="fc-grow" style={{ height: "100%", width: `${waterPct}%`, background: "var(--fc-accent-text)" }} />
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -203,7 +203,7 @@ function Fuel() {
                           touchStartX.current = null;
                           if (dx < -72) removeWithUndo(entry);
                         }}
-                        style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 10px", borderRadius: 12, background: "var(--fc-surface-2)", marginTop: 8 }}
+                        style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 10px", borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)", marginTop: 8 }}
                       >
                         {entry.kind === "4core" && entry.sku ? <img alt="" src={skuById(entry.sku).img} style={{ height: 44, width: "auto", flexShrink: 0 }} /> : <span style={{ ...F.ocr, width: 44, flexShrink: 0, color: "var(--fc-text-muted)" }}>{entry.time}</span>}
                         <div style={{ flex: "1 1 0%", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
@@ -219,7 +219,7 @@ function Fuel() {
                           type="button"
                           aria-label={`Options for ${entry.name}`}
                           onClick={() => setMenuEntry(entry)}
-                          style={{ width: 44, height: 44, minHeight: 44, borderRadius: 10, border: 0, background: "transparent", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+                          style={{ width: 44, height: 44, minHeight: 44, borderRadius: "var(--fc-radius-pill)", border: 0, background: "transparent", color: "var(--fc-text-muted)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
                         >
                           <MoreHorizontalIcon size={20} />
                         </button>
@@ -237,13 +237,13 @@ function Fuel() {
                 <h2 style={{ ...F.bebas, margin: 0 }}>Micros and hydration</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12 }}>
                   {micros.map((micro) => (
-                    <div key={micro.label} style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div key={micro.label} style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                         <span style={{ ...F.bebas, display: "inline-flex", alignItems: "center", gap: 5 }}>{micro.icon}{micro.label}<InfoButton termId={micro.termId} /></span>
                         <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{micro.target}</span>
                       </div>
                       <div style={{ ...F.num, fontSize: 28 }}>{micro.val}</div>
-                      <div style={{ height: 8, borderRadius: 999, background: "var(--fc-track)", overflow: "hidden" }}>
+                      <div style={{ height: 8, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-track)", overflow: "hidden" }}>
                         <div className="fc-grow" style={{ height: "100%", width: `${Math.min(100, micro.pct)}%`, background: micro.label === "Caffeine" && total.caffeine >= 400 ? "var(--fc-danger)" : "var(--fc-accent-text)" }} />
                       </div>
                       {micro.note && <div style={{ ...F.sub, color: "var(--fc-accent-text)" }}>{micro.note}</div>}
@@ -268,7 +268,7 @@ function Fuel() {
                 <div style={{ position: "relative", height: 160, display: "flex", alignItems: "flex-end", gap: 10 }}>
                   <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(trendTarget / trendMax) * 100}%`, borderTop: "1px dashed var(--fc-text-muted)" }} />
                   <span style={{ position: "absolute", right: 0, bottom: `${(trendTarget / trendMax) * 100}%`, transform: "translateY(-4px)", ...F.ocr, background: "var(--fc-surface)", paddingLeft: 4 }}>{fmtInt(trendTarget)}</span>
-                  {trendVals.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(2, Math.min(100, (value / trendMax) * 100))}%`, background: i === 6 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0", minHeight: 2 }} />)}
+                  {trendVals.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(2, Math.min(100, (value / trendMax) * 100))}%`, background: i === 6 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "var(--fc-radius-detail) var(--fc-radius-detail) 0 0", minHeight: 2 }} />)}
                 </div>
                 <div style={{ display: "flex", gap: 10, ...F.bebas, color: "var(--fc-text-muted)", textAlign: "center" }}>{days.map((day, i) => <span key={i} style={{ flex: 1, color: i === 6 ? "var(--fc-text)" : undefined }}>{day}</span>)}</div>
               </section>
@@ -281,7 +281,7 @@ function Fuel() {
                 <div style={{ position: "relative", height: 160, display: "flex", alignItems: "flex-end", gap: 10 }}>
                   <div style={{ position: "absolute", left: 0, right: 0, bottom: `${(400 / 450) * 100}%`, borderTop: "1px dashed var(--fc-text-muted)" }} />
                   <span style={{ position: "absolute", right: 0, bottom: `${(400 / 450) * 100}%`, transform: "translateY(-4px)", ...F.ocr, background: "var(--fc-surface)", paddingLeft: 4 }}>400</span>
-                  {weekCaf.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(0.5, Math.min(100, (value / 450) * 100))}%`, background: i === 6 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "3px 3px 0 0", minHeight: 2 }} />)}
+                  {weekCaf.map((value, i) => <div key={i} className="fc-grow" style={{ flex: "1 1 0%", height: `${Math.max(0.5, Math.min(100, (value / 450) * 100))}%`, background: i === 6 ? "var(--fc-accent-text)" : "var(--fc-bar)", borderRadius: "var(--fc-radius-detail) var(--fc-radius-detail) 0 0", minHeight: 2 }} />)}
                 </div>
                 <div style={{ display: "flex", gap: 10, ...F.bebas, color: "var(--fc-text-muted)", textAlign: "center" }}>{days.map((day, i) => <span key={i} style={{ flex: 1, color: i === 6 ? "var(--fc-text)" : undefined }}>{day}</span>)}</div>
               </section>

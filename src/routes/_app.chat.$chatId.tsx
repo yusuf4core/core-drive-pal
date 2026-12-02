@@ -80,7 +80,7 @@ function ChatScreen() {
                 onTouchStart={() => { longPress.current = window.setTimeout(() => setSelectedMessage(message), 550); }}
                 onTouchEnd={() => { if (longPress.current !== null) window.clearTimeout(longPress.current); }}
                 onTouchMove={() => { if (longPress.current !== null) window.clearTimeout(longPress.current); }}
-                style={{ background: own ? "#5802ae" : "var(--fc-surface)", color: own ? "#ffffff" : "var(--fc-text)", borderRadius: 16, padding: "10px 12px", fontSize: 16, lineHeight: 1.45 }}
+                style={{ background: own ? "#5802ae" : "var(--fc-surface)", color: own ? "#ffffff" : "var(--fc-text)", borderRadius: "var(--fc-radius-card)", padding: "10px 12px", fontSize: 16, lineHeight: 1.45 }}
               >
                 {message.text}
               </div>
@@ -95,9 +95,9 @@ function ChatScreen() {
         })}
       </div>
       <div style={{ flexShrink: 0, background: "var(--fc-surface)", padding: "10px 12px max(12px, env(safe-area-inset-bottom))", borderTop: "1px solid var(--fc-border)" }}>
-        {note && <p role="status" style={{ ...F.sub, color: "var(--fc-text)", background: "var(--fc-surface-2)", borderRadius: 10, padding: 10, margin: "0 0 8px" }}>{note}</p>}
+        {note && <p role="status" style={{ ...F.sub, color: "var(--fc-text)", background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 10, margin: "0 0 8px" }}>{note}</p>}
         <form onSubmit={(event) => { event.preventDefault(); send(); }} style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-          <label style={{ flex: 1 }}><span className="sr-only">Message</span><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Message" rows={1} style={{ width: "100%", minHeight: 48, maxHeight: 120, resize: "vertical", border: 0, borderRadius: 14, background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: 13, fontSize: 16, lineHeight: 1.4 }} /></label>
+          <label style={{ flex: 1 }}><span className="sr-only">Message</span><textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Message" rows={1} style={{ width: "100%", minHeight: 48, maxHeight: 120, resize: "vertical", border: 0, borderRadius: "var(--fc-radius-inner)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: 13, fontSize: 16, lineHeight: 1.4 }} /></label>
           <button type="submit" className="fc-btn" aria-label="Send message" disabled={!draft.trim()} style={{ width: 52, height: 52, padding: 0 }}><MessageIcon size={21} /></button>
         </form>
         <p style={{ ...F.sub, fontSize: 13, margin: "6px 2px 0" }}>Keep it friendly. Under 18s can't share contact details or links.</p>

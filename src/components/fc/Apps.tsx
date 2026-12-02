@@ -23,7 +23,7 @@ export function AppsList({ dark }: { dark?: boolean }) {
         set({ apps: { ...apps, [key]: true } });
         toast.success(`${key === "apple" ? "Apple Health" : key === "garmin" ? "Garmin" : "Strava"} connected`);
       }}
-      style={{ minHeight: 48, padding: "0 16px", borderRadius: 10, border: `1px solid ${dark ? "#ffffff" : "var(--fc-border-strong)"}`, background: "transparent", color: dark ? "#ffffff" : "var(--fc-text)", fontWeight: 600, fontSize: 14 }}
+      style={{ minHeight: 48, padding: "0 16px", borderRadius: "var(--fc-radius-pill)", border: `1px solid ${dark ? "#ffffff" : "var(--fc-border-strong)"}`, background: "transparent", color: dark ? "#ffffff" : "var(--fc-text)", fontWeight: 600, fontSize: 14 }}
     >
       Connect
     </button>

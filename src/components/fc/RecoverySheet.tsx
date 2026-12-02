@@ -26,7 +26,7 @@ export function RecoverySheet({ open, onClose }: { open: boolean; onClose: () =>
       <p style={{ ...F.body, margin: 0 }}>{simple ? `Aim for ${SLEEP_GOAL_HOURS}h sleep and good recovery to close this core.` : `Sleep and readiness close this core. Aim for ${SLEEP_GOAL_HOURS}h sleep and readiness of 60 or more.`}</p>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {rows.map((row) => (
-          <div key={row.label} style={{ background: "var(--fc-surface-2)", borderRadius: 12, padding: 16 }}>
+          <div key={row.label} style={{ background: "var(--fc-surface-2)", borderRadius: "var(--fc-radius-inner)", padding: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
               <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>{row.icon}{row.label}</span>
               <InfoButton termId={row.termId} />

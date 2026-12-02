@@ -375,7 +375,7 @@ function Today() {
                       style={{
                         width: 28,
                         height: 28,
-                        borderRadius: 999,
+                        borderRadius: "var(--fc-radius-pill)",
                         background: idx === 0 ? "#5802ae" : "var(--fc-surface-2)",
                         color: idx === 0 ? "#ffffff" : "var(--fc-text)",
                         border: "2px solid var(--fc-surface)",
@@ -466,7 +466,7 @@ function Today() {
                   <div key={item.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {showNowBefore && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 0" }} aria-label={`Current time ${currentTime}`}>
-                        <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--fc-accent-text)", flexShrink: 0 }} />
+                        <span style={{ width: 8, height: 8, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-accent-text)", flexShrink: 0 }} />
                         <span style={{ ...F.data, fontWeight: 700, color: "var(--fc-accent-text)" }}>Now · {currentTime}</span>
                         <span style={{ flex: 1, height: 1, background: "var(--fc-accent-soft)" }} />
                       </div>
@@ -478,7 +478,7 @@ function Today() {
                         justifyContent: "space-between",
                         gap: 12,
                         padding: isHighlighted ? "14px 14px" : "8px 10px",
-                        borderRadius: 14,
+                        borderRadius: "var(--fc-radius-card)",
                         background: isHighlighted ? "var(--fc-accent-soft)" : "transparent",
                         opacity: item.past && !isHighlighted ? 0.68 : 1,
                       }}
@@ -512,7 +512,7 @@ function Today() {
               })}
               {nowInsertIndex === timeline.length && (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 0" }} aria-label={`Current time ${currentTime}`}>
-                  <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--fc-accent-text)", flexShrink: 0 }} />
+                  <span style={{ width: 8, height: 8, borderRadius: "var(--fc-radius-pill)", background: "var(--fc-accent-text)", flexShrink: 0 }} />
                   <span style={{ ...F.data, fontWeight: 700, color: "var(--fc-accent-text)" }}>Now · {currentTime}</span>
                   <span style={{ flex: 1, height: 1, background: "var(--fc-accent-soft)" }} />
                 </div>
