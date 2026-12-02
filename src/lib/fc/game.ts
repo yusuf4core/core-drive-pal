@@ -16,7 +16,8 @@ export type XpEventType =
   | "challenge_finish"
   | "train_together"
   | "can_scan"
-  | "demo_grant";
+  | "demo_grant"
+  | "group_leader";
 
 export type XpEvent = {
   id: string;
@@ -138,6 +139,7 @@ export type GameState = {
   unlockedMilestones: StreakMilestoneId[];
   walletRewards: WalletReward[];
   badges: string[];
+  leaderBadges?: GroupLeaderAward[];
   leagueTier: LeagueTier;
   leagueMembers: LeagueMember[];
   leaguePushTimestamps: number[];
@@ -179,6 +181,7 @@ export const XP_RULES: Record<
   challenge_win: { xp: 50, everyday: false, limit: 5, scope: "week", label: "Challenge winner" },
   challenge_finish: { xp: 20, everyday: false, limit: 5, scope: "week", label: "Challenge finished" },
   train_together: { xp: 20, everyday: false, limit: 2, scope: "day", label: "Trained together" },
+  group_leader: { xp: 25, everyday: false, limit: 1, scope: "none", label: "Group leader" },
   can_scan: { xp: 0, everyday: false, limit: 0, scope: "none", label: "Can scan" },
 };
 
@@ -232,6 +235,7 @@ export const STREAK_MILESTONES: Array<{
 ];
 
 export const BADGES: BadgeDef[] = [
+  { id: "group-leader", name: "Group leader", family: "Social", how: "Earn the most group XP over 48 hours" },
   // Consistency
   { id: "consistency-7", name: "First week", family: "Consistency", how: "Reach a 7-day streak" },
   { id: "consistency-14", name: "Two weeks strong", family: "Consistency", how: "Reach a 14-day streak" },
@@ -254,9 +258,9 @@ export const BADGES: BadgeDef[] = [
   { id: "explorer-all-prog", name: "Full library", family: "Explorer", how: "Try every training programme" },
   { id: "explorer-coach", name: "Coached", family: "Explorer", how: "Act on 3 coach suggestions" },
   // Social
-  { id: "social-friend", name: "First squad mate", family: "Social", how: "Add your first friend" },
+  { id: "social-friend", name: "First friend", family: "Social", how: "Add your first friend" },
   { id: "social-challenge", name: "Challenge winner", family: "Social", how: "Finish a weekly challenge" },
-  { id: "social-crew", name: "Crew streak", family: "Social", how: "Reach Gold league or higher" },
+  { id: "social-crew", name: "Group streak", family: "Social", how: "Reach Gold league or higher" },
 ];
 
 export function dateKeyFrom(nowMs: number, dayOffset = 0): string {
@@ -999,4 +1003,55 @@ export function freshUserGameState(nowMs = Date.now()): GameState {
     communityTarget: 25000,
     allDailyQuestsBonusDate: null,
   };
+}
+
+export type GroupXp = { memberId: string; xp: number; at: number; id?: string };
+export type LeaderWindow = { start: number; end: number };
+export type GroupLeaderAward = LeaderWindow & { id: string; groupId: string; groupName: string; memberId: string; name: string; xp: number; seen: boolean; inviteCode: string };
+const LEADER_ANCHOR_DAY = Date.UTC(2026, 11, 2);
+const CIVIL_DAY_MS = 86_400_000;
+
+function ukDay(now: number): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return Date.UTC(part("year"), part("month") - 1, part("day"));
+}
+function ukNine(day: number): number {
+  const utc = day + 9 * 3_600_000;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(utc));
+  return utc - (hour - 9) * 3_600_000;
+}
+/** Alternate UK calendar days; a clock change makes elapsed duration 47 or 49 hours. */
+export function groupLeaderWindow(now: number): LeaderWindow {
+  const day = ukDay(now);
+  let index = Math.floor((day - LEADER_ANCHOR_DAY) / (2 * CIVIL_DAY_MS));
+  if (now < ukNine(LEADER_ANCHOR_DAY + index * 2 * CIVIL_DAY_MS)) index -= 1;
+  return { start: ukNine(LEADER_ANCHOR_DAY + index * 2 * CIVIL_DAY_MS), end: ukNine(LEADER_ANCHOR_DAY + (index + 1) * 2 * CIVIL_DAY_MS) };
+}
+export function previousLeaderWindow(now: number): LeaderWindow {
+  const current = groupLeaderWindow(now);
+  return groupLeaderWindow(current.start - 1);
+}
+export function nextLeaderLabel(now: number): string {
+  const end = groupLeaderWindow(now).end;
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(end);
+  return `Next leader picked at 09:00 ${day}`;
+}
+export function groupLeaderStandings(members: Array<{ id: string; joinedAt?: number }>, events: GroupXp[], window: LeaderWindow) {
+  return members.map((member) => {
+    const eligible = events.filter((e) => e.memberId === member.id && e.xp > 0 && e.at >= Math.max(window.start, member.joinedAt ?? window.start) && e.at < window.end).sort((a,b) => a.at - b.at);
+    return { memberId: member.id, xp: eligible.reduce((sum,e) => sum + e.xp, 0), reachedAt: eligible.at(-1)?.at ?? Infinity };
+  }).sort((a,b) => b.xp - a.xp || a.reachedAt - b.reachedAt || a.memberId.localeCompare(b.memberId));
+}
+export function pickGroupLeader(members: Array<{ id: string; joinedAt?: number }>, events: GroupXp[], window: LeaderWindow) {
+  const top = groupLeaderStandings(members, events, window)[0];
+  return top && top.xp > 0 ? top : null;
+}
+export function recordGroupLeaderBadge(game: GameState, award: GroupLeaderAward, now = Date.now()): GameState {
+  if ((game.leaderBadges ?? []).some((b) => b.id === award.id)) return game;
+  const next = awardXp(game, { id: `leader-xp-${award.id}`, type: "group_leader", timestamp: now }, now);
+  return { ...next.state, badges: Array.from(new Set([...game.badges, "group-leader"])), leaderBadges: [...(game.leaderBadges ?? []), award] };
+}
+export function badgeCount(game: GameState, id: string): number {
+  return id === "group-leader" ? (game.leaderBadges ?? []).length : game.badges.includes(id) ? 1 : 0;
 }

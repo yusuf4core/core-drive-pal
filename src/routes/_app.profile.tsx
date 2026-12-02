@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { LeaderBadgeCollection } from "@/components/fc/GroupLeaderBadge";
 import { AppsList } from "@/components/fc/Apps";
 import { HelpSection } from "@/components/fc/Help";
 import { useNotifBuildState } from "@/components/fc/NotificationCenter";
@@ -129,6 +130,7 @@ function Profile() {
                   Weekly recap
                 </button>
               </section>
+              <section style={card}><h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Badges</h3><LeaderBadgeCollection /></section>
               <section style={{ ...card, padding: 0, gap: 0, overflow: "hidden" }} aria-label="Profile settings">
                 {VIEWS.map((item) => (
                   <button key={item} className="fc-row-btn" onClick={() => setView(item)} style={{ borderTop: item === "account" ? 0 : "1px solid var(--fc-border)", minHeight: 76 }}>
@@ -199,10 +201,10 @@ function Profile() {
               <section style={{ ...card, marginTop: 16 }}>
                 <h2 style={{ ...F.bebas, margin: 0 }}>Messaging</h2>
                 {under16 ? (
-                  <p style={{ ...F.sub, margin: 0 }}>Friend and squad messages unlock at 16. Tracking and 4Core Coach stay available.</p>
+                  <p style={{ ...F.sub, margin: 0 }}>Friend and group messages unlock at 16. Tracking and 4Core Coach stay available.</p>
                 ) : (
                   <ToggleRow
-                    title="Friend and squad messages"
+                    title="Friend and group messages"
                     desc="Turn off all chats. Your messages stay on this device until you delete your data."
                     on={s.messagingEnabled}
                     onChange={(value) => {
@@ -316,13 +318,13 @@ function Profile() {
                 />
                 <ToggleRow
                   title="Share workouts"
-                  desc="Show finished sessions to your squad."
+                  desc="Show finished sessions to your groups."
                   on={s.game.privacy.shareWorkouts}
                   onChange={(value) => s.setPrivacy({ shareWorkouts: value })}
                 />
                 <ToggleRow
                   title="Share personal records"
-                  desc="Show new lifting PRs to your squad."
+                  desc="Show new lifting PRs to your groups."
                   on={s.game.privacy.sharePrs}
                   onChange={(value) => s.setPrivacy({ sharePrs: value })}
                 />
@@ -412,7 +414,7 @@ function Profile() {
                 {!under16 && (
                   <ToggleRow
                     title="Squad activity"
-                    desc="Friend requests, challenges, train together and crew streaks."
+                    desc="Friend requests, challenges, train together and group streaks."
                     on={Boolean(s.notif.squadActivity ?? s.notif.social)}
                     onChange={(value) => toggleNotifWithPrimer({ squadActivity: value, social: value }, value)}
                   />
@@ -470,7 +472,7 @@ function Profile() {
                   <button className="fc-btn-secondary" onClick={() => { s.demoFriendPostsPr(); toast.success("Friend posted a PR"); nav({ to: "/squad" }); }}>Friend posts a PR</button>
                   <button className="fc-btn-secondary" onClick={() => { s.demoFinishLiveDuel(); toast.success("Live duel finished"); nav({ to: "/squad" }); }}>Finish the live duel</button>
                   <button className="fc-btn-secondary" onClick={() => { s.demoFriendAcceptsTrainTogether(); toast.success("Train together completed (+20 XP)"); nav({ to: "/squad" }); }}>Friend accepts Train together</button>
-                  <button className="fc-btn-secondary" onClick={() => { s.demoCrewHitsStreakDay(); toast.success("Crew streak day hit"); nav({ to: "/squad" }); }}>Crew hits streak day</button>
+                  <button className="fc-btn-secondary" onClick={() => { s.demoCrewHitsStreakDay(); toast.success("Group streak day hit"); nav({ to: "/squad" }); }}>Group hits streak day</button>
                   <button className="fc-btn-secondary" onClick={() => { s.resetGameState(); toast.success("Game state reset"); }}>Reset game state</button>
                   <button className="fc-btn-secondary" onClick={() => { s.set({ onboarded: false, onboardStep: 0 }); nav({ to: "/onboarding" }); }}>Replay onboarding</button>
                   <button className="fc-btn" onClick={() => { s.set({ ...initialData(), appearance: s.appearance, onboarded: true, dob: { d: "14", m: "03", y: "1994" }, profilePersonalised: true }); toast.success("Demo reset"); nav({ to: "/today" }); }}>Reset demo</button>

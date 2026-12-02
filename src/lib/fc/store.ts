@@ -40,6 +40,8 @@ import {
   type PrivacySettings,
   type QueuedCelebration,
   type XpEvent,
+  groupLeaderWindow, previousLeaderWindow, pickGroupLeader, recordGroupLeaderBadge,
+  type GroupLeaderAward,
 } from "./game";
 import { CAN_FLUID_ML, canFluidMl } from "./cores";
 import {
@@ -47,6 +49,8 @@ import {
   canSendGameSocialPush,
   canSendReactionBatch,
   crewStreakQualified,
+  createGroup, joinGroup, leaveGroup, seedDemoGroups, groupFromInviteToken,
+  type Crew, type CrewMember,
   finishChallengeInState,
   freshSocialState,
   seedJakeSocialState,
@@ -386,8 +390,8 @@ export function refreshSeededDemoForToday<T extends Pick<Data, "log" | "waterMl"
 export const initialData = (): Data => {
   const today = todayKey();
   const citrus = skuById("citrus-high");
-  const game = seedJakeGameState();
   const social = seedJakeSocialState();
+  const game = seedLeaderDemo(seedJakeGameState(), social);
   return {
     appearance: "system",
     xp: game.xp,
@@ -426,7 +430,7 @@ export const initialData = (): Data => {
     foundersClaimed: 212,
     claimed: [],
     apps: { apple: true, strava: false, garmin: false },
-    chats: seedDemoChats(),
+    chats: [...seedDemoChats().filter((t) => t.kind !== "group"), ...social.crews.map((g) => ({ ...groupChat(g), messages: seedDemoChats().find((t) => t.id === groupChatId(g.id))?.messages ?? [] }))],
     messagingEnabled: true,
     log: [
       foodEntry("seed-oats", today, "06:40", "breakfast", "uk-porridge-oats", 1),
@@ -570,6 +574,14 @@ export type ScanResult = { pts: number; msg: string; queued?: boolean; unlocked?
 
 type Actions = {
   set: (p: Partial<Data>) => void;
+  createUserGroup: (name: string, description: string, iconColour: "purple" | "black" | "grey") => string | null;
+  updateUserGroup: (id: string, name: string, description: string) => void;
+  addGroupMember: (id: string, personId: string) => { ok: boolean; reason?: string };
+  removeGroupMember: (id: string, personId: string) => void;
+  leaveUserGroup: (id: string) => void;
+  settleGroupLeaders: () => void;
+  seeLeaderBadge: (id: string) => void;
+  replayLeaderBadge: (id: string) => void;
   setAppearance: (mode: AppearanceMode) => void;
   dispatchXp: (event: XpEvent) => number;
   recordCoachAction: (actionId: string, label?: string) => void;
@@ -749,6 +761,72 @@ export const useDemo = create<Data & Actions>()(
     (set, get) => ({
       ...freshData(),
       set: (p) => set(p),
+      createUserGroup: (name, description, iconColour) => {
+        const state = get();
+        if (isUnder16(state.dob) || !name.trim()) return null;
+        const id = `group-${uid()}`;
+        const group = createGroup({ id, name, description, iconColour }, selfGroupMember(state), Date.now());
+        set({ social: { ...state.social, crews: [...state.social.crews, group] }, chats: [...state.chats, groupChat(group)] });
+        return id;
+      },
+      updateUserGroup: (id, name, description) => {
+        const state = get();
+        const group = state.social.crews.find((g) => g.id === id);
+        if (!group || group.ownerId !== "self" || !name.trim() || isUnder16(state.dob)) return;
+        set({ social: { ...state.social, crews: state.social.crews.map((g) => g.id === id ? { ...g, name: name.trim().slice(0,40), description: description.trim().slice(0,120) } : g) }, chats: state.chats.map((t) => t.id === groupChatId(id) ? { ...t, title: name.trim().slice(0,40) } : t) });
+      },
+      addGroupMember: (id, personId) => {
+        const state = get();
+        const group = state.social.crews.find((g) => g.id === id);
+        if (!group || isUnder16(state.dob) || !group.members.some((m) => m.id === "self")) return { ok: false, reason: "Group not available" };
+        const friend = state.social.friends.find((f) => f.id === personId && !state.social.blockedIds.includes(f.id));
+        if (!friend) return { ok: false, reason: "Friend not found" };
+        const result = joinGroup(group, { id: friend.id, name: friend.name, initials: friend.initials, weeklyXp: friend.weeklyXp, activeToday: friend.activeToday }, Date.now());
+        if (!result.ok) return { ok: false, reason: result.reason ?? "Could not join" };
+        set({ social: { ...state.social, crews: state.social.crews.map((g) => g.id === id ? result.group : g) }, chats: state.chats.map((t) => t.id === groupChatId(id) ? { ...t, participantIds: result.group.members.map((m) => m.id) } : t) });
+        return { ok: true };
+      },
+      removeGroupMember: (id, personId) => {
+        const state = get();
+        const group = state.social.crews.find((g) => g.id === id);
+        if (!group || group.ownerId !== "self" || personId === "self" || isUnder16(state.dob)) return;
+        const next = leaveGroup(group, personId);
+        if (next) set({ social: { ...state.social, crews: state.social.crews.map((g) => g.id === id ? next : g) }, chats: state.chats.map((t) => t.id === groupChatId(id) ? { ...t, participantIds: next.members.map((m) => m.id) } : t) });
+      },
+      leaveUserGroup: (id) => {
+        const state = get();
+        const group = state.social.crews.find((g) => g.id === id);
+        if (!group) return;
+        const next = leaveGroup(group, "self");
+        set({ social: { ...state.social, crews: next ? state.social.crews.map((g) => g.id === id ? next : g) : state.social.crews.filter((g) => g.id !== id) }, chats: state.chats.filter((t) => t.id !== groupChatId(id)) });
+      },
+      settleGroupLeaders: () => {
+        const state = get();
+        if (isUnder16(state.dob)) return;
+        const now = Date.now();
+        let game = state.game;
+        const crews = state.social.crews.map((group) => {
+          const known = new Set((group.xpEvents ?? []).map((e) => e.id));
+          const joined = group.members.find((m) => m.id === "self");
+          const added = joined ? game.xpLedger.filter((e) => e.at >= (joined.joinedAt ?? now) && !known.has(e.id)).map((e) => ({ memberId: "self", xp: e.xp, at: e.at, id: e.id })) : [];
+          let next: Crew = { ...group, xpEvents: [...(group.xpEvents ?? []), ...added] };
+          let end = group.lastLeaderEnd ?? groupLeaderWindow(now).start;
+          while (end < groupLeaderWindow(now).start) {
+            const window = groupLeaderWindow(end);
+            const winner = pickGroupLeader(group.members, next.xpEvents ?? [], window);
+            const person = group.members.find((m) => m.id === winner?.memberId);
+            const award: GroupLeaderAward | undefined = winner && person ? { ...window, id: `leader-${group.id}-${window.end}`, groupId: group.id, groupName: group.name, memberId: person.id, name: person.name.replace(" (You)", "").split(" ")[0] ?? person.name, xp: winner.xp, seen: false, inviteCode: "jake" } : undefined;
+            if (award?.memberId === "self") game = recordGroupLeaderBadge(game, award);
+            const { leader: _old, ...withoutLeader } = next;
+            next = { ...withoutLeader, ...(award ? { leader: award } : {}), lastLeaderEnd: window.end };
+            end = window.end;
+          }
+          return next;
+        });
+        set({ social: { ...state.social, crews }, game, xp: game.xp });
+      },
+      seeLeaderBadge: (id) => set((state) => ({ game: { ...state.game, leaderBadges: (state.game.leaderBadges ?? []).map((b) => b.id === id ? { ...b, seen: true } : b) } })),
+      replayLeaderBadge: (id) => set((state) => ({ game: { ...state.game, leaderBadges: (state.game.leaderBadges ?? []).map((b) => b.id === id ? { ...b, seen: false } : b) } })),
       setAppearance: (appearance) => {
         applyAppearance(appearance);
         set({ appearance });
@@ -1043,28 +1121,23 @@ export const useDemo = create<Data & Actions>()(
         get().dispatchXp({ id: `tt-xp-${id}`, type: "train_together", label: "Trained together", date: gDate });
       },
       joinCrewByCode: (code) => {
-        const clean = code.trim().toUpperCase();
-        if (!clean) return { ok: false, reason: "Enter an invite code" };
-        const s = get();
-        if (s.social.crews.some((c) => c.inviteCode.toUpperCase() === clean)) {
-          return { ok: false, reason: "You are already in that crew" };
-        }
-        const newCrew = {
-          id: `crew-${uid()}`,
-          name: clean.startsWith("LONDON") ? "London Barbell Club" : `4Core Crew ${clean.slice(0, 6)}`,
-          inviteCode: clean,
-          maxMembers: 20,
-          partnerBadgeSlot: null,
-          streakDays: 5,
-          members: [
-            { id: "self", name: `${s.name} (You)`, initials: s.name.split(" ").map((p) => p[0] ?? "").join("").slice(0, 2).toUpperCase(), weeklyXp: s.game.weeklyXp, activeToday: true, isUser: true },
-            { id: "cm-new-1", name: "Elliot Grant", initials: "EG", weeklyXp: 710, activeToday: true },
-            { id: "cm-new-2", name: "Ruby Evans", initials: "RE", weeklyXp: 650, activeToday: true },
-            { id: "cm-new-3", name: "Noah Clark", initials: "NC", weeklyXp: 520, activeToday: false },
-          ],
-        };
-        set((cur) => ({ social: { ...cur.social, crews: [...cur.social.crews, newCrew] } }));
-        return { ok: true, name: newCrew.name };
+        const state = get();
+        if (isUnder16(state.dob)) return { ok: false, reason: "Groups unlock at 16" };
+        const clean = code.trim().toLowerCase();
+        const snapshot = groupFromInviteToken(code);
+        const group = state.social.crews.find((g) => g.inviteCode.toLowerCase() === clean || g.id === snapshot?.id) ?? seedDemoGroups().find((g) => g.inviteCode.toLowerCase() === clean || (clean === "jake" && g.id === "crew-leg-day-legends")) ?? groupFromInviteToken(code);
+        if (!group) return { ok: false, reason: "Invite not found" };
+        const exists = state.social.crews.some((g) => g.id === group.id);
+        const members = exists ? group.members : group.members.filter((m) => m.id !== "self");
+        const ownerId = members.some((m) => m.id === group.ownerId) ? group.ownerId ?? "fr-sam" : members[0]?.id ?? "fr-sam";
+        const invitedGroup = { ...group, members, ownerId };
+        const result = joinGroup(invitedGroup, selfGroupMember(state), Date.now());
+        if (!result.ok) return { ok: false, reason: result.reason ?? "Could not join" };
+        const inv = inviteByCode(code);
+        const inviter = inv ? { id: inv.inviterId, name: inv.inviterName, handle: `@${inv.inviterName.toLowerCase().replace(/[^a-z0-9]/g, "")}`, initials: inv.inviterInitials, level: 12, title: "Contender", streak: inv.inviterStreak, weeklyXp: 820, badges: [], recentWorkouts: [], recentPrs: [], mutualCrews: [group.name], activeToday: true, privacy: state.game.privacy } : undefined;
+        const friends = inviter && !state.social.friends.some((f) => f.id === inviter.id) ? [...state.social.friends, inviter] : state.social.friends;
+        set({ social: { ...state.social, friends, crews: exists ? state.social.crews.map((g) => g.id === group.id ? result.group : g) : [...state.social.crews, result.group] }, chats: [...state.chats.filter((t) => t.id !== groupChatId(group.id)), groupChat(result.group)] });
+        return { ok: true, name: group.name };
       },
       demoReceiveFriendRequest: () => {
         const person: SocialPerson = {
@@ -1152,7 +1225,7 @@ export const useDemo = create<Data & Actions>()(
         const crew = get().social.crews[0];
         if (crew) {
           get().pushNotification(
-            { type: "crew-milestone", category: "social", title: `${crew.name} streak`, body: `Half the crew showed up today. Crew streak hit ${crew.streakDays} days.`, route: "/squad" },
+            { type: "crew-milestone", category: "social", title: `${crew.name} streak`, body: `Half the group showed up today. Group streak hit ${crew.streakDays} days.`, route: "/squad" },
             { force: true },
           );
         }
@@ -1247,8 +1320,8 @@ export const useDemo = create<Data & Actions>()(
         }),
       resetGameState: () =>
         set((s) => {
-          const game = seedJakeGameState();
           const social = seedJakeSocialState();
+          const game = seedLeaderDemo(seedJakeGameState(), social);
           return {
             game,
             social,
@@ -1928,7 +2001,7 @@ export const useDemo = create<Data & Actions>()(
           streakDays: committedGame.streakDays,
           streakLastSecuredDate: committedGame.streakLastSecuredDate,
           game: committedGame,
-          social: freshSocialState(`@${handleSlug}`),
+          social: { ...freshSocialState(`@${handleSlug}`), crews: defaults.canJoinSquad ? cur.social.crews.filter((g) => g.inviteCode.toLowerCase() === pending.inviteCode?.toLowerCase()).map((g) => ({ ...g, members: g.members.filter((m) => m.id !== "self") })) : [] },
           apps: { apple: false, strava: false, garmin: false },
           consents: {
             terms: true,
@@ -1951,67 +2024,9 @@ export const useDemo = create<Data & Actions>()(
         return { ok: true };
       },
       joinInvitedSquad: (inviteCode) => {
-        const cur = get();
-        const age = userAge(cur.dob);
-        if (!ageBandDefaults(age).canJoinSquad) {
-          return { ok: false, reason: "Squads open up when you're 16. Nothing about you is shared." };
-        }
-        const inv = inviteByCode(inviteCode);
-        if (!inv) return { ok: false, reason: "Invite not found." };
-        set((s) => {
-          const hasFriend = s.social.friends.some((f) => f.id === inv.inviterId);
-          const inviterFriend: SocialPerson = {
-            id: inv.inviterId,
-            name: inv.inviterName,
-            handle: `@${inv.code}`,
-            initials: inv.inviterInitials,
-            level: 9,
-            title: "Regular",
-            streak: inv.inviterStreak,
-            weeklyXp: 820,
-            badges: ["first-workout", "streak-7"],
-            recentWorkouts: ["Lower A · 58 min"],
-            recentPrs: ["Back Squat 100kg x 5"],
-            mutualCrews: [inv.squadName],
-            activeToday: true,
-            privacy: {
-              visibility: "friends",
-              leagues: true,
-              shareWorkouts: true,
-              sharePrs: true,
-              shareStreak: true,
-              shareLevel: true,
-            },
-          };
-          const hasCrew = s.social.crews.some((c) => c.id === inv.squadId);
-          const newCrew = {
-            id: inv.squadId,
-            name: inv.squadName,
-            inviteCode: inv.code.toUpperCase(),
-            maxMembers: 20,
-            partnerBadgeSlot: null,
-            streakDays: inv.inviterStreak,
-            members: [
-              ...inv.members.map((m) => ({
-                id: m.id,
-                name: m.name,
-                initials: m.initials,
-                weeklyXp: m.weeklyXp,
-                activeToday: m.activeToday,
-              })),
-              { id: "self", name: s.name || "You", initials: (s.name || "Y").slice(0, 1).toUpperCase(), weeklyXp: s.game.weeklyXp, activeToday: true, isUser: true },
-            ],
-          };
-          return {
-            joinedInviteSquad: inv.code,
-            social: {
-              ...s.social,
-              friends: hasFriend ? s.social.friends : [inviterFriend, ...s.social.friends],
-              crews: hasCrew ? s.social.crews : [newCrew, ...s.social.crews],
-            },
-          };
-        });
-        return { ok: true, squadName: inv.squadName };
+        const result = get().joinCrewByCode(inviteCode);
+        if (result.ok) set({ joinedInviteSquad: inviteCode });
+        return { ok: result.ok, ...(result.reason ? { reason: result.reason } : {}), ...(result.name ? { squadName: result.name } : {}) };
       },
       dismissGettingStarted: () => set({ gettingStartedDismissed: true }),
       deleteAllData: () => {
@@ -2029,7 +2044,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 14,
+      version: 15,
       skipHydration: true,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== "object") return freshData();
@@ -2043,7 +2058,7 @@ export const useDemo = create<Data & Actions>()(
           storedProfile.weightKg > 0 &&
           Boolean(storedProfile?.goal);
         if (version >= 14 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"] && Array.isArray(p["chats"])) {
-          return refreshSeededDemoForToday(persisted as Data);
+          return upgradeGroups(refreshSeededDemoForToday(persisted as Data));
         }
         const base = initialData();
         const oldLog = Array.isArray(p["log"]) ? (p["log"] as Array<Record<string, unknown>>).map(migrateLogEntry) : base.log;
@@ -2121,9 +2136,17 @@ export const useDemo = create<Data & Actions>()(
           weekHistory: Array.isArray(p["weekHistory"]) ? (p["weekHistory"] as DaySummary[]) : base.weekHistory,
           log: oldLog,
         };
-        return refreshSeededDemoForToday(migrated);
+        return upgradeGroups(refreshSeededDemoForToday(migrated));
       },
       partialize: ({
+        createUserGroup: _group1,
+        updateUserGroup: _group2,
+        addGroupMember: _group3,
+        removeGroupMember: _group4,
+        leaveUserGroup: _group5,
+        settleGroupLeaders: _group6,
+        seeLeaderBadge: _group7,
+        replayLeaderBadge: _group8,
         set: _a,
         setAppearance: _a1,
         dispatchXp: _g1,
@@ -2284,4 +2307,33 @@ export function useHydrated() {
     });
   }, []);
   return ok;
+}
+
+
+function selfGroupMember(state: Pick<Data, "name" | "game">): CrewMember {
+  return { id: "self", name: state.name.split(" ")[0] || "You", initials: state.name.split(" ").map((n) => n[0] ?? "").join("").slice(0,2), weeklyXp: state.game.weeklyXp, activeToday: true, isUser: true };
+}
+export function groupChatId(id: string): string { return id === "crew-leg-day-legends" ? "chat-leg-day" : `chat-${id}`; }
+function groupChat(group: Crew): ChatThread {
+  return { id: groupChatId(group.id), kind: "group", title: group.name, initials: group.name.split(" ").map((n) => n[0] ?? "").join("").slice(0,2), participantIds: group.members.map((m) => m.id), messages: [] };
+}
+function seedLeaderDemo(game: GameState, social: SocialState): GameState {
+  const award = social.crews[0]?.leader;
+  if (!award) return game;
+  let next = game;
+  for (let i=4; i>=0; i--) {
+    const window = previousLeaderWindow(award.end - i * 2 * 86_400_000 + 1);
+    next = recordGroupLeaderBadge(next, { ...award, ...window, id: i === 0 ? award.id : `${award.id}-history-${i}`, seen: i !== 0, xp: i === 0 ? 420 : 310 + i * 15 });
+  }
+  return next;
+}
+function upgradeGroups(state: Data): Data {
+  const groupCopy = (copy: string) => copy.replace(/Crews/g,"Groups").replace(/crews/g,"groups").replace(/Crew/g,"Group").replace(/crew/g,"group").replace(/squads/g,"groups").replace(/squad chat/g,"group chat").replace(/Squad chat/g,"Group chat").replace(/your 4Core squad/g,"your 4Core groups").replace(/'s squad/g,"'s group");
+  state = { ...state, notifications: state.notifications.map((n) => ({ ...n, title: groupCopy(n.title), body: groupCopy(n.body) })), chats: state.chats.map((t) => ({ ...t, title: groupCopy(t.title), messages: t.messages.map((m) => ({ ...m, text: groupCopy(m.text) })) })) };
+  if (state.email !== "jake.morgan@icloud.com" || state.game.leaderBadges !== undefined) return state;
+  const seeds = seedDemoGroups();
+  const old = state.social.crews.filter((g) => g.id !== "crew-cambridge" && !seeds.some((seed) => seed.id === g.id));
+  const social = { ...state.social, crews: [...seeds, ...old] };
+  const game = seedLeaderDemo(state.game, social);
+  return { ...state, social, game, xp: game.xp, notifications: state.notifications.map((n) => ({ ...n, title: n.title.replace(/Crew/g,"Group").replace(/crew/g,"group"), body: n.body.replace(/Crew/g,"Group").replace(/crew/g,"group").replace(/your 4Core squad/g,"your 4Core groups") })), chats: [...state.chats.filter((t) => t.kind !== "group"), ...social.crews.map((g) => ({ ...groupChat(g), messages: state.chats.find((t) => t.id === groupChatId(g.id))?.messages ?? [] }))] };
 }

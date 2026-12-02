@@ -436,7 +436,7 @@ export function NotificationScheduler() {
           <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoFriendPostsPr(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Friend PR</button>
           <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoFinishLiveDuel(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Finish duel</button>
           <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoFriendAcceptsTrainTogether(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Train together</button>
-          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoCrewHitsStreakDay(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Crew streak</button>
+          <button type="button" className="fc-btn-secondary" style={{ fontSize: 14, padding: "0 10px" }} onClick={() => { s.demoCrewHitsStreakDay(); setDemoOpen(false); void nav({ to: "/squad" }); }}>Group streak</button>
         </div>
         <button
           type="button"

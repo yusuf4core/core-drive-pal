@@ -2,11 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AddFriendsSheet } from "@/components/fc/AddFriendsSheet";
+import { GroupsPanel } from "@/components/fc/GroupsPanel";
+import { LeaderBadgeCollection } from "@/components/fc/GroupLeaderBadge";
 import { ChatList } from "@/components/fc/ChatList";
 import { FourMark } from "@/components/fc/Brand";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { HexBadge, IntroCard, LeagueTierBadge, QuestHexTick, leagueHeaderStyle } from "@/components/fc/GameVisuals";
-import { CreateChallengeSheet, CrewDetailCard, FriendProfileCard, ReactionIcon, TrainTogetherSheet } from "@/components/fc/SocialSheets";
+import { CreateChallengeSheet, FriendProfileCard, ReactionIcon, TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, StreakBadge, body, card } from "@/components/fc/ui";
 import { useCoachContext } from "@/lib/fc/coach-context";
 import {
@@ -29,7 +31,7 @@ import { pageHead } from "@/lib/fc/head";
 import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/squad")({
-  head: pageHead("Squad", "Your level, league, friends, challenges and crews with the 4Core squad."),
+  head: pageHead("Squad", "Your level, league, friends, challenges and groups on 4Core."),
   component: Squad,
 });
 
@@ -58,8 +60,6 @@ function Squad() {
   const [challengeFriend, setChallengeFriend] = useState<SocialPerson | null>(null);
   const [trainFriend, setTrainFriend] = useState<SocialPerson | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [crewCode, setCrewCode] = useState("");
-  const [selectedCrewId, setSelectedCrewId] = useState<string>(s.social.crews[0]?.id ?? "");
 
   const game = s.game;
   const social = s.social;
@@ -100,7 +100,6 @@ function Squad() {
   const selectedFriend = friends.find((f) => f.id === selectedFriendId) ?? friends[0] ?? null;
   const liveChallenges = social.challenges.filter((c) => c.status === "live" || c.status === "pending");
   const finishedChallenges = social.challenges.filter((c) => c.status === "finished");
-  const selectedCrew = social.crews.find((c) => c.id === selectedCrewId) ?? social.crews[0] ?? null;
 
   const openFriend = (person: SocialPerson) => {
     setSelectedFriendId(person.id);
@@ -117,7 +116,7 @@ function Squad() {
           <div style={{ maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
             <EmptyState
               title="Squad is for 16 and over"
-              message="Friends, feeds, challenges, crews and leagues are locked under 16 to keep younger athletes safe. You still have full tracking, 4Core Coach and non-stim Rewards."
+              message="Friends, feeds, challenges, groups and leagues are locked under 16 to keep younger athletes safe. You still have full tracking, 4Core Coach and non-stim Rewards."
               action={<Link to="/today" className="fc-btn">Back to Today</Link>}
             />
           </div>
@@ -174,7 +173,7 @@ function Squad() {
               </button>
             </div>
           </section>
-          <FirstRunTip id="tip-squad" text="Weekly XP leagues, friends, crews and challenges live here." />
+          <FirstRunTip id="tip-squad" text="Weekly XP leagues, friends, groups and challenges live here." />
 
           <div key={segment} className="fc-seg-panel" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {segment === "league" && !game.privacy.leagues && (
@@ -449,90 +448,7 @@ function Squad() {
                   </section>
                 </div>
               </div>
-              <div className="fc-squad-split" style={{ marginTop: 8 }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <section style={card}>
-                    <h3 style={{ ...F.title, fontSize: 20, margin: 0 }}>Your crews</h3>
-                    <p style={{ ...F.sub, margin: 0 }}>Groups of up to 20. Crew streak counts when at least half the crew shows up.</p>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      {social.crews.map((crew) => (
-                        <button
-                          key={crew.id}
-                          type="button"
-                          className="fc-row-btn"
-                          onClick={() => setSelectedCrewId(crew.id)}
-                          style={{
-                            borderRadius: 12,
-                            padding: "12px 10px",
-                            background: selectedCrew?.id === crew.id ? "var(--fc-accent-soft)" : "var(--fc-surface-2)",
-                          }}
-                        >
-                          <span>
-                            <span style={{ display: "block", fontWeight: 700, fontSize: 16 }}>{crew.name}</span>
-                            <span style={{ ...F.sub, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                              <span>{crew.members.length} members ·</span>
-                              <StreakBadge days={crew.streakDays} size={14} fontSize={13} />
-                            </span>
-                          </span>
-                          <span aria-hidden style={{ fontSize: 20, color: "var(--fc-text-muted)" }}>›</span>
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-
-                  <section style={card}>
-                    <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Invite a friend</h3>
-                    <p style={{ ...F.sub, margin: 0 }}>Share your link so a friend can set up and join your squad.</p>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="fc-btn"
-                        onClick={() => {
-                          const url = `${window.location.origin}/invite/sam`;
-                          if (navigator.share) {
-                            void navigator.share({ title: "Join my 4Core squad", url });
-                          } else if (navigator.clipboard) {
-                            void navigator.clipboard.writeText(url);
-                            toast.success("Invite link copied");
-                          }
-                        }}
-                      >
-                        Share invite link
-                      </button>
-                      <Link to="/invite/$code" params={{ code: "sam" }} className="fc-btn-secondary" style={{ height: 48, padding: "0 14px", fontSize: 14 }}>
-                        Preview /invite/sam
-                      </Link>
-                    </div>
-                  </section>
-
-                  <section style={card}>
-                    <h3 style={{ ...F.title, fontSize: 18, margin: 0 }}>Join a crew</h3>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const res = s.joinCrewByCode(crewCode);
-                        if (res.ok) {
-                          toast.success(`Joined ${res.name}`);
-                          setCrewCode("");
-                        } else {
-                          toast.error(res.reason ?? "Could not join crew");
-                        }
-                      }}
-                      style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
-                    >
-                      <input
-                        aria-label="Crew invite code"
-                        placeholder="Invite code (e.g. LONDON-4C)"
-                        value={crewCode}
-                        onChange={(e) => setCrewCode(e.target.value)}
-                        style={{ flex: "1 1 160px", height: 48, borderRadius: 10, border: "1px solid var(--fc-border-strong)", background: "var(--fc-input-bg)", color: "var(--fc-text)", padding: "0 12px", fontSize: 16 }}
-                      />
-                      <button type="submit" className="fc-btn">Join</button>
-                    </form>
-                  </section>
-                </div>
-                {selectedCrew && <CrewDetailCard crew={selectedCrew} />}
-              </div>
+              <GroupsPanel />
               </>
             )}
 
@@ -618,7 +534,7 @@ function Squad() {
                   <span style={{ ...F.label, color: "#e5d4ff" }}>Monthly community challenge</span>
                   <h3 style={{ ...F.brand, fontSize: 32, margin: 0 }}>25,000 sessions together.</h3>
                   <p style={{ ...F.body, color: "#f5eeff", margin: 0 }}>
-                    When the 4Core squad hits this shared goal, 4Core makes a donation to the 4Core Foundation to back community youth training.
+                    When the 4Core community hits this shared goal, 4Core makes a donation to the 4Core Foundation to back community youth training.
                   </p>
                   <div>
                     <div style={{ display: "flex", justifyContent: "space-between", ...F.data, fontSize: 14, color: "#ffffff" }}>
@@ -678,8 +594,9 @@ function Squad() {
               <p style={{ ...F.body, margin: 0 }}>Your first badge unlocks as soon as you finish a workout or 7-day streak.</p>
             </div>
           ) : null}
+          <LeaderBadgeCollection />
           {BADGE_FAMILIES.map((family) => {
-            const items = BADGES.filter((b) => b.family === family);
+            const items = BADGES.filter((b) => b.family === family && b.id !== "group-leader");
             return (
               <div key={family}>
                 <div style={{ ...F.label, marginBottom: 10 }}>{family}</div>

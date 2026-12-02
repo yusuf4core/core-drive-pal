@@ -9,15 +9,15 @@ export function ChatList() {
   const under16 = isUnder16(s.dob);
   const chats = filterBlockedChats(s.chats, s.social.blockedIds);
   if (under16) return (
-    <EmptyState title="Messages unlock at 16" message="Friend and squad chats stay locked under 16. Tracking and 4Core Coach are still here for you." />
+    <EmptyState title="Messages unlock at 16" message="Friend and group chats stay locked under 16. Tracking and 4Core Coach are still here for you." />
   );
   if (!s.messagingEnabled) return (
-    <EmptyState title="Messaging is off" message="Turn it back on in Settings to read and send friend or squad messages." action={<Link to="/profile" search={{ view: "settings" }} className="fc-btn">Open Settings</Link>} />
+    <EmptyState title="Messaging is off" message="Turn it back on in Settings to read and send friend or group messages." action={<Link to="/profile" search={{ view: "settings" }} className="fc-btn">Open Settings</Link>} />
   );
   return (
     <section style={card} aria-labelledby="messages-title">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div><h3 id="messages-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>Messages</h3><p style={{ ...F.sub, margin: "4px 0 0" }}>Demo chats with friends and your squad.</p></div>
+        <div><h3 id="messages-title" style={{ ...F.title, fontSize: 20, margin: 0 }}>Messages</h3><p style={{ ...F.sub, margin: "4px 0 0" }}>Demo chats with friends and your groups.</p></div>
         <MessageIcon size={24} color="var(--fc-accent-text)" />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

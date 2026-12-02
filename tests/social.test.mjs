@@ -14,14 +14,16 @@ import {
 const NOW = Date.parse("2026-11-30T14:00:00Z");
 
 describe("4Core social rules", () => {
-  test("Jake seed has 6 friends, 1 incoming request, 1 live duel, 1 finished challenge and Cambridge Lifters (12 members)", () => {
+  test("Jake seed has 6 friends, 1 incoming request, 1 live duel, 1 finished challenge and 2 groups with 8 and 5 members", () => {
     const s = seedJakeSocialState(NOW);
     expect(s.friends.length).toBe(6);
     expect(s.requests.filter((r) => r.direction === "incoming").length).toBe(1);
     expect(s.challenges.filter((c) => c.status === "live").length).toBe(1);
     expect(s.challenges.filter((c) => c.status === "finished").length).toBe(1);
-    expect(s.crews[0]?.name).toBe("Cambridge Lifters");
-    expect(s.crews[0]?.members.length).toBe(12);
+    expect(s.crews[0]?.name).toBe("Leg Day Legends");
+    expect(s.crews[1]?.name).toBe("Sunday Run Club");
+    expect(s.crews[1]?.members.length).toBe(5);
+    expect(s.crews[0]?.members.length).toBe(8);
   });
 
   test("under-16 age gate locks social features", () => {
@@ -74,11 +76,11 @@ describe("4Core social rules", () => {
   test("crew streak counts only when at least half the crew shows up", () => {
     const s = seedJakeSocialState(NOW);
     const crew = s.crews[0];
-    expect(crewStreakQualified(crew)).toBe(true); // 7 of 12 active
+    expect(crewStreakQualified(crew)).toBe(true); // 7 of 8 active
 
     const underHalf = {
       ...crew,
-      members: crew.members.map((m, i) => ({ ...m, activeToday: i < 5 })), // 5 of 12
+      members: crew.members.map((m, i) => ({ ...m, activeToday: i < 3 })), // 3 of 8
     };
     expect(crewStreakQualified(underHalf)).toBe(false);
   });

@@ -1,3 +1,4 @@
+import { seedDemoGroups, groupFromInviteToken, type Crew } from "./social";
 import type { Dob } from "./data";
 import type { GoalType } from "./goals";
 import { programmeForGoal, type ProgrammeDay } from "./programmes";
@@ -37,6 +38,7 @@ export type InviteProfile = {
   squadName: string;
   sessionTime: string;
   members: InviteSquadMember[];
+  memberCount?: number;
 };
 
 export const ONBOARDING_GOALS: ReadonlyArray<{ id: GoalType; label: string; desc: string }> = [
@@ -74,8 +76,8 @@ export const INVITE_PROFILES: Record<string, InviteProfile> = {
     inviterName: "Jake",
     inviterInitials: "J",
     inviterStreak: 23,
-    squadId: "crew-cambridge",
-    squadName: "Cambridge Lifters",
+    squadId: "crew-leg-day-legends",
+    squadName: "Leg Day Legends",
     sessionTime: "18:00",
     members: [
       { id: "fr-jake", name: "Jake", initials: "J", streak: 23, weeklyXp: 940, activeToday: true },
@@ -85,10 +87,14 @@ export const INVITE_PROFILES: Record<string, InviteProfile> = {
   },
 };
 
-export function inviteByCode(code: string | null | undefined): InviteProfile | null {
+export function inviteByCode(code: string | null | undefined, groups: Crew[] = []): InviteProfile | null {
   if (!code) return null;
   const key = code.trim().toLowerCase();
-  return INVITE_PROFILES[key] ?? INVITE_PROFILES["sam"]!;
+  const group = groups.find((g) => g.inviteCode.toLowerCase() === key) ?? seedDemoGroups().find((g) => g.inviteCode.toLowerCase() === key || key === "jake" && g.id === "crew-leg-day-legends") ?? groupFromInviteToken(code);
+  const base = INVITE_PROFILES[key];
+  if (!group) return base ?? null;
+  const owner = group.members.find((m) => m.id === group.ownerId);
+  return { code: groupFromInviteToken(code) ? code : key, inviterId: base?.inviterId ?? owner?.id ?? "owner", inviterName: base?.inviterName ?? owner?.name ?? "A friend", inviterInitials: base?.inviterInitials ?? owner?.initials ?? "G", inviterStreak: base?.inviterStreak ?? group.streakDays, squadId: group.id, squadName: group.name, memberCount: group.members.length, sessionTime: "18:00", members: group.members.filter((m) => m.id !== "self").map((m) => ({ ...m, streak: group.streakDays })) };
 }
 
 export function defaultPendingOnboarding(): PendingOnboarding {

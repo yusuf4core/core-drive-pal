@@ -8,7 +8,7 @@ import { chatUnreadCount, filterBlockedChats, quickChatText, type ChatMessage } 
 import { isUnder16, useDemo, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/chat/$chatId")({
-  head: pageHead("Messages", "Chat with friends and your 4Core squad."),
+  head: pageHead("Messages", "Chat with friends and your 4Core groups."),
   component: ChatScreen,
 });
 
@@ -37,7 +37,7 @@ function ChatScreen() {
   }, [thread?.messages.length]);
 
   if (under16) return <div className="fc-page"><PageHeader title="Messages" backTo="/squad" /><div style={{ padding: 16 }}><EmptyState title="Messages are for 16 and over" message="Chats stay locked under 16 to keep younger athletes safe. You can still track training and use 4Core Coach." /></div></div>;
-  if (!s.messagingEnabled) return <div className="fc-page"><PageHeader title="Messages" backTo="/squad" /><div style={{ padding: 16 }}><EmptyState title="Messaging is off" message="Turn messaging back on in Settings to use friend and squad chats." action={<button className="fc-btn" onClick={() => void nav({ to: "/profile", search: { view: "settings" } })}>Open Settings</button>} /></div></div>;
+  if (!s.messagingEnabled) return <div className="fc-page"><PageHeader title="Messages" backTo="/squad" /><div style={{ padding: 16 }}><EmptyState title="Messaging is off" message="Turn messaging back on in Settings to use friend and group chats." action={<button className="fc-btn" onClick={() => void nav({ to: "/profile", search: { view: "settings" } })}>Open Settings</button>} /></div></div>;
   if (!thread) return <div className="fc-page"><PageHeader title="Messages" backTo="/squad" /><div style={{ padding: 16 }}><EmptyState title="Chat not found" message="This demo chat may have been removed." /></div></div>;
 
   const send = (text = draft) => {
@@ -59,7 +59,7 @@ function ChatScreen() {
     <div className="fc-page" style={{ height: "calc(100dvh - 68px - env(safe-area-inset-bottom))", minHeight: 480, display: "flex", flexDirection: "column", background: "var(--fc-bg)" }}>
       <PageHeader title={thread.title} backTo="/squad" />
       <div style={{ background: "var(--fc-surface)", padding: "8px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ ...F.sub, fontSize: 13 }}>{thread.kind === "group" ? "Squad chat" : "Friend chat"} · {chatUnreadCount(thread)} unread</span>
+        <span style={{ ...F.sub, fontSize: 13 }}>{thread.kind === "group" ? "Group chat" : "Friend chat"} · {chatUnreadCount(thread)} unread</span>
         <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 10px", fontSize: 13, border: 0 }} onClick={() => setSafetyOpen(true)}><HelpIcon size={17} />Chat safety</button>
       </div>
       <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "10px 12px", flexShrink: 0 }} aria-label="Quick chat actions">

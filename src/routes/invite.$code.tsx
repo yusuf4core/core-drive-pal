@@ -5,7 +5,7 @@ import { pageHead } from "@/lib/fc/head";
 import { useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/invite/$code")({
-  head: pageHead("Squad invite", "Set up 4Core in a minute, then join your friend's squad."),
+  head: pageHead("Group invite", "Set up 4Core in a minute, then join your friend's group."),
   component: InviteRedirect,
 });
 

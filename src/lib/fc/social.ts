@@ -1,3 +1,4 @@
+import { groupLeaderWindow, previousLeaderWindow, type GroupXp, type GroupLeaderAward } from "./game";
 import type { PrivacySettings } from "./game";
 
 export type ReactionKey = "highFive" | "fire" | "flex";
@@ -81,6 +82,7 @@ export type TrainTogetherSession = {
 };
 
 export type CrewMember = {
+  joinedAt?: number;
   id: string;
   name: string;
   initials: string;
@@ -90,6 +92,12 @@ export type CrewMember = {
 };
 
 export type Crew = {
+  description?: string;
+  iconColour?: "purple" | "black" | "grey";
+  ownerId?: string;
+  xpEvents?: GroupXp[];
+  leader?: GroupLeaderAward;
+  lastLeaderEnd?: number;
   id: string;
   name: string;
   inviteCode: string;
@@ -521,32 +529,6 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     },
   ];
 
-  const cambridgeMembers: CrewMember[] = [
-    { id: "fr-priya", name: "Priya Shah", initials: "PS", weeklyXp: 960, activeToday: true },
-    { id: "fr-callum", name: "Callum Reid", initials: "CR", weeklyXp: 890, activeToday: true },
-    { id: "self", name: "Jake Morgan (You)", initials: "JM", weeklyXp: 840, activeToday: true, isUser: true },
-    { id: "fr-hannah", name: "Hannah Patel", initials: "HP", weeklyXp: 780, activeToday: true },
-    { id: "cm-5", name: "Kieran Bell", initials: "KB", weeklyXp: 670, activeToday: true },
-    { id: "cm-6", name: "Rory Campbell", initials: "RC", weeklyXp: 640, activeToday: true },
-    { id: "fr-theo", name: "Theo Brooks", initials: "TB", weeklyXp: 610, activeToday: false },
-    { id: "cm-8", name: "Freya Ward", initials: "FW", weeklyXp: 580, activeToday: true },
-    { id: "fr-nadia", name: "Nadia Khan", initials: "NK", weeklyXp: 540, activeToday: false },
-    { id: "cm-10", name: "Liam Scott", initials: "LS", weeklyXp: 490, activeToday: false },
-    { id: "cm-11", name: "Zara Ali", initials: "ZA", weeklyXp: 430, activeToday: false },
-    { id: "cm-12", name: "Toby Green", initials: "TG", weeklyXp: 380, activeToday: false },
-  ];
-
-  const crews: Crew[] = [
-    {
-      id: "crew-cambridge",
-      name: "Cambridge Lifters",
-      inviteCode: "CAMBRIDGE-4C",
-      maxMembers: 20,
-      partnerBadgeSlot: null,
-      streakDays: 14,
-      members: cambridgeMembers,
-    },
-  ];
 
   return {
     handle: "@jakemorgan",
@@ -557,7 +539,7 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     feed,
     challenges,
     trainTogether: [],
-    crews,
+    crews: seedDemoGroups(nowMs),
     gameSocialPushTimestamps: [],
     reactionBatchTimestamps: [],
   };
@@ -577,4 +559,55 @@ export function freshSocialState(handle = "@alex"): SocialState {
     gameSocialPushTimestamps: [],
     reactionBatchTimestamps: [],
   };
+}
+
+export const GROUP_CAP = 20;
+export function joinGroup(group: Crew, member: CrewMember, now: number): { ok: boolean; group: Crew; reason?: string } {
+  if (group.members.some((m) => m.id === member.id)) return { ok: false, group, reason: "You are already in this group" };
+  if (group.members.length >= GROUP_CAP) return { ok: false, group, reason: "This group is full" };
+  return { ok: true, group: { ...group, maxMembers: GROUP_CAP, members: [...group.members, { ...member, joinedAt: now }] } };
+}
+export function leaveGroup(group: Crew, memberId: string): Crew | null {
+  const members = group.members.filter((m) => m.id !== memberId);
+  if (!members.length) return null;
+  const oldest = [...members].sort((a,b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0))[0];
+  return { ...group, members, ownerId: group.ownerId === memberId || !members.some((m) => m.id === group.ownerId) ? oldest?.id ?? "" : group.ownerId ?? oldest?.id ?? "" };
+}
+export function createGroup(input: { id: string; name: string; description: string; iconColour: "purple" | "black" | "grey" }, owner: CrewMember, now: number): Crew {
+  return { ...input, name: input.name.trim().slice(0,40), description: input.description.trim().slice(0,120), inviteCode: input.id.toUpperCase(), maxMembers: GROUP_CAP, partnerBadgeSlot: null, streakDays: 0, ownerId: owner.id, members: [{ ...owner, joinedAt: now }], xpEvents: [], lastLeaderEnd: groupLeaderWindow(now).start };
+}
+export function seedDemoGroups(now = Date.now()): Crew[] {
+  const window = previousLeaderWindow(now);
+  const current = groupLeaderWindow(now);
+  const people: CrewMember[] = [
+    { id: "self", name: "Jake", initials: "JM", weeklyXp: 840, activeToday: true, isUser: true },
+    { id: "fr-sam", name: "Sam", initials: "ST", weeklyXp: 820, activeToday: true },
+    { id: "fr-jas", name: "Jas", initials: "JP", weeklyXp: 540, activeToday: true },
+    { id: "fr-maya", name: "Maya", initials: "ML", weeklyXp: 710, activeToday: true },
+    { id: "fr-priya", name: "Priya", initials: "PS", weeklyXp: 960, activeToday: true },
+    { id: "fr-callum", name: "Callum", initials: "CR", weeklyXp: 890, activeToday: true },
+    { id: "fr-hannah", name: "Hannah", initials: "HP", weeklyXp: 780, activeToday: false },
+    { id: "fr-owen", name: "Owen", initials: "OD", weeklyXp: 720, activeToday: true },
+  ].map((m,i) => ({ ...m, joinedAt: window.start - (10-i) * 86_400_000 }));
+  return [{ id: "crew-leg-day-legends", name: "Leg Day Legends", inviteCode: "sam", description: "Strong sessions, good company.", iconColour: "purple", ownerId: "self", maxMembers: 20, partnerBadgeSlot: null, streakDays: 14, members: people, lastLeaderEnd: window.end,
+    leader: { ...window, id: `leader-leg-${window.end}`, groupId: "crew-leg-day-legends", groupName: "Leg Day Legends", memberId: "self", name: "Jake", xp: 420, seen: false, inviteCode: "jake" },
+    xpEvents: people.flatMap((m,i) => [{ memberId: m.id, xp: i === 0 ? 420 : 340 - i * 20, at: window.start + 3_600_000 + i * 60_000 }, ...(m.id === "self" ? [] : [{ memberId: m.id, xp: 40 + i * 10, at: current.start + 1 }])]) },
+    { id: "group-sunday-run", name: "Sunday Run Club", inviteCode: "sunday", description: "A friendly Sunday 5K.", iconColour: "grey", ownerId: "fr-sam", maxMembers: 20, partnerBadgeSlot: null, streakDays: 6, members: people.slice(0,5), xpEvents: [], lastLeaderEnd: window.end }];
+}
+
+/** Local-demo invite snapshots carry only the public group fields, never food or body data. */
+export function groupInviteToken(group: Crew): string {
+  return JSON.stringify({ id: group.id, name: group.name, description: group.description ?? "", iconColour: group.iconColour ?? "purple", inviteCode: group.inviteCode, ownerId: group.ownerId ?? "", members: group.members.map((m) => ({ id: m.id === "self" ? "fr-jake" : m.id, name: m.name, initials: m.initials, weeklyXp: m.weeklyXp, activeToday: m.activeToday, joinedAt: m.joinedAt ?? 0 })) });
+}
+export function groupFromInviteToken(token: string): Crew | null {
+  try {
+    const data = JSON.parse(token) as Record<string, unknown>;
+    if (typeof data["id"] !== "string" || typeof data["name"] !== "string" || typeof data["inviteCode"] !== "string" || !Array.isArray(data["members"]) || data["members"].length > GROUP_CAP) return null;
+    const members: CrewMember[] = [];
+    for (const raw of data["members"] as Array<Record<string, unknown>>) {
+      if (!raw || typeof raw["id"] !== "string" || typeof raw["name"] !== "string" || typeof raw["initials"] !== "string") return null;
+      members.push({ id: raw["id"].slice(0,80), name: raw["name"].slice(0,40), initials: raw["initials"].slice(0,3), weeklyXp: typeof raw["weeklyXp"] === "number" && Number.isFinite(raw["weeklyXp"]) ? Math.max(0,raw["weeklyXp"]) : 0, activeToday: raw["activeToday"] === true, joinedAt: typeof raw["joinedAt"] === "number" && Number.isFinite(raw["joinedAt"]) ? raw["joinedAt"] : 0 });
+    }
+    return { id: data["id"].slice(0,80), name: data["name"].slice(0,40), description: typeof data["description"] === "string" ? data["description"].slice(0,120) : "", iconColour: data["iconColour"] === "grey" ? "grey" : data["iconColour"] === "black" ? "black" : "purple", inviteCode: data["inviteCode"].slice(0,80), ownerId: data["ownerId"] === "self" ? "fr-jake" : typeof data["ownerId"] === "string" ? data["ownerId"] : members[0]?.id ?? "", maxMembers: GROUP_CAP, partnerBadgeSlot: null, streakDays: 0, members, xpEvents: [], lastLeaderEnd: groupLeaderWindow(Date.now()).start };
+  } catch { return null; }
 }

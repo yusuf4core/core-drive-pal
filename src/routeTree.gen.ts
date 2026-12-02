@@ -25,9 +25,12 @@ import { Route as AppTodayRouteImport } from './routes/_app.today'
 import { Route as AppTrainRouteImport } from './routes/_app.train'
 import { Route as ApiCoachRouteImport } from './routes/api/coach'
 import { Route as ApiCoachMealPhotoRouteImport } from './routes/api/coach-meal-photo'
+import { Route as BadgeIdRouteImport } from './routes/badge.$id'
 import { Route as CardioDayIdRouteImport } from './routes/cardio.$dayId'
 import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
+import { Route as GroupCodeRouteImport } from './routes/group.$code'
 import { Route as InviteCodeRouteImport } from './routes/invite.$code'
+import { Route as LeaderIdRouteImport } from './routes/leader.$id'
 import { Route as ShareWorkoutIdRouteImport } from './routes/share.$workoutId'
 import { Route as WIdRouteImport } from './routes/w.$id'
 import { Route as WorkoutDayIdRouteImport } from './routes/workout.$dayId'
@@ -112,6 +115,11 @@ const ApiCoachMealPhotoRoute = ApiCoachMealPhotoRouteImport.update({
   path: '/api/coach-meal-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BadgeIdRoute = BadgeIdRouteImport.update({
+  id: '/badge/$id',
+  path: '/badge/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CardioDayIdRoute = CardioDayIdRouteImport.update({
   id: '/cardio/$dayId',
   path: '/cardio/$dayId',
@@ -122,9 +130,19 @@ const ClaimPointsRoute = ClaimPointsRouteImport.update({
   path: '/claim/$points',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GroupCodeRoute = GroupCodeRouteImport.update({
+  id: '/group/$code',
+  path: '/group/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteCodeRoute = InviteCodeRouteImport.update({
   id: '/invite/$code',
   path: '/invite/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeaderIdRoute = LeaderIdRouteImport.update({
+  id: '/leader/$id',
+  path: '/leader/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShareWorkoutIdRoute = ShareWorkoutIdRouteImport.update({
@@ -164,9 +182,12 @@ export interface FileRoutesByFullPath {
   '/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
+  '/badge/$id': typeof BadgeIdRoute
   '/cardio/$dayId': typeof CardioDayIdRoute
   '/claim/$points': typeof ClaimPointsRoute
+  '/group/$code': typeof GroupCodeRoute
   '/invite/$code': typeof InviteCodeRoute
+  '/leader/$id': typeof LeaderIdRoute
   '/share/$workoutId': typeof ShareWorkoutIdRoute
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
@@ -188,9 +209,12 @@ export interface FileRoutesByTo {
   '/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
+  '/badge/$id': typeof BadgeIdRoute
   '/cardio/$dayId': typeof CardioDayIdRoute
   '/claim/$points': typeof ClaimPointsRoute
+  '/group/$code': typeof GroupCodeRoute
   '/invite/$code': typeof InviteCodeRoute
+  '/leader/$id': typeof LeaderIdRoute
   '/share/$workoutId': typeof ShareWorkoutIdRoute
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
@@ -214,9 +238,12 @@ export interface FileRoutesById {
   '/_app/train': typeof AppTrainRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
+  '/badge/$id': typeof BadgeIdRoute
   '/cardio/$dayId': typeof CardioDayIdRoute
   '/claim/$points': typeof ClaimPointsRoute
+  '/group/$code': typeof GroupCodeRoute
   '/invite/$code': typeof InviteCodeRoute
+  '/leader/$id': typeof LeaderIdRoute
   '/share/$workoutId': typeof ShareWorkoutIdRoute
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
@@ -240,9 +267,12 @@ export interface FileRouteTypes {
     | '/train'
     | '/api/coach'
     | '/api/coach-meal-photo'
+    | '/badge/$id'
     | '/cardio/$dayId'
     | '/claim/$points'
+    | '/group/$code'
     | '/invite/$code'
+    | '/leader/$id'
     | '/share/$workoutId'
     | '/w/$id'
     | '/workout/$dayId'
@@ -264,9 +294,12 @@ export interface FileRouteTypes {
     | '/train'
     | '/api/coach'
     | '/api/coach-meal-photo'
+    | '/badge/$id'
     | '/cardio/$dayId'
     | '/claim/$points'
+    | '/group/$code'
     | '/invite/$code'
+    | '/leader/$id'
     | '/share/$workoutId'
     | '/w/$id'
     | '/workout/$dayId'
@@ -289,9 +322,12 @@ export interface FileRouteTypes {
     | '/_app/train'
     | '/api/coach'
     | '/api/coach-meal-photo'
+    | '/badge/$id'
     | '/cardio/$dayId'
     | '/claim/$points'
+    | '/group/$code'
     | '/invite/$code'
+    | '/leader/$id'
     | '/share/$workoutId'
     | '/w/$id'
     | '/workout/$dayId'
@@ -304,9 +340,12 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   ApiCoachRoute: typeof ApiCoachRoute
   ApiCoachMealPhotoRoute: typeof ApiCoachMealPhotoRoute
+  BadgeIdRoute: typeof BadgeIdRoute
   CardioDayIdRoute: typeof CardioDayIdRoute
   ClaimPointsRoute: typeof ClaimPointsRoute
+  GroupCodeRoute: typeof GroupCodeRoute
   InviteCodeRoute: typeof InviteCodeRoute
+  LeaderIdRoute: typeof LeaderIdRoute
   ShareWorkoutIdRoute: typeof ShareWorkoutIdRoute
   WIdRoute: typeof WIdRoute
   WorkoutDayIdRoute: typeof WorkoutDayIdRoute
@@ -426,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoachMealPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/badge/$id': {
+      id: '/badge/$id'
+      path: '/badge/$id'
+      fullPath: '/badge/$id'
+      preLoaderRoute: typeof BadgeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cardio/$dayId': {
       id: '/cardio/$dayId'
       path: '/cardio/$dayId'
@@ -440,11 +486,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClaimPointsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/group/$code': {
+      id: '/group/$code'
+      path: '/group/$code'
+      fullPath: '/group/$code'
+      preLoaderRoute: typeof GroupCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$code': {
       id: '/invite/$code'
       path: '/invite/$code'
       fullPath: '/invite/$code'
       preLoaderRoute: typeof InviteCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leader/$id': {
+      id: '/leader/$id'
+      path: '/leader/$id'
+      fullPath: '/leader/$id'
+      preLoaderRoute: typeof LeaderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/share/$workoutId': {
@@ -516,9 +576,12 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   ApiCoachRoute: ApiCoachRoute,
   ApiCoachMealPhotoRoute: ApiCoachMealPhotoRoute,
+  BadgeIdRoute: BadgeIdRoute,
   CardioDayIdRoute: CardioDayIdRoute,
   ClaimPointsRoute: ClaimPointsRoute,
+  GroupCodeRoute: GroupCodeRoute,
   InviteCodeRoute: InviteCodeRoute,
+  LeaderIdRoute: LeaderIdRoute,
   ShareWorkoutIdRoute: ShareWorkoutIdRoute,
   WIdRoute: WIdRoute,
   WorkoutDayIdRoute: WorkoutDayIdRoute,

@@ -80,7 +80,7 @@ function Onboarding() {
 
   const pending = s.pendingOnboarding;
   const step = Math.max(0, Math.min(6, s.onboardStep));
-  const invite = inviteByCode(search.invite ?? pending.inviteCode);
+  const invite = inviteByCode(search.invite ?? pending.inviteCode, s.social.crews);
   const parsedDob = parseDob(pending.dob);
   const pendingAge = parsedDob ? ageOf(parsedDob) : 18;
   const todayWater = s.waterMl[todayKey()] ?? 0;
@@ -132,7 +132,8 @@ function Onboarding() {
       return;
     }
     const res = s.joinInvitedSquad(invite.code);
-    if (res.ok) toast.success(`Joined ${res.squadName}`);
+    if (!res.ok) { toast.error(res.reason ?? "Could not join group"); return; }
+    toast.success(`Joined ${res.squadName}`);
     setPostInviteStep(false);
     void nav({ to: "/today" });
   };
@@ -223,7 +224,7 @@ function Onboarding() {
                   {invite ? `${invite.inviterName} invited you to train together` : "Fuel, train and recover."}
                 </h1>
                 <p style={{ ...F.body, color: "var(--fc-text-muted)", margin: 0, maxWidth: 300 }}>
-                  {invite ? `Set up in a minute, then join ${invite.inviterName}'s squad.` : "Every angle, one app."}
+                  {invite ? `Set up in a minute, then join ${invite.inviterName}'s group.` : "Every angle, one app."}
                 </p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -425,7 +426,7 @@ function Onboarding() {
 
       <Sheet open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy and terms">
         <p style={{ ...F.body, margin: 0 }}>
-          4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or squads. You can export or delete your data any time in Profile.
+          4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or groups. You can export or delete your data any time in Profile.
         </p>
       </Sheet>
     </div>
