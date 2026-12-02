@@ -5,6 +5,8 @@ import { WorkoutList } from "@/components/fc/WorkoutList";
 import { BodyMuscleMap } from "@/components/fc/ExerciseFigure";
 import { canRecordLiftPr } from "@/lib/fc/exercise-progress";
 import { userAge } from "@/lib/fc/store";
+import { SessionFeedbackCard } from "@/components/fc/SessionFeedback";
+import { adjustedWorkoutExercise, feedbackAdjustment } from "@/lib/fc/session-feedback";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -100,7 +102,7 @@ function WorkoutLogger() {
         ? (last?.[0]?.weightKg ?? starterWeightKg(meta, effectiveLower))
         : starterWeightKg(meta, effectiveLower);
       const defaultReps = last?.[0]?.reps ?? (parseInt(exercise.reps, 10) || 8);
-      return {
+      const raw: ActiveExercise = {
         slotIndex,
         exerciseId: effectiveId,
         name: effectiveName,
@@ -114,6 +116,7 @@ function WorkoutLogger() {
           done: false,
         })),
       };
+      return { ...raw, ...adjustedWorkoutExercise(raw, (s.sessionFeedback ?? []).filter(f => f.dayId === dayId), userAge(s.dob), s.equipmentOwned) };
     });
   };
   const [exercises, setExercises] = useState<ActiveExercise[]>(buildExercises);
@@ -216,6 +219,8 @@ function WorkoutLogger() {
   const focusedSet = focusedExercise?.sets[safeSetIdx];
   const focusedMeta = focusedExercise ? resolveExerciseMeta(focusedExercise.exerciseId, focusedExercise.name) : undefined;
   const focusedTrackingType: TrackingType = focusedMeta?.trackingType ?? "strength";
+  const previousFeedback = (s.sessionFeedback ?? []).filter(f => f.dayId === dayId);
+  const adjustmentNote = exercises[0] && previousFeedback.length ? feedbackAdjustment(exercises[0], previousFeedback, userAge(s.dob), s.equipmentOwned).note : null;
   const totalSetsDone = exercises.reduce((sum, ex) => sum + ex.sets.filter((st) => st.done).length, 0);
 
   const updateSet = (exIdx: number, setIdx: number, patch: Partial<LoggedSet>) => {
@@ -462,6 +467,7 @@ function WorkoutLogger() {
             </div>
           )}
 
+          <SessionFeedbackCard workout={s.workoutLog.at(-1) ?? null} />
           <PostWorkoutSheet workout={s.workoutLog.at(-1) ?? null} open={postOpen} onClose={()=>setPostOpen(false)}/>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <Button className="fc-btn" onClick={()=>setPostOpen(true)}>Post to feed</Button>
@@ -516,6 +522,7 @@ function WorkoutLogger() {
         <div className="fc-plan-chips"><Button className="fc-btn-secondary" aria-pressed={!listView} onClick={()=>setListView(false)}>Focus view</Button><Button className="fc-btn-secondary" aria-pressed={listView} onClick={()=>setListView(true)}>List view</Button><Button variant="ghost" onClick={()=>setDiscardOpen(true)}>Discard workout</Button></div>
         {listView ? <WorkoutList exercises={exercises} previous={findLastSets} updateSet={updateSet} updateExercise={(i,p)=>setExercises(prev=>prev.map((e,j)=>i===j?{...e,...p}:e))} addSet={addSet} options={(exIdx,setIdx)=>setMenuTarget(setIdx===undefined?{exIdx}:{exIdx,setIdx})} toggleSet={(i,j)=>{const ex=exercises[i],st=ex?.sets[j];if(!ex||!st)return;updateSet(i,j,{done:!st.done});if(!st.done){setRestTimer(createRestTimer(ex.restSec??90,Date.now()));triggerHaptic(22);}}}/> : focusedExercise && focusedSet ? (
           <section style={{ ...card, gap: 16 }} aria-label="Current exercise">
+            {adjustmentNote && <p className="fc-muted">{adjustmentNote}</p>}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ ...F.label, color: "var(--fc-accent-text)" }}>

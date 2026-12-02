@@ -106,7 +106,7 @@ export function MealActionCard({
         fat,
         caffeine: isUnder16(s.dob) ? 0 : Math.round(meal.caffeine * portion),
       },
-      source: "quick-add",
+      source: meal.estimate ? "photo" : "quick-add",
     });
     s.recordCoachAction(`meal-${meal.name}`, "Coach meal logged");
     onLogged();

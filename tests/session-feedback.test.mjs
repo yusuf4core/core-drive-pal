@@ -1,0 +1,8 @@
+import { test, expect } from 'bun:test';
+import { adjustedWorkoutExercise, feedbackAdjustment, recommendationDay } from '../src/lib/fc/session-feedback';
+const ex={exerciseId:'bench-press',name:'Barbell Bench Press',isLower:false,sets:[{weightKg:50,reps:10,rpe:8,done:false}]};
+const feedback=feeling=>[{id:'f',workoutId:'w',dayId:'d',date:'2026-12-02',feeling}];
+test('easy adds exactly 2.5 kg, hard drops 2.5 kg and just right holds load',()=>{expect(adjustedWorkoutExercise(ex,feedback('easy'),32,['barbell']).sets[0]?.weightKg).toBe(52.5);expect(adjustedWorkoutExercise(ex,feedback('hard'),32,['barbell']).sets[0]?.weightKg).toBe(47.5);expect(adjustedWorkoutExercise(ex,feedback('right'),32,['barbell']).sets[0]?.weightKg).toBe(50);});
+test('under 18 progression adds a rep rather than load and keeps conservative effort',()=>{const a=adjustedWorkoutExercise(ex,feedback('easy'),17,['barbell']);expect(a.sets[0]?.weightKg).toBe(50);expect(a.sets[0]?.reps).toBe(11);expect(a.sets[0]?.rpe).toBe(7);});
+test('two pain reports select a complementary owned-equipment swap and never raise load',()=>{const f=[...feedback('easy'),{...feedback('hard')[0],id:'f2'}].map(r=>({...r,painExerciseId:'bench-press'}));const a=feedbackAdjustment(ex,f,32,['dumbbell']);expect(a.replacement?.equipment).toBe('dumbbell');expect(a.replacement?.id).not.toBe('bench-press');expect(a.weightDelta).toBe(0);});
+test('recommendation appears at days seven and thirty only until answered',()=>{expect(recommendationDay('2026-11-26',[],new Date('2026-12-02T12:00:00Z'))).toBe(7);expect(recommendationDay('2026-11-03',[7],new Date('2026-12-02T12:00:00Z'))).toBe(30);expect(recommendationDay('2026-11-03',[7,30],new Date('2026-12-02T12:00:00Z'))).toBeNull();});

@@ -31,3 +31,5 @@
 - Use the semantic corner tokens in `src/styles.css` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.
 
 - Streak protection stays in the event-driven game module; story image export uses a shared height-aware renderer so milestones and monthly stories retain the logo and footer in both ratios.
+
+- Keep feedback-driven progression and check-in timing pure in session-feedback; store local feedback alongside the existing demo account and apply adaptations only when building a new session.

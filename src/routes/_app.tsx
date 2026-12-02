@@ -12,6 +12,7 @@ import { QuickActionSheet } from "@/components/fc/QuickActionSheet";
 import { isUnder16, useDemo, useHydrated } from "@/lib/fc/store";
 import { filterBlockedChats, totalChatUnread } from "@/lib/fc/chat";
 
+import { FeedbackCheckins } from "@/components/fc/SessionFeedback";
 import { StreakProtection } from "@/components/fc/StreakProtection";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
@@ -92,7 +93,7 @@ function AppLayout() {
   return (
     <div className="fourcore-design">
       <PushBanner />
-      <NotificationScheduler /><StreakProtection />
+      <NotificationScheduler /><StreakProtection /><FeedbackCheckins />
       <XpToastBar />
       <CelebrationModal />
       <GroupLeaderCelebration />

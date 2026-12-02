@@ -1,3 +1,4 @@
+import { AdminFeedbackPanel } from "@/components/fc/SessionFeedback";
 import { TrainingPlanSettings } from "@/components/fc/TrainingPlan";
 import { validBodyMeasurements } from "@/lib/fc/goals";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -17,8 +18,8 @@ import { NOTIF_TYPE_LABELS, buildNotification, requestWebNotificationPermission,
 import { initialData, isUnder16, useDemo, userAge } from "@/lib/fc/store";
 import type { AppearanceMode } from "@/lib/fc/theme";
 
-type ProfileView = "account" | "settings" | "privacy" | "goals" | "apps" | "notifications" | "help" | "data" | "demo";
-const VIEWS: ProfileView[] = ["account", "settings", "privacy", "goals", "apps", "notifications", "help", "data", "demo"];
+type ProfileView = "account" | "settings" | "privacy" | "goals" | "apps" | "notifications" | "help" | "data" | "demo" | "admin";
+const VIEWS: ProfileView[] = ["account", "settings", "privacy", "goals", "apps", "notifications", "help", "data", "demo", "admin"];
 
 export const Route = createFileRoute("/_app/profile")({
   validateSearch: (search): { view?: ProfileView } => {
@@ -38,6 +39,7 @@ const VIEW_COPY: Record<ProfileView, { title: string; desc: string }> = {
   notifications: { title: "Notifications", desc: "Reminders, offers and quiet hours" },
   help: { title: "Help", desc: "How 4Core works and plain-English terms" },
   data: { title: "Your data", desc: "Export or delete your local data" },
+  admin: { title: "Admin (demo)", desc: "Feedback on this device" },
   demo: { title: "Demo controls", desc: "Test notifications and reset the demo" },
 };
 
@@ -154,6 +156,7 @@ function Profile() {
             </>
           )}
 
+          {view === "admin" && <AdminFeedbackPanel />}
           {view === "help" && (
             <>
               {backButton}

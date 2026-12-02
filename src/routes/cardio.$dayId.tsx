@@ -1,5 +1,6 @@
 import { PostWorkoutSheet } from "@/components/fc/WorkoutFeed";
 import { Button } from "@/components/ui/button";
+import { SessionFeedbackCard } from "@/components/fc/SessionFeedback";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -161,6 +162,7 @@ function CardioTracker() {
             ))}
           </section>
           {finished.prs.length > 0 && <section style={{ background: "var(--fc-accent-soft)", borderRadius: "var(--fc-radius-card)", padding: 16 }}><span style={{ ...F.label, color: "var(--fc-accent-text)" }}>New personal bests</span>{finished.prs.map((pr) => <div key={pr} style={{ fontWeight: 700, marginTop: 8 }}>{pr}</div>)}</section>}
+          <SessionFeedbackCard workout={s.workoutLog.find(w => w.id === finished.id) ?? null} />
           <PostWorkoutSheet workout={s.workoutLog.find(w=>w.id===finished.id)??null} open={postOpen} onClose={()=>setPostOpen(false)}/>
           <Button className="fc-btn" onClick={()=>setPostOpen(true)}>Post to feed</Button>
           <button className="fc-btn" onClick={() => void nav({ to: "/share/$workoutId", params: { workoutId: finished.id } })}><ShareIcon size={20} />Share workout</button>

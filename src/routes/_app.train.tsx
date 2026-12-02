@@ -1,3 +1,5 @@
+import { feedbackAdjustment } from "@/lib/fc/session-feedback";
+import { userAge } from "@/lib/fc/store";
 import { PlanOverview, WhyThisPlan } from "@/components/fc/TrainingPlan";
 import type { TailoredPlan } from "@/lib/fc/training-plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -60,6 +62,9 @@ function Train() {
   const todayStr = todayKey();
   const activeTweak = s.workoutTweaks[nextDay.id]?.date === todayStr ? s.workoutTweaks[nextDay.id] : null;
   const restLogged = s.restDaysLogged.includes(todayStr);
+  const relatedFeedback = (s.sessionFeedback ?? []).filter(f => f.dayId === nextDay.id);
+  const lastExercise = [...s.workoutLog].reverse().find(w => w.dayId === nextDay.id)?.exercises[0];
+  const feedbackNote = lastExercise && relatedFeedback.length ? feedbackAdjustment(lastExercise, relatedFeedback, userAge(s.dob), s.equipmentOwned).note : null;
 
   const liftTrend = s.workoutLog.map((workout) => {
     const exercise = workout.exercises.find((e) => e.exerciseId === liftId);
@@ -105,6 +110,7 @@ function Train() {
                 <span style={F.label}>Today · Rest day</span>
                 <h2 style={{ ...F.title, fontSize: 28, margin: 0 }}>Time to recover</h2>
                 <p style={{ margin: 0 }}>Keep meals steady, drink water and aim for 8 hours of sleep. Try gentle mobility or a light walk if you feel like moving.</p>
+                {feedbackNote && <p>{feedbackNote}</p>}
                 <p style={F.sub}>Next: {nextTitle}, {({ Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" } as Record<string, string>)[nextDay.dayLabel]} {sessionTime}</p>
                 <Button className="fc-btn" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</Button>
                 <Button className="fc-btn-secondary" onClick={() => nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } })}>Start anyway</Button>
@@ -136,6 +142,7 @@ function Train() {
                   </div>
                 </div>
                 <h2 style={{ ...F.title, fontSize: 32, lineHeight: 1.08, margin: 0 }}>{nextTitle}</h2>
+                {feedbackNote && <p>{feedbackNote}</p>}
                 {activeTweak && (
                   <div style={{ background: "rgba(155,92,255,0.2)", border: "1px solid #9b5cff", borderRadius: "var(--fc-radius-inner)", padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <div>

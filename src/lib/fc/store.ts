@@ -1,3 +1,4 @@
+import type { SessionFeedback, FeedbackRecord } from "./session-feedback";
 import { seedWorkoutPosts } from "./feed";
 import type { WorkoutPost } from "./feed";
 import { DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences } from "./training-plan";
@@ -93,7 +94,7 @@ export function normalizeMealType(raw: unknown): MealType {
   return "snacks";
 }
 
-export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued";
+export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued" | "photo";
 
 export type LogEntry = {
   id: string;
@@ -175,6 +176,10 @@ export type CoachConversation = {
 };
 
 type Data = {
+  startedDate?: string;
+  sessionFeedback?: SessionFeedback[];
+  feedbackList?: FeedbackRecord[];
+  answeredCheckins?: number[];
   workoutPosts?: WorkoutPost[];
   hiddenFeedIds?: string[];
   reportedFeedIds?: string[];
@@ -1995,6 +2000,8 @@ export const useDemo = create<Data & Actions>()(
         const firstWaterMl = pending.firstDrinkLogged ? { [today]: Math.max(250, cur.waterMl[today] ?? 250) } : {};
         set((s) => ({
           ...fresh,
+          startedDate: today,
+          sessionFeedback: [], feedbackList: [], answeredCheckins: [],
           appearance: s.appearance,
           onboarded: true,
           onboardStep: 0,

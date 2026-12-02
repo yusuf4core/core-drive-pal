@@ -11,7 +11,7 @@
 
 # Investor UX improvements
 - [x] Part 1: Streak freeze, 24-hour repair, milestone celebrations and evening nudge.
-- [ ] Part 2: Session feedback, pain swaps, day 7/30 check-ins and food accuracy feedback.
+- [x] Part 2: Session feedback, pain swaps, day 7/30 check-ins and food accuracy feedback.
 - [ ] Part 3: Context shortcuts, unified search, five-second undo, connect prompts and inline forms.
 - [ ] Part 4: Monthly Wrapped stories and illustrated goal collections.
 - [ ] Audit every changed screen at both phone sizes in both themes.
