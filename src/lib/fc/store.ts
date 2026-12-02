@@ -829,11 +829,13 @@ export const useDemo = create<Data & Actions>()(
         if (isUnder16(state.dob)) return;
         const now = Date.now();
         let game = state.game;
+        let changed = false;
         const crews = state.social.crews.map((group) => {
           const known = new Set((group.xpEvents ?? []).map((e) => e.id));
           const joined = group.members.find((m) => m.id === "self");
           const added = joined ? game.xpLedger.filter((e) => e.at >= (joined.joinedAt ?? now) && !known.has(e.id)).map((e) => ({ memberId: "self", xp: e.xp, at: e.at, id: e.id })) : [];
-          let next: Crew = { ...group, xpEvents: [...(group.xpEvents ?? []), ...added] };
+          let next: Crew = added.length > 0 ? { ...group, xpEvents: [...(group.xpEvents ?? []), ...added] } : group;
+          if (added.length > 0) changed = true;
           let end = group.lastLeaderEnd ?? groupLeaderWindow(now).start;
           while (end < groupLeaderWindow(now).start) {
             const window = groupLeaderWindow(end);
@@ -844,9 +846,11 @@ export const useDemo = create<Data & Actions>()(
             const { leader: _old, ...withoutLeader } = next;
             next = { ...withoutLeader, ...(award ? { leader: award } : {}), lastLeaderEnd: window.end };
             end = window.end;
+            changed = true;
           }
           return next;
         });
+        if (!changed && game === state.game) return;
         set({ social: { ...state.social, crews }, game, xp: game.xp });
       },
       seeLeaderBadge: (id) => set((state) => ({ game: { ...state.game, leaderBadges: (state.game.leaderBadges ?? []).map((b) => b.id === id ? { ...b, seen: true } : b) } })),
@@ -1905,6 +1909,7 @@ export const useDemo = create<Data & Actions>()(
           };
           const seg = patch.segment ?? prev.segment;
           if (seg !== undefined) next.segment = seg;
+          if (prev.scrollY === next.scrollY && prev.segment === next.segment) return s;
           return { tabState: { ...s.tabState, [route]: next } };
         }),
       toggleEquipment: (eq) =>

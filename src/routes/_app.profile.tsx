@@ -373,7 +373,7 @@ function Profile() {
           {view === "apps" && (
             <>
               {backButton}
-              <section style={{ ...card, padding: "8px 16px", gap: 0 }}>
+              <section style={{ ...card, padding: "16px 20px", gap: 0 }}>
                 <h2 style={{ ...F.bebas, margin: 0, padding: "12px 0 4px" }}>Connected apps</h2>
                 <p style={F.sub}>Synced cardio appears in Training history. Readiness uses your demo wearable values.</p>
                 <AppsList />
@@ -384,7 +384,7 @@ function Profile() {
           {view === "notifications" && (
             <>
               {backButton}
-              <section style={{ ...card, padding: "8px 16px", gap: 0 }}>
+              <section style={{ ...card, padding: "16px 20px", gap: 0 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0 4px" }}><h2 style={{ ...F.bebas, margin: 0 }}>Notifications</h2><Chip color={pushPerm === "granted" ? "#5802ae" : "#4a4a4a"}>{pushPerm === "granted" ? "Push on" : pushPerm === "unsupported" ? "In-app only" : "In-app"}</Chip></div>
                 <ToggleRow
                   title="Morning digest"

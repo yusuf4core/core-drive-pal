@@ -1,5 +1,5 @@
-import { createFileRoute, Link, Navigate, Outlet, useLocation } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import "../designs/4core-styles.css";
 import { FourSplash, Wordmark } from "@/components/fc/Brand";
 import { GroupLeaderCelebration } from "@/components/fc/GroupLeaderBadge";
@@ -44,13 +44,25 @@ function AppLayout() {
   const points = useDemo((state) => state.points);
   const chatUnread = useDemo((state) => state.messagingEnabled && !isUnder16(state.dob) ? totalChatUnread(filterBlockedChats(state.chats, state.social.blockedIds)) : 0);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const redirectingRef = useRef(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickStreakMode, setQuickStreakMode] = useState(false);
   const [foodOpen, setFoodOpen] = useState(false);
 
+  useEffect(() => {
+    if (!ok || onboarded) {
+      redirectingRef.current = false;
+      return;
+    }
+    if (redirectingRef.current) return;
+    redirectingRef.current = true;
+    void navigate({ to: "/onboarding", replace: true });
+  }, [ok, onboarded, navigate]);
+
   // Restore and persist each tab's scroll position when switching tabs.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !ok || !onboarded) return;
     const savedY = useDemo.getState().tabState[pathname]?.scrollY ?? 0;
     const raf = window.requestAnimationFrame(() => {
       window.scrollTo({ top: savedY, behavior: "auto" });
@@ -69,7 +81,7 @@ function AppLayout() {
       useDemo.getState().setTabState(pathname, { scrollY: window.scrollY });
       window.removeEventListener("scroll", onScroll);
     };
-  }, [pathname]);
+  }, [pathname, ok, onboarded]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -88,8 +100,7 @@ function AppLayout() {
     window.addEventListener("fc-open-quick", handler);
     return () => window.removeEventListener("fc-open-quick", handler);
   }, []);
-  if (!ok) return <FourSplash />;
-  if (!onboarded) return <Navigate to="/onboarding" />;
+  if (!ok || !onboarded) return <FourSplash />;
   const mobileChatBadge = (key: string) => key === "squad" && chatUnread > 0 ? <span className="fc-tab-unread" aria-label={`${chatUnread} unread messages`}>{chatUnread > 9 ? "9+" : chatUnread}</span> : null;
   return (
     <div className="fourcore-design">

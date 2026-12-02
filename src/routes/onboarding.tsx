@@ -1,6 +1,6 @@
 import { SplitPicker } from "@/components/fc/TrainingPlan";
-import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import "../designs/4core-styles.css";
 import { FourMark, FourSplash } from "@/components/fc/Brand";
@@ -65,6 +65,17 @@ function Onboarding() {
   const [signInOpen, setSignInOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [postInviteStep, setPostInviteStep] = useState(false);
+  const redirectingRef = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated || !s.onboarded || postInviteStep) {
+      redirectingRef.current = false;
+      return;
+    }
+    if (redirectingRef.current) return;
+    redirectingRef.current = true;
+    void nav({ to: "/today", replace: true });
+  }, [hydrated, s.onboarded, postInviteStep, nav]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -76,8 +87,7 @@ function Onboarding() {
     }
   }, [hydrated, search.can, search.invite]);
 
-  if (!hydrated) return <FourSplash />;
-  if (s.onboarded && !postInviteStep) return <Navigate to="/today" />;
+  if (!hydrated || (s.onboarded && !postInviteStep)) return <FourSplash />;
 
   const pending = s.pendingOnboarding;
   const step = Math.max(0, Math.min(6, s.onboardStep));

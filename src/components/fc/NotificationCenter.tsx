@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { FourAppIcon } from "./Brand";
 import { BellIcon } from "./icons";
@@ -98,7 +98,7 @@ export function NotificationInboxSheet({ open, onClose }: { open: boolean; onClo
               style={{
                 textAlign: "left",
                 padding: 14,
-                borderRadius: "var(--fc-radius-pill)",
+                borderRadius: "var(--fc-radius-inner)",
                 border: 0,
                 background: n.read ? "var(--fc-surface-2)" : "var(--fc-accent-soft)",
                 display: "flex",
@@ -290,6 +290,8 @@ export function NotificationScheduler() {
   const s = useDemo();
   const nav = useNavigate();
   const buildState = useNotifBuildState();
+  const latestRef = useRef({ s, buildState });
+  latestRef.current = { s, buildState };
   const [demoQuery, setDemoQuery] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
 
@@ -302,6 +304,7 @@ export function NotificationScheduler() {
   // Lightweight client scheduler: checks due time-based reminders while app is open
   useEffect(() => {
     const checkDue = () => {
+      const { s, buildState } = latestRef.current;
       const now = new Date();
       const hr = now.getHours();
       const nowHHMM = now.toTimeString().slice(0, 5);
@@ -353,7 +356,7 @@ export function NotificationScheduler() {
     checkDue();
     const id = window.setInterval(checkDue, 60_000);
     return () => window.clearInterval(id);
-  }, [buildState, s]);
+  }, []);
 
   const triggerNow = (type: NotifType) => {
     const payload = buildNotification(type, buildState);
