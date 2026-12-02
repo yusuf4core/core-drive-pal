@@ -7,3 +7,17 @@ it('filters private, group, hidden and blocked posts and younger users see frien
 it('uses the chat filter for comments including mild swearing and youth contacts',()=>{expect(moderateFeedComment('That was bloody good',18).text).toBe('That was b***** good');expect(moderateFeedComment('kill yourself',18).ok).toBe(false);expect(moderateFeedComment('Call 07123456789',17).ok).toBe(false);});
 it('fails closed for missing image checks, nudity and violence',()=>{expect(photoCheckDecision(null).ok).toBe(false);expect(photoCheckDecision({safe:.9,nudity:.05,violence:.05}).ok).toBe(true);expect(photoCheckDecision({safe:.75,nudity:.2,violence:.05}).ok).toBe(false);expect(photoCheckDecision({safe:.75,nudity:.05,violence:.2}).ok).toBe(false);expect(photoCheckDecision({safe:NaN,nudity:0,violence:0}).ok).toBe(false);});
 it('likes toggle without losing comments',()=>{const posts=seedWorkoutPosts([]);const liked=togglePostLike(posts,'post-demo-0');expect(liked[0].likes.includes('self')).toBe(true);expect(togglePostLike(liked,'post-demo-0')[0].likes.includes('self')).toBe(false);expect(liked[0].comments).toEqual(posts[0].comments);});
+it('seeded feed posts have consistent stats, unique images, varied likes and no self-likes',()=>{
+ const posts=seedWorkoutPosts();
+ expect(new Set(posts.map(p=>p.photos[0]?.src)).size).toBe(8);
+ const lunch5k=posts.find(p=>p.title==='Lunch break 5K');
+ expect(lunch5k?.workout.cardio?.distanceKm).toBe(5.0);
+ const mayaLegs=posts.find(p=>p.caption.includes('Leg day done'));
+ expect(mayaLegs?.title).toBe('Lower body strength');
+ for(const p of posts){
+  expect(p.likes.includes(p.authorId)).toBe(false);
+  expect(p.comments.every(c=>c.authorId!==p.authorId)).toBe(true);
+ }
+ const strengthVolumes=posts.filter(p=>!p.workout.cardio).map(p=>p.workout.volumeKg);
+ expect(new Set(strengthVolumes).size).toBe(strengthVolumes.length);
+});

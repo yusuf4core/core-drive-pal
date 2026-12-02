@@ -1,5 +1,6 @@
 import { EXERCISES, type Exercise, type MuscleZone } from './exercises';
 import type { GoalType } from './goals';
+import { DEMO_CARDIO_DAY } from './cardio-entry';
 import type { Programme, ProgrammeDay, ExerciseTemplate } from './programmes';
 
 export const PLAN_MUSCLES = ['chest','back','shoulders','biceps','triceps','quads','hamstrings','glutes','calves','core'] as const;
@@ -7,6 +8,7 @@ export type PlanMuscle = typeof PLAN_MUSCLES[number];
 export type Split = 'auto'|'full-body'|'upper-lower'|'ppl'|'ppl2'|'arnold'|'bro'|'hybrid';
 export type PlanPreferences = { split: Split; experience: 'beginner'|'intermediate'|'advanced'; equipment: 'gym'|'dumbbells'|'bodyweight'; minutes: number; injuries: Array<'shoulder'|'knee'|'lower-back'> };
 export const DEFAULT_PLAN_PREFS: PlanPreferences = {split:'auto',experience:'beginner',equipment:'gym',minutes:75,injuries:[]};
+export const JAKE_PLAN_PREFS: PlanPreferences = {split:'upper-lower',experience:'intermediate',equipment:'gym',minutes:75,injuries:[]};
 export const SPLITS: Array<{id:Split;label:string;days:number[];explanation:string}> = [
  {id:'auto',label:'Recommended for me',days:[2,3,4,5,6],explanation:'Balances your available days and recovery.'},
  {id:'full-body',label:'Full body',days:[2,3,4,5,6],explanation:'Rotating focus groups, usually twice weekly.'},
@@ -88,7 +90,8 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
    if(!changed)break;
   }
   const exercises:ExerciseTemplate[]=[...chosen.values()].sort((a,b)=>Number(['curl','fly','tricep','calf','crunch','plank'].includes(a.pose))-Number(['curl','fly','tricep','calf','crunch','plank'].includes(b.pose))).map(e=>({id:e.id,name:e.name,sets:2,reps:e.trackingType==='time'?'30':'8-12',targetRpe:input.age<18?7:8,restSec:['curl','fly','tricep','calf','crunch','plank'].includes(e.pose)?90:150,isLower:e.isLower,alternatives:[]}));
-  return {id:`tailored-${resolved}-${i}`,dayLabel:labels[days]?.[i]??'Mon',title:groups.map(g=>g==='back'?'Back':g.charAt(0).toUpperCase()+g.slice(1)).join(' & '),estMinutes:0,load:'moderate',exercises};
+  const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??`Day ${i+1}`):groups.map(g=>g==='back'?'Back':g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
+  return {id:`tailored-${resolved}-${i}`,dayLabel:labels[days]?.[i]??'Mon',title,estMinutes:0,load:'moderate',exercises};
  });
  const counts=()=>Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.reduce((sum,d)=>sum+d.exercises.reduce((n,e)=>n+(directMuscles(EXERCISES.find(x=>x.id===e.id) as Exercise).includes(m)?e.sets:0),0),0)])) as Record<PlanMuscle,number>;
  let totals=counts();
@@ -101,3 +104,9 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
  return {id:`tailored-${resolved}`,name:SPLITS.find(s=>s.id===resolved)?.label??'Tailored plan',goal:input.goal,daysPerWeek:days,deloadEvery:input.age<18||p.experience==='beginner'?5:6,summary:'Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load.',days:generated,preferences:p,muscleSets:totals,targetBand:[target,20],issues:unique,feasible:unique.length===0,age:input.age,frequencies};
 }
 export function doubleProgression(reps:number[],top=12,rir=2):'add-load'|'add-reps'{return reps.length>0&&reps.every(r=>r>=top)&&rir>=1?'add-load':'add-reps';}
+const WEEKDAY_ORDER:Record<string,number>={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7};
+export function demoJakePlan():TailoredPlan{
+ const plan=generateTrainingPlan({days:4,goal:'build',age:32,preferences:JAKE_PLAN_PREFS});
+ const days=[...plan.days,DEMO_CARDIO_DAY].sort((a,b)=>(WEEKDAY_ORDER[a.dayLabel]??1)-(WEEKDAY_ORDER[b.dayLabel]??1));
+ return {...plan,days};
+}

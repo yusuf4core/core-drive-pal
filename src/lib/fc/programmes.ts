@@ -353,7 +353,7 @@ export function getWeekSchedule(
       (w) => w.programmeId === prog.id && w.week === week && w.dayId === day.id && w.date <= todayStr,
     );
     return { day, weekday: wd, isToday: wd === todayWd, isPast: wd < todayWd, isFuture: wd > todayWd, done };
-  });
+  }).sort((a, b) => a.weekday - b.weekday);
   const todayItem = items.find((i) => i.isToday) ?? null;
   const todaySession = todayItem ? todayItem.day : null;
   const nextItem =
@@ -453,33 +453,40 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
       (tot, ex) => tot + ex.sets.reduce((s, st) => s + st.weightKg * st.reps, 0),
       0,
     );
-    return { id, date: daysAgoIso(ago, now), week, programmeId: "build-upper-lower", dayId, title, durationMin, volumeKg, prs, exercises };
+    return { id, date: daysAgoIso(ago, now), week, programmeId: "tailored-upper-lower", dayId, title, durationMin, volumeKg, prs, exercises };
   };
 
   const todayWd = weekdayNumber(now);
   const week3: WorkoutEntry[] = [];
   if (todayWd > 1) {
     week3.push(
-      mk("w3-ua", todayWd - 1, 3, "bul-upper-a", "Upper A · Push Focus", 58, [
-        { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
-        { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 8, rpe: 8, done: true }] },
-        { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 52.5, reps: 8, rpe: 8, done: true }, { weightKg: 52.5, reps: 8, rpe: 8, done: true }, { weightKg: 52.5, reps: 7, rpe: 8.5, done: true }] },
+      mk("w3-ua", todayWd - 1, 3, "tailored-upper-lower-0", "Upper A", 68, [
+        { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 67.5, reps: 10, rpe: 8, done: true }, { weightKg: 67.5, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "seated-db-press", name: "Seated Dumbbell Press", isLower: false, sets: [{ weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8.5, done: true }] },
+        { exerciseId: "db-bicep-curl", name: "Alternating Dumbbell Curl", isLower: false, sets: [{ weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "cable-tricep-pushdown", name: "Cable Tricep Pushdown", isLower: false, sets: [{ weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 11, rpe: 8, done: true }] },
       ], ["Barbell Bench Press 80kg x 8"]),
     );
   }
   if (todayWd > 2) {
     week3.push(
-      mk("w3-la", todayWd - 2, 3, "bul-lower-a", "Lower A · Squat Focus", 63, [
-        { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }, { weightKg: 112.5, reps: 6, rpe: 8, done: true }] },
+      mk("w3-la", todayWd - 2, 3, "tailored-upper-lower-1", "Lower A", 66, [
+        { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "hack-squat", name: "Machine Hack Squat", isLower: true, sets: [{ weightKg: 105, reps: 10, rpe: 8, done: true }, { weightKg: 105, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
-      ], ["Back Squat 112.5kg x 6", "Romanian Deadlift 105kg x 8"]),
+        { exerciseId: "leg-curl", name: "Seated Leg Curl", isLower: true, sets: [{ weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "calf-raise", name: "Standing Calf Raise", isLower: true, sets: [{ weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }] },
+      ], ["Back Squat 112.5kg x 8", "Romanian Deadlift 105kg x 8"]),
     );
   }
   if (todayWd > 4) {
     week3.push(
-      mk("w3-ub", todayWd - 4, 3, "bul-upper-b", "Upper B · Pull Focus", 55, [
-        { exerciseId: "lat-pulldown", name: "Weighted Pull-up", isLower: false, sets: [{ weightKg: 10, reps: 8, rpe: 8, done: true }, { weightKg: 10, reps: 8, rpe: 8, done: true }, { weightKg: 10, reps: 7, rpe: 8.5, done: true }] },
-        { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
+      mk("w3-ub", todayWd - 4, 3, "tailored-upper-lower-2", "Upper B", 67, [
+        { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 70, reps: 10, rpe: 8, done: true }, { weightKg: 70, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
       ]),
     );
   }
@@ -487,32 +494,32 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
   return [
     ...seedTwelveWeekHistory(now),
     // Week 1
-    mk("w1-ua", 18, 1, "bul-upper-a", "Upper A · Push Focus", 56, [
-      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }, { weightKg: 75, reps: 7, rpe: 9, done: true }] },
-      { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 30, reps: 10, rpe: 8, done: true }, { weightKg: 30, reps: 10, rpe: 8, done: true }, { weightKg: 30, reps: 9, rpe: 8.5, done: true }] },
-      { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 47.5, reps: 8, rpe: 8, done: true }, { weightKg: 47.5, reps: 8, rpe: 8, done: true }, { weightKg: 47.5, reps: 8, rpe: 8.5, done: true }] },
+    mk("w1-ua", 18, 1, "tailored-upper-lower-0", "Upper A", 66, [
+      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }] },
+      { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "seated-db-press", name: "Seated Dumbbell Press", isLower: false, sets: [{ weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 9, rpe: 8.5, done: true }] },
     ]),
-    mk("w1-la", 16, 1, "bul-lower-a", "Lower A · Squat Focus", 62, [
-      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 105, reps: 6, rpe: 8, done: true }, { weightKg: 105, reps: 6, rpe: 8, done: true }, { weightKg: 105, reps: 6, rpe: 8, done: true }, { weightKg: 105, reps: 6, rpe: 8, done: true }] },
+    mk("w1-la", 16, 1, "tailored-upper-lower-1", "Lower A", 64, [
+      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
       { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 7.5, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
     ]),
-    mk("w1-ub", 14, 1, "bul-upper-b", "Upper B · Pull Focus", 54, [
-      { exerciseId: "lat-pulldown", name: "Weighted Pull-up", isLower: false, sets: [{ weightKg: 5, reps: 8, rpe: 8, done: true }, { weightKg: 5, reps: 8, rpe: 8, done: true }, { weightKg: 5, reps: 7, rpe: 8.5, done: true }] },
-      { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 72.5, reps: 8, rpe: 8, done: true }, { weightKg: 72.5, reps: 8, rpe: 8, done: true }, { weightKg: 72.5, reps: 8, rpe: 8, done: true }] },
+    mk("w1-ub", 14, 1, "tailored-upper-lower-2", "Upper B", 65, [
+      { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 57.5, reps: 10, rpe: 8, done: true }, { weightKg: 57.5, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "db-bicep-curl", name: "Alternating Dumbbell Curl", isLower: false, sets: [{ weightKg: 14, reps: 10, rpe: 8, done: true }, { weightKg: 14, reps: 10, rpe: 8, done: true }] },
     ]),
     // Week 2
-    mk("w2-ua", 11, 2, "bul-upper-a", "Upper A · Push Focus", 58, [
-      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 7.5, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
-      { exerciseId: "incline-db", name: "Incline Dumbbell Press", isLower: false, sets: [{ weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 9, rpe: 8, done: true }, { weightKg: 32, reps: 8, rpe: 8.5, done: true }] },
-      { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 50, reps: 8, rpe: 8, done: true }, { weightKg: 50, reps: 8, rpe: 8, done: true }, { weightKg: 50, reps: 8, rpe: 8, done: true }] },
+    mk("w2-ua", 11, 2, "tailored-upper-lower-0", "Upper A", 67, [
+      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 7.5, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "seated-db-press", name: "Seated Dumbbell Press", isLower: false, sets: [{ weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 8, rpe: 8, done: true }] },
     ]),
-    mk("w2-la", 9, 2, "bul-lower-a", "Lower A · Squat Focus", 64, [
-      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 110, reps: 6, rpe: 8, done: true }, { weightKg: 110, reps: 6, rpe: 8, done: true }, { weightKg: 110, reps: 6, rpe: 8.5, done: true }, { weightKg: 110, reps: 6, rpe: 8.5, done: true }] },
+    mk("w2-la", 9, 2, "tailored-upper-lower-1", "Lower A", 65, [
+      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8.5, done: true }] },
       { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }] },
-    ], ["Back Squat 110kg x 6"]),
-    mk("w2-ub", 7, 2, "bul-upper-b", "Upper B · Pull Focus", 55, [
-      { exerciseId: "lat-pulldown", name: "Weighted Pull-up", isLower: false, sets: [{ weightKg: 7.5, reps: 8, rpe: 8, done: true }, { weightKg: 7.5, reps: 8, rpe: 8, done: true }, { weightKg: 7.5, reps: 7, rpe: 8.5, done: true }] },
-      { exerciseId: "barbell-row", name: "Barbell Row", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 7.5, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }] },
+    ], ["Back Squat 110kg x 8"]),
+    mk("w2-ub", 7, 2, "tailored-upper-lower-2", "Upper B", 66, [
+      { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 60, reps: 10, rpe: 7.5, done: true }, { weightKg: 60, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "db-bicep-curl", name: "Alternating Dumbbell Curl", isLower: false, sets: [{ weightKg: 16, reps: 9, rpe: 8, done: true }, { weightKg: 16, reps: 9, rpe: 8, done: true }] },
     ]),
     ...week3,
   ];

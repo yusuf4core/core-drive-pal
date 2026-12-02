@@ -5,6 +5,7 @@ import { exerciseById } from "../src/lib/fc/exercises.ts";
 import { emptyNutrients } from "../src/lib/fc/foods.ts";
 import { JAKE_PROFILE, computeTargets } from "../src/lib/fc/goals.ts";
 import { PROGRAMMES, getWeekSchedule, programmeById, seedJakeWorkouts } from "../src/lib/fc/programmes.ts";
+import { demoJakePlan } from "../src/lib/fc/training-plan.ts";
 import { migrateLogEntry, migrateSavedMeal, normalizeMealType } from "../src/lib/fc/store.ts";
 
 describe("Minimal redesign part 1 rules", () => {
@@ -32,15 +33,15 @@ describe("Minimal redesign part 1 rules", () => {
   });
 
   it("seeds planned sessions relative to the real calendar date and never marks future days done", () => {
-    const prog = programmeById("build-upper-lower");
+    const prog = demoJakePlan();
 
     // Monday 30 Nov 2026
     const monday = new Date(2026, 10, 30, 10, 0);
     const monWorkouts = seedJakeWorkouts(monday);
     const monSchedule = getWeekSchedule(prog, monWorkouts, 3, monday);
-    expect(monSchedule.todaySession?.id).toBe("bul-upper-a");
+    expect(monSchedule.todaySession?.id).toBe("tailored-upper-lower-0");
     expect(monSchedule.doneCount).toBe(0);
-    const tueOnMon = monSchedule.items.find((i) => i.day.id === "bul-lower-a");
+    const tueOnMon = monSchedule.items.find((i) => i.day.id === "tailored-upper-lower-1");
     expect(tueOnMon?.isFuture).toBe(true);
     expect(tueOnMon?.done).toBe(false);
 
@@ -48,9 +49,9 @@ describe("Minimal redesign part 1 rules", () => {
     const thursday = new Date(2026, 11, 3, 10, 0);
     const thuWorkouts = seedJakeWorkouts(thursday);
     const thuSchedule = getWeekSchedule(prog, thuWorkouts, 3, thursday);
-    expect(thuSchedule.todaySession?.id).toBe("bul-upper-b");
+    expect(thuSchedule.todaySession?.id).toBe("tailored-upper-lower-2");
     expect(thuSchedule.doneCount).toBe(2);
-    const satOnThu = thuSchedule.items.find((i) => i.day.id === "bul-lower-b");
+    const satOnThu = thuSchedule.items.find((i) => i.day.id === "tailored-upper-lower-3");
     expect(satOnThu?.isFuture).toBe(true);
     expect(satOnThu?.done).toBe(false);
   });

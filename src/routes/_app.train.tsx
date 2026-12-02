@@ -1,7 +1,7 @@
 import { DiscoveryCollections } from "@/components/fc/DiscoveryCollections";
 import { feedbackAdjustment } from "@/lib/fc/session-feedback";
 import { userAge } from "@/lib/fc/store";
-import { PlanOverview, WhyThisPlan } from "@/components/fc/TrainingPlan";
+import { WhyThisPlan } from "@/components/fc/TrainingPlan";
 import type { TailoredPlan } from "@/lib/fc/training-plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -13,8 +13,8 @@ import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { StartCardioSheet } from "@/components/fc/StartCardioSheet";
 import { Button } from "@/components/ui/button";
 import { todayKey } from "@/lib/fc/data";
-import { PROGRAMMES, est1RM, getWeekSchedule, programmeById } from "@/lib/fc/programmes";
-import { demoCardioForAccount, workoutRouteForDay } from "@/lib/fc/cardio-entry";
+import { PROGRAMMES, dayLabelToWeekday, est1RM, getWeekSchedule, programmeById, weekdayNumber } from "@/lib/fc/programmes";
+import { demoCardioForAccount, isCardioDay, workoutRouteForDay } from "@/lib/fc/cardio-entry";
 import { pageHead } from "@/lib/fc/head";
 import { bestLiftLabel, fmtInt, loadLabel, sessionDisplayName } from "@/lib/fc/simple";
 import { isUnder16, useDemo } from "@/lib/fc/store";
@@ -53,6 +53,23 @@ function Train() {
   const simple = !s.advancedStats;
   const activeTrainTogether = s.social.trainTogether.find((t) => t.status === "active");
   const schedule = getWeekSchedule(prog, s.workoutLog, s.programmeWeek);
+  const extraDemoCardio = demoCardio && !schedule.items.some((i) => i.day.id === demoCardio.id) ? demoCardio : null;
+  const todayWd = weekdayNumber();
+  const weekItems = [
+    ...schedule.items,
+    ...(extraDemoCardio
+      ? [{
+          day: extraDemoCardio,
+          weekday: dayLabelToWeekday(extraDemoCardio.dayLabel),
+          isToday: dayLabelToWeekday(extraDemoCardio.dayLabel) === todayWd,
+          isPast: dayLabelToWeekday(extraDemoCardio.dayLabel) < todayWd,
+          isFuture: dayLabelToWeekday(extraDemoCardio.dayLabel) > todayWd,
+          done: s.workoutLog.some((w) => w.dayId === extraDemoCardio.id && w.week === s.programmeWeek),
+        }]
+      : []),
+  ].sort((a, b) => a.weekday - b.weekday);
+  const weekDoneCount = weekItems.filter((i) => i.done).length;
+  const tailoredPlan = s.generatedProgramme && "muscleSets" in s.generatedProgramme ? (s.generatedProgramme as TailoredPlan) : null;
   const nextDay = schedule.todaySession ?? schedule.nextSession;
   const isRestToday = !schedule.todaySession;
   const todayDone = Boolean(schedule.todaySession && schedule.items.find((i) => i.day.id === schedule.todaySession?.id)?.done);
@@ -163,38 +180,25 @@ function Train() {
                 </div>
               </section>
 </>}
-              <div style={{ gridColumn: "1 / -1" }}><DiscoveryCollections kind="exercise" /></div>
-
-              <div style={{ gridColumn: "1 / -1" }}>
-                <WhyThisPlan />
-                {s.generatedProgramme && "muscleSets" in s.generatedProgramme && <PlanOverview plan={s.generatedProgramme as TailoredPlan} />}
-                <Button className="fc-btn-secondary w-full" onClick={() => setCardioOpen(true)}>Start cardio</Button>
-                <FirstRunTip id="tip-train" text="Tap Start to log sets, or check Progress for your best lifts." />
-              </div>
-
               <section style={{ ...card, gridColumn: "1 / -1", padding: 16, gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <h2 style={{ ...F.bebas, margin: 0 }}>This week</h2>
-                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{schedule.doneCount + (demoCardio && s.workoutLog.some((w) => w.dayId === demoCardio.id && w.week === s.programmeWeek) ? 1 : 0)} / {prog.days.length + (demoCardio ? 1 : 0)} done</span>
+                  <span style={{ ...F.ocr, color: "var(--fc-text-muted)" }}>{weekDoneCount} / {weekItems.length} done</span>
                 </div>
-                {schedule.items.map(({ day, done, isToday }) => {
+                {weekItems.map(({ day, done, isToday }) => {
                   const dayTitle = sessionDisplayName(day.id, day.title, simple);
+                  const cardio = isCardioDay(day);
                   return (
                     <div key={day.id} style={{ display: "flex", gap: 12, padding: "12px 10px", borderRadius: "var(--fc-radius-inner)", background: isToday ? "var(--fc-accent-soft)" : "var(--fc-surface-2)", alignItems: "center" }}>
                       <span style={{ ...F.bebas, width: 40, color: done || isToday ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{day.dayLabel}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 600, fontSize: 16 }}>{dayTitle}{isToday ? " · Today" : ""}</div>
-                        <div style={F.sub}>{day.exercises.length} exercises · {day.estMinutes} min</div>
+                        <div style={F.sub}>{cardio ? `Outdoor · ${day.estMinutes} min` : `${day.exercises.length} exercises · ${day.estMinutes} min`}</div>
                       </div>
                       {done ? <Chip color="#5802ae">Done</Chip> : <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, padding: "0 14px", fontSize: 14, border: 0, background: "var(--fc-surface)" }} onClick={() => nav({ to: workoutRouteForDay(day), params: { dayId: day.id } })}>Start</button>}
                     </div>
                   );
                 })}
-                {demoCardio && <div style={{ display: "flex", gap: 12, padding: "12px 10px", borderRadius: "var(--fc-radius-inner)", background: "var(--fc-surface-2)", alignItems: "center" }}>
-                  <span style={{ ...F.label, width: 40 }}>Wed</span>
-                  <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 600 }}>{demoCardio.title}</div><div style={F.sub}>Outdoor · 30 min</div></div>
-                  <Button className="fc-btn-secondary" onClick={() => void nav({ to: "/cardio/$dayId", params: { dayId: demoCardio.id } })}>Start</Button>
-                </div>}
               </section>
 
               <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "4px 2px" }}>
@@ -207,6 +211,16 @@ function Train() {
                   <Link to="/library" className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px", border: 0 }}>Library</Link>
                   <button className="fc-btn-secondary" style={{ minHeight: 44, height: 44, fontSize: 14, padding: "0 14px", border: 0 }} onClick={() => setProgOpen(true)}>Switch programme</button>
                 </div>
+              </div>
+
+              <div className="fc-train-actions" style={{ gridColumn: "1 / -1" }}>
+                <Button className="fc-btn-secondary" onClick={() => setCardioOpen(true)}>Start cardio</Button>
+                <WhyThisPlan plan={tailoredPlan} />
+              </div>
+
+              <div style={{ gridColumn: "1 / -1" }}>
+                <FirstRunTip id="tip-train" text="Tap Start to log sets, or check Progress for your best lifts." />
+                <DiscoveryCollections kind="exercise" />
               </div>
             </div>
           )}
@@ -223,7 +237,7 @@ function Train() {
                     </div>
                     <div style={{ textAlign: "right" }}>
                       {!simple && <div style={{ ...F.num, fontSize: 20 }}>{fmtInt(workout.volumeKg)} kg</div>}
-                      <div style={F.sub}>{workout.prs.length > 0 ? `${workout.prs.length} new PRs` : "Session logged"}</div>
+                      <div style={F.sub}>{workout.prs.length === 1 ? "1 new PR" : workout.prs.length > 1 ? `${workout.prs.length} new PRs` : "Session logged"}</div>
                       <Link to="/share/$workoutId" params={{ workoutId: workout.id }} className="fc-btn-secondary" style={{ minHeight: 44, height: 44, marginTop: 8, padding: "0 12px", fontSize: 14 }}><ShareIcon size={16} />Share</Link>
                     </div>
                   </div>

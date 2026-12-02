@@ -1,7 +1,7 @@
 import type { SessionFeedback, FeedbackRecord } from "./session-feedback";
 import { seedWorkoutPosts } from "./feed";
 import type { WorkoutPost } from "./feed";
-import { DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences } from "./training-plan";
+import { DEFAULT_PLAN_PREFS, JAKE_PLAN_PREFS, demoJakePlan, generateTrainingPlan, type PlanPreferences } from "./training-plan";
 import type { Programme } from "./programmes";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
@@ -328,7 +328,7 @@ function dateKeyOffset(days: number): string {
 }
 
 const SEED_LOG_IDS = new Set(["seed-oats", "seed-whey", "seed-banana", "seed", "seed-lunch", "seed-yogurt"]);
-const SEED_WORKOUT_PREFIXES = ["w1-", "w2-", "w3-"];
+const SEED_WORKOUT_PREFIXES = ["w1-", "w2-", "w3-", "history-12w-"];
 
 /**
  * Keeps Jake's seeded demo meals, water and recent workouts aligned with the current calendar date
@@ -436,7 +436,9 @@ export const initialData = (): Data => {
     usualTrainingTime: "18:00",
     sessionTimes: {},
     workoutTweaks: {},
-    programmeId: "build-upper-lower",
+    generatedProgramme: demoJakePlan(),
+    planPreferences: { ...JAKE_PLAN_PREFS },
+    programmeId: "tailored-upper-lower",
     programmeWeek: 3,
     workoutLog: seedJakeWorkouts(),
     readiness: { sleepHours: 7.6, restingHr: 52, hrvMs: 68, lastLoad: "high" },
@@ -495,7 +497,7 @@ export const initialData = (): Data => {
     advancedStats: false,
     offline: false,
     pendingOnboarding: defaultPendingOnboarding(),
-    gettingStartedDismissed: false,
+    gettingStartedDismissed: true,
     joinedInviteSquad: null,
     activeWorkout: null,
     workoutSound: true,
@@ -2078,7 +2080,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 17,
+      version: 18,
       skipHydration: true,
       storage: createJSONStorage((): StateStorage =>
         typeof window === "undefined"
@@ -2098,9 +2100,27 @@ export const useDemo = create<Data & Actions>()(
           Boolean(storedProfile?.goal);
         if (version >= 14 && p["game"] && typeof p["game"] === "object" && p["social"] && typeof p["social"] === "object" && p["profile"] && p["workoutLog"] && p["quietHours"] && Array.isArray(p["chats"])) {
           const upgraded = upgradeGroups(refreshSeededDemoForToday(persisted as Data));
-          if (upgraded.email === "jake.morgan@icloud.com" && !upgraded.workoutLog.some(w => w.id.startsWith("history-12w-"))) upgraded.workoutLog = [...seedJakeWorkouts().filter(w => w.id.startsWith("history-12w-")), ...upgraded.workoutLog];
-          if (upgraded.email === "jake.morgan@icloud.com") { const seeded = seedJakeSocialState().friends; upgraded.social = { ...upgraded.social, friends: [...upgraded.social.friends, ...seeded.filter(f=>['fr-sam','fr-jas','fr-maya'].includes(f.id)&&!upgraded.social.friends.some(x=>x.id===f.id)&&!upgraded.social.blockedIds.includes(f.id))] }; }
-          if (!upgraded.workoutPosts) upgraded.workoutPosts = upgraded.email === "jake.morgan@icloud.com" ? seedWorkoutPosts() : [];
+          if (upgraded.email === "jake.morgan@icloud.com") {
+            const seeded = seedJakeSocialState().friends;
+            upgraded.social = { ...upgraded.social, friends: [...upgraded.social.friends, ...seeded.filter(f=>['fr-sam','fr-jas','fr-maya'].includes(f.id)&&!upgraded.social.friends.some(x=>x.id===f.id)&&!upgraded.social.blockedIds.includes(f.id))] };
+            upgraded.gettingStartedDismissed = true;
+            if (version < 18 || upgraded.programmeId === "build-upper-lower" || !upgraded.generatedProgramme) {
+              const plan = demoJakePlan();
+              upgraded.generatedProgramme = plan;
+              upgraded.planPreferences = { ...JAKE_PLAN_PREFS };
+              upgraded.programmeId = plan.id;
+              const userWorkouts = upgraded.workoutLog.filter(w => !SEED_WORKOUT_PREFIXES.some(prefix => w.id.startsWith(prefix)));
+              upgraded.workoutLog = [...seedJakeWorkouts(), ...userWorkouts];
+            } else if (!upgraded.workoutLog.some(w => w.id.startsWith("history-12w-"))) {
+              upgraded.workoutLog = [...seedJakeWorkouts().filter(w => w.id.startsWith("history-12w-")), ...upgraded.workoutLog];
+            }
+            if (version < 18 || !upgraded.workoutPosts) {
+              const userPosts = (upgraded.workoutPosts ?? []).filter(post => !post.id.startsWith("post-demo-"));
+              upgraded.workoutPosts = [...userPosts, ...seedWorkoutPosts()];
+            }
+          } else if (!upgraded.workoutPosts) {
+            upgraded.workoutPosts = [];
+          }
           return upgraded;
         }
         const base = initialData();

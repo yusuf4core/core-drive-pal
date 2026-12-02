@@ -31,7 +31,7 @@ export function GettingStartedCard() {
   const nav = useNavigate();
   const [primer, setPrimer] = useState<GettingStartedItem | null>(null);
 
-  if (s.gettingStartedDismissed) return null;
+  if (s.gettingStartedDismissed || s.email === "jake.morgan@icloud.com") return null;
 
   const age = userAge(s.dob);
   const today = todayKey();

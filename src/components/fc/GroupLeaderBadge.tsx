@@ -23,13 +23,14 @@ export function GroupLeaderCelebration() {
   const award = !isUnder16(s.dob) ? s.game.leaderBadges?.find((b) => !b.seen) : undefined;
   useEffect(() => { s.settleGroupLeaders(); setReady(true); const unsubscribe = useDemo.subscribe((next, previous) => { if (next.game.xpLedger !== previous.game.xpLedger) next.settleGroupLeaders(); }); const timer = window.setInterval(() => useDemo.getState().settleGroupLeaders(), 30_000); return () => { unsubscribe(); window.clearInterval(timer); }; }, []);
   useEffect(() => { if (!ready || !award) return; const previous = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = previous; }; }, [ready, award?.id]);
+  useEffect(() => { if (!ready || !award) return; const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") s.seeLeaderBadge(award.id); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [ready, award?.id]);
   if (!ready || !award) return null;
   const count = badgeCount(s.game, "group-leader");
   const ordinal = `${count}${count % 100 >= 11 && count % 100 <= 13 ? "th" : count % 10 === 1 ? "st" : count % 10 === 2 ? "nd" : count % 10 === 3 ? "rd" : "th"}`;
-  return <div className="fc-leader-overlay" role="dialog" aria-modal="true" aria-labelledby="leader-title" onKeyDown={(e) => { if (e.key === "Escape") s.seeLeaderBadge(award.id); }}><div className="fc-leader-content">
+  return <div className="fc-leader-overlay" role="dialog" aria-modal="true" aria-labelledby="leader-title"><div className="fc-leader-content">
     <div className="fc-leader-confetti" aria-hidden>{Array.from({length:24},(_,i) => <i key={i} style={{ "--i": i } as CSSProperties}/>)}</div>
     <LeaderHex/><h1 id="leader-title">Group leader</h1><p>You earned the most XP in {award.groupName} over the last 48 hours</p><div className="fc-leader-number">{award.xp} <span style={{fontSize:24}}>XP</span></div><p>Your {ordinal} Group leader badge</p><span className="fc-group-chip">+25 XP earned</span>
-    <div className="fc-group-actions"><Button asChild className="fc-btn"><Link to="/leader/$id" params={{id:award.id}} onClick={() => s.seeLeaderBadge(award.id)}>Share</Link></Button><Button autoFocus className="fc-btn-secondary" onClick={() => s.seeLeaderBadge(award.id)}>Done</Button></div>
+    <div className="fc-group-actions"><Button asChild className="fc-btn"><Link to="/leader/$id" params={{id:award.id}} onClick={() => s.seeLeaderBadge(award.id)}>Share</Link></Button><Button className="fc-btn-secondary" onClick={() => s.seeLeaderBadge(award.id)}>Done</Button></div>
   </div></div>;
 }
 export function LeaderBadgeCollection() {
