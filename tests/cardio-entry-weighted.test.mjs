@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { EXERCISES, exerciseById } from "../src/lib/fc/exercises.ts";
+import { canonicalExerciseId, EXERCISES, exerciseById, exerciseLoadLabel } from "../src/lib/fc/exercises.ts";
+import { computeWeeklyRecap } from "../src/lib/fc/recap.ts";
+import { seedJakeGameState } from "../src/lib/fc/game.ts";
 import { CARDIO_ACTIVITIES, cardioEntryId, demoCardioForAccount, quickCardioPlan, workoutRouteForDay } from "../src/lib/fc/cardio-entry.ts";
-import { formatTrackedWeight, showsRepsInput, showsWeightInput, trackingTypeForExercise, simulateLiveCardio } from "../src/lib/fc/tracking.ts";
+import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, trackingTypeForExercise, simulateLiveCardio } from "../src/lib/fc/tracking.ts";
 
 test("all six cardio choices resolve indoors and outdoors with simulated health metrics", () => {
   expect(CARDIO_ACTIVITIES).toEqual(["Run", "Walk", "Cycle", "Row", "Intervals", "Other"]);
@@ -35,8 +37,55 @@ test("weighted pull-ups, dips, push-ups and chin-ups accept added kg", () => {
     expect(showsRepsInput(type)).toBe(true);
     expect(formatTrackedWeight(10, type)).toBe("+10 kg");
   }
-  expect(exerciseById("lat-pulldown")?.trackingType).toBe("weighted-bodyweight");
+  expect(exerciseById("weighted-pull-up")?.trackingType).toBe("weighted-bodyweight");
   expect(exerciseById("weighted-push-up")?.trackingType).toBe("weighted-bodyweight");
+});
+
+test("lat pulldowns use a plain cable load, not added bodyweight kg", () => {
+  const exercise = exerciseById("lat-pulldown");
+  expect(exercise?.name).toBe("Lat Pulldown");
+  expect(exercise?.equipment).toBe("cable");
+  expect(exercise?.trackingType).toBe("strength");
+  if (!exercise) throw new Error("Missing lat pulldown");
+  expect(formatTrackedWeight(60, exercise.trackingType)).toBe("60 kg");
+  expect(exerciseLoadLabel(60, "lat-pulldown", "Lat Pulldown")).toBe("60 kg");
+});
+
+test("assisted pull-ups show assistance kg without an added-load prefix", () => {
+  const exercise = exerciseById("assisted-pullup");
+  expect(exercise?.equipment).toBe("machine");
+  expect(exercise?.trackingType).toBe("strength");
+  expect(isAssistedExercise(exercise)).toBe(true);
+  if (!exercise) throw new Error("Missing assisted pull-up");
+  expect(formatTrackedWeight(30, exercise.trackingType, isAssistedExercise(exercise))).toBe("30 kg assistance");
+  expect(exerciseLoadLabel(30, "assisted-pullup", "Machine Assisted Pull-up")).toBe("30 kg assistance");
+});
+
+test("no machine, cable or assisted library exercise is classified as bodyweight", () => {
+  const machines = EXERCISES.filter((exercise) => /machine|cable|assisted/i.test(`${exercise.id} ${exercise.name}`) || ["machine", "cable"].includes(exercise.equipment));
+  expect(machines.length).toBeGreaterThan(30);
+  for (const exercise of machines) {
+    expect(["machine", "cable", "band"]).toContain(exercise.equipment);
+    expect(["bodyweight", "weighted-bodyweight"]).not.toContain(exercise.trackingType);
+    if (exercise.type === "strength") expect(exercise.trackingType).toBe("strength");
+  }
+});
+
+test("legacy weighted pull-up logs stay separate from true lat pulldowns", () => {
+  expect(canonicalExerciseId("lat-pulldown", "Weighted Pull-up")).toBe("weighted-pull-up");
+  expect(canonicalExerciseId("lat-pulldown", "Lat Pulldown")).toBe("lat-pulldown");
+  expect(exerciseLoadLabel(10, "lat-pulldown", "Weighted Pull-up")).toBe("+10 kg");
+});
+
+test("assistance is not presented as the week's strongest lift", () => {
+  const recap = computeWeeklyRecap({
+    nowMs: new Date("2026-12-02T12:00:00Z").getTime(),
+    weekHistory: [], kcalTarget: 2200, proteinTarget: 150, trainingDaysGoal: 3, game: seedJakeGameState(), points: 0,
+    workoutLog: [{ id: "assistance-test", date: "2026-12-02", week: 1, programmeId: "test", dayId: "test", title: "Pull", durationMin: 20, volumeKg: 0, prs: [],
+      exercises: [{ exerciseId: "assisted-pullup", name: "Machine Assisted Pull-up", isLower: false, sets: [{ weightKg: 60, reps: 8, rpe: 7, done: true }] }],
+    }],
+  });
+  expect(recap.bestLift).toBeNull();
 });
 
 test("every library exercise has sensible inputs for its equipment and activity", () => {

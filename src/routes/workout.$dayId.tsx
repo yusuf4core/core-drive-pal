@@ -10,9 +10,9 @@ import { HexRing } from "@/components/fc/HexCores";
 import { BackIcon, CheckIcon, MoreHorizontalIcon, ShareIcon, TimerIcon } from "@/components/fc/icons";
 import { F, Sheet, card } from "@/components/fc/ui";
 import { todayKey } from "@/lib/fc/data";
-import { exerciseById, findExerciseByName, type Exercise } from "@/lib/fc/exercises";
+import { canonicalExerciseId, exerciseById, findExerciseByName, type Exercise } from "@/lib/fc/exercises";
 import { isCardioDay } from "@/lib/fc/cardio-entry";
-import { formatTrackedWeight, showsRepsInput, showsWeightInput, type TrackingType } from "@/lib/fc/tracking";
+import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, type TrackingType } from "@/lib/fc/tracking";
 import { pageHead } from "@/lib/fc/head";
 import { dayById, est1RM, type LoggedSet } from "@/lib/fc/programmes";
 import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/workout/$dayId")({
 });
 
 function resolveExerciseMeta(exerciseId: string, name: string): Exercise | undefined {
-  return exerciseById(exerciseId) ?? findExerciseByName(name);
+  return exerciseById(canonicalExerciseId(exerciseId, name)) ?? findExerciseByName(name);
 }
 
 function formatClock(sec: number): string {
@@ -50,11 +50,11 @@ function formatClock(sec: number): string {
   return `${m}:${s}`;
 }
 
-function formatActiveSet(set: LoggedSet, type: TrackingType): string {
+function formatActiveSet(set: LoggedSet, type: TrackingType, assistance = false): string {
   if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
   if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
   if (type === "band") return `${set.reps} reps · band`;
-  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type)}`;
+  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, assistance)}`;
 }
 
 function WorkoutLogger() {
@@ -68,8 +68,8 @@ function WorkoutLogger() {
   const findLastSets = (exerciseId: string): LoggedSet[] | null => {
     const previous = [...s.workoutLog]
       .sort((a, b) => b.date.localeCompare(a.date))
-      .find((workout) => workout.exercises.some((exercise) => exercise.exerciseId === exerciseId));
-    return previous?.exercises.find((exercise) => exercise.exerciseId === exerciseId)?.sets ?? null;
+      .find((workout) => workout.exercises.some((exercise) => canonicalExerciseId(exercise.exerciseId, exercise.name) === exerciseId));
+    return previous?.exercises.find((exercise) => canonicalExerciseId(exercise.exerciseId, exercise.name) === exerciseId)?.sets ?? null;
   };
 
   const existingDraft =
@@ -78,7 +78,7 @@ function WorkoutLogger() {
       : null;
 
   const [exercises, setExercises] = useState<ActiveExercise[]>(() => {
-    if (existingDraft) return existingDraft.exercises;
+    if (existingDraft) return existingDraft.exercises.map((exercise) => ({ ...exercise, exerciseId: canonicalExerciseId(exercise.exerciseId, exercise.name) }));
     if (!match) return [];
     return match.day.exercises.map((exercise, slotIndex) => {
       const swappedId = s.planSwaps?.[`${match.day.id}:${slotIndex}`];
@@ -339,10 +339,12 @@ function WorkoutLogger() {
     const durationMin = Math.max(1, Math.round(elapsedSec / 60));
     const prs: string[] = [];
     for (const ex of used) {
+      const meta = resolveExerciseMeta(ex.exerciseId, ex.name);
+      if (isAssistedExercise(meta)) continue;
       let historicBest = 0;
       for (const w of s.workoutLog) {
         for (const prevEx of w.exercises) {
-          if (prevEx.exerciseId !== ex.exerciseId) continue;
+          if (canonicalExerciseId(prevEx.exerciseId, prevEx.name) !== ex.exerciseId) continue;
           for (const st of prevEx.sets) historicBest = Math.max(historicBest, est1RM(st.weightKg, st.reps));
         }
       }
@@ -352,7 +354,7 @@ function WorkoutLogger() {
         const est = est1RM(st.weightKg, st.reps);
         if (est > todayBest) {
           todayBest = est;
-          todayLabel = `${ex.name} ${st.weightKg} kg × ${st.reps}`;
+          todayLabel = `${ex.name} ${formatTrackedWeight(st.weightKg, meta?.trackingType ?? "strength")} × ${st.reps}`;
         }
       }
       if (todayBest > historicBest && todayBest > 0) prs.push(todayLabel);
@@ -527,12 +529,12 @@ function WorkoutLogger() {
                 {showsWeightInput(focusedTrackingType) && <>
                   <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-text-muted)", margin: "0 10px" }}>·</span>
                   <span style={{ ...F.hero, fontSize: "clamp(32px, 8.5vw, 42px)", color: "var(--fc-accent-text)" }}>
-                    {formatTrackedWeight(focusedSet.weightKg, focusedTrackingType)}
+                    {formatTrackedWeight(focusedSet.weightKg, focusedTrackingType, isAssistedExercise(focusedMeta))}
                   </span>
                 </>}
                 {safeSetIdx === 0 && !focusedExercise.hasHistory && focusedMeta?.type !== "cardio" && focusedMeta?.equipment !== "bodyweight" && (
                   <p style={{ ...F.sub, margin: "8px 0 0", fontSize: 14 }}>
-                    Pick a weight you can do 8 times with good form
+                    {isAssistedExercise(focusedMeta) ? "Choose enough assistance for controlled reps" : "Pick a weight you can do 8 times with good form"}
                   </p>
                 )}
               </div>
@@ -570,7 +572,7 @@ function WorkoutLogger() {
                   >
                     −
                   </button>
-                  <span style={{ ...F.data, fontWeight: 700 }}>{focusedTrackingType === "weighted-bodyweight" ? "+kg" : "kg"}</span>
+                  <span style={{ ...F.data, fontWeight: 700 }}>{isAssistedExercise(focusedMeta) ? "Assist" : focusedTrackingType === "weighted-bodyweight" ? "+kg" : "kg"}</span>
                   <button
                     type="button"
                     aria-label="Increase weight by 2.5 kg"
@@ -713,7 +715,7 @@ function WorkoutLogger() {
                         >
                           <span style={{ ...F.data, fontWeight: 700, width: 44 }}>Set {setIdx + 1}</span>
                           <span style={{ ...F.data, fontSize: 14, fontWeight: 600 }}>
-                            {formatActiveSet(st, resolveExerciseMeta(ex.exerciseId, ex.name)?.trackingType ?? "strength")}
+                            {formatActiveSet(st, resolveExerciseMeta(ex.exerciseId, ex.name)?.trackingType ?? "strength", isAssistedExercise(resolveExerciseMeta(ex.exerciseId, ex.name)))}
                           </span>
                           {st.done && <CheckIcon size={16} color="var(--fc-accent-text)" />}
                         </button>

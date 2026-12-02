@@ -31,8 +31,13 @@ export function showsWeightInput(type: TrackingType): boolean {
   return type === "strength" || type === "weighted-bodyweight" || type === "loaded-time";
 }
 
-export function formatTrackedWeight(weightKg: number, type: TrackingType): string {
+export function formatTrackedWeight(weightKg: number, type: TrackingType, assistance = false): string {
+  if (assistance) return `${weightKg} kg assistance`;
   return `${type === "weighted-bodyweight" ? "+" : ""}${weightKg} kg`;
+}
+
+export function isAssistedExercise(exercise: Pick<Exercise, "id" | "name" | "equipment"> | undefined): boolean {
+  return Boolean(exercise && (exercise.equipment === "machine" || exercise.equipment === "cable") && /assisted/i.test(`${exercise.id} ${exercise.name}`));
 }
 
 export type SessionTimer = {

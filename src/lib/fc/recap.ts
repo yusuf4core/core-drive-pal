@@ -1,4 +1,6 @@
 import type { CoreId } from "./cores";
+import { canonicalExerciseId, exerciseById, exerciseLoadLabel } from "./exercises";
+import { isAssistedExercise } from "./tracking";
 import { dateKeyFrom, xpEarnedOnDate, type GameState } from "./game";
 import { est1RM, type WorkoutEntry } from "./programmes";
 
@@ -17,6 +19,7 @@ export type WeeklyRecapStats = {
     weightKg: number;
     reps: number;
     est1rmKg: number;
+    loadLabel?: string;
     isPr: boolean;
   } | null;
   streakDays: number;
@@ -107,6 +110,7 @@ export function computeWeeklyRecap(opts: {
 
   for (const w of pool) {
     for (const ex of w.exercises) {
+      if (isAssistedExercise(exerciseById(canonicalExerciseId(ex.exerciseId, ex.name)))) continue;
       for (const st of ex.sets) {
         if (st.weightKg <= 0 || st.reps <= 0) continue;
         const score = est1RM(st.weightKg, st.reps);
@@ -123,6 +127,7 @@ export function computeWeeklyRecap(opts: {
           bestLift = {
             name: ex.name,
             weightKg: st.weightKg,
+            loadLabel: exerciseLoadLabel(st.weightKg, ex.exerciseId, ex.name),
             reps: st.reps,
             est1rmKg: score,
             isPr: priorBest > 0 && score > priorBest,

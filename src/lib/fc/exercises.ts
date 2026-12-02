@@ -1,4 +1,4 @@
-import { trackingTypeForExercise, type TrackingType } from "./tracking";
+import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type TrackingType } from "./tracking";
 
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
 export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "legs" | "glutes" | "core" | "full_body";
@@ -193,9 +193,10 @@ const ROWS: Row[] = [
   ["band-chest-press", "Band Chest Press", "push", "chest", ["chest"], ["triceps", "front_delts"], "band", "strength", "beginner", "pushup"],
   ["kb-floor-press", "Kettlebell Floor Press", "push", "chest", ["chest", "triceps"], ["front_delts"], "kettlebell", "strength", "beginner", "bench"],
 
-  // BACK (22)
+  // BACK (23)
   ["barbell-row", "Barbell Row", "pull", "back", ["upper_back", "lats"], ["biceps", "lower_back"], "barbell", "strength", "intermediate", "row", ["Hinge to roughly 45 degrees with a flat back.", "Pull the bar to your lower ribs.", "Lower smoothly without losing your brace."], ["Jerking the bar with your lower back.", "Standing too upright so the range shrinks."]],
-  ["lat-pulldown", "Weighted Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps", "forearms"], "bodyweight", "strength", "advanced", "pullup", ["Start from a controlled dead hang.", "Drive elbows down toward your hips.", "Lower all the way down with control."], ["Kipping or swinging legs for momentum.", "Stopping halfway down."]],
+  ["lat-pulldown", "Lat Pulldown", "pull", "back", ["lats"], ["biceps", "upper_back"], "cable", "strength", "beginner", "pulldown"],
+  ["weighted-pull-up", "Weighted Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps", "forearms"], "bodyweight", "strength", "advanced", "pullup", ["Start from a controlled dead hang.", "Drive elbows down toward your hips.", "Lower all the way down with control."], ["Kipping or swinging legs for momentum.", "Stopping halfway down."]],
   ["cable-lat-pulldown", "Lat Pulldown", "pull", "back", ["lats"], ["biceps", "upper_back"], "cable", "strength", "beginner", "pulldown"],
   ["neutral-pullup", "Neutral-Grip Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps"], "bodyweight", "strength", "intermediate", "pullup"],
   ["chin-up", "Chin-up", "pull", "back", ["lats", "biceps"], ["upper_back"], "bodyweight", "strength", "intermediate", "pullup"],
@@ -367,6 +368,16 @@ const BY_ID = new Map(EXERCISES.map((ex) => [ex.id, ex]));
 
 export function exerciseById(id: string): Exercise | undefined {
   return BY_ID.get(id);
+}
+
+// Older demo workouts used the pulldown ID for weighted pull-ups. Keep their loads separate.
+export function canonicalExerciseId(id: string, name: string): string {
+  return id === "lat-pulldown" && name.trim().toLowerCase() === "weighted pull-up" ? "weighted-pull-up" : id;
+}
+
+export function exerciseLoadLabel(weightKg: number, id: string, name: string): string {
+  const exercise = exerciseById(canonicalExerciseId(id, name)) ?? findExerciseByName(name);
+  return formatTrackedWeight(weightKg, exercise?.trackingType ?? "strength", isAssistedExercise(exercise));
 }
 
 export function findExerciseByName(name: string): Exercise | undefined {

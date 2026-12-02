@@ -1,4 +1,5 @@
 import { nextReward, nowTime, todayKey } from "./data";
+import { exerciseLoadLabel } from "./exercises";
 import { computeReadiness, est1RM, getWeekSchedule, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
 import type { DailyTargets, UserProfile } from "./goals";
 import type { Nutrients } from "./foods";
@@ -248,7 +249,7 @@ export function buildCoachContext(args: {
         volumeKg: w.volumeKg,
         topSet:
           firstEx && top
-            ? `${firstEx.name} ${top.weightKg}kg x ${top.reps}${simpleMode ? ` (${plainEffortFromRpe(top.rpe)})` : ` @ RPE ${top.rpe}`}`
+            ? `${firstEx.name} ${exerciseLoadLabel(top.weightKg, firstEx.exerciseId, firstEx.name)} x ${top.reps}${simpleMode ? ` (${plainEffortFromRpe(top.rpe)})` : ` @ RPE ${top.rpe}`}`
             : "Completed",
       };
     });

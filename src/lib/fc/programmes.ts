@@ -108,7 +108,7 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 55,
         load: "high",
         exercises: [
-          { id: "lat-pulldown", name: "Weighted Pull-up", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Lat Pulldown", "Neutral-Grip Pull-up"] },
+          { id: "weighted-pull-up", name: "Weighted Pull-up", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Lat Pulldown", "Neutral-Grip Pull-up"] },
           { id: "barbell-row", name: "Barbell Row", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Single-Arm DB Row", "T-Bar Row"] },
           { id: "cable-seated-row", name: "Seated Cable Row", sets: 3, reps: "10-12", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Chest-Supported DB Row", "Seated Machine Row"] },
           { id: "face-pull", name: "Cable Face Pull", sets: 3, reps: "12-15", targetRpe: 7.5, restSec: 60, isLower: false, alternatives: ["Rear Delt Fly"] },
@@ -158,7 +158,7 @@ export const PROGRAMMES: Programme[] = [
         exercises: [
           { id: "rdl", name: "Romanian Deadlift", sets: 3, reps: "8-10", targetRpe: 8, restSec: 120, isLower: true, alternatives: ["Trap Bar Deadlift"] },
           { id: "ohp", name: "Overhead Press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Seated Dumbbell Press"] },
-          { id: "lat-pulldown", name: "Weighted Pull-up", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
+          { id: "weighted-pull-up", name: "Weighted Pull-up", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
         ],
       },
       {
@@ -268,7 +268,7 @@ export const PROGRAMMES: Programme[] = [
         exercises: [
           { id: "ohp", name: "Overhead Press", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Seated Dumbbell Press"] },
           { id: "split-squat", name: "Bulgarian Split Squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Walking Lunges"] },
-          { id: "lat-pulldown", name: "Weighted Pull-up", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
+          { id: "weighted-pull-up", name: "Weighted Pull-up", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
         ],
       },
     ],

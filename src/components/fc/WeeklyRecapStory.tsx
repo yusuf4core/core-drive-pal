@@ -59,7 +59,7 @@ export function WeeklyRecapStory({
       {
         eyebrow: stats.bestLift?.isPr ? "New personal best" : "Best lift",
         headline: stats.bestLift ? stats.bestLift.name : "Ready for your first lift.",
-        bigValue: stats.bestLift ? `${stats.bestLift.weightKg} kg × ${stats.bestLift.reps}` : "0 kg",
+        bigValue: stats.bestLift ? `${stats.bestLift.loadLabel ?? `${stats.bestLift.weightKg} kg`} × ${stats.bestLift.reps}` : "0 kg",
         subline: stats.bestLift
           ? `Best lift estimate ${stats.bestLift.est1rmKg} kg.`
           : "Log a session this week to set your benchmark.",

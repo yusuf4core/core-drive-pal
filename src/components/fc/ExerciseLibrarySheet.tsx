@@ -82,7 +82,7 @@ export function ExerciseBrowser({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search 154 exercises..."
+            placeholder="Search exercises..."
             aria-label="Search exercises"
             style={{
               width: "100%",
