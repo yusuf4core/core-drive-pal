@@ -241,7 +241,7 @@ function Squad() {
                     const showPromoHeader = member.rank === 1;
                     const showSafeHeader = member.rank === 8;
                     const showDemoteHeader = member.rank === ranked.length - 4 && game.leagueTier !== "Bronze";
-                    const ptsBadge = member.rank === 1 ? "+30 pts" : member.rank === 2 ? "+20 pts" : member.rank === 3 ? "+10 pts" : null;
+
                     return (
                       <div key={member.id}>
                         {showPromoHeader && (
@@ -259,27 +259,8 @@ function Squad() {
                             Demotion zone · Bottom 5 move down
                           </div>
                         )}
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 12,
-                            padding: "11px 16px",
-                            borderTop: "1px solid var(--fc-border)",
-                            background: member.isUser ? "var(--fc-accent-soft)" : "transparent",
-                          }}
-                        >
-                          <span style={{ ...F.data, width: 28, fontWeight: 800, color: member.rank <= 7 ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>
-                            {member.rank}
-                          </span>
-                          <span style={{ width: 34, height: 34, borderRadius: 999, background: member.isUser ? "#5802ae" : "var(--fc-surface-2)", color: member.isUser ? "#ffffff" : "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700, flexShrink: 0 }}>
-                            {member.initials}
-                          </span>
-                          <span style={{ flex: 1, minWidth: 0, fontWeight: member.isUser ? 700 : 600, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {member.name}
-                          </span>
-                          {ptsBadge && <Chip color="#5802ae">{ptsBadge}</Chip>}
-                          <span style={{ ...F.data, fontWeight: 700, fontSize: 14 }}>{member.weeklyXp} XP</span>
+                        <div className="fc-leaderboard-row">
+                          <span>{member.rank}</span><span className="fc-rank-avatar">{member.initials}</span><span className="fc-rank-name">{member.name}</span><span className="fc-rank-xp">{member.weeklyXp} XP</span>
                         </div>
                       </div>
                     );
@@ -372,12 +353,7 @@ function Squad() {
                     </div>
                     <div>
                       {leaderboard.map((row) => (
-                        <div key={row.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderTop: "1px solid var(--fc-border)" }}>
-                          <span style={{ ...F.data, width: 22, fontWeight: 800, color: row.rank === 1 ? "var(--fc-accent-text)" : "var(--fc-text-muted)" }}>{row.rank}</span>
-                          <span style={{ width: 32, height: 32, borderRadius: 999, background: row.isUser ? "#5802ae" : "var(--fc-surface-2)", color: row.isUser ? "#ffffff" : "var(--fc-text)", display: "inline-flex", alignItems: "center", justifyContent: "center", ...F.data, fontWeight: 700 }}>{row.initials}</span>
-                          <span style={{ flex: 1, fontWeight: row.isUser ? 700 : 600, fontSize: 15 }}>{row.name}</span>
-                          <span style={{ ...F.data, fontWeight: 700 }}>{row.weeklyXp} XP</span>
-                        </div>
+                        <div key={row.id} className="fc-leaderboard-row"><span>{row.rank}</span><span className="fc-rank-avatar">{row.initials}</span><span className="fc-rank-name">{row.name}</span><span className="fc-rank-xp">{row.weeklyXp} XP</span></div>
                       ))}
                     </div>
                   </section>

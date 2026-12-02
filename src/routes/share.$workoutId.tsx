@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import "../designs/4core-styles.css";
-import { FourMark, FourSplash } from "@/components/fc/Brand";
+import { Wordmark, FourSplash } from "@/components/fc/Brand";
 import { RouteLineSvg } from "@/components/fc/CardioRouteMap";
 import { BodyMuscleMap } from "@/components/fc/ExerciseFigure";
 import { HexRing } from "@/components/fc/HexCores";
@@ -29,6 +29,7 @@ function ShareWorkout() {
   const hydrated = useHydrated();
   const s = useDemo();
   const { total, waterMl, targets } = useTodayTotals();
+  const [ratio, setRatio] = useState<1350 | 1920>(1920);
   const [index, setIndex] = useState(0);
   const [background, setBackground] = useState<ShareBackground>("brand");
   const touchStart = useRef<number | null>(null);
@@ -59,7 +60,7 @@ function ShareWorkout() {
   if (!hydrated) return <FourSplash />;
 
   const makeFile = async (): Promise<File | null> => {
-    const dataUrl = renderWorkoutShareImage({ workout, firstName, cardIndex: index, background, streakDays: s.streakDays, coresClosed: closedCount });
+    const dataUrl = await renderWorkoutShareImage({ workout, firstName, cardIndex: index, background, streakDays: s.streakDays, coresClosed: closedCount, height: ratio });
     if (!dataUrl) return null;
     const blob = await (await fetch(dataUrl)).blob();
     return new File([blob], `4core-${workout.id}-${index + 1}.png`, { type: "image/png" });
@@ -105,7 +106,7 @@ function ShareWorkout() {
 
   const cardStyle = {
     borderRadius: 20,
-    minHeight: 430,
+    minHeight: ratio === 1350 ? 480 : 560,
     padding: 20,
     background: background === "brand" ? "#0a0a0a" : background === "light" ? "#ffffff" : "repeating-conic-gradient(#ececec 0 25%, #ffffff 0 50%) 50% / 24px 24px",
     color: background === "brand" ? "#ffffff" : "#000000",
@@ -139,8 +140,8 @@ function ShareWorkout() {
           aria-label={`Share card ${index + 1} of 4`}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <FourMark size={34} color={accent} />
-            <span style={{ fontSize: 14, fontWeight: 600, color: muted }}>{firstName} · 4Core</span>
+            <Wordmark height={30} style={{ filter: background === "brand" ? "brightness(0) invert(1)" : "brightness(0)" }} />
+            <span style={{ fontSize: 14, fontWeight: 600, color: muted }}>{firstName}</span>
           </div>
           {index === 0 && (
             <>
@@ -167,7 +168,7 @@ function ShareWorkout() {
           {index === 3 && (
             <>
               <span style={{ ...F.label, color: accent }}>4 Cores</span>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: ratio === 1350 ? "repeat(2,minmax(0,1fr))" : "repeat(4,minmax(0,1fr))", gap: 8 }}>
                 {cores.map((core) => <div key={core.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}><HexRing core={core.id} percent={core.value} size={58} closed={core.closed} /><span style={{ fontSize: 13, fontWeight: 600 }}>{core.name}</span></div>)}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ ...F.hero, fontSize: 58 }}>{s.streakDays}</span><StreakIcon size={42} /></div>
@@ -181,6 +182,7 @@ function ShareWorkout() {
           {[0, 1, 2, 3].map((cardIndex) => <button key={cardIndex} aria-label={`Show card ${cardIndex + 1}`} aria-pressed={index === cardIndex} onClick={() => setIndex(cardIndex)} style={{ width: 44, height: 44, minHeight: 44, border: 0, background: "transparent", padding: 16 }}><span style={{ display: "block", width: 8, height: 8, borderRadius: 999, background: index === cardIndex ? "var(--fc-accent-text)" : "var(--fc-border-strong)" }} /></button>)}
         </div>
 
+        <div className="fc-seg-track" role="radiogroup" aria-label="Image ratio"><button className="fc-seg-btn" aria-checked={ratio === 1920} role="radio" onClick={() => setRatio(1920)}>Story 9:16</button><button className="fc-seg-btn" aria-checked={ratio === 1350} role="radio" onClick={() => setRatio(1350)}>Post 4:5</button></div>
         <div className="fc-seg-track" role="radiogroup" aria-label="Card background">
           {(["brand", "light", "transparent"] as const).map((mode) => <button key={mode} role="radio" aria-checked={background === mode} className="fc-seg-btn" onClick={() => setBackground(mode)}>{mode === "brand" ? "Brand" : mode === "light" ? "Light" : "Sticker"}</button>)}
         </div>

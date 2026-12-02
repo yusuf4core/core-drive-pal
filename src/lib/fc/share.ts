@@ -1,6 +1,6 @@
 import type { WorkoutEntry } from "./programmes";
 import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking";
-import { FOUR_PATH } from "@/components/fc/Brand";
+import { LOGO } from "./data";
 
 export type ShareBackground = "brand" | "light" | "transparent";
 
@@ -82,18 +82,20 @@ export function shareUrl(workoutId: string): string {
   return `${origin}/w/${encodeURIComponent(workoutId)}`;
 }
 
-export function renderWorkoutShareImage(args: {
+export async function renderWorkoutShareImage(args: {
   workout: WorkoutEntry;
   firstName: string;
   cardIndex: number;
   background: ShareBackground;
   streakDays: number;
   coresClosed: number;
-}): string | null {
+  height?: 1350 | 1920;
+}): Promise<string | null> {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.height = args.height ?? 1920;
+  const h = canvas.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const dark = args.background === "brand";
@@ -104,29 +106,41 @@ export function renderWorkoutShareImage(args: {
   const fg = dark ? "#ffffff" : "#000000";
   const muted = dark ? "#c4c4c4" : "#4a4a4a";
   const purple = dark ? "#9b5cff" : "#5802ae";
-  ctx.fillStyle = purple;
-  const path = new Path2D(FOUR_PATH);
-  ctx.save();
-  ctx.translate(70, 62);
-  ctx.scale(0.085, 0.085);
-  ctx.fill(path);
-  ctx.restore();
-  ctx.fillStyle = fg;
-  ctx.font = "700 34px Saira, sans-serif";
-  ctx.fillText(`4Core · ${args.firstName}`, 70, 185);
+  const logo = new Image();
+  logo.src = LOGO;
+  await logo.decode();
+  ctx.save(); ctx.filter = dark ? "brightness(0) invert(1)" : "brightness(0)";
+  ctx.drawImage(logo, 70, 60, 260, 260 * logo.height / logo.width); ctx.restore();
+  ctx.fillStyle = fg; ctx.font = "700 34px Saira, sans-serif";
+  ctx.fillText(args.firstName, 70, 205);
   ctx.font = "600 30px Geist, sans-serif";
   ctx.fillStyle = muted;
-  ctx.fillText(["Workout summary", "Training detail", "Perspective", "4 Cores"][args.cardIndex] ?? "Workout", 70, 310);
+  ctx.fillText(["Workout summary", "Training detail", "Perspective", "4 Cores"][args.cardIndex] ?? "Workout", 70, h === 1350 ? 285 : 310);
   ctx.fillStyle = fg;
-  ctx.font = "800 92px Saira, sans-serif";
+  ctx.font = "800 76px Saira, sans-serif";
   const headline = args.cardIndex === 3 ? `${args.coresClosed} of 4 closed` : args.workout.title;
-  wrapCanvasText(ctx, headline, 70, 450, 930, 104);
-  ctx.font = "800 142px Saira, sans-serif";
+  wrapCanvasText(ctx, headline, 70, h === 1350 ? 390 : 450, 930, 88);
+  if (args.cardIndex === 3) {
+    const labels = ["Energy", "Performance", "Hydration", "Recovery"];
+    labels.forEach((label, i) => {
+      const x = h === 1350 ? 310 + (i % 2) * 460 : 180 + i * 240;
+      const y = h === 1350 ? 565 + Math.floor(i / 2) * 245 : 760;
+      const r = h === 1350 ? 85 : 90;
+      ctx.beginPath(); for (let j = 0; j < 6; j++) {const angle = -Math.PI / 2 + j * Math.PI / 3; const px = x + Math.cos(angle)*r; const py = y + Math.sin(angle)*r; if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);} ctx.closePath();
+      ctx.strokeStyle = purple; ctx.lineWidth = 12; ctx.stroke();
+      ctx.fillStyle = fg; ctx.font = "600 28px Geist"; ctx.textAlign = "center"; ctx.fillText(label,x,y+r+44);ctx.textAlign = "left";
+    });
+    ctx.fillStyle = fg; ctx.font = "800 106px Saira";ctx.fillText(`${args.streakDays}-day streak`,70,h === 1350 ? 1100 : 1200);
+    ctx.font = "500 42px Geist";ctx.fillText(`${args.coresClosed} of 4 closed today`,70,h === 1350 ? 1175 : 1310);
+    ctx.font = "600 30px Geist";ctx.fillStyle = muted;ctx.fillText("Fuel, train and recover.",70,h-100);
+    return canvas.toDataURL("image/png");
+  }
+  ctx.font = "800 106px Saira, sans-serif";
   ctx.fillStyle = purple;
   const value = args.cardIndex === 2
     ? args.workout.cardio ? `${formatDistance(args.workout.cardio.distanceKm)} km` : `${Math.round(args.workout.volumeKg).toLocaleString("en-GB")} kg`
     : args.cardIndex === 3 ? `${args.streakDays} days` : args.workout.cardio ? formatDuration(args.workout.cardio.durationSec) : `${args.workout.durationMin} min`;
-  wrapCanvasText(ctx, value, 70, 790, 940, 155);
+  wrapCanvasText(ctx, value, 70, h === 1350 ? 650 : 790, 940, 120);
   ctx.font = "500 42px Geist, sans-serif";
   ctx.fillStyle = fg;
   const detail = args.cardIndex === 0
@@ -134,10 +148,10 @@ export function renderWorkoutShareImage(args: {
       ? `${formatDistance(args.workout.cardio.distanceKm)} km · ${formatPace(args.workout.cardio.avgPaceSecKm)}`
       : `${Math.round(args.workout.volumeKg).toLocaleString("en-GB")} kg moved · ${args.workout.exercises.reduce((sum, ex) => sum + ex.sets.length, 0)} sets`
     : args.cardIndex === 2 ? workoutComparison(args.workout) : args.cardIndex === 3 ? `${args.streakDays}-day streak · Every angle, one app.` : args.workout.prs.join(" · ") || "Session complete. Nice work.";
-  wrapCanvasText(ctx, detail, 70, 1120, 900, 62);
+  wrapCanvasText(ctx, detail, 70, h === 1350 ? 910 : 1120, 900, 58);
   ctx.font = "600 30px Geist, sans-serif";
   ctx.fillStyle = muted;
-  ctx.fillText("Fuel, train and recover.", 70, 1790);
+  ctx.fillText("Fuel, train and recover.", 70, h - 100);
   return canvas.toDataURL("image/png");
 }
 

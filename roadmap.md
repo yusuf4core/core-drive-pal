@@ -1,5 +1,6 @@
-# Groups investor demo
+# Investor demo update
 
-- [x] Rename visible teams to Groups and add create, invite, join, owner controls, leave, chat and leaderboard.
-- [x] Add UK alternate-day leader selection, repeatable +25 XP badges, celebration, replay and image/public sharing.
-- [x] Test group and award rules, run all tests and check 375x667 in light and dark.
+- [x] Part 1: Rest-day cards, leaderboard rows, target inputs and uncropped branded share cards.
+- [ ] Part 2: Evidence-based tailored plans and plan preview.
+- [ ] Part 3: Exercise detail, list logger and 12-week history.
+- [ ] Part 4: Photo feed, posting and demo safety checks.

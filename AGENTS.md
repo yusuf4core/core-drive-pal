@@ -19,3 +19,5 @@
 
 - Keep group membership rules in `social.ts`, UK leader windows and repeatable XP awards in `game.ts`, and badge image/public payload helpers in `group-share.ts`; UI only dispatches and renders so rules stay testable.
 - Group and badge public links carry validated local-demo snapshots only; this lets shared pages open on another device without introducing backend storage.
+
+- Share image renderers receive their output height and reflow content rather than cropping a story image; both supported sizes must retain the logo, name and bottom stats.

@@ -230,7 +230,7 @@ function Today() {
         time: "18:00",
         mins: 18 * 60,
         title: "Rest day",
-        detail: restDone ? "Rest day logged" : "Planned recovery day",
+        detail: restDone ? "Rest day logged" : `Gentle mobility or a light walk. Next: ${sessionTitle}, ${sessionDay.dayLabel} ${sessionTime}`,
         past: restDone,
         done: restDone,
         isNext: !restDone,

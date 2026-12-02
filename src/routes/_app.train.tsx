@@ -99,9 +99,16 @@ function Train() {
         <div key={segment} className="fc-seg-panel" style={{ maxWidth: 1040, margin: "0 auto" }}>
           {segment === "plan" && (
             <div className="fc-card-grid" style={grid}>
-              <section style={{ ...card, background: "#000000", color: "#ffffff", gridColumn: "1 / -1" }}>
+              {isRestToday ? <section style={{ ...card, gridColumn: "1 / -1" }} aria-label="Rest day card">
+                <span style={F.label}>Today · Rest day</span>
+                <h2 style={{ ...F.title, fontSize: 28, margin: 0 }}>Time to recover</h2>
+                <p style={{ margin: 0 }}>Keep meals steady, drink water and aim for 8 hours of sleep. Try gentle mobility or a light walk if you feel like moving.</p>
+                <p style={F.sub}>Next: {nextTitle}, {({ Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" } as Record<string, string>)[nextDay.dayLabel]} {sessionTime}</p>
+                <Button className="fc-btn" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</Button>
+                <Button className="fc-btn-secondary" onClick={() => nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } })}>Start anyway</Button>
+              </section> : <>              <section style={{ ...card, background: "#000000", color: "#ffffff", gridColumn: "1 / -1" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ ...F.bebas, color: "#d8bfff" }}>{isRestToday ? "Today · Rest day" : todayDone ? "Today · Done" : "Today's session"}</span>
+                  <span style={{ ...F.bebas, color: "#d8bfff" }}>{todayDone ? "Today · Done" : "Today's session"}</span>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#d8d8d8" }}>
                       <input
@@ -142,13 +149,10 @@ function Train() {
                 </div>
                 {!simple && isDeload && <p style={{ ...F.body, fontSize: 14, color: "#d8d8d8", margin: 0 }}>Deload: drop load 20 to 30% and stay crisp.</p>}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  {isRestToday ? (
-                    <button className="fc-btn-light" disabled={restLogged} onClick={() => { s.logRestDay(); toast.success("Rest day logged"); }}>{restLogged ? "Rest day logged" : "Log rest day"}</button>
-                  ) : (
-                    <button className="fc-btn-light" onClick={() => nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } })}>Start</button>
-                  )}
+                  <Button className="fc-btn-light" onClick={() => nav({ to: workoutRouteForDay(nextDay), params: { dayId: nextDay.id } })}>Start</Button>
                 </div>
               </section>
+</>}
 
               <div style={{ gridColumn: "1 / -1" }}>
                 <Button className="fc-btn-secondary w-full" onClick={() => setCardioOpen(true)}>Start cardio</Button>
