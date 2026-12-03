@@ -3,17 +3,22 @@ import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from 
 
 export type ShareBackground = "brand" | "light" | "transparent";
 
-export type ComparisonObject = "football-pitch" | "double-decker-bus" | "adult-elephant";
+export type ComparisonObject = "football-pitch" | "grand-piano" | "small-car" | "adult-elephant" | "double-decker-bus";
 export type WorkoutComparison = { object: ComparisonObject; count: number; text: string };
 
-const KG_PER_BUS = 13264;
-const KG_PER_ELEPHANT = 6000;
+/** Lifting comparisons, lightest first, with approximate weights. */
+export const LIFT_LADDER: ReadonlyArray<{ object: ComparisonObject; kg: number; singular: string; plural: string }> = [
+  { object: "grand-piano", kg: 500, singular: "grand piano", plural: "grand pianos" },
+  { object: "small-car", kg: 1000, singular: "small car", plural: "small cars" },
+  { object: "adult-elephant", kg: 6000, singular: "adult elephant", plural: "adult elephants" },
+  { object: "double-decker-bus", kg: 13000, singular: "double-decker bus", plural: "double-decker buses" },
+];
 const PITCHES_PER_KM = 10;
 
-/** "1 adult elephant", "2 adult elephants". */
-export function countNoun(count: number, singular: string, plural: string, digits = 0): string {
-  const shown = digits ? count.toFixed(digits).replace(/\.0+$/, "") : Math.round(count).toLocaleString("en-GB");
-  return `${shown} ${Number(shown.replace(/,/g, "")) === 1 ? singular : plural}`;
+/** "1 adult elephant", "2 adult elephants". Counts are whole numbers. */
+export function countNoun(count: number, singular: string, plural: string): string {
+  const whole = Math.round(count);
+  return `${whole.toLocaleString("en-GB")} ${whole === 1 ? singular : plural}`;
 }
 
 /** Picks one comparison object for a workout. The share card draws the illustration for `object`, so text and picture always agree. */
@@ -23,15 +28,12 @@ export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "car
     const what = pitches < 1 ? "under 1 football pitch" : countNoun(pitches, "football pitch", "football pitches");
     return { object: "football-pitch", count: pitches, text: `You went ${formatDistance(workout.cardio.distanceKm)} km. That's ${what}.` };
   }
-  const lifted = `You lifted ${Math.round(workout.volumeKg).toLocaleString("en-GB")} kg. That's like lifting`;
-  const buses = workout.volumeKg / KG_PER_BUS;
-  if (buses >= 0.85) {
-    const count = buses >= 1.15 ? Number(buses.toFixed(1)) : 1;
-    const what = count === 1 ? "a double-decker bus" : countNoun(count, "double-decker bus", "double-decker buses", 1);
-    return { object: "double-decker-bus", count, text: `${lifted} ${what}.` };
-  }
-  const elephants = Math.max(1, Math.round(workout.volumeKg / KG_PER_ELEPHANT));
-  return { object: "adult-elephant", count: elephants, text: `${lifted} ${countNoun(elephants, "adult elephant", "adult elephants")}.` };
+  const kg = Math.max(0, workout.volumeKg);
+  // The largest object whose rounded count is at least 1, otherwise the smallest.
+  const pick = [...LIFT_LADDER].reverse().find((o) => Math.round(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
+  const count = Math.round(kg / pick.kg);
+  const what = count < 1 ? `under 1 ${pick.singular}` : countNoun(count, pick.singular, pick.plural);
+  return { object: pick.object, count, text: `You lifted ${Math.round(kg).toLocaleString("en-GB")} kg. That's like lifting ${what}.` };
 }
 
 export function workoutComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): string {

@@ -233,6 +233,27 @@ const COMPARISON_ILLUSTRATIONS: Record<ComparisonObject, (accent: string) => Rea
       <circle cx="88" cy="124" r="17" fill="#4a4a4a" /><circle cx="232" cy="124" r="17" fill="#4a4a4a" />
     </svg>
   ),
+  "grand-piano": (accent: string) => (
+    <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Grand piano illustration">
+      <path d="M40 40 H190 C250 40 290 60 290 88 C290 104 270 110 250 110 H40 Z" fill={accent} />
+      <rect x="40" y="40" width="120" height="18" fill="#ffffff" />
+      {Array.from({ length: 10 }, (_, i) => <rect key={i} x={44 + i * 11.5} y="40" width="6" height="11" fill="#171421" />)}
+      <rect x="54" y="110" width="12" height="32" rx="3" fill={accent} />
+      <rect x="150" y="110" width="12" height="32" rx="3" fill={accent} />
+      <rect x="250" y="108" width="12" height="34" rx="3" fill={accent} />
+      <path d="M150 40 L268 8 L282 64 C276 52 250 40 190 40 Z" fill={accent} opacity="0.55" />
+    </svg>
+  ),
+  "small-car": (accent: string) => (
+    <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Small car illustration">
+      <path d="M50 100 V78 C50 70 56 66 64 66 H92 L122 34 H206 L240 66 H262 C270 66 276 72 276 80 V100 Z" fill={accent} />
+      <path d="M130 44 H162 V66 H108 Z" fill="#ffffff" />
+      <path d="M172 44 H200 L222 66 H172 Z" fill="#ffffff" />
+      <rect x="262" y="76" width="14" height="8" rx="2" fill="#ffffff" />
+      <circle cx="100" cy="104" r="20" fill="#4a4a4a" /><circle cx="100" cy="104" r="8" fill="#ffffff" />
+      <circle cx="226" cy="104" r="20" fill="#4a4a4a" /><circle cx="226" cy="104" r="8" fill="#ffffff" />
+    </svg>
+  ),
   "adult-elephant": (accent: string) => (
     <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Adult elephant illustration">
       <ellipse cx="150" cy="72" rx="92" ry="50" fill={accent} />
