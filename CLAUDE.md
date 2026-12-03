@@ -83,6 +83,12 @@ bun run auth:config
 bun run db:seed
 ```
 
+Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
+
+```bash
+bun run auth:smtp -- --domain-verified
+```
+
 ## Rules
 
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
