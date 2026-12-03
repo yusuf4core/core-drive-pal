@@ -115,23 +115,32 @@ describe("Workout share copy", () => {
 });
 
 describe("share card comparison", () => {
-  test("picks the largest object with a rounded count of at least 1", () => {
-    expect(workoutComparison({ volumeKg: 400 })).toBe("You lifted 400 kg. That's like lifting 1 grand piano.");
-    expect(workoutComparison({ volumeKg: 2500 })).toBe("You lifted 2,500 kg. That's like lifting 3 small cars.");
+  test("picks the largest object with at least 1 whole unit", () => {
+    expect(workoutComparison({ volumeKg: 150 })).toBe("You lifted 150 kg. That's like lifting under 1 motorbike.");
+    expect(workoutComparison({ volumeKg: 400 })).toBe("You lifted 400 kg. That's like lifting 2 motorbikes.");
+    expect(workoutComparison({ volumeKg: 2500 })).toBe("You lifted 2,500 kg. That's like lifting 2 small cars.");
     expect(workoutComparison({ volumeKg: 6000 })).toBe("You lifted 6,000 kg. That's like lifting 1 adult elephant.");
+    expect(workoutComparison({ volumeKg: 9000 })).toBe("You lifted 9,000 kg. That's like lifting 1 adult elephant.");
     expect(workoutComparison({ volumeKg: 13000 })).toBe("You lifted 13,000 kg. That's like lifting 1 double-decker bus.");
     expect(workoutComparison({ volumeKg: 40000 })).toBe("You lifted 40,000 kg. That's like lifting 3 double-decker buses.");
   });
 
+  test("rounds down, so a count never claims more than was lifted", () => {
+    expect(describeComparison({ volumeKg: 499 })).toEqual({ object: "motorbike", count: 2, text: "You lifted 499 kg. That's like lifting 2 motorbikes." });
+    expect(describeComparison({ volumeKg: 500 }).object).toBe("grand-piano");
+    expect(workoutComparison({ volumeKg: 12999 })).toBe("You lifted 12,999 kg. That's like lifting 2 adult elephants.");
+  });
+
   test("falls back to the smallest object below one of it", () => {
-    expect(describeComparison({ volumeKg: 200 })).toEqual({ object: "grand-piano", count: 0, text: "You lifted 200 kg. That's like lifting under 1 grand piano." });
-    expect(describeComparison({ volumeKg: 0 }).object).toBe("grand-piano");
+    expect(describeComparison({ volumeKg: 150 })).toEqual({ object: "motorbike", count: 0, text: "You lifted 150 kg. That's like lifting under 1 motorbike." });
+    expect(describeComparison({ volumeKg: 0 }).object).toBe("motorbike");
   });
 
   test("uses whole numbers with correct singular and plural forms", () => {
+    expect(workoutComparison({ volumeKg: 200 })).toBe("You lifted 200 kg. That's like lifting 1 motorbike.");
     expect(workoutComparison({ volumeKg: 1400 })).toBe("You lifted 1,400 kg. That's like lifting 1 small car.");
-    expect(workoutComparison({ volumeKg: 12000 })).toBe("You lifted 12,000 kg. That's like lifting 1 double-decker bus.");
-    expect(workoutComparison({ volumeKg: 3000 })).toBe("You lifted 3,000 kg. That's like lifting 1 adult elephant.");
+    expect(workoutComparison({ volumeKg: 12000 })).toBe("You lifted 12,000 kg. That's like lifting 2 adult elephants.");
+    expect(workoutComparison({ volumeKg: 3000 })).toBe("You lifted 3,000 kg. That's like lifting 3 small cars.");
     expect(workoutComparison({ volumeKg: 30000 })).toBe("You lifted 30,000 kg. That's like lifting 2 double-decker buses.");
     expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.1 } })).toBe("You went 0.1 km. That's 1 football pitch.");
     expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.02 } })).toBe("You went 0.02 km. That's under 1 football pitch.");
@@ -140,9 +149,9 @@ describe("share card comparison", () => {
   });
 
   test("the text always names the object the card illustrates, and only that object", () => {
-    const words = { "football-pitch": "football pitch", "grand-piano": "grand piano", "small-car": "small car", "adult-elephant": "adult elephant", "double-decker-bus": "double-decker bus" };
+    const words = { "football-pitch": "football pitch", motorbike: "motorbike", "grand-piano": "grand piano", "small-car": "small car", "adult-elephant": "adult elephant", "double-decker-bus": "double-decker bus" };
     const cases = [
-      ...Array.from({ length: 120 }, (_, i) => ({ volumeKg: i * 500 })),
+      ...Array.from({ length: 240 }, (_, i) => ({ volumeKg: i * 250 })),
       ...[0.02, 0.1, 0.15, 1, 8, 21.1].map((distanceKm) => ({ volumeKg: 0, cardio: { distanceKm } })),
     ];
     for (const workout of cases) {

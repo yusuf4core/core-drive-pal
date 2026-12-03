@@ -233,6 +233,17 @@ const COMPARISON_ILLUSTRATIONS: Record<ComparisonObject, (accent: string) => Rea
       <circle cx="88" cy="124" r="17" fill="#4a4a4a" /><circle cx="232" cy="124" r="17" fill="#4a4a4a" />
     </svg>
   ),
+  motorbike: (accent: string) => (
+    <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Motorbike illustration">
+      <circle cx="82" cy="104" r="30" fill="none" stroke="#4a4a4a" strokeWidth="12" />
+      <circle cx="238" cy="104" r="30" fill="none" stroke="#4a4a4a" strokeWidth="12" />
+      <path d="M82 104 L132 66 H196 L238 104" fill="none" stroke={accent} strokeWidth="10" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M126 70 C130 50 150 44 176 46 L196 66 Z" fill={accent} />
+      <path d="M104 62 H150" stroke={accent} strokeWidth="12" strokeLinecap="round" />
+      <path d="M196 66 L214 30 H236" fill="none" stroke={accent} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="140" y="78" width="40" height="22" rx="4" fill={accent} opacity="0.7" />
+    </svg>
+  ),
   "grand-piano": (accent: string) => (
     <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Grand piano illustration">
       <path d="M40 40 H190 C250 40 290 60 290 88 C290 104 270 110 250 110 H40 Z" fill={accent} />

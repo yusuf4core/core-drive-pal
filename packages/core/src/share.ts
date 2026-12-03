@@ -3,11 +3,12 @@ import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from 
 
 export type ShareBackground = "brand" | "light" | "transparent";
 
-export type ComparisonObject = "football-pitch" | "grand-piano" | "small-car" | "adult-elephant" | "double-decker-bus";
+export type ComparisonObject = "football-pitch" | "motorbike" | "grand-piano" | "small-car" | "adult-elephant" | "double-decker-bus";
 export type WorkoutComparison = { object: ComparisonObject; count: number; text: string };
 
 /** Lifting comparisons, lightest first, with approximate weights. */
 export const LIFT_LADDER: ReadonlyArray<{ object: ComparisonObject; kg: number; singular: string; plural: string }> = [
+  { object: "motorbike", kg: 200, singular: "motorbike", plural: "motorbikes" },
   { object: "grand-piano", kg: 500, singular: "grand piano", plural: "grand pianos" },
   { object: "small-car", kg: 1000, singular: "small car", plural: "small cars" },
   { object: "adult-elephant", kg: 6000, singular: "adult elephant", plural: "adult elephants" },
@@ -29,9 +30,9 @@ export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "car
     return { object: "football-pitch", count: pitches, text: `You went ${formatDistance(workout.cardio.distanceKm)} km. That's ${what}.` };
   }
   const kg = Math.max(0, workout.volumeKg);
-  // The largest object whose rounded count is at least 1, otherwise the smallest.
-  const pick = [...LIFT_LADDER].reverse().find((o) => Math.round(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
-  const count = Math.round(kg / pick.kg);
+  // The largest object the lift covers at least once in whole units, otherwise the smallest.
+  const pick = [...LIFT_LADDER].reverse().find((o) => Math.floor(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
+  const count = Math.floor(kg / pick.kg);
   const what = count < 1 ? `under 1 ${pick.singular}` : countNoun(count, pick.singular, pick.plural);
   return { object: pick.object, count, text: `You lifted ${Math.round(kg).toLocaleString("en-GB")} kg. That's like lifting ${what}.` };
 }
