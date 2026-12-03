@@ -14,7 +14,7 @@ import {
 } from "../src/tracking.ts";
 import { canUseMessaging, chatUnreadCount, filterBlockedChats, moderateChatMessage, seedDemoChats } from "../src/chat.ts";
 import { dayById } from "../src/programmes.ts";
-import { workoutComparison } from "../src/share.ts";
+import { countNoun, describeComparison, workoutComparison } from "../src/share.ts";
 
 describe("Exercise tracking types", () => {
   test("no cardio exercise asks for reps or kilograms", () => {
@@ -111,5 +111,39 @@ describe("Workout share copy", () => {
   });
   test("uses the double-decker comparison at the example volume", () => {
     expect(workoutComparison({ volumeKg: 13264 })).toBe("You lifted 13,264 kg. That's like lifting a double-decker bus.");
+  });
+});
+
+describe("share card comparison", () => {
+  test("picks exactly one object, and the text names that object", () => {
+    const words = { "football-pitch": "football pitch", "double-decker-bus": "double-decker bus", "adult-elephant": "adult elephant" };
+    const cases = [
+      ...[0, 500, 4000, 9000, 11000, 11300, 13264, 15300, 30000, 132640].map((volumeKg) => ({ volumeKg })),
+      ...[0.02, 0.1, 0.15, 1, 8, 21.1].map((distanceKm) => ({ volumeKg: 0, cardio: { distanceKm } })),
+    ];
+    for (const workout of cases) {
+      const c = describeComparison(workout);
+      expect(c.text).toBe(workoutComparison(workout));
+      for (const [object, word] of Object.entries(words)) expect(c.text.includes(word)).toBe(object === c.object);
+    }
+  });
+
+  test("uses correct singular and plural forms", () => {
+    expect(workoutComparison({ volumeKg: 6000 })).toBe("You lifted 6,000 kg. That's like lifting 1 adult elephant.");
+    expect(workoutComparison({ volumeKg: 12000 })).toBe("You lifted 12,000 kg. That's like lifting a double-decker bus.");
+    expect(workoutComparison({ volumeKg: 10000 })).toBe("You lifted 10,000 kg. That's like lifting 2 adult elephants.");
+    expect(workoutComparison({ volumeKg: 26528 })).toBe("You lifted 26,528 kg. That's like lifting 2 double-decker buses.");
+    expect(workoutComparison({ volumeKg: 30000 })).toBe("You lifted 30,000 kg. That's like lifting 2.3 double-decker buses.");
+    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.1 } })).toBe("You went 0.1 km. That's 1 football pitch.");
+    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.02 } })).toBe("You went 0.02 km. That's under 1 football pitch.");
+    expect(countNoun(1, "adult elephant", "adult elephants")).toBe("1 adult elephant");
+    expect(countNoun(2, "adult elephant", "adult elephants")).toBe("2 adult elephants");
+    expect(countNoun(1.04, "bus", "buses", 1)).toBe("1 bus");
+  });
+
+  test("reports the object the share card illustrates", () => {
+    expect(describeComparison({ volumeKg: 4000 }).object).toBe("adult-elephant");
+    expect(describeComparison({ volumeKg: 13264 }).object).toBe("double-decker-bus");
+    expect(describeComparison({ volumeKg: 0, cardio: { distanceKm: 5 } })).toEqual({ object: "football-pitch", count: 50, text: "You went 5 km. That's 50 football pitches." });
   });
 });

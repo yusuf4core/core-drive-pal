@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import "../designs/4core-styles.css";
 import { Wordmark, FourSplash } from "@/components/fc/Brand";
@@ -12,7 +12,7 @@ import { exerciseById, type MuscleZone } from "@4core/core/exercises";
 import { pageHead } from "@4core/core/head";
 import { computeReadiness } from "@4core/core/programmes";
 import { recapDisplayName } from "@/lib/fc/recap";
-import { formatDistance, publicWorkout, renderWorkoutShareImage, shareUrl, workoutComparison, workoutShareText, type ShareBackground } from "@/lib/fc/share";
+import { describeComparison, formatDistance, publicWorkout, renderWorkoutShareImage, shareUrl, workoutShareText, type ComparisonObject, type ShareBackground } from "@/lib/fc/share";
 import { fmtInt, sessionDisplayName } from "@4core/core/simple";
 import { useDemo, useHydrated, useTodayTotals, userAge } from "@/lib/fc/store";
 import { buildCores } from "@4core/core/cores";
@@ -34,6 +34,7 @@ function ShareWorkout() {
   const [background, setBackground] = useState<ShareBackground>("brand");
   const touchStart = useRef<number | null>(null);
   const workout = s.workoutLog.find((item) => item.id === workoutId) ?? publicWorkout(workoutId);
+  const comparison = describeComparison(workout);
   const firstName = recapDisplayName(s.name, userAge(s.dob)) ?? "4Core athlete";
   const readiness = computeReadiness(s.readiness);
   const cores = buildCores({
@@ -161,8 +162,8 @@ function ShareWorkout() {
           {index === 2 && (
             <>
               <span style={{ ...F.label, color: accent }}>Perspective</span>
-              <ComparisonIllustration cardio={Boolean(workout.cardio)} accent={accent} />
-              <h2 style={{ ...F.title, fontSize: 30, margin: 0, lineHeight: 1.2 }}>{workoutComparison(workout)}</h2>
+              <ComparisonIllustration object={comparison.object} accent={accent} />
+              <h2 style={{ ...F.title, fontSize: 30, margin: 0, lineHeight: 1.2 }}>{comparison.text}</h2>
             </>
           )}
           {index === 3 && (
@@ -212,18 +213,40 @@ function secondaryMuscles(ids: string[]): MuscleZone[] {
   return Array.from(new Set(ids.flatMap((id) => exerciseById(id)?.secondaryMuscles ?? [])));
 }
 
-function ComparisonIllustration({ cardio, accent }: { cardio: boolean; accent: string }) {
-  if (cardio) return (
-    <svg viewBox="0 0 320 130" width="100%" role="img" aria-label="Football pitches illustration">
-      {Array.from({ length: 5 }, (_, idx) => <g key={idx} transform={`translate(${idx * 62} 15)`}><rect width="52" height="96" rx="4" fill="none" stroke={accent} strokeWidth="3" /><line x1="0" y1="48" x2="52" y2="48" stroke={accent} strokeWidth="2" /><circle cx="26" cy="48" r="10" fill="none" stroke={accent} strokeWidth="2" /></g>)}
+// One illustration per comparison object, keyed by the object describeComparison picked for the text.
+// The Record type makes a missing illustration a type error.
+const COMPARISON_ILLUSTRATIONS: Record<ComparisonObject, (accent: string) => ReactNode> = {
+  "football-pitch": (accent: string) => (
+    <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Football pitch illustration">
+      <rect x="30" y="15" width="260" height="120" rx="6" fill="none" stroke={accent} strokeWidth="4" />
+      <line x1="160" y1="15" x2="160" y2="135" stroke={accent} strokeWidth="3" />
+      <circle cx="160" cy="75" r="22" fill="none" stroke={accent} strokeWidth="3" />
+      <rect x="30" y="45" width="38" height="60" fill="none" stroke={accent} strokeWidth="3" />
+      <rect x="252" y="45" width="38" height="60" fill="none" stroke={accent} strokeWidth="3" />
     </svg>
-  );
-  return (
+  ),
+  "double-decker-bus": (accent: string) => (
     <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Double-decker bus illustration">
       <rect x="36" y="14" width="248" height="108" rx="18" fill={accent} />
       <rect x="54" y="28" width="46" height="30" rx="4" fill="#ffffff" /><rect x="108" y="28" width="46" height="30" rx="4" fill="#ffffff" /><rect x="162" y="28" width="46" height="30" rx="4" fill="#ffffff" /><rect x="216" y="28" width="46" height="30" rx="4" fill="#ffffff" />
       <rect x="54" y="68" width="92" height="30" rx="4" fill="#ffffff" /><rect x="154" y="68" width="108" height="30" rx="4" fill="#ffffff" />
       <circle cx="88" cy="124" r="17" fill="#4a4a4a" /><circle cx="232" cy="124" r="17" fill="#4a4a4a" />
     </svg>
-  );
+  ),
+  "adult-elephant": (accent: string) => (
+    <svg viewBox="0 0 320 150" width="100%" role="img" aria-label="Adult elephant illustration">
+      <ellipse cx="150" cy="72" rx="92" ry="50" fill={accent} />
+      <rect x="82" y="96" width="26" height="44" rx="8" fill={accent} /><rect x="120" y="100" width="26" height="40" rx="8" fill={accent} />
+      <rect x="166" y="100" width="26" height="40" rx="8" fill={accent} /><rect x="204" y="96" width="26" height="44" rx="8" fill={accent} />
+      <circle cx="236" cy="58" r="36" fill={accent} />
+      <path d="M262 74 C286 92 286 118 272 134" fill="none" stroke={accent} strokeWidth="16" strokeLinecap="round" />
+      <ellipse cx="222" cy="56" rx="18" ry="26" fill="#ffffff" opacity="0.35" />
+      <circle cx="250" cy="48" r="4" fill="#ffffff" />
+      <path d="M60 64 L46 84" stroke={accent} strokeWidth="6" strokeLinecap="round" />
+    </svg>
+  ),
+};
+
+function ComparisonIllustration({ object, accent }: { object: ComparisonObject; accent: string }) {
+  return <>{COMPARISON_ILLUSTRATIONS[object](accent)}</>;
 }
