@@ -182,6 +182,22 @@ describe("session generator", () => {
       }
   });
 
+  it("fills dumbbell back sessions to 55 to 60 minutes", () => {
+    let backDays = 0;
+    for (const experience of ["beginner", "intermediate", "advanced"])
+      for (const [days, split] of [[5, "bro"], [6, "ppl2"], [3, "ppl"], [4, "upper-lower"]]) {
+        const plan = generateTrainingPlan({ days, age: 30, goal: "build", preferences: { ...DEFAULT_PLAN_PREFS, split, experience, equipment: "dumbbells" } });
+        for (const day of strengthDays(plan)) {
+          if (dedicated(day, "back") === 0) continue;
+          backDays++;
+          const minutes = estimateSessionMinutes(day.exercises);
+          expect({ split, title: day.title, ok: minutes >= 55 && minutes <= 60 }).toEqual({ split, title: day.title, ok: true });
+        }
+      }
+    expect(backDays).toBeGreaterThan(10);
+    expect(["single-arm-db-row", "chest-supported-row", "db-pullover", "db-bent-over-row"].every((id) => meta(id)?.equipment === "dumbbell")).toBe(true);
+  });
+
   it("counts weekly hard sets as 1 per primary muscle and 0.5 per secondary muscle", () => {
     // Bench press: chest primary; triceps and front delts (shoulders) secondary.
     const sets = weightedSets([{ id: "bench-press", sets: 4 }, { id: "back-squat", sets: 2 }]);

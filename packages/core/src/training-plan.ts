@@ -216,7 +216,11 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
    if(group==='shoulders'&&variant===1&&!picked().some(isRearDeltWork))add(pool.find(e=>isRearDeltWork(e)&&canAdd(e)),group,variant);
    while(count(group)<2){
     const firstPick=picked().find(e=>primaryMuscle(e)===group);
-    const next=(group==='back'&&firstPick?pool.find(e=>canAddSupport(e)&&((isHorizontalPull(firstPick)&&isVerticalPull(e))||(isVerticalPull(firstPick)&&isHorizontalPull(e)))):undefined)
+    // A fresh exercise beats a different movement pattern: repeat the other variant's pick only when nothing new is left.
+    const fresh=pool.filter(e=>!other.has(e.id));
+    const next=(group==='back'&&firstPick?fresh.find(e=>canAddSupport(e)&&((isHorizontalPull(firstPick)&&isVerticalPull(e))||(isVerticalPull(firstPick)&&isHorizontalPull(e)))):undefined)
+     ??fresh.find(e=>canAddSupport(e)&&e.pose!==firstPick?.pose)
+     ??fresh.find(canAddSupport)
      ??pool.find(e=>canAddSupport(e)&&e.pose!==firstPick?.pose)
      ??pool.find(canAddSupport);
     if(!add(next,group,variant))break;

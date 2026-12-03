@@ -203,6 +203,7 @@ const ROWS: Row[] = [
   ["assisted-pullup", "Machine Assisted Pull-up", "pull", "back", ["lats"], ["biceps", "upper_back"], "machine", "strength", "beginner", "pullup"],
   ["chest-supported-row", "Chest-Supported DB Row", "pull", "back", ["upper_back", "lats"], ["biceps", "rear_delts"], "dumbbell", "strength", "beginner", "row"],
   ["single-arm-db-row", "Single-Arm Dumbbell Row", "pull", "back", ["lats", "upper_back"], ["biceps"], "dumbbell", "strength", "beginner", "row"],
+  ["db-bent-over-row", "Dumbbell Bent-Over Row", "pull", "back", ["upper_back", "lats"], ["biceps", "rear_delts", "lower_back"], "dumbbell", "strength", "beginner", "row"],
   ["cable-seated-row", "Seated Cable Row", "pull", "back", ["upper_back", "lats"], ["biceps", "rear_delts"], "cable", "strength", "beginner", "row"],
   ["t-bar-row", "T-Bar Row", "pull", "back", ["upper_back", "lats"], ["biceps", "lower_back"], "barbell", "strength", "intermediate", "row"],
   ["pendlay-row", "Pendlay Row", "pull", "back", ["upper_back", "lats"], ["lower_back", "biceps"], "barbell", "strength", "advanced", "row"],
