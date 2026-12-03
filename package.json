@@ -12,13 +12,16 @@
     "preview": "bun run --filter @4core/web preview",
     "lint": "bun run --filter @4core/web lint",
     "test": "bun test",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:push": "bun packages/api/scripts/db-push.ts",
+    "db:types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_REF --schema public > packages/api/src/database.types.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
   },
   "devDependencies": {
     "prettier": "^3.7.3",
+    "supabase": "3.5.0",
     "typescript": "^5.8.3"
   }
 }
