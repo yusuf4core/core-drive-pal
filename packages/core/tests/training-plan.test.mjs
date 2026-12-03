@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { availableSplits, DEFAULT_PLAN_PREFS, demoJakePlan, directMuscles, generateTrainingPlan, allowedPlanExercise, doubleProgression, PRIMARY_GROUPS, SINGLE_GROUPS, primaryMuscle, estimateSessionMinutes } from '../src/training-plan.ts';
+import { availableSplits, DEFAULT_PLAN_PREFS, demoJakePlan, directMuscles, generateTrainingPlan, allowedPlanExercise, doubleProgression, MAX_EXERCISES, PRIMARY_GROUPS, SINGLE_GROUPS, primaryMuscle, estimateSessionMinutes } from '../src/training-plan.ts';
 import { isCardioDay } from '../src/cardio-entry.ts';
 import { exerciseById } from '../src/exercises.ts';
 it('every feasible session meets the group, set and time rules and has no duplicate exercises',()=>{
@@ -8,12 +8,16 @@ it('every feasible session meets the group, set and time rules and has no duplic
  for(const d of p.days)expect(new Set(d.exercises.map(e=>e.id)).size).toBe(d.exercises.length);
  if(!p.feasible){expect(p.issues.length).toBeGreaterThan(0);continue;}
  for(const d of p.days){
-  for(const m of PRIMARY_GROUPS){if(!d.exercises.some(e=>primaryMuscle(exerciseById(e.id))===m))continue;expect(d.exercises.filter(e=>directMuscles(exerciseById(e.id)).includes(m)).length).toBeGreaterThanOrEqual(2);}
+  expect(d.exercises.length).toBeLessThanOrEqual(MAX_EXERCISES);
   for(const m of SINGLE_GROUPS)expect(d.exercises.filter(e=>primaryMuscle(exerciseById(e.id))===m).length).toBeLessThanOrEqual(1);
   const sets=d.exercises.reduce((n,e)=>n+e.sets,0);expect(sets).toBeGreaterThanOrEqual(20);expect(sets).toBeLessThanOrEqual(24);
   const minutes=estimateSessionMinutes(d.exercises);expect(minutes).toBeGreaterThanOrEqual(55);expect(minutes).toBeLessThanOrEqual(60);
  }
- for(const m of PRIMARY_GROUPS)expect(p.muscleSets[m]).toBeGreaterThanOrEqual(p.targetBand[0]);
+ for(const m of PRIMARY_GROUPS){
+  expect(p.muscleSets[m]).toBeGreaterThanOrEqual(p.targetBand[0]);
+  // Two or more different exercises a week for each primary group.
+  expect(new Set(p.days.flatMap(d=>d.exercises).filter(e=>directMuscles(exerciseById(e.id)).includes(m)).map(e=>e.id)).size).toBeGreaterThanOrEqual(2);
+ }
  }
 });
 it('does not pretend two short days can fit all muscle targets',()=>{const p=generateTrainingPlan({days:2,age:32,goal:'build',preferences:{...DEFAULT_PLAN_PREFS,minutes:45}});expect(p.feasible).toBe(false);expect(p.issues.some(i=>i.includes('limit'))).toBe(true);});
@@ -29,7 +33,7 @@ it('demo account plan uses Upper/Lower with the group rules and Wed run sorted i
  for(const d of plan.days){
   if(isCardioDay(d))continue;
   expect(new Set(d.exercises.map(e=>e.id)).size).toBe(d.exercises.length);
-  for(const m of PRIMARY_GROUPS){if(!d.exercises.some(e=>primaryMuscle(exerciseById(e.id))===m))continue;expect(d.exercises.filter(e=>directMuscles(exerciseById(e.id)).includes(m)).length).toBeGreaterThanOrEqual(2);}
+  expect(d.exercises.length).toBeLessThanOrEqual(MAX_EXERCISES);
   for(const m of SINGLE_GROUPS){const count=d.exercises.filter(e=>primaryMuscle(exerciseById(e.id))===m).length;expect(count===0||count===1).toBe(true);}
  }
 });

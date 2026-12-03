@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   CALF_SETS,
   DEFAULT_PLAN_PREFS,
+  MAX_EXERCISES,
   PRIMARY_GROUPS,
   SINGLE_GROUPS,
   allowedPlanExercise,
@@ -106,20 +107,32 @@ describe("session generator", () => {
     expect(plan.issues.some((i) => i.includes("heavy hinge"))).toBe(false);
   });
 
-  it("gives trained primary groups two or more exercises and arms, calves and abs exactly one", () => {
+  it("gives each trained primary group two or more different exercises a week, and arms, calves and abs one a session", () => {
+    let checked = 0;
     everyPlan((plan) => {
-      for (const day of strengthDays(plan)) {
+      const days = strengthDays(plan);
+      for (const day of days) {
         for (const m of SINGLE_GROUPS) expect(dedicated(day, m)).toBeLessThanOrEqual(1);
-        for (const m of PRIMARY_GROUPS) {
-          if (dedicated(day, m) === 0) continue;
-          // Fewer than two only happens when the equipment has no second option, and the plan says so.
-          if (hits(day, m) < 2) {
-            expect(plan.feasible).toBe(false);
-            expect(plan.issues.some((i) => i.startsWith("Two suitable"))).toBe(true);
-          }
+        if (day.exercises.length > MAX_EXERCISES) expect(plan.issues.some((i) => i.includes("exercise limit"))).toBe(true);
+      }
+      for (const m of PRIMARY_GROUPS) {
+        if (!days.some((d) => dedicated(d, m) > 0)) continue;
+        const weekly = new Set(days.flatMap((d) => d.exercises.filter((e) => directMuscles(meta(e.id)).includes(m)).map((e) => e.id)));
+        checked++;
+        // Fewer than two only happens when the equipment has no second option, and the plan says so.
+        if (weekly.size < 2) {
+          expect(plan.feasible).toBe(false);
+          expect(plan.issues.some((i) => i.startsWith(`Two suitable ${m}`))).toBe(true);
         }
       }
     });
+    expect(checked).toBeGreaterThan(500);
+  });
+
+  it("drops a second exercise from a session only when the group still gets two that week", () => {
+    // Two-day full body: every primary group trains on both days, A and B variants, so one exercise a session is enough.
+    const plan = generateTrainingPlan({ days: 2, age: 30, goal: "build", preferences: { ...DEFAULT_PLAN_PREFS, split: "full-body", experience: "intermediate" } });
+    for (const m of PRIMARY_GROUPS) expect(new Set(strengthDays(plan).flatMap((d) => d.exercises.filter((e) => directMuscles(meta(e.id)).includes(m)).map((e) => e.id))).size).toBeGreaterThanOrEqual(2);
   });
 
   it("includes a lateral raise in every session that trains shoulders, when one is allowed", () => {
@@ -151,7 +164,7 @@ describe("session generator", () => {
         const plan = generateTrainingPlan({ days, age: 30, goal: "build", preferences: { ...DEFAULT_PLAN_PREFS, split: split.id, experience: "intermediate" } });
         if (!plan.feasible) infeasible.push(`${days} ${split.id}`);
       }
-    // 2-day full body needs 13 exercises a session. 3-day PPL and Arnold train legs once, under the weekly minimum.
+    // 2-day full body cannot reach 12 weekly sets for six groups in two 24-set sessions. 3-day PPL and Arnold train legs once, under the weekly minimum.
     expect(infeasible).toEqual(["2 full-body", "3 ppl", "3 arnold"]);
   });
 
