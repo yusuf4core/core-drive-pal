@@ -1,4 +1,4 @@
-import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type TrackingType } from "./tracking";
+import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type TrackingType } from "./tracking.ts";
 
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
 export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "legs" | "glutes" | "core" | "full_body";

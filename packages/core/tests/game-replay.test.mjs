@@ -1,0 +1,122 @@
+import { describe, expect, test } from "vitest";
+import { awardXp, freshUserGameState, secureStreakDay } from "../src/game.ts";
+import { JAKE_PROFILE } from "../src/goals.ts";
+import { activityBadges, replayGame } from "../src/game-replay.ts";
+
+const at = (date, time = "12:00") => Date.parse(`${date}T${time}:00`);
+const day = (base, n) => {
+  const d = new Date(at(base));
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const base = { profile: JAKE_PROFILE, age: 32 };
+const meal = (id, date, meal, protein, time = "12:00") => ({ id, date, meal, kind: "food", protein, qty: 1, recordedAt: at(date, time) });
+const can = (id, date, time = "15:00") => ({ id, date, meal: "snacks", kind: "4core", protein: 0, qty: 1, recordedAt: at(date, time) });
+
+/** A full day: three meals that hit the 168 g protein target. */
+function fullDay(date, tag = date) {
+  return [meal(`${tag}-b`, date, "breakfast", 40, "08:00"), meal(`${tag}-l`, date, "lunch", 60, "13:00"), meal(`${tag}-d`, date, "dinner", 70, "19:00")];
+}
+
+describe("game replay", () => {
+  test("a full day matches the app's own sequence of rules", () => {
+    const date = "2026-11-30";
+    const foods = fullDay(date);
+    const snap = replayGame({ ...base, foods, water: [], workouts: [], nowMs: at(date, "21:00") });
+
+    // The same day, folded by hand the way the store does it.
+    let s = freshUserGameState(at(date, "08:00"));
+    let protein = 0;
+    const slots = new Set();
+    for (const f of foods) {
+      s = awardXp(s, { id: `meal-${f.id}`, type: "meal_logged", date }, f.recordedAt).state;
+      protein += f.protein;
+      slots.add(f.meal);
+      if (protein >= 168) s = awardXp(s, { id: `protein-${date}`, type: "protein_target_hit", date }, f.recordedAt).state;
+      if (slots.size >= 3) s = awardXp(s, { id: `foodlog-${date}`, type: "food_log_complete", date }, f.recordedAt).state;
+      s = secureStreakDay(s, { nowMs: f.recordedAt }).state;
+    }
+    expect(snap.xp).toBe(s.xp);
+    expect(snap.xp).toBe(30 + 25 + 20);
+    expect(snap.streakDays).toBe(1);
+    expect(snap.streakLastSecuredOn).toBe(date);
+    expect(snap.ledger.map((e) => e.type).sort()).toEqual(["food_log_complete", "meal_logged", "meal_logged", "meal_logged", "protein_target_hit"]);
+  });
+
+  test("cans never earn XP but count towards water", () => {
+    const date = "2026-11-30";
+    const foods = [can("c1", date, "09:00")];
+    const water = [{ id: "w1", date, ml: 2700, recordedAt: at(date, "18:00") }];
+    const snap = replayGame({ ...base, foods, water, workouts: [], nowMs: at(date, "21:00") });
+    // 2,700 ml plus a 330 ml can reaches the 2,950 ml rest-day target.
+    expect(snap.ledger.map((e) => e.type)).toEqual(["water_target_hit"]);
+    expect(snap.xp).toBe(10);
+    expect(snap.streakDays).toBe(1);
+  });
+
+  test("a log backdated by more than 24 hours earns nothing and secures no streak", () => {
+    const foods = fullDay("2026-11-20").map((f) => ({ ...f, recordedAt: at("2026-11-25", "10:00") }));
+    const snap = replayGame({ ...base, foods, water: [], workouts: [], nowMs: at("2026-11-25", "21:00") });
+    expect(snap.xp).toBe(0);
+    expect(snap.streakDays).toBe(0);
+    expect(snap.ledger).toEqual([]);
+  });
+
+  test("seven days in a row earns the first-week badge, its XP and a freeze", () => {
+    const start = "2026-11-02";
+    const foods = Array.from({ length: 7 }, (_, i) => fullDay(day(start, i))).flat();
+    const snap = replayGame({ ...base, foods, water: [], workouts: [], nowMs: at(day(start, 6), "21:00") });
+    expect(snap.streakDays).toBe(7);
+    expect(snap.bestStreak).toBe(7);
+    expect(snap.freezes).toBe(1);
+    expect(snap.badges).toContain("consistency-7");
+    expect(snap.badges).toContain("fuel-protein-3");
+    expect(snap.badges).toContain("fuel-protein-7");
+    expect(snap.xp).toBe(7 * 75 + 100);
+  });
+
+  test("a missed day spends a freeze, and the next missed day breaks the streak", () => {
+    const start = "2026-11-02";
+    const foods = Array.from({ length: 7 }, (_, i) => fullDay(day(start, i))).flat();
+    const withFreeze = replayGame({ ...base, foods, water: [], workouts: [], nowMs: at(day(start, 8), "12:00") });
+    expect(withFreeze.streakDays).toBe(7);
+    expect(withFreeze.freezes).toBe(0);
+    const broken = replayGame({ ...base, foods, water: [], workouts: [], nowMs: at(day(start, 9), "12:00") });
+    expect(broken.streakDays).toBe(0);
+    expect(broken.bestStreak).toBe(7);
+    expect(broken.badges).toContain("consistency-7");
+  });
+
+  test("workouts earn XP, at most 3 PRs each, and strength badges", () => {
+    const start = "2026-11-02";
+    const workouts = Array.from({ length: 10 }, (_, i) => ({ id: `w${i}`, date: day(start, i), prs: i === 0 ? 5 : 0, volumeKg: 3000, recordedAt: at(day(start, i), "18:30") }));
+    const snap = replayGame({ ...base, foods: [], water: [], workouts, nowMs: at(day(start, 9), "21:00") });
+    expect(snap.ledger.filter((e) => e.type === "new_pr")).toHaveLength(3);
+    expect(snap.ledger.filter((e) => e.type === "workout_finished")).toHaveLength(10);
+    expect(snap.badges).toEqual(expect.arrayContaining(["strength-first", "strength-10", "strength-pr", "strength-volume", "consistency-7"]));
+    expect(snap.xp).toBe(10 * 50 + 30 + 100);
+  });
+
+  test("weekly XP counts only the current ISO week", () => {
+    // Sunday 29 November then Monday 30 November 2026.
+    const foods = [...fullDay("2026-11-29"), ...fullDay("2026-11-30")];
+    const snap = replayGame({ ...base, foods, water: [], workouts: [], nowMs: at("2026-11-30", "21:00") });
+    expect(snap.weekKey).toBe("2026-W49");
+    expect(snap.xp).toBe(150);
+    expect(snap.weeklyXp).toBe(75);
+  });
+
+  test("the result does not depend on the order rows arrive in", () => {
+    const foods = [...fullDay("2026-11-29"), ...fullDay("2026-11-30"), can("c", "2026-11-30")];
+    const workouts = [{ id: "w", date: "2026-11-30", prs: 1, volumeKg: 5000, recordedAt: at("2026-11-30", "18:00") }];
+    const input = { ...base, foods, water: [], workouts, nowMs: at("2026-11-30", "21:00") };
+    expect(replayGame({ ...input, foods: [...foods].reverse() })).toEqual(replayGame(input));
+  });
+
+  test("badge thresholds", () => {
+    expect(activityBadges({ workouts: 0, prs: 0, volumeKg: 0, proteinDays: 0, waterDays: 0 })).toEqual([]);
+    expect(activityBadges({ workouts: 10, prs: 3, volumeKg: 25_000, proteinDays: 7, waterDays: 7 })).toEqual([
+      "strength-first", "strength-10", "strength-pr", "strength-volume", "fuel-protein-3", "fuel-protein-7", "fuel-water-7",
+    ]);
+  });
+});

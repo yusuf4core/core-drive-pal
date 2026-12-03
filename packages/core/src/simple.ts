@@ -1,4 +1,4 @@
-import type { ProgrammeDay } from "./programmes";
+import type { ProgrammeDay } from "./programmes.ts";
 
 export function fmtInt(n: number): string {
   const safe = Number.isFinite(n) ? Math.round(n) : 0;
