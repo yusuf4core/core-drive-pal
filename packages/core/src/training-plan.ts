@@ -82,6 +82,8 @@ function tierSubOrder(ex:Exercise):number{
  if(tier===4)return ex.id==='calf-raise'?0:1;
  return ex.pose==='plank'?1:0;
 }
+/** Reps in reserve: 2 on compounds, 1 on isolation work. Under 18, one more rep in reserve on each. */
+export function targetRir(ex:Exercise,age:number):number{return (exerciseTier(ex)<=2?2:1)+(age<18?1:0);}
 // Heavy compounds rest longest. Secondary compounds rest 90 s, enough for hypertrophy work.
 function restForTier(tier:ExerciseTier):number{return tier===1?150:tier===2?90:tier===3?75:60;}
 function isVerticalPull(ex:Exercise):boolean{return ex.pose==='pulldown'||ex.pose==='pullup';}
@@ -166,7 +168,7 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
  const seenCount=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,0])) as Record<PlanMuscle,number>;
  // Exercises picked for each muscle in variant A (0) and B (1), so B can avoid repeating A.
  const usedByVariant=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,[new Set<string>(),new Set<string>()]])) as Record<PlanMuscle,[Set<string>,Set<string>]>;
- const template=(e:Exercise):ExerciseTemplate=>{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:primaryMuscle(e)==='calves'?CALF_SETS:3,reps:REP_OVERRIDES[e.id]??(e.trackingType==='time'?'30':tier===1?'6-10':'8-12'),targetRpe:input.age<18?7:8,restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};};
+ const template=(e:Exercise):ExerciseTemplate=>{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:primaryMuscle(e)==='calves'?CALF_SETS:3,reps:REP_OVERRIDES[e.id]??(e.trackingType==='time'?'30':tier===1?'6-10':'8-12'),targetRpe:10-targetRir(e,input.age),restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};};
  const built=focus.map((groups,i)=>{
   const chosen=new Map<string,Exercise>();
   const lowerDay=isLowerSession(groups);
