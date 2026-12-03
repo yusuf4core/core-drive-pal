@@ -45,3 +45,10 @@ bun run build
 - No emoji, in copy or in code.
 - "4 Cores" is the feature (Energy, Performance, Hydration, Recovery). "4Core" is the brand.
 - Fonts: Saira for display and headings, Geist for body text.
+
+## TODO
+
+- Split recap, notifications, group-share and workout-session into pure core logic and app code
+  before the Expo build starts (workout-session first, since the native logger needs it).
+- The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
+  shared-code testing only.
