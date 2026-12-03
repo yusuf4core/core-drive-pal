@@ -260,7 +260,7 @@ const ROWS: Row[] = [
   ["reverse-curl", "Barbell Reverse Curl", "pull", "arms", ["forearms", "biceps"], [], "barbell", "strength", "beginner", "curl"],
   ["wrist-curl", "Dumbbell Wrist Curl", "pull", "arms", ["forearms"], [], "dumbbell", "strength", "beginner", "curl"],
 
-  // LEGS (24)
+  // LEGS (26)
   ["back-squat", "Back Squat", "squat", "legs", ["quads", "glutes"], ["hamstrings", "lower_back", "abs"], "barbell", "strength", "intermediate", "squat", ["Set the bar snugly on your upper back and brace.", "Sit down between your hips while keeping knees tracking over toes.", "Drive up smoothly through the whole foot."], ["Heels lifting off the floor.", "Knees caving inward out of the bottom."]],
   ["front-squat", "Front Squat", "squat", "legs", ["quads"], ["glutes", "abs", "upper_back"], "barbell", "strength", "advanced", "squat"],
   ["goblet-squat", "Goblet Squat", "squat", "legs", ["quads", "glutes"], ["abs"], "dumbbell", "strength", "beginner", "squat"],
@@ -285,6 +285,8 @@ const ROWS: Row[] = [
   ["nordic-curl", "Nordic Hamstring Curl", "hinge", "legs", ["hamstrings"], ["glutes", "abs"], "bodyweight", "strength", "advanced", "leg_ext"],
   ["calf-raise", "Standing Calf Raise", "squat", "legs", ["calves"], [], "machine", "strength", "beginner", "calf"],
   ["seated-calf-raise", "Seated Calf Raise", "squat", "legs", ["calves"], [], "machine", "strength", "beginner", "calf"],
+  ["single-leg-db-calf-raise", "Single-Leg Dumbbell Calf Raise", "squat", "legs", ["calves"], [], "dumbbell", "strength", "beginner", "calf"],
+  ["leg-press-calf-raise", "Leg Press Calf Raise", "squat", "legs", ["calves"], [], "machine", "strength", "beginner", "calf"],
 
   // GLUTES (10)
   ["hip-thrust", "Barbell Hip Thrust", "hinge", "glutes", ["glutes"], ["hamstrings", "quads"], "barbell", "strength", "intermediate", "hinge"],

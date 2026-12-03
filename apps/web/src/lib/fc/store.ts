@@ -2021,7 +2021,7 @@ export const useDemo = create<Data & Actions>()(
     }),
     {
       name: "4core-demo",
-      version: 18,
+      version: 19,
       skipHydration: true,
       storage: createJSONStorage((): StateStorage =>
         typeof window === "undefined"
@@ -2045,7 +2045,8 @@ export const useDemo = create<Data & Actions>()(
             const seeded = seedJakeSocialState().friends;
             upgraded.social = { ...upgraded.social, friends: [...upgraded.social.friends, ...seeded.filter(f=>['fr-sam','fr-jas','fr-maya'].includes(f.id)&&!upgraded.social.friends.some(x=>x.id===f.id)&&!upgraded.social.blockedIds.includes(f.id))] };
             upgraded.gettingStartedDismissed = true;
-            if (version < 18 || upgraded.programmeId === "build-upper-lower" || !upgraded.generatedProgramme) {
+            // v19: the demo plan and its seeded history now follow the corrected session rules.
+            if (version < 19 || upgraded.programmeId === "build-upper-lower" || !upgraded.generatedProgramme) {
               const plan = demoJakePlan();
               upgraded.generatedProgramme = plan;
               upgraded.planPreferences = { ...JAKE_PLAN_PREFS };
