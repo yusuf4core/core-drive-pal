@@ -9,11 +9,11 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep 4 Cores calculations in `src/lib/fc/cores.ts` and their SVG rendering in `src/components/fc/HexCores.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
-- Use the shared 600px, 840px and 1200px layout breakpoints in `src/designs/4core-styles.css`; they define phone tabs, side rail, dashboard grids and the full sidebar consistently across screens.
-- Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `src/lib/fc/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.
-- Keep all social rules (privacy/block feed filtering, 16+ age gate, challenges, group streak half-threshold, 1/day game-social push cap and hourly reaction batching) pure in `src/lib/fc/social.ts` alongside `game.ts`.
-- Keep cardio timers, pace, tracking types and PR maths pure in `src/lib/fc/tracking.ts`, chat moderation in `chat.ts`, and workout share rules in `share.ts`; routes only render and dispatch their results.
+- Keep 4 Cores calculations in `apps/web/src/lib/fc/cores.ts` and their SVG rendering in `apps/web/src/components/fc/HexCores.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
+- Use the shared 600px, 840px and 1200px layout breakpoints in `apps/web/src/designs/4core-styles.css`; they define phone tabs, side rail, dashboard grids and the full sidebar consistently across screens.
+- Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `apps/web/src/lib/fc/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.
+- Keep all social rules (privacy/block feed filtering, 16+ age gate, challenges, group streak half-threshold, 1/day game-social push cap and hourly reaction batching) pure in `apps/web/src/lib/fc/social.ts` alongside `game.ts`.
+- Keep cardio timers, pace, tracking types and PR maths pure in `apps/web/src/lib/fc/tracking.ts`, chat moderation in `chat.ts`, and workout share rules in `share.ts`; routes only render and dispatch their results.
 - Keep ad hoc cardio selection and demo session resolution in `cardio-entry.ts` with a shared `StartCardioSheet`, so Train and Log open the same tracker.
 - Resolve legacy exercise IDs by name through `canonicalExerciseId` and use shared load labels, so old pull-up records stay intact without becoming cable-machine loads.
 
@@ -28,7 +28,7 @@
 
 - Workout feed data stays local; social.ts owns visibility, age gates and comment rules, and browser-only lazy photo checks re-encode pixels without metadata and reject unavailable or uncertain moderation.
 
-- Use the semantic corner tokens in `src/styles.css` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.
+- Use the semantic corner tokens in `apps/web/src/styles.css` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.
 
 - Streak protection stays in the event-driven game module; story image export uses a shared height-aware renderer so milestones and monthly stories retain the logo and footer in both ratios.
 

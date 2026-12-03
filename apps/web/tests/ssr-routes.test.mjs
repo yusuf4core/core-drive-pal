@@ -3,10 +3,12 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { execSync } from "node:child_process";
 
-const ROOT = process.cwd();
-const SERVER_ENTRY = join(ROOT, "dist/server/index.mjs");
-const SSR_DIR = join(ROOT, "dist/server/_ssr");
-const LIBS_DIR = join(ROOT, "dist/server/_libs");
+// The web app root, wherever bun test is started from.
+const ROOT = join(import.meta.dir, "..");
+// Lovable's sandbox builds to dist/; a standard Nitro build writes .output/.
+const BUILD_DIRS = ["dist/server", ".output/server"].map((dir) => join(ROOT, dir));
+const SERVER_DIR = () => BUILD_DIRS.find((dir) => existsSync(join(dir, "index.mjs"))) ?? BUILD_DIRS[0];
+let SERVER_ENTRY, SSR_DIR, LIBS_DIR;
 
 const ROUTES = [
   "/",
@@ -37,9 +39,13 @@ const ROUTES = [
 ];
 
 function ensureBuilt() {
-  if (!existsSync(SERVER_ENTRY)) {
-    execSync("bun run build", { cwd: ROOT, stdio: "inherit" });
+  if (!BUILD_DIRS.some((dir) => existsSync(join(dir, "index.mjs")))) {
+    // bun test sets NODE_ENV=test, which would produce a development JSX build.
+    execSync("bun run build", { cwd: ROOT, stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } });
   }
+  SERVER_ENTRY = join(SERVER_DIR(), "index.mjs");
+  SSR_DIR = join(SERVER_DIR(), "_ssr");
+  LIBS_DIR = join(SERVER_DIR(), "_libs");
 }
 
 describe("production SSR server render", () => {

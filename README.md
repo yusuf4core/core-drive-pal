@@ -11,6 +11,12 @@ A full performance companion for 4Core members: scan cans, track everything you 
 - **Offers Engine & Push Notifications**: Rule-based member offers with countdowns, copyable codes, age and marketing-consent guardrails, in-app notification centre, simulated iOS-style push banners, quiet hours, Web Notification API support, and `?demo=1` investor controls.
 - **UK GDPR Data Controls**: Explicit special-category health data consent in onboarding, separate opt-in marketing consent, one-click JSON data export, and full local data deletion in Profile.
 
+## Repository layout
+
+- `apps/web`: the TanStack Start web app.
+- `packages/core`: pure calculations and rules, shared with the future native app.
+- `packages/api`: backend client, empty for now.
+
 ## Local Development
 
 ```sh
