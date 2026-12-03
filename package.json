@@ -17,7 +17,8 @@
     "db:types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_REF --schema public > packages/api/src/database.types.ts",
     "test:rls": "bun packages/api/tests/rls.ts",
     "test:functions": "bun packages/api/tests/functions.ts",
-    "functions:deploy": "supabase functions deploy --use-api --no-verify-jwt"
+    "functions:deploy": "supabase functions deploy --use-api --no-verify-jwt",
+    "auth:config": "bun packages/api/scripts/auth-config.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
