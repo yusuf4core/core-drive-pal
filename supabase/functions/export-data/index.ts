@@ -1,0 +1,42 @@
+// POST with the user's access token. Returns all of the user's data as JSON. Reads run as the user, so RLS applies.
+import { adminClient, caller, corsHeaders, json, USER_BUCKETS, USER_TABLES, userClient } from "../_shared/http.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Use POST." }, 405);
+  const me = await caller(req);
+  if (!me) return json({ error: "Sign in to export your data." }, 401);
+  const db = userClient(me.token);
+
+  const tables: Record<string, unknown[]> = {};
+  for (const [table, owner] of USER_TABLES) {
+    const rows: unknown[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from(table).select("*").eq(owner, me.id).order("created_at").range(from, from + 999);
+      if (error) return json({ error: `Could not export ${table}. Try again.` }, 500);
+      rows.push(...data);
+      if (data.length < 1000) break;
+    }
+    tables[table] = rows;
+  }
+
+  // Files are listed with links that work for one hour.
+  const admin = adminClient();
+  const files: Array<{ bucket: string; path: string; url: string | null }> = [];
+  for (const bucket of USER_BUCKETS) {
+    const { data } = await admin.storage.from(bucket).list(me.id, { limit: 1000 });
+    for (const f of data ?? []) {
+      const path = `${me.id}/${f.name}`;
+      const { data: signed } = await admin.storage.from(bucket).createSignedUrl(path, 3600);
+      files.push({ bucket, path, url: signed?.signedUrl ?? null });
+    }
+  }
+
+  const { data: user } = await admin.auth.admin.getUserById(me.id);
+  return json({
+    exportedAt: new Date().toISOString(),
+    account: { id: me.id, email: user.user?.email ?? null, createdAt: user.user?.created_at ?? null },
+    tables,
+    files,
+  });
+});

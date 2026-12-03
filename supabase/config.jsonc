@@ -449,6 +449,12 @@
     }
   },
 
+  // Edge functions verify the caller's token themselves (new API keys are not JWTs), so the gateway check is off.
+  "functions": {
+    "username-check": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": false },
+    "export-data": { "verify_jwt": false }
+  },
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

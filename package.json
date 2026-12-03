@@ -15,7 +15,9 @@
     "format": "prettier --write .",
     "db:push": "bun packages/api/scripts/db-push.ts",
     "db:types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_REF --schema public > packages/api/src/database.types.ts",
-    "test:rls": "bun packages/api/tests/rls.ts"
+    "test:rls": "bun packages/api/tests/rls.ts",
+    "test:functions": "bun packages/api/tests/functions.ts",
+    "functions:deploy": "supabase functions deploy --use-api --no-verify-jwt"
   },
   "overrides": {
     "rolldown": "1.2.1"
