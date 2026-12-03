@@ -16,7 +16,7 @@ export const SPLITS: Array<{id:Split;label:string;days:number[];explanation:stri
  {id:'ppl',label:'Push / pull / legs',days:[3],explanation:'Each muscle once weekly.'},
  {id:'ppl2',label:'PPL x2',days:[6],explanation:'Each muscle twice weekly.'},
  {id:'arnold',label:'Arnold split',days:[3,6],explanation:'Chest and back, shoulders and arms, legs. Once or twice weekly.'},
- {id:'bro',label:'Bro split',days:[5],explanation:'One main muscle focus daily. Lower frequency, once weekly.'},
+ {id:'bro',label:'Bro split',days:[5],explanation:'One main focus daily. Chest, back and shoulders once weekly, legs twice.'},
  {id:'hybrid',label:'Hybrid',days:[3,4,5,6],explanation:'Strength with running finishers. Rotating muscle focus.'},
 ];
 export const PLAN_EVIDENCE = [
@@ -34,7 +34,25 @@ export function muscleForZone(zone:MuscleZone): PlanMuscle|null {
  return PLAN_MUSCLES.find(m=>m===zone)??null;
 }
 export function primaryMuscle(ex:Exercise):PlanMuscle|null{const first=ex.primaryMuscles[0];return first?muscleForZone(first):null;}
-export function directMuscles(ex:Exercise):PlanMuscle[]{const p=primaryMuscle(ex);return p?[p]:[];}
+/** Every plan group in an exercise's primary muscles, first one first. */
+export function directMuscles(ex:Exercise):PlanMuscle[]{return [...new Set(ex.primaryMuscles.map(muscleForZone).filter((m):m is PlanMuscle=>m!==null))];}
+/** Plan groups an exercise works as a secondary muscle only. */
+export function secondaryMuscles(ex:Exercise):PlanMuscle[]{const direct=directMuscles(ex);return [...new Set(ex.secondaryMuscles.map(muscleForZone).filter((m):m is PlanMuscle=>m!==null&&!direct.includes(m)))];}
+/** Groups that get two or more exercises when a session trains them. An exercise counts if the group is in its primary muscles. */
+export const PRIMARY_GROUPS:readonly PlanMuscle[]=['chest','back','shoulders','quads','hamstrings','glutes'];
+/** Groups that get exactly one dedicated exercise when a session trains them. */
+export const SINGLE_GROUPS:readonly PlanMuscle[]=['biceps','triceps','calves','core'];
+/** Working sets and minutes each strength session aims for. */
+export const SESSION_SETS:readonly [number,number]=[20,24];
+export const SESSION_MINUTES:readonly [number,number]=[55,60];
+export const CALF_SETS=4;
+export function isLateralRaise(ex:Exercise):boolean{return /lateral raise/i.test(ex.name)&&ex.primaryMuscles[0]==='side_delts';}
+/** Hard sets per muscle group: 1 for each primary muscle, 0.5 for each secondary muscle. */
+export function weightedSets(exercises:ReadonlyArray<{id:string;sets:number}>):Record<PlanMuscle,number>{
+ const out=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,0])) as Record<PlanMuscle,number>;
+ for(const e of exercises){const meta=EXERCISES.find(x=>x.id===e.id);if(!meta)continue;for(const m of directMuscles(meta))out[m]+=e.sets;for(const m of secondaryMuscles(meta))out[m]+=e.sets*.5;}
+ return out;
+}
 const HEAVY_SQUAT_IDS=new Set(['back-squat','front-squat','box-squat','hack-squat','leg-press','pendulum-squat','goblet-squat','kb-goblet-squat','thruster-db']);
 const HEAVY_HINGE_IDS=new Set(['rdl','conv-deadlift','sumo-deadlift','trap-bar-deadlift','db-rdl']);
 const HEAVY_UPPER_IDS=new Set(['bench-press','incline-bb-press','decline-bb-press','ohp','barbell-row','pendlay-row','t-bar-row','weighted-pull-up','neutral-pullup','chin-up']);
@@ -80,7 +98,7 @@ const preferredA:Record<PlanMuscle,string[]> = {
  back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row'],
  shoulders:['seated-db-press','lateral-raise','pike-push-up','front-raise-db'],
  biceps:['db-bicep-curl','hammer-curl','cable-bicep-curl','bb-bicep-curl'],
- triceps:['cable-tricep-pushdown','overhead-cable-ext','db-overhead-tricep','diamond-push-up','bench-dip'],
+ triceps:['overhead-cable-ext','cable-tricep-pushdown','db-overhead-tricep','bench-dip','diamond-push-up'],
  quads:['back-squat','leg-extension','goblet-squat','reverse-lunge','bodyweight-squat'],
  hamstrings:['rdl','leg-curl','db-rdl','single-leg-rdl'],
  glutes:['hip-thrust','cable-glute-kickback','glute-bridge','single-leg-bridge','curtsy-lunge','hip-abduction'],
@@ -90,15 +108,17 @@ const preferredA:Record<PlanMuscle,string[]> = {
 const preferredB:Record<PlanMuscle,string[]> = {
  chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
  back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown'],
- shoulders:['ohp','face-pull','machine-shoulder-press','cable-lateral-raise','arnold-press','rear-delt-fly','pike-push-up','front-raise-db'],
+ shoulders:['ohp','lateral-raise','machine-shoulder-press','arnold-press','face-pull','rear-delt-fly','pike-push-up','front-raise-db'],
  biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
  triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],
  quads:['hack-squat','split-squat','leg-press','walking-lunge','goblet-squat','reverse-lunge','leg-extension','bodyweight-squat'],
  hamstrings:['conv-deadlift','lying-leg-curl','db-rdl','single-leg-rdl','leg-curl','rdl'],
- glutes:['cable-pull-through','hip-abduction','glute-bridge','curtsy-lunge','single-leg-bridge','hip-thrust'],
+ glutes:['hip-abduction','cable-pull-through','glute-bridge','curtsy-lunge','single-leg-bridge','hip-thrust'],
  calves:['seated-calf-raise','leg-press-calf-raise','calf-raise','single-leg-db-calf-raise'],
  core:['hanging-knee-raise','pallof-press','side-plank','front-plank','dead-bug','bicycle-crunch']
 };
+/** Rep ranges that differ from the tier default. */
+const REP_OVERRIDES:Record<string,string>={'conv-deadlift':'5-8'};
 export type TailoredPlan = Programme & {preferences:PlanPreferences; muscleSets:Record<PlanMuscle,number>; targetBand:[number,number]; issues:string[]; feasible:boolean; age:number; frequencies:Record<PlanMuscle,number>};
 export function estimateSessionMinutes(exercises:ExerciseTemplate[],cardioMinutes=0):number{
  return Math.ceil(7 + exercises.reduce((n,e)=>n+e.sets*.65+Math.max(0,e.sets-1)*e.restSec/60+1.5,0)+cardioMinutes);
@@ -107,38 +127,64 @@ const lower:PlanMuscle[]=['quads','hamstrings','glutes','calves','core'];
 /** A lower session trains quads and hamstrings and no upper-body group: it gets one heavy squat and one heavy hinge. */
 export function isLowerSession(groups:readonly PlanMuscle[]):boolean{return groups.includes('quads')&&groups.includes('hamstrings')&&groups.every(g=>lower.includes(g));}
 const upper:PlanMuscle[]=['chest','back','shoulders','biceps','triceps'];
+const LOWER_DAY:PlanMuscle[]=['quads','hamstrings','glutes','calves','core'];
+/** Focus groups for each session of a split. Lower days always carry calves and abs. */
+function splitFocus(split:Exclude<Split,'auto'>,days:number):PlanMuscle[][]{
+ const push:PlanMuscle[]=['chest','shoulders','triceps'],pull:PlanMuscle[]=['back','biceps'];
+ if(split==='upper-lower')return [upper,LOWER_DAY,upper,LOWER_DAY];
+ if(split==='ppl'||split==='ppl2')return Array.from({length:days},(_,i)=>i%3===0?push:i%3===1?pull:LOWER_DAY);
+ if(split==='arnold')return Array.from({length:days},(_,i)=>i%3===0?['chest','back']:i%3===1?['shoulders','biceps','triceps']:LOWER_DAY);
+ if(split==='bro')return [['chest','triceps'],['back','biceps'],LOWER_DAY,['shoulders','core'],LOWER_DAY];
+ // Full body and hybrid: each primary group on two days where possible, arms, calves and abs spread across the week.
+ const focus:PlanMuscle[][]=Array.from({length:days},()=>[]);
+ const order:PlanMuscle[]=['chest','quads','back','hamstrings','shoulders','glutes'];
+ let slot=0;
+ for(const m of order)for(let k=0;k<Math.min(2,days);k++){let d=slot%days;while(focus[d]?.includes(m))d=(d+1)%days;focus[d]?.push(m);slot++;}
+ ['biceps','triceps','calves','core'].forEach((m,i)=>{const d=focus[i%days];if(d)d.push(m as PlanMuscle);});
+ // A day that lands on legs only is a lower session, so it carries calves and abs like any other.
+ for(const d of focus)if(isLowerSession(d))for(const m of ['calves','core'] as PlanMuscle[])if(!d.includes(m))d.push(m);
+ return focus;
+}
 export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number;preferences:PlanPreferences;week?:number}):TailoredPlan{
  const days=Math.max(2,Math.min(6,Math.round(input.days)));const p={...input.preferences,injuries:[...input.preferences.injuries]};
  const split=availableSplits(days).some(s=>s.id===p.split)?p.split:'auto';
  const resolved=split==='auto'?(days===4?'upper-lower':days===6?'ppl2':'full-body'):split;
- let focus:PlanMuscle[][];
- if(resolved==='upper-lower')focus=[upper,lower,upper,lower];
- else if(resolved==='ppl'||resolved==='ppl2')focus=Array.from({length:days},(_,i)=>i%3===0?['chest','shoulders','triceps']:i%3===1?['back','biceps','core']:['quads','hamstrings','glutes','calves']);
- else if(resolved==='arnold')focus=Array.from({length:days},(_,i)=>i%3===0?['chest','back']:i%3===1?['shoulders','biceps','triceps','core']:['quads','hamstrings','glutes','calves']);
- else if(resolved==='bro')focus=[['chest','triceps'],['back','biceps'],['shoulders','core'],['quads','glutes'],['hamstrings','calves']];
- else {focus=Array.from({length:days},()=>[]);PLAN_MUSCLES.forEach((m,i)=>{const a=focus[i%days];if(a)a.push(m);const b=focus[(i+Math.ceil(days/2))%days];if(b&&!b.includes(m))b.push(m);});}
+ const focus=splitFocus(resolved,days);
  const issues:string[]=[];const target=input.age<18||p.experience==='beginner'?10:12;
  const candidates=EXERCISES.filter(e=>allowedPlanExercise(e,p,input.age));
  const labels:Record<number,string[]>={2:['Mon','Thu'],3:['Mon','Wed','Fri'],4:['Mon','Tue','Thu','Sat'],5:['Mon','Tue','Thu','Fri','Sat'],6:['Mon','Tue','Wed','Thu','Fri','Sat']};
+ const finisher=input.goal==='lean'||input.goal==='perform'||resolved==='hybrid'?10:0;
+ // Hard limit on the whole session: 60 minutes under 18, otherwise the chosen session length (75 at most).
+ const totalCap=Math.min(input.age<18?60:75,Math.max(45,p.minutes));
+ // The 55 to 60 minute window is for the strength block. A cardio finisher comes on top, within the hard limit.
+ const cap=Math.min(SESSION_MINUTES[1],totalCap-finisher);
+ const floor=Math.min(SESSION_MINUTES[0],cap);
  const seenCount=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,0])) as Record<PlanMuscle,number>;
  // Exercises picked for each muscle in variant A (0) and B (1), so B can avoid repeating A.
  const usedByVariant=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,[new Set<string>(),new Set<string>()]])) as Record<PlanMuscle,[Set<string>,Set<string>]>;
+ const template=(e:Exercise):ExerciseTemplate=>{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:primaryMuscle(e)==='calves'?CALF_SETS:3,reps:REP_OVERRIDES[e.id]??(e.trackingType==='time'?'30':tier===1?'6-10':'8-12'),targetRpe:input.age<18?7:8,restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};};
  const generated:ProgrammeDay[]=focus.map((groups,i)=>{
   const chosen=new Map<string,Exercise>();
   const lowerDay=isLowerSession(groups);
+  const picked=()=>[...chosen.values()];
+  const count=(g:PlanMuscle)=>picked().filter(e=>SINGLE_GROUPS.includes(g)?primaryMuscle(e)===g:directMuscles(e).includes(g)).length;
   const canAdd=(e:Exercise)=>{
    if(chosen.has(e.id))return false;
-   if(isHeavyBilateralSquat(e)&&[...chosen.values()].some(isHeavyBilateralSquat))return false;
-   if(isHeavyHinge(e)&&[...chosen.values()].some(isHeavyHinge))return false;
+   if(isHeavyBilateralSquat(e)&&picked().some(isHeavyBilateralSquat))return false;
+   if(isHeavyHinge(e)&&picked().some(isHeavyHinge))return false;
+   // Never add a second dedicated exercise for arms, calves or abs.
+   const first=primaryMuscle(e);if(first&&SINGLE_GROUPS.includes(first)&&picked().some(x=>primaryMuscle(x)===first))return false;
    return true;
   };
-  // On lower days the heavy squat and heavy hinge are anchors: every other pick is a different movement.
-  const canAddSupport=(e:Exercise)=>canAdd(e)&&!(lowerDay&&(isHeavyBilateralSquat(e)||isHeavyHinge(e)));
+  // Heavy squats and hinges only come in as quad and hamstring anchors.
+  const canAddSupport=(e:Exercise)=>canAdd(e)&&!isHeavyBilateralSquat(e)&&!isHeavyHinge(e);
+  const add=(e:Exercise|undefined,group:PlanMuscle,variant:0|1)=>{if(!e)return false;chosen.set(e.id,e);usedByVariant[group][variant].add(e.id);return true;};
+  const pools=new Map<PlanMuscle,{pool:Exercise[];variant:0|1}>();
   for(const group of groups){
    const variant=(seenCount[group]%2) as 0|1;
    seenCount[group]++;
    const pref=variant===0?preferredA[group]:preferredB[group];
-   const own=usedByVariant[group][variant],other=usedByVariant[group][variant===0?1:0];
+   const other=usedByVariant[group][variant===0?1:0];
    const sorted=candidates.filter(e=>primaryMuscle(e)===group).sort((a,b)=>{
     const ai=pref.indexOf(a.id),bi=pref.indexOf(b.id);
     const pa=ai<0?100:ai,pb=bi<0?100:bi;
@@ -146,73 +192,100 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
     return exerciseTier(a)-exerciseTier(b);
    });
    // Real A/B variation: try exercises the other variant has not used first, and repeat one only when the pool runs out.
-   const pool=[...sorted.filter(e=>!other.has(e.id)),...sorted.filter(e=>other.has(e.id))];
-   const anchor=lowerDay&&group==='quads'?isHeavyBilateralSquat:lowerDay&&group==='hamstrings'?isHeavyHinge:null;
-   const first=(anchor?pool.find(e=>anchor(e)&&canAdd(e)):undefined)??pool.find(canAddSupport);
-   if(first){chosen.set(first.id,first);own.add(first.id);}
-   const second=
-    (group==='back'&&first?pool.find(e=>canAddSupport(e)&&e.name!==first.name&&((isHorizontalPull(first)&&isVerticalPull(e))||(isVerticalPull(first)&&isHorizontalPull(e)))):undefined)
-    ??pool.find(e=>canAddSupport(e)&&e.name!==first?.name&&e.pose!==first?.pose)
-    ??pool.find(e=>canAddSupport(e)&&e.name!==first?.name);
-   if(second){chosen.set(second.id,second);own.add(second.id);}
-   else issues.push(`Two suitable ${group} exercises are not available with these equipment and injury choices.`);
+   // The lateral raise is the one planned repeat.
+   const pool=[...sorted.filter(e=>!other.has(e.id)||isLateralRaise(e)),...sorted.filter(e=>other.has(e.id)&&!isLateralRaise(e))];
+   pools.set(group,{pool,variant});
+   if(SINGLE_GROUPS.includes(group)){
+    if(!add(pool.find(canAdd),group,variant))issues.push(`No suitable ${group} exercise is available with these equipment and injury choices.`);
+    continue;
+   }
+   const anchor=group==='quads'?isHeavyBilateralSquat:group==='hamstrings'?isHeavyHinge:null;
+   if(!picked().some(e=>primaryMuscle(e)===group)){
+    const first=(anchor?pool.find(e=>anchor(e)&&canAdd(e)):undefined)??pool.find(canAddSupport);
+    add(first,group,variant);
+   }
+   if(group==='shoulders'&&!picked().some(isLateralRaise))add(pool.find(e=>isLateralRaise(e)&&canAdd(e)),group,variant);
+   while(count(group)<2){
+    const firstPick=picked().find(e=>primaryMuscle(e)===group);
+    const next=(group==='back'&&firstPick?pool.find(e=>canAddSupport(e)&&((isHorizontalPull(firstPick)&&isVerticalPull(e))||(isVerticalPull(firstPick)&&isHorizontalPull(e)))):undefined)
+     ??pool.find(e=>canAddSupport(e)&&e.pose!==firstPick?.pose)
+     ??pool.find(canAddSupport);
+    if(!add(next,group,variant)){issues.push(`Two suitable ${group} exercises are not available with these equipment and injury choices.`);break;}
+   }
   }
   if(lowerDay){
-   const picked=[...chosen.values()];
-   if(candidates.some(isHeavyBilateralSquat)&&picked.filter(isHeavyBilateralSquat).length!==1)issues.push('A lower session needs exactly one heavy squat.');
-   if(candidates.some(isHeavyHinge)&&picked.filter(isHeavyHinge).length!==1)issues.push('A lower session needs exactly one heavy hinge.');
+   if(candidates.some(isHeavyBilateralSquat)&&picked().filter(isHeavyBilateralSquat).length!==1)issues.push('A lower session needs exactly one heavy squat.');
+   if(candidates.some(isHeavyHinge)&&picked().filter(isHeavyHinge).length!==1)issues.push('A lower session needs exactly one heavy hinge.');
   }
-  const exercises:ExerciseTemplate[]=[...chosen.values()]
-   .sort((a,b)=>exerciseTier(a)-exerciseTier(b)||tierSubOrder(a)-tierSubOrder(b))
-   .map(e=>{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:2,reps:e.trackingType==='time'?'30':tier===1?'6-10':'8-12',targetRpe:input.age<18?7:8,restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};});
-  const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??`Day ${i+1}`):groups.map(g=>g==='back'?'Back':g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
+  const sortExercises=()=>[...chosen.values()].sort((a,b)=>exerciseTier(a)-exerciseTier(b)||tierSubOrder(a)-tierSubOrder(b));
+  let exercises=sortExercises().map(template);
+  const minutes=()=>estimateSessionMinutes(exercises);
+  const sets=()=>exercises.reduce((n,e)=>n+e.sets,0);
+  const metaOf=(e:ExerciseTemplate)=>chosen.get(e.id) as Exercise;
+  const fixedSets=(e:ExerciseTemplate)=>primaryMuscle(metaOf(e))==='calves';
+  // Over time or sets: trim accessories before compounds. Arms first (they get indirect work from rows and presses), then shortest rest.
+  const trimOrder=(a:ExerciseTemplate,b:ExerciseTemplate)=>{
+   const single=(e:ExerciseTemplate)=>SINGLE_GROUPS.includes(primaryMuscle(metaOf(e))??'core')?0:1;
+   return a.restSec-b.restSec||single(a)-single(b)||b.sets-a.sets;
+  };
+  for(let safety=0;(minutes()>cap||sets()>SESSION_SETS[1])&&safety<60;safety++){
+   const drop=exercises.filter(e=>!fixedSets(e)&&e.sets>(exerciseTier(metaOf(e))===1?3:2)).sort(trimOrder)[0]
+    ??exercises.filter(e=>!fixedSets(e)&&e.sets>2).sort(trimOrder)[0];
+   if(!drop)break;drop.sets--;
+  }
+  // Under time or sets: add sets to compounds first (up to 4), then a further exercise for a primary focus group.
+  const fits=(next:ExerciseTemplate[])=>estimateSessionMinutes(next)<=cap&&next.reduce((n,e)=>n+e.sets,0)<=SESSION_SETS[1];
+  // Under time or sets: add sets to compounds first (up to 4), then a further exercise for a primary focus group,
+  // and only then a fifth set or a fifth exercise for that group.
+  for(let safety=0;(minutes()<floor||sets()<SESSION_SETS[0])&&safety<80;safety++){
+   const growable=(max:number)=>exercises.filter(e=>!fixedSets(e)&&e.sets<max).sort((a,b)=>exerciseTier(metaOf(a))-exerciseTier(metaOf(b))||a.sets-b.sets)
+    .find(e=>fits(exercises.map(x=>x===e?{...x,sets:x.sets+1}:x)));
+   const extraFor=(max:number)=>groups.filter(g=>PRIMARY_GROUPS.includes(g)).map(g=>{const entry=pools.get(g);return entry?{g,variant:entry.variant,e:entry.pool.find(canAddSupport)}:null;})
+    .find(x=>x?.e&&count(x.g)<max&&fits([...exercises,{...template(x.e),sets:2}]));
+   const grow=growable(4);
+   if(grow){grow.sets++;continue;}
+   const extra=extraFor(4)??(growable(5)?null:extraFor(5));
+   if(!extra){const last=growable(5);if(last){last.sets++;continue;}break;}
+   if(!extra.e)break;
+   add(extra.e,extra.g,extra.variant);
+   const kept=new Map(exercises.map(e=>[e.id,e.sets]));
+   exercises=sortExercises().map(e=>({...template(e),sets:kept.get(e.id)??2}));
+  }
+  const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??`Day ${i+1}`):lowerDay?'Legs':groups.filter(g=>g!=='core').map(g=>g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
   return {id:`tailored-${resolved}-${i}`,dayLabel:labels[days]?.[i]??'Mon',title,estMinutes:0,load:'moderate',exercises};
  });
- const finisher=input.goal==='lean'||input.goal==='perform'||resolved==='hybrid'?10:0;
- const cap=Math.min(input.age<18?60:75,Math.max(45,p.minutes));
- const counts=()=>Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.reduce((sum,d)=>sum+d.exercises.reduce((n,e)=>n+(primaryMuscle(EXERCISES.find(x=>x.id===e.id) as Exercise)===m?e.sets:0),0),0)])) as Record<PlanMuscle,number>;
- let totals=counts();
- for(const m of PLAN_MUSCLES){
-  let safety=0;
-  while(totals[m]<target&&safety++<60){
-   const eligible=generated.flatMap(d=>d.exercises.map(e=>({d,e,meta:EXERCISES.find(x=>x.id===e.id) as Exercise})))
-    .filter(({e,meta})=>meta&&primaryMuscle(meta)===m&&e.sets<10&&totals[m]<20)
-    .sort((a,b)=>{
-     const aFits=estimateSessionMinutes(a.d.exercises.map(x=>x===a.e?{...x,sets:x.sets+1}:x),finisher)<=cap?0:1;
-     const bFits=estimateSessionMinutes(b.d.exercises.map(x=>x===b.e?{...x,sets:x.sets+1}:x),finisher)<=cap?0:1;
-     return aFits-bFits||estimateSessionMinutes(a.d.exercises,finisher)-estimateSessionMinutes(b.d.exercises,finisher)||a.e.sets-b.e.sets||exerciseTier(a.meta)-exerciseTier(b.meta);
-    });
-   const next=eligible[0];if(!next)break;next.e.sets++;totals=counts();
+ // Weekly balance: move a set within a session from a group with spare volume to a primary group under its minimum.
+ const metaById=(id:string)=>EXERCISES.find(x=>x.id===id) as Exercise;
+ const minSets=(e:ExerciseTemplate)=>exerciseTier(metaById(e.id))===1?3:2;
+ for(let safety=0;safety<40;safety++){
+  const totals=weightedSets(generated.flatMap(d=>d.exercises));
+  const short=PRIMARY_GROUPS.find(m=>totals[m]<target);if(!short)break;
+  let moved=false;
+  for(const d of generated){
+   const receiver=d.exercises.filter(e=>primaryMuscle(metaById(e.id))===short&&e.sets<5).sort((a,b)=>a.sets-b.sets)[0];
+   if(!receiver)continue;
+   const donor=d.exercises.filter(e=>{const g=primaryMuscle(metaById(e.id));return e!==receiver&&g!==null&&g!==short&&g!=='calves'&&e.sets>minSets(e)&&totals[g]-1>=(PRIMARY_GROUPS.includes(g)?target:0)+1;})
+    .sort((a,b)=>{const ga=primaryMuscle(metaById(a.id)) as PlanMuscle,gb=primaryMuscle(metaById(b.id)) as PlanMuscle;return totals[gb]-totals[ga];})
+    .find(e=>estimateSessionMinutes(d.exercises.map(x=>x===e?{...x,sets:x.sets-1}:x===receiver?{...x,sets:x.sets+1}:x))<=cap);
+   if(!donor)continue;
+   donor.sets--;receiver.sets++;moved=true;break;
   }
+  if(!moved)break;
  }
- // Trim over-cap sessions by reducing sets (minimum 2 per exercise) before flagging infeasibility.
- // Accessories lose sets before heavy compounds: shortest rest first, then the most sets.
- const trimOrder=(a:ExerciseTemplate,b:ExerciseTemplate)=>a.restSec-b.restSec||b.sets-a.sets;
- for(const d of generated){
-  let safety=0;
-  while(estimateSessionMinutes(d.exercises,finisher)>cap&&safety++<40){
-   const reducible=d.exercises.filter(e=>e.sets>2);
-   if(reducible.length===0)break;
-   // Prefer moving a set to another session training the same muscle that still fits under cap.
-   let moved=false;
-   for(const e of [...reducible].sort(trimOrder)){
-    const pm=primaryMuscle(EXERCISES.find(x=>x.id===e.id) as Exercise);if(!pm)continue;
-    const receiver=generated.filter(o=>o!==d).flatMap(o=>o.exercises.map(oe=>({o,oe})))
-     .find(({o,oe})=>primaryMuscle(EXERCISES.find(x=>x.id===oe.id) as Exercise)===pm&&oe.sets<6&&estimateSessionMinutes(o.exercises.map(x=>x===oe?{...x,sets:x.sets+1}:x),finisher)<=cap);
-    if(receiver){e.sets--;receiver.oe.sets++;moved=true;break;}
-   }
-   if(moved){totals=counts();continue;}
-   // Otherwise reduce the highest-rest/highest-set exercise down to minimum 2 sets.
-   const drop=[...reducible].sort(trimOrder)[0];
-   if(!drop)break;
-   drop.sets--;totals=counts();
-  }
- }
- const frequencies=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.filter(d=>d.exercises.some(e=>{const meta=EXERCISES.find(x=>x.id===e.id);return meta&&primaryMuscle(meta)===m;})).length])) as Record<PlanMuscle,number>;
- generated.forEach((d,i)=>{d.estMinutes=Math.max(45,estimateSessionMinutes(d.exercises,finisher));if(d.estMinutes>cap)issues.push(`Session ${i+1} needs about ${d.estMinutes} minutes, above your ${cap}-minute limit. Try more days or fewer focus groups.`);});
- for(const m of PLAN_MUSCLES)if(totals[m]<target||totals[m]>20)issues.push(`${m}: ${totals[m]} sets, outside the ${target} to 20 target.`);
+ const allExercises=generated.flatMap(d=>d.exercises);
+ const totals=weightedSets(allExercises);
+ const frequencies=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,generated.filter(d=>d.exercises.some(e=>{const meta=EXERCISES.find(x=>x.id===e.id);return meta&&directMuscles(meta).includes(m);})).length])) as Record<PlanMuscle,number>;
+ generated.forEach((d,i)=>{
+  const strength=estimateSessionMinutes(d.exercises);
+  d.estMinutes=strength+finisher;
+  const n=d.exercises.reduce((sum,e)=>sum+e.sets,0);
+  if(strength>cap)issues.push(`Session ${i+1} needs about ${strength} minutes of lifting, above the ${cap}-minute limit. Try more days or fewer focus groups.`);
+  else if(strength<floor)issues.push(`Session ${i+1} is about ${d.estMinutes} minutes, under the ${floor+finisher}-minute target.`);
+  if(n<SESSION_SETS[0]||n>SESSION_SETS[1])issues.push(`Session ${i+1} has ${n} working sets, outside the ${SESSION_SETS[0]} to ${SESSION_SETS[1]} target.`);
+ });
+ for(const m of PRIMARY_GROUPS)if(totals[m]<target)issues.push(`${m}: ${totals[m]} hard sets a week, under the ${target} set minimum.`);
  const unique=[...new Set(issues)];
- return {id:`tailored-${resolved}`,name:SPLITS.find(s=>s.id===resolved)?.label??'Tailored plan',goal:input.goal,daysPerWeek:days,deloadEvery:input.age<18||p.experience==='beginner'?5:6,summary:'Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load.',days:generated,preferences:p,muscleSets:totals,targetBand:[target,20],issues:unique,feasible:unique.length===0,age:input.age,frequencies};
+ return {id:`tailored-${resolved}`,name:SPLITS.find(s=>s.id===resolved)?.label??'Tailored plan',goal:input.goal,daysPerWeek:days,deloadEvery:input.age<18||p.experience==='beginner'?5:6,summary:'Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load.',days:generated,preferences:p,muscleSets:totals,targetBand:[target,24],issues:unique,feasible:unique.length===0,age:input.age,frequencies};
 }
 export function doubleProgression(reps:number[],top=12,rir=2):'add-load'|'add-reps'{return reps.length>0&&reps.every(r=>r>=top)&&rir>=1?'add-load':'add-reps';}
 const WEEKDAY_ORDER:Record<string,number>={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7};
