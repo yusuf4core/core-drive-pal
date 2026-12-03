@@ -49,7 +49,7 @@ describe("session generator", () => {
     expect(plan.feasible).toBe(true);
     expect(plan.issues).toEqual([]);
     expect(names(byTitle(plan, "Upper A"))).toEqual(["Barbell Bench Press", "Barbell Row", "Lat Pulldown", "Seated Dumbbell Press", "Cable Chest Fly", "Lateral Raise", "Alternating Dumbbell Curl", "Overhead Cable Tricep Extension"]);
-    expect(names(byTitle(plan, "Upper B"))).toEqual(["Overhead Press", "Neutral-Grip Pull-up", "Incline Dumbbell Press", "Chest-Supported DB Row", "Pec Deck Machine Fly", "Lateral Raise", "Incline Dumbbell Curl", "EZ-Bar Skullcrusher"]);
+    expect(names(byTitle(plan, "Upper B"))).toEqual(["Overhead Press", "Neutral-Grip Pull-up", "Incline Dumbbell Press", "Chest-Supported DB Row", "Lateral Raise", "Cable Face Pull", "Incline Dumbbell Curl", "EZ-Bar Skullcrusher"]);
     expect(names(byTitle(plan, "Lower A"))).toEqual(["Back Squat", "Romanian Deadlift", "Barbell Hip Thrust", "Seated Leg Extension", "Seated Leg Curl", "Standing Calf Raise", "Kneeling Cable Crunch"]);
     expect(names(byTitle(plan, "Lower B"))).toEqual(["Machine Hack Squat", "Conventional Deadlift", "Bulgarian Split Squat", "Lying Leg Curl", "Seated Hip Abduction Machine", "Seated Calf Raise", "Hanging Knee Raise"]);
   });

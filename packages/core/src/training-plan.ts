@@ -112,7 +112,7 @@ const preferredA:Record<PlanMuscle,string[]> = {
 const preferredB:Record<PlanMuscle,string[]> = {
  chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
  back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown'],
- shoulders:['ohp','lateral-raise','machine-shoulder-press','arnold-press','face-pull','rear-delt-fly','pike-push-up','front-raise-db'],
+ shoulders:['ohp','lateral-raise','face-pull','rear-delt-fly','machine-shoulder-press','arnold-press','pike-push-up','front-raise-db'],
  biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
  triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],
  quads:['hack-squat','split-squat','leg-press','walking-lunge','goblet-squat','reverse-lunge','leg-extension','bodyweight-squat'],
@@ -210,6 +210,8 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
     add(first,group,variant);
    }
    if(group==='shoulders'&&!picked().some(isLateralRaise))add(pool.find(e=>isLateralRaise(e)&&canAdd(e)),group,variant);
+   // Rows train rear delts only indirectly, so the B shoulder session adds direct rear-delt work.
+   if(group==='shoulders'&&variant===1&&!picked().some(isRearDeltWork))add(pool.find(e=>isRearDeltWork(e)&&canAdd(e)),group,variant);
    while(count(group)<2){
     const firstPick=picked().find(e=>primaryMuscle(e)===group);
     const next=(group==='back'&&firstPick?pool.find(e=>canAddSupport(e)&&((isHorizontalPull(firstPick)&&isVerticalPull(e))||(isVerticalPull(firstPick)&&isHorizontalPull(e)))):undefined)
