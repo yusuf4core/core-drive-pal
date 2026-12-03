@@ -5,8 +5,8 @@ import "../designs/4core-styles.css";
 import { FourSplash } from "@/components/fc/Brand";
 import { CloseIcon, PointsIcon } from "@/components/fc/icons";
 import { F, Tag } from "@/components/fc/ui";
-import { SKUS, claimableList, nextCopy, rewardAt, skuById, stimLabel, type Sku } from "@/lib/fc/data";
-import { pageHead } from "@/lib/fc/head";
+import { SKUS, claimableList, nextCopy, rewardAt, skuById, stimLabel, type Sku } from "@4core/core/data";
+import { pageHead } from "@4core/core/head";
 import { isUnder16, useDemo, useHydrated } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/claim/$points")({

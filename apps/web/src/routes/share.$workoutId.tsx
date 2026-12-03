@@ -8,15 +8,15 @@ import { BodyMuscleMap } from "@/components/fc/ExerciseFigure";
 import { HexRing } from "@/components/fc/HexCores";
 import { BackIcon, LinkIcon, ShareIcon, StreakIcon } from "@/components/fc/icons";
 import { F } from "@/components/fc/ui";
-import { exerciseById, type MuscleZone } from "@/lib/fc/exercises";
-import { pageHead } from "@/lib/fc/head";
-import { computeReadiness } from "@/lib/fc/programmes";
+import { exerciseById, type MuscleZone } from "@4core/core/exercises";
+import { pageHead } from "@4core/core/head";
+import { computeReadiness } from "@4core/core/programmes";
 import { recapDisplayName } from "@/lib/fc/recap";
 import { formatDistance, publicWorkout, renderWorkoutShareImage, shareUrl, workoutComparison, workoutShareText, type ShareBackground } from "@/lib/fc/share";
-import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
+import { fmtInt, sessionDisplayName } from "@4core/core/simple";
 import { useDemo, useHydrated, useTodayTotals, userAge } from "@/lib/fc/store";
-import { buildCores } from "@/lib/fc/cores";
-import { formatDuration, formatPace } from "@/lib/fc/tracking";
+import { buildCores } from "@4core/core/cores";
+import { formatDuration, formatPace } from "@4core/core/tracking";
 
 export const Route = createFileRoute("/share/$workoutId")({
   head: pageHead("Share workout", "Share your session, route, muscles and 4 Cores with friends."),

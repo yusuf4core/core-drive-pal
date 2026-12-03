@@ -11,10 +11,10 @@ import {
   skipRestTimer,
   starterWeightKg,
 } from "../src/lib/fc/workout-session.ts";
-import { countActiveSheetFilters, filterExercises } from "../src/lib/fc/exercises.ts";
+import { countActiveSheetFilters, filterExercises } from "@4core/core/exercises";
 import { computeWeeklyRecap, recapDisplayName, shouldAutoShowWeeklyRecap } from "../src/lib/fc/recap.ts";
 import { buildMorningDigestBody, defaultNotifPrefsForAge } from "../src/lib/fc/notifications.ts";
-import { seedJakeGameState } from "../src/lib/fc/game.ts";
+import { seedJakeGameState } from "@4core/core/game";
 
 describe("Rest timer logic", () => {
   test("counts down, adds +15s and skips cleanly", () => {

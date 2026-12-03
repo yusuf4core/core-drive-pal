@@ -25,8 +25,8 @@ import {
   parseCoachReply,
   useCoachContext,
 } from "@/lib/fc/coach-context";
-import { todayKey } from "@/lib/fc/data";
-import { pageHead } from "@/lib/fc/head";
+import { todayKey } from "@4core/core/data";
+import { pageHead } from "@4core/core/head";
 import { useDemo } from "@/lib/fc/store";
 import type { MealPhotoEstimate } from "@/lib/ai/coach.server";
 

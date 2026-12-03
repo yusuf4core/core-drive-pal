@@ -1,6 +1,7 @@
-import { LOGO } from './data';
+import { LOGO } from '@4core/core/data';
 import { deliverFile } from './download';
-export type StoryCard = { firstName: string; title: string; value: string; detail: string; dateLabel: string };
+import type { StoryCard } from '@4core/core/wrapped';
+export type { StoryCard };
 export async function renderStoryCard(card: StoryCard, height: 1350 | 1920): Promise<HTMLCanvasElement> {
  await document.fonts.ready;
  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=height;

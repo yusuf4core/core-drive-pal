@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Chip, F } from "./ui";
-import { skuById, stimLabel } from "@/lib/fc/data";
+import { skuById, stimLabel } from "@4core/core/data";
 import { emptyNutrients } from "@/lib/fc/foods";
 import {
   defaultMealSlotForTime,

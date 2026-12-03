@@ -12,11 +12,11 @@ import { ConfettiBurst } from "@/components/fc/Feedback";
 import { HexRing } from "@/components/fc/HexCores";
 import { AppleHealthIcon, BackIcon, CheckIcon, PauseIcon, PlayIcon, ShareIcon, StopIcon, TimerIcon } from "@/components/fc/icons";
 import { F } from "@/components/fc/ui";
-import { todayKey } from "@/lib/fc/data";
-import { pageHead } from "@/lib/fc/head";
-import { dayById } from "@/lib/fc/programmes";
-import { quickCardioPlan } from "@/lib/fc/cardio-entry";
-import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
+import { todayKey } from "@4core/core/data";
+import { pageHead } from "@4core/core/head";
+import { dayById } from "@4core/core/programmes";
+import { quickCardioPlan } from "@4core/core/cardio-entry";
+import { fmtInt, sessionDisplayName } from "@4core/core/simple";
 import { useDemo, useHydrated } from "@/lib/fc/store";
 import {
   buildCardioSummary,
@@ -34,7 +34,7 @@ import {
   startSessionTimer,
   timerElapsedSeconds,
   type SessionTimer,
-} from "@/lib/fc/tracking";
+} from "@4core/core/tracking";
 
 export const Route = createFileRoute("/cardio/$dayId")({
   head: pageHead("Cardio", "Track time, distance, pace, heart rate and your outdoor route."),

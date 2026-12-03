@@ -1,0 +1,63 @@
+import type { Nutrients } from "./foods";
+
+export type MealType = "breakfast" | "lunch" | "dinner" | "snacks" | "before-training" | "after-training";
+export const MEALS: Array<{ id: MealType; label: string }> = [
+  { id: "breakfast", label: "Breakfast" },
+  { id: "lunch", label: "Lunch" },
+  { id: "dinner", label: "Dinner" },
+  { id: "snacks", label: "Snacks" },
+  { id: "before-training", label: "Before training" },
+  { id: "after-training", label: "After training" },
+];
+
+export function normalizeMealType(raw: unknown): MealType {
+  if (typeof raw !== "string") return "snacks";
+  const key = raw.trim().toLowerCase().replace(/\s+/g, "-");
+  if (key === "pre-workout" || key === "preworkout" || key === "before-training") return "before-training";
+  if (key === "post-workout" || key === "postworkout" || key === "after-training") return "after-training";
+  if (key === "breakfast" || key === "lunch" || key === "dinner" || key === "snacks") return key;
+  if (key === "snack") return "snacks";
+  return "snacks";
+}
+
+export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued" | "photo";
+
+export type LogEntry = {
+  id: string;
+  date: string;
+  time: string;
+  meal: MealType;
+  kind: "4core" | "food";
+  sku?: string;
+  name: string;
+  brand?: string;
+  servingLabel: string;
+  qty: number;
+  nutrients: Nutrients;
+  source: LogSource;
+  pts: number;
+};
+
+export type SavedMealItem = {
+  kind: "4core" | "food";
+  sku?: string;
+  name: string;
+  brand?: string;
+  servingLabel: string;
+  qty: number;
+  nutrients: Nutrients;
+};
+
+export type SavedMeal = {
+  id: string;
+  name: string;
+  meal?: MealType;
+  items: SavedMealItem[];
+};
+
+export type DaySummary = {
+  daysAgo: number;
+  kcal: number;
+  protein: number;
+  caffeine: number;
+};

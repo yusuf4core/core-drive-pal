@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { FourSplash } from "@/components/fc/Brand";
-import { pageHead } from "@/lib/fc/head";
+import { pageHead } from "@4core/core/head";
 import { useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/invite/$code")({

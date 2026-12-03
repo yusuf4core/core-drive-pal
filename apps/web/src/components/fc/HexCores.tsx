@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CheckIcon, CoreIcon } from "./icons";
-import { clampCorePct, summarizeCores, type CoreDatum, type CoreId } from "@/lib/fc/cores";
+import { clampCorePct, summarizeCores, type CoreDatum, type CoreId } from "@4core/core/cores";
 
 export const CORE_TOKEN: Record<CoreId, string> = {
   energy: "var(--fc-core-energy)",

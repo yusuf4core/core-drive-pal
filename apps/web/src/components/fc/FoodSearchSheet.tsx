@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Chip, F, Sheet } from "@/components/fc/ui";
-import { SKUS } from "@/lib/fc/data";
+import { SKUS } from "@4core/core/data";
 import {
   UK_FOODS,
   emptyNutrients,

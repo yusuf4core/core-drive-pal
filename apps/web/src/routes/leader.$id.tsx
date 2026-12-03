@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FourMark, FourSplash } from "@/components/fc/Brand";
 import { LeaderHex, awardDates } from "@/components/fc/GroupLeaderBadge";
 import { PageHeader } from "@/components/fc/ui";
-import { pageHead } from "@/lib/fc/head";
+import { pageHead } from "@4core/core/head";
 import { useDemo, useHydrated, isUnder16 } from "@/lib/fc/store";
 import { leaderShareId, leaderShareText, renderLeaderImage } from "@/lib/fc/group-share";
 import { downloadBlob } from "@/lib/fc/download";

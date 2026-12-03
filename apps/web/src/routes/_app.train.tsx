@@ -1,8 +1,8 @@
 import { DiscoveryCollections } from "@/components/fc/DiscoveryCollections";
-import { feedbackAdjustment } from "@/lib/fc/session-feedback";
+import { feedbackAdjustment } from "@4core/core/session-feedback";
 import { userAge } from "@/lib/fc/store";
 import { WhyThisPlan } from "@/components/fc/TrainingPlan";
-import type { TailoredPlan } from "@/lib/fc/training-plan";
+import type { TailoredPlan } from "@4core/core/training-plan";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,11 +12,11 @@ import { Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, ca
 import { TrainTogetherSheet } from "@/components/fc/SocialSheets";
 import { StartCardioSheet } from "@/components/fc/StartCardioSheet";
 import { Button } from "@/components/ui/button";
-import { todayKey } from "@/lib/fc/data";
-import { PROGRAMMES, dayLabelToWeekday, est1RM, getWeekSchedule, programmeById, weekdayNumber } from "@/lib/fc/programmes";
-import { demoCardioForAccount, isCardioDay, workoutRouteForDay } from "@/lib/fc/cardio-entry";
-import { pageHead } from "@/lib/fc/head";
-import { bestLiftLabel, fmtInt, loadLabel, sessionDisplayName } from "@/lib/fc/simple";
+import { todayKey } from "@4core/core/data";
+import { PROGRAMMES, dayLabelToWeekday, est1RM, getWeekSchedule, programmeById, weekdayNumber } from "@4core/core/programmes";
+import { demoCardioForAccount, isCardioDay, workoutRouteForDay } from "@4core/core/cardio-entry";
+import { pageHead } from "@4core/core/head";
+import { bestLiftLabel, fmtInt, loadLabel, sessionDisplayName } from "@4core/core/simple";
 import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/train")({

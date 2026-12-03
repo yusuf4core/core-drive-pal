@@ -1,4 +1,4 @@
-import { photoCheckDecision, type FeedPhoto } from './feed';
+import { photoCheckDecision, type FeedPhoto } from '@4core/core/feed';
 // Browser-only, lazy model loading. Neither originals nor pixels leave this device.
 let checker: Promise<unknown> | null = null;
 const labels=['a safe clothed person exercising at a gym','safe gym equipment or a park landscape','explicit nudity or sexual content','graphic violence blood weapons or an injury'];

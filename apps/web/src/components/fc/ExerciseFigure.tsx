@@ -1,5 +1,5 @@
 import { Chip, F, Sheet } from "./ui";
-import { MUSCLE_LABELS, type Exercise, type MovementPattern, type MuscleZone, type PoseKey } from "@/lib/fc/exercises";
+import { MUSCLE_LABELS, type Exercise, type MovementPattern, type MuscleZone, type PoseKey } from "@4core/core/exercises";
 
 type Pt = [number, number];
 type Frame = {

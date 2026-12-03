@@ -1,23 +1,23 @@
-import type { SessionFeedback, FeedbackRecord } from "./session-feedback";
-import { seedWorkoutPosts } from "./feed";
-import type { WorkoutPost } from "./feed";
-import { DEFAULT_PLAN_PREFS, JAKE_PLAN_PREFS, demoJakePlan, generateTrainingPlan, type PlanPreferences } from "./training-plan";
-import type { Programme } from "./programmes";
+import type { SessionFeedback, FeedbackRecord } from "@4core/core/session-feedback";
+import { seedWorkoutPosts } from "@4core/core/feed";
+import type { WorkoutPost } from "@4core/core/feed";
+import { DEFAULT_PLAN_PREFS, JAKE_PLAN_PREFS, demoJakePlan, generateTrainingPlan, type PlanPreferences } from "@4core/core/training-plan";
+import type { Programme } from "@4core/core/programmes";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
-import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "./data";
+import { ageOf, parseDob, skuById, thresholds, todayKey, nowTime, type Dob } from "@4core/core/data";
 import { canNutrients, emptyNutrients, nutrientsForItem, sumNutrients, ukFoodById, type FoodItem, type Nutrients } from "./foods";
-import { ALL_EQUIPMENT, type EquipmentType } from "./exercises";
+import { ALL_EQUIPMENT, type EquipmentType } from "@4core/core/exercises";
 import {
   ageBandDefaults,
   defaultPendingOnboarding,
   inviteByCode,
   timeForTrainingSlot,
   type PendingOnboarding,
-} from "./onboarding";
-import { FRESH_PROFILE, JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "./goals";
-import { programmeForGoal, seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
+} from "@4core/core/onboarding";
+import { FRESH_PROFILE, JAKE_PROFILE, computeTargets, type DailyTargets, type UserProfile } from "@4core/core/goals";
+import { programmeForGoal, seedJakeWorkouts, type ReadinessMetrics, type WorkoutEntry } from "@4core/core/programmes";
 import {
   canDeliverScheduledPush,
   defaultNotifPrefsForAge,
@@ -47,8 +47,8 @@ import {
   type XpEvent,
   groupLeaderWindow, previousLeaderWindow, pickGroupLeader, recordGroupLeaderBadge,
   type GroupLeaderAward,
-} from "./game";
-import { CAN_FLUID_ML, canFluidMl } from "./cores";
+} from "@4core/core/game";
+import { CAN_FLUID_ML, canFluidMl } from "@4core/core/cores";
 import {
   blockPersonInState,
   canSendGameSocialPush,
@@ -63,7 +63,7 @@ import {
   type ReactionKey,
   type SocialPerson,
   type SocialState,
-} from "./social";
+} from "@4core/core/social";
 import {
   canUseMessaging,
   filterBlockedChats,
@@ -72,69 +72,10 @@ import {
   seedDemoChats,
   toggleMessageReaction,
   type ChatThread,
-} from "./chat";
+} from "@4core/core/chat";
 
-export type MealType = "breakfast" | "lunch" | "dinner" | "snacks" | "before-training" | "after-training";
-export const MEALS: Array<{ id: MealType; label: string }> = [
-  { id: "breakfast", label: "Breakfast" },
-  { id: "lunch", label: "Lunch" },
-  { id: "dinner", label: "Dinner" },
-  { id: "snacks", label: "Snacks" },
-  { id: "before-training", label: "Before training" },
-  { id: "after-training", label: "After training" },
-];
-
-export function normalizeMealType(raw: unknown): MealType {
-  if (typeof raw !== "string") return "snacks";
-  const key = raw.trim().toLowerCase().replace(/\s+/g, "-");
-  if (key === "pre-workout" || key === "preworkout" || key === "before-training") return "before-training";
-  if (key === "post-workout" || key === "postworkout" || key === "after-training") return "after-training";
-  if (key === "breakfast" || key === "lunch" || key === "dinner" || key === "snacks") return key;
-  if (key === "snack") return "snacks";
-  return "snacks";
-}
-
-export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued" | "photo";
-
-export type LogEntry = {
-  id: string;
-  date: string;
-  time: string;
-  meal: MealType;
-  kind: "4core" | "food";
-  sku?: string;
-  name: string;
-  brand?: string;
-  servingLabel: string;
-  qty: number;
-  nutrients: Nutrients;
-  source: LogSource;
-  pts: number;
-};
-
-export type SavedMealItem = {
-  kind: "4core" | "food";
-  sku?: string;
-  name: string;
-  brand?: string;
-  servingLabel: string;
-  qty: number;
-  nutrients: Nutrients;
-};
-
-export type SavedMeal = {
-  id: string;
-  name: string;
-  meal?: MealType;
-  items: SavedMealItem[];
-};
-
-export type DaySummary = {
-  daysAgo: number;
-  kcal: number;
-  protein: number;
-  caffeine: number;
-};
+export * from "@4core/core/log";
+import { MEALS, normalizeMealType, type DaySummary, type LogEntry, type LogSource, type MealType, type SavedMeal, type SavedMealItem } from "@4core/core/log";
 
 export type DailyBriefing = {
   date: string;
@@ -176,7 +117,7 @@ export type CoachConversation = {
 };
 
 type Data = {
-  coreHistory?: Record<string, import("./cores").CoreId[]>;
+  coreHistory?: Record<string, import("@4core/core/cores").CoreId[]>;
   wrappedSeenMonths?: string[];
   startedDate?: string;
   sessionFeedback?: SessionFeedback[];

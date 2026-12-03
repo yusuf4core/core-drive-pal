@@ -1,4 +1,4 @@
-import { unifiedSearch, type QuickResult } from "@/lib/fc/shortcuts";
+import { unifiedSearch, type QuickResult } from "@4core/core/shortcuts";
 import { nutrientsForItem } from "@/lib/fc/foods";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -6,11 +6,11 @@ import { toast } from "sonner";
 import { CoachAvatar } from "./Brand";
 import { CameraIcon, CanIcon, MealIcon, RepeatIcon, ScanIcon, StrengthIcon, WaterGlassIcon } from "./icons";
 import { F, Sheet } from "./ui";
-import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
-import { fmtInt, sessionDisplayName } from "@/lib/fc/simple";
+import { getWeekSchedule, programmeById } from "@4core/core/programmes";
+import { fmtInt, sessionDisplayName } from "@4core/core/simple";
 import { useDemo } from "@/lib/fc/store";
 import { StartCardioSheet } from "./StartCardioSheet";
-import { workoutRouteForDay } from "@/lib/fc/cardio-entry";
+import { workoutRouteForDay } from "@4core/core/cardio-entry";
 import { Button } from "@/components/ui/button";
 
 export function QuickActionSheet({

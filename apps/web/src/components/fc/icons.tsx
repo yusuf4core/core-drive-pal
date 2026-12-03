@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { CoreId } from "@/lib/fc/cores";
+import type { CoreId } from "@4core/core/cores";
 
 export type IconProps = {
   size?: number | undefined;

@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { canonicalExerciseId, EXERCISES, exerciseById, exerciseLoadLabel } from "../src/lib/fc/exercises.ts";
+import { canonicalExerciseId, EXERCISES, exerciseById, exerciseLoadLabel } from "@4core/core/exercises";
 import { computeWeeklyRecap } from "../src/lib/fc/recap.ts";
-import { seedJakeGameState } from "../src/lib/fc/game.ts";
-import { CARDIO_ACTIVITIES, cardioEntryId, demoCardioForAccount, quickCardioPlan, workoutRouteForDay } from "../src/lib/fc/cardio-entry.ts";
-import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, trackingTypeForExercise, simulateLiveCardio } from "../src/lib/fc/tracking.ts";
+import { seedJakeGameState } from "@4core/core/game";
+import { CARDIO_ACTIVITIES, cardioEntryId, demoCardioForAccount, quickCardioPlan, workoutRouteForDay } from "@4core/core/cardio-entry";
+import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, trackingTypeForExercise, simulateLiveCardio } from "@4core/core/tracking";
 
 test("all six cardio choices resolve indoors and outdoors with simulated health metrics", () => {
   expect(CARDIO_ACTIVITIES).toEqual(["Run", "Walk", "Cycle", "Row", "Intervals", "Other"]);

@@ -2,9 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { InfoButton } from "./Help";
 import { HeartRateIcon, HrvIcon, ReadinessIcon, SleepIcon } from "./icons";
 import { F, Sheet } from "./ui";
-import { SLEEP_GOAL_HOURS, formatSleep } from "@/lib/fc/cores";
-import { computeReadiness } from "@/lib/fc/programmes";
-import { recoveryStatus } from "@/lib/fc/simple";
+import { SLEEP_GOAL_HOURS, formatSleep } from "@4core/core/cores";
+import { computeReadiness } from "@4core/core/programmes";
+import { recoveryStatus } from "@4core/core/simple";
 import { useDemo } from "@/lib/fc/store";
 
 export function RecoverySheet({ open, onClose }: { open: boolean; onClose: () => void }) {

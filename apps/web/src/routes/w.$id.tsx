@@ -6,9 +6,9 @@ import { HexRing } from "@/components/fc/HexCores";
 import { StreakIcon } from "@/components/fc/icons";
 import { F } from "@/components/fc/ui";
 import { publicWorkout, formatDistance, workoutComparison } from "@/lib/fc/share";
-import { fmtInt } from "@/lib/fc/simple";
+import { fmtInt } from "@4core/core/simple";
 import { useDemo, useHydrated, userAge } from "@/lib/fc/store";
-import { formatDuration, formatPace } from "@/lib/fc/tracking";
+import { formatDuration, formatPace } from "@4core/core/tracking";
 
 export const Route = createFileRoute("/w/$id")({
   head: ({ params }) => {

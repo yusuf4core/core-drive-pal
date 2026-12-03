@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { CARDIO_ACTIVITIES, cardioEntryId, type CardioActivity } from "@/lib/fc/cardio-entry";
+import { CARDIO_ACTIVITIES, cardioEntryId, type CardioActivity } from "@4core/core/cardio-entry";
 import { F, SegmentedControl, Sheet } from "./ui";
 
 export function StartCardioSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

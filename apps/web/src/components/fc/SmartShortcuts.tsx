@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { CloseIcon, WaterGlassIcon, HeartRateIcon, PointsIcon } from "./icons";
 import { Sheet } from "./ui";
 import { useDemo, useTodayTotals } from "@/lib/fc/store";
-import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
-import { contextSuggestion } from "@/lib/fc/shortcuts";
-import { captureLogChange, undoLogChange } from "@/lib/fc/log-undo";
+import { getWeekSchedule, programmeById } from "@4core/core/programmes";
+import { contextSuggestion } from "@4core/core/shortcuts";
+import { captureLogChange, undoLogChange } from "@4core/core/log-undo";
 
 export function ContextShortcut() {
   const s = useDemo(), totals = useTodayTotals(), nav = useNavigate();

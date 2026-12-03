@@ -1,8 +1,8 @@
-import type { CoreId } from "./cores";
-import { canonicalExerciseId, exerciseById, exerciseLoadLabel } from "./exercises";
-import { isAssistedExercise } from "./tracking";
-import { dateKeyFrom, xpEarnedOnDate, type GameState } from "./game";
-import { est1RM, type WorkoutEntry } from "./programmes";
+import type { CoreId } from "@4core/core/cores";
+import { canonicalExerciseId, exerciseById, exerciseLoadLabel } from "@4core/core/exercises";
+import { isAssistedExercise } from "@4core/core/tracking";
+import { dateKeyFrom, xpEarnedOnDate, type GameState } from "@4core/core/game";
+import { est1RM, type WorkoutEntry } from "@4core/core/programmes";
 
 export type WeeklyRecapStats = {
   weekKey: string;

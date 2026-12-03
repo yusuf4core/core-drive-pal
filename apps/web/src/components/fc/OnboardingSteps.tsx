@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { HexRing } from "./HexCores";
 import { InfoIcon, StreakIcon } from "./icons";
 import { F, StreakBadge } from "./ui";
-import { formatLitres } from "@/lib/fc/cores";
+import { formatLitres } from "@4core/core/cores";
 import {
   ageBandDefaults,
   buildOnboardingWeekPlan,
@@ -12,7 +12,7 @@ import {
   onboardingGoalPhrase,
   type InviteProfile,
   type PendingOnboarding,
-} from "@/lib/fc/onboarding";
+} from "@4core/core/onboarding";
 
 const h1Style = {
   fontFamily: "var(--fc-font-display)",

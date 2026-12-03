@@ -7,15 +7,15 @@ import { FourMark, FourSplash } from "@/components/fc/Brand";
 import { BackIcon, InfoIcon } from "@/components/fc/icons";
 import { FirstLogStep, InvitePostSignupStep, PlanPreviewStep, SaveProgressStep } from "@/components/fc/OnboardingSteps";
 import { F, Sheet } from "@/components/fc/ui";
-import { ageOf, parseDob, todayKey } from "@/lib/fc/data";
-import { FRESH_PROFILE, computeTargets } from "@/lib/fc/goals";
-import { pageHead } from "@/lib/fc/head";
+import { ageOf, parseDob, todayKey } from "@4core/core/data";
+import { FRESH_PROFILE, computeTargets } from "@4core/core/goals";
+import { pageHead } from "@4core/core/head";
 import {
   ONBOARDING_GOALS,
   TRAINING_TIME_SLOTS,
   formatQuestionProgress,
   inviteByCode,
-} from "@/lib/fc/onboarding";
+} from "@4core/core/onboarding";
 import { useDemo, useHydrated } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/onboarding")({

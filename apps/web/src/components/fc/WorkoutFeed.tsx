@@ -7,10 +7,10 @@ import { Sheet, F } from './ui';
 import { BodyMuscleMap } from './ExerciseFigure';
 import { RouteLineSvg } from './CardioRouteMap';
 import { useDemo, userAge } from '@/lib/fc/store';
-import { moderateFeedComment, validateWorkoutPost, visibleWorkoutPosts } from '@/lib/fc/social';
-import { FEED_ART, seedWorkoutPosts, togglePostLike, type FeedPhoto, type FeedVisibility, type WorkoutPost } from '@/lib/fc/feed';
-import type { WorkoutEntry } from '@/lib/fc/programmes';
-import { exerciseById } from '@/lib/fc/exercises';
+import { moderateFeedComment, validateWorkoutPost, visibleWorkoutPosts } from '@4core/core/social';
+import { FEED_ART, seedWorkoutPosts, togglePostLike, type FeedPhoto, type FeedVisibility, type WorkoutPost } from '@4core/core/feed';
+import type { WorkoutEntry } from '@4core/core/programmes';
+import { exerciseById } from '@4core/core/exercises';
 function prCountLabel(count:number){return count===1?'1 PR':`${count} PRs`;}
 function likedByText(post:WorkoutPost,friends:Array<{id:string;name:string}>){
  const names:Record<string,string>={'fr-sam':'Sam','fr-jas':'Jas','fr-maya':'Maya','fr-priya':'Priya','fr-callum':'Callum',self:'You'};

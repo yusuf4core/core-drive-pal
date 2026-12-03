@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { EXERCISES } from "../src/lib/fc/exercises.ts";
+import { EXERCISES } from "../src/exercises.ts";
 import {
   formatPace,
   paceSecondsPerKm,
@@ -11,10 +11,10 @@ import {
   timerElapsedSeconds,
   cardioPlanForDay,
   buildCardioSplits,
-} from "../src/lib/fc/tracking.ts";
-import { canUseMessaging, chatUnreadCount, filterBlockedChats, moderateChatMessage, seedDemoChats } from "../src/lib/fc/chat.ts";
-import { dayById } from "../src/lib/fc/programmes.ts";
-import { workoutComparison } from "../src/lib/fc/share.ts";
+} from "../src/tracking.ts";
+import { canUseMessaging, chatUnreadCount, filterBlockedChats, moderateChatMessage, seedDemoChats } from "../src/chat.ts";
+import { dayById } from "../src/programmes.ts";
+import { workoutComparison } from "../src/share.ts";
 
 describe("Exercise tracking types", () => {
   test("no cardio exercise asks for reps or kilograms", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { EXERCISES, exerciseById, filterExercises, smartSwapAlternatives } from "../src/lib/fc/exercises.ts";
-import { PROGRAMMES } from "../src/lib/fc/programmes.ts";
+import { EXERCISES, exerciseById, filterExercises, smartSwapAlternatives } from "../src/exercises.ts";
+import { PROGRAMMES } from "../src/programmes.ts";
 
 describe("Exercise library and smart swaps", () => {
   it("contains around 150 exercises covering all required equipment and types", () => {

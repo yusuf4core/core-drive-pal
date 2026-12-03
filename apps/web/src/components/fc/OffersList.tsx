@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Chip, EmptyState, F, card, grid } from "./ui";
-import { formatCountdown, getTargetedOffers, offerTypeLabel, type Offer } from "@/lib/fc/offers";
+import { formatCountdown, getTargetedOffers, offerTypeLabel, type Offer } from "@4core/core/offers";
 import { useDemo, userAge } from "@/lib/fc/store";
 
 export function OffersList({ showNotices = true }: { showNotices?: boolean }) {

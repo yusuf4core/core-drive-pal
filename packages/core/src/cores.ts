@@ -1,4 +1,4 @@
-import type { LogEntry } from "./store";
+import type { LogEntry } from "./log";
 import { recoveryStatus } from "./simple";
 
 export const SLEEP_GOAL_HOURS = 8;

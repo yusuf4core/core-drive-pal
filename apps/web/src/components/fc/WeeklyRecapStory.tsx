@@ -6,7 +6,7 @@ import { HexRing } from "./HexCores";
 import { CloseIcon, StreakIcon } from "./icons";
 import { F } from "./ui";
 import { computeWeeklyRecap, recapDisplayName, renderRecapCardDataUrl, type RecapCardData } from "@/lib/fc/recap";
-import { fmtInt } from "@/lib/fc/simple";
+import { fmtInt } from "@4core/core/simple";
 import { useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
 
 export function WeeklyRecapStory({

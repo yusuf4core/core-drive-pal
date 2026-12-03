@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PointsIcon } from "@/components/fc/icons";
 import { CaffeineBar, Chip, F, PageHeader } from "@/components/fc/ui";
-import { SKUS, caffeineState, rewardAt, skuById } from "@/lib/fc/data";
+import { SKUS, caffeineState, rewardAt, skuById } from "@4core/core/data";
 import { DEMO_BARCODE, lookupBarcode, nutrientsForItem, type FoodItem } from "@/lib/fc/foods";
-import { pageHead } from "@/lib/fc/head";
+import { pageHead } from "@4core/core/head";
 import { MEALS, useCaffeine, useDemo, type MealType, type ScanResult } from "@/lib/fc/store";
 
 type Phase = { k: "aim" } | { k: "checking"; sku: string; rescan: boolean } | { k: "result"; sku: string; r: ScanResult };

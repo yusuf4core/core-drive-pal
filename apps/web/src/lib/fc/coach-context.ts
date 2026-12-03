@@ -1,10 +1,10 @@
-import type { Programme } from "./programmes";
-import { nextReward, nowTime, todayKey } from "./data";
-import { exerciseLoadLabel } from "./exercises";
-import { computeReadiness, est1RM, getWeekSchedule, programmeById, type ReadinessMetrics, type WorkoutEntry } from "./programmes";
-import type { DailyTargets, UserProfile } from "./goals";
+import type { Programme } from "@4core/core/programmes";
+import { nextReward, nowTime, todayKey } from "@4core/core/data";
+import { exerciseLoadLabel } from "@4core/core/exercises";
+import { computeReadiness, est1RM, getWeekSchedule, programmeById, type ReadinessMetrics, type WorkoutEntry } from "@4core/core/programmes";
+import type { DailyTargets, UserProfile } from "@4core/core/goals";
 import type { Nutrients } from "./foods";
-import { loadLabel, recoveryStatus, sessionDisplayName } from "./simple";
+import { loadLabel, recoveryStatus, sessionDisplayName } from "@4core/core/simple";
 import { isUnder16, normalizeMealType, useDemo, useTodayTotals, userAge, type DaySummary, type MealType } from "./store";
 
 export type CoachContextPayload = {

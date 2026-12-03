@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { validBodyMeasurements } from "../src/lib/fc/goals.ts";
-import { getWeekSchedule, programmeById } from "../src/lib/fc/programmes.ts";
+import { validBodyMeasurements } from "../src/goals.ts";
+import { getWeekSchedule, programmeById } from "../src/programmes.ts";
 it("Wednesday is rest and Thursday has the Back and arms session", () => {
  const p = programmeById("build-upper-lower");
  const rest = getWeekSchedule(p, [], 3, new Date(2026,11,2,10));

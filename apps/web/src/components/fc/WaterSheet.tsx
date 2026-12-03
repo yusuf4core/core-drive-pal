@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { F, Sheet } from "./ui";
-import { canFluidMl } from "@/lib/fc/cores";
+import { canFluidMl } from "@4core/core/cores";
 import { useDemo, useTodayLog, useTodayTotals } from "@/lib/fc/store";
 
 export function WaterSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

@@ -1,5 +1,5 @@
 import { FOUR_PATH } from "@/components/fc/Brand";
-import type { GroupLeaderAward } from "./game";
+import type { GroupLeaderAward } from "@4core/core/game";
 export function leaderShareText(award: GroupLeaderAward): string { return `${award.name} won the Group leader badge on 4Core`; }
 export function leaderShareId(award: GroupLeaderAward): string {
   return JSON.stringify({ name: award.name, group: award.groupName, start: award.start, end: award.end, xp: award.xp, invite: award.inviteCode });

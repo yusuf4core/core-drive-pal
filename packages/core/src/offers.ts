@@ -1,6 +1,6 @@
 import { nextReward, todayKey, type Dob } from "./data";
 import type { WorkoutEntry } from "./programmes";
-import type { LogEntry } from "./store";
+import type { LogEntry } from "./log";
 
 export type OfferType = "discount" | "bundle" | "drop" | "double-points" | "partner" | "foundation";
 

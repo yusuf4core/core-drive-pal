@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { CoachLabel } from "./Coach";
 import { Chip, F, card } from "./ui";
-import { todayKey } from "@/lib/fc/data";
+import { todayKey } from "@4core/core/data";
 import { buildRulesBriefing, sanitisePlainText, useCoachContext } from "@/lib/fc/coach-context";
 import { generateBriefingServer } from "@/lib/fc/coach.functions";
 import { useDemo } from "@/lib/fc/store";

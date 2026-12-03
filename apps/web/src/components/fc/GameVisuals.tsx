@@ -1,5 +1,5 @@
 import { BadgeIcon, LeagueIcon } from "./icons";
-import type { LeagueTier } from "@/lib/fc/game";
+import type { LeagueTier } from "@4core/core/game";
 import { F } from "./ui";
 
 export function HexBadge({

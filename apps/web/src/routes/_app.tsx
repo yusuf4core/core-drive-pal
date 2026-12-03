@@ -10,7 +10,7 @@ import { Icon, TAB_ICONS, F } from "@/components/fc/ui";
 import { NotificationScheduler, PushBanner } from "@/components/fc/NotificationCenter";
 import { QuickActionSheet } from "@/components/fc/QuickActionSheet";
 import { isUnder16, useDemo, useHydrated } from "@/lib/fc/store";
-import { filterBlockedChats, totalChatUnread } from "@/lib/fc/chat";
+import { filterBlockedChats, totalChatUnread } from "@4core/core/chat";
 
 import { MonthlyWrappedPrompt } from "@/components/fc/MonthlyWrapped";
 import { FeedbackCheckins } from "@/components/fc/SessionFeedback";

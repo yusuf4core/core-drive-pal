@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
-import { availableSplits, DEFAULT_PLAN_PREFS, demoJakePlan, directMuscles, generateTrainingPlan, allowedPlanExercise, doubleProgression, PLAN_MUSCLES } from '../src/lib/fc/training-plan.ts';
-import { isCardioDay } from '../src/lib/fc/cardio-entry.ts';
-import { exerciseById } from '../src/lib/fc/exercises.ts';
+import { availableSplits, DEFAULT_PLAN_PREFS, demoJakePlan, directMuscles, generateTrainingPlan, allowedPlanExercise, doubleProgression, PLAN_MUSCLES } from '../src/training-plan.ts';
+import { isCardioDay } from '../src/cardio-entry.ts';
+import { exerciseById } from '../src/exercises.ts';
 it('every generated session pairs every directly trained group and has no duplicate exercises',()=>{
  for(let days=2;days<=6;days++)for(const split of availableSplits(days))for(const experience of ['beginner','intermediate','advanced']){
  const p=generateTrainingPlan({days,age:32,goal:'build',preferences:{...DEFAULT_PLAN_PREFS,split:split.id,experience}});

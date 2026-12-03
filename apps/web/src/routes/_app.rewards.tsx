@@ -6,8 +6,8 @@ import { InfoButton } from "@/components/fc/Help";
 import { PointsIcon } from "@/components/fc/icons";
 import { OffersList } from "@/components/fc/OffersList";
 import { Chip, F, PageHeader, SegmentedControl, body, card } from "@/components/fc/ui";
-import { FOUNDATION, nextCopy, nextReward, rewardAt, thresholds } from "@/lib/fc/data";
-import { pageHead } from "@/lib/fc/head";
+import { FOUNDATION, nextCopy, nextReward, rewardAt, thresholds } from "@4core/core/data";
+import { pageHead } from "@4core/core/head";
 import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/rewards")({

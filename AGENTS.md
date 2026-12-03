@@ -9,11 +9,11 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep 4 Cores calculations in `apps/web/src/lib/fc/cores.ts` and their SVG rendering in `apps/web/src/components/fc/HexCores.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
+- Keep 4 Cores calculations in `packages/core/src/cores.ts` and their SVG rendering in `apps/web/src/components/fc/HexCores.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
 - Use the shared 600px, 840px and 1200px layout breakpoints in `apps/web/src/designs/4core-styles.css`; they define phone tabs, side rail, dashboard grids and the full sidebar consistently across screens.
-- Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `apps/web/src/lib/fc/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.
-- Keep all social rules (privacy/block feed filtering, 16+ age gate, challenges, group streak half-threshold, 1/day game-social push cap and hourly reaction batching) pure in `apps/web/src/lib/fc/social.ts` alongside `game.ts`.
-- Keep cardio timers, pace, tracking types and PR maths pure in `apps/web/src/lib/fc/tracking.ts`, chat moderation in `chat.ts`, and workout share rules in `share.ts`; routes only render and dispatch their results.
+- Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `packages/core/src/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.
+- Keep all social rules (privacy/block feed filtering, 16+ age gate, challenges, group streak half-threshold, 1/day game-social push cap and hourly reaction batching) pure in `packages/core/src/social.ts` alongside `game.ts`.
+- Keep cardio timers, pace, tracking types and PR maths pure in `packages/core/src/tracking.ts`, chat moderation in `chat.ts`, and workout share rules in `share.ts`; routes only render and dispatch their results.
 - Keep ad hoc cardio selection and demo session resolution in `cardio-entry.ts` with a shared `StartCardioSheet`, so Train and Log open the same tracker.
 - Resolve legacy exercise IDs by name through `canonicalExerciseId` and use shared load labels, so old pull-up records stay intact without becoming cable-machine loads.
 

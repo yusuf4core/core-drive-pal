@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
 import { ExerciseInstructionalGraphic, BodyMuscleMap } from '@/components/fc/ExerciseFigure';
 import { PageHeader, SegmentedControl, body, F } from '@/components/fc/ui';
-import { exerciseById, exerciseLoadLabel, MUSCLE_LABELS } from '@/lib/fc/exercises';
-import { PROGRESS_METRICS, exerciseTrend, exerciseRecords, exerciseSessions, canViewExerciseLeaderboard, type ProgressMetric, type ProgressRange } from '@/lib/fc/exercise-progress';
+import { exerciseById, exerciseLoadLabel, MUSCLE_LABELS } from '@4core/core/exercises';
+import { PROGRESS_METRICS, exerciseTrend, exerciseRecords, exerciseSessions, canViewExerciseLeaderboard, type ProgressMetric, type ProgressRange } from '@4core/core/exercise-progress';
 import { useDemo, userAge } from '@/lib/fc/store';
-import { pageHead } from '@/lib/fc/head';
+import { pageHead } from '@4core/core/head';
 
 const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] as const;
 function formatShortDate(iso: string): string {

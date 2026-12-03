@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { buildCores, canFluidMl, formatLitres, summarizeCores } from "../src/lib/fc/cores.ts";
-import { JAKE_PROFILE, computeTargets } from "../src/lib/fc/goals.ts";
+import { buildCores, canFluidMl, formatLitres, summarizeCores } from "@4core/core/cores";
+import { JAKE_PROFILE, computeTargets } from "@4core/core/goals";
 import { seedInitialNotifications } from "../src/lib/fc/notifications.ts";
 import { refreshSeededDemoForToday } from "../src/lib/fc/store.ts";
 

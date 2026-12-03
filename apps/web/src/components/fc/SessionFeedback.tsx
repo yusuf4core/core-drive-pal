@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "./ui";
 import { useDemo } from "@/lib/fc/store";
-import type { WorkoutEntry } from "@/lib/fc/programmes";
-import { canonicalExerciseId } from "@/lib/fc/exercises";
-import { makeSessionFeedback, recommendationDay, type SessionFeeling } from "@/lib/fc/session-feedback";
-import { todayKey } from "@/lib/fc/data";
+import type { WorkoutEntry } from "@4core/core/programmes";
+import { canonicalExerciseId } from "@4core/core/exercises";
+import { makeSessionFeedback, recommendationDay, type SessionFeeling } from "@4core/core/session-feedback";
+import { todayKey } from "@4core/core/data";
 
 export function SessionFeedbackCard({ workout }: { workout: WorkoutEntry | null }) {
   const s = useDemo();

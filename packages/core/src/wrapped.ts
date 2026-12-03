@@ -1,12 +1,12 @@
-import type { LogEntry } from "./store";
+import type { LogEntry } from "./log";
 import type { WorkoutEntry } from "./programmes";
 import type { CoreId } from "./cores";
 import type { StreakDayStatus } from "./game";
 import { canonicalExerciseId, exerciseById, exerciseLoadLabel, MUSCLE_LABELS } from "./exercises";
 import { seedTwelveWeekHistory } from "./training-history";
 import { emptyNutrients } from "./foods";
-import type { StoryCard } from "./story-share";
 
+export type StoryCard = { firstName: string; title: string; value: string; detail: string; dateLabel: string };
 export type WrappedInput = { month: string; log: LogEntry[]; workouts: WorkoutEntry[]; calendar: Record<string, StreakDayStatus>; coreHistory: Record<string, CoreId[]> };
 export function previousMonth(now = new Date()): string { const d = new Date(now.getFullYear(), now.getMonth()-1, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
 export function computeWrapped(input: WrappedInput) {

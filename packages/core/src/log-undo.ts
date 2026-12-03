@@ -1,5 +1,5 @@
 import type { GameState } from "./game";
-import type { LogEntry } from "./store";
+import type { LogEntry } from "./log";
 import type { WorkoutEntry } from "./programmes";
 export const UNDO_WINDOW_MS = 5000;
 export type UndoState = { log: LogEntry[]; waterMl: Record<string, number>; workoutLog: WorkoutEntry[]; restDaysLogged: string[]; game: GameState; xp: number; streakDays: number; streakLastSecuredDate: string | null };

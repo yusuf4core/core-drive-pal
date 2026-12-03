@@ -1,14 +1,14 @@
-import gym from "@/assets/gym-bench.webp.asset.json";
-import park from "@/assets/park-run.webp.asset.json";
-import rowing from "@/assets/rowing-studio.webp.asset.json";
-import recovery from "@/assets/recovery-kit.webp.asset.json";
+// Hosted demo photo URLs, copied from apps/web/src/assets/*.webp.asset.json.
+// A web test checks they still match.
+export const FEED_PHOTO_URLS = {"gym": "/__l5e/assets-v1/6dda707b-a707-453a-8188-b6cc2b1a0629/gym-bench.webp", "park": "/__l5e/assets-v1/02cbb81d-7128-4c04-90fe-66e5dc75ab54/park-run.webp", "rowing": "/__l5e/assets-v1/032b64d1-1dfa-43a6-aadf-b8f72d1f8c87/rowing-studio.webp", "recovery": "/__l5e/assets-v1/f102855a-0ee6-493c-ba2d-233e49ee1127/recovery-kit.webp"} as const;
+const { gym, park, rowing, recovery } = FEED_PHOTO_URLS;
 const svgData = (inner: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#171421"/><rect x="24" y="24" width="352" height="252" rx="28" fill="#211c30"/>${inner}</svg>`)}`;
 const ART_BARBELL = svgData(`<rect x="76" y="142" width="248" height="16" rx="8" fill="#9b5cff"/><rect x="96" y="102" width="24" height="96" rx="10" fill="#5802ae"/><rect x="126" y="114" width="18" height="72" rx="8" fill="#e5d4ff"/><rect x="280" y="102" width="24" height="96" rx="10" fill="#5802ae"/><rect x="256" y="114" width="18" height="72" rx="8" fill="#e5d4ff"/>`);
 const ART_TRACK = svgData(`<rect x="64" y="84" width="272" height="132" rx="66" fill="none" stroke="#5802ae" stroke-width="26"/><rect x="96" y="116" width="208" height="68" rx="34" fill="none" stroke="#9b5cff" stroke-width="6" stroke-dasharray="14 10"/><circle cx="290" cy="84" r="14" fill="#ffffff"/>`);
 const ART_DUMBBELLS = svgData(`<g fill="#9b5cff"><rect x="88" y="118" width="104" height="14" rx="7"/><rect x="78" y="96" width="22" height="58" rx="8" fill="#5802ae"/><rect x="180" y="96" width="22" height="58" rx="8" fill="#5802ae"/></g><g fill="#e5d4ff"><rect x="208" y="168" width="104" height="14" rx="7"/><rect x="198" y="146" width="22" height="58" rx="8" fill="#9b5cff"/><rect x="300" y="146" width="22" height="58" rx="8" fill="#9b5cff"/></g>`);
 const ART_KETTLEBELL = svgData(`<path d="M164 114a36 36 0 0 1 72 0" fill="none" stroke="#9b5cff" stroke-width="18" stroke-linecap="round"/><circle cx="200" cy="176" r="56" fill="#5802ae"/><path d="M174 176h52M200 150v52" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.85"/>`);
-export const FEED_ART = [gym.url, park.url, ART_BARBELL, ART_TRACK, ART_DUMBBELLS, rowing.url, recovery.url, ART_KETTLEBELL];
+export const FEED_ART = [gym, park, ART_BARBELL, ART_TRACK, ART_DUMBBELLS, rowing, recovery, ART_KETTLEBELL];
 import type { WorkoutEntry } from './programmes';
 import { DEMO_CARDIO_WORKOUT } from './share';
 export type FeedVisibility='friends'|'groups'|'private';

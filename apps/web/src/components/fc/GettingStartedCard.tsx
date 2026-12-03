@@ -12,8 +12,8 @@ import {
   XpIcon,
 } from "./icons";
 import { F, Sheet, card } from "./ui";
-import { todayKey } from "@/lib/fc/data";
-import { buildGettingStartedItems, type GettingStartedItem, type GettingStartedItemId } from "@/lib/fc/onboarding";
+import { todayKey } from "@4core/core/data";
+import { buildGettingStartedItems, type GettingStartedItem, type GettingStartedItemId } from "@4core/core/onboarding";
 import { useDemo, userAge } from "@/lib/fc/store";
 
 function PrimerIcon({ id }: { id: GettingStartedItemId }) {

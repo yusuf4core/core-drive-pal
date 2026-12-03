@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Sheet, F } from "./ui";
 import { useDemo, isUnder16 } from "@/lib/fc/store";
-import { badgeCount, type GroupLeaderAward } from "@/lib/fc/game";
+import { badgeCount, type GroupLeaderAward } from "@4core/core/game";
 import "./groups.css";
 
 export function Crown({ size = 18 }: { size?: number }) {

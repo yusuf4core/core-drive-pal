@@ -19,7 +19,7 @@ import {
   type Exercise,
   type MovementPattern,
   type MuscleGroup,
-} from "@/lib/fc/exercises";
+} from "@4core/core/exercises";
 import { useDemo } from "@/lib/fc/store";
 
 export function ExerciseBrowser({

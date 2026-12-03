@@ -2,8 +2,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { HexBadge } from "./GameVisuals";
 import { Chip, F, Sheet, card } from "./ui";
-import { BADGES } from "@/lib/fc/game";
-import { crewActiveCount, crewStreakQualified, type ChallengeType, type Crew, type ReactionKey, type SocialPerson } from "@/lib/fc/social";
+import { BADGES } from "@4core/core/game";
+import { crewActiveCount, crewStreakQualified, type ChallengeType, type Crew, type ReactionKey, type SocialPerson } from "@4core/core/social";
 import { useDemo } from "@/lib/fc/store";
 
 export function ReactionIcon({ kind }: { kind: ReactionKey }) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { buildCores, clampCorePct } from "../src/lib/fc/cores.ts";
-import { todayKey } from "../src/lib/fc/data.ts";
-import { FRESH_PROFILE, computeTargets } from "../src/lib/fc/goals.ts";
+import { buildCores, clampCorePct } from "@4core/core/cores";
+import { todayKey } from "@4core/core/data";
+import { FRESH_PROFILE, computeTargets } from "@4core/core/goals";
 import {
   ONBOARDING_QUESTION_COUNT,
   ageBandDefaults,
@@ -11,7 +11,7 @@ import {
   formatQuestionProgress,
   formatStreakLabel,
   onboardingGoalPhrase,
-} from "../src/lib/fc/onboarding.ts";
+} from "@4core/core/onboarding";
 import { useDemo } from "../src/lib/fc/store.ts";
 
 describe("Onboarding, 4 Cores rings, streaks and friend invites", () => {

@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, F, PageHeader, Sheet } from "@/components/fc/ui";
 import { CheckIcon, HelpIcon, MessageIcon, MoreHorizontalIcon } from "@/components/fc/icons";
-import { pageHead } from "@/lib/fc/head";
-import { chatUnreadCount, filterBlockedChats, quickChatText, type ChatMessage } from "@/lib/fc/chat";
+import { pageHead } from "@4core/core/head";
+import { chatUnreadCount, filterBlockedChats, quickChatText, type ChatMessage } from "@4core/core/chat";
 import { isUnder16, useDemo, userAge } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/chat/$chatId")({

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { CloseIcon, HelpIcon, InfoIcon, SearchIcon } from "./icons";
 import { F, Sheet, card } from "./ui";
-import { GLOSSARY, GLOSSARY_CATEGORIES, glossaryById, type GlossaryCategory, type GlossaryEntry } from "@/lib/fc/glossary";
+import { GLOSSARY, GLOSSARY_CATEGORIES, glossaryById, type GlossaryCategory, type GlossaryEntry } from "@4core/core/glossary";
 import { useDemo } from "@/lib/fc/store";
 
 export function InfoButton({

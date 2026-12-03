@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
-import { computeWrapped, demoNovemberWrapped, wrappedCards, previousMonth } from '../src/lib/fc/wrapped';
-import { collectionExercises, collectionFoods, discoveryProgramme } from '../src/lib/fc/discovery';
-import { emptyNutrients, nutrientsForItem } from '../src/lib/fc/foods';
+import { computeWrapped, demoNovemberWrapped, wrappedCards, previousMonth } from '../src/wrapped.ts';
+import { collectionExercises, collectionFoods, discoveryProgramme } from '../src/discovery.ts';
+import { emptyNutrients, nutrientsForItem } from '../src/foods.ts';
 const set=(weightKg,reps,done=true,setType='working')=>({weightKg,reps,done,setType,rpe:7});
 const workout=(date)=>({id:date,date,week:1,programmeId:'x',dayId:'x',title:'Bench',durationMin:45,volumeKg:99999,prs:[],exercises:[{exerciseId:'bench-press',name:'Barbell Bench Press',isLower:false,sets:[set(50,10),set(60,8),set(100,1,false),set(20,10,true,'warmup')]}]});
 test('November stats exclude other months, warmups and incomplete sets',()=>{const stats=computeWrapped({month:'2026-11',workouts:[workout('2026-11-05'),workout('2026-12-01')],log:[{id:'f',date:'2026-11-05',time:'06:40',meal:'breakfast',kind:'food',name:'Porridge',servingLabel:'bowl',qty:2,nutrients:emptyNutrients(),source:'manual',pts:0}],calendar:{'2026-11-01':'secured','2026-11-02':'perfect','2026-11-03':'frozen','2026-11-04':'missed'},coreHistory:{'2026-11-01':['energy','hydration'],'2026-11-02':['performance']}});expect(stats.sessions).toBe(1);expect(stats.volumeKg).toBe(980);expect(stats.bestLift?.weight).toBe(60);expect(stats.longestStreak).toBe(2);expect(stats.coresClosed).toBe(3);expect(stats.topFood).toBe('Porridge');});

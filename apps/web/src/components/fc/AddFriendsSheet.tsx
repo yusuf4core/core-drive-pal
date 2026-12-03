@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Chip, F, Sheet } from "./ui";
-import { DEMO_CONTACTS, DEMO_DIRECTORY } from "@/lib/fc/social";
+import { DEMO_CONTACTS, DEMO_DIRECTORY } from "@4core/core/social";
 import { useDemo } from "@/lib/fc/store";
 
 type Tab = "menu" | "contacts" | "search" | "qr" | "link";

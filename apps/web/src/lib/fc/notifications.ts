@@ -1,5 +1,5 @@
-import { nextReward } from "./data";
-import type { DailyTargets } from "./goals";
+import { nextReward } from "@4core/core/data";
+import type { DailyTargets } from "@4core/core/goals";
 import type { Nutrients } from "./foods";
 
 export type NotifType =

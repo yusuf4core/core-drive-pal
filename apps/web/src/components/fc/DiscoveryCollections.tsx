@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List } from "lucide-react";
 import { Sheet } from "./ui";
-import { EXERCISE_COLLECTIONS, FOOD_COLLECTIONS, collectionExercises, collectionFoods, type Collection } from "@/lib/fc/discovery";
+import { EXERCISE_COLLECTIONS, FOOD_COLLECTIONS, collectionExercises, collectionFoods, type Collection } from "@4core/core/discovery";
 import { nutrientsForItem } from "@/lib/fc/foods";
 import { useDemo } from "@/lib/fc/store";
 

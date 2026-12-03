@@ -5,7 +5,7 @@ import { InfoButton } from "@/components/fc/Help";
 import { StreakIcon } from "@/components/fc/icons";
 import { WeeklyRecapStory } from "@/components/fc/WeeklyRecapStory";
 import { Chip, F, PageHeader, body, card } from "@/components/fc/ui";
-import { formatStreakLabel } from "@/lib/fc/onboarding";
+import { formatStreakLabel } from "@4core/core/onboarding";
 import {
   FREEZE_COST_XP,
   MAX_FREEZES,
@@ -14,8 +14,8 @@ import {
   effectiveStreakDate,
   nextStreakMilestone,
   type StreakDayStatus,
-} from "@/lib/fc/game";
-import { pageHead } from "@/lib/fc/head";
+} from "@4core/core/game";
+import { pageHead } from "@4core/core/head";
 import { useClosedCores } from "@/components/fc/StreakProtection";
 import { Snowflake } from "lucide-react";
 import { useDemo } from "@/lib/fc/store";

@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { adjustedWorkoutExercise, feedbackAdjustment, recommendationDay } from '../src/lib/fc/session-feedback';
+import { adjustedWorkoutExercise, feedbackAdjustment, recommendationDay } from '../src/session-feedback.ts';
 const ex={exerciseId:'bench-press',name:'Barbell Bench Press',isLower:false,sets:[{weightKg:50,reps:10,rpe:8,done:false}]};
 const feedback=feeling=>[{id:'f',workoutId:'w',dayId:'d',date:'2026-12-02',feeling}];
 test('easy adds exactly 2.5 kg, hard drops 2.5 kg and just right holds load',()=>{expect(adjustedWorkoutExercise(ex,feedback('easy'),32,['barbell']).sets[0]?.weightKg).toBe(52.5);expect(adjustedWorkoutExercise(ex,feedback('hard'),32,['barbell']).sets[0]?.weightKg).toBe(47.5);expect(adjustedWorkoutExercise(ex,feedback('right'),32,['barbell']).sets[0]?.weightKg).toBe(50);});

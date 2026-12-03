@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { buildCoachContext, buildRulesBriefing, plainEffortFromRpe } from "../src/lib/fc/coach-context.ts";
-import { buildCores, canFluidMl, formatLitres } from "../src/lib/fc/cores.ts";
-import { exerciseById } from "../src/lib/fc/exercises.ts";
+import { buildCores, canFluidMl, formatLitres } from "@4core/core/cores";
+import { exerciseById } from "@4core/core/exercises";
 import { emptyNutrients } from "../src/lib/fc/foods.ts";
-import { JAKE_PROFILE, computeTargets } from "../src/lib/fc/goals.ts";
-import { PROGRAMMES, getWeekSchedule, programmeById, seedJakeWorkouts } from "../src/lib/fc/programmes.ts";
-import { demoJakePlan } from "../src/lib/fc/training-plan.ts";
+import { JAKE_PROFILE, computeTargets } from "@4core/core/goals";
+import { PROGRAMMES, getWeekSchedule, programmeById, seedJakeWorkouts } from "@4core/core/programmes";
+import { demoJakePlan } from "@4core/core/training-plan";
 import { migrateLogEntry, migrateSavedMeal, normalizeMealType } from "../src/lib/fc/store.ts";
 
 describe("Minimal redesign part 1 rules", () => {

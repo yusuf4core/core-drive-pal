@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { groupLeaderWindow, previousLeaderWindow, pickGroupLeader, groupLeaderStandings, recordGroupLeaderBadge, badgeCount, freshUserGameState, nextLeaderLabel } from "../src/lib/fc/game";
-import { seedDemoGroups, createGroup, joinGroup, leaveGroup } from "../src/lib/fc/social";
+import { groupLeaderWindow, previousLeaderWindow, pickGroupLeader, groupLeaderStandings, recordGroupLeaderBadge, badgeCount, freshUserGameState, nextLeaderLabel } from "@4core/core/game";
+import { seedDemoGroups, createGroup, joinGroup, leaveGroup } from "@4core/core/social";
 import { useDemo, initialData } from "../src/lib/fc/store";
 const at=(value)=>Date.parse(value);
 const anchor=at("2026-12-02T09:00:00Z");
@@ -63,7 +63,7 @@ test("local group management creates chat, synchronises rename and removes depar
 });
 
 test("custom group invite snapshots join without losing member names or capacity",async()=>{
- const {groupInviteToken,groupFromInviteToken}=await import("../src/lib/fc/social");
+ const {groupInviteToken,groupFromInviteToken}=await import("@4core/core/social");
  const group=createGroup({id:"custom",name:"Sunday's team",description:"Local demo",iconColour:"grey"},owner,anchor);
  const token=groupInviteToken(group);const snapshot=groupFromInviteToken(token);
  expect(snapshot?.name).toBe("Sunday's team");expect(snapshot?.members[0]?.id).toBe("fr-jake");

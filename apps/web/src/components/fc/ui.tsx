@@ -4,9 +4,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { CoachAvatar, FourMark } from "./Brand";
 import { CountUpNumber } from "./Feedback";
 import { BackIcon, CloseIcon, HelpIcon, InboxIcon, PointsIcon, SettingsIcon, StreakIcon } from "./icons";
-import { caffeineState, todayKey } from "@/lib/fc/data";
-import { formatStreakLabel } from "@/lib/fc/onboarding";
-import { fmtInt } from "@/lib/fc/simple";
+import { caffeineState, todayKey } from "@4core/core/data";
+import { formatStreakLabel } from "@4core/core/onboarding";
+import { fmtInt } from "@4core/core/simple";
 import { useDemo } from "@/lib/fc/store";
 import { NotificationBell, NotificationInboxSheet } from "./NotificationCenter";
 

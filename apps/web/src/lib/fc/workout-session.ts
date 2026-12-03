@@ -1,5 +1,5 @@
-import type { LoggedExercise, LoggedSet } from "./programmes";
-import type { Exercise } from "./exercises";
+import type { LoggedExercise, LoggedSet } from "@4core/core/programmes";
+import type { Exercise } from "@4core/core/exercises";
 
 export type ActiveExercise = LoggedExercise & {
   slotIndex?: number | undefined;

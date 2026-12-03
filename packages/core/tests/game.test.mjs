@@ -11,7 +11,7 @@ import {
   resolveSundayLeague,
   seedJakeGameState,
   xpForLevel,
-} from "../src/lib/fc/game";
+} from "../src/game.ts";
 
 const NOW = Date.parse("2026-11-30T14:00:00Z");
 

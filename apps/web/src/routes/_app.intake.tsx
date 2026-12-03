@@ -6,12 +6,12 @@ import { FoodSearchSheet } from "@/components/fc/FoodSearchSheet";
 import { FirstRunTip, InfoButton } from "@/components/fc/Help";
 import { CaffeineIcon, CarbsIcon, CreatineIcon, FatIcon, FibreIcon, MealIcon, MoreHorizontalIcon, ProteinIcon, WaterGlassIcon } from "@/components/fc/icons";
 import { CaffeineCard, Chip, EmptyState, F, PageHeader, SegmentedControl, Sheet, Tag, body, card, grid } from "@/components/fc/ui";
-import { formatLitres } from "@/lib/fc/cores";
-import { WEEK_FIXED, longDate, skuById } from "@/lib/fc/data";
+import { formatLitres } from "@4core/core/cores";
+import { WEEK_FIXED, longDate, skuById } from "@4core/core/data";
 import { sumNutrients } from "@/lib/fc/foods";
-import { goalLabel } from "@/lib/fc/goals";
-import { pageHead } from "@/lib/fc/head";
-import { fmtGrams, fmtInt } from "@/lib/fc/simple";
+import { goalLabel } from "@4core/core/goals";
+import { pageHead } from "@4core/core/head";
+import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { MEALS, useDemo, useTodayLog, useTodayTotals, type LogEntry, type MealType } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/intake")({

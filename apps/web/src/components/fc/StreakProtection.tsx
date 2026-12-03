@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useDemo, useTodayTotals } from '@/lib/fc/store';
-import { reconcileStreak } from '@/lib/fc/game';
-import { buildCores, summarizeCores } from '@/lib/fc/cores';
-import { getWeekSchedule, programmeById, computeReadiness } from '@/lib/fc/programmes';
-import { todayKey } from '@/lib/fc/data';
+import { reconcileStreak } from '@4core/core/game';
+import { buildCores, summarizeCores } from '@4core/core/cores';
+import { getWeekSchedule, programmeById, computeReadiness } from '@4core/core/programmes';
+import { todayKey } from '@4core/core/data';
 export function useClosedCores(){
  const s=useDemo(),fuel=useTodayTotals();const schedule=getWeekSchedule(programmeById(s.programmeId,s.generatedProgramme),s.workoutLog,s.programmeWeek);
  return summarizeCores(buildCores({kcal:fuel.total.kcal,kcalTarget:fuel.targets.kcal,protein:fuel.total.protein,proteinTarget:fuel.targets.protein,waterMl:fuel.waterMl,waterTargetMl:fuel.targets.waterMl,canCount:0,trainingDay:!!schedule.todaySession,workoutLoggedToday:s.workoutLog.some(w=>w.date===todayKey()),restDayLogged:s.restDaysLogged.includes(todayKey()),sessionTime:null,sleepHours:s.readiness.sleepHours,readinessScore:computeReadiness(s.readiness).score,forceClosed:s.demoCoresClosedDate===todayKey()})).closedCount;

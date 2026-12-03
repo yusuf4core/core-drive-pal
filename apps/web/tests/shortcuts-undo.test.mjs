@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
-import { unifiedSearch, contextSuggestion, measurementErrors } from '../src/lib/fc/shortcuts';
-import { captureLogChange, undoLogChange } from '../src/lib/fc/log-undo';
+import { unifiedSearch, contextSuggestion, measurementErrors } from '@4core/core/shortcuts';
+import { captureLogChange, undoLogChange } from '@4core/core/log-undo';
 import { freshData } from '../src/lib/fc/store';
 test('unified search resolves food, exercises, cardio and quick actions',()=>{expect(unifiedSearch('banana').some(r=>r.kind==='food')).toBe(true);expect(unifiedSearch('bench').some(r=>r.kind==='exercise')).toBe(true);expect(unifiedSearch('5k run')[0]?.cardioId).toBe('quick-run-outdoor');expect(unifiedSearch('water')[0]?.action).toBe('water');expect(unifiedSearch('unmatchable term')).toEqual([]);});
 test('water undo restores state exactly and expires after five seconds',()=>{const before=freshData(),after={...before,waterMl:{'2026-12-02':250}};const change=captureLogChange(before,after,1000);expect(change?.expiresAt).toBe(6000);if(!change)throw Error('missing undo');expect(undoLogChange(after,change,5999).waterMl).toEqual(before.waterMl);expect(undoLogChange(after,change,6000).waterMl['2026-12-02']).toBe(250);});

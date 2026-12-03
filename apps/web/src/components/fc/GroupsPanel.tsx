@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, F, card } from "./ui";
 
-import { groupLeaderStandings, groupLeaderWindow, nextLeaderLabel } from "@/lib/fc/game";
-import { crewActiveCount, crewStreakQualified, groupInviteToken, type Crew } from "@/lib/fc/social";
+import { groupLeaderStandings, groupLeaderWindow, nextLeaderLabel } from "@4core/core/game";
+import { crewActiveCount, crewStreakQualified, groupInviteToken, type Crew } from "@4core/core/social";
 import { groupChatId, useDemo } from "@/lib/fc/store";
 import "./groups.css";
 

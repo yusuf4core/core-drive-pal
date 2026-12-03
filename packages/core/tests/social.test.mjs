@@ -9,7 +9,7 @@ import {
   isSocialLocked,
   seedJakeSocialState,
   visibleFeedItems,
-} from "../src/lib/fc/social";
+} from "../src/social.ts";
 
 const NOW = Date.parse("2026-11-30T14:00:00Z");
 

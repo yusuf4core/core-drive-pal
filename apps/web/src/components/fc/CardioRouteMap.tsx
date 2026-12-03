@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, Polyline as LeafletPolyline } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { HYDE_PARK_ROUTE, routeSlice } from "@/lib/fc/tracking";
+import { HYDE_PARK_ROUTE, routeSlice } from "@4core/core/tracking";
 
 export function RouteLineSvg({ progress = 1, height = 220 }: { progress?: number; height?: number }) {
   const points = routeSlice(progress);

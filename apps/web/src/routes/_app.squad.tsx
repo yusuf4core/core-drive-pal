@@ -19,16 +19,16 @@ import {
   levelFromXp,
   rankedLeague,
   type BadgeFamily,
-} from "@/lib/fc/game";
+} from "@4core/core/game";
 import {
   friendsLeaderboard,
   visibleFeedItems,
   visibleFriends,
   type ReactionKey,
   type SocialPerson,
-} from "@/lib/fc/social";
-import { todayKey } from "@/lib/fc/data";
-import { pageHead } from "@/lib/fc/head";
+} from "@4core/core/social";
+import { todayKey } from "@4core/core/data";
+import { pageHead } from "@4core/core/head";
 import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export const Route = createFileRoute("/_app/squad")({

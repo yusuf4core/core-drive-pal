@@ -1,6 +1,6 @@
 import { UK_FOODS, nutrientsForItem, type FoodItem } from "./foods";
 import { EXERCISES } from "./exercises";
-import type { LogEntry } from "./store";
+import type { LogEntry } from "./log";
 import type { WorkoutEntry } from "./programmes";
 
 export type QuickResult = { id: string; kind: "food" | "exercise" | "cardio" | "action"; title: string; detail: string; food?: FoodItem; exerciseId?: string; cardioId?: string; action?: "water" | "rest" | "coach" | "scan" };

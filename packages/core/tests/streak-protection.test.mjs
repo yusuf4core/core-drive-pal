@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { freshUserGameState, secureStreakDay, buyFreeze, applyMissedDay, repairStreak, reconcileStreak, STREAK_MILESTONES } from '../src/lib/fc/game';
+import { freshUserGameState, secureStreakDay, buyFreeze, applyMissedDay, repairStreak, reconcileStreak, STREAK_MILESTONES } from '../src/game.ts';
 const NOW=Date.parse('2026-12-02T12:00:00Z');
 test('each 7 logged streak days earns exactly one freeze, capped at two',()=>{let s=freshUserGameState(NOW);for(let i=0;i<21;i++){s=secureStreakDay(s,{perfect:true,nowMs:NOW+i*86400000}).state;if(i===6)expect(s.freezes).toBe(1);}expect(s.freezes).toBe(2);expect(s.streakDays).toBe(21);expect(s.milestoneDays).toBe(21);});
 test('freeze costs 200 XP, never points, and cannot exceed two',()=>{const s={...freshUserGameState(NOW),xp:450};const a=buyFreeze(s);expect(a.state.xp).toBe(250);expect(a.state.freezes).toBe(1);const b=buyFreeze(a.state);expect(b.state.xp).toBe(50);expect(b.state.freezes).toBe(2);expect(buyFreeze(b.state).ok).toBe(false);expect(buyFreeze({...s,xp:199}).ok).toBe(false);});

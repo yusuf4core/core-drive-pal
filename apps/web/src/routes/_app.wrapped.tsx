@@ -5,10 +5,10 @@ import { ChevronLeft, ChevronRight, Share2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Wordmark } from "@/components/fc/Brand";
 import { PageHeader } from "@/components/fc/ui";
-import { computeWrapped, demoNovemberWrapped, previousMonth, wrappedCards } from "@/lib/fc/wrapped";
+import { computeWrapped, demoNovemberWrapped, previousMonth, wrappedCards } from "@4core/core/wrapped";
 import { shareStoryCard } from "@/lib/fc/story-share";
 import { useDemo, userAge } from "@/lib/fc/store";
-import { pageHead } from "@/lib/fc/head";
+import { pageHead } from "@4core/core/head";
 export const Route=createFileRoute("/_app/wrapped")({head:pageHead("4Core Wrapped","Your month of sessions, streaks, food and 4 Cores in one personal story."),component:Wrapped});
 function Wrapped(){
  const s=useDemo(),[month,setMonth]=useState(previousMonth()),[index,setIndex]=useState(0),[height,setHeight]=useState<1350|1920>(1920),touch=useRef(0);

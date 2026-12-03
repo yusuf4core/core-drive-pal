@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { MessageIcon } from "./icons";
 import { EmptyState, F, card } from "./ui";
-import { chatUnreadCount, filterBlockedChats } from "@/lib/fc/chat";
+import { chatUnreadCount, filterBlockedChats } from "@4core/core/chat";
 import { isUnder16, useDemo } from "@/lib/fc/store";
 
 export function ChatList() {

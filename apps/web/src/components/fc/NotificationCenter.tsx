@@ -3,17 +3,17 @@ import { useNavigate } from "@tanstack/react-router";
 import { FourAppIcon } from "./Brand";
 import { BellIcon } from "./icons";
 import { Chip, F, Sheet } from "./ui";
-import { todayKey } from "@/lib/fc/data";
+import { todayKey } from "@4core/core/data";
 import {
   NOTIF_TYPE_LABELS,
   buildNotification,
   type NotifBuildState,
   type NotifType,
 } from "@/lib/fc/notifications";
-import { getWeekSchedule, programmeById } from "@/lib/fc/programmes";
+import { getWeekSchedule, programmeById } from "@4core/core/programmes";
 import { initialData, useDemo, useTodayTotals, userAge } from "@/lib/fc/store";
-import { sessionDisplayName } from "@/lib/fc/simple";
-import { dateKeyFrom, rankedLeague, xpEarnedOnDate } from "@/lib/fc/game";
+import { sessionDisplayName } from "@4core/core/simple";
+import { dateKeyFrom, rankedLeague, xpEarnedOnDate } from "@4core/core/game";
 
 function relativeTime(iso: string): string {
   const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
