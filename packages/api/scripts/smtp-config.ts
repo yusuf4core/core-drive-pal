@@ -1,3 +1,6 @@
+// NOT USED. Auth SMTP is set in the Supabase dashboard (Authentication, then SMTP Settings), with sender
+// 4Core <hello@app.4corefuel.com>. Running this script would overwrite those settings. Kept for reference only.
+//
 // Sends Supabase Auth emails (confirmations, password resets, magic links) through Resend instead of the built-in
 // test mailer, which only delivers to team members and is heavily rate limited.
 //

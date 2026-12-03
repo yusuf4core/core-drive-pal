@@ -83,11 +83,9 @@ bun run auth:config
 bun run db:seed
 ```
 
-Send auth emails through Resend (only once app.4corefuel.com is verified in Resend; needs `RESEND_API_KEY`):
-
-```bash
-bun run auth:smtp -- --domain-verified
-```
+Auth emails (sign-up confirmation, password reset, magic link) go through Resend SMTP. It is set in the
+Supabase dashboard (Authentication, then SMTP Settings), not by a script. Sender: `4Core <hello@app.4corefuel.com>`.
+Change it there. `packages/api/scripts/smtp-config.ts` is not used: running it would overwrite the dashboard settings.
 
 ## Rules
 
