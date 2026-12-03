@@ -18,7 +18,8 @@
     "test:rls": "bun packages/api/tests/rls.ts",
     "test:functions": "bun packages/api/tests/functions.ts",
     "functions:deploy": "supabase functions deploy --use-api --no-verify-jwt",
-    "auth:config": "bun packages/api/scripts/auth-config.ts"
+    "auth:config": "bun packages/api/scripts/auth-config.ts",
+    "db:seed": "bun packages/api/scripts/seed.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
