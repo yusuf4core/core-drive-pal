@@ -1,5 +1,5 @@
-import type { Exercise } from "./exercises";
-import type { ProgrammeDay, WorkoutEntry } from "./programmes";
+import type { Exercise } from "./exercises.ts";
+import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 
 export type TrackingType = "strength" | "weighted-bodyweight" | "bodyweight" | "band" | "loaded-time" | "time" | "cardio" | "intervals";
 

@@ -1,4 +1,4 @@
-import type { Nutrients } from "./foods";
+import type { Nutrients } from "./foods.ts";
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snacks" | "before-training" | "after-training";
 export const MEALS: Array<{ id: MealType; label: string }> = [

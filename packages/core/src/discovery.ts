@@ -1,6 +1,6 @@
-import { EXERCISES, findExerciseByName, type Exercise } from "./exercises";
-import { UK_FOODS, nutrientsForItem } from "./foods";
-import type { Programme } from "./programmes";
+import { EXERCISES, findExerciseByName, type Exercise } from "./exercises.ts";
+import { UK_FOODS, nutrientsForItem } from "./foods.ts";
+import type { Programme } from "./programmes.ts";
 export type Collection = { id: string; title: string; detail: string; art: number };
 export const EXERCISE_COLLECTIONS: Collection[] = [{id:"no-equipment",title:"No equipment",detail:"Your body is enough",art:3},{id:"20min",title:"20-minute sessions",detail:"A short, steady session",art:0},{id:"glutes",title:"Glutes focus",detail:"Hips and lower body",art:0},{id:"dumbbells",title:"Home dumbbells",detail:"A pair and a little space",art:0},{id:"recovery",title:"Recovery and mobility",detail:"Keep movement comfortable",art:3}];
 export const FOOD_COLLECTIONS: Collection[] = [{id:"protein",title:"High-protein snacks",detail:"15 g protein or more",art:3},{id:"before",title:"Before training",detail:"Carb-rich choices",art:3},{id:"after",title:"After training",detail:"Protein for recovery",art:3},{id:"under400",title:"Under 400 kcal",detail:"Per standard serving",art:3},{id:"halal",title:"Halal friendly",detail:"Vegetarian and fish options. Check ingredients and certification.",art:3},{id:"vegetarian",title:"Vegetarian",detail:"No meat or fish",art:3}];

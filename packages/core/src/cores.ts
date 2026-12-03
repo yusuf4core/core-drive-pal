@@ -1,5 +1,5 @@
-import type { LogEntry } from "./log";
-import { recoveryStatus } from "./simple";
+import type { LogEntry } from "./log.ts";
+import { recoveryStatus } from "./simple.ts";
 
 export const SLEEP_GOAL_HOURS = 8;
 export const CAN_FLUID_ML = 330;

@@ -1,2 +1,8 @@
-// Backend client for 4Core. Empty until the API exists.
-export {};
+// Typed Supabase client for 4Core. No React: the web and native apps both use it.
+export * from "./client";
+export * from "./mappers";
+export * from "./profile";
+export * from "./logs";
+export * from "./plans";
+export * from "./workouts";
+export * from "./game";

@@ -1,0 +1,54 @@
+// POST with the user's access token. Recalculates the caller's XP, level, streak, freezes, badges and weekly league XP
+// from their food, water and workout rows, using the rules in packages/core, and saves the result. The request body
+// is ignored: nothing the client sends can change the outcome.
+import { BADGES } from "../../../packages/core/src/game.ts";
+import { REPLAY_BADGES, replayGame, replayInputFromRows, type ReplayRows } from "../../../packages/core/src/game-replay.ts";
+import { adminClient, caller, corsHeaders, json } from "../_shared/http.ts";
+
+type Admin = ReturnType<typeof adminClient>;
+
+async function allRows<T>(admin: Admin, table: string, columns: string, userId: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from(table).select(columns).eq("user_id", userId).order("created_at").order("id").range(from, from + 999);
+    if (error) throw new Error(`Could not read ${table}: ${error.message}`);
+    rows.push(...(data as T[]));
+    if (data.length < 1000) return rows;
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Use POST." }, 405);
+  const me = await caller(req);
+  if (!me) return json({ error: "Sign in to update your progress." }, 401);
+  const admin = adminClient();
+
+  try {
+    const nowMs = Date.now();
+    const [profile, game, foods, water, workouts] = await Promise.all([
+      admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth").eq("id", me.id).maybeSingle(),
+      admin.from("game_state").select("league_tier").eq("user_id", me.id).maybeSingle(),
+      allRows<ReplayRows["foods"][number]>(admin, "food_logs", "id, logged_on, meal, kind, protein, qty, created_at", me.id),
+      allRows<ReplayRows["water"][number]>(admin, "water_logs", "id, logged_on, amount_ml, created_at", me.id),
+      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at", me.id),
+    ]);
+    if (profile.error) throw new Error(profile.error.message);
+    if (game.error) throw new Error(game.error.message);
+
+    const snapshot = replayGame(replayInputFromRows({ profile: profile.data, leagueTier: game.data?.league_tier ?? null, foods, water, workouts }, nowMs));
+
+    // Keep the badge catalogue in step with packages/core.
+    const { error: catalogueError } = await admin.from("badges").upsert(BADGES.map((b) => ({ code: b.id, name: b.name, family: b.family, how: b.how })), { onConflict: "code" });
+    if (catalogueError) throw new Error(catalogueError.message);
+
+    const { data: saved, error } = await admin.rpc("apply_game_sync", { target: me.id, snapshot: { ...snapshot, managedBadges: REPLAY_BADGES } });
+    if (error) throw new Error(error.message);
+
+    const { ledger, ...summary } = snapshot;
+    return json({ nowMs, ...summary, xpEvents: ledger.length, gameState: saved });
+  } catch (error) {
+    console.error(error);
+    return json({ error: "Could not update your progress. Try again." }, 500);
+  }
+});

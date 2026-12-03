@@ -1,7 +1,7 @@
-import { discoveryProgramme } from "./discovery";
-import { seedTwelveWeekHistory } from "./training-history";
-import type { GoalType, UserProfile } from "./goals";
-import type { CardioSummary } from "./tracking";
+import { discoveryProgramme } from "./discovery.ts";
+import { seedTwelveWeekHistory } from "./training-history.ts";
+import type { GoalType, UserProfile } from "./goals.ts";
+import type { CardioSummary } from "./tracking.ts";
 
 export type ExerciseTemplate = {
   id: string;

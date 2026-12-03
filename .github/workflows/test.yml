@@ -19,3 +19,6 @@ jobs:
 
       - name: Test
         run: bun test
+
+      - name: Type-check the API package (database types must match packages/core)
+        run: bun run --filter @4core/api typecheck

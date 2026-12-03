@@ -1,0 +1,47 @@
+import { describe, expect, it } from "bun:test";
+import { demoJakePlan } from "@4core/core/training-plan";
+import { seedJakeWorkouts } from "@4core/core/programmes";
+import type { LogEntry } from "@4core/core/log";
+import { foodLogToRow, programmeToRows, rowToFoodLog, rowsToProgramme, rowsToWorkout, workoutToRows } from "../src/mappers";
+import type { Tables } from "../src/client";
+
+const userId = "00000000-0000-4000-8000-000000000001";
+const stamps = { created_at: "2026-12-03T00:00:00Z", updated_at: "2026-12-03T00:00:00Z" };
+let n = 0;
+const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
+
+describe("api mappers", () => {
+  it("round-trips a food log entry", () => {
+    const entry: LogEntry = {
+      id: "local-1", date: "2026-12-03", time: "08:15", meal: "breakfast", kind: "food", name: "Porridge", servingLabel: "1 bowl", qty: 1.5, source: "search", pts: 0,
+      nutrients: { kcal: 350, protein: 12, carbs: 55, sugar: 8, fat: 7, satFat: 1.5, fibre: 6, sodium: 120, potassium: 300, caffeine: 0, creatine: 0 },
+    };
+    const row = { ...foodLogToRow(entry, userId), id: "db-1", ...stamps, logged_time: "08:15:00" } as Tables<"food_logs">;
+    expect(rowToFoodLog(row)).toEqual({ ...entry, id: "db-1" });
+  });
+
+  it("round-trips the demo Upper/Lower plan through plan, session and exercise rows", () => {
+    const plan = demoJakePlan();
+    const rows = programmeToRows(plan, userId, { source: "generated", version: 1, active: true, newId });
+    expect(rows.plan.split).toBe("upper-lower");
+    expect(rows.sessions.every((s) => s.row.plan_id === rows.plan.id && s.exercises.every((e) => e.session_id === s.row.id))).toBe(true);
+    const planRow = { ...rows.plan, ...stamps } as Tables<"plans">;
+    const sessionRows = rows.sessions.map((s) => ({ ...s.row, ...stamps, plan_exercises: s.exercises.map((e, i) => ({ ...e, id: `e${i}`, ...stamps })) })) as Array<Tables<"plan_sessions"> & { plan_exercises: Array<Tables<"plan_exercises">> }>;
+    const back = rowsToProgramme(planRow, sessionRows.reverse());
+    expect(back).toEqual({ id: plan.id, goal: plan.goal, name: plan.name, daysPerWeek: plan.daysPerWeek, deloadEvery: plan.deloadEvery, summary: plan.summary, days: plan.days });
+  });
+
+  it("round-trips logged workouts, sets in order and cardio included", () => {
+    const workouts = seedJakeWorkouts(new Date("2026-12-03T12:00:00Z"));
+    expect(workouts.length).toBeGreaterThan(5);
+    for (const entry of workouts) {
+      const rows = workoutToRows(entry, userId, { id: "w-db" });
+      expect(rows.sets.every((s) => s.workout_id === "w-db")).toBe(true);
+      const sets = rows.sets.map((s, i) => ({ ...s, id: `s${i}`, ...stamps })) as Array<Tables<"workout_sets">>;
+      const cardio = rows.cardio ? ({ ...rows.cardio, id: "c1", ...stamps } as Tables<"cardio_sessions">) : null;
+      const back = rowsToWorkout({ ...rows.workout, ...stamps } as Tables<"workouts">, sets.reverse(), cardio);
+      const normalise = (w: typeof entry) => ({ ...w, id: "w-db", week: Math.max(1, w.week), durationMin: Math.round(w.durationMin), exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, rpe: s.rpe >= 1 && s.rpe <= 10 ? s.rpe : 0, setType: s.setType ?? "working" })) })) });
+      expect(JSON.parse(JSON.stringify(back))).toEqual(JSON.parse(JSON.stringify(normalise(entry))));
+    }
+  });
+});

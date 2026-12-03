@@ -1,4 +1,4 @@
-import { PER_CAN, skuById } from "./data";
+import { PER_CAN, skuById } from "./data.ts";
 
 export type Nutrients = {
   kcal: number;
