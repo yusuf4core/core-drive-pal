@@ -113,7 +113,7 @@ async function main() {
     // A cannot update B's row.
     const update = await a.client.from(table).update({ created_at: "2000-01-01T00:00:00Z" }).eq("id", theirs.id).select("id");
     const afterUpdate = await admin.from(table).select("created_at").eq("id", theirs.id).single();
-    record(table, "cannot update B", (update.error !== null || update.data?.length === 0) && afterUpdate.data?.created_at === theirs.created_at, update.error?.message);
+    record(table, "cannot update B", (update.error !== null || update.data?.length === 0) && afterUpdate.data?.created_at === theirs["created_at"], update.error?.message);
 
     // A cannot delete B's row.
     const del = await a.client.from(table).delete().eq("id", theirs.id).select("id");

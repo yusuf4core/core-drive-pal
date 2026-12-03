@@ -1,0 +1,1667 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      badges: {
+        Row: {
+          code: string
+          created_at: string
+          family: Database["public"]["Enums"]["badge_family"]
+          how: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          family: Database["public"]["Enums"]["badge_family"]
+          how: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          family?: Database["public"]["Enums"]["badge_family"]
+          how?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cardio_sessions: {
+        Row: {
+          activity: string
+          avg_hr: number
+          avg_pace_sec_km: number
+          calories: number
+          created_at: string
+          distance_km: number
+          duration_sec: number
+          heart_rate_zones: number[]
+          id: string
+          max_hr: number
+          performed_on: string
+          route: NonNullable<Json>
+          source: Database["public"]["Enums"]["cardio_source"]
+          splits: NonNullable<Json>
+          steps: number
+          tracking_type: Database["public"]["Enums"]["cardio_tracking_type"]
+          updated_at: string
+          user_id: string
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity?: string
+          avg_hr?: number
+          avg_pace_sec_km?: number
+          calories?: number
+          created_at?: string
+          distance_km?: number
+          duration_sec: number
+          heart_rate_zones?: number[]
+          id?: string
+          max_hr?: number
+          performed_on: string
+          route?: NonNullable<Json>
+          source?: Database["public"]["Enums"]["cardio_source"]
+          splits?: NonNullable<Json>
+          steps?: number
+          tracking_type: Database["public"]["Enums"]["cardio_tracking_type"]
+          updated_at?: string
+          user_id: string
+          workout_id?: string | null
+        }
+        Update: {
+          activity?: string
+          avg_hr?: number
+          avg_pace_sec_km?: number
+          calories?: number
+          created_at?: string
+          distance_km?: number
+          duration_sec?: number
+          heart_rate_zones?: number[]
+          id?: string
+          max_hr?: number
+          performed_on?: string
+          route?: NonNullable<Json>
+          source?: Database["public"]["Enums"]["cardio_source"]
+          splits?: NonNullable<Json>
+          steps?: number
+          tracking_type?: Database["public"]["Enums"]["cardio_tracking_type"]
+          updated_at?: string
+          user_id?: string
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cardio_sessions_workout_owner_fkey"
+            columns: ["workout_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      consents: {
+        Row: {
+          created_at: string
+          granted: boolean
+          id: string
+          kind: Database["public"]["Enums"]["consent_kind"]
+          policy_version: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted: boolean
+          id?: string
+          kind: Database["public"]["Enums"]["consent_kind"]
+          policy_version?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted?: boolean
+          id?: string
+          kind?: Database["public"]["Enums"]["consent_kind"]
+          policy_version?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_progress: {
+        Row: {
+          created_at: string
+          day: string
+          energy_pct: number
+          hydration_pct: number
+          id: string
+          performance_pct: number
+          recovery_pct: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          energy_pct?: number
+          hydration_pct?: number
+          id?: string
+          performance_pct?: number
+          recovery_pct?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          energy_pct?: number
+          hydration_pct?: number
+          id?: string
+          performance_pct?: number
+          recovery_pct?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      devices: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          id: string
+          last_seen_at: string
+          platform: Database["public"]["Enums"]["device_platform"]
+          push_token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform: Database["public"]["Enums"]["device_platform"]
+          push_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          platform?: Database["public"]["Enums"]["device_platform"]
+          push_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      error_logs: {
+        Row: {
+          app_version: string | null
+          context: Json | null
+          created_at: string
+          id: string
+          message: string
+          platform: Database["public"]["Enums"]["device_platform"] | null
+          route: string | null
+          stack: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          context?: Json | null
+          created_at?: string
+          id?: string
+          message: string
+          platform?: Database["public"]["Enums"]["device_platform"] | null
+          route?: string | null
+          stack?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          context?: Json | null
+          created_at?: string
+          id?: string
+          message?: string
+          platform?: Database["public"]["Enums"]["device_platform"] | null
+          route?: string | null
+          stack?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      feedback: {
+        Row: {
+          comment: string
+          context: Json | null
+          correct: boolean | null
+          created_at: string
+          food_name: string | null
+          id: string
+          kind: Database["public"]["Enums"]["feedback_kind"]
+          score: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string
+          context?: Json | null
+          correct?: boolean | null
+          created_at?: string
+          food_name?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["feedback_kind"]
+          score?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string
+          context?: Json | null
+          correct?: boolean | null
+          created_at?: string
+          food_name?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["feedback_kind"]
+          score?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      food_logs: {
+        Row: {
+          brand: string | null
+          caffeine: number
+          carbs: number
+          created_at: string
+          creatine: number
+          fat: number
+          fibre: number
+          id: string
+          kcal: number
+          kind: Database["public"]["Enums"]["food_kind"]
+          logged_on: string
+          logged_time: string
+          meal: Database["public"]["Enums"]["meal_type"]
+          name: string
+          points: number
+          potassium: number
+          protein: number
+          qty: number
+          sat_fat: number
+          serving_label: string
+          sku: string | null
+          sodium: number
+          source: Database["public"]["Enums"]["log_source"]
+          sugar: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand?: string | null
+          caffeine?: number
+          carbs?: number
+          created_at?: string
+          creatine?: number
+          fat?: number
+          fibre?: number
+          id?: string
+          kcal?: number
+          kind?: Database["public"]["Enums"]["food_kind"]
+          logged_on: string
+          logged_time: string
+          meal: Database["public"]["Enums"]["meal_type"]
+          name: string
+          points?: number
+          potassium?: number
+          protein?: number
+          qty?: number
+          sat_fat?: number
+          serving_label: string
+          sku?: string | null
+          sodium?: number
+          source?: Database["public"]["Enums"]["log_source"]
+          sugar?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand?: string | null
+          caffeine?: number
+          carbs?: number
+          created_at?: string
+          creatine?: number
+          fat?: number
+          fibre?: number
+          id?: string
+          kcal?: number
+          kind?: Database["public"]["Enums"]["food_kind"]
+          logged_on?: string
+          logged_time?: string
+          meal?: Database["public"]["Enums"]["meal_type"]
+          name?: string
+          points?: number
+          potassium?: number
+          protein?: number
+          qty?: number
+          sat_fat?: number
+          serving_label?: string
+          sku?: string | null
+          sodium?: number
+          source?: Database["public"]["Enums"]["log_source"]
+          sugar?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      game_state: {
+        Row: {
+          active_days: number
+          best_streak: number
+          created_at: string
+          freeze_earn_progress: number
+          freezes: number
+          id: string
+          league_tier: Database["public"]["Enums"]["league_tier"]
+          level: number
+          milestone_days: number
+          streak_days: number
+          streak_last_secured_on: string | null
+          updated_at: string
+          user_id: string
+          weekly_xp: number
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          active_days?: number
+          best_streak?: number
+          created_at?: string
+          freeze_earn_progress?: number
+          freezes?: number
+          id?: string
+          league_tier?: Database["public"]["Enums"]["league_tier"]
+          level?: number
+          milestone_days?: number
+          streak_days?: number
+          streak_last_secured_on?: string | null
+          updated_at?: string
+          user_id: string
+          weekly_xp?: number
+          xp?: number
+        }
+        Update: {
+          active_days?: number
+          best_streak?: number
+          created_at?: string
+          freeze_earn_progress?: number
+          freezes?: number
+          id?: string
+          league_tier?: Database["public"]["Enums"]["league_tier"]
+          level?: number
+          milestone_days?: number
+          streak_days?: number
+          streak_last_secured_on?: string | null
+          updated_at?: string
+          user_id?: string
+          weekly_xp?: number
+          xp?: number
+        }
+        Relationships: []
+      }
+      league_members: {
+        Row: {
+          created_at: string
+          id: string
+          league_id: string
+          outcome: Database["public"]["Enums"]["league_outcome"] | null
+          points_won: number
+          rank: number | null
+          updated_at: string
+          user_id: string
+          weekly_xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          league_id: string
+          outcome?: Database["public"]["Enums"]["league_outcome"] | null
+          points_won?: number
+          rank?: number | null
+          updated_at?: string
+          user_id: string
+          weekly_xp?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          league_id?: string
+          outcome?: Database["public"]["Enums"]["league_outcome"] | null
+          points_won?: number
+          rank?: number | null
+          updated_at?: string
+          user_id?: string
+          weekly_xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "league_members_league_id_fkey"
+            columns: ["league_id"]
+            isOneToOne: false
+            referencedRelation: "leagues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leagues: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          starts_at: string
+          tier: Database["public"]["Enums"]["league_tier"]
+          updated_at: string
+          week_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          starts_at: string
+          tier: Database["public"]["Enums"]["league_tier"]
+          updated_at?: string
+          week_key: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          starts_at?: string
+          tier?: Database["public"]["Enums"]["league_tier"]
+          updated_at?: string
+          week_key?: string
+        }
+        Relationships: []
+      }
+      notification_settings: {
+        Row: {
+          coach: boolean
+          created_at: string
+          fuel: boolean
+          id: string
+          morning_digest: boolean
+          morning_digest_time: string
+          offers: boolean
+          quiet_hours_enabled: boolean
+          quiet_hours_end: string
+          quiet_hours_start: string
+          rewards: boolean
+          session_reminders: boolean
+          social: boolean
+          squad_activity: boolean
+          streak_at_risk: boolean
+          training: boolean
+          updated_at: string
+          user_id: string
+          weekly_checkin: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          coach?: boolean
+          created_at?: string
+          fuel?: boolean
+          id?: string
+          morning_digest?: boolean
+          morning_digest_time?: string
+          offers?: boolean
+          quiet_hours_enabled?: boolean
+          quiet_hours_end?: string
+          quiet_hours_start?: string
+          rewards?: boolean
+          session_reminders?: boolean
+          social?: boolean
+          squad_activity?: boolean
+          streak_at_risk?: boolean
+          training?: boolean
+          updated_at?: string
+          user_id: string
+          weekly_checkin?: boolean
+        }
+        Update: {
+          coach?: boolean
+          created_at?: string
+          fuel?: boolean
+          id?: string
+          morning_digest?: boolean
+          morning_digest_time?: string
+          offers?: boolean
+          quiet_hours_enabled?: boolean
+          quiet_hours_end?: string
+          quiet_hours_start?: string
+          rewards?: boolean
+          session_reminders?: boolean
+          social?: boolean
+          squad_activity?: boolean
+          streak_at_risk?: boolean
+          training?: boolean
+          updated_at?: string
+          user_id?: string
+          weekly_checkin?: boolean
+        }
+        Relationships: []
+      }
+      personal_records: {
+        Row: {
+          achieved_on: string
+          created_at: string
+          exercise_id: string
+          id: string
+          metric: Database["public"]["Enums"]["progress_metric"]
+          reps: number | null
+          updated_at: string
+          user_id: string
+          value: number
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          achieved_on: string
+          created_at?: string
+          exercise_id: string
+          id?: string
+          metric: Database["public"]["Enums"]["progress_metric"]
+          reps?: number | null
+          updated_at?: string
+          user_id: string
+          value: number
+          workout_id?: string | null
+        }
+        Update: {
+          achieved_on?: string
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          metric?: Database["public"]["Enums"]["progress_metric"]
+          reps?: number | null
+          updated_at?: string
+          user_id?: string
+          value?: number
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_records_workout_owner_fkey"
+            columns: ["workout_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      plan_exercises: {
+        Row: {
+          alternatives: string[]
+          created_at: string
+          exercise_id: string
+          id: string
+          is_lower: boolean
+          name: string
+          position: number
+          reps: string
+          rest_sec: number
+          session_id: string
+          sets: number
+          target_rpe: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alternatives?: string[]
+          created_at?: string
+          exercise_id: string
+          id?: string
+          is_lower?: boolean
+          name: string
+          position: number
+          reps: string
+          rest_sec: number
+          session_id: string
+          sets: number
+          target_rpe: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alternatives?: string[]
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          is_lower?: boolean
+          name?: string
+          position?: number
+          reps?: string
+          rest_sec?: number
+          session_id?: string
+          sets?: number
+          target_rpe?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_exercises_session_owner_fkey"
+            columns: ["session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "plan_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      plan_sessions: {
+        Row: {
+          created_at: string
+          day_id: string
+          day_label: string
+          est_minutes: number
+          id: string
+          load: Database["public"]["Enums"]["session_load"]
+          plan_id: string
+          position: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_id: string
+          day_label: string
+          est_minutes?: number
+          id?: string
+          load?: Database["public"]["Enums"]["session_load"]
+          plan_id: string
+          position: number
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day_id?: string
+          day_label?: string
+          est_minutes?: number
+          id?: string
+          load?: Database["public"]["Enums"]["session_load"]
+          plan_id?: string
+          position?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_sessions_plan_owner_fkey"
+            columns: ["plan_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          created_at: string
+          days_per_week: number
+          deload_every: number
+          details: Json | null
+          goal: Database["public"]["Enums"]["goal_type"]
+          id: string
+          is_active: boolean
+          name: string
+          preferences: Json | null
+          programme_id: string
+          source: Database["public"]["Enums"]["plan_source"]
+          split: Database["public"]["Enums"]["plan_split"] | null
+          summary: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          days_per_week: number
+          deload_every?: number
+          details?: Json | null
+          goal: Database["public"]["Enums"]["goal_type"]
+          id?: string
+          is_active?: boolean
+          name: string
+          preferences?: Json | null
+          programme_id: string
+          source: Database["public"]["Enums"]["plan_source"]
+          split?: Database["public"]["Enums"]["plan_split"] | null
+          summary?: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          days_per_week?: number
+          deload_every?: number
+          details?: Json | null
+          goal?: Database["public"]["Enums"]["goal_type"]
+          id?: string
+          is_active?: boolean
+          name?: string
+          preferences?: Json | null
+          programme_id?: string
+          source?: Database["public"]["Enums"]["plan_source"]
+          split?: Database["public"]["Enums"]["plan_split"] | null
+          summary?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          activity: Database["public"]["Enums"]["activity_level"] | null
+          age_band: Database["public"]["Enums"]["age_band"]
+          avatar_path: string | null
+          avatar_status: Database["public"]["Enums"]["avatar_status"]
+          bio: string | null
+          created_at: string
+          date_of_birth: string
+          diet: Database["public"]["Enums"]["diet_type"] | null
+          equipment: Database["public"]["Enums"]["equipment_access"] | null
+          experience: Database["public"]["Enums"]["experience_level"] | null
+          first_name: string
+          goal: Database["public"]["Enums"]["goal_type"] | null
+          height_cm: number | null
+          id: string
+          sex: Database["public"]["Enums"]["sex"] | null
+          training_days: number | null
+          units: Database["public"]["Enums"]["unit_system"]
+          updated_at: string
+          username: string | null
+          username_changed_at: string | null
+          weight_kg: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity?: Database["public"]["Enums"]["activity_level"] | null
+          age_band: Database["public"]["Enums"]["age_band"]
+          avatar_path?: string | null
+          avatar_status?: Database["public"]["Enums"]["avatar_status"]
+          bio?: string | null
+          created_at?: string
+          date_of_birth: string
+          diet?: Database["public"]["Enums"]["diet_type"] | null
+          equipment?: Database["public"]["Enums"]["equipment_access"] | null
+          experience?: Database["public"]["Enums"]["experience_level"] | null
+          first_name?: string
+          goal?: Database["public"]["Enums"]["goal_type"] | null
+          height_cm?: number | null
+          id: string
+          sex?: Database["public"]["Enums"]["sex"] | null
+          training_days?: number | null
+          units?: Database["public"]["Enums"]["unit_system"]
+          updated_at?: string
+          username?: string | null
+          username_changed_at?: string | null
+          weight_kg?: number | null
+        }
+        Update: {
+          activity?: Database["public"]["Enums"]["activity_level"] | null
+          age_band?: Database["public"]["Enums"]["age_band"]
+          avatar_path?: string | null
+          avatar_status?: Database["public"]["Enums"]["avatar_status"]
+          bio?: string | null
+          created_at?: string
+          date_of_birth?: string
+          diet?: Database["public"]["Enums"]["diet_type"] | null
+          equipment?: Database["public"]["Enums"]["equipment_access"] | null
+          experience?: Database["public"]["Enums"]["experience_level"] | null
+          first_name?: string
+          goal?: Database["public"]["Enums"]["goal_type"] | null
+          height_cm?: number | null
+          id?: string
+          sex?: Database["public"]["Enums"]["sex"] | null
+          training_days?: number | null
+          units?: Database["public"]["Enums"]["unit_system"]
+          updated_at?: string
+          username?: string | null
+          username_changed_at?: string | null
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
+      saved_foods: {
+        Row: {
+          barcode: string | null
+          brand: string | null
+          created_at: string
+          id: string
+          name: string
+          per_100g: NonNullable<Json>
+          per_serving: Json | null
+          serving_grams: number
+          serving_label: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          brand?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          per_100g: NonNullable<Json>
+          per_serving?: Json | null
+          serving_grams: number
+          serving_label: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          barcode?: string | null
+          brand?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          per_100g?: NonNullable<Json>
+          per_serving?: Json | null
+          serving_grams?: number
+          serving_label?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_meals: {
+        Row: {
+          created_at: string
+          id: string
+          items: NonNullable<Json>
+          meal: Database["public"]["Enums"]["meal_type"] | null
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          meal?: Database["public"]["Enums"]["meal_type"] | null
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          meal?: Database["public"]["Enums"]["meal_type"] | null
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      session_feedback: {
+        Row: {
+          created_at: string
+          day_id: string
+          feedback_on: string
+          feeling: Database["public"]["Enums"]["session_feeling"]
+          id: string
+          pain_exercise_id: string | null
+          updated_at: string
+          user_id: string
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_id: string
+          feedback_on: string
+          feeling: Database["public"]["Enums"]["session_feeling"]
+          id?: string
+          pain_exercise_id?: string | null
+          updated_at?: string
+          user_id: string
+          workout_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          day_id?: string
+          feedback_on?: string
+          feeling?: Database["public"]["Enums"]["session_feeling"]
+          id?: string
+          pain_exercise_id?: string | null
+          updated_at?: string
+          user_id?: string
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_feedback_workout_owner_fkey"
+            columns: ["workout_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      settings: {
+        Row: {
+          created_at: string
+          id: string
+          leagues: boolean
+          share_level: boolean
+          share_prs: boolean
+          share_streak: boolean
+          share_workouts: boolean
+          timezone: string
+          training_time_slot:
+            | Database["public"]["Enums"]["training_time_slot"]
+            | null
+          updated_at: string
+          user_id: string
+          visibility: Database["public"]["Enums"]["profile_visibility"]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          leagues?: boolean
+          share_level?: boolean
+          share_prs?: boolean
+          share_streak?: boolean
+          share_workouts?: boolean
+          timezone?: string
+          training_time_slot?:
+            | Database["public"]["Enums"]["training_time_slot"]
+            | null
+          updated_at?: string
+          user_id: string
+          visibility?: Database["public"]["Enums"]["profile_visibility"]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          leagues?: boolean
+          share_level?: boolean
+          share_prs?: boolean
+          share_streak?: boolean
+          share_workouts?: boolean
+          timezone?: string
+          training_time_slot?:
+            | Database["public"]["Enums"]["training_time_slot"]
+            | null
+          updated_at?: string
+          user_id?: string
+          visibility?: Database["public"]["Enums"]["profile_visibility"]
+        }
+        Relationships: []
+      }
+      sleep_logs: {
+        Row: {
+          bedtime: string | null
+          created_at: string
+          duration_min: number
+          hrv_ms: number | null
+          id: string
+          quality: number | null
+          resting_hr: number | null
+          slept_on: string
+          source: string
+          updated_at: string
+          user_id: string
+          wake_time: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bedtime?: string | null
+          created_at?: string
+          duration_min: number
+          hrv_ms?: number | null
+          id?: string
+          quality?: number | null
+          resting_hr?: number | null
+          slept_on: string
+          source?: string
+          updated_at?: string
+          user_id: string
+          wake_time?: string | null
+        }
+        Update: {
+          bedtime?: string | null
+          created_at?: string
+          duration_min?: number
+          hrv_ms?: number | null
+          id?: string
+          quality?: number | null
+          resting_hr?: number | null
+          slept_on?: string
+          source?: string
+          updated_at?: string
+          user_id?: string
+          wake_time?: string | null
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_id: string
+          count: number
+          created_at: string
+          first_earned_at: string
+          id: string
+          last_earned_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_id: string
+          count?: number
+          created_at?: string
+          first_earned_at?: string
+          id?: string
+          last_earned_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          count?: number
+          created_at?: string
+          first_earned_at?: string
+          id?: string
+          last_earned_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      water_logs: {
+        Row: {
+          amount_ml: number
+          created_at: string
+          id: string
+          logged_at: string
+          logged_on: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_ml: number
+          created_at?: string
+          id?: string
+          logged_at?: string
+          logged_on: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_ml?: number
+          created_at?: string
+          id?: string
+          logged_at?: string
+          logged_on?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      workout_sets: {
+        Row: {
+          created_at: string
+          done: boolean
+          exercise_id: string
+          exercise_name: string
+          exercise_position: number
+          id: string
+          is_lower: boolean
+          note: string | null
+          reps: number
+          rest_sec: number | null
+          rpe: number | null
+          set_position: number
+          set_type: Database["public"]["Enums"]["set_type"]
+          updated_at: string
+          user_id: string
+          weight_kg: number
+          workout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done?: boolean
+          exercise_id: string
+          exercise_name: string
+          exercise_position: number
+          id?: string
+          is_lower?: boolean
+          note?: string | null
+          reps?: number
+          rest_sec?: number | null
+          rpe?: number | null
+          set_position: number
+          set_type?: Database["public"]["Enums"]["set_type"]
+          updated_at?: string
+          user_id: string
+          weight_kg?: number
+          workout_id: string
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          exercise_id?: string
+          exercise_name?: string
+          exercise_position?: number
+          id?: string
+          is_lower?: boolean
+          note?: string | null
+          reps?: number
+          rest_sec?: number | null
+          rpe?: number | null
+          set_position?: number
+          set_type?: Database["public"]["Enums"]["set_type"]
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_sets_workout_owner_fkey"
+            columns: ["workout_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      workouts: {
+        Row: {
+          created_at: string
+          day_id: string
+          duration_min: number
+          id: string
+          performed_on: string
+          plan_id: string | null
+          plan_session_id: string | null
+          programme_id: string
+          prs: string[]
+          started_at: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          volume_kg: number
+          week: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_id: string
+          duration_min?: number
+          id?: string
+          performed_on: string
+          plan_id?: string | null
+          plan_session_id?: string | null
+          programme_id: string
+          prs?: string[]
+          started_at?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          volume_kg?: number
+          week?: number
+        }
+        Update: {
+          created_at?: string
+          day_id?: string
+          duration_min?: number
+          id?: string
+          performed_on?: string
+          plan_id?: string | null
+          plan_session_id?: string | null
+          programme_id?: string
+          prs?: string[]
+          started_at?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          volume_kg?: number
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workouts_plan_owner_fkey"
+            columns: ["plan_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "workouts_plan_session_owner_fkey"
+            columns: ["plan_session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "plan_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      xp_events: {
+        Row: {
+          created_at: string
+          event_on: string
+          everyday: boolean
+          id: string
+          label: string
+          month_key: string
+          occurred_at: string
+          type: Database["public"]["Enums"]["xp_event_type"]
+          updated_at: string
+          user_id: string
+          week_key: string
+          workout_id: string | null
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_on: string
+          everyday?: boolean
+          id?: string
+          label?: string
+          month_key: string
+          occurred_at?: string
+          type: Database["public"]["Enums"]["xp_event_type"]
+          updated_at?: string
+          user_id: string
+          week_key: string
+          workout_id?: string | null
+          xp: number
+        }
+        Update: {
+          created_at?: string
+          event_on?: string
+          everyday?: boolean
+          id?: string
+          label?: string
+          month_key?: string
+          occurred_at?: string
+          type?: Database["public"]["Enums"]["xp_event_type"]
+          updated_at?: string
+          user_id?: string
+          week_key?: string
+          workout_id?: string | null
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_events_workout_owner_fkey"
+            columns: ["workout_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      public_profiles: {
+        Row: {
+          avatar_path: string | null
+          first_name: string | null
+          id: string | null
+          level: number | null
+          streak: number | null
+          username: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      activity_level: "sedentary" | "light" | "moderate" | "active" | "athlete"
+      age_band: "16-17" | "18+"
+      avatar_status: "none" | "pending" | "approved" | "rejected"
+      badge_family: "Consistency" | "Strength" | "Fuel" | "Explorer" | "Social"
+      cardio_source: "Apple Health" | "Manual"
+      cardio_tracking_type: "cardio" | "intervals" | "time"
+      consent_kind: "terms" | "privacy" | "health_data" | "marketing"
+      device_platform: "ios" | "android" | "web"
+      diet_type: "omnivore" | "pescatarian" | "vegetarian" | "vegan" | "halal"
+      equipment_access: "gym" | "dumbbells" | "bodyweight"
+      experience_level: "beginner" | "intermediate" | "advanced"
+      feedback_kind: "recommendation" | "food" | "general"
+      food_kind: "4core" | "food"
+      goal_type: "build" | "lean" | "perform" | "maintain"
+      league_outcome: "promoted" | "stayed" | "demoted"
+      league_tier:
+        | "Bronze"
+        | "Silver"
+        | "Gold"
+        | "Platinum"
+        | "Diamond"
+        | "Core"
+      log_source:
+        | "scan"
+        | "scan · no pts"
+        | "manual"
+        | "barcode"
+        | "search"
+        | "quick-add"
+        | "recipe"
+        | "queued"
+        | "photo"
+      meal_type:
+        | "breakfast"
+        | "lunch"
+        | "dinner"
+        | "snacks"
+        | "before-training"
+        | "after-training"
+      plan_source: "generated" | "edited" | "custom"
+      plan_split:
+        | "auto"
+        | "full-body"
+        | "upper-lower"
+        | "ppl"
+        | "ppl2"
+        | "arnold"
+        | "bro"
+        | "hybrid"
+      profile_visibility: "public" | "friends" | "private"
+      progress_metric: "weight" | "oneRm" | "setVolume" | "totalVolume" | "reps"
+      session_feeling: "easy" | "right" | "hard"
+      session_load: "low" | "moderate" | "high"
+      set_type: "working" | "warmup"
+      sex: "male" | "female"
+      training_time_slot: "morning" | "after-work" | "evening"
+      unit_system: "metric" | "imperial"
+      xp_event_type:
+        | "meal_logged"
+        | "food_log_complete"
+        | "protein_target_hit"
+        | "water_target_hit"
+        | "workout_finished"
+        | "new_pr"
+        | "rest_day_logged"
+        | "coach_action"
+        | "daily_quest"
+        | "weekly_quest"
+        | "perfect_day"
+        | "friend_joined"
+        | "streak_milestone"
+        | "challenge_win"
+        | "challenge_finish"
+        | "train_together"
+        | "can_scan"
+        | "demo_grant"
+        | "group_leader"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      activity_level: ["sedentary", "light", "moderate", "active", "athlete"],
+      age_band: ["16-17", "18+"],
+      avatar_status: ["none", "pending", "approved", "rejected"],
+      badge_family: ["Consistency", "Strength", "Fuel", "Explorer", "Social"],
+      cardio_source: ["Apple Health", "Manual"],
+      cardio_tracking_type: ["cardio", "intervals", "time"],
+      consent_kind: ["terms", "privacy", "health_data", "marketing"],
+      device_platform: ["ios", "android", "web"],
+      diet_type: ["omnivore", "pescatarian", "vegetarian", "vegan", "halal"],
+      equipment_access: ["gym", "dumbbells", "bodyweight"],
+      experience_level: ["beginner", "intermediate", "advanced"],
+      feedback_kind: ["recommendation", "food", "general"],
+      food_kind: ["4core", "food"],
+      goal_type: ["build", "lean", "perform", "maintain"],
+      league_outcome: ["promoted", "stayed", "demoted"],
+      league_tier: ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"],
+      log_source: [
+        "scan",
+        "scan · no pts",
+        "manual",
+        "barcode",
+        "search",
+        "quick-add",
+        "recipe",
+        "queued",
+        "photo",
+      ],
+      meal_type: [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snacks",
+        "before-training",
+        "after-training",
+      ],
+      plan_source: ["generated", "edited", "custom"],
+      plan_split: [
+        "auto",
+        "full-body",
+        "upper-lower",
+        "ppl",
+        "ppl2",
+        "arnold",
+        "bro",
+        "hybrid",
+      ],
+      profile_visibility: ["public", "friends", "private"],
+      progress_metric: ["weight", "oneRm", "setVolume", "totalVolume", "reps"],
+      session_feeling: ["easy", "right", "hard"],
+      session_load: ["low", "moderate", "high"],
+      set_type: ["working", "warmup"],
+      sex: ["male", "female"],
+      training_time_slot: ["morning", "after-work", "evening"],
+      unit_system: ["metric", "imperial"],
+      xp_event_type: [
+        "meal_logged",
+        "food_log_complete",
+        "protein_target_hit",
+        "water_target_hit",
+        "workout_finished",
+        "new_pr",
+        "rest_day_logged",
+        "coach_action",
+        "daily_quest",
+        "weekly_quest",
+        "perfect_day",
+        "friend_joined",
+        "streak_milestone",
+        "challenge_win",
+        "challenge_finish",
+        "train_together",
+        "can_scan",
+        "demo_grant",
+        "group_leader",
+      ],
+    },
+  },
+} as const
