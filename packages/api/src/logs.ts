@@ -1,24 +1,37 @@
 import type { LogEntry } from "@4core/core/log";
 import { currentUserId, unwrap, unwrapMaybe, type Db, type Tables, type TablesInsert } from "./client";
 import { foodLogToRow, rowToFoodLog } from "./mappers";
+import { afterGameWrite, type GameWriteOptions } from "./game";
 
 export async function listFoodLogs(db: Db, from: string, to: string = from): Promise<LogEntry[]> {
   const rows = unwrap(await db.from("food_logs").select("*").gte("logged_on", from).lte("logged_on", to).order("logged_on").order("logged_time"));
   return rows.map(rowToFoodLog);
 }
 
-export async function addFoodLog(db: Db, entry: LogEntry): Promise<LogEntry> {
+// Food, water and workout writes feed the game rules, so each one asks the server to recalculate (see game.ts).
+
+export async function addFoodLog(db: Db, entry: LogEntry, opts: GameWriteOptions = {}): Promise<LogEntry> {
   const userId = await currentUserId(db);
-  return rowToFoodLog(unwrap(await db.from("food_logs").insert(foodLogToRow(entry, userId)).select("*").single()));
+  const saved = rowToFoodLog(unwrap(await db.from("food_logs").insert(foodLogToRow(entry, userId)).select("*").single()));
+  await afterGameWrite(db, opts);
+  return saved;
 }
 
-export async function deleteFoodLog(db: Db, id: string): Promise<void> {
+export async function deleteFoodLog(db: Db, id: string, opts: GameWriteOptions = {}): Promise<void> {
   unwrapMaybe(await db.from("food_logs").delete().eq("id", id));
+  await afterGameWrite(db, opts);
 }
 
-export async function addWater(db: Db, day: string, amountMl: number): Promise<Tables<"water_logs">> {
+export async function addWater(db: Db, day: string, amountMl: number, opts: GameWriteOptions = {}): Promise<Tables<"water_logs">> {
   const userId = await currentUserId(db);
-  return unwrap(await db.from("water_logs").insert({ user_id: userId, logged_on: day, amount_ml: Math.round(amountMl) }).select("*").single());
+  const saved = unwrap(await db.from("water_logs").insert({ user_id: userId, logged_on: day, amount_ml: Math.round(amountMl) }).select("*").single());
+  await afterGameWrite(db, opts);
+  return saved;
+}
+
+export async function deleteWater(db: Db, id: string, opts: GameWriteOptions = {}): Promise<void> {
+  unwrapMaybe(await db.from("water_logs").delete().eq("id", id));
+  await afterGameWrite(db, opts);
 }
 
 /** Millilitres per day, keyed YYYY-MM-DD, as the app's waterMl record. */

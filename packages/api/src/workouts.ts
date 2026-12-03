@@ -3,14 +3,16 @@ import type { CardioSummary } from "@4core/core/tracking";
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { currentUserId, unwrap, unwrapMaybe, type Db, type Enums } from "./client";
 import { cardioToRow, rowsToWorkout, workoutToRows } from "./mappers";
+import { afterGameWrite, type GameWriteOptions } from "./game";
 
 /** Saves a finished workout with its sets and any cardio. Returns it with its database id. */
-export async function saveWorkout(db: Db, entry: WorkoutEntry, opts: { planId?: string | null } = {}): Promise<WorkoutEntry> {
+export async function saveWorkout(db: Db, entry: WorkoutEntry, opts: { planId?: string | null } & GameWriteOptions = {}): Promise<WorkoutEntry> {
   const userId = await currentUserId(db);
-  const rows = workoutToRows(entry, userId, opts);
+  const rows = workoutToRows(entry, userId, { planId: opts.planId ?? null });
   const workout = unwrap(await db.from("workouts").insert(rows.workout).select("*").single());
   const sets = rows.sets.length ? unwrap(await db.from("workout_sets").insert(rows.sets).select("*")) : [];
   const cardio = rows.cardio ? unwrap(await db.from("cardio_sessions").insert(rows.cardio).select("*").single()) : null;
+  await afterGameWrite(db, opts);
   return rowsToWorkout(workout, sets, cardio);
 }
 
@@ -19,8 +21,9 @@ export async function listWorkouts(db: Db, from: string, to: string): Promise<Wo
   return rows.map(({ workout_sets, cardio_sessions, ...w }) => rowsToWorkout(w, workout_sets, cardio_sessions[0] ?? null));
 }
 
-export async function deleteWorkout(db: Db, id: string): Promise<void> {
+export async function deleteWorkout(db: Db, id: string, opts: GameWriteOptions = {}): Promise<void> {
   unwrapMaybe(await db.from("workouts").delete().eq("id", id));
+  await afterGameWrite(db, opts);
 }
 
 /** Cardio logged on its own, outside a strength workout. */

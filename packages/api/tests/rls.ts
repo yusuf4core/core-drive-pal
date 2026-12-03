@@ -1,7 +1,8 @@
 // RLS check against the linked Supabase project.
 //
 // Creates two test users with the secret key, signs in as each with the publishable key, and proves that
-// user A cannot read, update, delete or insert user B's rows in any table, while A can still read A's own.
+// user A cannot read, update, delete or insert user B's rows in any table, while A can still read A's own. Game rows
+// (game_state, xp_events, user_badges, league_members) are read-only even for their owner: only game-sync writes them.
 // Deletes the test users (and with them every row) at the end, pass or fail.
 //
 // Usage: bun packages/api/tests/rls.ts
@@ -52,7 +53,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
 ];
 
-const catalogue = { badge: "", league: "" };
+const catalogue = { badge: "", league: "", extraBadge: "" };
 const results: Array<{ table: string; check: string; pass: boolean; detail?: string }> = [];
 const record = (table: string, check: string, pass: boolean, detail?: string) => results.push({ table, check, pass, ...(detail ? { detail } : {}) });
 
@@ -131,6 +132,56 @@ async function main() {
     }
   }
 
+  // Game rows are worked out by the game-sync edge function. A can read them but cannot change A's own.
+  const game = async () => (await admin.from("game_state").select("xp, level, weekly_xp, streak_days, best_streak, freezes").eq("user_id", a.id).single()).data;
+  const gameBefore = await game();
+  const xpWrite = await a.client.from("game_state").update({ xp: 999_999, level: 99, weekly_xp: 99_999 }).eq("user_id", a.id).select("id");
+  const xpAfter = await game();
+  record("game_state", "cannot change own XP", xpWrite.error?.code === "42501" && xpAfter?.xp === gameBefore?.xp && xpAfter?.level === gameBefore?.level && xpAfter?.weekly_xp === gameBefore?.weekly_xp, xpWrite.error?.message ?? "update allowed");
+  const streakWrite = await a.client.from("game_state").update({ streak_days: 365, best_streak: 365, freezes: 2 }).eq("user_id", a.id).select("id");
+  const streakAfter = await game();
+  record("game_state", "cannot change own streak or freezes", streakWrite.error?.code === "42501" && streakAfter?.streak_days === gameBefore?.streak_days && streakAfter?.freezes === gameBefore?.freezes, streakWrite.error?.message ?? "update allowed");
+  const gameUpsert = await a.client.from("game_state").upsert({ user_id: a.id, xp: 999_999 }, { onConflict: "user_id" }).select("id");
+  record("game_state", "cannot upsert own game state", gameUpsert.error?.code === "42501" && (await game())?.xp === gameBefore?.xp, gameUpsert.error?.message ?? "upsert allowed");
+  const gameDelete = await a.client.from("game_state").delete().eq("user_id", a.id).select("id");
+  record("game_state", "cannot delete own game state", gameDelete.error?.code === "42501" && (await game()) !== null, gameDelete.error?.message ?? "delete allowed");
+
+  const myEvent = rowsA["xp_events"]!;
+  const eventInsert = await a.client.from("xp_events").insert({ user_id: a.id, type: "demo_grant", xp: 100_000, event_on: today, week_key: "2026-W49", month_key: "2026-12" }).select("id");
+  record("xp_events", "cannot award self XP", eventInsert.error?.code === "42501", eventInsert.error?.message ?? "insert allowed");
+  const eventUpdate = await a.client.from("xp_events").update({ xp: 100_000 }).eq("id", myEvent.id).select("id");
+  const eventAfter = await admin.from("xp_events").select("xp").eq("id", myEvent.id).single();
+  record("xp_events", "cannot change own XP event", eventUpdate.error?.code === "42501" && eventAfter.data?.xp === myEvent["xp"], eventUpdate.error?.message ?? "update allowed");
+  const eventDelete = await a.client.from("xp_events").delete().eq("id", myEvent.id).select("id");
+  record("xp_events", "cannot delete own XP event", eventDelete.error?.code === "42501" && (await admin.from("xp_events").select("id").eq("id", myEvent.id)).data?.length === 1, eventDelete.error?.message ?? "delete allowed");
+
+  const myBadge = rowsA["user_badges"]!;
+  const { data: extraBadge } = await admin.from("badges").insert({ code: `rls-extra-${run}`, name: "RLS extra", family: "Explorer", how: "Test" }).select().single();
+  catalogue.extraBadge = extraBadge?.id ?? "";
+  const badgeInsert = await a.client.from("user_badges").insert({ user_id: a.id, badge_id: catalogue.extraBadge }).select("id");
+  record("user_badges", "cannot award self a badge", badgeInsert.error?.code === "42501", badgeInsert.error?.message ?? "insert allowed");
+  const badgeUpdate = await a.client.from("user_badges").update({ count: 50 }).eq("id", myBadge.id).select("id");
+  const badgeAfter = await admin.from("user_badges").select("count").eq("id", myBadge.id).single();
+  record("user_badges", "cannot change own badge count", badgeUpdate.error?.code === "42501" && badgeAfter.data?.count === myBadge["count"], badgeUpdate.error?.message ?? "update allowed");
+  const badgeDelete = await a.client.from("user_badges").delete().eq("id", myBadge.id).select("id");
+  record("user_badges", "cannot delete own badge", badgeDelete.error?.code === "42501", badgeDelete.error?.message ?? "delete allowed");
+
+  const myMember = rowsA["league_members"]!;
+  const leagueUpdate = await a.client.from("league_members").update({ weekly_xp: 99_999, rank: 1 }).eq("id", myMember.id).select("id");
+  const leagueAfter = await admin.from("league_members").select("weekly_xp").eq("id", myMember.id).single();
+  record("league_members", "cannot change own league XP", leagueUpdate.error?.code === "42501" && leagueAfter.data?.weekly_xp === myMember["weekly_xp"], leagueUpdate.error?.message ?? "update allowed");
+  const leagueDelete = await a.client.from("league_members").delete().eq("id", myMember.id).select("id");
+  record("league_members", "cannot leave own league row", leagueDelete.error?.code === "42501", leagueDelete.error?.message ?? "delete allowed");
+
+  const rpc = await a.client.rpc("apply_game_sync", { target: a.id, snapshot: { xp: 999_999 } });
+  record("apply_game_sync", "members cannot call it", rpc.error !== null && (await game())?.xp === gameBefore?.xp, rpc.error?.message ?? "call allowed");
+
+  // Logs are stamped with the server's time, so a member cannot backdate one to earn XP for a past day.
+  const stamped = await a.client.from("food_logs").insert({ user_id: a.id, logged_on: today, logged_time: "07:00", meal: "breakfast", name: "Toast", serving_label: "1 slice", created_at: "2000-01-01T00:00:00Z" }).select("id, created_at").single();
+  record("food_logs", "insert cannot set created_at", !stamped.error && Date.now() - Date.parse(stamped.data?.created_at ?? "2000-01-01") < 600_000, stamped.error?.message ?? stamped.data?.created_at);
+  const restamp = await a.client.from("food_logs").update({ created_at: "2000-01-01T00:00:00Z" }).eq("id", stamped.data?.id ?? "").select("created_at").single();
+  record("food_logs", "update cannot change created_at", !restamp.error && restamp.data?.created_at === stamped.data?.created_at, restamp.error?.message ?? restamp.data?.created_at);
+
   // A cannot hang rows off B's workout, even when the row says it belongs to A.
   const crossSet = await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: idsB.workout, exercise_position: 1, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell Bench Press" }).select("id");
   record("workout_sets", "cannot attach to B's workout", crossSet.error !== null);
@@ -183,6 +234,7 @@ async function cleanUp() {
     if (error) console.error(`Could not delete test user ${id}: ${error.message}`);
   }
   if (catalogue.badge) await admin.from("badges").delete().eq("id", catalogue.badge);
+  if (catalogue.extraBadge) await admin.from("badges").delete().eq("id", catalogue.extraBadge);
   if (catalogue.league) await admin.from("leagues").delete().eq("id", catalogue.league);
   const left = await Promise.all(users.map((id) => admin.auth.admin.getUserById(id)));
   console.log(`Test users deleted: ${left.every((r) => r.data.user === null) ? "yes" : "NO"}`);

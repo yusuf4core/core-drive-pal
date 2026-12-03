@@ -4,7 +4,6 @@ import type { Nutrients } from "@4core/core/foods";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry, LoggedExercise } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
 import type { CardioSummary } from "@4core/core/tracking";
-import type { XpLedgerEntry } from "@4core/core/game";
 import type { Json } from "./database.types";
 import type { Tables, TablesInsert } from "./client";
 
@@ -221,20 +220,5 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
           },
         }
       : {}),
-  };
-}
-
-export function xpEntryToRow(entry: XpLedgerEntry, userId: string, workoutId: string | null = null): TablesInsert<"xp_events"> {
-  return {
-    user_id: userId,
-    type: entry.type,
-    xp: entry.xp,
-    everyday: entry.everyday,
-    event_on: entry.date,
-    week_key: entry.weekKey,
-    month_key: entry.monthKey,
-    workout_id: workoutId,
-    label: entry.label,
-    occurred_at: new Date(entry.at).toISOString(),
   };
 }

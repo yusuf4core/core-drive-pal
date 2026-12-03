@@ -67,6 +67,12 @@ bun run functions:deploy
 bun run test:functions
 ```
 
+Check that game-sync matches `packages/core` for the seeded member (run the seed first):
+
+```bash
+bun run test:game-sync
+```
+
 Apply auth settings and seed the demo member:
 
 ```bash
@@ -90,6 +96,11 @@ bun run db:seed
 - Every new table has row level security, own-row policies, and a case in `packages/api/tests/rls.ts`.
   After a schema change, regenerate types; `packages/api/tests/types-agree.ts` must still compile.
 - The secret key and access token are for scripts and edge functions only. Apps use the publishable key.
+- Game rows (`game_state`, `xp_events`, `user_badges`, `league_members`) are read-only for members.
+  Only the `game-sync` edge function writes them, by replaying the member's logs through
+  `packages/core/src/game-replay.ts`. Food, water and workout writes in `packages/api` call it.
+- Files that edge functions import from `packages/core` use explicit `.ts` import paths, so Deno can
+  bundle them.
 
 ## Style
 

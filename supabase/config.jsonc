@@ -453,7 +453,8 @@
   "functions": {
     "username-check": { "verify_jwt": false },
     "delete-account": { "verify_jwt": false },
-    "export-data": { "verify_jwt": false }
+    "export-data": { "verify_jwt": false },
+    "game-sync": { "verify_jwt": false }
   },
   "edge_runtime": {
     "enabled": true,

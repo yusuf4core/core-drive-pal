@@ -21,7 +21,7 @@ import {
   type XpEvent,
   type XpLedgerEntry,
 } from "./game.ts";
-import { computeTargets, type UserProfile } from "./goals.ts";
+import { computeTargets, FRESH_PROFILE, type UserProfile } from "./goals.ts";
 import { CAN_FLUID_ML } from "./cores.ts";
 
 /** One food log. protein is the entry total (already multiplied by qty). */
@@ -206,5 +206,57 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     leagueTier: input.leagueTier ?? state.leagueTier,
     badges,
     ledger: entries,
+  };
+}
+
+/** Database rows as the server reads them (column names as in supabase/migrations). */
+export type ReplayRows = {
+  profile: {
+    sex?: string | null;
+    height_cm?: number | string | null;
+    weight_kg?: number | string | null;
+    activity?: string | null;
+    diet?: string | null;
+    goal?: string | null;
+    training_days?: number | null;
+    date_of_birth?: string | null;
+  } | null;
+  leagueTier?: LeagueTier | null;
+  foods: Array<{ id: string; logged_on: string; meal: string; kind: string; protein: number | string; qty: number | string; created_at: string }>;
+  water: Array<{ id: string; logged_on: string; amount_ml: number; created_at: string }>;
+  workouts: Array<{ id: string; performed_on: string; prs: string[] | null; volume_kg: number | string; created_at: string }>;
+};
+
+/** Whole years between a YYYY-MM-DD birth date and nowMs. */
+export function ageOn(dateOfBirth: string | null | undefined, nowMs: number): number {
+  if (!dateOfBirth) return 0;
+  const [y = 0, m = 1, d = 1] = dateOfBirth.split("-").map(Number);
+  const now = new Date(nowMs);
+  const age = now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+  return Math.max(0, age);
+}
+
+/** The replay input for a member's rows. game-sync and its tests both use this, so they cannot drift apart. */
+export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInput {
+  const p = rows.profile ?? {};
+  const profile: UserProfile = {
+    sex: (p.sex ?? FRESH_PROFILE.sex) as UserProfile["sex"],
+    heightCm: Number(p.height_cm ?? FRESH_PROFILE.heightCm),
+    weightKg: Number(p.weight_kg ?? FRESH_PROFILE.weightKg),
+    activity: (p.activity ?? FRESH_PROFILE.activity) as UserProfile["activity"],
+    trainingDays: p.training_days ?? FRESH_PROFILE.trainingDays,
+    diet: (p.diet ?? FRESH_PROFILE.diet) as UserProfile["diet"],
+    goal: (p.goal ?? FRESH_PROFILE.goal) as UserProfile["goal"],
+  };
+  const age = ageOn(p.date_of_birth, nowMs);
+  return {
+    profile,
+    age,
+    under16: age > 0 && age < 16,
+    nowMs,
+    ...(rows.leagueTier ? { leagueTier: rows.leagueTier } : {}),
+    foods: rows.foods.map((f) => ({ id: f.id, date: f.logged_on, meal: f.meal, kind: f.kind, protein: Number(f.protein), qty: Number(f.qty), recordedAt: Date.parse(f.created_at) })),
+    water: rows.water.map((w) => ({ id: w.id, date: w.logged_on, ml: w.amount_ml, recordedAt: Date.parse(w.created_at) })),
+    workouts: rows.workouts.map((w) => ({ id: w.id, date: w.performed_on, prs: w.prs?.length ?? 0, volumeKg: Number(w.volume_kg), recordedAt: Date.parse(w.created_at) })),
   };
 }

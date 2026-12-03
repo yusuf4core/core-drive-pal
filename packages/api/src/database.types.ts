@@ -1380,7 +1380,36 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      apply_game_sync: {
+        Args: { snapshot: Json; target: string }
+        Returns: {
+          active_days: number
+          best_streak: number
+          created_at: string
+          freeze_earn_progress: number
+          freezes: number
+          id: string
+          league_tier: Database["public"]["Enums"]["league_tier"]
+          level: number
+          milestone_days: number
+          streak_days: number
+          streak_last_secured_on: string | null
+          updated_at: string
+          user_id: string
+          weekly_xp: number
+          xp: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "game_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      username_available: {
+        Args: { candidate: string; for_user?: string }
+        Returns: boolean
+      }
     }
     Enums: {
       activity_level: "sedentary" | "light" | "moderate" | "active" | "athlete"

@@ -120,3 +120,24 @@ describe("game replay", () => {
     ]);
   });
 });
+
+describe("replay rows", () => {
+  test("rows map to replay input with server timestamps", async () => {
+    const { replayInputFromRows, ageOn } = await import("../src/game-replay.ts");
+    const now = at("2026-12-03", "10:00");
+    const input = replayInputFromRows({
+      profile: { sex: "female", height_cm: "170.0", weight_kg: 62, activity: null, diet: null, goal: "build", training_days: 3, date_of_birth: "1994-12-04" },
+      foods: [{ id: "f", logged_on: "2026-12-03", meal: "lunch", kind: "food", protein: "31.5", qty: "1.5", created_at: "2026-12-03T09:00:00Z" }],
+      water: [{ id: "w", logged_on: "2026-12-03", amount_ml: 500, created_at: "2026-12-03T09:30:00Z" }],
+      workouts: [{ id: "k", performed_on: "2026-12-03", prs: ["a", "b"], volume_kg: "4200.5", created_at: "2026-12-03T08:00:00Z" }],
+    }, now);
+    expect(input.age).toBe(31);
+    expect(ageOn("1994-12-03", now)).toBe(32);
+    expect(input.under16).toBe(false);
+    expect(input.profile.heightCm).toBe(170);
+    expect(input.profile.goal).toBe("build");
+    expect(input.foods[0]).toEqual({ id: "f", date: "2026-12-03", meal: "lunch", kind: "food", protein: 31.5, qty: 1.5, recordedAt: Date.parse("2026-12-03T09:00:00Z") });
+    expect(input.workouts[0].prs).toBe(2);
+    expect(input.workouts[0].volumeKg).toBe(4200.5);
+  });
+});

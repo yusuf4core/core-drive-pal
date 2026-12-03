@@ -1,23 +1,25 @@
-// Seeds a demo member like Jake: profile, the active Upper/Lower plan from packages/core, two weeks of food,
-// water, sleep, 4 Cores progress and workouts, and game state.
+// Seeds a demo member like Jake: profile, the active Upper/Lower plan from packages/core, and two weeks of food,
+// water, sleep, 4 Cores progress and workouts. Game state is not written here: game-sync works it out on the server
+// from the logs, the same way it does for every member.
 //
 // Usage: bun packages/api/scripts/seed.ts
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, and optionally SEED_EMAIL and SEED_PASSWORD.
 // Re-running replaces the previous seed user (only a user this script created, marked seed: true).
 //
-// Data goes in through the typed API as the signed-in user, so the seed also exercises RLS and the API.
+// Data goes in through the typed API as the signed-in user, so the seed also exercises RLS and the API. The server
+// stamps each log with the time it was written, so the script then dates the logs to the days they describe (only the
+// secret key can do that), as if Jake had logged them as he went.
 import { createClient } from "@supabase/supabase-js";
 import { demoJakePlan, JAKE_PLAN_PREFS } from "@4core/core/training-plan";
 import { seedJakeWorkouts } from "@4core/core/programmes";
-import { seedJakeGameState, levelFromXp } from "@4core/core/game";
 import { computeTargets, JAKE_PROFILE } from "@4core/core/goals";
 import { UK_FOODS, canNutrients, nutrientsForItem } from "@4core/core/foods";
 import { SKUS } from "@4core/core/data";
 import { buildCores } from "@4core/core/cores";
 import type { LogEntry, MealType } from "@4core/core/log";
 import {
-  addFoodLog, addWater, addXpEvents, createFourCoreClient, recordConsent, saveDailyProgress, savePlan, saveSessionFeedback,
-  saveSleep, saveWorkout, updateGameState, updateNotificationSettings, updateProfile, updateSettings,
+  addFoodLog, addWater, createFourCoreClient, recordConsent, saveDailyProgress, savePlan, saveSessionFeedback,
+  saveSleep, saveWorkout, syncGame, updateNotificationSettings, updateProfile, updateSettings,
 } from "../src/index";
 import { env } from "./management";
 
@@ -56,6 +58,13 @@ async function removePreviousSeed() {
   }
 }
 
+/** Dates a log to when it happened. Never later than now, so today's logs stay in the past. */
+async function backdate(table: "food_logs" | "water_logs" | "workouts", id: string, at: string) {
+  const when = new Date(Math.min(Date.parse(at), Date.now() - 60_000)).toISOString();
+  const { error } = await admin.from(table).update({ created_at: when }).eq("id", id);
+  if (error) throw new Error(`Could not date ${table} ${id}: ${error.message}`);
+}
+
 async function main() {
   await removePreviousSeed();
   const { data: created, error } = await admin.auth.admin.createUser({
@@ -86,10 +95,9 @@ async function main() {
   // Two weeks of workouts from the core demo history.
   const since = dayKey(DAYS - 1);
   const workouts = seedJakeWorkouts(now).filter((w) => w.date >= since && w.date <= dayKey(0));
-  const workoutIds: Record<string, string> = {};
   for (const w of workouts) {
-    const stored = await saveWorkout(db, w, { planId: saved.plan.id });
-    workoutIds[w.id] = stored.id;
+    const stored = await saveWorkout(db, w, { planId: saved.plan.id, sync: false });
+    await backdate("workouts", stored.id, `${w.date}T18:30:00Z`);
     await saveSessionFeedback(db, { workoutId: stored.id, dayId: w.dayId, date: w.date, feeling: w.title.startsWith("Lower") ? "hard" : "right" });
   }
   const trainingDates = new Set(workouts.map((w) => w.date));
@@ -110,19 +118,25 @@ async function main() {
       kcal += nutrients.kcal;
       protein += nutrients.protein;
       const entry: LogEntry = { id: "", date: day, time, meal, kind: "food", name: item.name, ...(item.brand ? { brand: item.brand } : {}), servingLabel: item.servingLabel, qty, nutrients, source: "search", pts: 0 };
-      await addFoodLog(db, entry);
+      const logged = await addFoodLog(db, entry, { sync: false });
+      await backdate("food_logs", logged.id, `${day}T${time}:00Z`);
       foodCount++;
     }
     // One 4Core can before training, or mid-afternoon on rest days.
     const sku = SKUS[offset % SKUS.length]!;
     const can = canNutrients(sku.id);
-    await addFoodLog(db, { id: "", date: day, time: trainingDay ? "17:15" : "15:00", meal: trainingDay ? "before-training" : "snacks", kind: "4core", sku: sku.id, name: sku.name, servingLabel: "1 can", qty: 1, nutrients: can, source: "scan", pts: 10 });
+    const canTime = trainingDay ? "17:15" : "15:00";
+    const canLog = await addFoodLog(db, { id: "", date: day, time: canTime, meal: trainingDay ? "before-training" : "snacks", kind: "4core", sku: sku.id, name: sku.name, servingLabel: "1 can", qty: 1, nutrients: can, source: "scan", pts: 10 }, { sync: false });
+    await backdate("food_logs", canLog.id, `${day}T${canTime}:00Z`);
     foodCount++;
     kcal += can.kcal;
     protein += can.protein;
 
     const glasses = [500, 500, 750, 500, 750].slice(0, 3 + (offset % 3));
-    for (const ml of glasses) await addWater(db, day, ml);
+    for (const [i, ml] of glasses.entries()) {
+      const glass = await addWater(db, day, ml, { sync: false });
+      await backdate("water_logs", glass.id, `${day}T${String(9 + i * 2).padStart(2, "0")}:00:00Z`);
+    }
     const waterMl = glasses.reduce((a, b) => a + b, 0) + 330;
 
     const sleepMin = 420 + ((offset * 37) % 75);
@@ -138,19 +152,18 @@ async function main() {
     await saveDailyProgress(db, day, { energy: pct("energy"), performance: pct("performance"), hydration: pct("hydration"), recovery: pct("recovery") });
   }
 
-  // Game state from the core demo, with the ledger for today.
-  const game = seedJakeGameState(now.getTime());
-  await updateGameState(db, {
-    xp: game.xp, level: levelFromXp(game.xp).level, weekly_xp: game.weeklyXp, active_days: game.activeDays, streak_days: game.streakDays,
-    best_streak: game.bestStreak, milestone_days: game.milestoneDays, streak_last_secured_on: game.streakLastSecuredDate, freezes: game.freezes,
-    freeze_earn_progress: game.freezeEarnProgress, league_tier: "Gold",
-  });
-  await addXpEvents(db, game.xpLedger, workoutIds);
+  // Jake plays in the Gold league. Tiers are set by the weekly league job, so the script sets it with the secret key.
+  const { error: tierError } = await admin.from("game_state").update({ league_tier: "Gold" }).eq("user_id", created.user.id);
+  if (tierError) throw tierError;
+
+  // XP, level, streak, freezes, badges and league XP, worked out by the server from the logs above.
+  const game = await syncGame(db);
 
   console.log(`Seeded ${email}.`);
   console.log(`  Plan: ${saved.plan.name}, ${plan.days.filter((d) => d.exercises.length).length} sessions, active`);
   console.log(`  ${workouts.length} workouts, ${foodCount} food logs, ${DAYS} days of water, sleep and 4 Cores`);
-  console.log(`  Level ${levelFromXp(game.xp).level}, ${game.xp} XP, ${game.streakDays}-day streak, ${game.freezes} freeze`);
+  console.log(`  Level ${game.level}, ${game.xp} XP, ${game.weeklyXp} XP this week, ${game.streakDays}-day streak, ${game.freezes} freezes`);
+  console.log(`  Badges: ${game.badges.join(", ") || "none"}`);
   if (!process.env["SEED_PASSWORD"]) console.log(`  Password (set SEED_PASSWORD to choose one): ${password}`);
 }
 
