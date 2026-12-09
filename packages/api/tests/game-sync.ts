@@ -1,19 +1,20 @@
 // Live check of the game-sync edge function.
 //
 // 1. A fresh test user: logs earn XP through game-sync, a backdated log earns nothing, and signed-out callers are refused.
-// 2. The seeded demo member (bun run db:seed): what game-sync saves equals what packages/core's replay gives for the
-//    same rows at the same moment.
+// 2. A seeded member made for this run (two weeks of logs dated relative to now, as in bun run db:seed): what game-sync
+//    saves equals what packages/core's replay gives for the same rows at the same moment. The member is deleted after,
+//    so the result never depends on when the shared demo member was last seeded.
 //
 // Usage: bun packages/api/tests/game-sync.ts
-// Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, and optionally SEED_EMAIL.
+// Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
 import { REPLAY_BADGES, replayGame, replayInputFromRows, type ReplayRows } from "@4core/core/game-replay";
 import { createFourCoreClient, syncGame, type Db } from "../src/index";
+import { seedMember } from "../scripts/seed-member";
 
 const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
-const seedEmail = process.env["SEED_EMAIL"] ?? "jake.demo@example.com";
 const run = Date.now().toString(36);
 const results: Array<[string, boolean, string | undefined]> = [];
 const check = (name: string, pass: boolean, detail?: unknown) => results.push([name, pass, detail === undefined ? undefined : JSON.stringify(detail)]);
@@ -26,16 +27,6 @@ function need(name: string): string {
 }
 
 const newClient = (): Db => createFourCoreClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
-
-/** Signs in as an existing user without their password, using a one-time link token made with the secret key. */
-async function signInAs(email: string): Promise<Db> {
-  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  if (error) throw error;
-  const db = newClient();
-  const { error: e } = await db.auth.verifyOtp({ token_hash: data.properties.hashed_token, type: "magiclink" });
-  if (e) throw e;
-  return db;
-}
 
 async function rowsFor(userId: string): Promise<ReplayRows> {
   const all = async <T>(table: string, columns: string): Promise<T[]> => {
@@ -94,15 +85,16 @@ async function freshUser() {
 }
 
 async function seededUser() {
-  let userId: string | null = null;
-  for (let page = 1; !userId; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    if (error) throw error;
-    userId = data.users.find((u) => u.email === seedEmail)?.id ?? null;
-    if (data.users.length < 200) break;
-  }
-  if (!userId) throw new Error(`${seedEmail} not found. Run bun run db:seed first.`);
-  const db = await signInAs(seedEmail);
+  const email = `gs-seed-${run}@example.com`;
+  const password = `Gs-${run}-${crypto.randomUUID()}`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Jake", date_of_birth: "1994-03-14" } });
+  if (error) throw error;
+  users.push(data.user.id);
+  const userId = data.user.id;
+  const db = newClient();
+  const { error: e } = await db.auth.signInWithPassword({ email, password });
+  if (e) throw e;
+  await seedMember(admin, db, userId, { username: `gs_${run}` });
 
   const server = await syncGame(db);
   const core = replayGame(replayInputFromRows(await rowsFor(userId), server.nowMs));
