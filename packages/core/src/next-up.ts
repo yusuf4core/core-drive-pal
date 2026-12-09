@@ -43,16 +43,29 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
   return { day: items[0]!.day, when: "Next week", isToday: false, ...base };
 }
 
-export type SessionSummary = { kind: "cardio" | "strength"; detail: string };
+export type SessionSummary = { kind: "cardio" | "strength"; title: string; detail: string };
+
+const DISTANCE_IN_TITLE = /\s*\b\d+(?:[.,]\d+)?\s*(?:km|k|mi|miles?|m)\b/gi;
+const TIME_IN_TITLE = /\s*\b\d+\s*(?:-\s*)?(?:min|mins|minutes?|h|hr|hrs|hours?)\b/gi;
+
+/** Drops a distance or time from a session name when the detail line already shows it. */
+function titleWithout(title: string, { distance, time }: { distance: boolean; time: boolean }): string {
+  let out = title;
+  if (distance) out = out.replace(DISTANCE_IN_TITLE, "");
+  if (time) out = out.replace(TIME_IN_TITLE, "");
+  out = out.replace(/\(\s*[,·:/-]*\s*\)/g, "").replace(/\s*[,·:(-]\s*$/, "").replace(/\s{2,}/g, " ").trim();
+  return out.length > 0 ? out : title;
+}
 
 /** One line under the session name: distance and time for cardio, exercises and time for lifting. */
 export function sessionSummary(day: ProgrammeDay): SessionSummary {
   if (isCardioDay(day)) {
     const km = cardioPlanForDay(day).targetDistanceKm;
     const distance = `${Number.isInteger(km) ? km : km.toFixed(1)} km`;
-    return { kind: "cardio", detail: day.estMinutes > 0 ? `${distance} · about ${day.estMinutes} min` : distance };
+    const title = titleWithout(day.title, { distance: true, time: day.estMinutes > 0 });
+    return { kind: "cardio", title, detail: day.estMinutes > 0 ? `${distance} · about ${day.estMinutes} min` : distance };
   }
   const n = day.exercises.length;
   const parts = [n > 0 ? `${n} ${n === 1 ? "exercise" : "exercises"}` : null, day.estMinutes > 0 ? `${day.estMinutes} min` : null].filter(Boolean);
-  return { kind: "strength", detail: parts.join(" · ") };
+  return { kind: "strength", title: titleWithout(day.title, { distance: false, time: day.estMinutes > 0 }), detail: parts.join(" · ") };
 }

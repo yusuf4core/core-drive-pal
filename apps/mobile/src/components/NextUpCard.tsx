@@ -31,7 +31,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
           <Icon size={24} color={c.accentText} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="heading" numberOfLines={2}>{next.day.title}</Text>
+          <Text variant="heading" numberOfLines={2}>{summary.title}</Text>
           {summary.detail ? <Text variant="caption" tone="muted">{summary.detail}</Text> : null}
         </View>
         <ChevronRight size={20} color={c.textMuted} />
