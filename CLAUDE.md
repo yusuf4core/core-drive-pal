@@ -67,7 +67,7 @@ bun run functions:deploy
 bun run test:functions
 ```
 
-Check that game-sync matches `packages/core` for the seeded member (run the seed first):
+Check that game-sync matches `packages/core` for a freshly seeded member (the test seeds and deletes its own):
 
 ```bash
 bun run test:game-sync
