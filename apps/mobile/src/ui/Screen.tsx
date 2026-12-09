@@ -11,14 +11,15 @@ type Props = {
   scroll?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** Tab screens sit above the tab bar, which handles the bottom inset. */
+  /** The native tab bar floats over content; the scroll view insets for it on its own. */
   edges?: Edge[];
   contentStyle?: ViewStyle;
 };
 
 export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle }: Props) {
   const c = useColours();
-  const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: space.huge, gap: space.lg };
+  // Extra room at the bottom keeps the last card clear of the floating + Log button.
+  const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: space.huge + 72, gap: space.lg };
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}
@@ -26,6 +27,7 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
         <ScrollView
           contentContainerStyle={[padding, contentStyle]}
           keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
         >
           {children}

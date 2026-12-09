@@ -54,7 +54,7 @@ export default function TodayScreen() {
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.core[key] }} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="data" style={{ fontSize: 20, lineHeight: 24 }}>{Math.round(values[key])}%</Text>
-                <Text variant="caption" tone="muted" numberOfLines={1}>{name}</Text>
+                <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
             </View>
           ))}
