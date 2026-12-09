@@ -73,7 +73,7 @@ describe("Chat language and age safety", () => {
   });
 
   test("blocks threatening and bullying messages with a calm note", () => {
-    expect(moderateChatMessage("I will hurt you", 20)).toEqual({ ok: false, reason: "That message wasn't sent. Keep it friendly." });
+    expect(moderateChatMessage("I will hurt you", 20)).toEqual({ ok: false, reason: "That message wasn’t sent. Keep it friendly." });
     expect(moderateChatMessage("You are worthless", 20).ok).toBe(false);
   });
 
@@ -107,43 +107,43 @@ describe("Chat language and age safety", () => {
 
 describe("Workout share copy", () => {
   test("uses distance and football pitches for cardio", () => {
-    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 8 } })).toBe("You went 8 km. That's 80 football pitches.");
+    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 8 } })).toBe("You went 8 km. That’s 80 football pitches.");
   });
   test("uses the double-decker comparison at the example volume", () => {
-    expect(workoutComparison({ volumeKg: 13264 })).toBe("You lifted 13,264 kg. That's like lifting 1 double-decker bus.");
+    expect(workoutComparison({ volumeKg: 13264 })).toBe("You lifted 13,264 kg. That’s like lifting 1 double-decker bus.");
   });
 });
 
 describe("share card comparison", () => {
   test("picks the largest object with at least 1 whole unit", () => {
-    expect(workoutComparison({ volumeKg: 150 })).toBe("You lifted 150 kg. That's like lifting under 1 motorbike.");
-    expect(workoutComparison({ volumeKg: 400 })).toBe("You lifted 400 kg. That's like lifting 2 motorbikes.");
-    expect(workoutComparison({ volumeKg: 2500 })).toBe("You lifted 2,500 kg. That's like lifting 2 small cars.");
-    expect(workoutComparison({ volumeKg: 6000 })).toBe("You lifted 6,000 kg. That's like lifting 1 adult elephant.");
-    expect(workoutComparison({ volumeKg: 9000 })).toBe("You lifted 9,000 kg. That's like lifting 1 adult elephant.");
-    expect(workoutComparison({ volumeKg: 13000 })).toBe("You lifted 13,000 kg. That's like lifting 1 double-decker bus.");
-    expect(workoutComparison({ volumeKg: 40000 })).toBe("You lifted 40,000 kg. That's like lifting 3 double-decker buses.");
+    expect(workoutComparison({ volumeKg: 150 })).toBe("You lifted 150 kg. That’s like lifting under 1 motorbike.");
+    expect(workoutComparison({ volumeKg: 400 })).toBe("You lifted 400 kg. That’s like lifting 2 motorbikes.");
+    expect(workoutComparison({ volumeKg: 2500 })).toBe("You lifted 2,500 kg. That’s like lifting 2 small cars.");
+    expect(workoutComparison({ volumeKg: 6000 })).toBe("You lifted 6,000 kg. That’s like lifting 1 adult elephant.");
+    expect(workoutComparison({ volumeKg: 9000 })).toBe("You lifted 9,000 kg. That’s like lifting 1 adult elephant.");
+    expect(workoutComparison({ volumeKg: 13000 })).toBe("You lifted 13,000 kg. That’s like lifting 1 double-decker bus.");
+    expect(workoutComparison({ volumeKg: 40000 })).toBe("You lifted 40,000 kg. That’s like lifting 3 double-decker buses.");
   });
 
   test("rounds down, so a count never claims more than was lifted", () => {
-    expect(describeComparison({ volumeKg: 499 })).toEqual({ object: "motorbike", count: 2, text: "You lifted 499 kg. That's like lifting 2 motorbikes." });
+    expect(describeComparison({ volumeKg: 499 })).toEqual({ object: "motorbike", count: 2, text: "You lifted 499 kg. That’s like lifting 2 motorbikes." });
     expect(describeComparison({ volumeKg: 500 }).object).toBe("grand-piano");
-    expect(workoutComparison({ volumeKg: 12999 })).toBe("You lifted 12,999 kg. That's like lifting 2 adult elephants.");
+    expect(workoutComparison({ volumeKg: 12999 })).toBe("You lifted 12,999 kg. That’s like lifting 2 adult elephants.");
   });
 
   test("falls back to the smallest object below one of it", () => {
-    expect(describeComparison({ volumeKg: 150 })).toEqual({ object: "motorbike", count: 0, text: "You lifted 150 kg. That's like lifting under 1 motorbike." });
+    expect(describeComparison({ volumeKg: 150 })).toEqual({ object: "motorbike", count: 0, text: "You lifted 150 kg. That’s like lifting under 1 motorbike." });
     expect(describeComparison({ volumeKg: 0 }).object).toBe("motorbike");
   });
 
   test("uses whole numbers with correct singular and plural forms", () => {
-    expect(workoutComparison({ volumeKg: 200 })).toBe("You lifted 200 kg. That's like lifting 1 motorbike.");
-    expect(workoutComparison({ volumeKg: 1400 })).toBe("You lifted 1,400 kg. That's like lifting 1 small car.");
-    expect(workoutComparison({ volumeKg: 12000 })).toBe("You lifted 12,000 kg. That's like lifting 2 adult elephants.");
-    expect(workoutComparison({ volumeKg: 3000 })).toBe("You lifted 3,000 kg. That's like lifting 3 small cars.");
-    expect(workoutComparison({ volumeKg: 30000 })).toBe("You lifted 30,000 kg. That's like lifting 2 double-decker buses.");
-    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.1 } })).toBe("You went 0.1 km. That's 1 football pitch.");
-    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.02 } })).toBe("You went 0.02 km. That's under 1 football pitch.");
+    expect(workoutComparison({ volumeKg: 200 })).toBe("You lifted 200 kg. That’s like lifting 1 motorbike.");
+    expect(workoutComparison({ volumeKg: 1400 })).toBe("You lifted 1,400 kg. That’s like lifting 1 small car.");
+    expect(workoutComparison({ volumeKg: 12000 })).toBe("You lifted 12,000 kg. That’s like lifting 2 adult elephants.");
+    expect(workoutComparison({ volumeKg: 3000 })).toBe("You lifted 3,000 kg. That’s like lifting 3 small cars.");
+    expect(workoutComparison({ volumeKg: 30000 })).toBe("You lifted 30,000 kg. That’s like lifting 2 double-decker buses.");
+    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.1 } })).toBe("You went 0.1 km. That’s 1 football pitch.");
+    expect(workoutComparison({ volumeKg: 0, cardio: { distanceKm: 0.02 } })).toBe("You went 0.02 km. That’s under 1 football pitch.");
     expect(countNoun(1, "adult elephant", "adult elephants")).toBe("1 adult elephant");
     expect(countNoun(2, "adult elephant", "adult elephants")).toBe("2 adult elephants");
   });

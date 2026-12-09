@@ -37,8 +37,8 @@ export default function JoinScreen() {
       }
     >
       <View style={{ gap: 6 }}>
-        <Title>Join {invite.inviterName}'s group?</Title>
-        <Sub>Train together, see each other's streaks and take on weekly challenges.</Sub>
+        <Title>Join {invite.inviterName}’s group?</Title>
+        <Sub>Train together, see each other’s streaks and take on weekly challenges.</Sub>
       </View>
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
         <Text variant="subheading">{invite.squadName}</Text>

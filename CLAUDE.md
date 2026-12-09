@@ -63,7 +63,10 @@ bunx expo install <package>
 
 - `ios/` and `android/` are generated from `app.config.ts` and git-ignored. Never edit them by hand.
 - Design tokens and base components live in `apps/mobile/src/ui`. Screens use them, not raw colours.
-- Email links return to `fourcore://auth/callback`, which must stay in the auth redirect allow list.
+- Sign-up and password reset use a 6-digit email code (`EmailCodeForm`). The email's button goes to
+  https://app.4corefuel.com/auth/confirm, a universal link into the app (`src/app/auth/confirm.tsx`),
+  and a page in apps/web otherwise. `bun run auth:config` applies the code length and branded
+  templates from `packages/api/src/email-templates.ts`.
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
@@ -161,6 +164,8 @@ bun run auth:smtp -- --domain-verified
 - British English: colour, programme, favourite, metres, organise.
 - Short copy. One idea per line, plain words.
 - No em dashes. Use a full stop, comma or colon instead.
+- Typographic apostrophes and quotes in copy: ’ “ ”, never ' or ". `packages/api/tests/typographic-quotes.test.ts`
+  checks the mobile app, core, api and the web confirm page.
 - No emoji, in copy or in code.
 - "4 Cores" is the feature (Energy, Performance, Hydration, Recovery). "4Core" is the brand.
 - Fonts: Saira for display and headings, Geist for body text.

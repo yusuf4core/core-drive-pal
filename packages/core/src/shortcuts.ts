@@ -24,7 +24,7 @@ export function contextSuggestion(input: { now: Date; log: LogEntry[]; workouts:
   const id = (kind: string) => `shortcut-${kind}-${today}`;
   if (hour >= 6 && hour < 11 && breakfast.length && !input.log.some(l => l.date === today && l.meal === "breakfast") && !input.dismissed.includes(id("breakfast"))) return { id: id("breakfast"), title: "Same breakfast as yesterday?", kind: "breakfast", foods: breakfast };
   const last = [...input.workouts].reverse().find(w => w.date < today && new Date(`${w.date}T12:00:00`).getDay() === input.now.getDay());
-  if (input.trainingDay && last && !input.workouts.some(w => w.date === today) && !input.dismissed.includes(id("workout"))) return { id: id("workout"), title: `Repeat last ${input.now.toLocaleDateString("en-GB", { weekday: "long" })}'s session?`, kind: "workout", workout: last };
+  if (input.trainingDay && last && !input.workouts.some(w => w.date === today) && !input.dismissed.includes(id("workout"))) return { id: id("workout"), title: `Repeat last ${input.now.toLocaleDateString("en-GB", { weekday: "long" })}’s session?`, kind: "workout", workout: last };
   if (hour >= 14 && hour < 20 && input.waterMl < input.waterTargetMl * .6 && !input.dismissed.includes(id("water"))) return { id: id("water"), title: "Log a glass of water", kind: "water" };
   return null;
 }

@@ -46,7 +46,7 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
           {invite ? `${invite.inviterName} invited you to train together` : "Fuel, train and recover."}
         </Text>
         <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
-          {invite ? `Set up in a minute, then join ${invite.inviterName}'s group.` : "Every angle, one app."}
+          {invite ? `Set up in a minute, then join ${invite.inviterName}’s group.` : "Every angle, one app."}
         </Text>
       </View>
     </StepFrame>
@@ -108,7 +108,7 @@ export function GoalStep({ frame, a, update, onNext, canGo }: { frame: Frame; a:
   return (
     <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
-        <Title>What's your main goal?</Title>
+        <Title>What’s your main goal?</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
           {ONBOARDING_GOALS.map((g) => (
             <OptionCard key={g.id} label={g.label} desc={g.desc} selected={a.goal === g.id} onPress={() => update({ goal: g.id })} />
@@ -302,7 +302,7 @@ export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { f
             </View>
           </>
         ) : (
-          <Text tone="muted" align="center" style={{ maxWidth: 320 }}>Tap once to start today's Hydration core and kick off your streak.</Text>
+          <Text tone="muted" align="center" style={{ maxWidth: 320 }}>Tap once to start today’s Hydration core and kick off your streak.</Text>
         )}
       </View>
     </StepFrame>

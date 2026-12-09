@@ -27,14 +27,14 @@ export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "car
   if (workout.cardio) {
     const pitches = Math.round(workout.cardio.distanceKm * PITCHES_PER_KM);
     const what = pitches < 1 ? "under 1 football pitch" : countNoun(pitches, "football pitch", "football pitches");
-    return { object: "football-pitch", count: pitches, text: `You went ${formatDistance(workout.cardio.distanceKm)} km. That's ${what}.` };
+    return { object: "football-pitch", count: pitches, text: `You went ${formatDistance(workout.cardio.distanceKm)} km. That’s ${what}.` };
   }
   const kg = Math.max(0, workout.volumeKg);
   // The largest object the lift covers at least once in whole units, otherwise the smallest.
   const pick = [...LIFT_LADDER].reverse().find((o) => Math.floor(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
   const count = Math.floor(kg / pick.kg);
   const what = count < 1 ? `under 1 ${pick.singular}` : countNoun(count, pick.singular, pick.plural);
-  return { object: pick.object, count, text: `You lifted ${Math.round(kg).toLocaleString("en-GB")} kg. That's like lifting ${what}.` };
+  return { object: pick.object, count, text: `You lifted ${Math.round(kg).toLocaleString("en-GB")} kg. That’s like lifting ${what}.` };
 }
 
 export function workoutComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): string {

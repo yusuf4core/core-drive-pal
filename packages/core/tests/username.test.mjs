@@ -13,7 +13,7 @@ describe("username rules", () => {
   });
 
   it("blocks offensive words anywhere, including letter swaps", () => {
-    for (const name of ["xX_sh1t_Xx", "FUCKer", "nazi_lifter", "r4pist", "big_c0ck"]) expect(checkUsernameRules(name)).toEqual({ ok: false, reason: "That username isn't allowed. Try another." });
+    for (const name of ["xX_sh1t_Xx", "FUCKer", "nazi_lifter", "r4pist", "big_c0ck"]) expect(checkUsernameRules(name)).toEqual({ ok: false, reason: "That username isn’t allowed. Try another." });
   });
 
   it("reserves staff and brand names", () => {

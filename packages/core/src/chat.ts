@@ -39,10 +39,10 @@ export function moderateChatMessage(raw: string, age: number): ChatModerationRes
   const text = raw.trim().replace(/\s+/g, " ");
   if (!text) return { ok: false, reason: "Write a message first." };
   if (BLOCKED.some((pattern) => pattern.test(text))) {
-    return { ok: false, reason: "That message wasn't sent. Keep it friendly." };
+    return { ok: false, reason: "That message wasn’t sent. Keep it friendly." };
   }
   if (age < 18 && CONTACT.some((pattern) => pattern.test(text))) {
-    return { ok: false, reason: "Under 18s can't share phone numbers, emails, handles or links in chat." };
+    return { ok: false, reason: "Under 18s can’t share phone numbers, emails, handles or links in chat." };
   }
   const maskedText = text.replace(MILD_SWEARS, (word) => `${word[0]}${"*".repeat(Math.max(1, word.length - 1))}`);
   return { ok: true, text: maskedText, masked: maskedText !== text };

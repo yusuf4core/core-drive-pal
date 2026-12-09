@@ -315,7 +315,7 @@ const ROWS: Row[] = [
   ["ab-wheel-rollout", "Ab Wheel Rollout", "core", "core", ["abs"], ["lats", "front_delts"], "bodyweight", "strength", "advanced", "plank"],
   ["bicycle-crunch", "Bicycle Crunch", "core", "core", ["abs", "obliques"], [], "bodyweight", "strength", "beginner", "crunch"],
   ["russian-twist", "Russian Twist", "core", "core", ["obliques", "abs"], [], "bodyweight", "strength", "beginner", "twist"],
-  ["farmers-carry", "Dumbbell Farmer's Carry", "carry", "full_body", ["forearms", "upper_back", "abs"], ["glutes", "calves"], "dumbbell", "strength", "beginner", "carry"],
+  ["farmers-carry", "Dumbbell Farmer’s Carry", "carry", "full_body", ["forearms", "upper_back", "abs"], ["glutes", "calves"], "dumbbell", "strength", "beginner", "carry"],
   ["suitcase-carry", "Kettlebell Suitcase Carry", "carry", "core", ["obliques", "forearms"], ["upper_back", "abs"], "kettlebell", "strength", "beginner", "carry"],
   ["overhead-carry", "Kettlebell Overhead Carry", "carry", "full_body", ["front_delts", "abs"], ["upper_back", "triceps"], "kettlebell", "strength", "intermediate", "carry"],
 
@@ -336,7 +336,7 @@ const ROWS: Row[] = [
   ["thruster-db", "Dumbbell Thruster", "squat", "full_body", ["quads", "front_delts", "glutes"], ["triceps", "abs"], "dumbbell", "strength", "intermediate", "squat"],
 
   // MOBILITY (10)
-  ["worlds-greatest-stretch", "World's Greatest Stretch", "mobility", "full_body", ["glutes", "hamstrings", "upper_back"], ["abs"], "bodyweight", "mobility", "beginner", "stretch"],
+  ["worlds-greatest-stretch", "World’s Greatest Stretch", "mobility", "full_body", ["glutes", "hamstrings", "upper_back"], ["abs"], "bodyweight", "mobility", "beginner", "stretch"],
   ["cat-cow", "Cat-Cow Thoracic Flow", "mobility", "back", ["upper_back", "lower_back"], ["abs"], "bodyweight", "mobility", "beginner", "stretch"],
   ["90-90-hip-switch", "90/90 Hip Switches", "mobility", "glutes", ["glutes"], ["hamstrings"], "bodyweight", "mobility", "beginner", "stretch"],
   ["couch-stretch", "Kneeling Couch Stretch", "mobility", "legs", ["quads"], ["glutes"], "bodyweight", "mobility", "beginner", "stretch"],
@@ -345,7 +345,7 @@ const ROWS: Row[] = [
   ["ankle-knee-to-wall", "Knee-to-Wall Ankle Mobilisation", "mobility", "legs", ["calves"], [], "bodyweight", "mobility", "beginner", "stretch"],
   ["pigeon-stretch", "Glute Pigeon Stretch", "mobility", "glutes", ["glutes"], ["lower_back"], "bodyweight", "mobility", "beginner", "stretch"],
   ["downward-dog", "Downward Dog Calf & Hamstring Stretch", "mobility", "full_body", ["hamstrings", "calves"], ["lats"], "bodyweight", "mobility", "beginner", "stretch"],
-  ["childs-pose-lat", "Child's Pose Lat Stretch", "mobility", "back", ["lats", "upper_back"], ["lower_back"], "bodyweight", "mobility", "beginner", "stretch"],
+  ["childs-pose-lat", "Child’s Pose Lat Stretch", "mobility", "back", ["lats", "upper_back"], ["lower_back"], "bodyweight", "mobility", "beginner", "stretch"],
 ];
 
 export const EXERCISES: Exercise[] = ROWS.map(

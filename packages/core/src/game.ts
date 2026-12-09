@@ -761,7 +761,7 @@ export function buildDailyQuests(input: {
     quests.push({
       id: "dq-session",
       title: `Finish ${input.nextSessionTitle}`,
-      detail: input.workoutLoggedToday ? "Session done" : "Log today's session",
+      detail: input.workoutLoggedToday ? "Session done" : "Log today’s session",
       done: input.workoutLoggedToday,
       route: "/train",
       action: "workout",
@@ -899,7 +899,7 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
         source: "league",
         kind: "points",
         title: "Silver league 2nd place",
-        detail: "20 bonus points banked from last week's league.",
+        detail: "20 bonus points banked from last week’s league.",
         earnedAt: dateKeyFrom(nowMs, -3),
         claimed: true,
         redeemed: true,

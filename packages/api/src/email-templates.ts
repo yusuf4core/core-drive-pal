@@ -13,8 +13,8 @@ const BRAND = "#5802ae";
 const INK = "#0a0a0a";
 const MUTED = "#5c5c5c";
 const PAPER = "#f5f5f5";
-const FONT = "Saira, 'Helvetica Neue', Helvetica, Arial, sans-serif";
-const BODY_FONT = "Geist, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const FONT = "Saira, Helvetica Neue, Helvetica, Arial, sans-serif";
+const BODY_FONT = "Geist, Helvetica Neue, Helvetica, Arial, sans-serif";
 
 export type AuthEmailKind = "signup" | "recovery";
 
