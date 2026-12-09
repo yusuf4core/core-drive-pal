@@ -5,9 +5,11 @@ caffeine, follow a tailored training plan, log workouts and cardio, and compete 
 repository is the investor demo. It is a TanStack Start app (React 19, Zustand, Tailwind) with all
 data held locally on the device, tested with `bun test`.
 
-It is becoming a monorepo so a native Expo app can share the same rules later:
+It is a monorepo so the web and native apps share the same rules:
 
 - `apps/web`: the web app (TanStack Start).
+- `apps/mobile`: the native app (Expo SDK 58, Expo Router, TanStack Query). Reads and writes through
+  `packages/api` and renders results from `packages/core`.
 - `packages/core`: every pure calculation and rule, with its tests.
 - `packages/api`: the typed Supabase client (supabase-js, no React), its scripts and back end tests.
 - `supabase`: config, migrations and edge functions for the 4Core back end.
@@ -28,6 +30,41 @@ bun test
 ```bash
 bun run build
 ```
+
+## Mobile
+
+Run these from `apps/mobile`. Copy `.env.example` to `.env` first, with the URL and publishable key
+from the root `.env` (never the secret key).
+
+Build and run in the iOS simulator (CocoaPods needs a UTF-8 locale):
+
+```bash
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bunx expo run:ios
+```
+
+Start Metro for an installed development build:
+
+```bash
+bunx expo start --dev-client
+```
+
+Typecheck:
+
+```bash
+bunx tsc --noEmit
+```
+
+Add a package at the version that matches the SDK (if the 24h install guard blocks the newest
+patch, pin the previous patch instead of adding an exclusion):
+
+```bash
+bunx expo install <package>
+```
+
+- `ios/` and `android/` are generated from `app.config.ts` and git-ignored. Never edit them by hand.
+- Design tokens and base components live in `apps/mobile/src/ui`. Screens use them, not raw colours.
+- Email links return to `fourcore://auth/callback`, which must stay in the auth redirect allow list.
+- `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
 
 ## Back end
 
@@ -120,6 +157,7 @@ bun run auth:smtp -- --domain-verified
 ## TODO
 
 - Split recap, notifications, group-share and workout-session into pure core logic and app code
-  before the Expo build starts (workout-session first, since the native logger needs it).
+  (workout-session first, since the native logger needs it).
+- Mobile: Fuel, Train, Squad and the + Log entries are placeholders.
 - The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
   shared-code testing only.
