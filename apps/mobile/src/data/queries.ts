@@ -1,5 +1,6 @@
-import { getActivePlan, getGameState, getProfile, listDailyProgress } from "@4core/api";
+import { getActivePlan, getGameState, getProfile, listDailyProgress, listWorkouts } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
+import { weekRange } from "@4core/core/next-up";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
@@ -10,6 +11,7 @@ export const queryKeys = {
   dailyProgress: (uid: string, day: string) => [uid, "daily-progress", day] as const,
   gameState: (uid: string) => [uid, "game-state"] as const,
   activePlan: (uid: string) => [uid, "active-plan"] as const,
+  workouts: (uid: string, from: string, to: string) => [uid, "workouts", from, to] as const,
 };
 
 function useUserId() {
@@ -38,4 +40,10 @@ export function useGameState() {
 export function useActivePlan() {
   const uid = useUserId();
   return useQuery({ queryKey: queryKeys.activePlan(uid ?? "-"), queryFn: () => getActivePlan(db), enabled: uid !== null });
+}
+
+export function useWeekWorkouts(now = new Date()) {
+  const uid = useUserId();
+  const { from, to } = weekRange(now);
+  return useQuery({ queryKey: queryKeys.workouts(uid ?? "-", from, to), queryFn: () => listWorkouts(db, from, to), enabled: uid !== null });
 }

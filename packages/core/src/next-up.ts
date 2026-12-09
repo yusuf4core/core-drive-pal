@@ -1,0 +1,41 @@
+// The Next up card on Today: which planned session comes next, and when. Pure.
+// Same order as getWeekSchedule: today if not done, then the next undone day this week, then a missed day.
+// A session counts as done when a workout for that day was logged this calendar week (Monday to Sunday).
+import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+
+export type NextUpWhen = "Today" | "Tomorrow" | "Catch up" | "Next week" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+export type NextUp = { day: ProgrammeDay; when: NextUpWhen; isToday: boolean; doneThisWeek: number; sessionsThisWeek: number };
+
+const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+function localKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Monday and Sunday of the week holding `now`, as YYYY-MM-DD. */
+export function weekRange(now: Date): { from: string; to: string } {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (weekdayNumber(now) - 1));
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  return { from: localKey(monday), to: localKey(sunday) };
+}
+
+export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date">>, now = new Date()): NextUp | null {
+  if (prog.days.length === 0) return null;
+  const today = weekdayNumber(now);
+  const todayKey = localKey(now);
+  const { from } = weekRange(now);
+  const doneIds = new Set(workouts.filter((w) => w.programmeId === prog.id && w.date >= from && w.date <= todayKey).map((w) => w.dayId));
+  const items = prog.days.map((day) => ({ day, weekday: dayLabelToWeekday(day.dayLabel), done: doneIds.has(day.id) })).sort((a, b) => a.weekday - b.weekday);
+  const doneThisWeek = items.filter((i) => i.done).length;
+  const base = { doneThisWeek, sessionsThisWeek: items.length };
+
+  const upcoming = items.find((i) => !i.done && i.weekday >= today);
+  if (upcoming) {
+    const gap = upcoming.weekday - today;
+    const when: NextUpWhen = gap === 0 ? "Today" : gap === 1 ? "Tomorrow" : WEEKDAY_NAMES[upcoming.weekday - 1]!;
+    return { day: upcoming.day, when, isToday: gap === 0, ...base };
+  }
+  const missed = items.find((i) => !i.done);
+  if (missed) return { day: missed.day, when: "Catch up", isToday: false, ...base };
+  return { day: items[0]!.day, when: "Next week", isToday: false, ...base };
+}
