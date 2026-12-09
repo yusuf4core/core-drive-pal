@@ -3,7 +3,7 @@ import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
 
-type Props<T extends string> = { options: Array<{ value: T; label: string }>; value: T; onChange: (value: T) => void };
+type Props<T extends string> = { options: Array<{ value: T; label: string }>; value: T | null; onChange: (value: T) => void };
 
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   const c = useColours();
