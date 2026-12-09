@@ -1,6 +1,6 @@
-import type { NextUp } from "@4core/core/next-up";
+import { type NextUp, sessionSummary } from "@4core/core/next-up";
 import { router } from "expo-router";
-import { ChevronRight, Dumbbell } from "lucide-react-native";
+import { ChevronRight, Dumbbell, Footprints } from "lucide-react-native";
 import { View } from "react-native";
 import { Card, Chip, space, Text, useColours } from "@/ui";
 
@@ -17,22 +17,22 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
     );
   }
 
-  const exercises = next.day.exercises.length;
+  const summary = sessionSummary(next.day);
+  const Icon = summary.kind === "cardio" ? Footprints : Dumbbell;
   return (
     <Card onPress={() => router.push("/train")} accessibilityLabel={`Next up, ${next.when}: ${next.day.title}`}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text variant="label" tone="muted">Next up</Text>
         <Chip label={next.when} selected={next.isToday} />
       </View>
+      {next.todayDone && !next.isToday ? <Text tone="muted">Today's session is done.</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
-          <Dumbbell size={24} color={c.accentText} />
+          <Icon size={24} color={c.accentText} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="heading" numberOfLines={1}>{next.day.title}</Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {exercises > 0 ? `${next.day.estMinutes} min, ${exercises} ${exercises === 1 ? "exercise" : "exercises"}` : `${next.day.estMinutes} min`}
-          </Text>
+          <Text variant="heading" numberOfLines={2}>{next.day.title}</Text>
+          {summary.detail ? <Text variant="caption" tone="muted">{summary.detail}</Text> : null}
         </View>
         <ChevronRight size={20} color={c.textMuted} />
       </View>
