@@ -1,0 +1,28 @@
+import { Pressable, View } from "react-native";
+import { Text } from "./Text";
+import { useColours } from "./theme";
+import { radius, space, touch } from "./tokens";
+
+type Props<T extends string> = { options: Array<{ value: T; label: string }>; value: T; onChange: (value: T) => void };
+
+export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
+  const c = useColours();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: space.xs, padding: space.xs, backgroundColor: c.surface2, borderRadius: radius.inner }}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            style={{ flex: 1, minHeight: touch - space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: selected ? c.surface : "transparent" }}
+          >
+            <Text variant="label" style={{ color: selected ? c.text : c.textMuted }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
