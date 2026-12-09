@@ -26,6 +26,7 @@ import { Route as AppTrainRouteImport } from './routes/_app.train'
 import { Route as AppWrappedRouteImport } from './routes/_app.wrapped'
 import { Route as ApiCoachRouteImport } from './routes/api/coach'
 import { Route as ApiCoachMealPhotoRouteImport } from './routes/api/coach-meal-photo'
+import { Route as AuthConfirmRouteImport } from './routes/auth.confirm'
 import { Route as BadgeIdRouteImport } from './routes/badge.$id'
 import { Route as CardioDayIdRouteImport } from './routes/cardio.$dayId'
 import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
@@ -122,6 +123,11 @@ const ApiCoachMealPhotoRoute = ApiCoachMealPhotoRouteImport.update({
   path: '/api/coach-meal-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthConfirmRoute = AuthConfirmRouteImport.update({
+  id: '/auth/confirm',
+  path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BadgeIdRoute = BadgeIdRouteImport.update({
   id: '/badge/$id',
   path: '/badge/$id',
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/wrapped': typeof AppWrappedRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/badge/$id': typeof BadgeIdRoute
   '/cardio/$dayId': typeof CardioDayIdRoute
   '/claim/$points': typeof ClaimPointsRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByTo {
   '/wrapped': typeof AppWrappedRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/badge/$id': typeof BadgeIdRoute
   '/cardio/$dayId': typeof CardioDayIdRoute
   '/claim/$points': typeof ClaimPointsRoute
@@ -255,6 +263,7 @@ export interface FileRoutesById {
   '/_app/wrapped': typeof AppWrappedRoute
   '/api/coach': typeof ApiCoachRoute
   '/api/coach-meal-photo': typeof ApiCoachMealPhotoRoute
+  '/auth/confirm': typeof AuthConfirmRoute
   '/badge/$id': typeof BadgeIdRoute
   '/cardio/$dayId': typeof CardioDayIdRoute
   '/claim/$points': typeof ClaimPointsRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/wrapped'
     | '/api/coach'
     | '/api/coach-meal-photo'
+    | '/auth/confirm'
     | '/badge/$id'
     | '/cardio/$dayId'
     | '/claim/$points'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/wrapped'
     | '/api/coach'
     | '/api/coach-meal-photo'
+    | '/auth/confirm'
     | '/badge/$id'
     | '/cardio/$dayId'
     | '/claim/$points'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/_app/wrapped'
     | '/api/coach'
     | '/api/coach-meal-photo'
+    | '/auth/confirm'
     | '/badge/$id'
     | '/cardio/$dayId'
     | '/claim/$points'
@@ -364,6 +376,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   ApiCoachRoute: typeof ApiCoachRoute
   ApiCoachMealPhotoRoute: typeof ApiCoachMealPhotoRoute
+  AuthConfirmRoute: typeof AuthConfirmRoute
   BadgeIdRoute: typeof BadgeIdRoute
   CardioDayIdRoute: typeof CardioDayIdRoute
   ClaimPointsRoute: typeof ClaimPointsRoute
@@ -496,6 +509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoachMealPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/confirm': {
+      id: '/auth/confirm'
+      path: '/auth/confirm'
+      fullPath: '/auth/confirm'
+      preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/badge/$id': {
       id: '/badge/$id'
       path: '/badge/$id'
@@ -618,6 +638,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   ApiCoachRoute: ApiCoachRoute,
   ApiCoachMealPhotoRoute: ApiCoachMealPhotoRoute,
+  AuthConfirmRoute: AuthConfirmRoute,
   BadgeIdRoute: BadgeIdRoute,
   CardioDayIdRoute: CardioDayIdRoute,
   ClaimPointsRoute: ClaimPointsRoute,
