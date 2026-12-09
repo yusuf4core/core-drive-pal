@@ -1,0 +1,17 @@
+import type { ReactNode } from "react";
+import { Pressable, View, type ViewStyle } from "react-native";
+import { useColours } from "./theme";
+import { radius, space } from "./tokens";
+
+type Props = { children: ReactNode; onPress?: () => void; style?: ViewStyle; accessibilityLabel?: string };
+
+export function Card({ children, onPress, style, accessibilityLabel }: Props) {
+  const c = useColours();
+  const base: ViewStyle = { backgroundColor: c.surface, borderRadius: radius.card, padding: space.xl, gap: space.md };
+  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [base, pressed && { opacity: 0.85 }, style]}>
+      {children}
+    </Pressable>
+  );
+}

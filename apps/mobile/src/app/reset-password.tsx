@@ -1,0 +1,31 @@
+import { PASSWORD_MIN_LENGTH } from "@4core/core/signup";
+import { router } from "expo-router";
+import { useState } from "react";
+import { AuthLayout } from "@/components/AuthLayout";
+import { authMessage } from "@/lib/auth-errors";
+import { db } from "@/lib/supabase";
+import { Button, TextField, useToast } from "@/ui";
+
+export default function ResetPasswordScreen() {
+  const toast = useToast();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    if (password.length < PASSWORD_MIN_LENGTH) return setError(`Use at least ${PASSWORD_MIN_LENGTH} characters.`);
+    setBusy(true);
+    const { error } = await db.auth.updateUser({ password });
+    setBusy(false);
+    if (error) return setError(authMessage(error));
+    toast("Password updated.");
+    router.replace("/");
+  };
+
+  return (
+    <AuthLayout title="New password" intro="Choose a new password for 4Core." back={false}>
+      <TextField label="New password" value={password} onChangeText={(t) => { setPassword(t); setError(null); }} error={error} secureTextEntry autoComplete="new-password" textContentType="newPassword" onSubmitEditing={save} />
+      <Button label="Save password" onPress={save} loading={busy} />
+    </AuthLayout>
+  );
+}
