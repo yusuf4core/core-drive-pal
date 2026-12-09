@@ -12,7 +12,7 @@ export function StreakBadge({ days, bare = false }: { days: number; bare?: boole
       accessibilityLabel={`${days} day streak`}
       style={{ flexDirection: "row", alignItems: "center", gap: space.xs, height: 44, paddingHorizontal: bare ? space.sm : space.md, borderRadius: radius.pill, backgroundColor: bare ? "transparent" : c.surface }}
     >
-      <Text variant="data" style={{ fontSize: 18 }}>{days}</Text>
+      <Text variant="data" maxFontSizeMultiplier={bare ? 1.2 : undefined} style={{ fontSize: 18 }}>{days}</Text>
       <Flame size={20} color={active ? c.core.energy : c.textMuted} fill={active ? c.core.energy : "transparent"} />
     </View>
   );

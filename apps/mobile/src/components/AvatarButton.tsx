@@ -16,7 +16,7 @@ export function AvatarButton() {
       hitSlop={2}
       style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }, pressed && { opacity: 0.8 }]}
     >
-      <Text variant="subheading" style={{ color: c.onAccent }}>{initial}</Text>
+      <Text variant="subheading" maxFontSizeMultiplier={1.2} style={{ color: c.onAccent }}>{initial}</Text>
     </Pressable>
   );
 }
