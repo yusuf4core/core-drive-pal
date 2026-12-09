@@ -16,7 +16,7 @@ void SplashScreen.preventAutoHideAsync();
 
 function RootStack() {
   const c = useColours();
-  const { session, loading } = useAuth();
+  const { session, loading, recovering } = useAuth();
   const profile = useProfile();
   const onboarding = useOnboarding();
   const save = useSaveOnboarding(session);
@@ -38,10 +38,10 @@ function RootStack() {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && inOnboarding}>
+        <Stack.Protected guard={signedIn && inOnboarding && !recovering}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !inOnboarding}>
+        <Stack.Protected guard={signedIn && !inOnboarding && !recovering}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
         </Stack.Protected>
@@ -49,6 +49,7 @@ function RootStack() {
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
         <Stack.Screen name="auth/callback" />
+        <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="invite/[code]" />
       </Stack>
       {booting || save.saving || save.failed ? (

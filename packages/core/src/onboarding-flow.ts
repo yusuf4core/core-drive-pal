@@ -54,10 +54,8 @@ export const WEIGHT_RANGE_KG = [30, 300] as const;
 /** The native flow asks five questions. The web demo asks three (see ONBOARDING_QUESTION_COUNT). */
 export const NATIVE_QUESTION_COUNT = 5;
 
-export function nativeQuestionProgress(index: number): string {
-  const safe = Math.max(1, Math.min(NATIVE_QUESTION_COUNT, Math.round(index)));
-  return `${safe} of ${NATIVE_QUESTION_COUNT} quick questions`;
-}
+/** Shown once, on the first question. The segmented bar shows progress from there. */
+export const QUESTIONS_INTRO = `${NATIVE_QUESTION_COUNT} quick questions to build your plan`;
 
 export function defaultOnboardingAnswers(): OnboardingAnswers {
   return {
@@ -217,8 +215,30 @@ export function showMarketingConsent(age: number): boolean {
 export const ONBOARDING_STEPS = ["welcome", "birthday", "goal", "training", "experience", "body", "plan", "first-log", "save", "check-email"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
-/** Which question number a step is, for the "1 of 5" line, or null for screens that are not questions. */
+/** Which question number a step is, or null for screens that are not questions. */
 export function questionNumber(step: OnboardingStep): number | null {
   const n = ["birthday", "goal", "training", "experience", "body"].indexOf(step);
   return n === -1 ? null : n + 1;
+}
+
+/**
+ * Whether a question has an answer, so its Continue button can be used. Choosing an option never moves
+ * on by itself. Training starts answered (split, days and time have defaults), and height and weight
+ * are optional. Values are still checked on Continue (checkBirthday, checkBodyStats).
+ */
+export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean {
+  switch (step) {
+    case "birthday":
+      return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4;
+    case "goal":
+      return a.goal !== null;
+    case "training":
+      return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
+    case "experience":
+      return a.experience !== null && a.equipment !== null;
+    case "body":
+      return a.sex !== null;
+    default:
+      return true;
+  }
 }

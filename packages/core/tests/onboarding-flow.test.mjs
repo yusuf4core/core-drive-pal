@@ -4,7 +4,8 @@ import {
   checkBirthday,
   checkBodyStats,
   defaultOnboardingAnswers,
-  nativeQuestionProgress,
+  QUESTIONS_INTRO,
+  canContinue,
   onboardingPlanPreferences,
   questionNumber,
   restoreOnboardingAnswers,
@@ -82,14 +83,36 @@ describe("buildOnboardingResult", () => {
   });
 });
 
+describe("canContinue", () => {
+  const empty = defaultOnboardingAnswers();
+  it("waits for an answer on each question", () => {
+    expect(canContinue("birthday", empty)).toBe(false);
+    expect(canContinue("birthday", { ...empty, dob: { d: "1", m: "2", y: "200" } })).toBe(false);
+    expect(canContinue("birthday", { ...empty, dob: { d: "1", m: "2", y: "2000" } })).toBe(true);
+    expect(canContinue("goal", empty)).toBe(false);
+    expect(canContinue("goal", { ...empty, goal: "lean" })).toBe(true);
+    expect(canContinue("experience", { ...empty, experience: "beginner" })).toBe(false);
+    expect(canContinue("experience", { ...empty, experience: "beginner", equipment: "gym" })).toBe(true);
+    expect(canContinue("body", empty)).toBe(false);
+    expect(canContinue("body", { ...empty, sex: "female" })).toBe(true);
+  });
+  it("starts training answered, from its defaults", () => {
+    expect(canContinue("training", empty)).toBe(true);
+    expect(canContinue("training", { ...empty, timeSlot: null })).toBe(false);
+  });
+  it("lets screens that are not questions continue", () => {
+    expect(canContinue("plan", empty)).toBe(true);
+  });
+});
+
 describe("small rules", () => {
   it("caps under 18 sessions at 60 minutes", () => {
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 17).minutes).toBe(60);
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 30).minutes).toBe(75);
   });
   it("counts five questions", () => {
-    expect(nativeQuestionProgress(1)).toBe("1 of 5 quick questions");
-    expect(nativeQuestionProgress(9)).toBe("5 of 5 quick questions");
+    expect(QUESTIONS_INTRO).toBe("5 quick questions to build your plan");
+    expect(questionNumber("birthday")).toBe(1);
     expect(questionNumber("body")).toBe(5);
     expect(questionNumber("plan")).toBe(null);
   });

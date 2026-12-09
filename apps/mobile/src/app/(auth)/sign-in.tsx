@@ -26,8 +26,10 @@ export default function SignInScreen() {
   };
 
   const resend = async () => {
-    const { error } = await db.auth.resend({ type: "signup", email: email.trim().toLowerCase(), options: { emailRedirectTo: AUTH_REDIRECT_URL } });
-    toast(error ? authMessage(error) : "Email sent. Check your inbox.", error ? "error" : "default");
+    const address = email.trim().toLowerCase();
+    const { error } = await db.auth.resend({ type: "signup", email: address, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+    if (error) toast(authMessage(error), "error");
+    else router.push({ pathname: "/confirm-email", params: { email: address } });
   };
 
   return (
@@ -36,7 +38,7 @@ export default function SignInScreen() {
       <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={signIn} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
       <Button label="Sign in" onPress={signIn} loading={busy} disabled={!email || !password} />
-      {unconfirmed ? <Button label="Send the email again" variant="secondary" onPress={resend} /> : null}
+      {unconfirmed ? <Button label="Send a code to confirm" variant="secondary" onPress={resend} /> : null}
       <View style={{ gap: space.md, alignItems: "center", marginTop: space.sm }}>
         <Link href="/forgot-password">
           <Text variant="label" tone="accent">Forgot password?</Text>

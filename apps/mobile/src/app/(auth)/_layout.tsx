@@ -8,6 +8,7 @@ export default function AuthStack() {
       <Stack.Screen name="index" />
       <Stack.Screen name="sign-in" />
       <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="confirm-email" />
     </Stack>
   );
 }

@@ -65,11 +65,6 @@ export function ProgressBar({ value, total }: { value: number; total: number }) 
   );
 }
 
-/** "2 of 5 quick questions" under the main button. */
-export function QuestionCount({ label }: { label: string }) {
-  return <Text variant="caption" tone="muted" align="center">{label}</Text>;
-}
-
 /** A text button for secondary actions: "I already have an account", "Change". */
 export function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
