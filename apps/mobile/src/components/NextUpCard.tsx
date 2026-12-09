@@ -31,7 +31,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading" numberOfLines={1}>{next.day.title}</Text>
           <Text variant="caption" tone="muted" numberOfLines={1}>
-            {next.day.estMinutes} min, {exercises} {exercises === 1 ? "exercise" : "exercises"}
+            {exercises > 0 ? `${next.day.estMinutes} min, ${exercises} ${exercises === 1 ? "exercise" : "exercises"}` : `${next.day.estMinutes} min`}
           </Text>
         </View>
         <ChevronRight size={20} color={c.textMuted} />

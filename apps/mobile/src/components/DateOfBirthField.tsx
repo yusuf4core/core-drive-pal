@@ -2,7 +2,7 @@ import { TextInput, View } from "react-native";
 import { fonts, radius, space, Text, useColours } from "@/ui";
 
 type Value = { day: string; month: string; year: string };
-type Props = { value: Value; onChange: (value: Value) => void; error?: string | null };
+type Props = { value: Value; onChange: (update: (prev: Value) => Value) => void; error?: string | null };
 
 const parts = [
   { key: "day", label: "Day", placeholder: "DD", maxLength: 2, flex: 1 },
@@ -22,12 +22,11 @@ export function DateOfBirthField({ value, onChange, error }: Props) {
             key={p.key}
             accessibilityLabel={`Date of birth, ${p.label.toLowerCase()}`}
             value={value[p.key]}
-            onChangeText={(t) => onChange({ ...value, [p.key]: t.replace(/\D/g, "") })}
+            onChangeText={(t) => onChange((prev) => ({ ...prev, [p.key]: t.replace(/\D/g, "") }))}
             placeholder={p.placeholder}
             placeholderTextColor={c.textMuted}
             keyboardType="number-pad"
             maxLength={p.maxLength}
-            textContentType={p.key === "day" ? "birthdateDay" : p.key === "month" ? "birthdateMonth" : "birthdateYear"}
             style={{ flex: p.flex, minHeight: 52, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.lg, fontFamily: fonts.body, fontSize: 16, textAlign: "center" }}
           />
         ))}
