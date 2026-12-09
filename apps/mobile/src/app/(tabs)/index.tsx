@@ -52,8 +52,10 @@ export default function TodayScreen() {
           {CORE_ORDER.map(({ key, name }) => (
             <View key={key} style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.core[key] }} />
-              <Text variant="label" style={{ flex: 1 }} numberOfLines={1}>{name}</Text>
-              <Text variant="data" style={{ marginRight: space.md }}>{Math.round(values[key])}%</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="data" style={{ fontSize: 20, lineHeight: 24 }}>{Math.round(values[key])}%</Text>
+                <Text variant="caption" tone="muted" numberOfLines={1}>{name}</Text>
+              </View>
             </View>
           ))}
         </View>
