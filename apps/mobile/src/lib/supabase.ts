@@ -1,3 +1,4 @@
+import "./polyfills";
 import { createFourCoreClient } from "@4core/api";
 import { AppState, Platform } from "react-native";
 import { env } from "./env";

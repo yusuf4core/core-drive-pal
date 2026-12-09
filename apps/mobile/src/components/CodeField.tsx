@@ -60,7 +60,11 @@ export function CodeField({ value, onChange, onComplete, error = false, autoFocu
       <TextInput
         ref={input}
         value={value}
-        onChangeText={(t) => onChange(cleanEmailCode(t))}
+        onChangeText={(t) => {
+          // A paste or keyboard suggestion with a whole code replaces what was there.
+          const added = cleanEmailCode(t.startsWith(value) ? t.slice(value.length) : t);
+          onChange(added.length === EMAIL_CODE_LENGTH ? added : cleanEmailCode(t));
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         autoFocus={autoFocus}

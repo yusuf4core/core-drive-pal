@@ -28,7 +28,10 @@ export function useSaveOnboarding(session: Session | null) {
         if (uid) await queryClient.invalidateQueries({ queryKey: [uid] });
         setState("idle");
       })
-      .catch(() => setState("failed"));
+      .catch((error: unknown) => {
+        if (__DEV__) console.warn("Saving onboarding failed", error);
+        setState("failed");
+      });
   }, [due, state, answers, finish, queryClient, uid]);
 
   const retry = useCallback(() => setState("idle"), []);

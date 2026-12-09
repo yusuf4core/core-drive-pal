@@ -7,8 +7,15 @@ export const EMAIL_CODE_LENGTH = 6;
 /** Supabase refuses a second email to the same address within a minute. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
-/** Keeps the digits a person typed or pasted, such as "123 456" or "Your code: 123456", up to the code length. */
+/**
+ * The code from what a person typed or pasted. A pasted line such as "Your 4Core code: 123 456" has
+ * other digits in it, so a standalone group of six (one space or dash allowed in the middle) wins.
+ * Otherwise the digits are kept, up to the code length.
+ */
 export function cleanEmailCode(input: string): string {
+  const half = EMAIL_CODE_LENGTH / 2;
+  const group = new RegExp(`(?<![\\d])(\\d{${half}})[ -]?(\\d{${half}})(?![\\d])`).exec(input);
+  if (group) return `${group[1]}${group[2]}`;
   return input.replace(/\D/g, "").slice(0, EMAIL_CODE_LENGTH);
 }
 

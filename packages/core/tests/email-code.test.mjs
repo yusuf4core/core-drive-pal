@@ -7,6 +7,12 @@ describe("email codes", () => {
     expect(cleanEmailCode("Your code: 987654.")).toBe("987654");
     expect(cleanEmailCode("12345678")).toBe("123456");
     expect(cleanEmailCode("abc")).toBe("");
+    expect(cleanEmailCode("12345")).toBe("12345");
+  });
+  it("finds the code in a pasted line that has other digits", () => {
+    expect(cleanEmailCode("Your 4Core code: 441998")).toBe("441998");
+    expect(cleanEmailCode("Your 4Core reset code: 123 456")).toBe("123456");
+    expect(cleanEmailCode("4Core 987-654")).toBe("987654");
   });
   it("knows a complete code", () => {
     expect(isCompleteEmailCode("123456")).toBe(true);
