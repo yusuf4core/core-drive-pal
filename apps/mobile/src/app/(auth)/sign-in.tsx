@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { AuthLayout } from "@/components/AuthLayout";
@@ -31,7 +31,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthLayout title="Welcome back" intro="Sign in to 4Core." back={false}>
+    <AuthLayout title="Welcome back" intro="Sign in to 4Core.">
       <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={signIn} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
@@ -41,9 +41,9 @@ export default function SignInScreen() {
         <Link href="/forgot-password">
           <Text variant="label" tone="accent">Forgot password?</Text>
         </Link>
-        <Link href="/sign-up">
-          <Text variant="label" tone="muted">New to 4Core? <Text variant="label" tone="accent">Create an account</Text></Text>
-        </Link>
+        <Text variant="label" tone="muted" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="link">
+          New to 4Core? <Text variant="label" tone="accent">Get started</Text>
+        </Text>
       </View>
     </AuthLayout>
   );

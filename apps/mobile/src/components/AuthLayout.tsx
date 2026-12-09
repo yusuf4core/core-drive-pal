@@ -14,7 +14,7 @@ export function AuthLayout({ title, intro, back = true, children }: Props) {
       header={
         back ? (
           <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm }}>
-            <IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />
+            <IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
           </View>
         ) : null
       }

@@ -1,0 +1,408 @@
+// The onboarding steps, ported screen by screen from apps/web/src/routes/onboarding.tsx and
+// apps/web/src/components/fc/OnboardingSteps.tsx. All maths comes from packages/core.
+import { formatLitres } from "@4core/core/cores";
+import { firstLogDrinksRemaining, ONBOARDING_GOALS, TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
+import {
+  ACTIVITY_OPTIONS,
+  EQUIPMENT_OPTIONS,
+  EXPERIENCE_OPTIONS,
+  SEX_OPTIONS,
+  showMarketingConsent,
+  type OnboardingAnswers,
+  type OnboardingResult,
+} from "@4core/core/onboarding-flow";
+import { validateSignUp, type SignUpField } from "@4core/core/signup";
+import { availableSplits } from "@4core/core/training-plan";
+import { Flame, MailCheck } from "lucide-react-native";
+import { useState } from "react";
+import { Share, View } from "react-native";
+import { FourMark } from "@/components/FourMark";
+import { HexRing } from "@/components/HexRing";
+import { Button, Chip, radius, SegmentedControl, Sheet, space, Text, TextField, useColours } from "@/ui";
+import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, QuestionCount, SectionLabel, Sub, Title } from "./parts";
+
+type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
+
+export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame; invite: InviteProfile | null; onStart: () => void; onSignIn: () => void }) {
+  const c = useColours();
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Get started" onPress={onStart} />
+        <LinkButton label="I already have an account" onPress={onSignIn} />
+      </>
+    )}>
+      <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", gap: space.xl }}>
+        {invite ? (
+          <View style={{ width: 88, height: 88, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+            <Text variant="display" maxFontSizeMultiplier={1.2} style={{ fontSize: 38, lineHeight: 44, color: "#ffffff" }}>{invite.inviterInitials}</Text>
+          </View>
+        ) : (
+          <FourMark size={88} color={c.text} />
+        )}
+        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 36, lineHeight: 40 }}>
+          {invite ? `${invite.inviterName} invited you to train together` : "Fuel, train and recover."}
+        </Text>
+        <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
+          {invite ? `Set up in a minute, then join ${invite.inviterName}'s group.` : "Every angle, one app."}
+        </Text>
+      </View>
+    </StepFrame>
+  );
+}
+
+export function BirthdayStep({ frame, a, update, error, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; onNext: () => void; progress: string }) {
+  const parts = [
+    { key: "d", label: "Day", placeholder: "DD", max: 2, flex: 1 },
+    { key: "m", label: "Month", placeholder: "MM", max: 2, flex: 1 },
+    { key: "y", label: "Year", placeholder: "YYYY", max: 4, flex: 1.5 },
+  ] as const;
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Next" onPress={onNext} />
+        <QuestionCount label={progress} />
+      </>
+    )}>
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>When's your birthday?</Title>
+          <Sub>So we keep your plan and offers right for your age.</Sub>
+        </View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {parts.map((p) => (
+            <View key={p.key} style={{ flex: p.flex, minWidth: 0 }}>
+              <BigField
+                label={p.label}
+                accessibilityLabel={`Birthday, ${p.label.toLowerCase()}`}
+                value={a.dob[p.key]}
+                onChangeText={(t) => update((cur) => ({ dob: { ...cur.dob, [p.key]: t.replace(/\D/g, "") } }))}
+                placeholder={p.placeholder}
+                keyboardType="number-pad"
+                maxLength={p.max}
+                error={!!error}
+                returnKeyType={p.key === "y" ? "done" : "next"}
+                onSubmitEditing={p.key === "y" ? onNext : undefined}
+              />
+            </View>
+          ))}
+        </View>
+        {error ? <ErrorStrip>{error}</ErrorStrip> : null}
+        <InfoNote>Under 18? Social and offers stay off until you choose to turn them on.</InfoNote>
+      </>
+    </StepFrame>
+  );
+}
+
+export function UnderAgeStep({ frame, onRestart }: { frame: Frame; onRestart: () => void }) {
+  return (
+    <StepFrame {...frame} footer={<Button label="Back to start" variant="secondary" onPress={onRestart} />}>
+      <View style={{ gap: space.md }}>
+        <Title>Not just yet</Title>
+        <Text>4Core is for ages 16 and up.</Text>
+        <Sub>We would love to have you when you turn 16. We have not saved anything you entered.</Sub>
+      </View>
+    </StepFrame>
+  );
+}
+
+export function GoalStep({ frame, a, onPick, progress }: { frame: Frame; a: OnboardingAnswers; onPick: (goal: OnboardingAnswers["goal"]) => void; progress: string }) {
+  return (
+    <StepFrame {...frame} footer={<QuestionCount label={progress} />}>
+      <>
+        <Title>What's your main goal?</Title>
+        <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
+          {ONBOARDING_GOALS.map((g) => (
+            <OptionCard key={g.id} label={g.label} desc={g.desc} selected={a.goal === g.id} onPress={() => onPick(g.id)} />
+          ))}
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+export function TrainingStep({ frame, a, update, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; progress: string }) {
+  const splits = availableSplits(a.trainingDays);
+  const split = a.split ?? "auto";
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Next" onPress={onNext} />
+        <QuestionCount label={progress} />
+      </>
+    )}>
+      <>
+        <View style={{ gap: 10 }}>
+          <Title>How often do you train?</Title>
+          <Text variant="label" tone="muted">Choose your split</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Choose your split" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {splits.map((s) => (
+              <Chip key={s.id} label={s.label} selected={s.id === split} onPress={() => update({ split: s.id })} />
+            ))}
+          </View>
+          <Text variant="caption" tone="muted">{splits.find((s) => s.id === split)?.explanation}</Text>
+          <NumberPills
+            label="Days a week"
+            options={[2, 3, 4, 5, 6]}
+            value={a.trainingDays}
+            onChange={(n) => update({ trainingDays: n, ...(availableSplits(n).some((s) => s.id === split) ? {} : { split: "auto" }) })}
+          />
+          <Text variant="label" tone="muted">days a week</Text>
+        </View>
+        <View style={{ gap: 10 }}>
+          <SectionLabel>Usually train</SectionLabel>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Usually train" style={{ gap: 10 }}>
+            {TRAINING_TIME_SLOTS.map((slot) => (
+              <PillRow key={slot.id} label={slot.label} value={slot.time} selected={a.timeSlot === slot.id} onPress={() => update({ timeSlot: slot.id })} />
+            ))}
+          </View>
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+export function ExperienceStep({ frame, a, update, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; progress: string }) {
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Next" onPress={onNext} disabled={!a.experience || !a.equipment} />
+        <QuestionCount label={progress} />
+      </>
+    )}>
+      <>
+        <Title>How long have you trained?</Title>
+        <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
+          {EXPERIENCE_OPTIONS.map((o) => (
+            <OptionCard key={o.id} label={o.label} desc={o.desc} selected={a.experience === o.id} onPress={() => update({ experience: o.id })} />
+          ))}
+        </View>
+        <SectionLabel>What can you train with?</SectionLabel>
+        <View accessibilityRole="radiogroup" accessibilityLabel="What can you train with?" style={{ gap: 10 }}>
+          {EQUIPMENT_OPTIONS.map((o) => (
+            <PillRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
+          ))}
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+export function BodyStep({ frame, a, update, errors, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; onNext: () => void; progress: string }) {
+  const decimal = (t: string) => t.replace(",", ".").replace(/[^\d.]/g, "");
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Build my plan" onPress={onNext} />
+        <QuestionCount label={progress} />
+      </>
+    )}>
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>About you</Title>
+          <Sub>Sets your energy, protein and water targets.</Sub>
+        </View>
+        <View style={{ gap: space.sm }}>
+          <Text variant="label" tone="muted">Sex</Text>
+          <SegmentedControl
+            options={SEX_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+            value={a.sex}
+            onChange={(sex) => update({ sex })}
+          />
+          {errors.sex ? <Text variant="caption" tone="danger">{errors.sex}</Text> : null}
+        </View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <BigField label="Height (cm)" value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} error={!!errors.heightCm} />
+          <BigField label="Weight (kg)" value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} error={!!errors.weightKg} />
+        </View>
+        {errors.heightCm || errors.weightKg ? (
+          <Text variant="caption" tone="danger">{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</Text>
+        ) : (
+          <Text variant="caption" tone="muted">Optional. Add them now or later in Profile.</Text>
+        )}
+        <View style={{ gap: 10 }}>
+          <SectionLabel>Day to day</SectionLabel>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Day to day" style={{ gap: 10 }}>
+            {ACTIVITY_OPTIONS.map((o) => (
+              <PillRow key={o.id} label={o.label} selected={(a.activity ?? "moderate") === o.id} onPress={() => update({ activity: o.id })} />
+            ))}
+          </View>
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame; result: OnboardingResult; onConfirm: () => void; onChange: () => void }) {
+  const c = useColours();
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Looks good" onPress={onConfirm} />
+        <LinkButton label="Change" onPress={onChange} />
+      </>
+    )}>
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>Your plan</Title>
+          <Sub>{result.plan.name}. {result.intro}</Sub>
+        </View>
+        <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
+          <Text variant="subheading">Your week</Text>
+          {result.week.map((row) => (
+            <View key={row.dayLabel} accessible accessibilityLabel={`${row.dayLabel}, ${row.title}, ${row.time}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6 }}>
+              <Text variant="data" tone="accent" style={{ width: 42 }}>{row.dayLabel}</Text>
+              <Text variant="bodyStrong" style={{ flex: 1 }}>{row.title}</Text>
+              <Text variant="data" tone="muted">{row.time}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
+          <Text variant="subheading">Your 4 Cores targets</Text>
+          {result.cores.map((core) => (
+            <View key={core.id} accessible accessibilityLabel={`${core.name}: ${core.target}. ${core.detail}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <HexRing colour={c.core[core.id]} value={0} size={44} stroke={6} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="label" tone="muted">{core.name}</Text>
+                <Text variant="bodyStrong">{core.target}</Text>
+                <Text variant="caption" tone="muted">{core.detail}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { frame: Frame; a: OnboardingAnswers; waterTargetMl: number; onLog: () => void; onContinue: () => void }) {
+  const c = useColours();
+  const logged = a.firstDrinkLogged;
+  const waterMl = logged ? 250 : 0;
+  const pct = Math.min(100, Math.round((waterMl / Math.max(1, waterTargetMl)) * 100));
+  const drinksLeft = firstLogDrinksRemaining(waterMl, waterTargetMl, 250);
+  const share = () => void Share.share({ message: "Started my Hydration core and 1-day streak on 4Core." }).catch(() => undefined);
+  return (
+    <StepFrame {...frame} footer={logged ? (
+      <>
+        <Button label="Continue" onPress={onContinue} />
+        <LinkButton label="Share" onPress={share} />
+      </>
+    ) : (
+      <Button label="Log a glass of water" onPress={onLog} />
+    )}>
+      <View style={{ alignItems: "center", gap: space.xl, paddingTop: space.md }}>
+        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 38 }}>
+          {logged ? "Hydration started" : "Start your first core"}
+        </Text>
+        <HexRing colour={c.core.hydration} value={logged ? Math.max(10, pct) : 0} size={172} label={`Hydration ${logged ? pct : 0} percent`}>
+          <Text variant="title" maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 30 }}>{logged ? `${pct}%` : "0%"}</Text>
+          <Text variant="label" tone="muted" maxFontSizeMultiplier={1.2}>{formatLitres(waterMl)} of {formatLitres(waterTargetMl)} L</Text>
+        </HexRing>
+        {logged ? (
+          <>
+            <Text tone="muted" align="center" style={{ maxWidth: 320 }}>
+              {drinksLeft === 0
+                ? "Hydration target closed for today. Your streak starts today."
+                : drinksLeft === 1
+                  ? "1 more drink closes it today. Your streak starts today."
+                  : `${drinksLeft} more drinks closes it today. Your streak starts today.`}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
+              <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
+                <Text variant="label" tone="accent">+10 XP</Text>
+              </View>
+              <View accessible accessibilityLabel="1-day streak" style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.surface, flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text variant="label">1-day streak</Text>
+                <Flame size={16} color={c.core.energy} fill={c.core.energy} />
+              </View>
+            </View>
+          </>
+        ) : (
+          <Text tone="muted" align="center" style={{ maxWidth: 320 }}>Tap once to start today's Hydration core and kick off your streak.</Text>
+        )}
+      </View>
+    </StepFrame>
+  );
+}
+
+type SaveProps = {
+  a: OnboardingAnswers;
+  age: number;
+  update: Update;
+  busy: boolean;
+  serverError: string | null;
+  onSubmit: (form: { firstName: string; email: string; password: string }) => void;
+};
+
+export function SaveStep({ a, age, update, busy, serverError, onSubmit, frame }: SaveProps & { frame: Frame }) {
+  const [firstName, setFirstName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<SignUpField, string>>>({});
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const disabled = !a.healthConsent;
+
+  const submit = () => {
+    const verdict = validateSignUp({ firstName, email, password, dateOfBirth: { day: a.dob.d, month: a.dob.m, year: a.dob.y } });
+    if (!verdict.ok) {
+      setErrors(verdict.errors);
+      return;
+    }
+    setErrors({});
+    onSubmit({ firstName: verdict.value.firstName, email: verdict.value.email, password: verdict.value.password });
+  };
+
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Continue with email" onPress={submit} loading={busy} disabled={disabled} />
+        {disabled ? <Text variant="caption" tone="muted" align="center">Tick the first box to continue.</Text> : null}
+        <LinkButton label="Privacy and terms" onPress={() => setPrivacyOpen(true)} />
+      </>
+    )}>
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>Save your progress</Title>
+          <Sub>Keep your plan, streak and points.</Sub>
+        </View>
+        <View style={{ gap: 14 }}>
+          <CheckRow label="I agree 4Core uses my health and training data to build my plan." checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
+          {showMarketingConsent(age) ? <CheckRow label="Send me offers and news" checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
+        </View>
+        <View style={{ gap: space.md }}>
+          <TextField label="First name" value={firstName} onChangeText={setFirstName} error={errors.firstName} autoComplete="given-name" textContentType="givenName" />
+          <TextField label="Email" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
+          <TextField label="Password" value={password} onChangeText={setPassword} error={errors.password} hint="At least 8 characters." secureTextEntry autoComplete="new-password" textContentType="newPassword" />
+          {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
+        </View>
+        <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy and terms">
+          <Text>
+            4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or groups. You can export or delete your data any time in Profile.
+          </Text>
+        </Sheet>
+      </>
+    </StepFrame>
+  );
+}
+
+export function CheckEmailStep({ frame, email, onResend, onChangeEmail, onSignIn }: { frame: Frame; email: string; onResend: () => void; onChangeEmail: () => void; onSignIn: () => void }) {
+  const c = useColours();
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Send the email again" variant="secondary" onPress={onResend} />
+        <LinkButton label="Use a different email" onPress={onChangeEmail} />
+        <LinkButton label="I already have an account" onPress={onSignIn} />
+      </>
+    )}>
+      <View style={{ flex: 1, minHeight: 320, alignItems: "center", justifyContent: "center", gap: space.lg }}>
+        <MailCheck size={48} color={c.accentText} />
+        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 38 }}>Check your email</Text>
+        <Text tone="muted" align="center" style={{ maxWidth: 320 }}>
+          We sent a link to {email}. Open it on this phone to confirm your account. Your plan is saved here until then.
+        </Text>
+      </View>
+    </StepFrame>
+  );
+}

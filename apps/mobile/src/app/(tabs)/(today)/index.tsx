@@ -1,12 +1,13 @@
 import { nextUpSession } from "@4core/core/next-up";
+import { Stack } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { AvatarButton } from "@/components/AvatarButton";
 import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
 import { StreakBadge } from "@/components/StreakBadge";
+import { HeaderActions } from "@/components/TabStack";
 import { useActivePlan, useDailyProgress, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
-import { Card, Header, radius, Screen, space, Text, useColours, useToast, type CoreKey } from "@/ui";
+import { Card, radius, Screen, space, Text, useColours, useToast, type CoreKey } from "@/ui";
 
 function todayLabel(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -40,11 +41,18 @@ export default function TodayScreen() {
 
   const firstName = profile.data?.first_name;
   return (
-    <Screen
-      header={<Header title={firstName ? `Hi ${firstName}` : "Today"} subtitle={todayLabel()} right={<View style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}><StreakBadge days={game.data?.streak_days ?? 0} /><AvatarButton /></View>} />}
-      refreshing={refreshing}
-      onRefresh={refresh}
-    >
+    <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
+      <Stack.Screen
+        options={{
+          title: firstName ? `Hi ${firstName}` : "Today",
+          headerRight: () => (
+            <HeaderActions>
+              <StreakBadge days={game.data?.streak_days ?? 0} bare />
+            </HeaderActions>
+          ),
+        }}
+      />
+      <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{todayLabel()}</Text>
       <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
         <Text variant="heading">4 Cores</Text>
         <CoreRings values={values} />
@@ -54,7 +62,7 @@ export default function TodayScreen() {
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.core[key] }} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="data" style={{ fontSize: 20, lineHeight: 24 }}>{Math.round(values[key])}%</Text>
-                <Text variant="caption" tone="muted" numberOfLines={1}>{name}</Text>
+                <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
             </View>
           ))}

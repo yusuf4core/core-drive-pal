@@ -18,7 +18,7 @@ describe("weekRange", () => {
 describe("nextUpSession", () => {
   it("shows today's session when it is not done", () => {
     const next = nextUpSession(prog, [done("upper-a", "2026-12-07")], wed);
-    expect(next).toEqual({ day: prog.days[1], when: "Today", isToday: true, doneThisWeek: 1, sessionsThisWeek: 3 });
+    expect(next).toEqual({ day: prog.days[1], when: "Today", isToday: true, doneThisWeek: 1, sessionsThisWeek: 3, todayDone: false });
   });
 
   it("moves to the next day once today is done, naming the weekday", () => {
@@ -41,7 +41,7 @@ describe("nextUpSession", () => {
   it("points at next week once the week is done", () => {
     const sat = new Date(2026, 11, 12);
     const all = [done("upper-a", "2026-12-07"), done("lower-a", "2026-12-09"), done("upper-b", "2026-12-11")];
-    expect(nextUpSession(prog, all, sat)).toEqual({ day: prog.days[0], when: "Next week", isToday: false, doneThisWeek: 3, sessionsThisWeek: 3 });
+    expect(nextUpSession(prog, all, sat)).toEqual({ day: prog.days[0], when: "Next week", isToday: false, doneThisWeek: 3, sessionsThisWeek: 3, todayDone: false });
   });
 
   it("ignores last week, future dates and other programmes", () => {
@@ -52,5 +52,38 @@ describe("nextUpSession", () => {
 
   it("returns null for a plan with no sessions", () => {
     expect(nextUpSession({ ...prog, days: [] }, [], wed)).toBeNull();
+  });
+});
+
+describe("todayDone and sessionSummary", async () => {
+  const { sessionSummary } = await import("../src/next-up.ts");
+
+  it("flags when today's session is already done, and moves on with its day", () => {
+    const next = nextUpSession(prog, [done("lower-a", "2026-12-09")], wed);
+    expect(next?.todayDone).toBe(true);
+    expect(next?.when).toBe("Friday");
+    expect(nextUpSession(prog, [], wed)?.todayDone).toBe(false);
+  });
+
+  it("gives distance and time for a run", () => {
+    const run = { id: "easy", dayLabel: "Wed", title: "Easy run 5 km", estMinutes: 30, load: "low", exercises: [{ id: "run-z2", name: "Easy run", sets: 1, reps: "30 min", targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }] };
+    expect(sessionSummary(run)).toEqual({ kind: "cardio", title: "Easy run", detail: "5 km · about 30 min" });
+  });
+
+  it("drops a distance or time the detail line already shows", () => {
+    const run = { id: "r", dayLabel: "Wed", title: "Tempo run 6.5 km", estMinutes: 40, load: "high", exercises: [{ id: "run-z2", name: "Run", sets: 1, reps: "40 min", targetRpe: 7, restSec: 0, isLower: true, alternatives: [] }] };
+    expect(sessionSummary(run).title).toBe("Tempo run");
+    expect(sessionSummary({ ...run, title: "Long run (10k, 60 min)" }).title).toBe("Long run");
+    expect(sessionSummary({ ...run, title: "5 km" }).title).toBe("5 km");
+    const lift = { id: "u", dayLabel: "Mon", title: "Full body 45 min", estMinutes: 45, load: "high", exercises: [] };
+    expect(sessionSummary(lift).title).toBe("Full body");
+    expect(sessionSummary({ ...lift, estMinutes: 0 }).title).toBe("Full body 45 min");
+    expect(sessionSummary({ ...lift, title: "Upper A" }).title).toBe("Upper A");
+  });
+
+  it("gives exercise count and time for lifting", () => {
+    const lift = { id: "upper", dayLabel: "Mon", title: "Upper A", estMinutes: 55, load: "high", exercises: [{ id: "bench-press", name: "Bench", sets: 3, reps: "8", targetRpe: 8, restSec: 120, isLower: false, alternatives: [] }, { id: "barbell-row", name: "Row", sets: 3, reps: "8", targetRpe: 8, restSec: 120, isLower: false, alternatives: [] }] };
+    expect(sessionSummary(lift)).toEqual({ kind: "strength", title: "Upper A", detail: "2 exercises · 55 min" });
+    expect(sessionSummary({ ...lift, exercises: [] })).toEqual({ kind: "strength", title: "Upper A", detail: "55 min" });
   });
 });

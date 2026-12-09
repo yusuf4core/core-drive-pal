@@ -6,3 +6,4 @@ export * from "./logs";
 export * from "./plans";
 export * from "./workouts";
 export * from "./game";
+export * from "./onboarding";

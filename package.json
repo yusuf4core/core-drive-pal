@@ -18,6 +18,7 @@
     "test:rls": "bun packages/api/tests/rls.ts",
     "test:functions": "bun packages/api/tests/functions.ts",
     "test:game-sync": "bun packages/api/tests/game-sync.ts",
+    "test:onboarding": "bun packages/api/tests/onboarding.ts",
     "functions:deploy": "supabase functions deploy --use-api --no-verify-jwt",
     "auth:config": "bun packages/api/scripts/auth-config.ts",
     "auth:smtp": "bun packages/api/scripts/smtp-config.ts",

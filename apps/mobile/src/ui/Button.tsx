@@ -28,7 +28,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={({ pressed }) => [
-        { height: 52, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
+        { minHeight: 52, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
         pressed && { opacity: 0.8 },
         disabled && { opacity: 0.45 },
         style,
@@ -39,7 +39,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
           {icon}
-          <Text variant="bodyStrong" style={{ color: fg }}>{label}</Text>
+          <Text variant="bodyStrong" align="center" style={{ color: fg, flexShrink: 1 }}>{label}</Text>
         </View>
       )}
     </Pressable>

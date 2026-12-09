@@ -65,6 +65,11 @@ bunx expo install <package>
 - Design tokens and base components live in `apps/mobile/src/ui`. Screens use them, not raw colours.
 - Email links return to `fourcore://auth/callback`, which must stay in the auth redirect allow list.
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
+- New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
+  AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
+- Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
+- Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
+  Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.
 
 ## Back end
 
@@ -108,6 +113,12 @@ Check that game-sync matches `packages/core` for a freshly seeded member (the te
 
 ```bash
 bun run test:game-sync
+```
+
+Check that saving onboarding answers writes the profile, settings, consents, plan and first drink (seeds and deletes its own member):
+
+```bash
+bun run test:onboarding
 ```
 
 Apply auth settings and seed the demo member:
@@ -159,5 +170,7 @@ bun run auth:smtp -- --domain-verified
 - Split recap, notifications, group-share and workout-session into pure core logic and app code
   (workout-session first, since the native logger needs it).
 - Mobile: Fuel, Train, Squad and the + Log entries are placeholders.
+- Mobile onboarding: add Apple and Google sign-in, and join groups from invites once Squad has a
+  back end.
 - The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
   shared-code testing only.
