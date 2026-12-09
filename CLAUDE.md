@@ -68,6 +68,8 @@ bunx expo install <package>
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
 - Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
+- Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
+  Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.
 
 ## Back end
 
