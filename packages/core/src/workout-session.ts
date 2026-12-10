@@ -9,7 +9,7 @@
 //   time from Start set to its tick.
 // - A set ticked without Start set gets no duration, and the rest before it is not counted.
 // - No set for 30 minutes: ask to finish, ending at the last set.
-import { canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, EXERCISES, type EquipmentType, type Exercise } from "./exercises.ts";
+import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, FIRST_TIME_TEXT } from "./lift-estimates.ts";
@@ -104,13 +104,14 @@ export function setInputLabels(exerciseId: string, name: string): { weight: stri
   const type = meta?.trackingType ?? "strength";
   const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? "Assist kg" : type === "weighted-bodyweight" ? "+kg" : "kg") : null;
   const bodyweight = weight ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
-  return { weight, reps: showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
+  return { weight, reps: meta?.unit === "metres" ? "Metres" : showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
 }
 
 /** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
 export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string): string {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
+  if (meta?.unit === "metres") return `${set.reps.toLocaleString("en-GB")} m`;
   if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
   if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
   if (type === "band") return `${set.reps} reps · band`;
@@ -125,6 +126,7 @@ export function weightStep(exerciseId: string, name: string): number {
 
 /** The step for the reps buttons: 1 rep, or 5 seconds for timed work. */
 export function repStep(exerciseId: string, name: string): number {
+  if (exerciseMeta(exerciseId, name)?.unit === "metres") return 50;
   return showsRepsInput(trackingFor(exerciseId, name)) ? 1 : 5;
 }
 
@@ -541,7 +543,8 @@ export function formatClock(totalSec: number): string {
 export function updateSet(w: LiveWorkout, setId: string, patch: Partial<Pick<LiveSet, "weightKg" | "reps">>): LiveWorkout {
   const clean: Partial<Pick<LiveSet, "weightKg" | "reps">> = {};
   if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(500, Math.max(0, Math.round(patch.weightKg * 100) / 100));
-  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(200, Math.max(0, Math.round(patch.reps)));
+  // Reps, or seconds and metres for timed and distance work.
+  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(10000, Math.max(0, Math.round(patch.reps)));
   return mapSet(w, setId, (s) => ({ ...s, ...clean }));
 }
 
@@ -677,7 +680,7 @@ export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = []
   const sameMuscles = (e: Exercise) => e.id !== current.id && e.type === current.type && e.primaryMuscles.some((m) => current.primaryMuscles.includes(m));
   const ownedSet = new Set<EquipmentType>([current.equipment, ...owned]);
   const smart = smartSwapAlternatives(current.id, [...ownedSet], 30).filter(sameMuscles);
-  const pool = [...smart, ...EXERCISES.filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));
+  const pool = [...smart, ...allExercises().filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));
   const same = pool.filter((e) => e.equipment === current.equipment);
   const other = pool.filter((e) => e.equipment !== current.equipment);
   return [...same, ...other].slice(0, limit);

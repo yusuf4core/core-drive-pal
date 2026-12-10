@@ -36,7 +36,8 @@ export function formatTrackedWeight(weightKg: number, type: TrackingType, assist
   return `${type === "weighted-bodyweight" ? "+" : ""}${weightKg} kg`;
 }
 
-export function isAssistedExercise(exercise: Pick<Exercise, "id" | "name" | "equipment"> | undefined): boolean {
+export function isAssistedExercise(exercise: (Pick<Exercise, "id" | "name" | "equipment"> & { assisted?: boolean | undefined }) | undefined): boolean {
+  if (exercise?.assisted) return true;
   return Boolean(exercise && (exercise.equipment === "machine" || exercise.equipment === "cable") && /assisted/i.test(`${exercise.id} ${exercise.name}`));
 }
 

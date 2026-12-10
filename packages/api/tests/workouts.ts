@@ -10,6 +10,7 @@ import type { WorkoutEntry } from "@4core/core/programmes";
 import {
   createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, listSessionFeedback, listWorkoutHistory,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
+  deleteCustomExercise, deleteTemplate, listCustomExercises, listTemplates, saveCustomExercise, saveTemplate,
 } from "../src/index";
 
 const url = need("SUPABASE_URL");
@@ -78,6 +79,20 @@ try {
   check("planned sets are saved with the workout", earlySaved.plannedSets === 20, earlySaved.plannedSets);
   const earlyXp = await admin.from("xp_events").select("xp").eq("user_id", userId!).eq("workout_id", early).eq("type", "workout_finished");
   check("an early finish earns XP for the sets done", earlyXp.data?.length === 1 && earlyXp.data[0]?.xp === 5, earlyXp.data ?? earlyXp.error?.message);
+
+  // Custom exercises and templates round-trip, private to the member.
+  const custom = await saveCustomExercise(db, { name: "Prowler Drive", primaryMuscles: ["quads", "glutes"], secondaryMuscles: ["calves"], equipment: "machine", kind: "distance" });
+  const customs = await listCustomExercises(db);
+  check("a custom exercise saves and lists", custom.id.startsWith("custom-") && custom.unit === "metres" && customs.some((e) => e.id === custom.id), customs.map((e) => e.name));
+  const renamed = await saveCustomExercise(db, { name: "Prowler Push", primaryMuscles: ["quads"], secondaryMuscles: [], equipment: "machine", kind: "weight_reps" }, custom.id);
+  check("a custom exercise can be edited", renamed.id === custom.id && renamed.name === "Prowler Push" && renamed.trackingType === "strength");
+  const template = await saveTemplate(db, { name: "Leg day", exercises: [{ id: custom.id, name: "Prowler Push", sets: 3, reps: "8-12", targetRpe: 8, restSec: 90, isLower: true, alternatives: [] }] });
+  const edited = await saveTemplate(db, { id: template.id, name: "Leg day 2", exercises: [...template.exercises, { id: "back-squat", name: "Back Squat", sets: 4, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }] });
+  const templates = await listTemplates(db);
+  check("a template saves, edits and lists", edited.id === template.id && templates.length === 1 && templates[0]?.name === "Leg day 2" && templates[0]?.exercises.length === 2, templates);
+  await deleteTemplate(db, template.id);
+  await deleteCustomExercise(db, custom.id);
+  check("templates and custom exercises delete", (await listTemplates(db)).length === 0 && (await listCustomExercises(db)).length === 0);
 
   // Auto-finish at the last set.
   const idle = crypto.randomUUID();
