@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { clearQueryCache } from "./query";
+import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
 
 type AuthState = {
