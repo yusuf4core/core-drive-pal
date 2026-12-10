@@ -154,6 +154,7 @@ export type Database = {
       custom_exercises: {
         Row: {
           created_at: string
+          cues: string[]
           equipment: string
           id: string
           kind: Database["public"]["Enums"]["custom_exercise_kind"]
@@ -166,6 +167,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          cues?: string[]
           equipment: string
           id?: string
           kind?: Database["public"]["Enums"]["custom_exercise_kind"]
@@ -177,6 +179,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          cues?: string[]
           equipment?: string
           id?: string
           kind?: Database["public"]["Enums"]["custom_exercise_kind"]

@@ -62,7 +62,7 @@ export function musclesWorked(ex: Exercise): { primary: string[]; secondary: str
 }
 
 /** How to do it: the exercise's own cues, or general cues for its movement for a custom one. */
-export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean } {
+export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean; own: boolean } {
   return cuesFor(ex);
 }
 

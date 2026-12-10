@@ -17,7 +17,7 @@ export function requestTimeoutMs(url: string, method = "GET"): number {
  * rejects with an AbortError, which the write queue retries.
  */
 export function timedFetch(base: typeof fetch, timeoutFor: (url: string, method: string) => number = requestTimeoutMs): typeof fetch {
-  return ((input: RequestInfo | URL, init?: RequestInit) => {
+  return ((input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const method = (init?.method ?? (typeof input === "object" && "method" in input ? input.method : "GET")).toUpperCase();
     const ctrl = new AbortController();

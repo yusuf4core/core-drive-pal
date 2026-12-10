@@ -84,6 +84,9 @@ export default function ExerciseScreen() {
         <SectionLabel>How to do it</SectionLabel>
         {how.general ? <Text variant="caption" tone="muted">General cues for this kind of movement.</Text> : null}
         {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
+        {how.own && how.cues.length === 0 ? (
+          <Button label="Add your own cues" variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
+        ) : null}
         {how.mistakes.length ? (
           <>
             <Text variant="label" tone="muted" style={{ marginTop: space.sm }}>Watch out for</Text>
