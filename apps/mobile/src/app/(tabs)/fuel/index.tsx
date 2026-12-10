@@ -7,7 +7,7 @@ import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { router, Stack } from "expo-router";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActionSheetIOS, Alert, Platform, Pressable, View } from "react-native";
+import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, MacroBar } from "@/components/fuel/Visuals";
@@ -27,6 +27,8 @@ export default function FuelScreen() {
   const water = useWater();
   const { cores, refetch } = useTodayCores();
   const actions = useFuelActions();
+  // At the largest text sizes the bars need the card’s full width, so they go below the ring.
+  const stackTargets = useWindowDimensions().fontScale >= 1.35;
 
   const log = food.data ?? [];
   const day = useMemo(() => fuelDay(log, today), [log, today]);
@@ -71,21 +73,22 @@ export default function FuelScreen() {
       </Text>
 
       <Card style={{ gap: space.lg }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs }}>
-          <Text variant="heading">Daily targets</Text>
-          <Text variant="caption" tone="muted">{profile.data?.weight_kg ? "Personalised targets" : "Using starter targets"}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+          <Text variant="heading" style={{ flexShrink: 1 }}>Daily targets</Text>
+          <Pressable onPress={() => router.push("/targets")} accessibilityRole="link" accessibilityLabel="Edit daily targets" hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+            <Text variant="label" tone="accent">Edit</Text>
+          </Pressable>
         </View>
         {targets ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.xl }}>
-            <CalorieRing eaten={day.total.kcal} target={targets.kcal} />
-            <View style={{ flexGrow: 1, flexBasis: 160, gap: space.md }}>
+          <View style={stackTargets ? { alignItems: "center", gap: space.xl } : { flexDirection: "row", alignItems: "center", gap: space.lg }}>
+            <CalorieRing eaten={day.total.kcal} target={targets.kcal} size={stackTargets ? 156 : 128} />
+            <View style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
               <MacroBar label="Protein" value={day.total.protein} target={targets.protein} colour={c.accentText} />
-              <MacroBar label="Carbs" value={day.total.carbs} target={targets.carbs} colour={c.bar} />
-              <MacroBar label="Fat" value={day.total.fat} target={targets.fat} colour={c.textMuted} />
+              <MacroBar label="Carbs" value={day.total.carbs} target={targets.carbs} colour={c.macroCarbs} />
+              <MacroBar label="Fat" value={day.total.fat} target={targets.fat} colour={c.macroFat} />
             </View>
           </View>
         ) : null}
-        <Text variant="caption" tone="muted">{fmtInt(day.total.kcal)} of {fmtInt(targets?.kcal ?? 0)} kcal · {fmtGrams(day.total.protein)} of {fmtGrams(targets?.protein ?? 0)} protein</Text>
       </Card>
 
       <SectionLabel right={<Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text>}>Today’s meals</SectionLabel>

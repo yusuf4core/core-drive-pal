@@ -1,3 +1,4 @@
+import { LOG_BUTTON } from "@4core/core/display";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, View, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
@@ -20,8 +21,9 @@ type Props = {
 
 export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false }: Props) {
   const c = useColours();
-  // Extra room at the bottom keeps the last card clear of the floating + Log button.
-  const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: space.huge + 72, gap: space.lg };
+  // The scroll view already insets for the tab bar. The + Log button floats above the bar, so the content ends
+  // with the button's height plus room to spare: the last card scrolls fully clear of it, on either side.
+  const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: LOG_BUTTON.height + space.huge + space.xxxl, gap: space.lg };
   return (
     <SafeAreaView edges={nativeHeader ? ["left", "right"] : edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}

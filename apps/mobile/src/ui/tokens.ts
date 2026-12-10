@@ -15,6 +15,9 @@ export const palette = {
     onAccent: "#ffffff",
     track: "#e8e8e8",
     bar: "#000000",
+    // Fuel macro bars: protein is the accent; carbs and fat are soft greys, fat the lighter of the two.
+    macroCarbs: "#9a9a9a",
+    macroFat: "#c6c6c6",
     inputBg: "#ffffff",
     success: "#5802ae",
     warn: "#b84400",
@@ -41,6 +44,8 @@ export const palette = {
     onAccent: "#ffffff",
     track: "#2a2a2a",
     bar: "#d8d8d8",
+    macroCarbs: "#8e8e8e",
+    macroFat: "#5c5c5c",
     inputBg: "#1f1f1f",
     success: "#9b5cff",
     warn: "#ff944d",

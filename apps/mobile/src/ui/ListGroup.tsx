@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react-native";
+import { Check, ChevronRight } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "./Text";
@@ -24,15 +24,26 @@ export function ListGroup({ title, children }: { title?: string; children: React
   );
 }
 
-type RowProps = { label: string; detail?: string; value?: string; icon?: ReactNode; onPress?: () => void; destructive?: boolean };
+type RowProps = {
+  label: string;
+  detail?: string;
+  value?: string;
+  icon?: ReactNode;
+  onPress?: () => void;
+  destructive?: boolean;
+  /** One of a set of choices: shows a check when chosen, instead of a chevron. */
+  selected?: boolean;
+};
 
-export function ListRow({ label, detail, value, icon, onPress, destructive = false }: RowProps) {
+export function ListRow({ label, detail, value, icon, onPress, destructive = false, selected }: RowProps) {
+  const choice = selected !== undefined;
   const c = useColours();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityRole={choice ? "radio" : onPress ? "button" : undefined}
+      accessibilityState={choice ? { selected } : undefined}
       style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md }, pressed && { backgroundColor: c.pressed }]}
     >
       {icon}
@@ -41,7 +52,8 @@ export function ListRow({ label, detail, value, icon, onPress, destructive = fal
         {detail ? <Text variant="caption" tone="muted" numberOfLines={2}>{detail}</Text> : null}
       </View>
       {value ? <Text variant="body" tone="muted">{value}</Text> : null}
-      {onPress && !destructive ? <ChevronRight size={18} color={c.textMuted} /> : null}
+      {choice ? (selected ? <Check size={20} color={c.accentText} /> : <View style={{ width: 20 }} />) : null}
+      {onPress && !destructive && !choice ? <ChevronRight size={18} color={c.textMuted} /> : null}
     </Pressable>
   );
 }
