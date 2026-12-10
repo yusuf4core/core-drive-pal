@@ -128,6 +128,21 @@ export function repStep(exerciseId: string, name: string): number {
   return showsRepsInput(trackingFor(exerciseId, name)) ? 1 : 5;
 }
 
+/**
+ * The frozen web demo's bar-only first weight. The logger never uses it: first weights come from history, a related
+ * lift, or the member (firstWeights).
+ */
+export function starterWeightKg(exercise: Pick<Exercise, "equipment" | "isLower" | "type"> | undefined, fallbackIsLower: boolean): number {
+  if (!exercise) return fallbackIsLower ? 20 : 10;
+  if (exercise.type === "cardio" || exercise.type === "mobility" || exercise.equipment === "bodyweight" || exercise.equipment === "band") return 0;
+  if (exercise.equipment === "barbell") return 20;
+  if (exercise.equipment === "dumbbell") return exercise.isLower ? 10 : 6;
+  if (exercise.equipment === "kettlebell") return exercise.isLower ? 12 : 8;
+  if (exercise.equipment === "cable") return 10;
+  if (exercise.equipment === "machine") return exercise.isLower ? 25 : 15;
+  return 0;
+}
+
 /** "6-10" is [6, 10]; "8" is [8, 8]. */
 export function repRange(reps: string): [number, number] {
   const nums = (reps.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0);
