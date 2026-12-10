@@ -1,0 +1,115 @@
+// Keeps the live workout in step with everything outside the logger: loads it from the phone, saves it to the
+// server as sets change, schedules the end-of-rest alert, buzzes when rest ends in the app, asks
+// "Finish this workout?" after 30 minutes without a set, and reopens the logger after the app was closed.
+import { ageOn } from "@4core/core/game-replay";
+import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, skipRest } from "@4core/core/workout-session";
+import { router, useSegments } from "expo-router";
+import { useEffect, useRef } from "react";
+import { Alert, AppState } from "react-native";
+import { useProfile } from "@/data/queries";
+import { useFinishWorkout, useTrainActions, useWorkoutHistory } from "@/data/train";
+import { haptic } from "@/lib/haptics";
+import { getLive, loadLiveWorkout, updateLive, useLiveState } from "@/lib/live-workout";
+import { cancelRestEnd, restActivity, scheduleRestEnd } from "@/lib/rest-timer";
+
+const SAVE_AFTER_MS = 600;
+const IDLE_CHECK_MS = 30_000;
+
+export function LiveWorkoutSync({ uid }: { uid: string }) {
+  const { ready, live, finished } = useLiveState();
+  const { saveLive } = useTrainActions();
+  const finish = useFinishWorkout();
+  const history = useWorkoutHistory();
+  const profile = useProfile();
+  const segments = useSegments();
+  const onLogger = segments[0] === "logger";
+  const onLoggerRef = useRef(onLogger);
+  onLoggerRef.current = onLogger;
+
+  useEffect(() => {
+    void loadLiveWorkout(uid);
+  }, [uid]);
+
+  // Reopen straight into the logger after a close or crash, or onto the summary of a workout just finished.
+  const reopened = useRef(false);
+  useEffect(() => {
+    if (!ready || reopened.current) return;
+    reopened.current = true;
+    if ((live || finished) && !onLogger) router.push("/logger");
+  }, [ready, live, finished, onLogger]);
+
+  // Server saves: the sets as they stand, a moment after the last change, queued while offline.
+  const exercises = live?.exercises;
+  const historyRef = useRef(history.data);
+  historyRef.current = history.data;
+  const dob = profile.data?.date_of_birth;
+  useEffect(() => {
+    if (!exercises) return;
+    const t = setTimeout(() => {
+      const w = getLive();
+      if (!w) return;
+      const past = (historyRef.current ?? []).filter((h) => h.id !== w.id);
+      saveLive(liveEntry(w, past, ageOn(dob, Date.now())), { planId: w.planId, planSessionId: w.planSessionId });
+    }, SAVE_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [exercises, saveLive, dob]);
+
+  // The end-of-rest alert for when the phone is in a pocket, and the Live Activity hook for Step 11.
+  const endsAt = live?.rest?.endsAt ?? null;
+  const title = live?.title ?? "";
+  useEffect(() => {
+    if (endsAt === null) {
+      void cancelRestEnd();
+      restActivity.end();
+      return;
+    }
+    const w = getLive();
+    const next = w ? focused(w).exercise?.name ?? null : null;
+    void scheduleRestEnd(endsAt, next);
+    restActivity.start({ workoutTitle: title, endsAt, nextUp: next });
+  }, [endsAt, title]);
+
+  // In the app, the logger shows the countdown; here the phone buzzes when it reaches zero.
+  useEffect(() => {
+    if (endsAt === null) return;
+    const t = setTimeout(() => {
+      const w = getLive();
+      if (!w?.rest || restRemainingSec(w, Date.now()) > 0) return;
+      if (AppState.currentState === "active") haptic.success();
+      updateLive(skipRest);
+    }, Math.max(0, endsAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [endsAt]);
+
+  // 30 minutes without a set: ask once per quiet spell.
+  const askedFor = useRef<number | null>(null);
+  const hasLive = live !== null;
+  useEffect(() => {
+    if (!hasLive) return;
+    const check = () => {
+      const w = getLive();
+      if (!w || AppState.currentState !== "active" || !isIdle(w, Date.now())) return;
+      const since = lastActivityAt(w);
+      if (askedFor.current === since) return;
+      askedFor.current = since;
+      Alert.alert("Finish this workout?", "No set for 30 minutes. We will end it at your last set.", [
+        { text: "Keep going", style: "cancel" },
+        {
+          text: "Finish",
+          onPress: () => {
+            const result = finish({ auto: true });
+            if (result === "finished" && !onLoggerRef.current) router.push("/logger");
+          },
+        },
+      ]);
+    };
+    check();
+    const t = setInterval(check, IDLE_CHECK_MS);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && check());
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
+  }, [hasLive, finish]);
+  return null;
+}

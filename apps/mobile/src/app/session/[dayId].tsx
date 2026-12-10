@@ -1,0 +1,107 @@
+import { isCardioDay } from "@4core/core/cardio-entry";
+import { loadLabel } from "@4core/core/simple";
+import { weekItemDetail } from "@4core/core/train";
+import { restText, sessionDetail, setText } from "@4core/core/workout-session";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Play } from "lucide-react-native";
+import { useMemo } from "react";
+import { Alert, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { usePrefill, useStartWorkout } from "@/data/train";
+import { haptic } from "@/lib/haptics";
+import { useLive } from "@/lib/live-workout";
+import { askForRestAlerts } from "@/lib/rest-timer";
+import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
+
+/** A planned session: every exercise with its sets, reps, rest and target RIR, and Start workout. */
+export default function SessionScreen() {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const { dayId } = useLocalSearchParams<{ dayId: string }>();
+  const { ctx, plan, ready } = usePrefill(dayId ?? null);
+  const live = useLive();
+  const start = useStartWorkout();
+  const day = plan?.programme.days.find((d) => d.id === dayId) ?? null;
+  const detail = useMemo(() => (day && ready ? sessionDetail(day, ctx) : null), [day, ready, ctx]);
+
+  const begin = () => {
+    if (!day || !plan) return;
+    if (live) {
+      if (live.dayId === day.id) return router.push("/logger");
+      Alert.alert("Workout in progress", `Finish or discard ${live.title} first.`, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Resume", onPress: () => router.push("/logger") },
+      ]);
+      return;
+    }
+    haptic.success();
+    start({ day, saved: plan, ctx });
+    void askForRestAlerts().catch(() => undefined);
+    router.push("/logger");
+  };
+
+  if (!day) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, justifyContent: "center" }}>
+        <Stack.Screen options={{ title: "Session" }} />
+        {plan === undefined ? null : <EmptyState title="Session not found" body="It may have changed with your plan." action={{ label: "Back to Train", onPress: () => router.back() }} />}
+      </View>
+    );
+  }
+
+  const cardio = isCardioDay(day);
+  const resuming = live?.dayId === day.id;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack.Screen options={{ title: day.title }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 + insets.bottom }}>
+        <View style={{ gap: space.xs }}>
+          <Text variant="label" tone="muted">{day.dayLabel}</Text>
+          <Text variant="caption" tone="muted">
+            {detail ? `About ${detail.estMinutes} min · ${detail.exercises.length} exercises · ${detail.totalSets} sets · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
+          </Text>
+        </View>
+
+        {cardio ? (
+          <Card>
+            <Text variant="heading">{day.title}</Text>
+            <Text tone="muted">{weekItemDetail(day)}</Text>
+            <Text variant="caption" tone="muted">Log it from + Log when you are done.</Text>
+          </Card>
+        ) : (
+          detail?.exercises.map((e, i) => (
+            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} sets of ${e.reps} reps. ${restText(e.restSec)}.${e.targetRir !== null ? ` Keep ${e.targetRir} reps in reserve.` : ""}`}>
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
+                  <Text variant="label" tone="accent">{i + 1}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text variant="subheading">{e.name}</Text>
+                  <Text variant="caption" tone="muted">
+                    {e.sets} sets · {e.reps} reps · {restText(e.restSec)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""}
+                  </Text>
+                </View>
+              </View>
+              <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
+                <SectionLabel>Today</SectionLabel>
+                {e.plannedSets.map((s, n) => (
+                  <View key={n} style={{ flexDirection: "row", gap: space.md }}>
+                    <Text variant="caption" tone="muted" style={{ width: 44 }}>Set {n + 1}</Text>
+                    <Text variant="data" style={{ fontSize: 14 }}>{setText(s, e.exerciseId, e.name)}</Text>
+                  </View>
+                ))}
+              </View>
+              {e.suggestion ? <Text variant="caption" tone="accent">{e.suggestion}</Text> : null}
+            </Card>
+          ))
+        )}
+      </ScrollView>
+      {!cardio ? (
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
+          <Button label={resuming ? "Resume workout" : "Start workout"} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />
+        </View>
+      ) : null}
+    </View>
+  );
+}

@@ -2,6 +2,7 @@
 import { isCardioDay } from "./cardio-entry.ts";
 import { weekRange } from "./next-up.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import type { EquipmentType } from "./exercises.ts";
 import { fmtInt } from "./simple.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
 
@@ -135,4 +136,22 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date()): History
 function setsCountText(w: WorkoutEntry): string | null {
   const n = w.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
   return n > 0 ? `${n} ${n === 1 ? "set" : "sets"}` : null;
+}
+
+// ---------------------------------------------------------------- Plan facts
+
+/** Equipment the member has, from the plan's equipment choice. Unknown means a full gym. */
+export function equipmentForPreference(pref: string | null | undefined): EquipmentType[] {
+  if (pref === "bodyweight") return ["bodyweight", "band"];
+  if (pref === "dumbbells") return ["dumbbell", "kettlebell", "bodyweight", "band"];
+  return ["barbell", "dumbbell", "kettlebell", "machine", "cable", "bodyweight", "band"];
+}
+
+/** The plan's week number: week 1 is the calendar week (Monday to Sunday) the plan started in. */
+export function planWeek(createdAt: string | number, now = new Date()): number {
+  const start = new Date(typeof createdAt === "number" ? createdAt : Date.parse(createdAt));
+  if (Number.isNaN(start.getTime())) return 1;
+  const monday = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (weekdayNumber(d) - 1));
+  const weeks = Math.round((monday(now).getTime() - monday(start).getTime()) / (7 * 86_400_000));
+  return Math.max(1, weeks + 1);
 }

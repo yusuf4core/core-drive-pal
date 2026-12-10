@@ -63,3 +63,18 @@ describe("history", () => {
     expect(workoutDateLabel("2026-12-01", now)).toBe("Tue 1 Dec");
   });
 });
+
+describe("plan facts", async () => {
+  const { equipmentForPreference, planWeek } = await import("../src/train.ts");
+  it("maps the equipment choice", () => {
+    expect(equipmentForPreference("bodyweight")).toEqual(["bodyweight", "band"]);
+    expect(equipmentForPreference("dumbbells")).toContain("dumbbell");
+    expect(equipmentForPreference(null)).toContain("barbell");
+  });
+  it("counts plan weeks from the Monday it started", () => {
+    expect(planWeek(new Date(2026, 11, 7, 9).getTime(), now)).toBe(1);
+    expect(planWeek(new Date(2026, 11, 6, 9).getTime(), now)).toBe(2);
+    expect(planWeek(new Date(2026, 10, 9).toISOString(), now)).toBe(5);
+    expect(planWeek("nonsense", now)).toBe(1);
+  });
+});

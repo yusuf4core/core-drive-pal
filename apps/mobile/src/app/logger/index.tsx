@@ -1,0 +1,544 @@
+import { describeComparison, workoutShareText } from "@4core/core/share";
+import {
+  REST_STEP_SEC,
+  activeSetElapsedSec,
+  addSet,
+  addWarmupSet,
+  adjustRest,
+  doneSets,
+  elapsedSec,
+  focusExercise,
+  focusSet,
+  focused,
+  formatClock,
+  formatSetsDone,
+  removeExercise,
+  removeSet,
+  repStep,
+  restElapsedSec,
+  restRemainingSec,
+  restText,
+  setInputLabels,
+  setNote,
+  setText,
+  setView,
+  skipRest,
+  startSet,
+  tickSet,
+  toggleWarmup,
+  updateSet,
+  weightStep,
+  type LiveExercise,
+  type LiveSet,
+  type LiveWorkout,
+} from "@4core/core/workout-session";
+import type { SessionFeeling } from "@4core/core/session-feedback";
+import { useKeepAwake } from "expo-keep-awake";
+import { router } from "expo-router";
+import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { HexRing } from "@/components/HexRing";
+import { useProfile } from "@/data/queries";
+import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
+import { haptic } from "@/lib/haptics";
+import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
+import { Button, Card, IconButton, radius, space, Text, touch, useColours } from "@/ui";
+
+const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4c4", accent: "#c9a6ff" };
+
+/** The workout logger, and the summary once it is finished. Every change is saved on the phone at once. */
+export default function LoggerScreen() {
+  const { ready, live, finished } = useLiveState();
+  useEffect(() => {
+    if (ready && !live && !finished && router.canGoBack()) router.back();
+  }, [ready, live, finished]);
+  if (live) return <Logger w={live} />;
+  if (finished) return <FinishSummary f={finished} />;
+  return <View style={{ flex: 1, backgroundColor: DARK.bg }} />;
+}
+
+/** A clock that ticks once a second while the screen is open. */
+function useNow(): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
+
+function Logger({ w }: { w: LiveWorkout }) {
+  useKeepAwake();
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const now = useNow();
+  const finish = useFinishWorkout();
+  const discard = useDiscardWorkout();
+  const done = doneSets(w);
+  const left = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+
+  const confirmDiscard = () =>
+    Alert.alert("Discard workout?", "Your unfinished sets and notes will be removed. Saved workouts stay safe.", [
+      { text: "Keep training", style: "cancel" },
+      { text: "Discard workout", style: "destructive", onPress: () => { discard(); router.back(); } },
+    ]);
+
+  const end = () => {
+    if (finish() === "finished") haptic.success();
+  };
+  const confirmFinish = () => {
+    if (done === 0) {
+      Alert.alert("Complete at least one set first", "Or discard the workout if you are not training today.", [
+        { text: "Keep training", style: "cancel" },
+        { text: "Discard workout", style: "destructive", onPress: () => { discard(); router.back(); } },
+      ]);
+      return;
+    }
+    if (left === 0) return end();
+    Alert.alert("Finish workout?", `${left === 1 ? "1 set" : `${left} sets`} not done will be left out.`, [
+      { text: "Keep training", style: "cancel" },
+      { text: "Finish", onPress: end },
+    ]);
+  };
+
+  const options = () =>
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: [w.view === "focus" ? "List view" : "Focus view", "Add exercise", "Discard workout", "Cancel"], destructiveButtonIndex: 2, cancelButtonIndex: 3, title: w.title },
+      (i) => {
+        if (i === 0) apply((x) => setView(x, x.view === "focus" ? "list" : "focus"));
+        if (i === 1) router.push("/logger/add");
+        if (i === 2) confirmDiscard();
+      },
+    );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ backgroundColor: DARK.bg, paddingTop: insets.top + space.xs, paddingBottom: space.md, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <IconButton icon={<ChevronDown size={22} color={DARK.text} />} label="Minimise workout. It keeps going." size={40} onPress={() => router.back()} style={{ backgroundColor: DARK.surface }} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="subheading" numberOfLines={1} style={{ color: DARK.text }}>{w.title}</Text>
+          <Text variant="data" style={{ color: DARK.muted, fontSize: 14 }} accessibilityLabel={`${formatClock(elapsedSec(w, now))} elapsed, ${formatSetsDone(done)}`}>
+            {formatClock(elapsedSec(w, now))} · {formatSetsDone(done)}
+          </Text>
+        </View>
+        <IconButton icon={<MoreHorizontal size={22} color={DARK.text} />} label="Workout options" size={40} onPress={options} style={{ backgroundColor: DARK.surface }} />
+        <Pressable onPress={confirmFinish} accessibilityRole="button" accessibilityLabel="Finish workout" style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="bodyStrong" style={{ color: "#ffffff" }}>Finish</Text>
+        </Pressable>
+      </View>
+
+      <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
+        {(["focus", "list"] as const).map((v) => (
+          <Pressable
+            key={v}
+            onPress={() => apply((x) => setView(x, v))}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: w.view === v }}
+            style={{ flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
+          >
+            <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? "Focus view" : "List view"}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? 140 : 40) + insets.bottom }}>
+        {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
+        <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
+      </ScrollView>
+
+      {w.rest ? <RestBar w={w} now={now} /> : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Focus view
+
+function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish: () => void }) {
+  const c = useColours();
+  const { exercise: ex, set } = focused(w);
+  if (!ex) {
+    return (
+      <Card style={{ alignItems: "center", gap: space.sm }}>
+        <Text variant="heading">No exercises left in this session.</Text>
+        <Text tone="muted">Add one, or finish the workout.</Text>
+      </Card>
+    );
+  }
+  const allDone = w.exercises.every((e) => e.sets.every((s) => s.done));
+  const upNext = w.exercises.filter((e) => e.key !== ex.key && e.sets.some((s) => !s.done));
+  return (
+    <>
+      <Card style={{ gap: space.md }}>
+        <ExerciseHeader w={w} e={ex} />
+        {allDone ? (
+          <View style={{ gap: space.sm }}>
+            <Text variant="heading">Every set is done</Text>
+            <Button label="Finish workout" icon={<Check size={18} color={c.onAccent} />} onPress={onFinish} />
+          </View>
+        ) : set && !set.done ? (
+          <SetControls w={w} e={ex} s={set} now={now} />
+        ) : null}
+        <View style={{ gap: space.xs }}>
+          {ex.sets.map((s, i) => <SetRow key={s.id} w={w} e={ex} s={s} index={i} now={now} />)}
+        </View>
+      </Card>
+      {upNext.length > 0 ? (
+        <View style={{ gap: space.sm }}>
+          <Text variant="label" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>Up next</Text>
+          {upNext.map((e) => {
+            const d = e.sets.filter((s) => s.done).length;
+            return (
+              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} sets done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text variant="bodyStrong">{e.name}</Text>
+                  <Text variant="caption" tone="muted">{e.sets.length} sets · {e.targetReps} reps</Text>
+                </View>
+                <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
+  const c = useColours();
+  return (
+    <View style={{ gap: space.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="heading">{e.name}</Text>
+          <Text variant="caption" tone="muted">
+            {e.targetReps} reps{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""} · {restText(e.restSec)}
+          </Text>
+        </View>
+        <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={`Options for ${e.name}`} size={36} onPress={() => exerciseOptions(w, e)} />
+      </View>
+      {e.suggestion ? <Text variant="caption" tone="accent">{e.suggestion}</Text> : null}
+      {e.note ? (
+        <Pressable onPress={() => editNote(e)} accessibilityRole="button" accessibilityHint="Edits the note">
+          <Text variant="caption" tone="muted">Note: {e.note}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
+  ActionSheetIOS.showActionSheetWithOptions(
+    { title: e.name, options: ["Swap exercise", "Add set", "Add warm-up set", e.note ? "Edit note" : "Add note", "Remove exercise", "Cancel"], destructiveButtonIndex: 4, cancelButtonIndex: 5 },
+    (i) => {
+      if (i === 0) router.push({ pathname: "/logger/swap", params: { key: e.key } });
+      if (i === 1) apply((x) => addSet(x, e.key));
+      if (i === 2) apply((x) => addWarmupSet(x, e.key));
+      if (i === 3) editNote(e);
+      if (i === 4) {
+        const done = e.sets.some((s) => s.done);
+        if (!done) return void apply((x) => removeExercise(x, e.key));
+        Alert.alert(`Remove ${e.name}?`, "Its done sets go with it.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Remove", style: "destructive", onPress: () => apply((x) => removeExercise(x, e.key)) },
+        ]);
+      }
+    },
+  );
+  void w;
+}
+
+function editNote(e: LiveExercise) {
+  Alert.prompt(e.name, "A note for this exercise, such as seat height or how it felt.", [
+    { text: "Cancel", style: "cancel" },
+    { text: "Save", onPress: (text?: string) => apply((x) => setNote(x, e.key, text ?? "")) },
+  ], "plain-text", e.note ?? "");
+}
+
+function setOptions(e: LiveExercise, s: LiveSet) {
+  ActionSheetIOS.showActionSheetWithOptions(
+    { options: [s.setType === "warmup" ? "Make it a working set" : "Mark as warm-up", "Remove set", "Cancel"], destructiveButtonIndex: 1, cancelButtonIndex: 2, title: e.name },
+    (i) => {
+      if (i === 0) apply((x) => toggleWarmup(x, s.id));
+      if (i === 1) apply((x) => removeSet(x, s.id));
+    },
+  );
+}
+
+/** "W" for warm-ups; working sets count from 1 without them. */
+function setLabel(e: LiveExercise, index: number): string {
+  const s = e.sets[index]!;
+  if (s.setType === "warmup") return "W";
+  return String(e.sets.slice(0, index + 1).filter((x) => x.setType !== "warmup").length);
+}
+
+function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: LiveSet; now: number }) {
+  const c = useColours();
+  const labels = setInputLabels(e.exerciseId, e.name);
+  const wStep = weightStep(e.exerciseId, e.name);
+  const rStep = repStep(e.exerciseId, e.name);
+  const active = w.activeSetId === s.id;
+  const index = e.sets.findIndex((x) => x.id === s.id);
+  const working = e.sets.filter((x) => x.setType !== "warmup").length;
+  const resting = !w.rest && w.restFrom ? restElapsedSec(w, now) : null;
+  return (
+    <View style={{ gap: space.md }}>
+      <Text variant="label" tone="accent">
+        {s.setType === "warmup" ? "Warm-up set" : `Set ${setLabel(e, index)} of ${working}`}
+        {resting !== null ? ` · Resting ${formatClock(resting)}` : ""}
+      </Text>
+      <View style={{ flexDirection: "row", gap: space.md }}>
+        {labels.weight ? (
+          <Stepper label={labels.weight} value={s.weightKg} step={wStep} decimals onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: v }))} />
+        ) : labels.bodyweight ? (
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
+            <Text variant="caption" tone="muted">Load</Text>
+            <Text variant="bodyStrong">{labels.bodyweight}</Text>
+          </View>
+        ) : null}
+        <Stepper label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} />
+      </View>
+      {active ? (
+        <View style={{ gap: space.sm }}>
+          <Text variant="display" align="center" accessibilityLabel={`Set time ${formatClock(activeSetElapsedSec(w, now))}`}>{formatClock(activeSetElapsedSec(w, now))}</Text>
+          <Button label="Done" icon={<Check size={18} color={c.onAccent} />} onPress={() => { haptic.success(); apply((x) => tickSet(x, s.id, Date.now())); }} />
+        </View>
+      ) : (
+        <View style={{ flexDirection: "row", gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <Button label="Start set" icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
+          </View>
+          <Pressable
+            onPress={() => { haptic.success(); apply((x) => tickSet(x, s.id, Date.now())); }}
+            accessibilityRole="button"
+            accessibilityLabel="Complete set without timing"
+            style={({ pressed }) => ({ width: 56, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
+          >
+            <Check size={22} color={c.text} />
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Stepper({ label, value, step, decimals = false, onChange }: { label: string; value: number; step: number; decimals?: boolean; onChange: (v: number) => void }) {
+  const c = useColours();
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? String(value);
+  const commit = (raw: string) => {
+    const n = Number(raw.replace(",", "."));
+    if (Number.isFinite(n) && n >= 0) onChange(decimals ? Math.round(n * 4) / 4 : Math.round(n));
+    setText(null);
+  };
+  const btn = (dir: -1 | 1) => (
+    <Pressable
+      onPress={() => { haptic.selection(); onChange(Math.max(0, Math.round((value + dir * step) * 100) / 100)); }}
+      accessibilityRole="button"
+      accessibilityLabel={`${dir < 0 ? "Decrease" : "Increase"} ${label} by ${step}`}
+      hitSlop={6}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 })}
+    >
+      {dir < 0 ? <Minus size={18} color={c.text} /> : <Plus size={18} color={c.text} />}
+    </Pressable>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.sm, gap: space.xs, alignItems: "center" }}>
+      <Text variant="caption" tone="muted">{label}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+        {btn(-1)}
+        <TextInput
+          value={shown}
+          onChangeText={setText}
+          onEndEditing={(e) => commit(e.nativeEvent.text)}
+          keyboardType={decimals ? "decimal-pad" : "number-pad"}
+          selectTextOnFocus
+          accessibilityLabel={label}
+          maxFontSizeMultiplier={1.5}
+          style={{ minWidth: 56, textAlign: "center", fontFamily: "Geist_700Bold", fontSize: 24, color: c.text, paddingVertical: 4 }}
+        />
+        {btn(1)}
+      </View>
+    </View>
+  );
+}
+
+function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: LiveSet; index: number; now: number }) {
+  const c = useColours();
+  const isFocus = focused(w).set?.id === s.id;
+  const active = w.activeSetId === s.id;
+  const warm = s.setType === "warmup";
+  const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
+  const label = setLabel(e, index);
+  return (
+    <Pressable
+      onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
+      onLongPress={() => setOptions(e, s)}
+      accessibilityRole="button"
+      accessibilityLabel={`${warm ? "Warm-up set" : `Set ${label}`}: ${setText(s, e.exerciseId, e.name)}${s.done ? ", done" : ""}`}
+      accessibilityHint="Opens the set. Long press for options"
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border, opacity: pressed ? 0.75 : 1 })}
+    >
+      <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{setText(s, e.exerciseId, e.name)}</Text>
+        {warm ? <Text variant="caption" tone="muted">Warm-up. Not counted.</Text> : null}
+        {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)} set{s.restSeconds !== undefined ? ` · ${formatClock(s.restSeconds)} rest` : ""}</Text> : null}
+        {active ? <Text variant="caption" tone="accent">In progress · {formatClock(activeSetElapsedSec(w, now))}</Text> : null}
+      </View>
+      {w.view === "list" && isFocus && !s.done && !active ? (
+        <Pressable onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} accessibilityRole="button" accessibilityLabel="Start set" style={{ paddingHorizontal: space.md, minHeight: 36, borderRadius: radius.pill, backgroundColor: c.accent, justifyContent: "center" }}>
+          <Text variant="label" style={{ color: "#ffffff" }}>Start</Text>
+        </Pressable>
+      ) : null}
+      <Pressable
+        onPress={() => { haptic.success(); apply((x) => tickSet(x, s.id, Date.now())); }}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: s.done }}
+        accessibilityLabel={s.done ? "Mark set not done" : "Complete set"}
+        hitSlop={8}
+        style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: s.done ? c.accent : "transparent", borderWidth: s.done ? 0 : 2, borderColor: c.borderStrong }}
+      >
+        {s.done ? <Check size={18} color="#ffffff" /> : null}
+      </Pressable>
+    </Pressable>
+  );
+}
+
+// ---------------------------------------------------------------- List view
+
+function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: number }) {
+  const c = useColours();
+  return (
+    <Card style={{ gap: space.sm }}>
+      <ExerciseHeader w={w} e={e} />
+      {e.sets.map((s, i) => <SetRow key={s.id} w={w} e={e} s={s} index={i} now={now} />)}
+      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 36 }}>
+        <Plus size={16} color={c.accentText} />
+        <Text variant="label" tone="accent">Add set</Text>
+      </Pressable>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- Rest
+
+function RestBar({ w, now }: { w: LiveWorkout; now: number }) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const left = restRemainingSec(w, now);
+  const total = w.rest?.totalSec ?? 1;
+  const pct = Math.max(0, Math.min(1, left / total));
+  const chip = (label: string, a11y: string, onPress: () => void) => (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: DARK.surface, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
+      <Text variant="label" style={{ color: DARK.text }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View accessibilityLiveRegion="polite" style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: DARK.surface, overflow: "hidden" }}>
+        <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: c.core.performance }} />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
+        <View style={{ flex: 1, minWidth: 90 }}>
+          <Text variant="caption" style={{ color: DARK.muted }}>Rest</Text>
+          <Text variant="title" style={{ color: DARK.text, fontVariant: ["tabular-nums"] }} accessibilityLabel={`${left} seconds of rest left`}>{formatClock(left)}</Text>
+        </View>
+        {chip("-15 s", "Rest 15 seconds less", () => apply((x) => adjustRest(x, -REST_STEP_SEC, Date.now())))}
+        {chip("+15 s", "Rest 15 seconds more", () => apply((x) => adjustRest(x, REST_STEP_SEC, Date.now())))}
+        {chip("Skip", "Skip rest", () => apply(skipRest))}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Finish
+
+const FEELINGS: Array<{ value: SessionFeeling; label: string }> = [
+  { value: "easy", label: "Easy" },
+  { value: "right", label: "About right" },
+  { value: "hard", label: "Hard" },
+];
+
+function FinishSummary({ f }: { f: Finished }) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const profile = useProfile();
+  const { feel } = useTrainActions();
+  const { entry, summary } = f;
+  const leave = (to: "/" | "/train") => {
+    clearFinished();
+    router.dismissAll();
+    router.navigate(to);
+  };
+  const share = () => void Share.share({ message: `${workoutShareText(entry, profile.data?.first_name || "I")} ${describeComparison(entry).text}` }).catch(() => undefined);
+  const stat = (label: string, value: string, accent = false) => (
+    <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
+      <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
+      <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
+    </View>
+  );
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: DARK.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <HexRing colour={c.core.performance} value={100} size={64} stroke={6} label="Performance core closed" />
+        <View style={{ flex: 1 }}>
+          <Text variant="label" style={{ color: DARK.accent }}>Performance core closed</Text>
+          <Text variant="caption" style={{ color: DARK.muted }}>{summary.autoFinished ? "Finished at your last set." : "Saved to your training."}</Text>
+        </View>
+      </View>
+      <Text variant="display" style={{ color: DARK.text }}>{entry.title} done.</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
+        {stat("Duration", `${summary.durationMin} min`)}
+        {stat("Sets", String(summary.sets))}
+        {stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
+        {stat("XP earned", f.xpEarned === null ? "Syncing" : `+${f.xpEarned} XP`, true)}
+      </View>
+      {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{summary.warmups === 1 ? "1 warm-up set" : `${summary.warmups} warm-up sets`} not counted.</Text> : null}
+
+      {summary.prs.length > 0 ? (
+        <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+            <Trophy size={18} color="#e5d4ff" />
+            <Text variant="label" style={{ color: "#e5d4ff" }}>New personal best</Text>
+          </View>
+          {summary.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
+        </View>
+      ) : null}
+
+      <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
+        <Text variant="heading" style={{ color: DARK.text }}>How did that feel?</Text>
+        {f.feeling ? (
+          <Text style={{ color: DARK.muted }}>Thanks. Your next session will reflect that.</Text>
+        ) : (
+          <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
+            {FEELINGS.map((o) => (
+              <Pressable
+                key={o.value}
+                onPress={() => { haptic.tap(); feel(entry, o.value); updateFinished((x) => ({ ...x, feeling: o.value })); }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ flexGrow: 1, minHeight: touch, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}
+              >
+                <Text variant="bodyStrong" style={{ color: DARK.text }}>{o.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={{ gap: space.md }}>
+        <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text>
+        <Button label="Share workout" icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
+        <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="bodyStrong" style={{ color: "#000000" }}>Back to Today</Text>
+        </Pressable>
+        <Pressable onPress={() => leave("/train")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="bodyStrong" style={{ color: DARK.text }}>View Training</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}

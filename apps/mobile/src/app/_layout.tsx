@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DisplayProvider, useDisplay } from "@/lib/display";
@@ -33,6 +34,10 @@ function sheet(c: Colours, detents: number[]) {
     sheetCornerRadius: 32,
     contentStyle: { backgroundColor: c.surface },
   };
+}
+
+function pushed(c: Colours) {
+  return { headerShown: true, headerBackTitle: "Train", headerTintColor: c.accentText, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
 }
 
 // Screens that finish their own work and then hand back to the layout.
@@ -146,6 +151,13 @@ function RootStack() {
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />
+          {/* Train: the session and past workouts push with a native header; the logger covers the tabs. */}
+          <Stack.Screen name="session/[dayId]" options={pushed(c)} />
+          <Stack.Screen name="workout/[id]" options={pushed(c)} />
+          <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
+          <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="logger/add" options={sheet(c, [1])} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -155,6 +167,7 @@ function RootStack() {
         <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="invite/[code]" />
       </Stack>
+      {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>
   );

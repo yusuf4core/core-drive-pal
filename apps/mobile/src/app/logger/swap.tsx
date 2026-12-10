@@ -1,0 +1,42 @@
+import { EQUIPMENT_TYPES, type Exercise } from "@4core/core/exercises";
+import { swapAlternatives, swapExercise } from "@4core/core/workout-session";
+import { router, useLocalSearchParams } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { usePrefill } from "@/data/train";
+import { haptic } from "@/lib/haptics";
+import { updateLive, useLive } from "@/lib/live-workout";
+import { radius, space, Text, useColours } from "@/ui";
+
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? id;
+
+/** Swap an exercise for one that works the same muscles with equipment the member has. */
+export default function SwapSheet() {
+  const c = useColours();
+  const { key } = useLocalSearchParams<{ key: string }>();
+  const live = useLive();
+  const { ctx } = usePrefill(live?.dayId ?? null);
+  const ex = live?.exercises.find((e) => e.key === key) ?? null;
+  if (!ex) return <SheetScreen title="Swap exercise"><Text tone="muted">This exercise is no longer in the workout.</Text></SheetScreen>;
+  const options = swapAlternatives(ex.exerciseId, ctx.equipment);
+  const pick = (alt: Exercise) => {
+    haptic.success();
+    updateLive((w) => swapExercise(w, ex.key, alt, ctx.history));
+    router.back();
+  };
+  return (
+    <SheetScreen title="Swap exercise" subtitle={`Instead of ${ex.name}. Done sets stay as they are.`}>
+      {options.length === 0 ? <Text tone="muted">No close match with your equipment. Try Add exercise instead.</Text> : null}
+      {options.map((alt) => (
+        <Pressable key={alt.id} onPress={() => pick(alt)} accessibilityRole="button" accessibilityLabel={`${alt.name}, ${equipmentLabel(alt.equipment)}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="bodyStrong">{alt.name}</Text>
+            <Text variant="caption" tone="muted">{equipmentLabel(alt.equipment)}</Text>
+          </View>
+          <ChevronRight size={18} color={c.textMuted} />
+        </Pressable>
+      ))}
+    </SheetScreen>
+  );
+}

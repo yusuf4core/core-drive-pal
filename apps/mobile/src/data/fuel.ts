@@ -150,8 +150,13 @@ const withoutId = <T extends { id: string }>(list: T[] | undefined, id: string) 
 
 /** After a write: refresh what the server worked out (game state, streak) and save today's 4 Cores row. */
 async function afterWrite(client: QueryClient, uid: string) {
-  const day = localDateKey();
   await Promise.allSettled([client.invalidateQueries({ queryKey: [uid, "fuel"] }), client.invalidateQueries({ queryKey: queryKeys.gameState(uid) })]);
+  await refreshTodayProgress(client, uid);
+}
+
+/** Saves today's 4 Cores row from what is in the cache. Fuel and Train writes both call it. */
+export async function refreshTodayProgress(client: QueryClient, uid: string) {
+  const day = localDateKey();
   const cores = coresFrom(
     {
       profile: client.getQueryData(queryKeys.profile(uid)),
