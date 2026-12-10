@@ -121,7 +121,7 @@ export function draftFromFood(item: FoodItem, source: LogSource, opts: { shared?
 }
 
 /** A draft that logs an earlier entry again, in the same portion. Used for recents and copied meals. */
-export function draftFromEntry(entry: LogEntry | SavedMealItem & { unit?: PortionUnit; amount?: number; foodId?: string }, source: LogSource): FoodDraft {
+export function draftFromEntry(entry: LogEntry | SavedMealItem & { unit?: PortionUnit; amount?: number; foodId?: string; servingGrams?: number }, source: LogSource): FoodDraft {
   const unit = entry.unit ?? "serving";
   const amount = entry.amount ?? (unit === "serving" ? entry.qty : 100);
   const common = {
@@ -133,13 +133,16 @@ export function draftFromEntry(entry: LogEntry | SavedMealItem & { unit?: Portio
     source,
     shared: false,
   };
+  const saved = entry.servingGrams && entry.servingGrams > 0 ? entry.servingGrams : null;
   if (unit === "serving") {
     const servings = amount > 0 ? amount : 1;
-    // The serving weight is not stored with the log, but its label usually says it: "1 bowl (80g)".
-    const mass = parseServingLabel(entry.servingLabel).mass;
+    // The serving weight is saved with the log. Older entries only have it in the label: "1 bowl (80g)".
+    const mass = saved ?? parseServingLabel(entry.servingLabel).mass;
     return finish({ ...common, servingLabel: entry.servingLabel, ...(mass ? { servingGrams: mass } : {}), perServing: scaleNutrients(entry.nutrients, 1 / servings), unit, amount });
   }
-  // Grams or millilitres: the logged amount becomes the serving, so the portion can still be changed.
+  // Grams or millilitres with the serving weight saved: the food's own serving comes back, so Servings still works.
+  if (saved && amount > 0) return finish({ ...common, servingLabel: entry.servingLabel, servingGrams: saved, perServing: scaleNutrients(entry.nutrients, saved / amount), unit, amount });
+  // Older entries: the logged amount becomes the serving, so the portion can still be changed.
   return finish({ ...common, servingLabel: `${fmtAmount(amount)} ${unit}`, servingGrams: amount, perServing: { ...entry.nutrients }, unit, amount });
 }
 
@@ -167,10 +170,15 @@ export function draftTotal(d: FoodDraft): string | null {
   return `= ${servingsCount(d.servingLabel, d.amount / d.servingGrams)}`;
 }
 
-/** What was eaten, for a logged food: "1.5 bowls (120 g)", "250 ml". Never the serving definition alone. */
-export function entryPortion(e: Pick<LogEntry, "servingLabel" | "qty" | "unit" | "amount">): string {
+/**
+ * What was eaten, for a logged food: "1.5 bowls (120 g)", "250 ml". Never the serving definition alone.
+ * Quick adds have no portion, so they say so.
+ */
+export function entryPortion(e: Pick<LogEntry, "servingLabel" | "qty" | "unit" | "amount"> & Partial<Pick<LogEntry, "servingGrams" | "source" | "kind" | "name">>): string {
+  if (e.source === "quick-add") return "Quick add";
   if (e.unit === "g" || e.unit === "ml") return `${fmtPortion(e.amount ?? e.qty)} ${e.unit}`;
-  return servingsText(e.servingLabel, e.qty);
+  const unit = massUnitOf(e.servingLabel, e.kind === "4core");
+  return servingsText(e.servingLabel, e.qty, e.servingGrams && e.servingGrams > 0 ? { mass: e.servingGrams, unit } : undefined);
 }
 
 /** Nutrients for the draft's portion. Millilitres count as grams. */
@@ -241,7 +249,9 @@ export function draftToEntry(d: FoodDraft, at: { id: string; date: string; time:
     ...(d.sku ? { sku: d.sku } : {}),
     name: d.name.trim(),
     ...(d.brand ? { brand: d.brand } : {}),
-    servingLabel: portionLabel(d),
+    // The food's own serving, so it can be portioned in servings or grams again. The amount says what was eaten.
+    servingLabel: d.servingLabel,
+    ...(d.servingGrams ? { servingGrams: d.servingGrams } : {}),
     qty: d.unit === "serving" ? d.amount : 1,
     nutrients: draftNutrients(d),
     source: d.source,
@@ -321,7 +331,7 @@ export function recentEntries(log: LogEntry[], limit = 8): LogEntry[] {
   return out;
 }
 
-export function savedMealItemFrom(e: LogEntry): SavedMealItem & { unit?: PortionUnit; amount?: number; foodId?: string } {
+export function savedMealItemFrom(e: LogEntry): SavedMealItem & { unit?: PortionUnit; amount?: number; foodId?: string; servingGrams?: number } {
   return {
     kind: e.kind,
     ...(e.sku ? { sku: e.sku } : {}),
@@ -333,6 +343,7 @@ export function savedMealItemFrom(e: LogEntry): SavedMealItem & { unit?: Portion
     ...(e.unit ? { unit: e.unit } : {}),
     ...(e.amount ? { amount: e.amount } : {}),
     ...(e.foodId ? { foodId: e.foodId } : {}),
+    ...(e.servingGrams ? { servingGrams: e.servingGrams } : {}),
   };
 }
 
@@ -461,7 +472,7 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
   const errors = quickAddErrors(input);
   if (errors.kcal || errors.macros) return null;
   const perServing: Nutrients = { ...emptyNutrients(), kcal: Math.round(parse(input.kcal)), protein: parse(input.protein), carbs: parse(input.carbs), fat: parse(input.fat) };
-  return finish({ name: input.name?.trim() || "Quick add", kind: "food", servingLabel: "1 entry", perServing, unit: "serving", amount: 1, source: "quick-add", shared: false });
+  return finish({ name: input.name?.trim() || "Quick add", kind: "food", servingLabel: "Quick add", perServing, unit: "serving", amount: 1, source: "quick-add", shared: false });
 }
 
 // ---------------------------------------------------------------- Water

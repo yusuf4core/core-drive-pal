@@ -20,7 +20,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
   const summary = sessionSummary(next.day);
   const Icon = summary.kind === "cardio" ? Footprints : Dumbbell;
   return (
-    <Card onPress={() => router.push("/train")} accessibilityLabel={`Next up, ${next.when}: ${next.day.title}`}>
+    <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={`Next up, ${next.when}: ${next.day.title}`}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text variant="label" tone="muted">Next up</Text>
         <Chip label={next.when} selected={next.isToday} />

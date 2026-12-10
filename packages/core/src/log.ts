@@ -46,6 +46,8 @@ export type LogEntry = {
   /** The portion as entered. Servings match qty; grams and millilitres log qty 1. */
   unit?: PortionUnit;
   amount?: number;
+  /** Grams or millilitres in one serving, when known. Older entries only have it in the label, if at all. */
+  servingGrams?: number;
 };
 
 export type SavedMealItem = {

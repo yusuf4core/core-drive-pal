@@ -1,11 +1,204 @@
-import { Dumbbell } from "lucide-react-native";
-import { EmptyState, Screen, useColours } from "@/ui";
+import { isCardioDay } from "@4core/core/cardio-entry";
+import { nextUpSession } from "@4core/core/next-up";
+import { loadLabel } from "@4core/core/simple";
+import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
+import { doneSets, formatSetsDone } from "@4core/core/workout-session";
+import type { Split } from "@4core/core/training-plan";
+import { router } from "expo-router";
+import { Check, ChevronRight, Dumbbell, Footprints, History as HistoryIcon, Trophy } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { Pressable, View } from "react-native";
+import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { useActivePlan, useWeekWorkouts } from "@/data/queries";
+import { useWorkoutHistory } from "@/data/train";
+import { useLive } from "@/lib/live-workout";
+import { Button, Card, Chip, EmptyState, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
+
+type Segment = "plan" | "history";
+const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function TrainScreen() {
   const c = useColours();
+  const toast = useToast();
+  const [segment, setSegment] = useState<Segment>("plan");
+  const [refreshing, setRefreshing] = useState(false);
+  const plan = useActivePlan();
+  const week = useWeekWorkouts();
+  const history = useWorkoutHistory();
+  const live = useLive();
+
+  const programme = plan.data?.programme ?? null;
+  const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? []) : null), [programme, week.data]);
+  const next = programme ? nextUpSession(programme, week.data ?? []) : null;
+  const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
+  const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
+  const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0 }) : null;
+
+  const refresh = async () => {
+    setRefreshing(true);
+    const results = await Promise.allSettled([plan.refetch(), week.refetch(), history.refetch()]);
+    setRefreshing(false);
+    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast("Could not refresh. Check your connection.", "error");
+  };
+
+  const openDay = (item: WeekItem) => {
+    if (item.workoutId) router.push({ pathname: "/workout/[id]", params: { id: item.workoutId } });
+    else router.push({ pathname: "/session/[dayId]", params: { dayId: item.day.id } });
+  };
+
   return (
-    <Screen nativeHeader>
-      <EmptyState icon={<Dumbbell size={40} color={c.accentText} />} title="Train is on its way" body="Your plan, sessions and cardio land here next." />
+    <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
+      <SegmentedControl options={[{ value: "plan", label: "Plan" }, { value: "history", label: "History" }]} value={segment} onChange={setSegment} />
+
+      {segment === "plan" ? (
+        !programme ? (
+          plan.isPending ? null : <EmptyState icon={<Dumbbell size={40} color={c.accentText} />} title="No plan yet" body="Your plan appears here once it is built." />
+        ) : (
+          <>
+            {live ? (
+              <Card onPress={() => router.push("/logger")} accessibilityLabel={`Workout in progress: ${live.title}. Resume`} style={{ backgroundColor: "#000000" }}>
+                <Text variant="label" style={{ color: "#d8bfff" }}>Workout in progress</Text>
+                <Text variant="title" style={{ color: "#ffffff" }}>{live.title}</Text>
+                <Text variant="caption" style={{ color: "#d8d8d8" }}>{formatSetsDone(doneSets(live))}. Every set is saved.</Text>
+                <Button label="Resume workout" onPress={() => router.push("/logger")} />
+              </Card>
+            ) : next ? (
+              <TodayCard next={next} />
+            ) : null}
+
+            {thisWeek ? (
+              <Card style={{ gap: space.sm, padding: space.lg }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.xs }}>
+                  <Text variant="heading">This week</Text>
+                  <Text variant="label" tone="muted">{thisWeek.label}</Text>
+                </View>
+                {thisWeek.items.map((item) => <WeekRow key={item.day.id} item={item} onPress={() => openDay(item)} />)}
+              </Card>
+            ) : null}
+
+            {plan.data && why ? (
+              <Card style={{ gap: space.sm }}>
+                <SectionLabel right={<Text variant="caption" tone="muted">Week {weekNo}</Text>}>Your plan</SectionLabel>
+                <Text variant="heading">{why.splitName}</Text>
+                <Text tone="muted">{why.days}</Text>
+                {plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}
+                <Button label="Why this plan" variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />
+              </Card>
+            ) : null}
+          </>
+        )
+      ) : rows.length === 0 && !history.isPending ? (
+        <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title="No workouts yet" body="Finish your first session and it lands here." action={{ label: "View plan", onPress: () => setSegment("plan") }} />
+      ) : (
+        <>
+          <SectionLabel right={<Text variant="caption" tone="muted">{rows.length} {rows.length === 1 ? "workout" : "workouts"}</Text>}>Past workouts</SectionLabel>
+          {rows.map((r) => (
+            <Card key={r.id} onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text variant="subheading">{r.title}</Text>
+                  <Text variant="caption" tone="muted">{r.detail}</Text>
+                </View>
+                <View style={{ alignItems: "flex-end", gap: 2 }}>
+                  {r.volume ? <Text variant="data">{r.volume}</Text> : null}
+                  {r.prs ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                      <Trophy size={14} color={c.accentText} />
+                      <Text variant="caption" tone="accent">{r.prs}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <ChevronRight size={18} color={c.textMuted} />
+              </View>
+            </Card>
+          ))}
+        </>
+      )}
     </Screen>
+  );
+}
+
+/** Today's session: a dark hero like the web app's, or the rest day card. */
+function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession>> }) {
+  const day = next.day;
+  const open = () => router.push({ pathname: "/session/[dayId]", params: { dayId: day.id } });
+  if (!next.isToday) {
+    const when = next.when === "Catch up" ? "to catch up" : next.when === "Next week" ? "next week" : next.when === "Tomorrow" ? "tomorrow" : `on ${next.when}`;
+    return (
+      <Card style={{ gap: space.sm }}>
+        <Text variant="label" tone="muted">{next.todayDone ? "Today · Done" : "Today · Rest day"}</Text>
+        <Text variant="title">{next.todayDone ? "Session done" : "Time to recover"}</Text>
+        <Text tone="muted">{next.todayDone ? "Eat well, drink water and sleep. That is where the work pays off." : "Keep meals steady, drink water and aim for 8 hours of sleep."}</Text>
+        <Text variant="bodyStrong">Next: {day.title} {when}</Text>
+        <Button label="View session" variant="secondary" onPress={open} />
+      </Card>
+    );
+  }
+  const cardio = isCardioDay(day);
+  return (
+    <Card onPress={open} accessibilityLabel={`Today’s session: ${day.title}. Opens the session`} style={{ backgroundColor: "#000000", gap: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
+        <Text variant="label" style={{ color: "#d8bfff" }}>Today’s session</Text>
+        <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
+          <Text variant="caption" style={{ color: "#d8d8d8" }}>{day.estMinutes} min · {loadLabel(day.load, true)}</Text>
+        </View>
+      </View>
+      <Text variant="display" style={{ color: "#ffffff" }}>{day.title}</Text>
+      {cardio ? (
+        <Text style={{ color: "#e8e8e8" }}>{weekItemDetail(day)}</Text>
+      ) : (
+        <View style={{ gap: space.xs }}>
+          {day.exercises.slice(0, 3).map((e) => (
+            <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
+              <Text style={{ color: "#e8e8e8", flexShrink: 1 }}>{e.name}</Text>
+              <Text variant="data" style={{ color: "#d8d8d8", fontSize: 14 }}>{e.sets} × {e.reps}</Text>
+            </View>
+          ))}
+          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: "#c4c4c4" }}>+ {day.exercises.length - 3} more</Text> : null}
+        </View>
+      )}
+      <Button label="View session" onPress={open} />
+    </Card>
+  );
+}
+
+function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
+  const c = useColours();
+  const cardio = isCardioDay(item.day);
+  const Icon = cardio ? Footprints : Dumbbell;
+  const today = item.status === "today";
+  const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed" }[item.status];
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.weekdayName}: ${item.day.title}, ${weekItemDetail(item.day)}. ${status}`}
+      accessibilityHint={item.workoutId ? "Opens the workout" : "Opens the session"}
+      style={({ pressed }) => [
+        { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: today ? c.accentSoft : c.surface2 },
+        pressed && { opacity: 0.75 },
+      ]}
+    >
+      <Text variant="label" style={{ width: 36, color: item.status === "done" || today ? c.accentText : c.textMuted }}>{WEEKDAY_SHORT[item.weekday - 1]}</Text>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <Icon size={14} color={c.textMuted} />
+          <Text variant="bodyStrong" numberOfLines={2} style={{ flexShrink: 1 }}>{item.day.title}</Text>
+        </View>
+        <Text variant="caption" tone="muted">{weekItemDetail(item.day)}</Text>
+      </View>
+      {item.status === "done" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>
+          <Check size={14} color="#ffffff" />
+          <Text variant="caption" style={{ color: "#ffffff", fontFamily: "Geist_600SemiBold" }}>Done</Text>
+        </View>
+      ) : today ? (
+        <Chip label="Today" selected />
+      ) : item.status === "missed" ? (
+        <Text variant="caption" tone="muted">Missed</Text>
+      ) : (
+        <ChevronRight size={18} color={c.textMuted} />
+      )}
+    </Pressable>
   );
 }

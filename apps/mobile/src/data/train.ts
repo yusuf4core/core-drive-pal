@@ -1,0 +1,216 @@
+// Train data on the phone: workout history, session feedback, and the workout writes. Writes go through
+// packages/api, update the cache first so Today moves at once, and wait offline: paused writes are saved with the
+// cache and replay in order when the phone is back online. Live saves and the finish share one queue, so a finish
+// never lands before the sets it follows.
+import { discardLiveWorkout, finishWorkout, listSessionFeedback, listWorkoutHistory, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type SavedPlan } from "@4core/api";
+import { localDateKey } from "@4core/core/data";
+import { ageOn } from "@4core/core/game-replay";
+import type { ProgrammeDay, WorkoutEntry } from "@4core/core/programmes";
+import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedback";
+import { equipmentForPreference, planWeek } from "@4core/core/train";
+import { doneSets, finishLiveWorkout, liveEntry, startWorkout, type PrefillContext } from "@4core/core/workout-session";
+import { randomUUID } from "expo-crypto";
+import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useAuth } from "@/lib/auth";
+import { crumbSave } from "@/lib/breadcrumbs";
+import { beginLive, endLive, getLive } from "@/lib/live-workout";
+import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
+import { db } from "@/lib/supabase";
+import { refreshTodayProgress } from "./fuel";
+import { queryKeys, useActivePlan, useGameState, useProfile } from "./queries";
+
+export const trainKeys = {
+  history: (uid: string) => [uid, "train", "history"] as const,
+  feedback: (uid: string) => [uid, "train", "feedback"] as const,
+};
+
+const useUid = () => useAuth().session?.user.id ?? null;
+
+export function useWorkoutHistory() {
+  const uid = useUid();
+  return useQuery({ queryKey: trainKeys.history(uid ?? "-"), queryFn: () => listWorkoutHistory(db, 200), enabled: uid !== null });
+}
+
+export function useSessionFeedback() {
+  const uid = useUid();
+  return useQuery({ queryKey: trainKeys.feedback(uid ?? "-"), queryFn: () => listSessionFeedback(db), enabled: uid !== null });
+}
+
+/** What the logger and session detail need to prefill a session: history, feedback, age, equipment and week. */
+export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: SavedPlan | null | undefined; ready: boolean } {
+  const plan = useActivePlan();
+  const profile = useProfile();
+  const history = useWorkoutHistory();
+  const feedback = useSessionFeedback();
+  const ctx = useMemo<PrefillContext>(() => {
+    const prefs = plan.data?.plan.preferences as { equipment?: string } | null | undefined;
+    return {
+      history: history.data ?? [],
+      feedback: (feedback.data ?? []).filter((f) => f.dayId === dayId),
+      age: ageOn(profile.data?.date_of_birth, Date.now()),
+      equipment: equipmentForPreference(prefs?.equipment),
+      week: plan.data ? planWeek(plan.data.plan.created_at) : 1,
+      deloadEvery: plan.data?.programme.deloadEvery ?? 0,
+    };
+  }, [plan.data, profile.data?.date_of_birth, history.data, feedback.data, dayId]);
+  return { ctx, plan: plan.data, ready: !plan.isPending && !profile.isPending && !history.isPending };
+}
+
+// ---------------------------------------------------------------- Writes
+
+type Links = { planId: string | null; planSessionId: string | null };
+type LiveVars = { uid: string; entry: WorkoutEntry } & Links;
+type FinishVars = LiveVars & { xpBefore: number | null };
+type DiscardVars = { uid: string; id: string };
+type FeedbackVars = { uid: string; feedback: SessionFeedback };
+
+const K = {
+  live: ["train", "live"],
+  finish: ["train", "finish"],
+  discard: ["train", "discard"],
+  feedback: ["train", "feedback"],
+} as const;
+
+/** One queue for a workout's writes, so they replay in the order they were made. */
+const WORKOUT_SCOPE = { id: "workout" };
+
+const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) => [entry, ...(list ?? []).filter((w) => w.id !== entry.id)];
+
+/** Registers the Train writes by key, before the saved cache is restored, so queued writes know how to run. */
+export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, sync: GameSyncResult | null, xpBefore: number | null) => void) {
+  client.setMutationDefaults(K.live, {
+    scope: WORKOUT_SCOPE,
+    mutationFn: ({ entry, planId, planSessionId }: LiveVars) => saveLiveWorkout(db, entry, { planId, planSessionId }),
+    retry: 3,
+  });
+  client.setMutationDefaults(K.finish, {
+    scope: WORKOUT_SCOPE,
+    mutationFn: async ({ entry, planId, planSessionId }: FinishVars) => {
+      const saved = await finishWorkout(db, entry, { planId, planSessionId, sync: false });
+      // game-sync on its own, so the summary can show the XP it gave.
+      const sync = await syncGame(db).catch(() => null);
+      return { saved, sync };
+    },
+    onMutate: async ({ uid, entry }: FinishVars) => {
+      // Today and Train count the workout straight away, offline too.
+      await client.cancelQueries({ queryKey: [uid, "workouts"] });
+      for (const [key] of client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] })) client.setQueryData<WorkoutEntry[]>(key, (old) => upsertWorkout(old, entry));
+      client.setQueryData<WorkoutEntry[]>(trainKeys.history(uid), (old) => upsertWorkout(old, entry));
+    },
+    onSuccess: (result: { sync: GameSyncResult | null }, { uid, entry, xpBefore }: FinishVars) => {
+      if (result.sync) client.setQueryData(queryKeys.gameState(uid), result.sync.gameState);
+      onFinished?.(entry.id, result.sync, xpBefore);
+    },
+    onSettled: (_d, _e, { uid }: FinishVars) => {
+      void Promise.allSettled([
+        client.invalidateQueries({ queryKey: [uid, "workouts"] }),
+        client.invalidateQueries({ queryKey: trainKeys.history(uid) }),
+        client.invalidateQueries({ queryKey: queryKeys.gameState(uid) }),
+      ]).then(() => refreshTodayProgress(client, uid));
+    },
+    retry: 3,
+  });
+  client.setMutationDefaults(K.discard, {
+    scope: WORKOUT_SCOPE,
+    mutationFn: ({ id }: DiscardVars) => discardLiveWorkout(db, id),
+  });
+  client.setMutationDefaults(K.feedback, {
+    // After the finish, so the workout it points at is on the server.
+    scope: WORKOUT_SCOPE,
+    mutationFn: ({ feedback }: FeedbackVars) => saveSessionFeedback(db, { workoutId: feedback.workoutId, dayId: feedback.dayId, date: feedback.date, feeling: feedback.feeling }),
+    onMutate: async ({ uid, feedback }: FeedbackVars) => {
+      client.setQueryData<SessionFeedback[]>(trainKeys.feedback(uid), (old) => [...(old ?? []).filter((f) => f.workoutId !== feedback.workoutId), feedback]);
+    },
+    onSettled: (_d, _e, { uid }: FeedbackVars) => void client.invalidateQueries({ queryKey: trainKeys.feedback(uid) }),
+  });
+}
+
+/** The workout writes. Each returns at once: the phone already has the change, the server follows. */
+export function useTrainActions() {
+  const uid = useUid() ?? "-";
+  const live = useMutation<WorkoutEntry, Error, LiveVars>({ mutationKey: K.live });
+  const finish = useMutation<unknown, Error, FinishVars>({ mutationKey: K.finish });
+  const discard = useMutation<void, Error, DiscardVars>({ mutationKey: K.discard });
+  const feedback = useMutation<unknown, Error, FeedbackVars>({ mutationKey: K.feedback });
+
+  const saveLive = useCallback((entry: WorkoutEntry, links: Links) => live.mutate({ uid, entry, ...links }), [live, uid]);
+  return {
+    saveLive,
+    finish: (entry: WorkoutEntry, links: Links, xpBefore: number | null) => {
+      crumbSave(`workout x${entry.exercises.length}`);
+      finish.mutate({ uid, entry, xpBefore, ...links });
+    },
+    discard: (id: string) => discard.mutate({ uid, id }),
+    feel: (entry: WorkoutEntry, feeling: SessionFeeling) =>
+      feedback.mutate({ uid, feedback: { id: `feedback-${entry.id}`, workoutId: entry.id, dayId: entry.dayId, date: entry.date || localDateKey(), feeling } }),
+  };
+}
+
+/** Starts a planned session as the live workout: prefilled, saved on the phone and on its way to the server. */
+export function useStartWorkout() {
+  const { saveLive } = useTrainActions();
+  return useCallback(
+    (input: { day: ProgrammeDay; saved: SavedPlan; ctx: PrefillContext }) => {
+      const w = startWorkout({
+        id: randomUUID(),
+        programme: input.saved.programme,
+        day: input.day,
+        planId: input.saved.plan.id,
+        planSessionId: null,
+        date: localDateKey(),
+        week: input.ctx.week,
+        now: Date.now(),
+        ctx: input.ctx,
+      });
+      beginLive(w);
+      saveLive(liveEntry(w, input.ctx.history, input.ctx.age), { planId: w.planId, planSessionId: w.planSessionId });
+      return w;
+    },
+    [saveLive],
+  );
+}
+
+/**
+ * Finishes the live workout: works out the summary on the phone, keeps it for the summary screen, and queues the
+ * finish, which writes through packages/api and then runs game-sync. With auto, the workout ends at its last set.
+ * A workout with no done sets is discarded instead.
+ */
+export function useFinishWorkout() {
+  const { finish, discard } = useTrainActions();
+  const history = useWorkoutHistory();
+  const profile = useProfile();
+  const game = useGameState();
+  return useCallback(
+    (opts: { auto?: boolean } = {}): "finished" | "discarded" | null => {
+      const w = getLive();
+      if (!w) return null;
+      void cancelRestEnd();
+      restActivity.end();
+      if (doneSets(w) === 0) {
+        discard(w.id);
+        endLive(null);
+        return "discarded";
+      }
+      const age = ageOn(profile.data?.date_of_birth, Date.now());
+      const { entry, summary } = finishLiveWorkout(w, { history: (history.data ?? []).filter((h) => h.id !== w.id), age, now: Date.now(), auto: opts.auto === true });
+      endLive({ entry, summary, feeling: null, xpEarned: null });
+      finish(entry, { planId: w.planId, planSessionId: w.planSessionId }, game.data?.xp ?? null);
+      return "finished";
+    },
+    [finish, discard, history.data, profile.data?.date_of_birth, game.data?.xp],
+  );
+}
+
+/** Throws away the live workout and every set in it. */
+export function useDiscardWorkout() {
+  const { discard } = useTrainActions();
+  return useCallback(() => {
+    const w = getLive();
+    if (!w) return;
+    void cancelRestEnd();
+    restActivity.end();
+    discard(w.id);
+    endLive(null);
+  }, [discard]);
+}

@@ -24,11 +24,11 @@ describe("api mappers", () => {
     const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
     const entry: LogEntry = {
       id, date: "2026-12-10", time: "07:40", meal: "breakfast", kind: "food", name: "Oats, my version", servingLabel: "60 g", qty: 1, source: "copy", pts: 0,
-      edited: true, foodId: "uk-porridge-oats", unit: "g", amount: 60,
+      edited: true, foodId: "uk-porridge-oats", unit: "g", amount: 60, servingGrams: 80,
       nutrients: { kcal: 225, protein: 6.6, carbs: 36, sugar: 0.7, fat: 4.8, satFat: 0.9, fibre: 5.4, sodium: 3, potassium: 216, caffeine: 0, creatine: 0 },
     };
     const insert = foodLogToRow(entry, userId);
-    expect(insert).toMatchObject({ id, source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60 });
+    expect(insert).toMatchObject({ id, source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60, serving_grams: 80 });
     expect(foodLogToRow({ ...entry, id: "local-2" }, userId).id).toBeUndefined();
     const row = { ...insert, ...stamps, logged_time: "07:40:00" } as Tables<"food_logs">;
     expect(rowToFoodLog(row)).toEqual(entry);
@@ -71,5 +71,29 @@ describe("api mappers", () => {
       const normalise = (w: typeof entry) => ({ ...w, id: "w-db", week: Math.max(1, w.week), durationMin: Math.round(w.durationMin), exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, rpe: s.rpe >= 1 && s.rpe <= 10 ? s.rpe : 0, setType: s.setType ?? "working" })) })) });
       expect(JSON.parse(JSON.stringify(back))).toEqual(JSON.parse(JSON.stringify(normalise(entry))));
     }
+  });
+
+  it("keeps set timing, warm-ups, live and auto-finished workouts", () => {
+    const t = Date.parse("2026-12-10T09:00:00Z");
+    const entry = {
+      id: "6f1c2a8e-4b9d-4c3e-9a51-2d7e8f0b1c34", date: "2026-12-10", week: 2, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 41, volumeKg: 1280, prs: [],
+      startedAt: t, finishedAt: t + 41 * 60_000, autoFinished: true,
+      exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, restSec: 150, sets: [
+        { weightKg: 40, reps: 10, rpe: 5, done: true, setType: "warmup" as const, completedAt: t + 60_000 },
+        { weightKg: 80, reps: 8, rpe: 8, done: true, setType: "working" as const, startedAt: t + 240_000, completedAt: t + 280_000, restSeconds: 180 },
+      ] }],
+    };
+    const rows = workoutToRows(entry, userId);
+    expect(rows.workout).toMatchObject({ id: entry.id, started_at: "2026-12-10T09:00:00.000Z", finished_at: "2026-12-10T09:41:00.000Z", auto_finished: true });
+    expect(rows.sets[0]).toMatchObject({ set_type: "warmup", started_at: null, rest_seconds: null, completed_at: "2026-12-10T09:01:00.000Z" });
+    expect(rows.sets[1]).toMatchObject({ started_at: "2026-12-10T09:04:00.000Z", completed_at: "2026-12-10T09:04:40.000Z", rest_seconds: 180 });
+    const back = rowsToWorkout({ ...rows.workout, ...stamps } as Tables<"workouts">, rows.sets.map((s, i) => ({ ...s, id: `s${i}`, is_warmup: s.set_type === "warmup", ...stamps })) as Array<Tables<"workout_sets">>, null);
+    expect(back).toMatchObject({ startedAt: entry.startedAt, finishedAt: entry.finishedAt, autoFinished: true });
+    expect(back.exercises[0]?.sets).toEqual(entry.exercises[0]!.sets);
+    const live = workoutToRows(entry, userId, { live: true }).workout;
+    expect(live.finished_at).toBeNull();
+    expect(live.auto_finished).toBe(false);
+    // An older entry with no finish time leaves finished_at to the database.
+    expect("finished_at" in workoutToRows({ ...entry, finishedAt: undefined }, userId).workout).toBe(false);
   });
 });

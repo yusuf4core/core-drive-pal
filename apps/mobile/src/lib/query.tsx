@@ -5,11 +5,18 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
+import { registerTrainMutations } from "@/data/train";
+import { getFinished, updateFinished } from "@/lib/live-workout";
 import { DAY, persister, queryClient } from "./query-client";
 
 export { clearQueryCache, queryClient } from "./query-client";
 
 registerFuelMutations(queryClient);
+// When a finish lands, the summary on screen learns the XP it earned.
+registerTrainMutations(queryClient, (id, sync, xpBefore) => {
+  if (!sync || getFinished()?.entry.id !== id) return;
+  updateFinished((f) => ({ ...f, xpEarned: xpBefore === null ? null : Math.max(0, sync.xp - xpBefore) }));
+});
 
 // Writes made offline wait, are saved with the cache, and replay when the phone is back online, even after a restart.
 // Their functions are registered by mutationKey in data/fuel.ts, so a restored write knows how to run.

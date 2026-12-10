@@ -1,0 +1,94 @@
+import { describeComparison, workoutShareText } from "@4core/core/share";
+import { workoutDateLabel } from "@4core/core/train";
+import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { Share2, Trophy } from "lucide-react-native";
+import { ScrollView, Share, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { useProfile } from "@/data/queries";
+import { useWorkoutHistory } from "@/data/train";
+import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
+
+const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+
+/** A past workout in full: every set, with timing where it was measured. */
+export default function WorkoutScreen() {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const history = useWorkoutHistory();
+  const profile = useProfile();
+  const w = history.data?.find((x) => x.id === id) ?? null;
+
+  if (!w) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, justifyContent: "center" }}>
+        <Stack.Screen options={{ title: "Workout" }} />
+        {history.isPending ? null : <EmptyState title="Workout not found" body="Pull to refresh on Train and try again." />}
+      </View>
+    );
+  }
+
+  const timing = timingSummary(w);
+  const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
+  const share = () => void Share.share({ message: `${workoutShareText(w, profile.data?.first_name || "I")} ${describeComparison(w).text}` }).catch(() => undefined);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack.Screen options={{ title: w.title }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+        <Text tone="muted">{workoutDateLabel(w.date)}{w.autoFinished ? " · Finished for you after 30 minutes idle" : ""}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
+          <Stat label="Duration" value={`${w.durationMin} min`} />
+          <Stat label="Sets" value={String(sets)} />
+          <Stat label="Volume" value={`${fmt(w.volumeKg)} kg`} />
+          {timing ? <Stat label="Rest taken" value={formatClock(timing.restSec)} /> : null}
+        </View>
+
+        {w.prs.length > 0 ? (
+          <Card style={{ backgroundColor: c.accentSoft, gap: space.xs }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <Trophy size={18} color={c.accentText} />
+              <Text variant="label" tone="accent">New personal best</Text>
+            </View>
+            {w.prs.map((p) => <Text key={p} variant="bodyStrong">{p}</Text>)}
+          </Card>
+        ) : null}
+
+        {w.exercises.map((e, i) => (
+          <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }}>
+            <Text variant="subheading">{e.name}</Text>
+            {e.note ? <Text variant="caption" tone="muted">{e.note}</Text> : null}
+            <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
+              {e.sets.filter((s) => s.done).map((s, n) => {
+                const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
+                return (
+                  <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{s.setType === "warmup" ? "Warm-up" : `Set ${n + 1}`}</Text>
+                    <Text variant="data" style={{ fontSize: 14, flex: 1 }}>{setText(s, e.exerciseId, e.name)}</Text>
+                    {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)}</Text> : null}
+                  </View>
+                );
+              })}
+            </View>
+          </Card>
+        ))}
+
+        <SectionLabel>Share</SectionLabel>
+        <Text tone="muted">{describeComparison(w).text}</Text>
+        <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
+      </ScrollView>
+    </View>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  const c = useColours();
+  return (
+    <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: c.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
+      <Text variant="caption" tone="muted">{label}</Text>
+      <Text variant="title">{value}</Text>
+    </View>
+  );
+}

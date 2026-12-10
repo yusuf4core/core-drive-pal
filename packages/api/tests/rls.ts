@@ -32,7 +32,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "game_state" },
   { table: "consents", make: (u) => ({ user_id: u.user, kind: "terms", granted: true }) },
   { table: "devices", make: (u) => ({ user_id: u.user, push_token: `token-${run}-${u.user}`, platform: "ios" }) },
-  { table: "food_logs", make: (u) => ({ user_id: u.user, logged_on: today, logged_time: "08:00", meal: "breakfast", name: "Porridge", serving_label: "1 bowl", kcal: 350 }) },
+  { table: "food_logs", make: (u) => ({ user_id: u.user, logged_on: today, logged_time: "08:00", meal: "breakfast", name: "Porridge", serving_label: "1 bowl", serving_grams: 80, kcal: 350 }) },
   { table: "water_logs", make: (u) => ({ user_id: u.user, logged_on: today, amount_ml: 500 }) },
   { table: "saved_foods", make: (u) => ({ user_id: u.user, name: "Oats", serving_label: "40 g", serving_grams: 40, per_100g: { kcal: 380 } }) },
   { table: "saved_meals", make: (u) => ({ user_id: u.user, name: "Breakfast", items: [] }) },
@@ -208,6 +208,37 @@ async function main() {
   record("saved_foods", "keeps own version of a shared food", !ownVersion.error && ownVersion.data?.based_on === "uk-banana", ownVersion.error?.message);
   const shared = await admin.from("foods").select("serving_grams").eq("id", "uk-banana").single();
   record("foods", "shared item unchanged by own version", Number(shared.data?.serving_grams) === 120, shared.error?.message);
+
+  // Workout logger: A saves a live workout set by set, with timing and warm-ups, and only A can see or finish it.
+  const liveA = crypto.randomUUID();
+  const live = await a.client.from("workouts").insert({ id: liveA, user_id: a.id, programme_id: "tailored-upper-lower", day_id: "tailored-upper-lower-0", title: "Upper A", performed_on: today, started_at: new Date(Date.now() - 600_000).toISOString(), finished_at: null }).select("finished_at").single();
+  record("workouts", "saves a live workout", !live.error && live.data?.finished_at === null, live.error?.message);
+  const second = await a.client.from("workouts").insert({ user_id: a.id, programme_id: "x", day_id: "x", title: "Second", performed_on: today, finished_at: null }).select("id");
+  record("workouts", "one live workout at a time", second.error !== null);
+  const startedAt = new Date(Date.now() - 300_000).toISOString();
+  const timed = await a.client.from("workout_sets").insert([
+    { user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", weight_kg: 40, reps: 10, set_type: "warmup", completed_at: startedAt },
+    { user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 1, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", weight_kg: 80, reps: 8, set_type: "working", started_at: startedAt, completed_at: new Date(Date.now() - 260_000).toISOString(), rest_seconds: 95 },
+  ]).select("is_warmup, rest_seconds, started_at");
+  record("workout_sets", "saves set timing and warm-ups", !timed.error && timed.data?.[0]?.is_warmup === true && timed.data?.[1]?.is_warmup === false && timed.data?.[1]?.rest_seconds === 95, timed.error?.message);
+  const backwards = await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 2, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", started_at: today + "T10:00:00Z", completed_at: today + "T09:00:00Z" }).select("id");
+  record("workout_sets", "a set cannot end before it starts", backwards.error !== null);
+  const forgedWarmup = await a.client.from("workout_sets").update({ is_warmup: true } as never).eq("workout_id", liveA).eq("set_position", 1).select("id");
+  record("workout_sets", "is_warmup follows set_type", forgedWarmup.error !== null);
+  const peek = await b.client.from("workouts").select("id").eq("id", liveA);
+  record("workouts", "B cannot see A's live workout", !peek.error && peek.data?.length === 0, peek.error?.message);
+  const hijack = await b.client.from("workouts").update({ finished_at: new Date().toISOString(), auto_finished: true }).eq("id", liveA).select("id");
+  record("workouts", "B cannot finish A's live workout", hijack.error !== null || hijack.data?.length === 0);
+  const sneak = await b.client.from("workout_sets").insert({ user_id: b.id, workout_id: liveA, exercise_position: 1, set_position: 0, exercise_id: "squat", exercise_name: "Squat" }).select("id");
+  record("workout_sets", "B cannot add a set to A's live workout", sneak.error !== null);
+  const finished = await a.client.from("workouts").update({ finished_at: new Date(Date.now() - 200_000).toISOString(), auto_finished: true }).eq("id", liveA).select("auto_finished").single();
+  record("workouts", "A can auto-finish own workout", !finished.error && finished.data?.auto_finished === true, finished.error?.message);
+  const feedback = await a.client.from("session_feedback").upsert({ user_id: a.id, workout_id: liveA, day_id: "tailored-upper-lower-0", feedback_on: today, feeling: "hard" }, { onConflict: "workout_id" }).select("id");
+  const again = await a.client.from("session_feedback").upsert({ user_id: a.id, workout_id: liveA, day_id: "tailored-upper-lower-0", feedback_on: today, feeling: "easy" }, { onConflict: "workout_id" }).select("feeling").single();
+  const count = await admin.from("session_feedback").select("id").eq("workout_id", liveA);
+  record("session_feedback", "one answer per workout", !feedback.error && !again.error && again.data?.feeling === "easy" && count.data?.length === 1, feedback.error?.message ?? again.error?.message);
+  const foreignFeedback = await b.client.from("session_feedback").upsert({ user_id: b.id, workout_id: liveA, day_id: "x", feedback_on: today, feeling: "easy" }, { onConflict: "workout_id" }).select("id");
+  record("session_feedback", "B cannot answer for A's workout", foreignFeedback.error !== null);
 
   // public_profiles shows B's card to A, with only the public columns.
   const card = await a.client.from("public_profiles").select("*").eq("id", b.id).single();

@@ -1,14 +1,16 @@
 import type { WorkoutEntry } from "@4core/core/programmes";
 import type { CardioSummary } from "@4core/core/tracking";
-import type { SessionFeeling } from "@4core/core/session-feedback";
+import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedback";
 import { currentUserId, unwrap, unwrapMaybe, type Db, type Enums } from "./client";
 import { cardioToRow, rowsToWorkout, workoutToRows } from "./mappers";
 import { afterGameWrite, type GameWriteOptions } from "./game";
 
+type WorkoutLinks = { planId?: string | null; planSessionId?: string | null };
+
 /** Saves a finished workout with its sets and any cardio. Returns it with its database id. */
-export async function saveWorkout(db: Db, entry: WorkoutEntry, opts: { planId?: string | null } & GameWriteOptions = {}): Promise<WorkoutEntry> {
+export async function saveWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLinks & GameWriteOptions = {}): Promise<WorkoutEntry> {
   const userId = await currentUserId(db);
-  const rows = workoutToRows(entry, userId, { planId: opts.planId ?? null });
+  const rows = workoutToRows(entry, userId, { planId: opts.planId ?? null, planSessionId: opts.planSessionId ?? null });
   const workout = unwrap(await db.from("workouts").insert(rows.workout).select("*").single());
   const sets = rows.sets.length ? unwrap(await db.from("workout_sets").insert(rows.sets).select("*")) : [];
   const cardio = rows.cardio ? unwrap(await db.from("cardio_sessions").insert(rows.cardio).select("*").single()) : null;
@@ -16,8 +18,71 @@ export async function saveWorkout(db: Db, entry: WorkoutEntry, opts: { planId?: 
   return rowsToWorkout(workout, sets, cardio);
 }
 
+/** Writes a workout and replaces its sets. Used for both live saves and the finish, so either can replay safely. */
+async function writeWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLinks & { live: boolean }): Promise<WorkoutEntry> {
+  const userId = await currentUserId(db);
+  const rows = workoutToRows(entry, userId, { id: entry.id, planId: opts.planId ?? null, planSessionId: opts.planSessionId ?? null, live: opts.live });
+  if (opts.live) await closeOtherLiveWorkouts(db, rows.workout.id!);
+  const workout = unwrap(await db.from("workouts").upsert(rows.workout, { onConflict: "id" }).select("*").single());
+  unwrapMaybe(await db.from("workout_sets").delete().eq("workout_id", workout.id));
+  const sets = rows.sets.length ? unwrap(await db.from("workout_sets").insert(rows.sets).select("*")) : [];
+  return rowsToWorkout(workout, sets, null);
+}
+
+/**
+ * Saves a workout that is still going, with every set ticked so far. Call it after each tick: it replaces the
+ * saved sets, so a replayed or repeated save never doubles a set. A live workout counts for nothing until finished.
+ * entry.id must be a UUID made on the phone.
+ */
+export async function saveLiveWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLinks = {}): Promise<WorkoutEntry> {
+  return writeWorkout(db, entry, { ...opts, live: true });
+}
+
+/**
+ * Finishes a workout: saves it with its finish time and sets, then runs game-sync so Performance, XP, streak and
+ * league points update. Works whether or not the live workout reached the server first.
+ */
+export async function finishWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLinks & GameWriteOptions = {}): Promise<WorkoutEntry> {
+  const saved = await writeWorkout(db, entry, { ...opts, live: false });
+  await afterGameWrite(db, opts);
+  return saved;
+}
+
+/** Drops a live workout. A finished workout is never touched here. */
+export async function discardLiveWorkout(db: Db, id: string): Promise<void> {
+  unwrapMaybe(await db.from("workouts").delete().eq("id", id).is("finished_at", null));
+}
+
+/** The member's live workout on the server, if any. */
+export async function getLiveWorkout(db: Db): Promise<WorkoutEntry | null> {
+  const row = unwrapMaybe(await db.from("workouts").select("*, workout_sets(*)").is("finished_at", null).maybeSingle());
+  if (!row) return null;
+  const { workout_sets, ...w } = row;
+  return rowsToWorkout(w, workout_sets, null);
+}
+
+/**
+ * Only one workout can be live. A different live one left on the server (from another phone, or a phone that lost
+ * its storage) is finished at its last set, or dropped when it has none.
+ */
+async function closeOtherLiveWorkouts(db: Db, keepId: string): Promise<void> {
+  const others = unwrap(await db.from("workouts").select("id, started_at, workout_sets(completed_at)").is("finished_at", null).neq("id", keepId));
+  for (const other of others) {
+    const last = other.workout_sets.map((s) => s.completed_at).filter((t): t is string => t !== null).sort().at(-1);
+    if (!last) unwrapMaybe(await db.from("workouts").delete().eq("id", other.id));
+    else unwrapMaybe(await db.from("workouts").update({ finished_at: last, auto_finished: true }).eq("id", other.id));
+  }
+}
+
+/** Finished workouts between two days, newest first. Live workouts are left out. */
 export async function listWorkouts(db: Db, from: string, to: string): Promise<WorkoutEntry[]> {
-  const rows = unwrap(await db.from("workouts").select("*, workout_sets(*), cardio_sessions(*)").gte("performed_on", from).lte("performed_on", to).order("performed_on", { ascending: false }));
+  const rows = unwrap(await db.from("workouts").select("*, workout_sets(*), cardio_sessions(*)").not("finished_at", "is", null).gte("performed_on", from).lte("performed_on", to).order("performed_on", { ascending: false }));
+  return rows.map(({ workout_sets, cardio_sessions, ...w }) => rowsToWorkout(w, workout_sets, cardio_sessions[0] ?? null));
+}
+
+/** The most recent finished workouts, newest first: Train's history, previous weights and PRs. */
+export async function listWorkoutHistory(db: Db, limit = 200): Promise<WorkoutEntry[]> {
+  const rows = unwrap(await db.from("workouts").select("*, workout_sets(*), cardio_sessions(*)").not("finished_at", "is", null).order("performed_on", { ascending: false }).order("finished_at", { ascending: false }).limit(limit));
   return rows.map(({ workout_sets, cardio_sessions, ...w }) => rowsToWorkout(w, workout_sets, cardio_sessions[0] ?? null));
 }
 
@@ -42,7 +107,16 @@ export async function listPersonalRecords(db: Db, exerciseId?: string) {
   return unwrap(await (exerciseId ? query.eq("exercise_id", exerciseId) : query));
 }
 
+/** "How did that feel?" One answer per workout: answering again replaces it. */
 export async function saveSessionFeedback(db: Db, feedback: { workoutId?: string; dayId: string; date: string; feeling: SessionFeeling; painExerciseId?: string }) {
   const userId = await currentUserId(db);
-  return unwrap(await db.from("session_feedback").insert({ user_id: userId, workout_id: feedback.workoutId ?? null, day_id: feedback.dayId, feedback_on: feedback.date, feeling: feedback.feeling, pain_exercise_id: feedback.painExerciseId ?? null }).select("*").single());
+  const row = { user_id: userId, workout_id: feedback.workoutId ?? null, day_id: feedback.dayId, feedback_on: feedback.date, feeling: feedback.feeling, pain_exercise_id: feedback.painExerciseId ?? null };
+  if (!feedback.workoutId) return unwrap(await db.from("session_feedback").insert(row).select("*").single());
+  return unwrap(await db.from("session_feedback").upsert(row, { onConflict: "workout_id" }).select("*").single());
+}
+
+/** Session feedback as packages/core reads it, oldest first, for the progression rules. */
+export async function listSessionFeedback(db: Db, limit = 100): Promise<SessionFeedback[]> {
+  const rows = unwrap(await db.from("session_feedback").select("*").order("feedback_on", { ascending: false }).order("created_at", { ascending: false }).limit(limit));
+  return rows.reverse().map((r) => ({ id: r.id, workoutId: r.workout_id ?? "", dayId: r.day_id, date: r.feedback_on, feeling: r.feeling, ...(r.pain_exercise_id ? { painExerciseId: r.pain_exercise_id } : {}) }));
 }

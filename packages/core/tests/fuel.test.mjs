@@ -98,7 +98,7 @@ describe("drafts", () => {
   it("turns a draft into a log entry with its portion, source and edited flag", () => {
     const d = setAmount(setUnit(draftFromFood(oats, "barcode"), "g"), 60);
     const e = draftToEntry(d, at);
-    expect(e).toMatchObject({ id: "new-1", meal: "lunch", name: "Porridge Oats, dry", servingLabel: "60 g", qty: 1, unit: "g", amount: 60, source: "barcode", edited: true, foodId: "uk-porridge-oats" });
+    expect(e).toMatchObject({ id: "new-1", meal: "lunch", name: "Porridge Oats, dry", servingLabel: "1 bowl (80g)", servingGrams: 80, qty: 1, unit: "g", amount: 60, source: "barcode", edited: true, foodId: "uk-porridge-oats" });
     expect(e.nutrients.kcal).toBe(225);
     const plain = draftToEntry(draftFromFood(oats, "search"), at);
     expect(plain.edited).toBeUndefined();
@@ -173,6 +173,36 @@ describe("drafts", () => {
     expect(draftNutrients(setUnit(bowls, "g")).kcal).toBe(450);
     const old = draftFromEntry(entry({ qty: 1.5, nutrients: n(450) }), "copy"); // logged before units were stored
     expect(draftNutrients(old).kcal).toBe(450);
+  });
+
+  it("uses the saved serving weight, and reads the label only for older entries", () => {
+    // "1 can" says nothing about weight: the saved 330 ml lets it be shown and re-portioned in ml.
+    const can = entry({ servingLabel: "1 can", servingGrams: 330, qty: 2, nutrients: n(280), unit: "serving", amount: 2 });
+    expect(entryPortion(can)).toBe("2 cans (660 g)");
+    expect(entryPortion({ ...can, servingLabel: "1 can (330ml)" })).toBe("2 cans (660 ml)");
+    const d = draftFromEntry(can, "copy");
+    expect(d.servingGrams).toBe(330);
+    expect(unitsFor(d)).toEqual(["serving", "g"]);
+    expect(draftTotal(d)).toBe("= 660 g");
+    // The saved weight wins over a label that rounds it.
+    expect(draftFromEntry(entry({ servingLabel: "1 bowl (80g)", servingGrams: 82.5, unit: "serving", amount: 1 }), "copy").servingGrams).toBe(82.5);
+    // Logged in grams: the food's serving comes back, so Servings still works.
+    const grams = draftFromEntry(entry({ servingLabel: "1 bowl (80g)", servingGrams: 80, nutrients: n(450), unit: "g", amount: 120 }), "copy");
+    expect(grams).toMatchObject({ servingLabel: "1 bowl (80g)", servingGrams: 80, unit: "g", amount: 120 });
+    expect(draftNutrients(setUnit(grams, "serving"))).toMatchObject({ kcal: 450 });
+    expect(setUnit(grams, "serving").amount).toBe(1.5);
+    // A full round trip keeps the weight.
+    const oatsDraft = setUnit(draftFromFood(oats, "search"), "g");
+    const saved = draftToEntry(setAmount(oatsDraft, 120), { id: "x", date: "2026-12-10", time: "08:00", meal: "breakfast" });
+    expect(entryPortion(saved)).toBe("120 g");
+    expect(draftFromEntry(saved, "copy")).toMatchObject({ servingGrams: 80, unit: "g", amount: 120 });
+  });
+
+  it("says Quick add for quick adds, old and new", () => {
+    expect(entryPortion(entry({ source: "quick-add", servingLabel: "1 entry" }))).toBe("Quick add");
+    const d = quickAddDraft({ kcal: "300" });
+    expect(d.servingLabel).toBe("Quick add");
+    expect(entryPortion(draftToEntry(d, { id: "q", date: "2026-12-10", time: "12:00", meal: "lunch" }))).toBe("Quick add");
   });
 });
 

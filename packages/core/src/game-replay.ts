@@ -224,7 +224,8 @@ export type ReplayRows = {
   leagueTier?: LeagueTier | null;
   foods: Array<{ id: string; logged_on: string; meal: string; kind: string; protein: number | string; qty: number | string; created_at: string }>;
   water: Array<{ id: string; logged_on: string; amount_ml: number; created_at: string }>;
-  workouts: Array<{ id: string; performed_on: string; prs: string[] | null; volume_kg: number | string; created_at: string }>;
+  /** finished_at is null while a workout is live. Live workouts count for nothing until they are finished. */
+  workouts: Array<{ id: string; performed_on: string; prs: string[] | null; volume_kg: number | string; created_at: string; finished_at?: string | null }>;
 };
 
 /** Whole years between a YYYY-MM-DD birth date and nowMs. */
@@ -263,6 +264,6 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     ...(rows.leagueTier ? { leagueTier: rows.leagueTier } : {}),
     foods: rows.foods.map((f) => ({ id: f.id, date: f.logged_on, meal: f.meal, kind: f.kind, protein: Number(f.protein), qty: Number(f.qty), recordedAt: Date.parse(f.created_at) })),
     water: rows.water.map((w) => ({ id: w.id, date: w.logged_on, ml: w.amount_ml, recordedAt: Date.parse(w.created_at) })),
-    workouts: rows.workouts.map((w) => ({ id: w.id, date: w.performed_on, prs: w.prs?.length ?? 0, volumeKg: Number(w.volume_kg), recordedAt: Date.parse(w.created_at) })),
+    workouts: rows.workouts.filter((w) => w.finished_at !== null).map((w) => ({ id: w.id, date: w.performed_on, prs: w.prs?.length ?? 0, volumeKg: Number(w.volume_kg), recordedAt: Date.parse(w.created_at) })),
   };
 }

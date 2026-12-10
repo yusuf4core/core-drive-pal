@@ -1,5 +1,4 @@
 import type { LoggedExercise, LoggedSet } from "@4core/core/programmes";
-import type { Exercise } from "@4core/core/exercises";
 
 export type ActiveExercise = LoggedExercise & {
   slotIndex?: number | undefined;
@@ -8,31 +7,8 @@ export type ActiveExercise = LoggedExercise & {
   hasHistory?: boolean | undefined;
 };
 
-export function starterWeightKg(
-  exercise: Pick<Exercise, "equipment" | "isLower" | "type"> | undefined,
-  fallbackIsLower: boolean,
-): number {
-  if (!exercise) return fallbackIsLower ? 20 : 10;
-  if (
-    exercise.type === "cardio" ||
-    exercise.type === "mobility" ||
-    exercise.equipment === "bodyweight" ||
-    exercise.equipment === "band"
-  ) {
-    return 0;
-  }
-  if (exercise.equipment === "barbell") return 20;
-  if (exercise.equipment === "dumbbell") return exercise.isLower ? 10 : 6;
-  if (exercise.equipment === "kettlebell") return exercise.isLower ? 12 : 8;
-  if (exercise.equipment === "cable") return 10;
-  if (exercise.equipment === "machine") return exercise.isLower ? 25 : 15;
-  return 0;
-}
-
-export function formatSetsDone(count: number): string {
-  const safe = Math.max(0, Math.round(Number.isFinite(count) ? count : 0));
-  return safe === 1 ? "1 set done" : `${safe} sets done`;
-}
+// Shared with the native logger: the pure rules live in packages/core.
+export { formatSetsDone, nextIncompleteFocus, starterWeightKg } from "@4core/core/workout-session";
 
 export type ActiveWorkoutDraft = {
   dayId: string;
@@ -122,30 +98,6 @@ export function restoreExerciseAt(
   const next = [...exercises];
   next.splice(Math.min(Math.max(0, exerciseIndex), next.length), 0, exercise);
   return next;
-}
-
-export function nextIncompleteFocus(
-  exercises: ActiveExercise[],
-  currentExIdx: number,
-  currentSetIdx: number,
-): { exIdx: number; setIdx: number } {
-  const curEx = exercises[currentExIdx];
-  if (curEx) {
-    for (let j = currentSetIdx + 1; j < curEx.sets.length; j += 1) {
-      if (!curEx.sets[j]?.done) return { exIdx: currentExIdx, setIdx: j };
-    }
-  }
-  for (let i = currentExIdx + 1; i < exercises.length; i += 1) {
-    const idx = exercises[i]!.sets.findIndex((s) => !s.done);
-    if (idx !== -1) return { exIdx: i, setIdx: idx };
-  }
-  for (let i = 0; i < exercises.length; i += 1) {
-    const idx = exercises[i]!.sets.findIndex((s) => !s.done);
-    if (idx !== -1) return { exIdx: i, setIdx: idx };
-  }
-  const safeEx = Math.min(Math.max(0, currentExIdx), Math.max(0, exercises.length - 1));
-  const safeSet = Math.min(Math.max(0, currentSetIdx), Math.max(0, (exercises[safeEx]?.sets.length ?? 1) - 1));
-  return { exIdx: safeEx, setIdx: safeSet };
 }
 
 export function triggerHaptic(pattern: number | number[] = 18): void {
