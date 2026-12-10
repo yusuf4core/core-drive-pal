@@ -1,0 +1,109 @@
+import { draftEdited, draftErrors, draftNutrients, draftToEntry, ownVersionOf, portionLabel, slotLabel, slotOf, type FoodDraft } from "@4core/core/fuel";
+import { clockTime } from "@4core/core/fuel";
+import type { MealType } from "@4core/core/log";
+import { fmtInt } from "@4core/core/simple";
+import { randomUUID } from "expo-crypto";
+import { router } from "expo-router";
+import { Check, ChevronDown, ChevronUp } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { DraftEditor } from "@/components/fuel/DraftEditor";
+import { MealChips } from "@/components/fuel/MealChips";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFuelActions } from "@/data/fuel";
+import { usePendingLog } from "@/lib/log-draft";
+import { Button, radius, space, Text, useColours, useToast } from "@/ui";
+
+/**
+ * Edit before saving. Every food (search, barcode, saved, recent, copied) opens here, so the portion, unit, name
+ * and macros can be changed first. Edits to a shared food are saved as the member's own version.
+ */
+export default function ConfirmScreen() {
+  const c = useColours();
+  const toast = useToast();
+  const pending = usePendingLog();
+  const actions = useFuelActions();
+  const [drafts, setDrafts] = useState<FoodDraft[]>(pending?.drafts ?? []);
+  const [included, setIncluded] = useState<Set<string>>(new Set(pending?.drafts.map((d) => d.key)));
+  const [open, setOpen] = useState<string | null>(pending?.drafts.length === 1 ? (pending.drafts[0]?.key ?? null) : null);
+  const [meal, setMeal] = useState<MealType>(pending?.meal ?? "snacks");
+
+  useEffect(() => {
+    if (!pending) router.back();
+  }, [pending]);
+  if (!pending) return null;
+
+  const editing = pending.editing;
+  const chosen = drafts.filter((d) => included.has(d.key));
+  const invalid = chosen.some((d) => draftErrors(d).name || draftErrors(d).amount);
+  const kcal = chosen.reduce((n, d) => n + draftNutrients(d).kcal, 0);
+  const label = slotLabel(slotOf(meal));
+
+  const save = () => {
+    if (invalid || chosen.length === 0) return;
+    const time = editing?.time ?? clockTime(new Date());
+    if (editing) {
+      const d = chosen[0]!;
+      const entry = { ...draftToEntry(d, { id: editing.id, date: editing.date, time, meal }), source: editing.source, pts: editing.pts, ...(draftEdited(d) || editing.edited ? { edited: true } : {}) };
+      actions.updateFood(entry);
+      toast("Saved");
+    } else {
+      const ownFoods: Array<{ id: string; food: NonNullable<ReturnType<typeof ownVersionOf>> }> = [];
+      const entries = chosen.map((d) => {
+        const own = ownVersionOf(d);
+        let draft = d;
+        if (own) {
+          const id = randomUUID();
+          ownFoods.push({ id, food: own });
+          draft = { ...d, foodId: `saved:${id}` };
+        }
+        return draftToEntry(draft, { id: randomUUID(), date: pending.date, time, meal });
+      });
+      actions.logFood(entries, ownFoods);
+      toast(entries.length === 1 ? `Logged to ${label}` : `Logged ${entries.length} items to ${label}`);
+    }
+    router.dismissAll();
+  };
+
+  const toggle = (key: string) => setIncluded((s) => {
+    const next = new Set(s);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
+
+  return (
+    <SheetScreen
+      title={editing ? "Edit food" : `Add to ${label}`}
+      subtitle={drafts.length > 1 ? `${chosen.length} of ${drafts.length} items · ${fmtInt(kcal)} kcal` : `${fmtInt(kcal)} kcal`}
+      footer={<Button label={editing ? "Save changes" : chosen.length > 1 ? `Add ${chosen.length} items to ${label}` : `Add to ${label}`} onPress={save} disabled={invalid || chosen.length === 0} />}
+    >
+      <MealChips value={meal} onChange={setMeal} />
+      {drafts.length === 1 ? (
+        <DraftEditor draft={drafts[0]!} onChange={(d) => setDrafts([d])} />
+      ) : (
+        drafts.map((d) => {
+          const on = included.has(d.key);
+          const expanded = open === d.key;
+          return (
+            <View key={d.key} style={{ borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.md, opacity: on ? 1 : 0.55 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                <Pressable onPress={() => toggle(d.key)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Include ${d.name}`} hitSlop={8} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.accentText : c.borderStrong, backgroundColor: on ? c.accentText : "transparent", alignItems: "center", justifyContent: "center" }}>
+                  {on ? <Check size={16} color={c.onAccent} strokeWidth={3} /> : null}
+                </Pressable>
+                <Pressable onPress={() => setOpen(expanded ? null : d.key)} accessibilityRole="button" accessibilityLabel={`${d.name}, ${portionLabel(d)}, ${draftNutrients(d).kcal} kcal`} accessibilityHint={expanded ? "Closes the editor" : "Opens it to edit"} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="bodyStrong" numberOfLines={2}>{d.name}</Text>
+                    <Text variant="caption" tone="muted">{portionLabel(d)}{d.unit === "serving" && d.amount !== 1 ? ` × ${d.amount}` : ""} · {fmtInt(draftNutrients(d).kcal)} kcal</Text>
+                  </View>
+                  {expanded ? <ChevronUp size={20} color={c.textMuted} /> : <ChevronDown size={20} color={c.textMuted} />}
+                </Pressable>
+              </View>
+              {expanded ? <DraftEditor draft={d} onChange={(next) => setDrafts((all) => all.map((x) => (x.key === d.key ? next : x)))} /> : null}
+            </View>
+          );
+        })
+      )}
+    </SheetScreen>
+  );
+}

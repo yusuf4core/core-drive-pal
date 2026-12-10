@@ -12,7 +12,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { space, Text, ToastProvider, useAppFonts, useColours } from "@/ui";
+import { space, Text, ToastProvider, useAppFonts, useColours, type Colours } from "@/ui";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -23,6 +23,16 @@ const STEP_ROUTES = {
   join: { href: "/join", segment: "(onboarding)" },
   home: { href: "/", segment: "(tabs)" },
 } as const;
+function sheet(c: Colours, detents: number[]) {
+  return {
+    presentation: "formSheet" as const,
+    sheetAllowedDetents: detents,
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 32,
+    contentStyle: { backgroundColor: c.surface },
+  };
+}
+
 // Screens that finish their own work and then hand back to the layout.
 const PASS_THROUGH = new Set(["auth", "invite"]);
 
@@ -113,6 +123,15 @@ function RootStack() {
         <Stack.Protected guard={step === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
+          {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
+          <Stack.Screen name="log/index" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="log/food" options={sheet(c, [1])} />
+          <Stack.Screen name="log/confirm" options={sheet(c, [1])} />
+          <Stack.Screen name="log/scan" options={sheet(c, [1])} />
+          <Stack.Screen name="log/copy" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
+          <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />

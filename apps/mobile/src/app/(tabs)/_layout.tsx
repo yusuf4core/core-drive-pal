@@ -1,17 +1,15 @@
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Plus } from "lucide-react-native";
-import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LogSheet } from "@/components/LogSheet";
 import { useColours } from "@/ui";
 
 const BRAND = "#5802ae";
 
 export default function TabsLayout() {
   const c = useColours();
-  const [logOpen, setLogOpen] = useState(false);
 
   return (
     <>
@@ -33,8 +31,7 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>Squad</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
-      <LogButton onPress={() => setLogOpen(true)} />
-      <LogSheet visible={logOpen} onClose={() => setLogOpen(false)} />
+      <LogButton onPress={() => router.push("/log")} />
     </>
   );
 }
@@ -56,7 +53,7 @@ function LogButton({ onPress }: { onPress: () => void }) {
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel="Log"
-        accessibilityHint="Log food, water, a workout or a can"
+        accessibilityHint="Log food, water, sleep or a workout"
         hitSlop={8}
         style={({ pressed }) => [{ marginRight: 16, marginBottom: bottom, borderRadius: SIZE / 2 }, pressed && { transform: [{ scale: 0.94 }] }]}
       >

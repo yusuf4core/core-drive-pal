@@ -1,0 +1,71 @@
+import { fmtGrams, fmtInt } from "@4core/core/simple";
+import type { LogEntry } from "@4core/core/log";
+import { Pencil, Trash2 } from "lucide-react-native";
+import { useRef } from "react";
+import { Pressable, View } from "react-native";
+import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import { radius, space, Text, useColours } from "@/ui";
+
+type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void };
+
+/** A logged food. Tap to edit; swipe left for Edit and Delete. Screen readers get both as actions. */
+export function FoodRow({ entry, onEdit, onDelete }: Props) {
+  const c = useColours();
+  const ref = useRef<SwipeableMethods>(null);
+  const act = (fn: () => void) => () => {
+    ref.current?.close();
+    fn();
+  };
+  const actions = () => (
+    <View style={{ flexDirection: "row", marginLeft: space.sm, gap: space.xs }}>
+      <SwipeAction label="Edit" colour={c.accent} icon={<Pencil size={18} color="#ffffff" />} onPress={act(onEdit)} />
+      <SwipeAction label="Delete" colour={c.danger} icon={<Trash2 size={18} color="#ffffff" />} onPress={act(onDelete)} />
+    </View>
+  );
+  const qty = entry.unit === "serving" || !entry.unit ? (entry.qty !== 1 ? ` × ${entry.qty}` : "") : "";
+  return (
+    <ReanimatedSwipeable ref={ref} renderRightActions={actions} overshootRight={false} rightThreshold={40} friction={1.6}>
+      <Pressable
+        onPress={onEdit}
+        accessibilityRole="button"
+        accessibilityLabel={`${entry.name}${qty}, ${entry.servingLabel}, ${fmtInt(entry.nutrients.kcal)} kcal, ${fmtGrams(entry.nutrients.protein)} protein`}
+        accessibilityHint="Opens it to edit"
+        accessibilityActions={[{ name: "edit", label: "Edit" }, { name: "delete", label: "Delete" }]}
+        onAccessibilityAction={(e) => (e.nativeEvent.actionName === "delete" ? onDelete() : onEdit())}
+        style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : c.surface2 }]}
+      >
+        <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text variant="bodyStrong" numberOfLines={2}>{entry.name}{qty}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+            <Text variant="caption" tone="muted">{entry.servingLabel}</Text>
+            {entry.kind === "4core" ? <Tag label="4Core" /> : null}
+            {entry.pts > 0 ? <Text variant="caption" tone="accent">+{entry.pts} pts</Text> : null}
+          </View>
+        </View>
+        <View style={{ alignItems: "flex-end" }}>
+          <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(entry.nutrients.kcal)} kcal</Text>
+          <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{fmtGrams(entry.nutrients.protein)} P</Text>
+        </View>
+      </Pressable>
+    </ReanimatedSwipeable>
+  );
+}
+
+function SwipeAction({ label, colour, icon, onPress }: { label: string; colour: string; icon: React.ReactNode; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ width: 72, borderRadius: radius.inner, backgroundColor: colour, alignItems: "center", justifyContent: "center", gap: 2 }, pressed && { opacity: 0.8 }]}>
+      {icon}
+      <Text variant="caption" style={{ color: "#ffffff", fontFamily: "Geist_600SemiBold" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Tag({ label }: { label: string }) {
+  const c = useColours();
+  return (
+    <View style={{ paddingHorizontal: space.sm, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
+      <Text variant="caption" tone="accent" style={{ fontFamily: "Geist_600SemiBold" }}>{label}</Text>
+    </View>
+  );
+}
