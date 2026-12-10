@@ -1,10 +1,12 @@
 import "./polyfills";
-import { createFourCoreClient } from "@4core/api";
+import { createFourCoreClient, timedFetch } from "@4core/api";
 import { AppState, Platform } from "react-native";
 import { env } from "./env";
 import { secureStorage } from "./secure-storage";
 
 export const db = createFourCoreClient(env.supabaseUrl, env.supabasePublishableKey, {
+  // Every request has a time limit, so one cut off by the phone locking cannot hold up the saves queued behind it.
+  global: { fetch: timedFetch(fetch) },
   auth: {
     storage: Platform.OS === "web" ? undefined : secureStorage,
     autoRefreshToken: true,

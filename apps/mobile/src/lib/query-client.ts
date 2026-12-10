@@ -2,6 +2,7 @@
 // registers the Fuel writes, so auth can clear the cache without importing the data layer.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { writeRetryDelay } from "@4core/api";
 import { QueryClient } from "@tanstack/react-query";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -14,6 +15,8 @@ export const queryClient = new QueryClient({
       gcTime: DAY,
       retry: 2,
     },
+    // Queued writes retry quickly, so a finished workout's XP is never stuck behind a long backoff.
+    mutations: { retryDelay: writeRetryDelay },
   },
 });
 

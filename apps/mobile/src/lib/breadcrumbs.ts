@@ -60,3 +60,21 @@ export function crumbRoute(segments: readonly string[]) {
 export function recentCrumbs(count = MAX): Crumb[] {
   return trail.slice(-count);
 }
+
+/**
+ * Logs each workout write as it starts, pauses, fails, retries and lands, with its time so far. Development only:
+ * this is how a slow finish (XP that takes minutes) shows which write held it up.
+ */
+export function watchWorkoutWrites(client: { getMutationCache(): { subscribe(cb: (e: { type: string; mutation?: { options: { mutationKey?: readonly unknown[] }; state: { status: string; isPaused: boolean; failureCount: number; submittedAt: number } } }) => void): () => void } }) {
+  if (!__DEV__) return;
+  const last = new Map<unknown, string>();
+  client.getMutationCache().subscribe((e) => {
+    const m = e.mutation;
+    const key = m?.options.mutationKey;
+    if (!m || !key || key[0] !== "train") return;
+    const state = `${m.state.status}${m.state.isPaused ? ":paused" : ""}${m.state.failureCount ? `:failed${m.state.failureCount}` : ""}`;
+    if (last.get(m) === state) return;
+    last.set(m, state);
+    push(`write:${String(key[1])}`, { state, ms: m.state.submittedAt ? Date.now() - m.state.submittedAt : 0 });
+  });
+}

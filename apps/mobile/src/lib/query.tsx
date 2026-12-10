@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
 import { registerTrainMutations } from "@/data/train";
+import { watchWorkoutWrites } from "@/lib/breadcrumbs";
 import { getFinished, updateFinished } from "@/lib/live-workout";
 import { DAY, persister, queryClient } from "./query-client";
 
@@ -20,7 +21,12 @@ registerTrainMutations(queryClient, (id, sync, xpBefore) => {
 
 // Writes made offline wait, are saved with the cache, and replay when the phone is back online, even after a restart.
 // Their functions are registered by mutationKey in data/fuel.ts, so a restored write knows how to run.
-onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((state) => setOnline(state.isConnected !== false && state.isInternetReachable !== false)));
+// Online means connected. The reachability ping is not trusted: it can fail while the app is in the background and
+// then hold every queued write for up to a minute after the app returns. A real failure times out and retries instead.
+onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((state) => setOnline(state.isConnected !== false)));
+
+// Each workout write in the Metro log in development, with how long it took, to spot a slow finish.
+watchWorkoutWrites(queryClient);
 
 /** Bump when cached shapes change, so old caches are dropped instead of read. */
 const CACHE_VERSION = "2";
@@ -29,7 +35,11 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   // React Query only knows about window focus on the web. On native, app foreground counts as focus.
   useEffect(() => {
     if (Platform.OS === "web") return;
-    const sub = AppState.addEventListener("change", (s) => focusManager.setFocused(s === "active"));
+    const sub = AppState.addEventListener("change", (s) => {
+      focusManager.setFocused(s === "active");
+      // Back in the foreground: send anything that waited while the app was away, straight away.
+      if (s === "active") void queryClient.resumePausedMutations();
+    });
     return () => sub.remove();
   }, []);
 
