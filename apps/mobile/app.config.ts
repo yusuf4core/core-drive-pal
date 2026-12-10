@@ -43,6 +43,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     [
+      "expo-camera",
+      {
+        // Asked only on the first barcode scan, after a one-line primer in the app.
+        cameraPermission: "4Core uses the camera only to read food barcodes.",
+        recordAudioAndroid: false,
+      },
+    ],
+    [
       "expo-splash-screen",
       {
         backgroundColor: "#f5f5f5",

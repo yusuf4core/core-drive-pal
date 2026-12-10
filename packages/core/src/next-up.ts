@@ -69,3 +69,9 @@ export function sessionSummary(day: ProgrammeDay): SessionSummary {
   const parts = [n > 0 ? `${n} ${n === 1 ? "exercise" : "exercises"}` : null, day.estMinutes > 0 ? `${day.estMinutes} min` : null].filter(Boolean);
   return { kind: "strength", title: titleWithout(day.title, { distance: false, time: day.estMinutes > 0 }), detail: parts.join(" · ") };
 }
+
+/** Whether the plan has a session on this weekday. Training days get higher calorie and water targets. */
+export function isTrainingDay(prog: Pick<Programme, "days">, now = new Date()): boolean {
+  const today = weekdayNumber(now);
+  return prog.days.some((day) => dayLabelToWeekday(day.dayLabel) === today);
+}
