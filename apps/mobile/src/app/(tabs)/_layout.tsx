@@ -5,6 +5,7 @@ import { Plus } from "lucide-react-native";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColours } from "@/ui";
+import { crumbTabPress } from "@/lib/breadcrumbs";
 
 const BRAND = "#5802ae";
 
@@ -13,7 +14,7 @@ export default function TabsLayout() {
 
   return (
     <>
-      <NativeTabs tintColor={c.accentText} minimizeBehavior="never">
+      <NativeTabs tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
         <NativeTabs.Trigger name="(today)">
           <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
           <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>

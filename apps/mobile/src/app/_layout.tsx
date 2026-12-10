@@ -13,6 +13,7 @@ import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
 import { space, Text, ToastProvider, useAppFonts, useColours, type Colours } from "@/ui";
+import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -78,6 +79,13 @@ function RootStack() {
   const path = segments.join("/");
   const asked = useRef<string | null>(null);
   useEffect(() => {
+    crumbRoute(segments);
+    // Keyed on path, the joined segments, so each change is recorded once.
+  }, [path]);
+  useEffect(() => {
+    crumb("guard", { booting, signedIn, step });
+  }, [booting, signedIn, step]);
+  useEffect(() => {
     if (!step || step === "plan" || PASS_THROUGH.has(here)) {
       asked.current = null;
       return;
@@ -91,6 +99,7 @@ function RootStack() {
     }
     if (asked.current === target.href) return;
     asked.current = target.href;
+    crumb("guard:replace", { from: path, to: target.href, step });
     router.replace(target.href);
   }, [step, here, path]);
 

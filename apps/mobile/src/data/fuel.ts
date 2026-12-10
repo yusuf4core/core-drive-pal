@@ -36,6 +36,7 @@ import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
+import { crumbSave } from "@/lib/breadcrumbs";
 
 /** Recents and copy menus look back this far. */
 export const FOOD_DAYS = 15;
@@ -268,10 +269,12 @@ export function useFuelActions() {
 
   return {
     logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
+      crumbSave(`food x${entries.length}`);
       addFood.mutate({ uid, entries, ownFoods }, failed("save that"));
       haptic.success();
     },
     updateFood: (entry: LogEntry) => {
+      crumbSave("food edit");
       updateFood.mutate({ uid, entry }, failed("save that change"));
       haptic.success();
     },
@@ -281,6 +284,7 @@ export function useFuelActions() {
       toast("Removed from Fuel", "default", { action: { label: "Undo", onPress: () => addFood.mutate({ uid, entries: [entry] }, failed("restore that")) } });
     },
     addWater: (ml: number) => {
+      crumbSave("water");
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
       addWaterM.mutate({ uid, row }, failed("add water"));
@@ -300,6 +304,7 @@ export function useFuelActions() {
       return { ...food, id: `saved:${id}` };
     },
     saveMeal: (meal: Omit<SavedMeal, "id">) => {
+      crumbSave("saved meal");
       const saved = { ...meal, id: randomUUID() };
       saveMealM.mutate({ uid, meal: saved }, failed("save the meal"));
       haptic.success();
@@ -312,6 +317,7 @@ export function useFuelActions() {
       toast(`Deleted ${meal.name}`, "default", { action: { label: "Undo", onPress: () => saveMealM.mutate({ uid, meal }, failed("restore the meal")) } });
     },
     saveSleep: (minutes: number, quality: number | null) => {
+      crumbSave("sleep");
       sleepM.mutate({ uid, day: localDateKey(), minutes, quality }, failed("save your sleep"));
       haptic.success();
     },
