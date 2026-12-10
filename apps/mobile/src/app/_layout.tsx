@@ -132,6 +132,7 @@ function RootStack() {
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
+          {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />

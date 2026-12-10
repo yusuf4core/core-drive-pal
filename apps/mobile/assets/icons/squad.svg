@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <mask id="gap"><rect width="24" height="24" fill="#fff" stroke="none"/><g fill="#000" stroke="#000" stroke-width="4.5"><circle cx="12" cy="7.5" r="3"/><path d="M5.75 20a6.25 6.25 0 0 1 12.5 0Z"/></g></mask>
+  <g mask="url(#gap)"><circle cx="5" cy="10" r="2.25"/><circle cx="19" cy="10" r="2.25"/><path d="M1.25 20a3.75 3.75 0 0 1 7.5 0Z"/><path d="M15.25 20a3.75 3.75 0 0 1 7.5 0Z"/></g>
+  <circle cx="12" cy="7.5" r="3"/>
+  <path d="M5.75 20a6.25 6.25 0 0 1 12.5 0Z"/>
+</svg>
