@@ -1,5 +1,6 @@
 import { CUSTOM_KINDS, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
-import { EQUIPMENT_TYPES, exerciseById, MUSCLE_LABELS, type EquipmentType, type MuscleZone } from "@4core/core/exercises";
+import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
+import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { addPlanExercise } from "@4core/core/plan-editor";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -10,7 +11,6 @@ import { haptic } from "@/lib/haptics";
 import { updateDraft } from "@/lib/plan-draft";
 import { Button, Chip, space, Text, TextField, useToast } from "@/ui";
 
-const ZONES = Object.keys(MUSCLE_LABELS) as MuscleZone[];
 
 /** Create or edit a custom exercise. Private to the member. */
 export default function CustomExerciseSheet() {
@@ -19,15 +19,15 @@ export default function CustomExerciseSheet() {
   const editing = id ? exerciseById(id) : undefined;
   const save = useSaveCustomExercise();
   const [name, setName] = useState(editing?.name ?? "");
-  const [primary, setPrimary] = useState<MuscleZone[]>(editing?.primaryMuscles ?? []);
-  const [secondary, setSecondary] = useState<MuscleZone[]>(editing?.secondaryMuscles ?? []);
+  const [primary, setPrimary] = useState<MuscleRegion[]>(editing?.regions?.filter((r) => r.weight >= PRIMARY_WEIGHT).map((r) => r.region) ?? []);
+  const [secondary, setSecondary] = useState<MuscleRegion[]>(editing?.regions?.filter((r) => r.weight < PRIMARY_WEIGHT).map((r) => r.region) ?? []);
   const [equipment, setEquipment] = useState<EquipmentType>(editing?.equipment ?? "dumbbell");
   const [kind, setKind] = useState<CustomExerciseKind>(
     !editing ? "weight_reps" : editing.unit === "metres" ? "distance" : editing.assisted ? "assisted" : editing.trackingType === "bodyweight" ? "bodyweight" : editing.trackingType === "time" ? "time" : "weight_reps",
   );
   const [errors, setErrors] = useState<CustomExerciseErrors>({});
 
-  const toggle = (list: MuscleZone[], set: (l: MuscleZone[]) => void, z: MuscleZone) => set(list.includes(z) ? list.filter((x) => x !== z) : [...list, z]);
+  const toggle = (list: MuscleRegion[], set: (l: MuscleRegion[]) => void, z: MuscleRegion) => set(list.includes(z) ? list.filter((x) => x !== z) : [...list, z]);
 
   const submit = () => {
     const input = { name, primaryMuscles: primary, secondaryMuscles: secondary.filter((z) => !primary.includes(z)), equipment, kind };
@@ -72,15 +72,15 @@ export default function CustomExerciseSheet() {
       <View style={{ gap: space.sm }}>
         <SectionLabel>Main muscles</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {ZONES.map((z) => <Chip key={z} label={MUSCLE_LABELS[z]} selected={primary.includes(z)} onPress={() => toggle(primary, setPrimary, z)} />)}
+          {MUSCLE_REGIONS.map((z) => <Chip key={z} label={REGION_LABELS[z]} selected={primary.includes(z)} onPress={() => toggle(primary, setPrimary, z)} />)}
         </View>
         {errors.primaryMuscles ? <Text variant="caption" tone="danger">{errors.primaryMuscles}</Text> : null}
       </View>
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>Also works</SectionLabel>
+        <SectionLabel right={<Text variant="caption" tone="muted">Counts half</Text>}>Also works</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {ZONES.filter((z) => !primary.includes(z)).map((z) => <Chip key={z} label={MUSCLE_LABELS[z]} selected={secondary.includes(z)} onPress={() => toggle(secondary, setSecondary, z)} />)}
+          {MUSCLE_REGIONS.filter((z) => !primary.includes(z)).map((z) => <Chip key={z} label={REGION_LABELS[z]} selected={secondary.includes(z)} onPress={() => toggle(secondary, setSecondary, z)} />)}
         </View>
         {errors.secondaryMuscles ? <Text variant="caption" tone="danger">{errors.secondaryMuscles}</Text> : null}
       </View>

@@ -1,6 +1,7 @@
 // The exercise library: what an exercise works, how to do it, and the member's own history with it. Pure.
 import { cuesFor } from "./custom-exercises.ts";
 import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
+import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
 import { est1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { formatTrackedWeight, isAssistedExercise, showsWeightInput } from "./tracking.ts";
 
@@ -50,6 +51,13 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[]): ExerciseSt
 
 /** "Chest, Triceps" and "Front shoulders": the muscles an exercise works. */
 export function musclesWorked(ex: Exercise): { primary: string[]; secondary: string[] } {
+  // A custom exercise names body regions; built-in ones name the library's finer muscles.
+  if (ex.regions) {
+    return {
+      primary: ex.regions.filter((r) => r.weight >= PRIMARY_WEIGHT).map((r) => REGION_LABELS[r.region]),
+      secondary: ex.regions.filter((r) => r.weight < PRIMARY_WEIGHT).map((r) => REGION_LABELS[r.region]),
+    };
+  }
   return { primary: ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]), secondary: ex.secondaryMuscles.map((m) => MUSCLE_LABELS[m]) };
 }
 

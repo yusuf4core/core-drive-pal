@@ -57,7 +57,7 @@ describe("custom exercises", () => {
     setCustomExercises([sled()]);
     expect(validateCustomExercise({ ...input, name: "prowler drive", primaryMuscles: ["quads"] }).name).toBe("You have an exercise with that name.");
     expect(validateCustomExercise({ ...input, name: "prowler drive", primaryMuscles: ["quads"] }, sled().id).name).toBeUndefined();
-    expect(customExerciseRow({ name: "  Prowler   Pull ", primaryMuscles: ["lats"], secondaryMuscles: ["lats", "biceps"], equipment: "machine", kind: "weight_reps" })).toEqual({ name: "Prowler Pull", primary_muscles: ["lats"], secondary_muscles: ["biceps"], equipment: "machine", kind: "weight_reps" });
+    expect(customExerciseRow({ name: "  Prowler   Pull ", primaryMuscles: ["upper-back"], secondaryMuscles: ["upper-back", "biceps"], equipment: "machine", kind: "weight_reps" })).toEqual({ name: "Prowler Pull", primary_muscles: ["upper-back"], secondary_muscles: ["biceps"], equipment: "machine", kind: "weight_reps" });
   });
 });
 

@@ -1,6 +1,7 @@
 // A member's own exercises: name, muscles, equipment and how it is tracked. Private to them. In workouts and plans
 // they have the id "custom-<row id>". Pure.
-import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, MUSCLE_LABELS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
+import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
+import { isMuscleRegion, REGION_ZONE, weightsFromPicks, ZONE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
 import type { TrackingType } from "./tracking.ts";
 
 export type CustomExerciseKind = "weight_reps" | "bodyweight" | "assisted" | "time" | "distance";
@@ -13,10 +14,11 @@ export const CUSTOM_KINDS: ReadonlyArray<{ id: CustomExerciseKind; label: string
   { id: "distance", label: "Distance", hint: "Log metres" },
 ];
 
+/** Muscles are body regions (muscle-regions.ts), the same names the muscle map uses. */
 export type CustomExerciseInput = {
   name: string;
-  primaryMuscles: MuscleZone[];
-  secondaryMuscles: MuscleZone[];
+  primaryMuscles: MuscleRegion[];
+  secondaryMuscles: MuscleRegion[];
   equipment: EquipmentType;
   kind: CustomExerciseKind;
 };
@@ -32,8 +34,19 @@ export type CustomExerciseRow = {
 };
 
 export const CUSTOM_PREFIX = "custom-";
-const LOWER: ReadonlySet<MuscleZone> = new Set(["quads", "hamstrings", "glutes", "calves"]);
-const ZONES = Object.keys(MUSCLE_LABELS) as MuscleZone[];
+const LOWER: ReadonlySet<MuscleRegion> = new Set(["quadriceps", "hamstring", "gluteal", "calves", "adductor", "abductors"]);
+
+/** Region names from a saved row. Rows saved before regions existed held library zone names: they map across. */
+function regionsOf(names: readonly string[]): MuscleRegion[] {
+  const out: MuscleRegion[] = [];
+  for (const n of names) {
+    const found = isMuscleRegion(n) ? [n] : (ZONE_REGIONS[n as MuscleZone] ?? []);
+    for (const r of found) if (!out.includes(r)) out.push(r);
+  }
+  return out;
+}
+
+const zonesOf = (regions: readonly MuscleRegion[]) => [...new Set(regions.map((r) => REGION_ZONE[r]))];
 
 export function isCustomId(id: string): boolean {
   return id.startsWith(CUSTOM_PREFIX);
@@ -73,8 +86,10 @@ function trackingFor(kind: CustomExerciseKind): TrackingType {
 
 /** A saved row as a library exercise. Unknown muscles are dropped; a row with none left falls back to full body. */
 export function customExerciseFromRow(row: CustomExerciseRow): Exercise {
-  const primary = row.primary_muscles.filter((m): m is MuscleZone => ZONES.includes(m as MuscleZone));
-  const secondary = row.secondary_muscles.filter((m): m is MuscleZone => ZONES.includes(m as MuscleZone) && !primary.includes(m as MuscleZone));
+  const primaryRegions = regionsOf(row.primary_muscles);
+  const secondaryRegions = regionsOf(row.secondary_muscles).filter((r) => !primaryRegions.includes(r));
+  const primary = zonesOf(primaryRegions);
+  const secondary = zonesOf(secondaryRegions).filter((z) => !primary.includes(z));
   const main = primary[0] ?? "abs";
   const pattern = patternForZone(main, row.kind);
   const equipment = (["barbell", "dumbbell", "kettlebell", "machine", "cable", "bodyweight", "band"] as const).find((e) => e === row.equipment) ?? "bodyweight";
@@ -89,11 +104,12 @@ export function customExerciseFromRow(row: CustomExerciseRow): Exercise {
     type: row.kind === "distance" ? "cardio" : "strength",
     trackingType: trackingFor(row.kind),
     difficulty: "beginner",
-    isLower: primary.length > 0 && primary.every((m) => LOWER.has(m)),
+    isLower: primaryRegions.length > 0 && primaryRegions.every((m) => LOWER.has(m)),
     pose: "stretch",
     cues: [],
     mistakes: [],
     custom: true,
+    regions: weightsFromPicks(primaryRegions, secondaryRegions),
     ...(row.kind === "assisted" ? { assisted: true } : {}),
     ...(row.kind === "distance" ? { unit: "metres" as const } : {}),
   };

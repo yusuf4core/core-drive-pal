@@ -299,6 +299,45 @@ export type Database = {
         }
         Relationships: []
       }
+      exercise_muscles: {
+        Row: {
+          created_at: string
+          custom_exercise_id: string | null
+          exercise_id: string
+          id: string
+          region: Database["public"]["Enums"]["muscle_region"]
+          user_id: string | null
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          custom_exercise_id?: string | null
+          exercise_id: string
+          id?: string
+          region: Database["public"]["Enums"]["muscle_region"]
+          user_id?: string | null
+          weight: number
+        }
+        Update: {
+          created_at?: string
+          custom_exercise_id?: string | null
+          exercise_id?: string
+          id?: string
+          region?: Database["public"]["Enums"]["muscle_region"]
+          user_id?: string | null
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_muscles_custom_exercise_id_fkey"
+            columns: ["custom_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "custom_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           comment: string
@@ -1604,6 +1643,24 @@ export type Database = {
         | "snacks"
         | "before-training"
         | "after-training"
+      muscle_region:
+        | "chest"
+        | "front-deltoids"
+        | "back-deltoids"
+        | "trapezius"
+        | "upper-back"
+        | "lower-back"
+        | "biceps"
+        | "triceps"
+        | "forearm"
+        | "abs"
+        | "obliques"
+        | "gluteal"
+        | "quadriceps"
+        | "hamstring"
+        | "adductor"
+        | "abductors"
+        | "calves"
       plan_source: "generated" | "edited" | "custom"
       plan_split:
         | "auto"
@@ -1813,6 +1870,25 @@ export const Constants = {
         "snacks",
         "before-training",
         "after-training",
+      ],
+      muscle_region: [
+        "chest",
+        "front-deltoids",
+        "back-deltoids",
+        "trapezius",
+        "upper-back",
+        "lower-back",
+        "biceps",
+        "triceps",
+        "forearm",
+        "abs",
+        "obliques",
+        "gluteal",
+        "quadriceps",
+        "hamstring",
+        "adductor",
+        "abductors",
+        "calves",
       ],
       plan_source: ["generated", "edited", "custom"],
       plan_split: [

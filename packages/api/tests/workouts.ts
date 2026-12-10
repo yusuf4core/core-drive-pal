@@ -10,8 +10,10 @@ import type { WorkoutEntry } from "@4core/core/programmes";
 import {
   createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, listSessionFeedback, listWorkoutHistory,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
-  deleteCustomExercise, deleteTemplate, listCustomExercises, listTemplates, saveCustomExercise, saveTemplate,
+  deleteCustomExercise, deleteTemplate, listCustomExercises, listExerciseMuscles, listTemplates, saveCustomExercise, saveTemplate,
 } from "../src/index";
+import { exerciseById } from "@4core/core/exercises";
+import { builtInMuscleRows, exerciseMuscleWeights } from "@4core/core/muscle-regions";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -81,11 +83,19 @@ try {
   check("an early finish earns XP for the sets done", earlyXp.data?.length === 1 && earlyXp.data[0]?.xp === 5, earlyXp.data ?? earlyXp.error?.message);
 
   // Custom exercises and templates round-trip, private to the member.
-  const custom = await saveCustomExercise(db, { name: "Prowler Drive", primaryMuscles: ["quads", "glutes"], secondaryMuscles: ["calves"], equipment: "machine", kind: "distance" });
+  const custom = await saveCustomExercise(db, { name: "Prowler Drive", primaryMuscles: ["quadriceps", "gluteal"], secondaryMuscles: ["calves"], equipment: "machine", kind: "distance" });
   const customs = await listCustomExercises(db);
   check("a custom exercise saves and lists", custom.id.startsWith("custom-") && custom.unit === "metres" && customs.some((e) => e.id === custom.id), customs.map((e) => e.name));
-  const renamed = await saveCustomExercise(db, { name: "Prowler Push", primaryMuscles: ["quads"], secondaryMuscles: [], equipment: "machine", kind: "weight_reps" }, custom.id);
+  const renamed = await saveCustomExercise(db, { name: "Prowler Push", primaryMuscles: ["quadriceps"], secondaryMuscles: ["adductor"], equipment: "machine", kind: "weight_reps" }, custom.id);
   check("a custom exercise can be edited", renamed.id === custom.id && renamed.name === "Prowler Push" && renamed.trackingType === "strength");
+  const muscles = await listExerciseMuscles(db);
+  const expected: Record<string, Array<{ region: string; weight: number }>> = {};
+  for (const r of builtInMuscleRows()) (expected[r.exercise_id] ??= []).push({ region: r.region, weight: r.weight });
+  const builtInIds = Object.keys(expected);
+  const drift = builtInIds.filter((id) => JSON.stringify(muscles[id]) !== JSON.stringify(exerciseMuscleWeights(exerciseById(id)!)));
+  const extra = Object.keys(muscles).filter((id) => !id.startsWith("custom-") && !expected[id]);
+  check("built-in muscle weights in the database match packages/core", drift.length === 0 && extra.length === 0, { drift: drift.slice(0, 5), extra: extra.slice(0, 5) });
+  check("a custom exercise's muscle weights follow its edits", JSON.stringify(muscles[custom.id]) === JSON.stringify([{ region: "quadriceps", weight: 1 }, { region: "adductor", weight: 0.5 }]), muscles[custom.id]);
   const template = await saveTemplate(db, { name: "Leg day", exercises: [{ id: custom.id, name: "Prowler Push", sets: 3, reps: "8-12", targetRpe: 8, restSec: 90, isLower: true, alternatives: [] }] });
   const edited = await saveTemplate(db, { id: template.id, name: "Leg day 2", exercises: [...template.exercises, { id: "back-squat", name: "Back Squat", sets: 4, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }] });
   const templates = await listTemplates(db);
@@ -93,6 +103,7 @@ try {
   await deleteTemplate(db, template.id);
   await deleteCustomExercise(db, custom.id);
   check("templates and custom exercises delete", (await listTemplates(db)).length === 0 && (await listCustomExercises(db)).length === 0);
+  check("a deleted custom exercise takes its muscle weights with it", !(await listExerciseMuscles(db, [custom.id]))[custom.id]);
 
   // Auto-finish at the last set.
   const idle = crypto.randomUUID();

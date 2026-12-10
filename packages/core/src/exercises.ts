@@ -1,3 +1,4 @@
+import type { MuscleWeight } from "./muscle-regions.ts";
 import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type TrackingType } from "./tracking.ts";
 
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
@@ -69,6 +70,8 @@ export type Exercise = {
   assisted?: boolean | undefined;
   /** What the reps input counts when it is not reps or seconds. */
   unit?: "metres" | undefined;
+  /** A custom exercise's own muscle weights by body region (muscle-regions.ts). Built-in ones work theirs out. */
+  regions?: MuscleWeight[] | undefined;
 };
 
 export const MUSCLE_GROUPS: ReadonlyArray<{ id: MuscleGroup; label: string }> = [

@@ -1,6 +1,7 @@
 // Custom exercises and workout templates. Both are private to the member (row level security).
 import { customExerciseFromRow, customExerciseRow, customRowId, type CustomExerciseInput } from "@4core/core/custom-exercises";
 import type { Exercise } from "@4core/core/exercises";
+import { MUSCLE_REGIONS, type MuscleWeight } from "@4core/core/muscle-regions";
 import type { ExerciseTemplate } from "@4core/core/programmes";
 import { cleanTemplateExercises, type WorkoutTemplate } from "@4core/core/workout-templates";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
@@ -47,4 +48,22 @@ export async function saveTemplate(db: Db, t: { id?: string; name: string; exerc
 
 export async function deleteTemplate(db: Db, id: string): Promise<void> {
   unwrapMaybe(await db.from("workout_templates").delete().eq("id", id));
+}
+
+/**
+ * Muscle weights by exercise id, for the muscle map: built-in exercises and the member's own. Primary muscles
+ * weigh 1, secondary 0.5. Pass ids to load only those exercises.
+ */
+export async function listExerciseMuscles(db: Db, exerciseIds?: string[]): Promise<Record<string, MuscleWeight[]>> {
+  const out: Record<string, MuscleWeight[]> = {};
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    let q = db.from("exercise_muscles").select("exercise_id, region, weight").order("exercise_id").order("region").range(from, from + pageSize - 1);
+    if (exerciseIds) q = q.in("exercise_id", exerciseIds);
+    const rows = unwrap(await q);
+    for (const r of rows) (out[r.exercise_id] ??= []).push({ region: r.region, weight: Number(r.weight) });
+    if (rows.length < pageSize) break;
+  }
+  for (const list of Object.values(out)) list.sort((a, b) => b.weight - a.weight || MUSCLE_REGIONS.indexOf(a.region) - MUSCLE_REGIONS.indexOf(b.region));
+  return out;
 }
