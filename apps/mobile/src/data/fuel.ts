@@ -28,6 +28,7 @@ import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
 import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay } from "@4core/core/next-up";
 import type { WorkoutEntry } from "@4core/core/programmes";
+import { closesPerformance } from "@4core/core/workout-credit";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useCallback } from "react";
@@ -104,8 +105,9 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     age: ageOn(s.profile.date_of_birth, Date.now()),
     entries: (s.food ?? []).filter((e) => e.date === day),
     waterMl: (s.water ?? []).reduce((n, w) => n + w.amount_ml, 0),
-    trainingDay: s.plan ? isTrainingDay(s.plan.programme) : false,
-    workoutLoggedToday: (s.workouts ?? []).some((w) => w.date === day),
+    trainingDay: s.plan ? isTrainingDay(s.plan.programme, new Date(), s.workouts ?? []) : false,
+    // Performance closes once a workout today has at least half its planned working sets.
+    workoutLoggedToday: (s.workouts ?? []).some((w) => w.date === day && closesPerformance(w)),
     sleep: sleepHours !== null ? { hours: sleepHours, quality: s.sleep?.quality ?? null } : null,
     fallbackRecovery: Number(s.daily?.recovery_pct ?? 0),
   });

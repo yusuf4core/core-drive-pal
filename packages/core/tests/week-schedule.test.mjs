@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { sessionDayText, sessionFocus, weekSchedule } from "../src/week-schedule.ts";
-import { nextUpSession } from "../src/next-up.ts";
+import { isTrainingDay, nextUpSession } from "../src/next-up.ts";
 
 const ex = (isLower) => ({ id: "x", name: "X", sets: 3, reps: "8-12", targetRpe: 8, restSec: 90, isLower, alternatives: [] });
 const session = (id, dayLabel, lower) => ({ id, dayLabel, title: id, estMinutes: 50, load: "moderate", exercises: [ex(lower), ex(lower), ex(lower)] });
@@ -64,5 +64,16 @@ describe("week schedule", () => {
     const next = nextUpSession({ ...prog, goal: "build", name: "UL", daysPerWeek: 4, deloadEvery: 6, summary: "" }, workouts, on(9));
     expect(next).toMatchObject({ when: "Tomorrow", doneThisWeek: 3 });
     expect(next.day.id).toBe("lower-b");
+  });
+});
+
+describe("training day", () => {
+  it("follows a session moved forward", () => {
+    const workouts = [done("upper-a", "2026-12-07"), done("lower-a", "2026-12-08"), done("upper-b", "2026-12-09")];
+    // Lower B moved up to Thursday from Saturday.
+    expect(isTrainingDay(prog, on(10), workouts)).toBe(true);
+    // Missed on Thursday, it falls back to its own day: Friday is free, Saturday is a training day again.
+    expect(isTrainingDay(prog, on(11), workouts)).toBe(false);
+    expect(isTrainingDay(prog, on(12), workouts)).toBe(true);
   });
 });

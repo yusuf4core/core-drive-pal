@@ -1,6 +1,7 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { nextUpSession } from "@4core/core/next-up";
 import { loadLabel } from "@4core/core/simple";
+import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
 import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
 import { doneSets, formatSetsDone } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
@@ -186,6 +187,7 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
           <Text variant="bodyStrong" numberOfLines={2} style={{ flexShrink: 1 }}>{item.day.title}</Text>
         </View>
         <Text variant="caption" tone="muted">{weekItemDetail(item.day)}</Text>
+        {item.moved ? <Text variant="caption" tone="accent">Moved up from {WEEKDAY_NAMES[item.plannedWeekday - 1]}</Text> : null}
       </View>
       {item.status === "done" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>

@@ -1,6 +1,7 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
+import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
 import { restText, sessionDetail, setText } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
@@ -8,6 +9,7 @@ import { useMemo } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { useWeekWorkouts } from "@/data/queries";
 import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useLive } from "@/lib/live-workout";
@@ -23,6 +25,13 @@ export default function SessionScreen() {
   const start = useStartWorkout();
   const day = plan?.programme.days.find((d) => d.id === dayId) ?? null;
   const detail = useMemo(() => (day && ready ? sessionDetail(day, ctx) : null), [day, ready, ctx]);
+  const week = useWeekWorkouts();
+  // "Today", or the day it is planned for this week, after any move forward.
+  const when = useMemo(() => {
+    if (!plan || !day) return null;
+    const item = weekSchedule(plan.programme, week.data ?? []).find((i) => i.day.id === day.id);
+    return item ? sessionDayText(item) : null;
+  }, [plan, day, week.data]);
 
   const begin = () => {
     if (!day || !plan) return;
@@ -55,7 +64,7 @@ export default function SessionScreen() {
       <Stack.Screen options={{ title: day.title }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 + insets.bottom }}>
         <View style={{ gap: space.xs }}>
-          <Text variant="label" tone="muted">{day.dayLabel}</Text>
+          <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
           <Text variant="caption" tone="muted">
             {detail ? `About ${detail.estMinutes} min · ${detail.exercises.length} exercises · ${detail.totalSets} sets · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
           </Text>
@@ -82,11 +91,11 @@ export default function SessionScreen() {
                 </View>
               </View>
               <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
-                <SectionLabel>Today</SectionLabel>
+                <SectionLabel>{when === "Today" ? "Today" : "Targets"}</SectionLabel>
                 {e.plannedSets.map((s, n) => (
                   <View key={n} style={{ flexDirection: "row", gap: space.md }}>
                     <Text variant="caption" tone="muted" style={{ width: 44 }}>Set {n + 1}</Text>
-                    <Text variant="data" style={{ fontSize: 14 }}>{setText(s, e.exerciseId, e.name)}</Text>
+                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? `${s.reps} reps` : setText(s, e.exerciseId, e.name)}</Text>
                   </View>
                 ))}
               </View>

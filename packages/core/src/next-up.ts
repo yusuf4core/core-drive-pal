@@ -71,7 +71,12 @@ export function sessionSummary(day: ProgrammeDay): SessionSummary {
 }
 
 /** Whether the plan has a session on this weekday. Training days get higher calorie and water targets. */
-export function isTrainingDay(prog: Pick<Programme, "days">, now = new Date()): boolean {
+/**
+ * Whether today holds a session: the plan's day, or one the week moved forward to after a session done early.
+ * Without workouts it reads the plan alone.
+ */
+export function isTrainingDay(prog: Pick<Programme, "id" | "days"> | Pick<Programme, "days">, now = new Date(), workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }> = []): boolean {
   const today = weekdayNumber(now);
-  return prog.days.some((day) => dayLabelToWeekday(day.dayLabel) === today);
+  if (!workouts.length || !("id" in prog)) return prog.days.some((day) => dayLabelToWeekday(day.dayLabel) === today);
+  return weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now).some((i) => i.weekday === today);
 }
