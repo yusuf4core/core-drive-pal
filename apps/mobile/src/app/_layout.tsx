@@ -74,7 +74,7 @@ function RootStack() {
   // On every launch and after every change, a signed-in member is sent to their first unfinished step.
   // Each target is asked for once: the router settles in its own time, and asking again on every
   // render loops.
-  const here = segments[0] ?? "";
+  const here: string = segments[0] ?? "";
   const path = segments.join("/");
   const asked = useRef<string | null>(null);
   useEffect(() => {
@@ -84,7 +84,7 @@ function RootStack() {
     }
     const target = STEP_ROUTES[step];
     const sub = path.split("/")[1];
-    const there = step === "home" ? here === "(tabs)" || here === "profile" : here === target.segment && (target.segment !== "(onboarding)" || sub === step);
+    const there = step === "home" ? here !== "(auth)" && here !== "(onboarding)" : here === target.segment && (target.segment !== "(onboarding)" || sub === step);
     if (there) {
       asked.current = null;
       return;
