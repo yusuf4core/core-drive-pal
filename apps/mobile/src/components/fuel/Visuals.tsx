@@ -18,7 +18,8 @@ export function CalorieRing({ eaten, target }: { eaten: number; target: number }
         <Circle cx={78} cy={78} r={r} fill="none" stroke={c.track} strokeWidth={10} />
         <Circle cx={78} cy={78} r={r} fill="none" stroke={over ? c.danger : c.accentText} strokeWidth={10} strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct)} />
       </Svg>
-      <Text variant="display" style={{ color: over ? c.danger : c.text }} maxFontSizeMultiplier={1.2}>{fmtInt(Math.abs(Math.round(remaining)))}</Text>
+      <Text variant="display" style={{ color: over ? c.danger : c.text, maxWidth: 112 }} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>{fmtInt(Math.abs(Math.round(remaining)))}</Text>
+      {/* The ring is a fixed 156 pt, so its label stays inside it at any text size; the full figure is in the accessibility label and the line below. */}
       <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>{over ? "kcal over" : "kcal left"}</Text>
     </View>
   );

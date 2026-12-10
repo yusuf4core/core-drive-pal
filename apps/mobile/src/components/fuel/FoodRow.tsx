@@ -2,7 +2,7 @@ import { fmtGrams, fmtInt } from "@4core/core/simple";
 import type { LogEntry } from "@4core/core/log";
 import { Pencil, Trash2 } from "lucide-react-native";
 import { useRef } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { radius, space, Text, useColours } from "@/ui";
 
@@ -12,6 +12,8 @@ type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void };
 export function FoodRow({ entry, onEdit, onDelete }: Props) {
   const c = useColours();
   const ref = useRef<SwipeableMethods>(null);
+  // At accessibility text sizes three columns squeeze the name into broken words, so the row stacks.
+  const stacked = useWindowDimensions().fontScale >= 1.35;
   const act = (fn: () => void) => () => {
     ref.current?.close();
     fn();
@@ -34,21 +36,28 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "delete" ? onDelete() : onEdit())}
         style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : c.surface2 }]}
       >
-        <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>
+        {stacked ? null : <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="bodyStrong" numberOfLines={2}>{entry.name}{qty}</Text>
+          <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}{qty}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
-            <Text variant="caption" tone="muted">{entry.servingLabel}</Text>
+            <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${entry.servingLabel}` : entry.servingLabel}</Text>
             {entry.kind === "4core" ? <Tag label="4Core" /> : null}
             {entry.pts > 0 ? <Text variant="caption" tone="accent">+{entry.pts} pts</Text> : null}
           </View>
+          {stacked ? <Macros entry={entry} row /> : null}
         </View>
-        <View style={{ alignItems: "flex-end" }}>
-          <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(entry.nutrients.kcal)} kcal</Text>
-          <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{fmtGrams(entry.nutrients.protein)} P</Text>
-        </View>
+        {stacked ? null : <Macros entry={entry} />}
       </Pressable>
     </ReanimatedSwipeable>
+  );
+}
+
+function Macros({ entry, row }: { entry: LogEntry; row?: boolean }) {
+  return (
+    <View style={row ? { flexDirection: "row", flexWrap: "wrap", columnGap: space.md } : { alignItems: "flex-end" }}>
+      <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(entry.nutrients.kcal)} kcal</Text>
+      <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{fmtGrams(entry.nutrients.protein)} P</Text>
+    </View>
   );
 }
 

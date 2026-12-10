@@ -71,7 +71,7 @@ export default function FuelScreen() {
       </Text>
 
       <Card style={{ gap: space.lg }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs }}>
           <Text variant="heading">Daily targets</Text>
           <Text variant="caption" tone="muted">{profile.data?.weight_kg ? "Personalised targets" : "Using starter targets"}</Text>
         </View>
