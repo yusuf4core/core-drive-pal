@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./Text";
@@ -13,6 +14,9 @@ type ToastState = { id: number; message: string; tone: Tone; action?: Action } |
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
+
+// On iOS the toast lives in its own window above everything, so it shows over form sheets (+ Log, water) too.
+const Overlay = Platform.OS === "ios" ? FullWindowOverlay : ({ children }: { children: ReactNode }) => <>{children}</>;
 
 /** A short message above the tab bar. With an action (such as Undo) it stays for 5 seconds. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -37,25 +41,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <View pointerEvents="box-none" style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + 96, alignItems: "center" }}>
-        {toast ? (
-          <Animated.View
-            key={toast.id}
-            entering={FadeInDown.duration(200)}
-            exiting={FadeOutDown.duration(160)}
-            accessibilityLiveRegion="polite"
-            accessibilityRole="alert"
-            style={{ flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingLeft: space.xl, paddingRight: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }}
-          >
-            <Text variant="label" style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
-            {toast.action ? (
-              <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
-                <Text variant="label" style={{ color: c.bg, fontFamily: "Geist_700Bold", textDecorationLine: "underline" }}>{toast.action.label}</Text>
-              </Pressable>
-            ) : null}
-          </Animated.View>
-        ) : null}
-      </View>
+      <Overlay>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + 96, alignItems: "center" }}>
+          {toast ? (
+            <Animated.View
+              key={toast.id}
+              entering={FadeInDown.duration(200)}
+              exiting={FadeOutDown.duration(160)}
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              style={{ flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingLeft: space.xl, paddingRight: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }}
+            >
+              <Text variant="label" style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
+              {toast.action ? (
+                <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
+                  <Text variant="label" style={{ color: c.bg, fontFamily: "Geist_700Bold", textDecorationLine: "underline" }}>{toast.action.label}</Text>
+                </Pressable>
+              ) : null}
+            </Animated.View>
+          ) : null}
+        </View>
+      </Overlay>
     </ToastContext.Provider>
   );
 }
