@@ -49,6 +49,8 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "xp_events", make: (u) => ({ user_id: u.user, type: "workout_finished", xp: 50, event_on: today, week_key: "2026-W49", month_key: "2026-12" }) },
   { table: "user_badges", make: (u) => ({ user_id: u.user, badge_id: catalogue.badge }) },
   { table: "league_members", make: (u) => ({ user_id: u.user, league_id: catalogue.league }) },
+  { table: "custom_exercises", make: (u) => ({ user_id: u.user, name: `Sled push ${u.user.slice(0, 6)}`, primary_muscles: ["quadriceps"], secondary_muscles: ["gluteal"], equipment: "machine", kind: "weight_reps" }) },
+  { table: "workout_templates", make: (u) => ({ user_id: u.user, name: "Push day", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] }) },
   { table: "feedback", make: (u) => ({ user_id: u.user, comment: "Good plan" }) },
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
 ];
@@ -245,6 +247,44 @@ async function main() {
   record("public_profiles", "shows B's public card", !card.error && card.data !== null, card.error?.message);
   record("public_profiles", "exposes only public columns", !card.error && JSON.stringify(Object.keys(card.data ?? {}).sort()) === JSON.stringify(["avatar_path", "first_name", "id", "level", "streak", "username"]));
 
+  // Muscle weights: built-in rows for every member, a custom exercise's rows for its owner only, written only by the
+  // trigger on custom_exercises. Members cannot write any row, their own included.
+  const customA = rowsA["custom_exercises"]!;
+  const customB = rowsB["custom_exercises"]!;
+  const musclesOf = (client: SupabaseClient, id: string) => client.from("exercise_muscles").select("id, region, weight, user_id").eq("custom_exercise_id", id).order("region");
+  const ownMuscles = await musclesOf(a.client, customA.id);
+  record("exercise_muscles", "reads own custom rows, weighted by the trigger", !ownMuscles.error && JSON.stringify(ownMuscles.data?.map((r) => [r.region, r.weight])) === JSON.stringify([["gluteal", 0.5], ["quadriceps", 1]]), ownMuscles.error?.message ?? JSON.stringify(ownMuscles.data));
+  const theirMuscles = await musclesOf(a.client, customB.id);
+  const theirCount = (await musclesOf(admin, customB.id)).data?.length ?? 0;
+  record("exercise_muscles", "cannot read B", !theirMuscles.error && theirMuscles.data?.length === 0 && theirCount === 2, theirMuscles.error?.message);
+  const muscleScan = await a.client.from("exercise_muscles").select("user_id").not("user_id", "is", null);
+  record("exercise_muscles", "full scan shows only own custom rows", !muscleScan.error && (muscleScan.data ?? []).length > 0 && (muscleScan.data ?? []).every((r) => r.user_id === a.id), muscleScan.error?.message);
+  const builtIn = await a.client.from("exercise_muscles").select("region, weight").eq("exercise_id", "bench-press").order("weight", { ascending: false });
+  record("exercise_muscles", "reads built-in rows", !builtIn.error && builtIn.data?.[0]?.region === "chest" && builtIn.data?.[0]?.weight === 1, builtIn.error?.message);
+  const muscleInsert = await a.client.from("exercise_muscles").insert({ exercise_id: `custom-${customA.id}`, custom_exercise_id: customA.id, user_id: a.id, region: "biceps", weight: 1 }).select("id");
+  record("exercise_muscles", "cannot insert own rows", muscleInsert.error?.code === "42501", muscleInsert.error?.message ?? "insert allowed");
+  const muscleInsertB = await a.client.from("exercise_muscles").insert({ exercise_id: `custom-${customB.id}`, custom_exercise_id: customB.id, user_id: b.id, region: "biceps", weight: 1 }).select("id");
+  record("exercise_muscles", "cannot insert as B", muscleInsertB.error?.code === "42501", muscleInsertB.error?.message ?? "insert allowed");
+  const builtInInsert = await a.client.from("exercise_muscles").insert({ exercise_id: "bench-press", region: "calves", weight: 1 }).select("id");
+  record("exercise_muscles", "cannot add built-in rows", builtInInsert.error?.code === "42501", builtInInsert.error?.message ?? "insert allowed");
+  const ownRowId = ownMuscles.data?.[0]?.id ?? "";
+  const muscleUpdate = await a.client.from("exercise_muscles").update({ weight: 1 }).eq("id", ownRowId).select("id");
+  const ownAfter = await admin.from("exercise_muscles").select("weight").eq("id", ownRowId).single();
+  record("exercise_muscles", "cannot change own rows", muscleUpdate.error?.code === "42501" && ownAfter.data?.weight === 0.5, muscleUpdate.error?.message ?? "update allowed");
+  const builtInUpdate = await a.client.from("exercise_muscles").update({ weight: 0.5 }).eq("exercise_id", "bench-press").eq("region", "chest").select("id");
+  const chestAfter = await admin.from("exercise_muscles").select("weight").eq("exercise_id", "bench-press").eq("region", "chest").single();
+  record("exercise_muscles", "cannot change built-in rows", builtInUpdate.error?.code === "42501" && chestAfter.data?.weight === 1, builtInUpdate.error?.message ?? "update allowed");
+  const muscleDelete = await a.client.from("exercise_muscles").delete().eq("id", ownRowId).select("id");
+  const builtInDelete = await a.client.from("exercise_muscles").delete().eq("exercise_id", "bench-press").select("id");
+  const benchLeft = (await admin.from("exercise_muscles").select("id").eq("exercise_id", "bench-press")).data?.length ?? 0;
+  record("exercise_muscles", "cannot delete own or built-in rows", muscleDelete.error?.code === "42501" && builtInDelete.error?.code === "42501" && (await musclesOf(admin, customA.id)).data?.length === 2 && benchLeft === 3, `${muscleDelete.error?.message ?? "delete allowed"} / ${builtInDelete.error?.message ?? "delete allowed"}`);
+  // Editing the exercise's muscles rewrites its rows; a name that is not a region is refused.
+  await a.client.from("custom_exercises").update({ primary_muscles: ["trapezius"], secondary_muscles: ["forearm", "trapezius"] }).eq("id", customA.id);
+  const edited = await musclesOf(a.client, customA.id);
+  record("exercise_muscles", "follows the exercise's muscles", JSON.stringify(edited.data?.map((r) => [r.region, r.weight])) === JSON.stringify([["trapezius", 1], ["forearm", 0.5]]), JSON.stringify(edited.data));
+  const badRegion = await a.client.from("custom_exercises").update({ primary_muscles: ["quads"] }).eq("id", customA.id).select("id");
+  record("custom_exercises", "muscles must be body regions", badRegion.error?.code === "23514", badRegion.error?.message ?? "update allowed");
+
   // Users cannot approve their own avatar.
   await a.client.from("profiles").update({ avatar_path: `${a.id}/avatar.jpg`, avatar_status: "approved" }).eq("id", a.id);
   const avatar = await admin.from("profiles").select("avatar_status").eq("id", a.id).single();
@@ -252,7 +292,7 @@ async function main() {
 
   // Signed-out visitors see nothing.
   const anon = createClient(url, publishable, { auth: { persistSession: false } });
-  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods"]) {
+  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods", "exercise_muscles"]) {
     const res = await anon.from(table).select("*").limit(1);
     record(table, "anon sees nothing", res.error !== null || res.data?.length === 0);
   }

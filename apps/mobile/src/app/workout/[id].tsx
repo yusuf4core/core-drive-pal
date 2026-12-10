@@ -1,7 +1,7 @@
 import { describeComparison, workoutShareText } from "@4core/core/share";
 import { workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Share2, Trophy } from "lucide-react-native";
 import { ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -78,6 +78,7 @@ export default function WorkoutScreen() {
         <SectionLabel>Share</SectionLabel>
         <Text tone="muted">{describeComparison(w).text}</Text>
         <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
+        <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />
       </ScrollView>
     </View>
   );

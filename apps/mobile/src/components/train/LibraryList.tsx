@@ -1,0 +1,65 @@
+// The exercise library list: search, then filters for muscle, equipment and movement. Used by the library screen
+// and by the add-exercise sheet of the plan and template editors.
+import { musclesWorked } from "@4core/core/exercise-library";
+import { EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
+import { ChevronRight, Plus } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import { useCustomExercises } from "@/data/library";
+import { Chip, radius, space, Text, TextField, useColours } from "@/ui";
+
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? id;
+
+type Filter = { muscle: MuscleGroup | "all"; equipment: EquipmentType | "all"; movement: MovementPattern | "all" };
+
+export function LibraryList({ onPick, picking = false, limit = 80 }: { onPick: (ex: Exercise) => void; picking?: boolean; limit?: number }) {
+  const c = useColours();
+  const custom = useCustomExercises();
+  const [query, setQuery] = useState("");
+  const [f, setF] = useState<Filter>({ muscle: "all", equipment: "all", movement: "all" });
+  const all = useMemo(
+    () => filterExercises({ query, muscleGroup: f.muscle, equipment: f.equipment, movementPattern: f.movement }),
+    // custom.data: the registry changes when the member's own exercises load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [query, f, custom.data],
+  );
+  const shown = all.slice(0, limit);
+  return (
+    <View style={{ gap: space.md }}>
+      <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, muscle or equipment" autoCorrect={false} clearButtonMode="while-editing" />
+      <FilterRow label="Muscle" options={MUSCLE_GROUPS} value={f.muscle} onChange={(muscle) => setF({ ...f, muscle })} />
+      <FilterRow label="Equipment" options={EQUIPMENT_TYPES} value={f.equipment} onChange={(equipment) => setF({ ...f, equipment })} />
+      <FilterRow label="Movement" options={MOVEMENT_PATTERNS} value={f.movement} onChange={(movement) => setF({ ...f, movement })} />
+      <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+        {all.length === 0 ? "Nothing matches. Try another word or filter." : `${all.length} ${all.length === 1 ? "exercise" : "exercises"}${all.length > limit ? `, showing ${limit}` : ""}`}
+      </Text>
+      {shown.map((ex) => (
+        <Pressable
+          key={ex.id}
+          onPress={() => onPick(ex)}
+          accessibilityRole="button"
+          accessibilityLabel={`${picking ? "Add " : ""}${ex.name}${ex.custom ? ", your exercise" : ""}`}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text variant="bodyStrong">{ex.name}</Text>
+            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
+          </View>
+          {picking ? <Plus size={18} color={c.accentText} /> : <ChevronRight size={18} color={c.textMuted} />}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function FilterRow<T extends string>({ label, options, value, onChange }: { label: string; options: ReadonlyArray<{ id: T; label: string }>; value: T | "all"; onChange: (v: T | "all") => void }) {
+  return (
+    <View style={{ gap: space.xs }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <Text variant="label" tone="muted">{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+        <Chip label="All" selected={value === "all"} onPress={() => onChange("all")} />
+        {options.map((o) => <Chip key={o.id} label={o.label} selected={value === o.id} onPress={() => onChange(value === o.id ? "all" : o.id)} />)}
+      </ScrollView>
+    </View>
+  );
+}

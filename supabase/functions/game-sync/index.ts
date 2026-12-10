@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
       admin.from("game_state").select("league_tier").eq("user_id", me.id).maybeSingle(),
       allRows<ReplayRows["foods"][number]>(admin, "food_logs", "id, logged_on, meal, kind, protein, qty, created_at", me.id),
       allRows<ReplayRows["water"][number]>(admin, "water_logs", "id, logged_on, amount_ml, created_at", me.id),
-      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at, finished_at", me.id),
+      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, workout_sets(done, set_type)", me.id),
     ]);
     if (profile.error) throw new Error(profile.error.message);
     if (game.error) throw new Error(game.error.message);

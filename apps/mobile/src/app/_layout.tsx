@@ -36,8 +36,9 @@ function sheet(c: Colours, detents: number[]) {
   };
 }
 
-function pushed(c: Colours) {
-  return { headerShown: true, headerBackTitle: "Train", headerTintColor: c.accentText, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
+/** A pushed screen. `back` is the back button's label; screens opened from inside Train name the screen they return to. */
+function pushed(c: Colours, back = "Train") {
+  return { headerShown: true, headerBackTitle: back, headerTintColor: c.accentText, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
 }
 
 // Screens that finish their own work and then hand back to the layout.
@@ -158,6 +159,15 @@ function RootStack() {
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
+          <Stack.Screen name="library/index" options={pushed(c)} />
+          <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
+          <Stack.Screen name="library/new" options={sheet(c, [1])} />
+          <Stack.Screen name="library/pick" options={sheet(c, [1])} />
+          <Stack.Screen name="templates/index" options={pushed(c)} />
+          <Stack.Screen name="templates/[id]" options={pushed(c, "Templates")} />
+          <Stack.Screen name="templates/save" options={sheet(c, [0.5, 1])} />
+          <Stack.Screen name="plan/index" options={pushed(c)} />
+          <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>

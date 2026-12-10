@@ -40,9 +40,9 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true }
 /** A small heading inside a sheet or card, in the web app's Bebas style. */
 export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs }}>
       <Text variant="label" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>{children}</Text>
-      {right}
+      {right ? <View style={{ flexShrink: 1 }}>{right}</View> : null}
     </View>
   );
 }

@@ -14,6 +14,7 @@ export function TextField({ label, hint, error, style, ...rest }: Props) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.textMuted}
+        maxFontSizeMultiplier={2}
         style={[
           { minHeight: 52, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.lg, fontFamily: fonts.body, fontSize: 16 },
           style,

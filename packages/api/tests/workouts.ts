@@ -10,7 +10,10 @@ import type { WorkoutEntry } from "@4core/core/programmes";
 import {
   createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, listSessionFeedback, listWorkoutHistory,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
+  deleteCustomExercise, deleteTemplate, listCustomExercises, listExerciseMuscles, listTemplates, saveCustomExercise, saveTemplate,
 } from "../src/index";
+import { exerciseById } from "@4core/core/exercises";
+import { builtInMuscleRows, exerciseMuscleWeights } from "@4core/core/muscle-regions";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -71,6 +74,36 @@ try {
   const game = await getGameState(db);
   check("game-sync counts the finished workout", game.xp > 0, game.xp);
   check("the week's list has it", (await listWorkouts(db, today, today)).length === 1);
+
+  // Finished early: 2 of 20 planned working sets earns 5 XP of 50, and the warm-up does not count.
+  const early = crypto.randomUUID();
+  const earlySaved = await finishWorkout(db, { ...workout(early, [warmup, first, second]), plannedSets: 20, durationMin: 9, volumeKg: 1280, finishedAt: min(12) });
+  check("planned sets are saved with the workout", earlySaved.plannedSets === 20, earlySaved.plannedSets);
+  const earlyXp = await admin.from("xp_events").select("xp").eq("user_id", userId!).eq("workout_id", early).eq("type", "workout_finished");
+  check("an early finish earns XP for the sets done", earlyXp.data?.length === 1 && earlyXp.data[0]?.xp === 5, earlyXp.data ?? earlyXp.error?.message);
+
+  // Custom exercises and templates round-trip, private to the member.
+  const custom = await saveCustomExercise(db, { name: "Prowler Drive", primaryMuscles: ["quadriceps", "gluteal"], secondaryMuscles: ["calves"], equipment: "machine", kind: "distance" });
+  const customs = await listCustomExercises(db);
+  check("a custom exercise saves and lists", custom.id.startsWith("custom-") && custom.unit === "metres" && customs.some((e) => e.id === custom.id), customs.map((e) => e.name));
+  const renamed = await saveCustomExercise(db, { name: "Prowler Push", primaryMuscles: ["quadriceps"], secondaryMuscles: ["adductor"], equipment: "machine", kind: "weight_reps" }, custom.id);
+  check("a custom exercise can be edited", renamed.id === custom.id && renamed.name === "Prowler Push" && renamed.trackingType === "strength");
+  const muscles = await listExerciseMuscles(db);
+  const expected: Record<string, Array<{ region: string; weight: number }>> = {};
+  for (const r of builtInMuscleRows()) (expected[r.exercise_id] ??= []).push({ region: r.region, weight: r.weight });
+  const builtInIds = Object.keys(expected);
+  const drift = builtInIds.filter((id) => JSON.stringify(muscles[id]) !== JSON.stringify(exerciseMuscleWeights(exerciseById(id)!)));
+  const extra = Object.keys(muscles).filter((id) => !id.startsWith("custom-") && !expected[id]);
+  check("built-in muscle weights in the database match packages/core", drift.length === 0 && extra.length === 0, { drift: drift.slice(0, 5), extra: extra.slice(0, 5) });
+  check("a custom exercise's muscle weights follow its edits", JSON.stringify(muscles[custom.id]) === JSON.stringify([{ region: "quadriceps", weight: 1 }, { region: "adductor", weight: 0.5 }]), muscles[custom.id]);
+  const template = await saveTemplate(db, { name: "Leg day", exercises: [{ id: custom.id, name: "Prowler Push", sets: 3, reps: "8-12", targetRpe: 8, restSec: 90, isLower: true, alternatives: [] }] });
+  const edited = await saveTemplate(db, { id: template.id, name: "Leg day 2", exercises: [...template.exercises, { id: "back-squat", name: "Back Squat", sets: 4, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }] });
+  const templates = await listTemplates(db);
+  check("a template saves, edits and lists", edited.id === template.id && templates.length === 1 && templates[0]?.name === "Leg day 2" && templates[0]?.exercises.length === 2, templates);
+  await deleteTemplate(db, template.id);
+  await deleteCustomExercise(db, custom.id);
+  check("templates and custom exercises delete", (await listTemplates(db)).length === 0 && (await listCustomExercises(db)).length === 0);
+  check("a deleted custom exercise takes its muscle weights with it", !(await listExerciseMuscles(db, [custom.id]))[custom.id]);
 
   // Auto-finish at the last set.
   const idle = crypto.randomUUID();

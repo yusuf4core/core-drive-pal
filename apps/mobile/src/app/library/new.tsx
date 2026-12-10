@@ -1,0 +1,89 @@
+import { CUSTOM_KINDS, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
+import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
+import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
+import { addPlanExercise } from "@4core/core/plan-editor";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useSaveCustomExercise } from "@/data/library";
+import { haptic } from "@/lib/haptics";
+import { updateDraft } from "@/lib/plan-draft";
+import { Button, Chip, space, Text, TextField, useToast } from "@/ui";
+
+
+/** Create or edit a custom exercise. Private to the member. */
+export default function CustomExerciseSheet() {
+  const toast = useToast();
+  const { id, addTo } = useLocalSearchParams<{ id?: string; addTo?: string }>();
+  const editing = id ? exerciseById(id) : undefined;
+  const save = useSaveCustomExercise();
+  const [name, setName] = useState(editing?.name ?? "");
+  const [primary, setPrimary] = useState<MuscleRegion[]>(editing?.regions?.filter((r) => r.weight >= PRIMARY_WEIGHT).map((r) => r.region) ?? []);
+  const [secondary, setSecondary] = useState<MuscleRegion[]>(editing?.regions?.filter((r) => r.weight < PRIMARY_WEIGHT).map((r) => r.region) ?? []);
+  const [equipment, setEquipment] = useState<EquipmentType>(editing?.equipment ?? "dumbbell");
+  const [kind, setKind] = useState<CustomExerciseKind>(
+    !editing ? "weight_reps" : editing.unit === "metres" ? "distance" : editing.assisted ? "assisted" : editing.trackingType === "bodyweight" ? "bodyweight" : editing.trackingType === "time" ? "time" : "weight_reps",
+  );
+  const [errors, setErrors] = useState<CustomExerciseErrors>({});
+
+  const toggle = (list: MuscleRegion[], set: (l: MuscleRegion[]) => void, z: MuscleRegion) => set(list.includes(z) ? list.filter((x) => x !== z) : [...list, z]);
+
+  const submit = () => {
+    const input = { name, primaryMuscles: primary, secondaryMuscles: secondary.filter((z) => !primary.includes(z)), equipment, kind };
+    const found = validateCustomExercise(input, editing?.id);
+    setErrors(found);
+    if (Object.keys(found).length) return haptic.warning();
+    save.mutate(
+      { input, ...(editing ? { id: editing.id } : {}) },
+      {
+        onSuccess: (ex) => {
+          haptic.success();
+          toast(editing ? "Exercise saved." : `${ex.name} added to your library.`);
+          if (addTo) {
+            updateDraft((p) => addPlanExercise(p, addTo, ex));
+            router.dismiss(2);
+          } else router.back();
+        },
+        onError: (e) => toast(/duplicate|unique/i.test(e.message) ? "You have an exercise with that name." : "Could not save. Check your connection.", "error"),
+      },
+    );
+  };
+
+  return (
+    <SheetScreen title={editing ? "Edit exercise" : "New exercise"} subtitle="Only you can see it." footer={<Button label={editing ? "Save" : "Create exercise"} loading={save.isPending} onPress={submit} />}>
+      <TextField label="Name" value={name} onChangeText={setName} placeholder="For example, sled push" maxLength={60} error={errors.name ?? null} returnKeyType="done" />
+
+      <View style={{ gap: space.sm }}>
+        <SectionLabel>How you log it</SectionLabel>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {CUSTOM_KINDS.map((k) => <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />)}
+        </View>
+        <Text variant="caption" tone="muted">{CUSTOM_KINDS.find((k) => k.id === kind)?.hint}</Text>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <SectionLabel>Equipment</SectionLabel>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {EQUIPMENT_TYPES.map((e) => <Chip key={e.id} label={e.label} selected={equipment === e.id} onPress={() => setEquipment(e.id)} />)}
+        </View>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <SectionLabel>Main muscles</SectionLabel>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {MUSCLE_REGIONS.map((z) => <Chip key={z} label={REGION_LABELS[z]} selected={primary.includes(z)} onPress={() => toggle(primary, setPrimary, z)} />)}
+        </View>
+        {errors.primaryMuscles ? <Text variant="caption" tone="danger">{errors.primaryMuscles}</Text> : null}
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <SectionLabel right={<Text variant="caption" tone="muted">Counts half</Text>}>Also works</SectionLabel>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {MUSCLE_REGIONS.filter((z) => !primary.includes(z)).map((z) => <Chip key={z} label={REGION_LABELS[z]} selected={secondary.includes(z)} onPress={() => toggle(secondary, setSecondary, z)} />)}
+        </View>
+        {errors.secondaryMuscles ? <Text variant="caption" tone="danger">{errors.secondaryMuscles}</Text> : null}
+      </View>
+    </SheetScreen>
+  );
+}

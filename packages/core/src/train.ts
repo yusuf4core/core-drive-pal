@@ -1,40 +1,30 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
+import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
-import { weekRange } from "./next-up.ts";
-import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import { weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { fmtInt } from "./simple.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
-
-export type WeekStatus = "done" | "today" | "upcoming" | "missed";
-export type WeekItem = { day: ProgrammeDay; weekday: number; weekdayName: string; status: WeekStatus; workoutId: string | null };
-export type TrainWeek = { items: WeekItem[]; done: number; total: number; label: string };
-
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 function localKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export type WeekStatus = ScheduleStatus;
+export type WeekItem = ScheduledSession;
+export type TrainWeek = { items: WeekItem[]; done: number; total: number; label: string };
+
 /**
- * The plan's sessions this calendar week (Monday to Sunday), by day: done, today, upcoming or missed.
- * A session is done when a workout for it was finished this week, on any day.
+ * The plan's sessions this calendar week (Monday to Sunday), on their days: done, today, upcoming or missed.
+ * A session is done when a workout for it was finished this week, on any day. When one is done early, the rest of
+ * the week moves forward (see week-schedule.ts).
  */
-export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date()): TrainWeek {
-  const today = weekdayNumber(now);
-  const { from } = weekRange(now);
-  const to = localKey(now);
-  const thisWeek = workouts.filter((w) => w.programmeId === prog.id && w.date >= from && w.date <= to);
-  const items = prog.days
-    .map((day): WeekItem => {
-      const weekday = dayLabelToWeekday(day.dayLabel);
-      const workout = thisWeek.find((w) => w.dayId === day.id);
-      const status: WeekStatus = workout ? "done" : weekday === today ? "today" : weekday > today ? "upcoming" : "missed";
-      return { day, weekday, weekdayName: WEEKDAYS[weekday - 1] ?? "Monday", status, workoutId: workout?.id ?? null };
-    })
-    .sort((a, b) => a.weekday - b.weekday);
+export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt?: string | null): TrainWeek {
+  const items = weekSchedule(prog, workouts, now, startedAt);
   const done = items.filter((i) => i.status === "done").length;
-  return { items, done, total: items.length, label: `${done} of ${items.length} done` };
+  // Sessions from before the plan began do not count against this week.
+  const total = items.filter((i) => i.status !== "before").length;
+  return { items, done, total, label: `${done} of ${total} done` };
 }
 
 /** One line under a session in the week: "8 exercises · 58 min", or "Outdoor · 35 min" for cardio. */

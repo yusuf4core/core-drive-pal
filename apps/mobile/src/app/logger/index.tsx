@@ -12,6 +12,7 @@ import {
   focused,
   formatClock,
   formatSetsDone,
+  needsWeight,
   removeExercise,
   removeSet,
   repStep,
@@ -22,6 +23,7 @@ import {
   setNote,
   setText,
   setView,
+  setsLeft,
   skipRest,
   startSet,
   tickSet,
@@ -33,6 +35,7 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
+import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
@@ -40,7 +43,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HexRing } from "@/components/HexRing";
+import { CoreIcon } from "@/components/CoreIcon";
 import { useProfile } from "@/data/queries";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
@@ -79,6 +82,17 @@ function useNow(): number {
 
 const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 
+/** Ticks a set, unless its weight still needs picking. */
+function tick(w: LiveWorkout, setId: string) {
+  if (needsWeight(w, setId)) {
+    haptic.warning();
+    Alert.alert("Pick a weight first", "Choose a weight you could lift 10 times, then tick the set.");
+    return;
+  }
+  haptic.success();
+  apply((x) => tickSet(x, setId, Date.now()));
+}
+
 function Logger({ w }: { w: LiveWorkout }) {
   useKeepAwake();
   const c = useColours();
@@ -87,7 +101,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   const finish = useFinishWorkout();
   const discard = useDiscardWorkout();
   const done = doneSets(w);
-  const left = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+  const left = setsLeft(w);
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -108,20 +122,23 @@ function Logger({ w }: { w: LiveWorkout }) {
       ]);
       return;
     }
-    if (left === 0) return end();
-    Alert.alert("Finish workout?", `${left === 1 ? "1 set" : `${left} sets`} not done will be left out.`, [
-      { text: "Keep training", style: "cancel" },
+    const title = finishAnywayTitle(left);
+    if (!title) return end();
+    const credit = workoutCredit(w.plannedSets, workingSetsDone(w.exercises));
+    Alert.alert(title, credit.closes ? "Sets not done are left out." : "Performance closes at half your planned sets.", [
+      { text: "Keep going", style: "cancel" },
       { text: "Finish", onPress: end },
     ]);
   };
 
   const options = () =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { options: [w.view === "focus" ? "List view" : "Focus view", "Add exercise", "Discard workout", "Cancel"], destructiveButtonIndex: 2, cancelButtonIndex: 3, title: w.title },
+      { options: [w.view === "focus" ? "List view" : "Focus view", "Add exercise", "Save as template", "Discard workout", "Cancel"], destructiveButtonIndex: 3, cancelButtonIndex: 4, title: w.title },
       (i) => {
         if (i === 0) apply((x) => setView(x, x.view === "focus" ? "list" : "focus"));
         if (i === 1) router.push("/logger/add");
-        if (i === 2) confirmDiscard();
+        if (i === 2) router.push("/templates/save");
+        if (i === 3) confirmDiscard();
       },
     );
 
@@ -202,10 +219,10 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
           {upNext.map((e) => {
             const d = e.sets.filter((s) => s.done).length;
             return (
-              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} sets done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"} done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{e.sets.length} sets · {e.targetReps} reps</Text>
+                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {e.targetReps} reps</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>
@@ -302,7 +319,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View style={{ flexDirection: "row", gap: space.md }}>
         {labels.weight ? (
-          <Stepper label={labels.weight} value={s.weightKg} step={wStep} decimals onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: v }))} />
+          <Stepper label={labels.weight} value={s.weightKg} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? "Pick" : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: v }))} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">Load</Text>
@@ -314,7 +331,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       {active ? (
         <View style={{ gap: space.sm }}>
           <Text variant="display" align="center" accessibilityLabel={`Set time ${formatClock(activeSetElapsedSec(w, now))}`}>{formatClock(activeSetElapsedSec(w, now))}</Text>
-          <Button label="Done" icon={<Check size={18} color={c.onAccent} />} onPress={() => { haptic.success(); apply((x) => tickSet(x, s.id, Date.now())); }} />
+          <Button label="Done" icon={<Check size={18} color={c.onAccent} />} onPress={() => tick(w, s.id)} />
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: space.md }}>
@@ -322,7 +339,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
             <Button label="Start set" icon={<Play size={18} color={c.onAccent} />} onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} />
           </View>
           <Pressable
-            onPress={() => { haptic.success(); apply((x) => tickSet(x, s.id, Date.now())); }}
+            onPress={() => tick(w, s.id)}
             accessibilityRole="button"
             accessibilityLabel="Complete set without timing"
             style={({ pressed }) => ({ width: 56, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
@@ -335,10 +352,11 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   );
 }
 
-function Stepper({ label, value, step, decimals = false, onChange }: { label: string; value: number; step: number; decimals?: boolean; onChange: (v: number) => void }) {
+function Stepper({ label, value, step, decimals = false, placeholder, onChange }: { label: string; value: number; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void }) {
   const c = useColours();
   const [text, setText] = useState<string | null>(null);
-  const shown = text ?? String(value);
+  // An empty weight shows the placeholder, never a made-up number.
+  const shown = text ?? (placeholder ? "" : String(value));
   const commit = (raw: string) => {
     const n = Number(raw.replace(",", "."));
     if (Number.isFinite(n) && n >= 0) onChange(decimals ? Math.round(n * 4) / 4 : Math.round(n));
@@ -366,7 +384,9 @@ function Stepper({ label, value, step, decimals = false, onChange }: { label: st
           onEndEditing={(e) => commit(e.nativeEvent.text)}
           keyboardType={decimals ? "decimal-pad" : "number-pad"}
           selectTextOnFocus
-          accessibilityLabel={label}
+          placeholder={placeholder}
+          placeholderTextColor={c.textMuted}
+          accessibilityLabel={placeholder ? `${label}, not picked yet` : label}
           maxFontSizeMultiplier={1.5}
           style={{ minWidth: 56, textAlign: "center", fontFamily: "Geist_700Bold", fontSize: 24, color: c.text, paddingVertical: 4 }}
         />
@@ -394,7 +414,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
     >
       <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{setText(s, e.exerciseId, e.name)}</Text>
+        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${s.reps} reps · pick a weight` : setText(s, e.exerciseId, e.name)}</Text>
         {warm ? <Text variant="caption" tone="muted">Warm-up. Not counted.</Text> : null}
         {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)} set{s.restSeconds !== undefined ? ` · ${formatClock(s.restSeconds)} rest` : ""}</Text> : null}
         {active ? <Text variant="caption" tone="accent">In progress · {formatClock(activeSetElapsedSec(w, now))}</Text> : null}
@@ -405,7 +425,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         </Pressable>
       ) : null}
       <Pressable
-        onPress={() => { haptic.success(); apply((x) => tickSet(x, s.id, Date.now())); }}
+        onPress={() => (s.done ? apply((x) => tickSet(x, s.id, Date.now())) : tick(w, s.id))}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: s.done }}
         accessibilityLabel={s.done ? "Mark set not done" : "Complete set"}
@@ -479,6 +499,9 @@ function FinishSummary({ f }: { f: Finished }) {
   const profile = useProfile();
   const { feel } = useTrainActions();
   const { entry, summary } = f;
+  // Summaries saved before credit existed work it out from the entry.
+  const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
+  const line = performanceLine(credit);
   const leave = (to: "/" | "/train") => {
     router.dismissAll();
     router.navigate(to);
@@ -495,16 +518,18 @@ function FinishSummary({ f }: { f: Finished }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: DARK.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <HexRing colour={c.core.performance} value={100} size={64} stroke={6} label="Performance core closed" />
+        <View accessible accessibilityLabel={line.title} style={{ opacity: credit.closes ? 1 : 0.45 }}>
+          <CoreIcon core="performance" size={56} colour={credit.closes ? c.core.performance : DARK.muted} />
+        </View>
         <View style={{ flex: 1 }}>
-          <Text variant="label" style={{ color: DARK.accent }}>Performance core closed</Text>
-          <Text variant="caption" style={{ color: DARK.muted }}>{summary.autoFinished ? "Finished at your last set." : "Saved to your training."}</Text>
+          <Text variant="label" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
+          <Text variant="caption" style={{ color: DARK.muted }}>{credit.closes ? (summary.autoFinished ? "Finished at your last set." : line.detail) : line.detail}</Text>
         </View>
       </View>
       <Text variant="display" style={{ color: DARK.text }}>{entry.title} done.</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat("Duration", `${summary.durationMin} min`)}
-        {stat("Sets", String(summary.sets))}
+        {stat("Sets", credit.planned ? `${summary.sets} of ${credit.planned}` : String(summary.sets))}
         {stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
         {stat("XP earned", f.xpEarned === null ? "Syncing" : `+${f.xpEarned} XP`, true)}
       </View>
@@ -543,6 +568,9 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ gap: space.md }}>
         <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text>
         <Button label="Share workout" icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
+        <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="bodyStrong" style={{ color: DARK.text }}>Save as template</Text>
+        </Pressable>
         <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: "#000000" }}>Back to Today</Text>
         </Pressable>

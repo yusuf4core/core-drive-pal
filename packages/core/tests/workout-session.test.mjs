@@ -31,10 +31,26 @@ describe("prefill and progression", () => {
     expect(repRange("30")).toEqual([30, 30]);
   });
 
-  it("starts a first-timer at a starting weight and the bottom of the range", () => {
+  it("never invents a first weight: a first-timer with no related lift picks one", () => {
     const p = prefillSets(day.exercises[0], ctx());
-    expect(p).toMatchObject({ hasHistory: false, suggestion: null });
-    expect(p.sets).toEqual([{ weightKg: 20, reps: 6 }, { weightKg: 20, reps: 6 }, { weightKg: 20, reps: 6 }]);
+    expect(p).toMatchObject({ hasHistory: false, pickWeight: true, suggestion: "First time? Pick a weight you could lift 10 times." });
+    expect(p.sets).toEqual([{ weightKg: 0, reps: 6 }, { weightKg: 0, reps: 6 }, { weightKg: 0, reps: 6 }]);
+    const deadlift = { id: "conv-deadlift", name: "Conventional Deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
+    expect(prefillSets(deadlift, ctx()).sets.every((x) => x.weightKg === 0)).toBe(true);
+  });
+
+  it("estimates a first weight from a related lift, and says so", () => {
+    const deadlift = { id: "conv-deadlift", name: "Conventional Deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
+    const history = [past("2026-12-03", [{ exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [set(100, 5), set(100, 5)] }])];
+    const p = prefillSets(deadlift, ctx({ history }));
+    // Squat e1RM 117, deadlift about 134, for 5 reps at 2 RIR: 134 / (1 + 7/30) = 109, down to the 5 kg step.
+    expect(p).toMatchObject({ hasHistory: false, pickWeight: false, suggestion: "Estimated from your squat" });
+    expect(p.sets).toEqual([{ weightKg: 105, reps: 5 }, { weightKg: 105, reps: 5 }, { weightKg: 105, reps: 5 }]);
+  });
+
+  it("leaves bodyweight work without a weight or a prompt", () => {
+    const pullup = day.exercises[1];
+    expect(prefillSets(pullup, ctx())).toMatchObject({ pickWeight: false, suggestion: null });
   });
 
   it("adds a rep a set until the top of the range, then adds the smallest load", () => {
@@ -165,14 +181,27 @@ describe("Start set and rest timing", () => {
     expect(w.restFrom).toEqual({ setId: setId(w, 0, 1), at: s(100) });
   });
 
-  it("-15 s / +15 s changes the timer and the exercise's rest", () => {
+  it("-15 s / +15 s change only the current rest, never the planned rest", () => {
     let w = tickSet(start(), "s2", s(0));
     w = adjustRest(w, 15, s(10));
     expect(restRemainingSec(w, s(10))).toBe(155);
-    expect(w.exercises[0].restSec).toBe(165);
+    expect(w.exercises[0].restSec).toBe(150);
     w = adjustRest(adjustRest(w, -15, s(10)), -15, s(10));
-    expect(w.exercises[0].restSec).toBe(135);
+    expect(restRemainingSec(w, s(10))).toBe(125);
+    expect(w.exercises[0].restSec).toBe(150);
+    // The next tick starts the planned rest again.
+    const next = tickSet(w, setId(w, 0, 1), s(200));
+    expect(next.rest?.totalSec).toBe(150);
     expect(adjustRest(w, -600, s(10)).rest).toBeNull();
+  });
+
+  it("starting a workout starts no set: the first set also waits for Start set", () => {
+    const w = start();
+    expect(w.activeSetId).toBeNull();
+    expect(w.rest).toBeNull();
+    expect(w.restFrom).toBeNull();
+    expect(w.exercises.every((e) => e.sets.every((x) => x.startedAt === undefined && !x.done))).toBe(true);
+    expect(activeSetElapsedSec(w, s(60))).toBe(0);
   });
 
   it("unticking clears the set's timing and its rest", () => {
@@ -205,7 +234,7 @@ describe("editing a live workout", () => {
     w = addSet(w, w.exercises[0].key);
     expect(w.exercises[0].sets.length).toBe(4);
     w = addWarmupSet(w, w.exercises[0].key);
-    expect(w.exercises[0].sets[0]).toMatchObject({ setType: "warmup", weightKg: 10, reps: 8 });
+    expect(w.exercises[0].sets[0]).toMatchObject({ setType: "warmup", weightKg: 0, reps: 8 });
     w = toggleWarmup(w, setId(w, 0, 1));
     expect(w.exercises[0].sets[1].setType).toBe("warmup");
     w = removeSet(w, setId(w, 0, 4));
@@ -235,8 +264,13 @@ describe("editing a live workout", () => {
     let w = start();
     const db = exerciseById("db-bench-press");
     const swapped = swapExercise(w, w.exercises[0].key, db, []);
-    expect(swapped.exercises[0]).toMatchObject({ exerciseId: "db-bench-press", restSec: 150, hasHistory: false });
-    expect(swapped.exercises[0].sets.every((x) => x.weightKg === 6)).toBe(true);
+    expect(swapped.exercises[0]).toMatchObject({ exerciseId: "db-bench-press", restSec: 150, hasHistory: false, pickWeight: true });
+    expect(swapped.exercises[0].sets.every((x) => x.weightKg === 0)).toBe(true);
+    const benchHistory = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(100, 5)] }])];
+    const estimated = swapExercise(start(), start().exercises[0].key, db, benchHistory).exercises[0];
+    expect(estimated).toMatchObject({ suggestion: "Estimated from your bench press" });
+    expect(estimated.pickWeight).toBeUndefined();
+    expect(estimated.sets.every((x) => x.weightKg > 0 && x.weightKg < 40)).toBe(true);
     w = tickSet(w, setId(w, 0, 0), s(10));
     const split = swapExercise(w, w.exercises[0].key, db, []);
     expect(split.exercises.map((e) => [e.name, e.sets.length])).toEqual([["Barbell Bench Press", 1], ["Dumbbell Bench Press", 2], ["Neutral-Grip Pull-up", 2]]);
@@ -296,7 +330,59 @@ describe("finishing", () => {
     const w = tickSet(start(), "s2", s(30));
     const entry = liveEntry(w);
     expect(entry.exercises.length).toBe(1);
-    expect(entry.exercises[0].sets).toEqual([{ weightKg: 20, reps: 6, rpe: 8, done: true, setType: "working", completedAt: s(30) }]);
+    expect(entry.exercises[0].sets).toEqual([{ weightKg: 0, reps: 6, rpe: 8, done: true, setType: "working", completedAt: s(30) }]);
+    expect(entry.plannedSets).toBe(5);
     expect(findSet(w, "s2")?.set.done).toBe(true);
+  });
+});
+
+describe("finishing early", () => {
+  it("counts sets left and asks to finish anyway", async () => {
+    const { finishAnywayTitle } = await import("../src/workout-credit.ts");
+    const { setsLeft, needsWeight } = await import("../src/workout-session.ts");
+    let w = start();
+    expect(setsLeft(w)).toBe(5);
+    expect(needsWeight(w, setId(w, 0, 0))).toBe(true);
+    expect(needsWeight(w, setId(w, 1, 0))).toBe(false);
+    w = tickSet(w, setId(w, 0, 0), s(10));
+    expect(setsLeft(w)).toBe(4);
+    expect(finishAnywayTitle(setsLeft(w))).toBe("4 sets left. Finish anyway?");
+    expect(finishAnywayTitle(1)).toBe("1 set left. Finish anyway?");
+    expect(finishAnywayTitle(0)).toBeNull();
+  });
+
+  it("closes Performance from half the planned working sets, and scales XP", () => {
+    let w = start();
+    w = addWarmupSet(w, w.exercises[0].key);
+    w = tickSet(w, setId(w, 0, 0), s(5));
+    w = tickSet(w, setId(w, 0, 1), s(10));
+    w = tickSet(w, setId(w, 0, 2), s(20));
+    // 2 of 5 planned working sets: the warm-up does not count.
+    let out = finishLiveWorkout(w, { history: [], age: 30, now: s(60) });
+    expect(out.summary.credit).toEqual({ planned: 5, done: 2, share: 0.4, closes: false, xp: 20 });
+    w = tickSet(w, setId(w, 0, 3), s(30));
+    out = finishLiveWorkout(w, { history: [], age: 30, now: s(60) });
+    expect(out.summary.credit).toMatchObject({ done: 3, closes: true, xp: 30 });
+    expect(out.entry.plannedSets).toBe(5);
+  });
+});
+
+describe("a weight picked the first time", () => {
+  it("fills the later sets still without a weight", () => {
+    let w = start();
+    expect(w.exercises[0].pickWeight).toBe(true);
+    w = updateSet(w, setId(w, 0, 0), { weightKg: 40 });
+    w = tickSet(w, setId(w, 0, 0), s(30));
+    expect(w.exercises[0].sets.map((x) => x.weightKg)).toEqual([40, 40, 40]);
+    // Other exercises keep their own.
+    expect(w.exercises[1].sets.every((x) => x.weightKg !== 40)).toBe(true);
+  });
+
+  it("leaves a weight already chosen for a later set", () => {
+    let w = start();
+    w = updateSet(w, setId(w, 0, 2), { weightKg: 45 });
+    w = updateSet(w, setId(w, 0, 0), { weightKg: 40 });
+    w = tickSet(w, setId(w, 0, 0), s(30));
+    expect(w.exercises[0].sets.map((x) => x.weightKg)).toEqual([40, 40, 45]);
   });
 });

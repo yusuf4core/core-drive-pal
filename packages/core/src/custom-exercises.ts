@@ -1,0 +1,152 @@
+// A member's own exercises: name, muscles, equipment and how it is tracked. Private to them. In workouts and plans
+// they have the id "custom-<row id>". Pure.
+import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
+import { isMuscleRegion, REGION_ZONE, weightsFromPicks, ZONE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
+import type { TrackingType } from "./tracking.ts";
+
+export type CustomExerciseKind = "weight_reps" | "bodyweight" | "assisted" | "time" | "distance";
+
+export const CUSTOM_KINDS: ReadonlyArray<{ id: CustomExerciseKind; label: string; hint: string }> = [
+  { id: "weight_reps", label: "Weight and reps", hint: "Log kg and reps" },
+  { id: "bodyweight", label: "Bodyweight", hint: "Log reps" },
+  { id: "assisted", label: "Assisted", hint: "Log the help in kg, and reps" },
+  { id: "time", label: "Time", hint: "Log seconds" },
+  { id: "distance", label: "Distance", hint: "Log metres" },
+];
+
+/** Muscles are body regions (muscle-regions.ts), the same names the muscle map uses. */
+export type CustomExerciseInput = {
+  name: string;
+  primaryMuscles: MuscleRegion[];
+  secondaryMuscles: MuscleRegion[];
+  equipment: EquipmentType;
+  kind: CustomExerciseKind;
+};
+
+/** A saved custom exercise, as the database holds it. */
+export type CustomExerciseRow = {
+  id: string;
+  name: string;
+  primary_muscles: string[];
+  secondary_muscles: string[];
+  equipment: string;
+  kind: CustomExerciseKind;
+};
+
+export const CUSTOM_PREFIX = "custom-";
+const LOWER: ReadonlySet<MuscleRegion> = new Set(["quadriceps", "hamstring", "gluteal", "calves", "adductor", "abductors"]);
+
+/** Region names from a saved row. Rows saved before regions existed held library zone names: they map across. */
+function regionsOf(names: readonly string[]): MuscleRegion[] {
+  const out: MuscleRegion[] = [];
+  for (const n of names) {
+    const found = isMuscleRegion(n) ? [n] : (ZONE_REGIONS[n as MuscleZone] ?? []);
+    for (const r of found) if (!out.includes(r)) out.push(r);
+  }
+  return out;
+}
+
+const zonesOf = (regions: readonly MuscleRegion[]) => [...new Set(regions.map((r) => REGION_ZONE[r]))];
+
+export function isCustomId(id: string): boolean {
+  return id.startsWith(CUSTOM_PREFIX);
+}
+
+export function customRowId(exerciseId: string): string | null {
+  return isCustomId(exerciseId) ? exerciseId.slice(CUSTOM_PREFIX.length) : null;
+}
+
+/** The muscle group a primary muscle belongs to, for library filters. */
+export function groupForZone(zone: MuscleZone): MuscleGroup {
+  if (zone === "chest") return "chest";
+  if (zone === "upper_back" || zone === "lats" || zone === "lower_back") return "back";
+  if (zone === "front_delts" || zone === "side_delts" || zone === "rear_delts") return "shoulders";
+  if (zone === "biceps" || zone === "triceps" || zone === "forearms") return "arms";
+  if (zone === "glutes") return "glutes";
+  if (zone === "abs" || zone === "obliques") return "core";
+  return "legs";
+}
+
+/** A movement pattern from the main muscle, so custom work counts in plan balance checks. */
+export function patternForZone(zone: MuscleZone, kind: CustomExerciseKind): MovementPattern {
+  if (kind === "distance") return "cardio";
+  if (zone === "chest" || zone === "front_delts" || zone === "side_delts" || zone === "triceps") return "push";
+  if (zone === "upper_back" || zone === "lats" || zone === "rear_delts" || zone === "biceps" || zone === "forearms") return "pull";
+  if (zone === "quads" || zone === "calves") return "squat";
+  if (zone === "hamstrings" || zone === "glutes" || zone === "lower_back") return "hinge";
+  return "core";
+}
+
+function trackingFor(kind: CustomExerciseKind): TrackingType {
+  if (kind === "bodyweight") return "bodyweight";
+  if (kind === "time") return "time";
+  if (kind === "distance") return "cardio";
+  return "strength";
+}
+
+/** A saved row as a library exercise. Unknown muscles are dropped; a row with none left falls back to full body. */
+export function customExerciseFromRow(row: CustomExerciseRow): Exercise {
+  const primaryRegions = regionsOf(row.primary_muscles);
+  const secondaryRegions = regionsOf(row.secondary_muscles).filter((r) => !primaryRegions.includes(r));
+  const primary = zonesOf(primaryRegions);
+  const secondary = zonesOf(secondaryRegions).filter((z) => !primary.includes(z));
+  const main = primary[0] ?? "abs";
+  const pattern = patternForZone(main, row.kind);
+  const equipment = (["barbell", "dumbbell", "kettlebell", "machine", "cable", "bodyweight", "band"] as const).find((e) => e === row.equipment) ?? "bodyweight";
+  return {
+    id: `${CUSTOM_PREFIX}${row.id}`,
+    name: row.name.trim(),
+    movementPattern: pattern,
+    muscleGroup: primary.length ? groupForZone(main) : "full_body",
+    primaryMuscles: primary,
+    secondaryMuscles: secondary,
+    equipment,
+    type: row.kind === "distance" ? "cardio" : "strength",
+    trackingType: trackingFor(row.kind),
+    difficulty: "beginner",
+    isLower: primaryRegions.length > 0 && primaryRegions.every((m) => LOWER.has(m)),
+    pose: "stretch",
+    cues: [],
+    mistakes: [],
+    custom: true,
+    regions: weightsFromPicks(primaryRegions, secondaryRegions),
+    ...(row.kind === "assisted" ? { assisted: true } : {}),
+    ...(row.kind === "distance" ? { unit: "metres" as const } : {}),
+  };
+}
+
+/** How-to cues for a custom exercise: general cues for its movement, as the member wrote none. */
+export function cuesFor(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean } {
+  if (ex.cues.length) return { cues: ex.cues, mistakes: ex.mistakes, general: false };
+  return { cues: DEFAULT_CUES[ex.movementPattern] ?? [], mistakes: DEFAULT_MISTAKES[ex.movementPattern] ?? [], general: true };
+}
+
+export type CustomExerciseErrors = Partial<Record<"name" | "primaryMuscles" | "secondaryMuscles", string>>;
+
+/** Checks a custom exercise before saving. `editingId` is the exercise being edited, so it may keep its own name. */
+export function validateCustomExercise(input: CustomExerciseInput, editingId?: string): CustomExerciseErrors {
+  const errors: CustomExerciseErrors = {};
+  const name = input.name.trim();
+  if (name.length < 2) errors.name = "Give it a name.";
+  else if (name.length > 60) errors.name = "Keep the name under 60 characters.";
+  else {
+    const lower = name.toLowerCase();
+    if (EXERCISES.some((e) => e.name.toLowerCase() === lower)) errors.name = "That one is in the library already.";
+    else if (allExercises().some((e) => e.custom && e.id !== editingId && e.name.toLowerCase() === lower)) errors.name = "You have an exercise with that name.";
+  }
+  if (input.primaryMuscles.length === 0) errors.primaryMuscles = "Pick the main muscle it works.";
+  else if (input.primaryMuscles.length > 4) errors.primaryMuscles = "Pick up to 4 main muscles.";
+  if (input.secondaryMuscles.length > 6) errors.secondaryMuscles = "Pick up to 6.";
+  return errors;
+}
+
+/** The row to save, with secondary muscles that repeat a main one dropped. */
+export function customExerciseRow(input: CustomExerciseInput): Omit<CustomExerciseRow, "id"> {
+  return {
+    name: input.name.trim().replace(/\s+/g, " "),
+    primary_muscles: [...new Set(input.primaryMuscles)],
+    secondary_muscles: [...new Set(input.secondaryMuscles)].filter((m) => !input.primaryMuscles.includes(m)),
+    equipment: input.equipment,
+    kind: input.kind,
+  };
+}

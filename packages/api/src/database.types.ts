@@ -151,6 +151,43 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_exercises: {
+        Row: {
+          created_at: string
+          equipment: string
+          id: string
+          kind: Database["public"]["Enums"]["custom_exercise_kind"]
+          name: string
+          primary_muscles: string[]
+          secondary_muscles: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          equipment: string
+          id?: string
+          kind?: Database["public"]["Enums"]["custom_exercise_kind"]
+          name: string
+          primary_muscles: string[]
+          secondary_muscles?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          equipment?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["custom_exercise_kind"]
+          name?: string
+          primary_muscles?: string[]
+          secondary_muscles?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       daily_progress: {
         Row: {
           created_at: string
@@ -261,6 +298,45 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      exercise_muscles: {
+        Row: {
+          created_at: string
+          custom_exercise_id: string | null
+          exercise_id: string
+          id: string
+          region: Database["public"]["Enums"]["muscle_region"]
+          user_id: string | null
+          weight: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          custom_exercise_id?: string | null
+          exercise_id: string
+          id?: string
+          region: Database["public"]["Enums"]["muscle_region"]
+          user_id?: string | null
+          weight: number
+        }
+        Update: {
+          created_at?: string
+          custom_exercise_id?: string | null
+          exercise_id?: string
+          id?: string
+          region?: Database["public"]["Enums"]["muscle_region"]
+          user_id?: string | null
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_muscles_custom_exercise_id_fkey"
+            columns: ["custom_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "custom_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feedback: {
         Row: {
@@ -1307,6 +1383,34 @@ export type Database = {
           },
         ]
       }
+      workout_templates: {
+        Row: {
+          created_at: string
+          exercises: NonNullable<Json>
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exercises?: NonNullable<Json>
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          exercises?: NonNullable<Json>
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       workouts: {
         Row: {
           auto_finished: boolean
@@ -1318,6 +1422,7 @@ export type Database = {
           performed_on: string
           plan_id: string | null
           plan_session_id: string | null
+          planned_sets: number | null
           programme_id: string
           prs: string[]
           started_at: string | null
@@ -1338,6 +1443,7 @@ export type Database = {
           performed_on: string
           plan_id?: string | null
           plan_session_id?: string | null
+          planned_sets?: number | null
           programme_id: string
           prs?: string[]
           started_at?: string | null
@@ -1357,6 +1463,7 @@ export type Database = {
           performed_on?: string
           plan_id?: string | null
           plan_session_id?: string | null
+          planned_sets?: number | null
           programme_id?: string
           prs?: string[]
           started_at?: string | null
@@ -1495,6 +1602,12 @@ export type Database = {
       cardio_source: "Apple Health" | "Manual"
       cardio_tracking_type: "cardio" | "intervals" | "time"
       consent_kind: "terms" | "privacy" | "health_data" | "marketing"
+      custom_exercise_kind:
+        | "weight_reps"
+        | "bodyweight"
+        | "assisted"
+        | "time"
+        | "distance"
       device_platform: "ios" | "android" | "web"
       diet_type: "omnivore" | "pescatarian" | "vegetarian" | "vegan" | "halal"
       equipment_access: "gym" | "dumbbells" | "bodyweight"
@@ -1530,6 +1643,24 @@ export type Database = {
         | "snacks"
         | "before-training"
         | "after-training"
+      muscle_region:
+        | "chest"
+        | "front-deltoids"
+        | "back-deltoids"
+        | "trapezius"
+        | "upper-back"
+        | "lower-back"
+        | "biceps"
+        | "triceps"
+        | "forearm"
+        | "abs"
+        | "obliques"
+        | "gluteal"
+        | "quadriceps"
+        | "hamstring"
+        | "adductor"
+        | "abductors"
+        | "calves"
       plan_source: "generated" | "edited" | "custom"
       plan_split:
         | "auto"
@@ -1702,6 +1833,13 @@ export const Constants = {
       cardio_source: ["Apple Health", "Manual"],
       cardio_tracking_type: ["cardio", "intervals", "time"],
       consent_kind: ["terms", "privacy", "health_data", "marketing"],
+      custom_exercise_kind: [
+        "weight_reps",
+        "bodyweight",
+        "assisted",
+        "time",
+        "distance",
+      ],
       device_platform: ["ios", "android", "web"],
       diet_type: ["omnivore", "pescatarian", "vegetarian", "vegan", "halal"],
       equipment_access: ["gym", "dumbbells", "bodyweight"],
@@ -1732,6 +1870,25 @@ export const Constants = {
         "snacks",
         "before-training",
         "after-training",
+      ],
+      muscle_region: [
+        "chest",
+        "front-deltoids",
+        "back-deltoids",
+        "trapezius",
+        "upper-back",
+        "lower-back",
+        "biceps",
+        "triceps",
+        "forearm",
+        "abs",
+        "obliques",
+        "gluteal",
+        "quadriceps",
+        "hamstring",
+        "adductor",
+        "abductors",
+        "calves",
       ],
       plan_source: ["generated", "edited", "custom"],
       plan_split: [

@@ -27,12 +27,21 @@ async function removeSimUsers(): Promise<number> {
   return ids.length;
 }
 
+function typeablePassword(): string {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const chars = [...bytes].map((b) => alphabet[b % alphabet.length]);
+  return [0, 4, 8].map((i) => chars.slice(i, i + 4).join("")).join("-");
+}
+
 async function create() {
   const removed = await removeSimUsers();
   if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
   const tag = crypto.randomUUID().slice(0, 8);
   const email = `sim.${tag}@example.com`;
-  const password = `Sim-${crypto.randomUUID()}`;
+  // Short enough to type on the simulator keyboard: three groups of four lowercase letters and digits, with no
+  // look-alikes (0, o, 1, l, i), about 60 bits. The member is throwaway and deleted after the run.
+  const password = typeablePassword();
   const { data: created, error } = await admin.auth.admin.createUser({
     email,
     password,

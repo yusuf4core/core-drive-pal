@@ -3,7 +3,7 @@
 // packages/core/src/workout-session.ts; this file only holds the state, saves it and lets screens subscribe.
 import type { FinishSummary, LiveWorkout } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
-import type { WorkoutEntry } from "@4core/core/programmes";
+import type { ExerciseTemplate, WorkoutEntry } from "@4core/core/programmes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
@@ -14,6 +14,8 @@ export type Finished = {
   feeling: SessionFeeling | null;
   /** XP from game-sync, once it answers. Null while it is on its way or offline. */
   xpEarned: number | null;
+  /** The workout as it was planned, every working set done or not, for Save as template. */
+  template?: ExerciseTemplate[];
 };
 
 type State = { uid: string | null; ready: boolean; live: LiveWorkout | null; finished: Finished | null };

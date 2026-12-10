@@ -1,3 +1,4 @@
+import type { MuscleWeight } from "./muscle-regions.ts";
 import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type TrackingType } from "./tracking.ts";
 
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
@@ -63,6 +64,14 @@ export type Exercise = {
   pose: PoseKey;
   cues: string[];
   mistakes: string[];
+  /** A member's own exercise (custom-exercises.ts). Private to them. */
+  custom?: boolean | undefined;
+  /** Weight is assistance taken off, as on an assisted pull-up machine. */
+  assisted?: boolean | undefined;
+  /** What the reps input counts when it is not reps or seconds. */
+  unit?: "metres" | undefined;
+  /** A custom exercise's own muscle weights by body region (muscle-regions.ts). Built-in ones work theirs out. */
+  regions?: MuscleWeight[] | undefined;
 };
 
 export const MUSCLE_GROUPS: ReadonlyArray<{ id: MuscleGroup; label: string }> = [
@@ -131,7 +140,7 @@ export const MUSCLE_LABELS: Record<MuscleZone, string> = {
   calves: "Calves",
 };
 
-const DEFAULT_CUES: Record<MovementPattern, string[]> = {
+export const DEFAULT_CUES: Record<MovementPattern, string[]> = {
   push: ["Set your shoulder blades back and down.", "Lower under control for 2 to 3 seconds.", "Drive smoothly to lockout without shrugging."],
   pull: ["Keep your chest proud and ribs stacked.", "Lead with your elbows, not your wrists.", "Pause briefly at the squeeze, then lower slowly."],
   squat: ["Brace your core and root your whole foot.", "Track knees over toes as you sit down.", "Drive up smoothly through mid-foot."],
@@ -143,7 +152,7 @@ const DEFAULT_CUES: Record<MovementPattern, string[]> = {
   mobility: ["Move slowly to a comfortable end range.", "Breathe out as you ease into the position.", "Keep the movement smooth, never forced."],
 };
 
-const DEFAULT_MISTAKES: Record<MovementPattern, string[]> = {
+export const DEFAULT_MISTAKES: Record<MovementPattern, string[]> = {
   push: ["Flaring elbows straight out to 90 degrees.", "Bouncing the weight at the bottom."],
   pull: ["Using momentum from your lower back.", "Shrugging shoulders up toward your ears."],
   squat: ["Letting heels lift off the floor.", "Knees caving inward on the way up."],
@@ -369,8 +378,28 @@ export const EXERCISES: Exercise[] = ROWS.map(
 
 const BY_ID = new Map(EXERCISES.map((ex) => [ex.id, ex]));
 
+// The member's own exercises, set by the app once they load. Kept here so every lookup (the logger, swap, add,
+// the library and the plan editor) sees them without each caller passing them in.
+let CUSTOM: Exercise[] = [];
+let CUSTOM_BY_ID = new Map<string, Exercise>();
+
+/** Replaces the member's custom exercises. Call with [] on sign-out. */
+export function setCustomExercises(list: Exercise[]): void {
+  CUSTOM = list.filter((e) => e.custom);
+  CUSTOM_BY_ID = new Map(CUSTOM.map((ex) => [ex.id, ex]));
+}
+
+export function customExercises(): Exercise[] {
+  return CUSTOM;
+}
+
+/** The library: the member's own exercises first, then the built-in ones. */
+export function allExercises(): Exercise[] {
+  return CUSTOM.length ? [...CUSTOM, ...EXERCISES] : EXERCISES;
+}
+
 export function exerciseById(id: string): Exercise | undefined {
-  return BY_ID.get(id);
+  return BY_ID.get(id) ?? CUSTOM_BY_ID.get(id);
 }
 
 // Older demo workouts used the pulldown ID for weighted pull-ups. Keep their loads separate.
@@ -385,7 +414,8 @@ export function exerciseLoadLabel(weightKg: number, id: string, name: string): s
 
 export function findExerciseByName(name: string): Exercise | undefined {
   const needle = name.trim().toLowerCase();
-  return EXERCISES.find((ex) => ex.name.toLowerCase() === needle) ?? EXERCISES.find((ex) => ex.name.toLowerCase().includes(needle));
+  const all = allExercises();
+  return all.find((ex) => ex.name.toLowerCase() === needle) ?? all.find((ex) => ex.name.toLowerCase().includes(needle));
 }
 
 export function smartSwapAlternatives(
@@ -397,7 +427,7 @@ export function smartSwapAlternatives(
   if (!current) return EXERCISES.slice(0, limit);
   const ownedSet = ownedEquipment && ownedEquipment.length > 0 ? new Set(ownedEquipment) : null;
 
-  const scored = EXERCISES.filter((ex) => ex.id !== current.id)
+  const scored = allExercises().filter((ex) => ex.id !== current.id)
     .map((ex) => {
       const samePattern = ex.movementPattern === current.movementPattern;
       const sharedPrimary = ex.primaryMuscles.filter((m) => current.primaryMuscles.includes(m)).length;
@@ -433,7 +463,7 @@ export function filterExercises(opts: {
 }): Exercise[] {
   const q = (opts.query ?? "").trim().toLowerCase();
   const ownedSet = opts.ownedOnly && opts.ownedEquipment && opts.ownedEquipment.length > 0 ? new Set(opts.ownedEquipment) : null;
-  return EXERCISES.filter((ex) => {
+  return allExercises().filter((ex) => {
     if (opts.muscleGroup && opts.muscleGroup !== "all" && ex.muscleGroup !== opts.muscleGroup) return false;
     if (opts.equipment && opts.equipment !== "all" && ex.equipment !== opts.equipment) return false;
     if (opts.movementPattern && opts.movementPattern !== "all" && ex.movementPattern !== opts.movementPattern) return false;
