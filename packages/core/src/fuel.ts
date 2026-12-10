@@ -358,6 +358,30 @@ export function logSheetStart(input: { log: LogEntry[]; savedMeals: SavedMeal[] 
   };
 }
 
+/** Where a food came from: the member’s own foods, our 4Core foods, or Open Food Facts. */
+export type FoodOrigin = "own" | "4core" | "off";
+
+export const FOOD_ORIGIN_LABEL: Record<FoodOrigin, string> = { own: "Your food", "4core": "4Core", off: "Open Food Facts" };
+
+/** The origin of a food from its id: "saved:<uuid>" is the member’s own, "off-<code>" or "off:<code>" Open Food Facts. */
+export function foodOrigin(id: string): FoodOrigin {
+  if (id.startsWith("saved:")) return "own";
+  if (id.startsWith("off-") || id.startsWith("off:")) return "off";
+  return "4core";
+}
+
+/** A food’s origin in words, or null for entries with no food behind them (quick add). A 4Core can is always ours. */
+export function foodSourceLabel(id: string | undefined, kind?: string): string | null {
+  if (id) return FOOD_ORIGIN_LABEL[foodOrigin(id)];
+  return kind === "4core" ? FOOD_ORIGIN_LABEL["4core"] : null;
+}
+
+/**
+ * Where a barcode is looked up, in order: the member’s own version wins, then our foods, then Open Food Facts.
+ * Our foods come before Open Food Facts so a 4Core can scans as ours, with points, even when Open Food Facts lists it.
+ */
+export const BARCODE_LOOKUP_ORDER: readonly FoodOrigin[] = ["own", "4core", "off"];
+
 /** Search across recent foods, saved meals, saved foods, our foods and exercises, in that order. */
 export function logSheetSearch(query: string, input: { log: LogEntry[]; savedMeals: SavedMeal[]; savedFoods: FoodItem[]; catalogue?: FoodItem[] }): LogResult[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -375,7 +399,7 @@ export function logSheetSearch(query: string, input: { log: LogEntry[]; savedMea
     for (const food of list) {
       if (n >= limit || names.has(food.name.toLowerCase()) || !matches(`${food.name} ${food.brand ?? ""} ${food.barcode ?? ""}`, terms)) continue;
       names.add(food.name.toLowerCase());
-      out.push({ kind: "food", id: food.id, title: food.name, detail: `${food.brand ? `${food.brand} · ` : ""}${food.servingLabel} · ${nutrientsForItem(food, "serving", 1).kcal} kcal`, food, shared });
+      out.push({ kind: "food", id: food.id, title: food.name, detail: `${food.brand ? `${food.brand} · ` : ""}${food.servingLabel} · ${nutrientsForItem(food, "serving", 1).kcal} kcal · ${FOOD_ORIGIN_LABEL[foodOrigin(food.id)]}`, food, shared });
       n++;
     }
   };

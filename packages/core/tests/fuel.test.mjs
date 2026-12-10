@@ -2,6 +2,9 @@ import { describe, expect, it } from "bun:test";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { UK_FOODS, ukFoodById } from "../src/foods.ts";
 import {
+  BARCODE_LOOKUP_ORDER,
+  foodOrigin,
+  foodSourceLabel,
   dayLabel,
   draftEdited,
   draftErrors,
@@ -206,6 +209,25 @@ describe("recents, saved meals and search", () => {
     expect(bench.every((r) => r.kind === "exercise")).toBe(true);
     expect(logSheetSearch("chicken", { log: [], savedMeals: [], savedFoods: [] })[0]).toMatchObject({ kind: "food", shared: true });
     expect(logSheetSearch("   ", { log, savedMeals: [], savedFoods: [] })).toEqual([]);
+    expect(results.find((r) => r.title === "Banana bread, homemade").detail).toMatch(/ · Your food$/);
+    expect(results.find((r) => r.title === "Banana, medium").detail).toMatch(/ · 4Core$/);
+  });
+
+  it("names where a food came from in plain words", () => {
+    expect(foodOrigin("saved:6f1c")).toBe("own");
+    expect(foodOrigin("off-5000159484695")).toBe("off");
+    expect(foodOrigin("off:5000159484695")).toBe("off");
+    expect(foodOrigin("uk-banana")).toBe("4core");
+    expect(foodSourceLabel("saved:6f1c")).toBe("Your food");
+    expect(foodSourceLabel("off-5000159484695")).toBe("Open Food Facts");
+    expect(foodSourceLabel("uk-banana")).toBe("4Core");
+    expect(foodSourceLabel(undefined)).toBeNull();
+    expect(foodSourceLabel(undefined, "4core")).toBe("4Core");
+    expect(foodSourceLabel(undefined, "food")).toBeNull();
+  });
+
+  it("looks barcodes up in the member’s foods, then ours, then Open Food Facts", () => {
+    expect(BARCODE_LOOKUP_ORDER).toEqual(["own", "4core", "off"]);
   });
 
   it("saves a slot as a meal and suggests a name", () => {

@@ -1,7 +1,7 @@
 import { catalogueByBarcode, lookupOffBarcode, savedFoodByBarcode } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { DEMO_BARCODE, UK_FOODS, type FoodItem } from "@4core/core/foods";
-import { draftFromFood, isValidBarcode, manualFood, normaliseBarcode } from "@4core/core/fuel";
+import { BARCODE_LOOKUP_ORDER, draftFromFood, isValidBarcode, manualFood, normaliseBarcode, type FoodOrigin } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -15,35 +15,31 @@ import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { Button, fonts, radius, space, Text, TextField, useColours } from "@/ui";
 
-type Found = { food: FoodItem; shared: boolean; from: string };
+type Found = { food: FoodItem; shared: boolean };
 type Phase = { k: "aim" } | { k: "looking"; code: string } | { k: "missing"; code: string; offline: boolean };
 
-/**
- * The member's own food for a barcode wins; then Open Food Facts, then our foods catalogue. Offline, the foods
- * bundled with the app are checked. Barcode scanning is free for every member, always.
- */
+// One lookup per origin. Our foods fall back to the foods bundled with the app when the catalogue has no match.
+const LOOKUPS: Record<FoodOrigin, (code: string) => Promise<FoodItem | null>> = {
+  own: (code) => savedFoodByBarcode(db, code),
+  "4core": async (code) => (await catalogueByBarcode(db, code)) ?? UK_FOODS.find((f) => f.barcode === code) ?? null,
+  off: (code) => lookupOffBarcode(code),
+};
+
+/** Looks a barcode up in BARCODE_LOOKUP_ORDER: the member’s own food, then ours, then Open Food Facts. Free, always. */
 async function lookup(code: string): Promise<{ found: Found | null; offline: boolean }> {
   let offline = false;
-  try {
-    const mine = await savedFoodByBarcode(db, code);
-    if (mine) return { found: { food: mine, shared: false, from: "Your foods" }, offline };
-  } catch {
-    offline = true;
+  for (const origin of BARCODE_LOOKUP_ORDER) {
+    try {
+      const food = await LOOKUPS[origin](code);
+      if (food) return { found: { food, shared: origin !== "own" }, offline };
+    } catch {
+      offline = true;
+      // Offline, our bundled foods still answer.
+      const bundled = origin === "4core" ? UK_FOODS.find((f) => f.barcode === code) : undefined;
+      if (bundled) return { found: { food: bundled, shared: true }, offline };
+    }
   }
-  try {
-    const off = await lookupOffBarcode(code);
-    if (off) return { found: { food: off, shared: true, from: "Open Food Facts UK" }, offline };
-  } catch {
-    offline = true;
-  }
-  try {
-    const ours = await catalogueByBarcode(db, code);
-    if (ours) return { found: { food: ours, shared: true, from: "4Core foods" }, offline };
-  } catch {
-    offline = true;
-  }
-  const bundled = UK_FOODS.find((f) => f.barcode === code);
-  return { found: bundled ? { food: bundled, shared: true, from: "4Core foods" } : null, offline };
+  return { found: null, offline };
 }
 
 export default function ScanScreen() {

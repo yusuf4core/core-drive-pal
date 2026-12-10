@@ -1,4 +1,4 @@
-import { draftErrors, draftFoodChanged, draftNutrients, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
+import { draftErrors, draftFoodChanged, draftNutrients, foodSourceLabel, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
 import type { PortionUnit } from "@4core/core/log";
 import { useState } from "react";
 import { TextInput, View } from "react-native";
@@ -20,10 +20,14 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
   const units = unitsFor(draft);
   const errors = draftErrors(draft);
   const totals = draftNutrients(draft);
+  const source = foodSourceLabel(draft.foodId, draft.kind);
   const unitWord = draft.unit === "serving" ? (draft.amount === 1 ? "serving" : "servings") : draft.unit;
   return (
     <View style={{ gap: space.lg }}>
-      <TextField label="Name" value={draft.name} onChangeText={(t) => onChange(setName(draft, t))} error={errors.name} autoCapitalize="sentences" returnKeyType="done" />
+      <View style={{ gap: space.xs }}>
+        <TextField label="Name" value={draft.name} onChangeText={(t) => onChange(setName(draft, t))} error={errors.name} autoCapitalize="sentences" returnKeyType="done" />
+        {source ? <Text variant="caption" tone="muted">From {source}</Text> : null}
+      </View>
 
       <View style={{ gap: space.sm }}>
         <Text variant="label">Portion</Text>
