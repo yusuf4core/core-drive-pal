@@ -5,21 +5,23 @@ import Svg, { Circle } from "react-native-svg";
 import { radius, space, Text, useColours } from "@/ui";
 
 /** Calories left (or over) inside a ring, as the web Fuel tab. */
-export function CalorieRing({ eaten, target }: { eaten: number; target: number }) {
+export function CalorieRing({ eaten, target, size = 156 }: { eaten: number; target: number; size?: number }) {
   const c = useColours();
   const remaining = target - eaten;
   const over = remaining < 0;
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
-  const r = 64;
+  const stroke = 10;
+  const r = size / 2 - stroke - 4;
+  const mid = size / 2;
   const circumference = 2 * Math.PI * r;
   return (
-    <View accessible accessibilityLabel={`${fmtInt(Math.abs(Math.round(remaining)))} ${over ? "kcal over" : "kcal left"} of ${fmtInt(target)}`} style={{ width: 156, height: 156, alignItems: "center", justifyContent: "center" }}>
-      <Svg width={156} height={156} viewBox="0 0 156 156" style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
-        <Circle cx={78} cy={78} r={r} fill="none" stroke={c.track} strokeWidth={10} />
-        <Circle cx={78} cy={78} r={r} fill="none" stroke={over ? c.danger : c.accentText} strokeWidth={10} strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct)} />
+    <View accessible accessibilityLabel={`${fmtInt(Math.abs(Math.round(remaining)))} ${over ? "kcal over" : "kcal left"} of ${fmtInt(target)}`} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+        <Circle cx={mid} cy={mid} r={r} fill="none" stroke={c.track} strokeWidth={stroke} />
+        <Circle cx={mid} cy={mid} r={r} fill="none" stroke={over ? c.danger : c.accentText} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - pct)} />
       </Svg>
-      <Text variant="display" style={{ color: over ? c.danger : c.text, maxWidth: 112 }} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>{fmtInt(Math.abs(Math.round(remaining)))}</Text>
-      {/* The ring is a fixed 156 pt, so its label stays inside it at any text size; the full figure is in the accessibility label and the line below. */}
+      <Text variant="display" style={{ color: over ? c.danger : c.text, maxWidth: size - 56 }} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit>{fmtInt(Math.abs(Math.round(remaining)))}</Text>
+      {/* The ring is a fixed size, so its label stays inside it at any text size; the full figure is in the accessibility label. */}
       <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>{over ? "kcal over" : "kcal left"}</Text>
     </View>
   );
