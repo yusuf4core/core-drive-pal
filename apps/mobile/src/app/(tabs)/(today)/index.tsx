@@ -5,8 +5,6 @@ import { Pressable, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
 import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
-import { StreakBadge } from "@/components/StreakBadge";
-import { HeaderActions } from "@/components/TabStack";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
 import { Card, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
@@ -48,11 +46,6 @@ export default function TodayScreen() {
       <Stack.Screen
         options={{
           title: firstName ? `Hi ${firstName}` : "Today",
-          headerRight: () => (
-            <HeaderActions>
-              <StreakBadge days={game.data?.streak_days ?? 0} bare />
-            </HeaderActions>
-          ),
         }}
       />
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{todayLabel()}</Text>

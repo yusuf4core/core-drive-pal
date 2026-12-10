@@ -1,11 +1,12 @@
-import { draftErrors, draftFoodChanged, draftNutrients, foodSourceLabel, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
+import { spaceUnits } from "@4core/core/portion";
+import { draftErrors, draftFoodChanged, draftNutrients, draftTotal, foodSourceLabel, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
 import type { PortionUnit } from "@4core/core/log";
 import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours } from "@/ui";
 
-const UNIT_LABEL: Record<PortionUnit, string> = { serving: "Servings", g: "Grams", ml: "ml" };
+const UNIT_LABEL: Record<PortionUnit, string> = { serving: "Servings", g: "Grams", ml: "Millilitres" };
 const PRESETS: Record<PortionUnit, number[]> = { serving: [0.5, 1, 1.5, 2], g: [50, 100, 150, 200], ml: [100, 250, 330, 500] };
 const MACROS: Array<{ key: MacroKey; label: string; unit: string }> = [
   { key: "kcal", label: "Kcal", unit: "" },
@@ -22,6 +23,7 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
   const totals = draftNutrients(draft);
   const source = foodSourceLabel(draft.foodId, draft.kind);
   const unitWord = draft.unit === "serving" ? (draft.amount === 1 ? "serving" : "servings") : draft.unit;
+  const total = draftTotal(draft);
   return (
     <View style={{ gap: space.lg }}>
       <View style={{ gap: space.xs }}>
@@ -36,8 +38,9 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <NumberInput label={draft.unit === "serving" ? "Servings" : draft.unit === "g" ? "Grams" : "Millilitres"} value={draft.amount} onCommit={(n) => onChange(setAmount(draft, n))} width={96} invalid={!!errors.amount} />
-          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{unitWord}{draft.unit === "serving" ? ` of ${draft.servingLabel}` : ""}</Text>
+          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{unitWord}{draft.unit === "serving" ? ` of ${spaceUnits(draft.servingLabel)}` : ""}</Text>
         </View>
+        {total && !errors.amount ? <Text variant="label" tone="muted" accessibilityLiveRegion="polite">{total}</Text> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {PRESETS[draft.unit].map((v) => (
             <Chip key={v} label={draft.unit === "serving" ? `${v}x` : `${v} ${draft.unit}`} selected={draft.amount === v} onPress={() => { haptic.selection(); onChange(setAmount(draft, v)); }} />

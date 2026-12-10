@@ -4,14 +4,13 @@ import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, t
 import { goalLabel, type GoalType } from "@4core/core/goals";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
-import { router, Stack } from "expo-router";
+import { router } from "expo-router";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, MacroBar } from "@/components/fuel/Visuals";
-import { HeaderActions } from "@/components/TabStack";
 import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
@@ -67,7 +66,6 @@ export default function FuelScreen() {
 
   return (
     <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen options={{ headerRight: () => <HeaderActions /> }} />
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>
         {longDate()}{profile.data?.goal ? ` · ${goalLabel(profile.data.goal as GoalType)}` : ""}
       </Text>

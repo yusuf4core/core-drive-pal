@@ -1,7 +1,8 @@
 import { searchCatalogue, searchOff } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4core/core/foods";
-import { clockTime, draftFromEntry, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
+import { spaceUnits } from "@4core/core/portion";
+import { clockTime, draftFromEntry, entryPortion, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
 import type { LogEntry, MealType, SavedMeal } from "@4core/core/log";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
@@ -126,15 +127,16 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
 function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
   const c = useColours();
   const n = hit.entry ? hit.entry.nutrients : nutrientsForItem(hit.food, "serving", 1);
+  const portion = hit.entry ? entryPortion(hit.entry) : spaceUnits(hit.food.servingLabel);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${hit.food.name}, ${hit.food.servingLabel}, ${n.kcal} kcal, ${n.protein} grams protein`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${hit.food.name}, ${portion}, ${n.kcal} kcal, ${n.protein} grams protein`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{hit.food.name}</Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{hit.food.servingLabel}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
         <Text variant="data" style={{ fontSize: 14 }}>{Math.round(n.kcal)} kcal</Text>
-        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{n.protein}g P</Text>
+        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{n.protein} g P</Text>
       </View>
     </Pressable>
   );
@@ -199,7 +201,7 @@ function SavedTab({ meal }: { meal: MealType }) {
             <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.items.length} items, ${t.kcal} kcal`} accessibilityActions={[{ name: "delete", label: "Delete" }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong">{m.name}</Text>
-                <Text variant="caption" tone="muted">{m.items.length} {m.items.length === 1 ? "item" : "items"} · {t.kcal} kcal · {t.protein}g P</Text>
+                <Text variant="caption" tone="muted">{m.items.length} {m.items.length === 1 ? "item" : "items"} · {t.kcal} kcal · {t.protein} g P</Text>
               </View>
               <Text variant="label" tone="accent">Log</Text>
             </Pressable>

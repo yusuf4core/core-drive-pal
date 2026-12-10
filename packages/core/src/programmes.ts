@@ -373,11 +373,11 @@ export function est1RM(weightKg: number, reps: number): number {
 export function progressionRule(ex: ExerciseTemplate, lastSets: LoggedSet[] | null, week: number): string {
   if (week > 0 && week % 5 === 0) return "Deload week: drop load 20-30% and stop at RPE 6.";
   const inc = ex.isLower ? 5 : 2.5;
-  if (!lastSets || lastSets.length === 0) return `Hit all reps at RPE 8 or under to add ${inc}kg next week.`;
+  if (!lastSets || lastSets.length === 0) return `Hit all reps at RPE 8 or under to add ${inc} kg next week.`;
   const maxRpe = Math.max(...lastSets.map((s) => s.rpe));
   const targetMin = parseInt(ex.reps, 10) || 6;
   const hitAll = lastSets.every((s) => s.reps >= targetMin);
-  if (hitAll && maxRpe <= 8) return `Ready to progress: add ${inc}kg today (last max RPE ${maxRpe}).`;
+  if (hitAll && maxRpe <= 8) return `Ready to progress: add ${inc} kg today (last max RPE ${maxRpe}).`;
   return `Hold weight and aim for cleaner reps at RPE 8 or under.`;
 }
 
@@ -427,7 +427,7 @@ export function buildFuellingPlan(
       ? `Over 60 min (${day.estMinutes} min): sip 500-750ml water with electrolytes during the session.`
       : `${day.estMinutes} min session: sip 400-500ml plain water between sets.`;
 
-  const post = `Within 2 hours: aim for ${postProtein}g protein (0.35g/kg) plus carbs to refill glycogen.`;
+  const post = `Within 2 hours: aim for ${postProtein} g protein (0.35 g/kg) plus carbs to refill glycogen.`;
 
   return { pre, canNote, intra, post };
 }

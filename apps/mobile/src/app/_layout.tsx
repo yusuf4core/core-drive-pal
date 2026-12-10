@@ -145,6 +145,7 @@ function RootStack() {
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
