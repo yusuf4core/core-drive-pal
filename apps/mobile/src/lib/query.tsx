@@ -1,28 +1,22 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { focusManager, QueryClient } from "@tanstack/react-query";
+import NetInfo from "@react-native-community/netinfo";
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
+import { registerFuelMutations } from "@/data/fuel";
+import { DAY, persister, queryClient } from "./query-client";
 
-const DAY = 24 * 60 * 60 * 1000;
+export { clearQueryCache, queryClient } from "./query-client";
 
-export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 60_000,
-      // Keep data long enough to be worth persisting, so Today opens with last known numbers.
-      gcTime: DAY,
-      retry: 2,
-    },
-  },
-});
+registerFuelMutations(queryClient);
 
-const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: "fourcore-query-cache" });
+// Writes made offline wait, are saved with the cache, and replay when the phone is back online, even after a restart.
+// Their functions are registered by mutationKey in data/fuel.ts, so a restored write knows how to run.
+onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((state) => setOnline(state.isConnected !== false && state.isInternetReachable !== false)));
 
 /** Bump when cached shapes change, so old caches are dropped instead of read. */
-const CACHE_VERSION = "1";
+const CACHE_VERSION = "2";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   // React Query only knows about window focus on the web. On native, app foreground counts as focus.
@@ -33,14 +27,12 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: DAY, buster: CACHE_VERSION }}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister, maxAge: DAY, buster: CACHE_VERSION }}
+      onSuccess={() => void queryClient.resumePausedMutations().then(() => queryClient.invalidateQueries())}
+    >
       {children}
     </PersistQueryClientProvider>
   );
-}
-
-/** Called on sign-out so the next member never sees the last one's data. */
-export async function clearQueryCache() {
-  queryClient.clear();
-  await persister.removeClient();
 }

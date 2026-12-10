@@ -97,7 +97,7 @@ export async function seedMember(admin: SupabaseClient, db: Db, userId: string, 
       const nutrients = nutrientsForItem(item, "serving", qty);
       kcal += nutrients.kcal;
       protein += nutrients.protein;
-      const entry: LogEntry = { id: "", date: day, time, meal, kind: "food", name: item.name, ...(item.brand ? { brand: item.brand } : {}), servingLabel: item.servingLabel, qty, nutrients, source: "search", pts: 0 };
+      const entry: LogEntry = { id: "", date: day, time, meal, kind: "food", name: item.name, ...(item.brand ? { brand: item.brand } : {}), servingLabel: item.servingLabel, qty, nutrients, source: "search", pts: 0, foodId: item.id };
       const logged = await addFoodLog(db, entry, { sync: false });
       await backdate("food_logs", logged.id, `${day}T${time}:00Z`);
       foodCount++;
@@ -106,7 +106,7 @@ export async function seedMember(admin: SupabaseClient, db: Db, userId: string, 
     const sku = SKUS[offset % SKUS.length]!;
     const can = canNutrients(sku.id);
     const canTime = trainingDay ? "17:15" : "15:00";
-    const canLog = await addFoodLog(db, { id: "", date: day, time: canTime, meal: trainingDay ? "before-training" : "snacks", kind: "4core", sku: sku.id, name: sku.name, servingLabel: "1 can", qty: 1, nutrients: can, source: "scan", pts: 10 }, { sync: false });
+    const canLog = await addFoodLog(db, { id: "", date: day, time: canTime, meal: trainingDay ? "before-training" : "snacks", kind: "4core", sku: sku.id, name: sku.name, servingLabel: "1 can", qty: 1, nutrients: can, source: "scan", pts: 10, foodId: sku.id }, { sync: false });
     await backdate("food_logs", canLog.id, `${day}T${canTime}:00Z`);
     foodCount++;
     kcal += can.kcal;

@@ -1,0 +1,89 @@
+import { draftErrors, draftFoodChanged, draftNutrients, foodSourceLabel, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
+import type { PortionUnit } from "@4core/core/log";
+import { useState } from "react";
+import { TextInput, View } from "react-native";
+import { haptic } from "@/lib/haptics";
+import { Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours } from "@/ui";
+
+const UNIT_LABEL: Record<PortionUnit, string> = { serving: "Servings", g: "Grams", ml: "ml" };
+const PRESETS: Record<PortionUnit, number[]> = { serving: [0.5, 1, 1.5, 2], g: [50, 100, 150, 200], ml: [100, 250, 330, 500] };
+const MACROS: Array<{ key: MacroKey; label: string; unit: string }> = [
+  { key: "kcal", label: "Kcal", unit: "" },
+  { key: "protein", label: "Protein", unit: "g" },
+  { key: "carbs", label: "Carbs", unit: "g" },
+  { key: "fat", label: "Fat", unit: "g" },
+];
+
+/** Portion, unit, name and macros of one food, all editable, with live calories and macros. */
+export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (d: FoodDraft) => void }) {
+  const c = useColours();
+  const units = unitsFor(draft);
+  const errors = draftErrors(draft);
+  const totals = draftNutrients(draft);
+  const source = foodSourceLabel(draft.foodId, draft.kind);
+  const unitWord = draft.unit === "serving" ? (draft.amount === 1 ? "serving" : "servings") : draft.unit;
+  return (
+    <View style={{ gap: space.lg }}>
+      <View style={{ gap: space.xs }}>
+        <TextField label="Name" value={draft.name} onChangeText={(t) => onChange(setName(draft, t))} error={errors.name} autoCapitalize="sentences" returnKeyType="done" />
+        {source ? <Text variant="caption" tone="muted">From {source}</Text> : null}
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <Text variant="label">Portion</Text>
+        {units.length > 1 ? (
+          <SegmentedControl options={units.map((u) => ({ value: u, label: UNIT_LABEL[u] }))} value={draft.unit} onChange={(u) => { haptic.selection(); onChange(setUnit(draft, u)); }} />
+        ) : null}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <NumberInput label={draft.unit === "serving" ? "Servings" : draft.unit === "g" ? "Grams" : "Millilitres"} value={draft.amount} onCommit={(n) => onChange(setAmount(draft, n))} width={96} invalid={!!errors.amount} />
+          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{unitWord}{draft.unit === "serving" ? ` of ${draft.servingLabel}` : ""}</Text>
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {PRESETS[draft.unit].map((v) => (
+            <Chip key={v} label={draft.unit === "serving" ? `${v}x` : `${v} ${draft.unit}`} selected={draft.amount === v} onPress={() => { haptic.selection(); onChange(setAmount(draft, v)); }} />
+          ))}
+        </View>
+        {errors.amount ? <Text variant="caption" tone="danger">{errors.amount}</Text> : null}
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <Text variant="label">Calories and macros</Text>
+        <View style={{ flexDirection: "row", gap: space.sm, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
+          {MACROS.map((m) => (
+            <View key={m.key} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: space.xs }}>
+              <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>{m.label}</Text>
+              <NumberInput label={`${m.label}${m.unit ? " in grams" : ""}`} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
+            </View>
+          ))}
+        </View>
+        <Text variant="caption" tone="muted">{draft.shared && draftFoodChanged(draft) ? "Saved as your own version. The original stays as it is." : "Tap a number to change it for this portion."}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** A number that can be typed freely and shows the live value when not being edited. */
+export function NumberInput({ label, value, onCommit, width, suffix, invalid = false }: { label: string; value: number; onCommit: (n: number) => void; width?: number; suffix?: string; invalid?: boolean }) {
+  const c = useColours();
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? `${Math.round(value * 10) / 10}`;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", width, alignSelf: width ? undefined : "stretch", minHeight: 44, borderRadius: radius.inner, borderWidth: 1, borderColor: invalid ? c.danger : c.borderStrong, backgroundColor: c.inputBg, paddingHorizontal: space.sm }}>
+      <TextInput
+        accessibilityLabel={label}
+        value={shown}
+        keyboardType="decimal-pad"
+        selectTextOnFocus
+        onFocus={() => setText(shown)}
+        onChangeText={(t) => {
+          setText(t);
+          const n = Number(t.replace(",", "."));
+          if (t.trim() !== "" && Number.isFinite(n)) onCommit(n);
+        }}
+        onBlur={() => setText(null)}
+        style={{ flex: 1, minWidth: 24, color: c.text, fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "center", fontVariant: ["tabular-nums"], paddingVertical: space.sm }}
+      />
+      {suffix ? <Text variant="caption" tone="muted">{suffix}</Text> : null}
+    </View>
+  );
+}

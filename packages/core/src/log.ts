@@ -20,7 +20,10 @@ export function normalizeMealType(raw: unknown): MealType {
   return "snacks";
 }
 
-export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued" | "photo";
+export type LogSource = "scan" | "scan · no pts" | "manual" | "barcode" | "search" | "quick-add" | "recipe" | "queued" | "photo" | "describe" | "copy" | "saved-meal";
+
+/** How a portion was entered: servings of the food's serving, or grams or millilitres. */
+export type PortionUnit = "serving" | "g" | "ml";
 
 export type LogEntry = {
   id: string;
@@ -36,6 +39,13 @@ export type LogEntry = {
   nutrients: Nutrients;
   source: LogSource;
   pts: number;
+  /** Changed in the confirm sheet before saving. */
+  edited?: boolean;
+  /** What was logged: a catalogue id, "saved:<uuid>" or "off:<barcode>". */
+  foodId?: string;
+  /** The portion as entered. Servings match qty; grams and millilitres log qty 1. */
+  unit?: PortionUnit;
+  amount?: number;
 };
 
 export type SavedMealItem = {

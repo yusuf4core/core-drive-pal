@@ -236,10 +236,10 @@ export function ageOn(dateOfBirth: string | null | undefined, nowMs: number): nu
   return Math.max(0, age);
 }
 
-/** The replay input for a member's rows. game-sync and its tests both use this, so they cannot drift apart. */
-export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInput {
-  const p = rows.profile ?? {};
-  const profile: UserProfile = {
+/** The core profile for a profiles row, with fresh-profile defaults for anything missing. */
+export function userProfileFromRow(row: ReplayRows["profile"]): UserProfile {
+  const p = row ?? {};
+  return {
     sex: (p.sex ?? FRESH_PROFILE.sex) as UserProfile["sex"],
     heightCm: Number(p.height_cm ?? FRESH_PROFILE.heightCm),
     weightKg: Number(p.weight_kg ?? FRESH_PROFILE.weightKg),
@@ -248,6 +248,12 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     diet: (p.diet ?? FRESH_PROFILE.diet) as UserProfile["diet"],
     goal: (p.goal ?? FRESH_PROFILE.goal) as UserProfile["goal"],
   };
+}
+
+/** The replay input for a member's rows. game-sync and its tests both use this, so they cannot drift apart. */
+export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInput {
+  const p = rows.profile ?? {};
+  const profile = userProfileFromRow(rows.profile);
   const age = ageOn(p.date_of_birth, nowMs);
   return {
     profile,

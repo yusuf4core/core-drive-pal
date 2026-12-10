@@ -1,0 +1,194 @@
+import { formatLitres } from "@4core/core/cores";
+import { localDateKey } from "@4core/core/data";
+import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
+import { fmtInt } from "@4core/core/simple";
+import { router, type Href } from "expo-router";
+import { BedDouble, ChevronRight, Copy, Droplet, Dumbbell, MessageSquareText, PenLine, ScanBarcode, Search, Utensils } from "lucide-react-native";
+import { useMemo, useState, type ReactNode } from "react";
+import { Pressable, TextInput, View } from "react-native";
+import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
+import { FEATURES } from "@/lib/features";
+import { openConfirm } from "@/lib/log-draft";
+import { fonts, radius, space, Text, useColours } from "@/ui";
+
+/**
+ * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.
+ * Speed: water is one tap here, and yesterday's meals and recent foods open the confirm sheet in one tap.
+ */
+export default function LogSheet() {
+  const c = useColours();
+  const today = localDateKey();
+  const meal = slotForHour(new Date().getHours());
+  const [query, setQuery] = useState("");
+  const food = useFoodLog();
+  const savedMeals = useSavedMeals();
+  const savedFoods = useSavedFoods();
+  const water = useWater();
+  const { cores } = useTodayCores();
+  const actions = useFuelActions();
+
+  const log = food.data ?? [];
+  const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
+  const results = useMemo(() => logSheetSearch(query, { log, savedMeals: savedMeals.data ?? [], savedFoods: savedFoods.data ?? [] }), [query, log, savedMeals.data, savedFoods.data]);
+  const yesterday = useMemo(() => yesterdaySlots(log, today), [log, today]);
+  const waterMl = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0);
+
+  const go = (href: Href) => router.push(href);
+  const pick = (r: LogResult) => {
+    if (r.kind === "recent") openConfirm({ drafts: [draftFromEntry(r.entry, "copy")], meal, date: today });
+    else if (r.kind === "saved-meal") openConfirm({ drafts: draftsFromEntries(r.meal.items, "saved-meal"), meal: r.meal.meal ?? meal, date: today });
+    else if (r.kind === "food") openConfirm({ drafts: [draftFromFood(r.food, "search", { shared: r.shared })], meal, date: today });
+    else {
+      router.dismissAll();
+      router.navigate("/train");
+    }
+  };
+
+  return (
+    <SheetScreen title="Log">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
+        <Search size={18} color={c.textMuted} />
+        <TextInput
+          accessibilityLabel="Search everything"
+          placeholder="Food, saved meals or exercises"
+          placeholderTextColor={c.textMuted}
+          value={query}
+          onChangeText={setQuery}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          autoCorrect={false}
+          style={{ flex: 1, color: c.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: space.md }}
+        />
+      </View>
+
+      {query.trim() ? (
+        <View style={{ gap: space.sm }}>
+          {results.length ? (
+            results.map((r) => <ResultRow key={`${r.kind}-${r.id}`} result={r} onPress={() => pick(r)} />)
+          ) : (
+            <Text tone="muted">No matches. Try banana, bench or porridge, or use Quick add.</Text>
+          )}
+          <Row icon={<Search size={20} color={c.accentText} />} title={`Search all foods for “${query.trim()}”`} detail="Our foods and Open Food Facts" onPress={() => go({ pathname: "/log/food", params: { meal, q: query.trim() } })} />
+        </View>
+      ) : (
+        <>
+          <View style={{ gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <Droplet size={22} color={c.core.hydration} />
+              <View style={{ flex: 1 }}>
+                <Text variant="bodyStrong">Add water</Text>
+                <Text variant="caption" tone="muted">{formatLitres(waterMl)} L{cores ? ` of ${formatLitres(cores.targets.waterMl)} L today` : " today"}</Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              <Pill label="+250 ml" primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label="+500 ml" testID="water-500" onPress={() => actions.addWater(500)} />
+              <Pill label="Custom" testID="water-custom" onPress={() => go("/log/water")} />
+            </View>
+          </View>
+
+          {yesterday.length ? (
+            <View style={{ gap: space.sm }}>
+              <SectionLabel>Copy yesterday</SectionLabel>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {yesterday.map((s) => (
+                  <Pill
+                    key={s.slot}
+                    onSheet
+                    testID={`copy-yesterday-${s.slot}`}
+                    label={`${s.label} · ${fmtInt(s.kcal)} kcal`}
+                    accessibilityLabel={`Copy yesterday’s ${s.label.toLowerCase()}, ${s.entries.length} items, ${fmtInt(s.kcal)} kcal`}
+                    onPress={() => openConfirm({ drafts: draftsFromEntries(s.entries, "copy"), meal: s.slot, date: today })}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            <Tile icon={<ScanBarcode size={22} color={c.accentText} />} title="Scan barcode" detail="Free, always" onPress={() => go({ pathname: "/log/scan", params: { meal } })} />
+            <Tile icon={<PenLine size={22} color={c.accentText} />} title="Quick add" detail="Calories and macros" onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
+            <Tile icon={<Copy size={22} color={c.accentText} />} title="Copy a meal" detail="Yesterday or earlier" onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
+            <Tile icon={<Utensils size={22} color={c.accentText} />} title="Search food" detail="UK foods and barcodes" onPress={() => go({ pathname: "/log/food", params: { meal } })} />
+            <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title="Start workout" detail="Today’s session" onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
+            <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title="Log sleep" detail="Last night" onPress={() => go("/log/sleep")} />
+          </View>
+
+          {/* Step 13: "Describe a meal" lands here, behind FEATURES.describeMeal. Logs with source "describe". */}
+          {FEATURES.describeMeal ? <Row icon={<MessageSquareText size={20} color={c.accentText} />} title="Describe a meal" detail="Type what you ate" onPress={() => undefined} /> : null}
+
+          {start.recents.length ? (
+            <View style={{ gap: space.sm }}>
+              <SectionLabel>Recent</SectionLabel>
+              {start.recents.map((r) => <ResultRow key={r.id} result={r} onPress={() => pick(r)} testID={`recent-${r.id}`} />)}
+            </View>
+          ) : null}
+          {start.saved.length ? (
+            <View style={{ gap: space.sm }}>
+              <SectionLabel>Saved meals</SectionLabel>
+              {start.saved.map((r) => <ResultRow key={r.id} result={r} onPress={() => pick(r)} />)}
+            </View>
+          ) : null}
+        </>
+      )}
+    </SheetScreen>
+  );
+}
+
+function Pill({ label, onPress, primary = false, onSheet = false, testID, accessibilityLabel }: { label: string; onPress: () => void; primary?: boolean; onSheet?: boolean; testID?: string; accessibilityLabel?: string }) {
+  const c = useColours();
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: primary ? c.accent : onSheet ? c.surface2 : c.surface }, pressed && { opacity: 0.75 }]}
+    >
+      <Text variant="label" style={{ color: primary ? c.onAccent : c.text }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Tile({ icon, title, detail, onPress }: { icon: ReactNode; title: string; detail: string; onPress: () => void }) {
+  const c = useColours();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${detail}`} style={({ pressed }) => [{ flexGrow: 1, flexBasis: "45%", minHeight: 84, borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.sm, justifyContent: "space-between" }, pressed && { opacity: 0.75 }]}>
+      {icon}
+      <View>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption" tone="muted">{detail}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function Row({ icon, title, detail, onPress }: { icon: ReactNode; title: string; detail: string; onPress: () => void }) {
+  const c = useColours();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md, paddingVertical: space.md }, pressed && { opacity: 0.75 }]}>
+      {icon}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption" tone="muted">{detail}</Text>
+      </View>
+      <ChevronRight size={18} color={c.textMuted} />
+    </Pressable>
+  );
+}
+
+const KIND_LABEL: Record<LogResult["kind"], string> = { recent: "Recent", "saved-meal": "Saved meal", food: "Food", exercise: "Exercise" };
+
+function ResultRow({ result, onPress, testID }: { result: LogResult; onPress: () => void; testID?: string }) {
+  const c = useColours();
+  return (
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${result.title}. ${KIND_LABEL[result.kind]}. ${result.detail}`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md, paddingVertical: space.sm }, pressed && { opacity: 0.75 }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong" numberOfLines={2}>{result.title}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={2}>{result.kind === "recent" || result.kind === "food" ? result.detail : `${KIND_LABEL[result.kind]} · ${result.detail}`}</Text>
+      </View>
+      <ChevronRight size={18} color={c.textMuted} />
+    </Pressable>
+  );
+}

@@ -1,0 +1,211 @@
+import { searchCatalogue, searchOff } from "@4core/api";
+import { localDateKey } from "@4core/core/data";
+import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4core/core/foods";
+import { clockTime, draftFromEntry, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
+import type { LogEntry, MealType, SavedMeal } from "@4core/core/log";
+import { randomUUID } from "expo-crypto";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { Search, Trash2 } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import { MealChips } from "@/components/fuel/MealChips";
+import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
+import { openConfirm } from "@/lib/log-draft";
+import { db } from "@/lib/supabase";
+import { Button, Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours, useToast } from "@/ui";
+
+type Tab = "search" | "quick" | "saved";
+type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
+
+export default function FoodSheet() {
+  const params = useLocalSearchParams<{ meal?: MealType; q?: string; tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(params.tab ?? "search");
+  const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
+  const label = slotLabel(slotOf(meal));
+  return (
+    <SheetScreen title={`Add to ${label}`}>
+      <SegmentedControl options={[{ value: "search", label: "Search" }, { value: "quick", label: "Quick add" }, { value: "saved", label: "Saved" }]} value={tab} onChange={setTab} />
+      <MealChips value={meal} onChange={setMeal} />
+      {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} />}
+    </SheetScreen>
+  );
+}
+
+// ---------------------------------------------------------------- Search: our saved and recent foods first, then our catalogue, then Open Food Facts
+
+function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
+  const c = useColours();
+  const [query, setQuery] = useState(initial);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const navigation = useNavigation();
+  // iOS drops a focus request while a form sheet is still sliding in, so autoFocus alone never shows the
+  // keyboard. Focus once the sheet has landed (with a timer in case the transition event does not come).
+  useEffect(() => {
+    if (initial) return;
+    const focus = () => input.current?.focus();
+    const timer = setTimeout(focus, 450);
+    const off = navigation.addListener("transitionEnd" as never, focus);
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [initial, navigation]);
+  const food = useFoodLog();
+  const savedFoods = useSavedFoods();
+  const [remote, setRemote] = useState<{ q: string; items: FoodItem[]; state: "idle" | "loading" | "done" | "offline" }>({ q: "", items: [], state: "idle" });
+  const q = query.trim().toLowerCase();
+
+  const recents = useMemo(() => recentEntries(food.data ?? [], 30), [food.data]);
+  const local = useMemo((): Hit[] => {
+    const match = (s: string) => q.split(/\s+/).every((t) => s.toLowerCase().includes(t));
+    const hits: Hit[] = [];
+    for (const e of recents) if (!q || match(`${e.name} ${e.brand ?? ""}`)) hits.push({ entry: e, shared: false, food: { id: e.foodId ?? e.id, name: e.name, ...(e.brand ? { brand: e.brand } : {}), servingLabel: e.servingLabel, servingGrams: 100, per100g: e.nutrients } });
+    for (const f of savedFoods.data ?? []) if (!q || match(`${f.name} ${f.brand ?? ""} ${f.barcode ?? ""}`)) hits.push({ food: f, shared: false });
+    return hits.slice(0, q ? 12 : 8);
+  }, [q, recents, savedFoods.data]);
+
+  useEffect(() => {
+    if (!q) return;
+    const ctrl = new AbortController();
+    setRemote({ q, items: [], state: "loading" });
+    const t = setTimeout(async () => {
+      const names = new Set(local.map((h) => h.food.name.toLowerCase()));
+      const fresh = (list: FoodItem[]) => list.filter((f) => !names.has(f.name.toLowerCase()) && (names.add(f.name.toLowerCase()), true));
+      let catalogue: FoodItem[];
+      try {
+        catalogue = await searchCatalogue(db, q, 12);
+      } catch {
+        catalogue = searchLocalFoods(q).slice(0, 12);
+      }
+      if (ctrl.signal.aborted) return;
+      const ours = fresh(catalogue);
+      setRemote({ q, items: ours, state: "loading" });
+      try {
+        const off = await searchOff(q, { signal: ctrl.signal, timeoutMs: 6000 });
+        if (!ctrl.signal.aborted) setRemote({ q, items: [...ours, ...fresh(off)].slice(0, 30), state: "done" });
+      } catch {
+        if (!ctrl.signal.aborted) setRemote({ q, items: ours, state: "offline" });
+      }
+    }, 350);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [q, local]);
+
+  const today = localDateKey();
+  const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: today });
+  const staples = UK_FOODS.slice(0, 12).map((f): Hit => ({ food: f, shared: true }));
+  const results: Hit[] = q ? (remote.q === q ? remote.items.map((f) => ({ food: f, shared: !f.id.startsWith("saved:") })) : []) : staples;
+
+  return (
+    <View style={{ gap: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
+        <Search size={18} color={c.textMuted} />
+        <TextInput ref={input} accessibilityLabel="Search food" placeholder="Search chicken, Pret, Tesco, oats" placeholderTextColor={c.textMuted} value={query} onChangeText={setQuery} clearButtonMode="while-editing" autoCorrect={false} returnKeyType="search" style={{ flex: 1, color: c.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: space.md }} />
+      </View>
+      {local.length ? (
+        <View style={{ gap: space.sm }}>
+          <SectionLabel>{q ? "Your foods" : "Recent and saved"}</SectionLabel>
+          {local.map((h) => <FoodHit key={`l-${h.food.id}-${h.entry?.id ?? ""}`} hit={h} onPress={() => open(h)} />)}
+        </View>
+      ) : null}
+      <View style={{ gap: space.sm }}>
+        <SectionLabel right={q ? <Chip label={remote.state === "offline" ? "Our foods only" : "Open Food Facts UK"} /> : undefined}>{q ? "Results" : "UK staples"}</SectionLabel>
+        {results.map((h) => <FoodHit key={`r-${h.food.id}`} hit={h} onPress={() => open(h)} />)}
+        {q && remote.state === "loading" ? <ActivityIndicator color={c.accentText} style={{ paddingVertical: space.md }} /> : null}
+        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? <Text tone="muted">No matches. Try a broader term or use Quick add.</Text> : null}
+        {remote.state === "offline" ? <Text variant="caption" tone="muted">Open Food Facts did not answer. Showing our foods.</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
+  const c = useColours();
+  const n = hit.entry ? hit.entry.nutrients : nutrientsForItem(hit.food, "serving", 1);
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${hit.food.name}, ${hit.food.servingLabel}, ${n.kcal} kcal, ${n.protein} grams protein`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong" numberOfLines={2}>{hit.food.name}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{hit.food.servingLabel}</Text>
+      </View>
+      <View style={{ alignItems: "flex-end" }}>
+        <Text variant="data" style={{ fontSize: 14 }}>{Math.round(n.kcal)} kcal</Text>
+        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{n.protein}g P</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+// ---------------------------------------------------------------- Quick add: calories, optional macros and name, no food needed
+
+function QuickAddTab({ meal }: { meal: MealType }) {
+  const toast = useToast();
+  const actions = useFuelActions();
+  const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
+  const [tried, setTried] = useState(false);
+  const errors = quickAddErrors(form);
+  const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
+  const label = slotLabel(slotOf(meal));
+  const add = () => {
+    setTried(true);
+    const draft = quickAddDraft(form);
+    if (!draft) return;
+    actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
+    toast(`Logged to ${label}`);
+    router.dismissAll();
+  };
+  const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
+  return (
+    <View style={{ gap: space.md }}>
+      <TextField label="Calories (kcal)" value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder="450" />
+      <View style={{ flexDirection: "row", gap: space.sm }}>
+        <View style={{ flex: 1 }}><TextField label="Protein (g)" value={form.protein} onChangeText={set("protein")} {...numeric} placeholder="Optional" /></View>
+        <View style={{ flex: 1 }}><TextField label="Carbs (g)" value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder="Optional" /></View>
+        <View style={{ flex: 1 }}><TextField label="Fat (g)" value={form.fat} onChangeText={set("fat")} {...numeric} placeholder="Optional" /></View>
+      </View>
+      {tried && errors.macros ? <Text variant="caption" tone="danger">{errors.macros}</Text> : null}
+      <TextField label="Name (optional)" value={form.name} onChangeText={set("name")} placeholder="Post-run shake" returnKeyType="done" onSubmitEditing={add} />
+      <Button label={`Add to ${label}`} onPress={add} disabled={!form.kcal.trim()} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Saved meals
+
+function SavedTab({ meal }: { meal: MealType }) {
+  const c = useColours();
+  const saved = useSavedMeals();
+  const actions = useFuelActions();
+  const today = localDateKey();
+  const meals = saved.data ?? [];
+  const open = (m: SavedMeal) => openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: today });
+  if (!meals.length) return <Text tone="muted">No saved meals yet. In Fuel, open a meal’s menu and choose Save as a meal.</Text>;
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="caption" tone="muted">Swipe left to delete.</Text>
+      {meals.map((m) => {
+        const t = mealTotals(m.items);
+        return (
+          <ReanimatedSwipeable key={m.id} overshootRight={false} rightThreshold={40} renderRightActions={() => (
+            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={`Delete ${m.name}`} style={{ width: 80, marginLeft: space.sm, borderRadius: radius.inner, backgroundColor: c.danger, alignItems: "center", justifyContent: "center", gap: 2 }}>
+              <Trash2 size={18} color="#ffffff" />
+              <Text variant="caption" style={{ color: "#ffffff" }}>Delete</Text>
+            </Pressable>
+          )}>
+            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.items.length} items, ${t.kcal} kcal`} accessibilityActions={[{ name: "delete", label: "Delete" }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="bodyStrong">{m.name}</Text>
+                <Text variant="caption" tone="muted">{m.items.length} {m.items.length === 1 ? "item" : "items"} · {t.kcal} kcal · {t.protein}g P</Text>
+              </View>
+              <Text variant="label" tone="accent">Log</Text>
+            </Pressable>
+          </ReanimatedSwipeable>
+        );
+      })}
+    </View>
+  );
+}

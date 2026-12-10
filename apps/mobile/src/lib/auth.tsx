@@ -1,7 +1,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { clearQueryCache } from "./query";
+import { clearQueryCache } from "./query-client";
 import { db } from "./supabase";
+import { crumb } from "@/lib/breadcrumbs";
 
 type AuthState = {
   session: Session | null;
@@ -32,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState((s) => ({ ...s, session: data.session, loading: false }));
     });
     const { data } = db.auth.onAuthStateChange((event, session) => {
+      crumb("auth", { event, signedIn: session !== null });
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({
         session,

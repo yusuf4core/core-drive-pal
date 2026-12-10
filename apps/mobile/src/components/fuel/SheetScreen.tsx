@@ -1,0 +1,48 @@
+import { router } from "expo-router";
+import { X } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { IconButton, space, Text, useColours } from "@/ui";
+
+type Props = { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode; scroll?: boolean };
+
+/** The frame of a native form sheet: a title with a close button, scrolling content and an optional pinned footer. */
+export function SheetScreen({ title, subtitle, children, footer, scroll = true }: Props) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const body = { paddingHorizontal: space.xl, paddingBottom: space.xl, gap: space.lg };
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.surface }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.md }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="title" accessibilityRole="header" numberOfLines={2}>{title}</Text>
+          {subtitle ? <Text variant="caption" tone="muted">{subtitle}</Text> : null}
+        </View>
+        <IconButton icon={<X size={20} color={c.text} />} label="Close" size={36} onPress={() => router.back()} />
+      </View>
+      {scroll ? (
+        // react-native-screens stretches a form sheet's scroll view over the whole sheet when it finds one in
+        // its own layout path, which covers the title row. Inside its own view it keeps the space flex gives it.
+        <View collapsable={false} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={body} style={{ flex: 1 }}>
+            {children}
+          </ScrollView>
+        </View>
+      ) : (
+        <View style={[{ flex: 1 }, body]}>{children}</View>
+      )}
+      {footer ? <View style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** A small heading inside a sheet or card, in the web app's Bebas style. */
+export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+      <Text variant="label" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>{children}</Text>
+      {right}
+    </View>
+  );
+}

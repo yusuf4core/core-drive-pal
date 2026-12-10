@@ -12,7 +12,8 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { space, Text, ToastProvider, useAppFonts, useColours } from "@/ui";
+import { space, Text, ToastProvider, useAppFonts, useColours, type Colours } from "@/ui";
+import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -23,6 +24,16 @@ const STEP_ROUTES = {
   join: { href: "/join", segment: "(onboarding)" },
   home: { href: "/", segment: "(tabs)" },
 } as const;
+function sheet(c: Colours, detents: number[]) {
+  return {
+    presentation: "formSheet" as const,
+    sheetAllowedDetents: detents,
+    sheetGrabberVisible: true,
+    sheetCornerRadius: 32,
+    contentStyle: { backgroundColor: c.surface },
+  };
+}
+
 // Screens that finish their own work and then hand back to the layout.
 const PASS_THROUGH = new Set(["auth", "invite"]);
 
@@ -64,9 +75,16 @@ function RootStack() {
   // On every launch and after every change, a signed-in member is sent to their first unfinished step.
   // Each target is asked for once: the router settles in its own time, and asking again on every
   // render loops.
-  const here = segments[0] ?? "";
+  const here: string = segments[0] ?? "";
   const path = segments.join("/");
   const asked = useRef<string | null>(null);
+  useEffect(() => {
+    crumbRoute(segments);
+    // Keyed on path, the joined segments, so each change is recorded once.
+  }, [path]);
+  useEffect(() => {
+    crumb("guard", { booting, signedIn, step });
+  }, [booting, signedIn, step]);
   useEffect(() => {
     if (!step || step === "plan" || PASS_THROUGH.has(here)) {
       asked.current = null;
@@ -74,13 +92,14 @@ function RootStack() {
     }
     const target = STEP_ROUTES[step];
     const sub = path.split("/")[1];
-    const there = step === "home" ? here === "(tabs)" || here === "profile" : here === target.segment && (target.segment !== "(onboarding)" || sub === step);
+    const there = step === "home" ? here !== "(auth)" && here !== "(onboarding)" : here === target.segment && (target.segment !== "(onboarding)" || sub === step);
     if (there) {
       asked.current = null;
       return;
     }
     if (asked.current === target.href) return;
     asked.current = target.href;
+    crumb("guard:replace", { from: path, to: target.href, step });
     router.replace(target.href);
   }, [step, here, path]);
 
@@ -113,6 +132,17 @@ function RootStack() {
         <Stack.Protected guard={step === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
+          {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
+          <Stack.Screen name="log/index" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="log/food" options={sheet(c, [1])} />
+          <Stack.Screen name="log/confirm" options={sheet(c, [1])} />
+          <Stack.Screen name="log/scan" options={sheet(c, [1])} />
+          <Stack.Screen name="log/copy" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
+          <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
+          <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
+          {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { nextUpSession, weekRange } from "../src/next-up.ts";
+import { isTrainingDay, nextUpSession, weekRange } from "../src/next-up.ts";
 
 const day = (id, dayLabel) => ({ id, dayLabel, title: id, estMinutes: 50, load: "moderate", exercises: [] });
 const prog = { id: "ul", goal: "strength", name: "Upper Lower", daysPerWeek: 3, deloadEvery: 5, summary: "", days: [day("upper-a", "Mon"), day("lower-a", "Wed"), day("upper-b", "Fri")] };
@@ -85,5 +85,12 @@ describe("todayDone and sessionSummary", async () => {
     const lift = { id: "upper", dayLabel: "Mon", title: "Upper A", estMinutes: 55, load: "high", exercises: [{ id: "bench-press", name: "Bench", sets: 3, reps: "8", targetRpe: 8, restSec: 120, isLower: false, alternatives: [] }, { id: "barbell-row", name: "Row", sets: 3, reps: "8", targetRpe: 8, restSec: 120, isLower: false, alternatives: [] }] };
     expect(sessionSummary(lift)).toEqual({ kind: "strength", title: "Upper A", detail: "2 exercises · 55 min" });
     expect(sessionSummary({ ...lift, exercises: [] })).toEqual({ kind: "strength", title: "Upper A", detail: "55 min" });
+  });
+});
+
+describe("isTrainingDay", () => {
+  it("is true on a weekday with a session", () => {
+    expect(isTrainingDay(prog, wed)).toBe(true);
+    expect(isTrainingDay(prog, new Date(2026, 11, 10))).toBe(false);
   });
 });
