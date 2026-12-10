@@ -39,6 +39,15 @@ function nutrients(nut: Record<string, unknown>, suffix: "_100g" | "_serving"): 
   };
 }
 
+/** Open Food Facts serving text in our own units: "43.1 gram" and "250 millilitres" become "43.1 g" and "250 ml". */
+export function tidyServingLabel(text: string): string {
+  return text
+    .trim()
+    .replace(/(\d)\s*(?:grams?|gr)\b\.?/gi, "$1 g")
+    .replace(/(\d)\s*millilit(?:re|er)s?\b\.?/gi, "$1 ml")
+    .replace(/\s+/g, " ");
+}
+
 /** A FoodItem for an Open Food Facts product, or null when it has no name or no nutrition. */
 export function parseOffProduct(raw: Record<string, unknown>, fallbackCode = ""): FoodItem | null {
   const name = typeof raw["product_name"] === "string" ? raw["product_name"].trim() : "";
@@ -49,7 +58,7 @@ export function parseOffProduct(raw: Record<string, unknown>, fallbackCode = "")
   const per100g = nutrients(nut, "_100g");
   if (per100g.kcal === 0 && per100g.protein === 0 && per100g.carbs === 0 && per100g.fat === 0) return null;
   const servingGrams = num(raw["serving_quantity"]) || 100;
-  const servingLabel = typeof raw["serving_size"] === "string" && raw["serving_size"].trim() ? raw["serving_size"].trim() : `${servingGrams}g`;
+  const servingLabel = typeof raw["serving_size"] === "string" && raw["serving_size"].trim() ? tidyServingLabel(raw["serving_size"]) : `${servingGrams}g`;
   const perServing = num(nut["energy-kcal_serving"]) > 0 ? nutrients(nut, "_serving") : undefined;
   return {
     id: code ? `off-${code}` : `off-${name.toLowerCase().replace(/\W+/g, "-")}`,

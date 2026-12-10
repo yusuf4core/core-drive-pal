@@ -35,7 +35,7 @@ import {
   waterAmountError,
   yesterdaySlots,
 } from "../src/fuel.ts";
-import { parseOffProduct, parseOffProductResponse, parseOffSearchResponse, offProductUrl } from "../src/open-food-facts.ts";
+import { parseOffProduct, parseOffProductResponse, parseOffSearchResponse, offProductUrl, tidyServingLabel } from "../src/open-food-facts.ts";
 
 const n = (kcal, protein = 0, carbs = 0, fat = 0) => ({ kcal, protein, carbs, sugar: 0, fat, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0 });
 let seq = 0;
@@ -273,6 +273,14 @@ describe("Open Food Facts", () => {
     expect(parseOffProductResponse({ status: 1, product: { ...product, code: "" } }, "123").barcode).toBe("123");
     expect(parseOffSearchResponse({ products: [product, { product_name: "" }] })).toHaveLength(1);
     expect(offProductUrl("5 000159 484695")).toContain("/product/5000159484695.json");
+  });
+
+  it("writes serving sizes in our units", () => {
+    expect(parseOffProduct({ ...product, serving_size: "43.1 gram" }).servingLabel).toBe("43.1 g");
+    expect(tidyServingLabel("2 biscuits (25grams)")).toBe("2 biscuits (25 g)");
+    expect(tidyServingLabel("330 Millilitres")).toBe("330 ml");
+    expect(tidyServingLabel("1 bar (48g)")).toBe("1 bar (48g)");
+    expect(tidyServingLabel("1 portion")).toBe("1 portion");
   });
 });
 
