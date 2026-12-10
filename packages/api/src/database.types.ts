@@ -576,6 +576,37 @@ export type Database = {
         }
         Relationships: []
       }
+      known_lifts: {
+        Row: {
+          created_at: string
+          entered_on: string
+          id: string
+          lift: string
+          reps: number
+          user_id: string
+          weight_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entered_on?: string
+          id?: string
+          lift: string
+          reps: number
+          user_id: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          entered_on?: string
+          id?: string
+          lift?: string
+          reps?: number
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
       league_members: {
         Row: {
           created_at: string
@@ -649,6 +680,68 @@ export type Database = {
           tier?: Database["public"]["Enums"]["league_tier"]
           updated_at?: string
           week_key?: string
+        }
+        Relationships: []
+      }
+      muscle_levels: {
+        Row: {
+          basis: string
+          id: string
+          level: string | null
+          region: Database["public"]["Enums"]["muscle_region"]
+          score: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          basis: string
+          id?: string
+          level?: string | null
+          region: Database["public"]["Enums"]["muscle_region"]
+          score?: number
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          basis?: string
+          id?: string
+          level?: string | null
+          region?: Database["public"]["Enums"]["muscle_region"]
+          score?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_preferences: {
+        Row: {
+          id: string
+          playlist_id: string
+          provider: string
+          session_type: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          playlist_id: string
+          provider: string
+          session_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          playlist_id?: string
+          provider?: string
+          session_type?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1009,6 +1102,43 @@ export type Database = {
         }
         Relationships: []
       }
+      progress_photos: {
+        Row: {
+          bodyweight_kg: number | null
+          created_at: string
+          id: string
+          local_only: boolean
+          pose: string
+          storage_path: string | null
+          taken_at: string
+          taken_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bodyweight_kg?: number | null
+          created_at?: string
+          id?: string
+          local_only?: boolean
+          pose: string
+          storage_path?: string | null
+          taken_at?: string
+          taken_on: string
+          user_id: string
+        }
+        Update: {
+          bodyweight_kg?: number | null
+          created_at?: string
+          id?: string
+          local_only?: boolean
+          pose?: string
+          storage_path?: string | null
+          taken_at?: string
+          taken_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       saved_foods: {
         Row: {
           barcode: string | null
@@ -1133,10 +1263,13 @@ export type Database = {
       }
       settings: {
         Row: {
+          body_map: string | null
           created_at: string
           id: string
           leagues: boolean
           log_button_side: string
+          photo_reminders: boolean
+          photos_on_phone_only: boolean
           share_level: boolean
           share_prs: boolean
           share_streak: boolean
@@ -1151,10 +1284,13 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          body_map?: string | null
           created_at?: string
           id?: string
           leagues?: boolean
           log_button_side?: string
+          photo_reminders?: boolean
+          photos_on_phone_only?: boolean
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
@@ -1168,10 +1304,13 @@ export type Database = {
           visibility?: Database["public"]["Enums"]["profile_visibility"]
         }
         Update: {
+          body_map?: string | null
           created_at?: string
           id?: string
           leagues?: boolean
           log_button_side?: string
+          photo_reminders?: boolean
+          photos_on_phone_only?: boolean
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
@@ -1229,6 +1368,40 @@ export type Database = {
           updated_at?: string
           user_id?: string
           wake_time?: string | null
+        }
+        Relationships: []
+      }
+      strength_standards: {
+        Row: {
+          advanced: number
+          age_band: string
+          bodyweight_band: number
+          elite: number
+          id: string
+          intermediate: number
+          lift: string
+          sex: string
+        }
+        ComputedFields: never
+        Insert: {
+          advanced: number
+          age_band: string
+          bodyweight_band: number
+          elite: number
+          id?: string
+          intermediate: number
+          lift: string
+          sex: string
+        }
+        Update: {
+          advanced?: number
+          age_band?: string
+          bodyweight_band?: number
+          elite?: number
+          id?: string
+          intermediate?: number
+          lift?: string
+          sex?: string
         }
         Relationships: []
       }
@@ -1702,6 +1875,7 @@ export type Database = {
         | "can_scan"
         | "demo_grant"
         | "group_leader"
+        | "muscle_level_up"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1932,6 +2106,7 @@ export const Constants = {
         "can_scan",
         "demo_grant",
         "group_leader",
+        "muscle_level_up",
       ],
     },
   },

@@ -9,10 +9,10 @@ Deno.serve(async (req) => {
   const db = userClient(me.token);
 
   const tables: Record<string, unknown[]> = {};
-  for (const [table, owner] of USER_TABLES) {
+  for (const [table, owner, order = "created_at"] of USER_TABLES) {
     const rows: unknown[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from(table).select("*").eq(owner, me.id).order("created_at").range(from, from + 999);
+      const { data, error } = await db.from(table).select("*").eq(owner, me.id).order(order).order("id").range(from, from + 999);
       if (error) return json({ error: `Could not export ${table}. Try again.` }, 500);
       rows.push(...data);
       if (data.length < 1000) break;
@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     tables[table] = rows;
   }
 
-  // Files are listed with links that work for one hour.
+  // Files (avatar and progress photos) are listed with links that work for one hour.
   const admin = adminClient();
   const files: Array<{ bucket: string; path: string; url: string | null }> = [];
   for (const bucket of USER_BUCKETS) {

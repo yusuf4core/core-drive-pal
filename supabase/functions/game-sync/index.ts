@@ -1,5 +1,5 @@
-// POST with the user's access token. Recalculates the caller's XP, level, streak, freezes, badges and weekly league XP
-// from their food, water and workout rows, using the rules in packages/core, and saves the result. The request body
+// POST with the user's access token. Recalculates the caller's XP, level, streak, freezes, badges, weekly league XP
+// and muscle levels from their food, water and workout rows, using the rules in packages/core, and saves the result. The request body
 // is ignored: nothing the client sends can change the outcome.
 import { BADGES } from "../../../packages/core/src/game.ts";
 import { REPLAY_BADGES, replayGame, replayInputFromRows, type ReplayRows } from "../../../packages/core/src/game-replay.ts";
@@ -26,17 +26,20 @@ Deno.serve(async (req) => {
 
   try {
     const nowMs = Date.now();
-    const [profile, game, foods, water, workouts] = await Promise.all([
+    const [profile, game, foods, water, workouts, exerciseMuscles, knownLifts] = await Promise.all([
       admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth").eq("id", me.id).maybeSingle(),
       admin.from("game_state").select("league_tier").eq("user_id", me.id).maybeSingle(),
       allRows<ReplayRows["foods"][number]>(admin, "food_logs", "id, logged_on, meal, kind, protein, qty, created_at", me.id),
       allRows<ReplayRows["water"][number]>(admin, "water_logs", "id, logged_on, amount_ml, created_at", me.id),
-      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, workout_sets(done, set_type)", me.id),
+      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, workout_sets(done, set_type, exercise_id, exercise_name, weight_kg, reps)", me.id),
+      // Custom exercises' muscle weights (built-in ones are in packages/core), and best lifts typed in at onboarding.
+      allRows<NonNullable<ReplayRows["exerciseMuscles"]>[number]>(admin, "exercise_muscles", "exercise_id, region, weight", me.id),
+      allRows<NonNullable<ReplayRows["knownLifts"]>[number]>(admin, "known_lifts", "lift, weight_kg, reps, entered_on", me.id),
     ]);
     if (profile.error) throw new Error(profile.error.message);
     if (game.error) throw new Error(game.error.message);
 
-    const snapshot = replayGame(replayInputFromRows({ profile: profile.data, leagueTier: game.data?.league_tier ?? null, foods, water, workouts }, nowMs));
+    const snapshot = replayGame(replayInputFromRows({ profile: profile.data, leagueTier: game.data?.league_tier ?? null, foods, water, workouts, exerciseMuscles, knownLifts }, nowMs));
 
     // Keep the badge catalogue in step with packages/core.
     const { error: catalogueError } = await admin.from("badges").upsert(BADGES.map((b) => ({ code: b.id, name: b.name, family: b.family, how: b.how })), { onConflict: "code" });

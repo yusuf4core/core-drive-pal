@@ -53,7 +53,8 @@ async function create() {
   const { error: signInError } = await db.auth.signInWithPassword({ email, password });
   if (signInError) throw signInError;
   // Its own username: jake_demo belongs to the shared demo member.
-  const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}` });
+  // About 4 weeks of workouts, so the muscle map and This week have something to show.
+  const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}`, days: 28 });
   writeFileSync(CREDENTIALS, `SIM_USER_EMAIL=${email}\nSIM_USER_PASSWORD=${password}\n`, { mode: 0o600 });
   console.log(`Seeded ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
   console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove the member with --delete when done.`);

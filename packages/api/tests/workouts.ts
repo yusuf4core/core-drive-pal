@@ -14,6 +14,8 @@ import {
 } from "../src/index";
 import { exerciseById } from "@4core/core/exercises";
 import { builtInMuscleRows, exerciseMuscleWeights } from "@4core/core/muscle-regions";
+import { strengthStandardRows } from "@4core/core/strength-standards";
+import { listStrengthStandards } from "../src/progress";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -95,6 +97,12 @@ try {
   const drift = builtInIds.filter((id) => JSON.stringify(muscles[id]) !== JSON.stringify(exerciseMuscleWeights(exerciseById(id)!)));
   const extra = Object.keys(muscles).filter((id) => !id.startsWith("custom-") && !expected[id]);
   check("built-in muscle weights in the database match packages/core", drift.length === 0 && extra.length === 0, { drift: drift.slice(0, 5), extra: extra.slice(0, 5) });
+  const standards = await listStrengthStandards(db);
+  const key = (r: { lift: string; sex: string; age_band: string; bodyweight_band: number }) => `${r.lift}/${r.sex}/${r.age_band}/${r.bodyweight_band}`;
+  const dbStandards = new Map(standards.map((r) => [key(r), [Number(r.intermediate), Number(r.advanced), Number(r.elite)].join()]));
+  const coreStandards = strengthStandardRows();
+  const standardDrift = coreStandards.filter((r) => dbStandards.get(key(r)) !== [r.intermediate, r.advanced, r.elite].join());
+  check("strength standards in the database match packages/core", standards.length === coreStandards.length && standardDrift.length === 0, { rows: standards.length, drift: standardDrift.slice(0, 3) });
   check("a custom exercise's muscle weights follow its edits", JSON.stringify(muscles[custom.id]) === JSON.stringify([{ region: "quadriceps", weight: 1 }, { region: "adductor", weight: 0.5 }]), muscles[custom.id]);
   const template = await saveTemplate(db, { name: "Leg day", exercises: [{ id: custom.id, name: "Prowler Push", sets: 3, reps: "8-12", targetRpe: 8, restSec: 90, isLower: true, alternatives: [] }] });
   const edited = await saveTemplate(db, { id: template.id, name: "Leg day 2", exercises: [...template.exercises, { id: "back-squat", name: "Back Squat", sets: 4, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }] });

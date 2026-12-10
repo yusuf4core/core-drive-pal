@@ -156,3 +156,47 @@ describe("replay rows", () => {
     expect(replayInputFromRows({ ...base, workouts: [{ ...row(null), finished_at: undefined }] }, now).workouts.length).toBe(1);
   });
 });
+
+describe("muscle levels in the replay", () => {
+  // Jake weighs 84 kg. Squats twice a week for three weeks, heavy enough for Advanced quads (2.0 x bodyweight).
+  const start = "2026-11-02";
+  const squats = (kg) => [0, 3, 7, 10, 14, 17].map((n) => {
+    const date = day(start, n);
+    return {
+      id: `w-${date}`, date, prs: 0, volumeKg: kg * 15, recordedAt: at(date, "18:00"), plannedSets: 3, workingSets: 3,
+      sets: [1, 2, 3].map(() => ({ exerciseId: "back-squat", name: "Back Squat", weightKg: kg, reps: 5, done: true, setType: "working" })),
+    };
+  });
+  const nowMs = at(day(start, 17), "21:00");
+
+  test("a new level earns XP once per region and level, and a badge, only after 2 weeks of training", () => {
+    const snap = replayGame({ ...base, foods: [], water: [], workouts: squats(145), nowMs });
+    const ups = snap.ledger.filter((e) => e.type === "muscle_level_up");
+    const quads = ups.filter((e) => e.label.startsWith("Quads")).sort((a, b) => a.xp - b.xp);
+    // Intermediate and Advanced, both on the day the map opens (day 15), not before.
+    expect(quads.map((e) => e.label)).toEqual(["Quads: Intermediate", "Quads: Advanced"]);
+    expect(quads.map((e) => e.xp)).toEqual([25, 50]);
+    expect(quads.every((e) => e.date === day(start, 14))).toBe(true);
+    expect(snap.badges).toContain("muscle-intermediate");
+    expect(snap.badges).toContain("muscle-advanced");
+    expect(snap.badges).not.toContain("muscle-elite");
+    const row = snap.muscleLevels.find((m) => m.region === "quadriceps");
+    expect(row).toMatchObject({ level: "advanced", basis: "strength", status: "level" });
+    expect(snap.muscleLevels).toHaveLength(17);
+  });
+
+  test("replaying again gives the same XP, and typed-in lifts fill the map without earning anything", () => {
+    const a = replayGame({ ...base, foods: [], water: [], workouts: squats(145), nowMs });
+    const b = replayGame({ ...base, foods: [], water: [], workouts: squats(145), nowMs });
+    expect(b.xp).toBe(a.xp);
+    const typed = replayGame({ ...base, foods: [], water: [], workouts: [], nowMs, knownLifts: [{ lift: "bench", weightKg: 120, reps: 3, date: day(start, 17) }] });
+    expect(typed.ledger.filter((e) => e.type === "muscle_level_up")).toEqual([]);
+    expect(typed.muscleLevels.find((m) => m.region === "chest")).toMatchObject({ level: "advanced", status: "level" });
+  });
+
+  test("workouts without sets still count for XP but not for muscles", () => {
+    const snap = replayGame({ ...base, foods: [], water: [], workouts: squats(145).map(({ sets, ...w }) => w), nowMs });
+    expect(snap.ledger.some((e) => e.type === "muscle_level_up")).toBe(false);
+    expect(snap.muscleLevels.every((m) => m.status === "not-enough")).toBe(true);
+  });
+});
