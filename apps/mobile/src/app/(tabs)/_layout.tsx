@@ -13,7 +13,7 @@ export default function TabsLayout() {
 
   return (
     <>
-      <NativeTabs tintColor={c.accentText} minimizeBehavior="onScrollDown">
+      <NativeTabs tintColor={c.accentText} minimizeBehavior="never">
         <NativeTabs.Trigger name="(today)">
           <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
           <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
