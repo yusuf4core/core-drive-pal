@@ -1,36 +1,102 @@
 import { inviteByCode } from "@4core/core/onboarding";
-import { Stack } from "expo-router";
+import { router, Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { type ReactNode, useEffect, useRef } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useProfile } from "@/data/queries";
+import { nextSignedInStep } from "@4core/core/onboarding-flow";
+import { ErrorScreen } from "@/components/ErrorScreen";
+import { useActivePlan, useProfile } from "@/data/queries";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { Button, space, Text, ToastProvider, useAppFonts, useColours } from "@/ui";
+import { space, Text, ToastProvider, useAppFonts, useColours } from "@/ui";
 
 void SplashScreen.preventAutoHideAsync();
 
+// Where each signed-in step lives, and the first route segment that counts as being there.
+const STEP_ROUTES = {
+  "reset-password": { href: "/reset-password", segment: "reset-password" },
+  username: { href: "/username", segment: "(onboarding)" },
+  join: { href: "/join", segment: "(onboarding)" },
+  home: { href: "/", segment: "(tabs)" },
+} as const;
+// Screens that finish their own work and then hand back to the layout.
+const PASS_THROUGH = new Set(["auth", "invite"]);
+
 function RootStack() {
   const c = useColours();
-  const { session, loading } = useAuth();
+  const { session, loading, recovering } = useAuth();
   const profile = useProfile();
+  const plan = useActivePlan();
   const onboarding = useOnboarding();
-  const save = useSaveOnboarding(session);
+  const segments = useSegments();
   const signedIn = session !== null;
-  const needsUsername = signedIn && profile.data !== undefined && !profile.data.username;
-  // After the username step, a member who came from an invite is offered the group.
-  const invite = signedIn && !needsUsername && !save.saving ? inviteByCode(onboarding.pendingInvite) : null;
-  const inOnboarding = needsUsername || invite !== null;
-  // Hold a loading cover until we know which group the member belongs in, so the wrong one never flashes.
-  const booting = loading || !onboarding.ready || (signedIn && profile.isPending);
+  // Rebuilding a plan waits for the server's answer from this launch, never the cache on the phone.
+  const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching;
+  const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
+  const lookupFailed = signedIn && (profile.isError || plan.isError);
+  // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
+  const booting = loading || !onboarding.ready || (signedIn && !lookupFailed && (profile.isPending || plan.isPending));
+  const invite = inviteByCode(onboarding.pendingInvite);
+  const step =
+    signedIn && !booting && !lookupFailed
+      ? nextSignedInStep({ recovering, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, pendingInvite: invite !== null })
+      : null;
 
   useEffect(() => {
     if (!booting) void SplashScreen.hideAsync();
   }, [booting]);
+
+  // The cache saved on the phone decides the first screen straight away (and offline); the server
+  // then has the last word once per launch, in case a step was undone elsewhere.
+  const uid = session?.user.id ?? null;
+  const { refetch: refetchProfile } = profile;
+  const { refetch: refetchPlan } = plan;
+  useEffect(() => {
+    if (!uid) return;
+    void refetchProfile();
+    void refetchPlan();
+  }, [uid, refetchProfile, refetchPlan]);
+
+  // On every launch and after every change, a signed-in member is sent to their first unfinished step.
+  // Each target is asked for once: the router settles in its own time, and asking again on every
+  // render loops.
+  const here = segments[0] ?? "";
+  const path = segments.join("/");
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!step || step === "plan" || PASS_THROUGH.has(here)) {
+      asked.current = null;
+      return;
+    }
+    const target = STEP_ROUTES[step];
+    const sub = path.split("/")[1];
+    const there = step === "home" ? here === "(tabs)" || here === "profile" : here === target.segment && (target.segment !== "(onboarding)" || sub === step);
+    if (there) {
+      asked.current = null;
+      return;
+    }
+    if (asked.current === target.href) return;
+    asked.current = target.href;
+    router.replace(target.href);
+  }, [step, here, path]);
+
+  let cover: ReactNode = null;
+  if (lookupFailed) {
+    cover = <ErrorScreen error={profile.error ?? plan.error} onRetry={() => void Promise.all([profile.refetch(), plan.refetch()])} />;
+  } else if (save.failed) {
+    cover = <ErrorScreen title="Could not save your plan" message="Check your connection. Your answers are still on this phone." onRetry={save.retry} />;
+  } else if (booting || save.saving || step === "plan") {
+    cover = (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg, backgroundColor: c.bg }}>
+        <ActivityIndicator color={c.accentText} />
+        {save.saving ? <Text tone="muted">Saving your plan</Text> : null}
+      </View>
+    );
+  }
 
   return (
     <>
@@ -38,10 +104,13 @@ function RootStack() {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && inOnboarding}>
+        {/* Also open while the step is still being worked out or the plan saves, under the cover, so
+            a signed-in member always has a screen: with every group closed the router falls back
+            to a link screen, which showed blank or looped. */}
+        <Stack.Protected guard={signedIn && (step === null || step === "plan" || step === "username" || step === "join")}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !inOnboarding}>
+        <Stack.Protected guard={step === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
         </Stack.Protected>
@@ -49,27 +118,15 @@ function RootStack() {
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
         <Stack.Screen name="auth/callback" />
+        <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="invite/[code]" />
       </Stack>
-      {booting || save.saving || save.failed ? (
-        <View style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", gap: space.lg, padding: space.xxl, backgroundColor: c.bg }}>
-          {save.failed ? (
-            <>
-              <Text variant="heading" align="center">Could not save your plan</Text>
-              <Text tone="muted" align="center">Check your connection. Your answers are still on this phone.</Text>
-              <Button label="Try again" onPress={save.retry} />
-            </>
-          ) : (
-            <>
-              <ActivityIndicator color={c.accentText} />
-              {save.saving ? <Text tone="muted">Saving your plan</Text> : null}
-            </>
-          )}
-        </View>
-      ) : null}
+      {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 
 export default function RootLayout() {
   const fontsReady = useAppFonts();

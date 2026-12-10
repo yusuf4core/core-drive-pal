@@ -28,7 +28,7 @@ export function checkUsernameRules(raw: string): UsernameVerdict {
   if (!USERNAME_PATTERN.test(name)) return { ok: false, reason: "Use letters, numbers and underscores only." };
   const plain = normaliseUsername(name);
   const lower = name.toLowerCase().replace(/_/g, "");
-  if (BLOCKED_PARTS.some((word) => plain.includes(word) || lower.includes(word))) return { ok: false, reason: "That username isn't allowed. Try another." };
+  if (BLOCKED_PARTS.some((word) => plain.includes(word) || lower.includes(word))) return { ok: false, reason: "That username isn’t allowed. Try another." };
   const base = lower.replace(/[0-9]+$/, "");
   if (RESERVED.includes(lower) || RESERVED.includes(base)) return { ok: false, reason: "That username is reserved. Try another." };
   return { ok: true };

@@ -4,7 +4,10 @@ import {
   checkBirthday,
   checkBodyStats,
   defaultOnboardingAnswers,
-  nativeQuestionProgress,
+  QUESTIONS_INTRO,
+  answersFromProfile,
+  nextSignedInStep,
+  canContinue,
   onboardingPlanPreferences,
   questionNumber,
   restoreOnboardingAnswers,
@@ -82,18 +85,65 @@ describe("buildOnboardingResult", () => {
   });
 });
 
+describe("canContinue", () => {
+  const empty = defaultOnboardingAnswers();
+  it("waits for an answer on each question", () => {
+    expect(canContinue("birthday", empty)).toBe(false);
+    expect(canContinue("birthday", { ...empty, dob: { d: "1", m: "2", y: "200" } })).toBe(false);
+    expect(canContinue("birthday", { ...empty, dob: { d: "1", m: "2", y: "2000" } })).toBe(true);
+    expect(canContinue("goal", empty)).toBe(false);
+    expect(canContinue("goal", { ...empty, goal: "lean" })).toBe(true);
+    expect(canContinue("experience", { ...empty, experience: "beginner" })).toBe(false);
+    expect(canContinue("experience", { ...empty, experience: "beginner", equipment: "gym" })).toBe(true);
+    expect(canContinue("body", empty)).toBe(false);
+    expect(canContinue("body", { ...empty, sex: "female" })).toBe(true);
+  });
+  it("starts training answered, from its defaults", () => {
+    expect(canContinue("training", empty)).toBe(true);
+    expect(canContinue("training", { ...empty, timeSlot: null })).toBe(false);
+  });
+  it("lets screens that are not questions continue", () => {
+    expect(canContinue("plan", empty)).toBe(true);
+  });
+});
+
 describe("small rules", () => {
   it("caps under 18 sessions at 60 minutes", () => {
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 17).minutes).toBe(60);
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 30).minutes).toBe(75);
   });
   it("counts five questions", () => {
-    expect(nativeQuestionProgress(1)).toBe("1 of 5 quick questions");
-    expect(nativeQuestionProgress(9)).toBe("5 of 5 quick questions");
+    expect(QUESTIONS_INTRO).toBe("5 quick questions to build your plan");
+    expect(questionNumber("birthday")).toBe(1);
     expect(questionNumber("body")).toBe(5);
     expect(questionNumber("plan")).toBe(null);
   });
   it("shows the marketing box from 16", () => {
     expect(showMarketingConsent(16)).toBe(true);
+  });
+});
+
+describe("resuming after sign-in", () => {
+  const steps = { recovering: false, hasPlan: true, hasUsername: true, pendingInvite: false };
+  it("goes to the first unfinished step", () => {
+    expect(nextSignedInStep({ ...steps, recovering: true, hasPlan: false })).toBe("reset-password");
+    expect(nextSignedInStep({ ...steps, hasPlan: false, hasUsername: false })).toBe("plan");
+    expect(nextSignedInStep({ ...steps, hasUsername: false, pendingInvite: true })).toBe("username");
+    expect(nextSignedInStep({ ...steps, pendingInvite: true })).toBe("join");
+    expect(nextSignedInStep(steps)).toBe("home");
+  });
+  const profile = { date_of_birth: "2000-03-14", goal: "build", experience: "intermediate", equipment: "gym", training_days: 3, sex: "male", activity: null, height_cm: 182, weight_kg: null };
+  it("rebuilds answers from a saved profile", () => {
+    const a = answersFromProfile(profile, "morning");
+    expect(a.dob).toEqual({ d: "14", m: "03", y: "2000" });
+    expect(a.trainingDays).toBe(3);
+    expect(a.timeSlot).toBe("morning");
+    expect(a.heightCm).toBe("182");
+    expect(a.weightKg).toBe("");
+    expect(buildOnboardingResult(a, today)?.plan.days.length).toBe(3);
+  });
+  it("falls back to defaults and refuses an unreadable birthday", () => {
+    expect(answersFromProfile({ ...profile, training_days: null }, null)?.trainingDays).toBe(4);
+    expect(answersFromProfile({ ...profile, date_of_birth: "14/03/2000" }, null)).toBe(null);
   });
 });

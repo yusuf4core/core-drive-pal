@@ -41,7 +41,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
     id: "core-performance",
     term: "Performance core",
     category: "4core",
-    definition: "Tracks today's planned training session or a logged rest day.",
+    definition: "Tracks today’s planned training session or a logged rest day.",
     why: "Showing up for both training and planned rest keeps progress steady.",
     example: "Finish Upper B on a training day, or tap Log rest day on a rest day.",
   },
@@ -275,7 +275,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
     category: "game",
     definition: "Consecutive days where you showed up with at least one healthy action.",
     why: "Consistency beats occasional big days. Planned rest days count too.",
-    example: "Log a meal, water, a workout or a rest day to secure today's streak.",
+    example: "Log a meal, water, a workout or a rest day to secure today’s streak.",
   },
   {
     id: "streak-freeze",
@@ -299,7 +299,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
     category: "game",
     definition: "Three daily goals and weekly challenges tailored to your fuel and training.",
     why: "Break a big day into clear, bite-sized wins that earn bonus XP.",
-    example: "Log breakfast, hit your water target and finish today's planned session.",
+    example: "Log breakfast, hit your water target and finish today’s planned session.",
   },
   {
     id: "leagues",

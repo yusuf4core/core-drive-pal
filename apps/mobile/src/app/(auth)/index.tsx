@@ -1,6 +1,6 @@
 import { localDateKey } from "@4core/core/data";
 import { inviteByCode } from "@4core/core/onboarding";
-import { buildOnboardingResult, checkBirthday, checkBodyStats, defaultOnboardingAnswers, nativeQuestionProgress, ONBOARDING_STEPS, questionNumber } from "@4core/core/onboarding-flow";
+import { buildOnboardingResult, canContinue, checkBirthday, checkBodyStats, defaultOnboardingAnswers, ONBOARDING_STEPS } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { BackHandler } from "react-native";
@@ -9,7 +9,6 @@ import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FirstLogStep, G
 import { AUTH_REDIRECT_URL, authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
 import { db } from "@/lib/supabase";
-import { useToast } from "@/ui";
 
 // New members see this first, before any account. Answers are kept on the device (lib/onboarding)
 // and saved to their profile once the account exists (see useSaveOnboarding in the root layout).
@@ -17,13 +16,13 @@ const LAST_QUESTION = ONBOARDING_STEPS.indexOf("body");
 const PROGRESS_TOTAL = ONBOARDING_STEPS.indexOf("save") + 1;
 
 export default function OnboardingScreen() {
-  const toast = useToast();
   const { answers: a, update, accountEmail, setAccountEmail } = useOnboarding();
   const [birthdayError, setBirthdayError] = useState("");
   const [bodyErrors, setBodyErrors] = useState<Partial<Record<"sex" | "heightCm" | "weightKg", string>>>({});
   const [underAge, setUnderAge] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
 
   const stepName = ONBOARDING_STEPS[Math.max(0, Math.min(ONBOARDING_STEPS.length - 1, a.step))] ?? "welcome";
   const stepIndex = ONBOARDING_STEPS.indexOf(stepName);
@@ -54,8 +53,8 @@ export default function OnboardingScreen() {
   }, [stepIndex, stepName, result, update]);
 
   const frame: Frame = { progress: { value: Math.min(stepIndex + 1, PROGRESS_TOTAL), total: PROGRESS_TOTAL }, onBack: back };
-  const q = questionNumber(stepName);
-  const progress = q ? nativeQuestionProgress(q) : "";
+  // Choosing an answer only highlights it. Continue moves on, once there is an answer.
+  const canGo = canContinue(stepName, a);
   const signIn = () => router.push("/sign-in");
 
   if (underAge) {
@@ -83,7 +82,7 @@ export default function OnboardingScreen() {
             update(changes);
           }}
           error={birthdayError}
-          progress={progress}
+          canGo={canGo}
           onNext={() => {
             const verdict = checkBirthday(a.dob);
             if (verdict.ok) go(stepIndex + 1);
@@ -100,16 +99,15 @@ export default function OnboardingScreen() {
         <GoalStep
           frame={frame}
           a={a}
-          progress={progress}
-          onPick={(goal) => {
-            update({ goal, step: stepIndex + 1 });
-          }}
+          canGo={canGo}
+          update={update}
+          onNext={() => go(stepIndex + 1)}
         />
       );
     case "training":
-      return <TrainingStep frame={frame} a={a} update={update} progress={progress} onNext={() => go(stepIndex + 1)} />;
+      return <TrainingStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => go(stepIndex + 1)} />;
     case "experience":
-      return <ExperienceStep frame={frame} a={a} update={update} progress={progress} onNext={() => go(stepIndex + 1)} />;
+      return <ExperienceStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => go(stepIndex + 1)} />;
     case "body":
       return (
         <BodyStep
@@ -120,7 +118,7 @@ export default function OnboardingScreen() {
             update(changes);
           }}
           errors={bodyErrors}
-          progress={progress}
+          canGo={canGo}
           onNext={() => {
             const verdict = checkBodyStats(a);
             if (verdict.ok) go(stepIndex + 1);
@@ -164,6 +162,7 @@ export default function OnboardingScreen() {
               return;
             }
             setAccountEmail(form.email);
+            setCodeSentAt(Date.now());
             go(stepIndex + 1);
           }}
         />
@@ -173,15 +172,22 @@ export default function OnboardingScreen() {
         <CheckEmailStep
           frame={{ ...frame, progress: { value: PROGRESS_TOTAL, total: PROGRESS_TOTAL } }}
           email={accountEmail ?? "your email"}
+          sentAt={codeSentAt}
           onSignIn={signIn}
           onChangeEmail={() => {
             setAccountEmail(null);
             go(ONBOARDING_STEPS.indexOf("save"));
           }}
+          onVerify={async (token) => {
+            if (!accountEmail) return "Go back and enter your email again.";
+            // A confirmed code signs the member in. The root layout then saves their answers.
+            const { error } = await db.auth.verifyOtp({ email: accountEmail, token, type: "signup" });
+            return error ? authMessage(error) : null;
+          }}
           onResend={async () => {
-            if (!accountEmail) return;
+            if (!accountEmail) return "Go back and enter your email again.";
             const { error } = await db.auth.resend({ type: "signup", email: accountEmail, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
-            toast(error ? authMessage(error) : "Email sent. Check your inbox.", error ? "error" : "default");
+            return error ? authMessage(error) : null;
           }}
         />
       );

@@ -1,8 +1,8 @@
-import { buildOnboardingResult, showMarketingConsent, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { answersFromProfile, buildOnboardingResult, showMarketingConsent, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import type { Db } from "./client";
 import { addWater } from "./logs";
 import { savePlan, type SavedPlan } from "./plans";
-import { recordConsent, updateProfile, updateSettings } from "./profile";
+import { getProfile, getSettings, recordConsent, updateProfile, updateSettings } from "./profile";
 
 /**
  * Saves what a new member answered during onboarding, once their account exists: profile fields,
@@ -29,4 +29,16 @@ export async function saveOnboarding(db: Db, answers: OnboardingAnswers, opts: {
   const saved = await savePlan(db, result.plan, { source: "generated", active: true });
   if (answers.firstDrinkLogged && answers.firstDrinkDay === opts.localDay) await addWater(db, opts.localDay, 250);
   return saved;
+}
+
+/**
+ * Makes the plan again from the saved profile, when the member has none: the answers kept on the
+ * phone are gone (another phone) or an earlier save stopped part way. Consents are not touched.
+ */
+export async function regeneratePlanFromProfile(db: Db, opts: { today?: Date } = {}): Promise<SavedPlan> {
+  const [profile, settings] = await Promise.all([getProfile(db), getSettings(db)]);
+  const answers = answersFromProfile(profile, settings.training_time_slot ?? null);
+  const result = answers ? buildOnboardingResult(answers, opts.today) : null;
+  if (!result) throw new Error("The profile is missing what a plan needs.");
+  return savePlan(db, result.plan, { source: "generated", active: true });
 }

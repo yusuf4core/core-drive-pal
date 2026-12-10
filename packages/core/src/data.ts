@@ -66,7 +66,7 @@ export function rewardAt(at: number, foundersClaimed: number): Reward {
       ? { at, kind: "sixpack", title: "6-pack, your mix", desc: "Founders slots are gone. Mix any 6 from the launched range." }
       : { at, kind: "founders", title: "Founders Package", desc: `All 9 SKUs. First 300 members only. ${300 - foundersClaimed} slots left.` };
   if (isRaffle(at))
-    return { at, kind: "raffle", title: "Quarterly raffle entry", desc: "A month's supply of 4Core. One entry per draw, extras roll over. Next draw 31 December." };
+    return { at, kind: "raffle", title: "Quarterly raffle entry", desc: "A month’s supply of 4Core. One entry per draw, extras roll over. Next draw 31 December." };
   return { at, kind: "can", title: "One can, your choice", desc: at === 500 ? "Then another at every 200 points." : "" };
 }
 

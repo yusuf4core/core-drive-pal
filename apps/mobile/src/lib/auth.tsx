@@ -1,25 +1,49 @@
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { clearQueryCache } from "./query";
 import { db } from "./supabase";
 
-type AuthState = { session: Session | null; loading: boolean };
+type AuthState = {
+  session: Session | null;
+  loading: boolean;
+  /** Signed in with a password reset code: only the new password screen is open until it is saved. */
+  recovering: boolean;
+  endRecovery: () => void;
+};
 
-const AuthContext = createContext<AuthState>({ session: null, loading: true });
+const AuthContext = createContext<AuthState>({ session: null, loading: true, recovering: false, endRecovery: () => undefined });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ session: null, loading: true });
+  const [state, setState] = useState({ session: null as Session | null, loading: true, recovering: false });
+  const endRecovery = useCallback(() => setState((s) => ({ ...s, recovering: false })), []);
 
   useEffect(() => {
-    db.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
+    db.auth.getSession().then(async ({ data }) => {
+      // A saved session can outlive its account (deleted elsewhere). The server then refuses the
+      // user, and the member is signed out instead of being stuck. Network errors keep the session.
+      if (data.session) {
+        const { error } = await db.auth.getUser();
+        if (error && (error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message))) {
+          await db.auth.signOut({ scope: "local" });
+          setState((s) => ({ ...s, session: null, loading: false }));
+          return;
+        }
+      }
+      setState((s) => ({ ...s, session: data.session, loading: false }));
+    });
     const { data } = db.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") void clearQueryCache();
-      setState({ session, loading: false });
+      setState((s) => ({
+        session,
+        loading: false,
+        recovering: event === "PASSWORD_RECOVERY" ? true : event === "SIGNED_OUT" ? false : s.recovering,
+      }));
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
+  const value = useMemo(() => ({ ...state, endRecovery }), [state, endRecovery]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

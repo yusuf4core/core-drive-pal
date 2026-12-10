@@ -2,12 +2,14 @@ import { PASSWORD_MIN_LENGTH } from "@4core/core/signup";
 import { router } from "expo-router";
 import { useState } from "react";
 import { AuthLayout } from "@/components/AuthLayout";
+import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { db } from "@/lib/supabase";
 import { Button, TextField, useToast } from "@/ui";
 
 export default function ResetPasswordScreen() {
   const toast = useToast();
+  const { endRecovery } = useAuth();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +21,7 @@ export default function ResetPasswordScreen() {
     setBusy(false);
     if (error) return setError(authMessage(error));
     toast("Password updated.");
+    endRecovery();
     router.replace("/");
   };
 

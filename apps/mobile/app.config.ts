@@ -13,6 +13,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: "com.fourcorenutrition.app",
     supportsTablet: false,
+    // Email links to app.4corefuel.com/auth/confirm open the app (universal links). The site serves
+    // apps/web/public/.well-known/apple-app-site-association, which names this team and bundle.
+    associatedDomains: ["applinks:app.4corefuel.com"],
+    ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
   },
   android: {
     package: "com.fourcorenutrition.app",
@@ -23,6 +27,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: "app.4corefuel.com", pathPrefix: "/auth/confirm" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
   },
   web: {
     output: "single",

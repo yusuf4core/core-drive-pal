@@ -102,7 +102,7 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
       audience: { minAge: 18, promotional: true, caffeineRelevant: true, stimRelevant: false, requiresMarketingForPush: true },
       priority: 100,
       cta: "Scan a can",
-      reason: `Because you're ${next.remaining} pts from ${nextName}`,
+      reason: `Because you’re ${next.remaining} pts from ${nextName}`,
       genericReason: "Weekend member bonus",
       status: ctx.redeemedIds.includes("offer-double-points") ? "redeemed" : "active",
       route: "/scan",
@@ -121,7 +121,7 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
     audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
     priority: 92,
     cta: "Copy early access code",
-    reason: "Because you're a 4Core member",
+    reason: "Because you’re a 4Core member",
     genericReason: "Member early access",
     status: ctx.redeemedIds.includes("offer-berry-drop") ? "redeemed" : "active",
   });
@@ -157,7 +157,7 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
     audience: { minAge: 18, promotional: true, caffeineRelevant: true, stimRelevant: true, requiresMarketingForPush: true },
     priority: gapDays >= 3 ? 95 : 80,
     cta: "Copy 15% code",
-    reason: gapDays >= 3 ? `Because it's been ${gapDays} days since your last scan` : "Because you're training 4 days a week",
+    reason: gapDays >= 3 ? `Because it’s been ${gapDays} days since your last scan` : "Because you’re training 4 days a week",
     genericReason: "12-pack member discount",
     status: ctx.redeemedIds.includes("offer-restock-12") ? "redeemed" : "active",
   });
@@ -174,7 +174,7 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
     audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
     priority: 74,
     cta: "Copy partner code",
-    reason: "Because you're on the Build 4-day programme",
+    reason: "Because you’re on the Build 4-day programme",
     genericReason: "4Core gym partner perk",
     status: ctx.redeemedIds.includes("offer-puregym") ? "redeemed" : "active",
   });
@@ -208,7 +208,7 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
       audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
       priority: 96,
       cta: "Copy 20% code",
-      reason: "Because you haven't scanned a can yet",
+      reason: "Because you haven’t scanned a can yet",
       genericReason: "Starter 6-pack offer",
       status: ctx.redeemedIds.includes("offer-winback") ? "redeemed" : "active",
     });

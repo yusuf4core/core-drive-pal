@@ -6,6 +6,7 @@ import {
   ACTIVITY_OPTIONS,
   EQUIPMENT_OPTIONS,
   EXPERIENCE_OPTIONS,
+  QUESTIONS_INTRO,
   SEX_OPTIONS,
   showMarketingConsent,
   type OnboardingAnswers,
@@ -16,10 +17,11 @@ import { availableSplits } from "@4core/core/training-plan";
 import { Flame, MailCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Share, View } from "react-native";
+import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
 import { Button, Chip, radius, SegmentedControl, Sheet, space, Text, TextField, useColours } from "@/ui";
-import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, QuestionCount, SectionLabel, Sub, Title } from "./parts";
+import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
 type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
 
@@ -44,29 +46,25 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
           {invite ? `${invite.inviterName} invited you to train together` : "Fuel, train and recover."}
         </Text>
         <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
-          {invite ? `Set up in a minute, then join ${invite.inviterName}'s group.` : "Every angle, one app."}
+          {invite ? `Set up in a minute, then join ${invite.inviterName}’s group.` : "Every angle, one app."}
         </Text>
       </View>
     </StepFrame>
   );
 }
 
-export function BirthdayStep({ frame, a, update, error, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; onNext: () => void; progress: string }) {
+export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; onNext: () => void; canGo: boolean }) {
   const parts = [
     { key: "d", label: "Day", placeholder: "DD", max: 2, flex: 1 },
     { key: "m", label: "Month", placeholder: "MM", max: 2, flex: 1 },
     { key: "y", label: "Year", placeholder: "YYYY", max: 4, flex: 1.5 },
   ] as const;
   return (
-    <StepFrame {...frame} footer={(
-      <>
-        <Button label="Next" onPress={onNext} />
-        <QuestionCount label={progress} />
-      </>
-    )}>
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
-          <Title>When's your birthday?</Title>
+          <Text variant="label" tone="accent">{QUESTIONS_INTRO}</Text>
+          <Title>When’s your birthday?</Title>
           <Sub>So we keep your plan and offers right for your age.</Sub>
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>
@@ -106,14 +104,14 @@ export function UnderAgeStep({ frame, onRestart }: { frame: Frame; onRestart: ()
   );
 }
 
-export function GoalStep({ frame, a, onPick, progress }: { frame: Frame; a: OnboardingAnswers; onPick: (goal: OnboardingAnswers["goal"]) => void; progress: string }) {
+export function GoalStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   return (
-    <StepFrame {...frame} footer={<QuestionCount label={progress} />}>
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
-        <Title>What's your main goal?</Title>
+        <Title>What’s your main goal?</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
           {ONBOARDING_GOALS.map((g) => (
-            <OptionCard key={g.id} label={g.label} desc={g.desc} selected={a.goal === g.id} onPress={() => onPick(g.id)} />
+            <OptionCard key={g.id} label={g.label} desc={g.desc} selected={a.goal === g.id} onPress={() => update({ goal: g.id })} />
           ))}
         </View>
       </>
@@ -121,16 +119,11 @@ export function GoalStep({ frame, a, onPick, progress }: { frame: Frame; a: Onbo
   );
 }
 
-export function TrainingStep({ frame, a, update, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; progress: string }) {
+export function TrainingStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   const splits = availableSplits(a.trainingDays);
   const split = a.split ?? "auto";
   return (
-    <StepFrame {...frame} footer={(
-      <>
-        <Button label="Next" onPress={onNext} />
-        <QuestionCount label={progress} />
-      </>
-    )}>
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 10 }}>
           <Title>How often do you train?</Title>
@@ -162,14 +155,9 @@ export function TrainingStep({ frame, a, update, onNext, progress }: { frame: Fr
   );
 }
 
-export function ExperienceStep({ frame, a, update, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; progress: string }) {
+export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   return (
-    <StepFrame {...frame} footer={(
-      <>
-        <Button label="Next" onPress={onNext} disabled={!a.experience || !a.equipment} />
-        <QuestionCount label={progress} />
-      </>
-    )}>
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <Title>How long have you trained?</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
@@ -188,15 +176,10 @@ export function ExperienceStep({ frame, a, update, onNext, progress }: { frame: 
   );
 }
 
-export function BodyStep({ frame, a, update, errors, onNext, progress }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; onNext: () => void; progress: string }) {
+export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; onNext: () => void; canGo: boolean }) {
   const decimal = (t: string) => t.replace(",", ".").replace(/[^\d.]/g, "");
   return (
-    <StepFrame {...frame} footer={(
-      <>
-        <Button label="Build my plan" onPress={onNext} />
-        <QuestionCount label={progress} />
-      </>
-    )}>
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
           <Title>About you</Title>
@@ -319,7 +302,7 @@ export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { f
             </View>
           </>
         ) : (
-          <Text tone="muted" align="center" style={{ maxWidth: 320 }}>Tap once to start today's Hydration core and kick off your streak.</Text>
+          <Text tone="muted" align="center" style={{ maxWidth: 320 }}>Tap once to start today’s Hydration core and kick off your streak.</Text>
         )}
       </View>
     </StepFrame>
@@ -386,22 +369,30 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, frame }:
   );
 }
 
-export function CheckEmailStep({ frame, email, onResend, onChangeEmail, onSignIn }: { frame: Frame; email: string; onResend: () => void; onChangeEmail: () => void; onSignIn: () => void }) {
+export function CheckEmailStep({ frame, email, sentAt, onVerify, onResend, onChangeEmail, onSignIn }: {
+  frame: Frame;
+  email: string;
+  sentAt: number | null;
+  onVerify: (code: string) => Promise<string | null>;
+  onResend: () => Promise<string | null>;
+  onChangeEmail: () => void;
+  onSignIn: () => void;
+}) {
   const c = useColours();
   return (
     <StepFrame {...frame} footer={(
       <>
-        <Button label="Send the email again" variant="secondary" onPress={onResend} />
         <LinkButton label="Use a different email" onPress={onChangeEmail} />
         <LinkButton label="I already have an account" onPress={onSignIn} />
       </>
     )}>
-      <View style={{ flex: 1, minHeight: 320, alignItems: "center", justifyContent: "center", gap: space.lg }}>
-        <MailCheck size={48} color={c.accentText} />
-        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 38 }}>Check your email</Text>
-        <Text tone="muted" align="center" style={{ maxWidth: 320 }}>
-          We sent a link to {email}. Open it on this phone to confirm your account. Your plan is saved here until then.
-        </Text>
+      <View style={{ gap: space.xl }}>
+        <View style={{ gap: space.md }}>
+          <MailCheck size={40} color={c.accentText} />
+          <Title>Check your email</Title>
+        </View>
+        <EmailCodeForm email={email} sentAt={sentAt} onVerify={onVerify} onResend={onResend} />
+        <Text variant="caption" tone="muted">Your plan is saved on this phone until then.</Text>
       </View>
     </StepFrame>
   );

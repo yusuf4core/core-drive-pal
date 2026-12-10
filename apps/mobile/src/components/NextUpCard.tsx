@@ -25,7 +25,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
         <Text variant="label" tone="muted">Next up</Text>
         <Chip label={next.when} selected={next.isToday} />
       </View>
-      {next.todayDone && !next.isToday ? <Text tone="muted">Today's session is done.</Text> : null}
+      {next.todayDone && !next.isToday ? <Text tone="muted">Today’s session is done.</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
           <Icon size={24} color={c.accentText} />
