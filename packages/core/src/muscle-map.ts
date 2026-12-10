@@ -279,8 +279,8 @@ export type WeekRegion = {
   done: number;
   /** The plan's sets for the whole week. */
   target: number;
-  /** The plan's sets for the sessions up to and including today. */
-  dueByToday: number;
+  /** The plan's sets for the sessions before today. Today's session is not due until the day is over. */
+  dueSoFar: number;
   /** Behind the plan so far this week. */
   undertrained: boolean;
 };
@@ -304,11 +304,22 @@ export function weekByRegion(sets: MapSet[], plan: PlanDay[] | null, today: stri
     for (const ex of day.exercises)
       for (const w of weightsForExercise(ex.id, ex.name, extra)) {
         target[w.region] += w.weight * ex.sets;
-        if (idx >= 0 && idx <= todayIdx) due[w.region] += w.weight * ex.sets;
+        if (idx >= 0 && idx < todayIdx) due[w.region] += w.weight * ex.sets;
       }
   }
   const round = (x: number) => Math.round(x * 2) / 2;
-  return MUSCLE_REGIONS.map((r) => ({ region: r, label: REGION_LABELS[r], done: round(done[r]), target: round(target[r]), dueByToday: round(due[r]), undertrained: due[r] > 0 && done[r] + 0.25 < due[r] }));
+  return MUSCLE_REGIONS.map((r) => ({ region: r, label: REGION_LABELS[r], done: round(done[r]), target: round(target[r]), dueSoFar: round(due[r]), undertrained: due[r] > 0 && done[r] + 0.25 < due[r] }));
+}
+
+/** One line for the This week view: the muscles furthest behind the plan, at most three named. */
+export function weekSummary(week: readonly WeekRegion[]): string {
+  const planned = week.filter((r) => r.target > 0 || r.done > 0);
+  if (!planned.length) return "No sets this week yet.";
+  const behind = week.filter((r) => r.undertrained).sort((a, b) => b.dueSoFar - b.done - (a.dueSoFar - a.done));
+  if (!behind.length) return "On track with the plan so far.";
+  const named = behind.slice(0, 3).map((r) => r.label.toLowerCase());
+  const more = behind.length - named.length;
+  return `Behind the plan so far: ${named.join(", ")}${more ? ` and ${more} more` : ""}.`;
 }
 
 // ---------------------------------------------------------------- Suggestions

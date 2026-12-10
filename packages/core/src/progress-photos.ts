@@ -50,7 +50,14 @@ export function photoPath(userId: string, photoId: string): string {
 
 const COMPARE_LIFTS: StandardLift[] = ["squat", "bench", "deadlift"];
 
-export type CompareRow = { label: string; before: string; after: string; change: string };
+export type CompareRow = { label: string; before: string; after: string; change: string; line: string };
+
+/** One line for a row: both values, or the one there is and when it was logged. */
+function compareLine(before: number | null, after: number | null): string {
+  if (before !== null && after !== null) return `${kg(before)} to ${kg(after)}`;
+  if (after !== null) return `${kg(after)}, first logged since`;
+  return before !== null ? `${kg(before)}, none logged since` : "Not logged";
+}
 
 const kg = (n: number) => `${Math.round(n * 10) / 10} kg`;
 const change = (a: number | null, b: number | null) => {
@@ -68,6 +75,7 @@ export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], w
       before: before.bodyweightKg === null ? "Not logged" : kg(before.bodyweightKg),
       after: after.bodyweightKg === null ? "Not logged" : kg(after.bodyweightKg),
       change: change(before.bodyweightKg, after.bodyweightKg),
+      line: compareLine(before.bodyweightKg, after.bodyweightKg),
     });
   }
   const at = (d: PhotoDay) => bestLifts({ ...who, bodyweightKg: d.bodyweightKg ?? who.bodyweightKg, today: d.date, sets });
@@ -77,7 +85,7 @@ export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], w
     const x = a.get(lift);
     const y = b.get(lift);
     if (!x && !y) continue;
-    rows.push({ label: `${(x ?? y)!.label}, est. 1RM`, before: x ? kg(x.e1rmKg) : "Not logged", after: y ? kg(y.e1rmKg) : "Not logged", change: change(x?.e1rmKg ?? null, y?.e1rmKg ?? null) });
+    rows.push({ label: `${(x ?? y)!.label}, est. 1RM`, before: x ? kg(x.e1rmKg) : "Not logged", after: y ? kg(y.e1rmKg) : "Not logged", change: change(x?.e1rmKg ?? null, y?.e1rmKg ?? null), line: compareLine(x?.e1rmKg ?? null, y?.e1rmKg ?? null) });
   }
   return rows;
 }

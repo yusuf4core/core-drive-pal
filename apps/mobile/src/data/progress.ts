@@ -123,16 +123,17 @@ export function useSavePhotos() {
       const phoneOnly = settings.data?.photos_on_phone_only ?? false;
       const takenOn = localDateKey();
       const bodyweightKg = profile.data?.weight_kg ? Number(profile.data.weight_kg) : null;
-      const saved: ProgressPhoto[] = [];
-      for (const shot of shots) {
-        const id = randomUUID();
-        const source = new File(shot.uri);
-        let jpeg: ArrayBuffer | null = null;
-        if (phoneOnly) source.copy(localPhotoFile(id));
-        else jpeg = await source.arrayBuffer();
-        saved.push(await addProgressPhoto(db, { id, takenOn, pose: shot.pose, bodyweightKg, jpeg }));
-      }
-      return saved;
+      // The poses upload side by side, so a set of three takes about as long as one photo.
+      return Promise.all(
+        shots.map(async (shot): Promise<ProgressPhoto> => {
+          const id = randomUUID();
+          const source = new File(shot.uri);
+          let jpeg: ArrayBuffer | null = null;
+          if (phoneOnly) source.copy(localPhotoFile(id));
+          else jpeg = await source.arrayBuffer();
+          return addProgressPhoto(db, { id, takenOn, pose: shot.pose, bodyweightKg, jpeg });
+        }),
+      );
     },
     onSuccess: () => client.invalidateQueries({ queryKey: progressKeys.photos(uid) }),
   });

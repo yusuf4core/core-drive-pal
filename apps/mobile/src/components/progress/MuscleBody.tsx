@@ -44,7 +44,7 @@ export function MuscleBody({ side, gender, shades, muted = false, onPress, scale
         defaultFill={empty}
         defaultStroke={c.borderStrong}
         defaultStrokeWidth={0.6}
-        hiddenParts={["hair"]}
+        hiddenParts={side === "front" ? ["hair"] : []}
         onBodyPartPress={(part) => {
           const region = part.slug ? regionForPart(part.slug, side) : null;
           if (region && onPress) onPress(region);

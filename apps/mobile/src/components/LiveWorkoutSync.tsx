@@ -43,16 +43,21 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
   const historyRef = useRef(history.data);
   historyRef.current = history.data;
   const dob = profile.data?.date_of_birth;
+  const dobRef = useRef(dob);
+  dobRef.current = dob;
+  const saveRef = useRef(saveLive);
+  saveRef.current = saveLive;
+  // Only a change to the sets schedules a save. Nothing the save itself changes can start another one.
   useEffect(() => {
     if (!exercises) return;
     const t = setTimeout(() => {
       const w = getLive();
       if (!w) return;
       const past = (historyRef.current ?? []).filter((h) => h.id !== w.id);
-      saveLive(liveEntry(w, past, ageOn(dob, Date.now())), { planId: w.planId, planSessionId: w.planSessionId });
+      saveRef.current(liveEntry(w, past, ageOn(dobRef.current, Date.now())), { planId: w.planId, planSessionId: w.planSessionId });
     }, SAVE_AFTER_MS);
     return () => clearTimeout(t);
-  }, [exercises, saveLive, dob]);
+  }, [exercises]);
 
   // The end-of-rest alert for when the phone is in a pocket, and the Live Activity hook for Step 11.
   const endsAt = live?.rest?.endsAt ?? null;

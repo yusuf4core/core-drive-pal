@@ -69,9 +69,16 @@ describe("progress photos", () => {
       { date: "2026-11-28", exerciseId: "back-squat", weightKg: 110, reps: 5, done: true, setType: "working" },
     ];
     const rows = compareRows(before, after, sets, { sex: "male", age: 30, bodyweightKg: 82 });
-    expect(rows[0]).toEqual({ label: "Bodyweight", before: "84 kg", after: "81.5 kg", change: "−2.5 kg" });
-    expect(rows[1]).toEqual({ label: "Squat, est. 1RM", before: "117 kg", after: "128 kg", change: "+11 kg" });
+    expect(rows[0]).toEqual({ label: "Bodyweight", before: "84 kg", after: "81.5 kg", change: "−2.5 kg", line: "84 kg to 81.5 kg" });
+    expect(rows[1]).toEqual({ label: "Squat, est. 1RM", before: "117 kg", after: "128 kg", change: "+11 kg", line: "117 kg to 128 kg" });
     expect(rows).toHaveLength(2);
+  });
+
+  it("says when a lift was first logged after the earlier date", () => {
+    const [after, before] = photoDays(photos);
+    const sets = [{ date: "2026-11-28", exerciseId: "back-squat", weightKg: 110, reps: 5, done: true, setType: "working" }];
+    const squat = compareRows(before, after, sets, { sex: "male", age: 30, bodyweightKg: 82 })[1];
+    expect(squat).toMatchObject({ before: "Not logged", change: "", line: "128 kg, first logged since" });
   });
 
   it("reminds a month after the last photos, never in the past", () => {

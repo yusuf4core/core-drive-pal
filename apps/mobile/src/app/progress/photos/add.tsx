@@ -16,13 +16,15 @@ import { Button, IconButton, radius, space, Text, useToast } from "@/ui";
 
 const WHITE = "#ffffff";
 const GUIDE = "rgba(255,255,255,0.8)";
+/** Keeps white text readable over a bright photo or camera feed. */
+const SCRIM = "rgba(0,0,0,0.55)";
 
 /** The outline to stand inside. Front and back follow the body diagram; side is a simple profile. */
 function Outline({ pose, gender }: { pose: Pose; gender: "male" | "female" }) {
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }}>
       {pose === "side" ? (
-        <Svg width="60%" height="88%" viewBox="0 0 100 300">
+        <Svg width="60%" height="100%" viewBox="0 0 100 300">
           <Circle cx="52" cy="22" r="16" stroke={GUIDE} strokeWidth="1.5" fill="none" strokeDasharray="5 4" />
           <Path d="M46 38 C40 50 34 60 36 80 C38 100 34 120 38 140 C40 160 36 170 40 190 C42 220 40 250 42 284 L62 284 C62 250 64 220 62 190 C66 170 64 150 66 130 C70 110 66 90 66 70 C66 56 60 46 58 38" stroke={GUIDE} strokeWidth="1.5" fill="none" strokeDasharray="5 4" />
           <Line x1="50" y1="0" x2="50" y2="300" stroke="rgba(255,255,255,0.35)" strokeWidth="0.8" />
@@ -30,7 +32,7 @@ function Outline({ pose, gender }: { pose: Pose; gender: "male" | "female" }) {
         </Svg>
       ) : (
         <View style={{ opacity: 0.85 }}>
-          <Body data={[]} side={pose} gender={gender} scale={1.35} border={GUIDE} defaultFill="transparent" defaultStroke={GUIDE} defaultStrokeWidth={1} hiddenParts={["hair"]} />
+          <Body data={[]} side={pose} gender={gender} scale={1.35} border={GUIDE} defaultFill="transparent" defaultStroke={GUIDE} defaultStrokeWidth={1} hiddenParts={pose === "front" ? ["hair"] : []} />
         </View>
       )}
     </View>
@@ -112,25 +114,29 @@ export default function AddPhotos() {
       ) : permission?.granted ? (
         <CameraView ref={camera} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} facing="back" accessibilityLabel={`Camera. ${POSE_HINTS[pose]}`} />
       ) : null}
-      <Outline pose={pose} gender={gender} />
-      <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <View style={{ paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg, flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: SCRIM }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="heading" style={{ color: WHITE }}>{POSE_LABELS[pose]} ({index + 1} of {POSES.length})</Text>
           <Text variant="caption" style={{ color: "#d8d8d8" }}>{POSE_HINTS[pose]}</Text>
         </View>
         <IconButton icon={<X size={22} color={WHITE} />} label="Close" onPress={() => router.back()} />
       </View>
-      <View style={{ flex: 1 }} />
+      <View style={{ flex: 1, margin: space.md }}>
+        <Outline pose={pose} gender={gender} />
+      </View>
       {!permission?.granted && !current ? (
-        <View style={{ padding: space.lg, gap: space.sm }}>
+        <View style={{ marginHorizontal: space.lg, marginBottom: space.md, padding: space.md, gap: space.sm, borderRadius: radius.card, backgroundColor: SCRIM }}>
           <Text style={{ color: WHITE }} align="center">Allow the camera to take your photos, or choose them from your library.</Text>
           <Button label="Allow camera" onPress={() => void requestPermission()} disabled={!permission} />
         </View>
       ) : null}
-      <View style={{ paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg, gap: space.md }}>
+      <View style={{ paddingTop: space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg, gap: space.md, backgroundColor: SCRIM }}>
         {current ? (
           <View style={{ flexDirection: "row", gap: space.sm }}>
-            <Button label="Retake" variant="secondary" icon={<RefreshCw size={18} color="#000000" />} onPress={() => setShots((s) => ({ ...s, [pose]: undefined }))} style={{ flex: 1, backgroundColor: WHITE }} />
+            <Pressable onPress={() => setShots((s) => ({ ...s, [pose]: undefined }))} accessibilityRole="button" style={{ flex: 1, minHeight: 52, borderRadius: radius.pill, backgroundColor: WHITE, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm }}>
+              <RefreshCw size={18} color="#000000" />
+              <Text variant="bodyStrong" style={{ color: "#000000" }}>Retake</Text>
+            </Pressable>
             <Button label={index < POSES.length - 1 ? "Next pose" : "Review"} onPress={next} style={{ flex: 1 }} />
           </View>
         ) : (

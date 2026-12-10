@@ -61,7 +61,7 @@ export default function ComparePhotos() {
             {rows.map((r) => (
               <View key={r.label} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: 2 }}>
                 <Text variant="bodyStrong" style={{ flexGrow: 1, flexBasis: 140 }}>{r.label}</Text>
-                <Text tone="muted">{r.before} to {r.after}</Text>
+                <Text tone="muted">{r.line}</Text>
                 <Text variant="data" tone="accent">{r.change}</Text>
               </View>
             ))}

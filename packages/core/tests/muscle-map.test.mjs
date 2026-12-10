@@ -162,7 +162,7 @@ describe("this week", () => {
     expect(weekStart(TODAY)).toBe("2026-12-14");
     const week = weekByRegion([set("2026-12-14", "bench-press", 60, 8), set("2026-12-13", "bench-press", 60, 8)], plan, TODAY);
     const chest = week.find((w) => w.region === "chest");
-    expect(chest).toMatchObject({ done: 1, target: 4, dueByToday: 4, undertrained: true });
+    expect(chest).toMatchObject({ done: 1, target: 4, dueSoFar: 4, undertrained: true });
     expect(week.find((w) => w.region === "triceps").done).toBe(0.5);
   });
 
@@ -171,7 +171,20 @@ describe("this week", () => {
     const week = weekByRegion(sets, plan, TODAY);
     expect(week.find((w) => w.region === "chest").undertrained).toBe(false);
     // Friday's squats are not due yet on Wednesday.
-    expect(week.find((w) => w.region === "quadriceps")).toMatchObject({ target: 4, dueByToday: 0, undertrained: false });
+    expect(week.find((w) => w.region === "quadriceps")).toMatchObject({ target: 4, dueSoFar: 0, undertrained: false });
+  });
+
+  it("does not count today's session as due until the day is over", () => {
+    const wednesday = [{ dayLabel: "Wed", exercises: [{ id: "back-squat", name: "Back Squat", sets: 4 }] }];
+    const quads = weekByRegion([], wednesday, TODAY).find((w) => w.region === "quadriceps");
+    expect(quads).toMatchObject({ target: 4, dueSoFar: 0, undertrained: false });
+  });
+
+  it("sums up the week in one short line", () => {
+    expect(weekSummary(weekByRegion([], null, TODAY))).toBe("No sets this week yet.");
+    expect(weekSummary(weekByRegion([1, 2, 3, 4].map(() => set("2026-12-14", "bench-press", 60, 8)), plan, TODAY))).toBe("On track with the plan so far.");
+    const many = [{ dayLabel: "Mon", exercises: ["bench-press", "back-squat", "barbell-row", "ohp", "conv-deadlift"].map((id) => ({ id, name: id, sets: 4 })) }];
+    expect(weekSummary(weekByRegion([], many, TODAY))).toMatch(/^Behind the plan so far: [a-z ,]+ and \d+ more\.$/);
   });
 });
 
@@ -188,7 +201,7 @@ describe("suggestions and level-ups", () => {
   });
 });
 
-import { mapSetsFromWorkouts, partForRegion, regionForPart } from "../src/muscle-map.ts";
+import { mapSetsFromWorkouts, partForRegion, regionForPart, weekSummary } from "../src/muscle-map.ts";
 import { MUSCLE_REGIONS as ALL_REGIONS } from "../src/muscle-regions.ts";
 
 describe("muscle map screens", () => {

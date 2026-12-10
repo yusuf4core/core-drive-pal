@@ -1,13 +1,13 @@
 // Progress: the muscle map, this week's sets per muscle, and progress photos. Everything shown is worked out in
 // packages/core. Photos are private: they never appear on Squad, leagues or share cards.
-import { LEVEL_INDEX, NOT_ENOUGH_DATA, VOLUME_BASIS_NOTE, type RegionResult, type WeekRegion } from "@4core/core/muscle-map";
+import { LEVEL_INDEX, NOT_ENOUGH_DATA, VOLUME_BASIS_NOTE, weekSummary, type RegionResult, type WeekRegion } from "@4core/core/muscle-map";
 import { photoDays, photoStreakText, POSES, POSE_LABELS } from "@4core/core/progress-photos";
 import { LEVEL_LABELS, STRENGTH_LEVELS } from "@4core/core/strength-standards";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Camera, ChevronRight, Columns2, Lock } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { levelShades, MuscleBody, type Shade } from "@/components/progress/MuscleBody";
@@ -131,7 +131,6 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
   const gender = useBodyMap();
   const [side, setSide] = useState<"front" | "back">("front");
   const rows = (week ?? []).filter((r) => r.target > 0 || r.done > 0);
-  const behind = rows.filter((r) => r.undertrained);
   const shades: Shade[] = rows.map((r) => ({ region: r.region, color: r.undertrained ? c.core.energy : r.done > 0 ? c.accentText : c.track }));
   if (loading) return null;
   return (
@@ -143,7 +142,7 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
           <Legend colour={c.accentText} label="Trained" />
           <Legend colour={c.core.energy} label="Behind the plan" />
         </View>
-        <Text tone="muted" align="center">{behind.length ? `Behind the plan so far: ${behind.map((r) => r.label.toLowerCase()).join(", ")}.` : rows.length ? "On track with the plan so far." : "No sets this week yet."}</Text>
+        <Text tone="muted" align="center">{weekSummary(week ?? [])}</Text>
       </Card>
       <SectionLabel>Sets this week</SectionLabel>
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
@@ -202,7 +201,7 @@ function PhotosView() {
               return (
                 <View key={pose} style={{ flex: 1, gap: space.xs }}>
                   <View style={{ aspectRatio: 3 / 4, borderRadius: radius.inner, overflow: "hidden", backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }}>
-                    {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={`${POSE_LABELS[pose]} photo`} /> : <Text variant="caption" tone="muted">{p ? "On another phone" : "None"}</Text>}
+                    {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={`${POSE_LABELS[pose]} photo`} /> : p?.storagePath ? <ActivityIndicator color={c.textMuted} /> : <Text variant="caption" tone="muted">{p ? "On another phone" : "None"}</Text>}
                   </View>
                   <Text variant="caption" tone="muted" align="center">{POSE_LABELS[pose]}</Text>
                 </View>
