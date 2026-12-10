@@ -9,6 +9,7 @@ import type { ProgrammeDay, WorkoutEntry } from "@4core/core/programmes";
 import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedback";
 import { equipmentForPreference, planWeek } from "@4core/core/train";
 import { doneSets, finishLiveWorkout, liveEntry, startWorkout, type PrefillContext } from "@4core/core/workout-session";
+import { templateFromLive } from "@4core/core/workout-templates";
 import { randomUUID } from "expo-crypto";
 import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
@@ -196,7 +197,7 @@ export function useFinishWorkout() {
       }
       const age = ageOn(profile.data?.date_of_birth, Date.now());
       const { entry, summary } = finishLiveWorkout(w, { history: (history.data ?? []).filter((h) => h.id !== w.id), age, now: Date.now(), auto: opts.auto === true });
-      endLive({ entry, summary, feeling: null, xpEarned: null });
+      endLive({ entry, summary, feeling: null, xpEarned: null, template: templateFromLive(w) });
       finish(entry, { planId: w.planId, planSessionId: w.planSessionId }, game.data?.xp ?? null);
       return "finished";
     },

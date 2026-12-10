@@ -182,7 +182,7 @@ export function planWarnings(p: Programme): string[] {
 export function exerciseTargetText(e: ExerciseTemplate): string {
   const unit = exerciseById(e.id)?.unit === "metres" ? "m" : "reps";
   const rir = rirFor(e.targetRpe);
-  return `${e.sets} sets · ${e.reps} ${unit} · ${e.restSec} s rest${rir !== null ? ` · ${rir} RIR` : ""}`;
+  return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${e.reps} ${unit} · ${e.restSec} s rest${rir !== null ? ` · ${rir} RIR` : ""}`;
 }
 
 export type PlanRow = { id: string; programme_id: string; name: string; source: "generated" | "edited" | "custom"; version: number; is_active: boolean; created_at: string; days_per_week: number };

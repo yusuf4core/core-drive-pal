@@ -11,7 +11,7 @@ import { ExerciseList } from "@/components/train/PlanEditing";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
-import { endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
+import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast } from "@/ui";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
@@ -24,7 +24,10 @@ export default function PlanEditorScreen() {
   const save = useSaveCustomPlan();
   const [scroll, setScroll] = useState(true);
   const [tried, setTried] = useState(false);
-  useEffect(() => () => endDraft(), []);
+  useEffect(() => {
+    const own = draftToken();
+    return () => endDraft(own);
+  }, []);
 
   const prog = draft?.kind === "plan" ? draft.programme : null;
   const warnings = useMemo(() => (prog ? planWarnings(prog) : []), [prog]);
@@ -135,7 +138,7 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
           {WEEKDAY_SHORT.map((d, i) => <Chip key={d} label={d} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, i + 1))} />)}
         </View>
       </View>
-      <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? `${sets} sets · about ${estimateSessionMinutes(day.exercises)} min` : ""}</Text>}>Exercises</SectionLabel>
+      <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? `${sets} ${sets === 1 ? "set" : "sets"} · about ${estimateSessionMinutes(day.exercises)} min` : ""}</Text>}>Exercises</SectionLabel>
       <ExerciseList
         exercises={day.exercises}
         onDragging={onDragging}

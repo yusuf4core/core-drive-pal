@@ -94,7 +94,11 @@ describe("templates", () => {
     expect(templateFromWorkout(entry)).toEqual([{ id: "bench-press", name: "Barbell Bench Press", sets: 2, reps: "7-8", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }]);
   });
 
-  it("save the workout on screen as planned", () => {
+  it("say 1 set, not 1 sets", () => {
+    expect(templateSummary({ exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 1, reps: "8", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] }] })).toMatch(/^1 exercise · 1 set · about \d+ min$/);
+  });
+
+  it("save the workout on screen as planned, so one finished early still saves whole", () => {
     const day = { id: "d", dayLabel: "Mon", title: "Push", estMinutes: 0, load: "moderate", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] };
     const w = startWorkout({ id: "w", programme: { id: "p", deloadEvery: 6 }, day, date: "2026-12-11", week: 1, now: 0, ctx: ctx() });
     expect(templateFromLive(tickSet(w, w.exercises[0].sets[0].id, 1000))).toEqual([{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }]);
@@ -139,6 +143,7 @@ describe("custom plan editor", () => {
     expect(p.days.map((d) => d.dayLabel)).toEqual(["Mon", "Wed", "Fri"]);
     expect(p.days[0].exercises[0]).toMatchObject({ id: "bench-press", sets: 3, reps: "6-10", restSec: 150, targetRpe: 8 });
     expect(exerciseTargetText(p.days[1].exercises[0])).toBe("3 sets · 5-8 reps · 150 s rest · 2 RIR");
+    expect(exerciseTargetText({ ...p.days[1].exercises[0], sets: 1 })).toBe("1 set · 5-8 reps · 150 s rest · 2 RIR");
   });
 
   it("edits sets, rep range, rest and RIR within limits", () => {

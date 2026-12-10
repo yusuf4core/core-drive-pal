@@ -219,10 +219,10 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
           {upNext.map((e) => {
             const d = e.sets.filter((s) => s.done).length;
             return (
-              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} sets done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"} done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{e.sets.length} sets · {e.targetReps} reps</Text>
+                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {e.targetReps} reps</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>

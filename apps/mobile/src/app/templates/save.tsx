@@ -17,7 +17,10 @@ export default function SaveTemplateSheet() {
   const save = useSaveTemplate();
   const source = useMemo(() => {
     if (workoutId) {
-      const entry = history.data?.find((w) => w.id === workoutId) ?? (getFinished()?.entry.id === workoutId ? getFinished()!.entry : null);
+      // Straight after a finish, save the workout as planned, so one finished early still saves whole.
+      const finished = getFinished();
+      if (finished?.entry.id === workoutId && finished.template?.length) return { title: finished.entry.title, exercises: finished.template };
+      const entry = history.data?.find((w) => w.id === workoutId) ?? (finished?.entry.id === workoutId ? finished.entry : null);
       return entry ? { title: entry.title, exercises: templateFromWorkout(entry) } : null;
     }
     const live = getLive();
@@ -48,7 +51,7 @@ export default function SaveTemplateSheet() {
     <SheetScreen title="Save as template" footer={<Button label="Save template" loading={save.isPending} onPress={submit} />}>
       <TextField label="Name" value={name} onChangeText={setName} maxLength={60} error={error} autoFocus selectTextOnFocus returnKeyType="done" onSubmitEditing={submit} />
       <Text tone="muted">{source?.exercises.length ? templateSummary(source) : "Nothing to save yet."}</Text>
-      <Text variant="caption" tone="muted">Working sets only. Start it any time from Templates.</Text>
+      <Text variant="caption" tone="muted">Start it any time from Templates.</Text>
     </SheetScreen>
   );
 }

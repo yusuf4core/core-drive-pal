@@ -66,7 +66,7 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
           <Text variant="caption" tone="muted">
-            {detail ? `About ${detail.estMinutes} min · ${detail.exercises.length} exercises · ${detail.totalSets} sets · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
+            {detail ? `About ${detail.estMinutes} min · ${detail.exercises.length} ${detail.exercises.length === 1 ? "exercise" : "exercises"} · ${detail.totalSets} ${detail.totalSets === 1 ? "set" : "sets"} · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
           </Text>
         </View>
 
@@ -78,7 +78,7 @@ export default function SessionScreen() {
           </Card>
         ) : (
           detail?.exercises.map((e, i) => (
-            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} sets of ${e.reps} reps. ${restText(e.restSec)}.${e.targetRir !== null ? ` Keep ${e.targetRir} reps in reserve.` : ""}`}>
+            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} ${e.sets === 1 ? "set" : "sets"} of ${e.reps} reps. ${restText(e.restSec)}.${e.targetRir !== null ? ` Keep ${e.targetRir} reps in reserve.` : ""}`}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
                 <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
                   <Text variant="label" tone="accent">{i + 1}</Text>
@@ -86,7 +86,7 @@ export default function SessionScreen() {
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text variant="subheading">{e.name}</Text>
                   <Text variant="caption" tone="muted">
-                    {e.sets} sets · {e.reps} reps · {restText(e.restSec)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""}
+                    {e.sets} {e.sets === 1 ? "set" : "sets"} · {e.reps} reps · {restText(e.restSec)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""}
                   </Text>
                 </View>
               </View>

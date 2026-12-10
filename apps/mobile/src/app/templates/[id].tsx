@@ -38,12 +38,13 @@ export default function TemplateScreen() {
   const [scroll, setScroll] = useState(true);
 
   useEffect(() => {
-    if (isNew) beginDraft({ kind: "template", templateId: null, programme: asProgramme([]) });
+    let own: number | undefined;
+    if (isNew) own = beginDraft({ kind: "template", templateId: null, programme: asProgramme([]) });
     else if (saved) {
-      beginDraft({ kind: "template", templateId: saved.id, programme: asProgramme(saved.exercises) });
+      own = beginDraft({ kind: "template", templateId: saved.id, programme: asProgramme(saved.exercises) });
       setName(saved.name);
     }
-    return () => endDraft();
+    return () => endDraft(own);
     // Only when the template itself first loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, saved?.id]);

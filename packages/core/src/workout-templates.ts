@@ -23,7 +23,10 @@ export function repsLabel(reps: number[]): string {
   return lo === hi ? String(lo) : `${lo}-${hi}`;
 }
 
-/** A template from a finished workout: each exercise with the working sets done and their rep range. */
+/**
+ * A template from a finished workout in history: each exercise with the working sets done and their rep range.
+ * History keeps done sets only, so the summary screen saves from the live workout instead (templateFromLive).
+ */
 export function templateFromWorkout(entry: Pick<WorkoutEntry, "exercises">): ExerciseTemplate[] {
   const out: ExerciseTemplate[] = [];
   for (const e of entry.exercises) {
@@ -85,7 +88,7 @@ export function templateSummary(t: Pick<WorkoutTemplate, "exercises">): string {
   const n = t.exercises.length;
   const sets = t.exercises.reduce((sum, e) => sum + e.sets, 0);
   if (!n) return "No exercises yet";
-  return `${n} ${n === 1 ? "exercise" : "exercises"} · ${sets} sets · about ${estimateSessionMinutes(t.exercises)} min`;
+  return `${n} ${n === 1 ? "exercise" : "exercises"} · ${sets} ${sets === 1 ? "set" : "sets"} · about ${estimateSessionMinutes(t.exercises)} min`;
 }
 
 /** Keeps a stored template safe to use: known shape, sensible numbers. */

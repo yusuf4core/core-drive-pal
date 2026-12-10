@@ -8,14 +8,23 @@ export type Draft =
   | { kind: "template"; templateId: string | null; programme: Programme; dirty: boolean };
 
 let draft: Draft | null = null;
+let token = 0;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 type NewDraft = { kind: "plan"; programme: Programme } | { kind: "template"; templateId: string | null; programme: Programme };
 
-export function beginDraft(next: NewDraft): void {
+/** Starts a draft. Returns its token, so the screen that started it can end only its own. */
+export function beginDraft(next: NewDraft): number {
   draft = { ...next, dirty: false } as Draft;
+  token += 1;
   emit();
+  return token;
+}
+
+/** The token of the draft open now, for a screen that edits a draft another screen began. */
+export function draftToken(): number {
+  return token;
 }
 
 export function getDraft(): Draft | null {
@@ -28,7 +37,12 @@ export function updateDraft(change: (p: Programme) => Programme): void {
   emit();
 }
 
-export function endDraft(): void {
+/**
+ * Ends the draft. With a token, only if it is still the draft that token started: a screen closing late must not
+ * clear the one the next screen just opened.
+ */
+export function endDraft(own?: number): void {
+  if (own !== undefined && own !== token) return;
   draft = null;
   emit();
 }
