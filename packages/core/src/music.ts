@@ -73,3 +73,8 @@ export function playlistLink(p: Playlist, provider: MusicProvider): string {
   const q = encodeURIComponent(`4Core ${p.name}`);
   return provider === "spotify" ? `https://open.spotify.com/search/${q}` : `https://music.apple.com/search?term=${q}`;
 }
+
+/** The session type for a workout in the logger: its exercises carry library ids rather than plan templates. */
+export function sessionTypeForWorkout(w: { title: string; exercises: ReadonlyArray<{ exerciseId: string; name: string; isLower: boolean }> }): SessionType {
+  return sessionTypeFor({ title: w.title, exercises: w.exercises.map((e) => ({ id: e.exerciseId, name: e.name, isLower: e.isLower, sets: 0, reps: "", targetRpe: 0, restSec: 0, alternatives: [] })) });
+}

@@ -12,7 +12,7 @@
 import { canonicalExerciseId, EXERCISES, exerciseById, type Exercise } from "./exercises.ts";
 import type { Sex } from "./goals.ts";
 import { exerciseMuscleWeights, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
-import { est1RM } from "./programmes.ts";
+import { est1RM, type WorkoutEntry } from "./programmes.ts";
 import { LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
@@ -332,4 +332,64 @@ export function earnedLevels(input: MapInput): Partial<Record<MuscleRegion, Stre
   const out: Partial<Record<MuscleRegion, StrengthLevel>> = {};
   for (const r of muscleMap({ ...input, knownLifts: [] })) if (r.status === "level" && r.level) out[r.region] = r.level;
   return out;
+}
+
+// ---------------------------------------------------------------- For the screens
+
+/** Every logged set of finished workouts, flattened for the map. */
+export function mapSetsFromWorkouts(workouts: readonly WorkoutEntry[]): MapSet[] {
+  return workouts.flatMap((w) => w.exercises.flatMap((e) => e.sets.map((s) => ({ date: w.date, exerciseId: e.exerciseId, name: e.name, weightKg: s.weightKg, reps: s.reps, done: s.done, setType: s.setType }))));
+}
+
+/** The body diagram's part names (react-native-body-highlighter 3.x). Shoulders are one part, split by side. */
+export type DiagramPart = "chest" | "deltoids" | "trapezius" | "upper-back" | "lower-back" | "biceps" | "triceps" | "forearm" | "abs" | "obliques" | "gluteal" | "quadriceps" | "hamstring" | "adductors" | "calves";
+
+/** The region a diagram part stands for on one side of the body. Abductors have no part of their own: they are in the list. */
+export function regionForPart(part: string, side: "front" | "back"): MuscleRegion | null {
+  if (part === "deltoids") return side === "front" ? "front-deltoids" : "back-deltoids";
+  if (part === "adductors") return "adductor";
+  return (MUSCLE_REGIONS as readonly string[]).includes(part) && part !== "abductors" ? (part as MuscleRegion) : null;
+}
+
+/** The diagram part a region is drawn on, and which side shows it. */
+export function partForRegion(region: MuscleRegion): { part: DiagramPart; side: "front" | "back" | "both" } | null {
+  const back: MuscleRegion[] = ["back-deltoids", "upper-back", "lower-back", "triceps", "gluteal", "hamstring", "trapezius", "calves"];
+  if (region === "abductors") return null;
+  if (region === "front-deltoids") return { part: "deltoids", side: "front" };
+  if (region === "back-deltoids") return { part: "deltoids", side: "back" };
+  if (region === "adductor") return { part: "adductors", side: "both" };
+  const both: MuscleRegion[] = ["trapezius", "forearm", "calves", "obliques"];
+  return { part: region as DiagramPart, side: both.includes(region) ? "both" : back.includes(region) ? "back" : "front" };
+}
+
+// ---------------------------------------------------------------- Best lifts typed in
+
+/** The lifts asked for in “Know your best lifts?”: enough to fill most of the map on day one. */
+export const ONBOARDING_LIFTS: readonly StandardLift[] = ["squat", "bench", "deadlift", "overhead-press", "pull-up"];
+
+/** What the weight field means for each lift. Pull-ups take the weight added on a belt, 0 for bodyweight. */
+export const KNOWN_LIFT_HINT: Partial<Record<StandardLift, string>> = { "pull-up": "Added weight, 0 for bodyweight" };
+
+export type KnownLiftForm = Partial<Record<StandardLift, { weight: string; reps: string }>>;
+
+/**
+ * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 12, weights up to 500 kg; a row
+ * with only one of the two filled, or out of range, comes back as an error for that lift.
+ */
+export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }>; errors: Partial<Record<StandardLift, string>> } {
+  const lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }> = [];
+  const errors: Partial<Record<StandardLift, string>> = {};
+  for (const lift of ONBOARDING_LIFTS) {
+    const row = form[lift];
+    const w = row?.weight.trim() ?? "";
+    const r = row?.reps.trim() ?? "";
+    if (!w && !r) continue;
+    const weightKg = Number(w.replace(",", "."));
+    const reps = Number(r);
+    const minWeight = lift === "pull-up" ? 0 : 1;
+    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" ? "Enter the added weight, or 0." : "Enter a weight in kg.";
+    else if (!r || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS_FOR_1RM) errors[lift] = `Enter 1 to ${MAX_REPS_FOR_1RM} reps.`;
+    else lifts.push({ lift, weightKg: Math.round(weightKg * 4) / 4, reps });
+  }
+  return { lifts, errors };
 }

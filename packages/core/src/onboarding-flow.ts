@@ -5,6 +5,7 @@ import { ageBandDefaults, defaultPendingOnboarding, onboardingGoalPhrase, timeFo
 import { ACCOUNT_MIN_AGE, ageOn, parseDateOfBirth } from "./signup.ts";
 import { availableSplits, DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences, type Split, type TailoredPlan } from "./training-plan.ts";
 import { SLEEP_GOAL_HOURS, formatLitres, type CoreId } from "./cores.ts";
+import { ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
 
 export type Experience = PlanPreferences["experience"];
 export type Equipment = PlanPreferences["equipment"];
@@ -21,6 +22,8 @@ export type OnboardingAnswers = PendingOnboarding & {
   firstDrinkDay: string | null;
   /** Which screen the member was on, so closing the app resumes there. */
   step: number;
+  /** “Know your best lifts?”, optional. Kept as typed. Saved as known lifts: they fill the map but never earn XP. */
+  bestLifts: KnownLiftForm;
 };
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
@@ -68,6 +71,7 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     weightKg: "",
     firstDrinkDay: null,
     step: 0,
+    bestLifts: {},
   };
 }
 
@@ -108,6 +112,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     activity: pickOrNull(r["activity"], ["sedentary", "light", "moderate", "active", "athlete"] as const),
     heightCm: text(r["heightCm"], 5).replace(/[^\d.]/g, ""),
     weightKg: text(r["weightKg"], 5).replace(/[^\d.]/g, ""),
+    bestLifts: restoreBestLifts(r["bestLifts"]),
     firstDrinkDay: typeof r["firstDrinkDay"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r["firstDrinkDay"]) ? r["firstDrinkDay"] : null,
     step: Number.isInteger(step) && step >= 0 && step <= 20 ? step : 0,
   };
@@ -212,7 +217,7 @@ export function showMarketingConsent(age: number): boolean {
 }
 
 /** Order of the native onboarding screens. Index is the saved `step`. */
-export const ONBOARDING_STEPS = ["welcome", "birthday", "goal", "training", "experience", "body", "plan", "first-log", "save", "check-email"] as const;
+export const ONBOARDING_STEPS = ["welcome", "birthday", "goal", "training", "experience", "body", "lifts", "plan", "first-log", "save", "check-email"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 /** Which question number a step is, or null for screens that are not questions. */
@@ -294,4 +299,15 @@ export function nextSignedInStep(s: { recovering: boolean; hasPlan: boolean; has
   if (!s.hasUsername) return "username";
   if (s.pendingInvite) return "join";
   return "home";
+}
+
+function restoreBestLifts(raw: unknown): KnownLiftForm {
+  if (!raw || typeof raw !== "object") return {};
+  const out: KnownLiftForm = {};
+  for (const lift of ONBOARDING_LIFTS) {
+    const row = (raw as Record<string, unknown>)[lift] as Record<string, unknown> | undefined;
+    if (!row || typeof row !== "object") continue;
+    out[lift] = { weight: text(row["weight"], 6).replace(/[^\d.,]/g, ""), reps: digits(row["reps"], 2) };
+  }
+  return out;
 }

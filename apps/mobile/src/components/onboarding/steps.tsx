@@ -18,6 +18,8 @@ import { Flame, MailCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Share, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
+import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
+import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
 import { Button, Chip, radius, SegmentedControl, Sheet, space, Text, TextField, useColours } from "@/ui";
@@ -211,6 +213,35 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
             ))}
           </View>
         </View>
+      </>
+    </StepFrame>
+  );
+}
+
+/** Optional: best lifts fill the muscle map on day one. They never earn XP. */
+export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void }) {
+  const [errors, setErrors] = useState<ReturnType<typeof knownLiftsFromForm>["errors"]>({});
+  const filled = Object.values(a.bestLifts).some((r) => r && (r.weight || r.reps));
+  const next = () => {
+    const checked = knownLiftsFromForm(a.bestLifts);
+    setErrors(checked.errors);
+    if (Object.keys(checked.errors).length === 0) onNext();
+  };
+  return (
+    <StepFrame
+      {...frame}
+      footer={
+        <View style={{ gap: space.sm }}>
+          <Button label={filled ? "Continue" : "Skip"} variant={filled ? "primary" : "secondary"} onPress={filled ? next : onNext} />
+        </View>
+      }
+    >
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>Know your best lifts?</Title>
+          <Sub>A recent best for any of these fills your muscle map from day one. Skip any you don’t know.</Sub>
+        </View>
+        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} />
       </>
     </StepFrame>
   );

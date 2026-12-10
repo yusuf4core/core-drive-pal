@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
+import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DisplayProvider, useDisplay } from "@/lib/display";
@@ -168,6 +169,12 @@ function RootStack() {
           <Stack.Screen name="templates/save" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="plan/index" options={pushed(c)} />
           <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
+          <Stack.Screen name="progress/index" options={pushed(c, "Back")} />
+          <Stack.Screen name="progress/muscle/[region]" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="progress/best-lifts" options={sheet(c, [1])} />
+          <Stack.Screen name="progress/photos/add" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
+          <Stack.Screen name="progress/photos/compare" options={pushed(c, "Progress")} />
+          <Stack.Screen name="settings/progress" />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -178,6 +185,7 @@ function RootStack() {
         <Stack.Screen name="invite/[code]" />
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
+      {step === "home" && uid ? <PhotoReminderSync /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>
   );

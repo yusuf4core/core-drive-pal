@@ -92,3 +92,11 @@ describe("progress photos", () => {
     expect(photoStreakText(photoDays(photos))).toBe("2 sets over 3 months.");
   });
 });
+
+import { sessionTypeForWorkout } from "../src/music.ts";
+describe("music in the logger", () => {
+  it("picks the session type from a live workout", () => {
+    expect(sessionTypeForWorkout({ title: "Lower A", exercises: [{ exerciseId: "back-squat", name: "Back Squat", isLower: true }, { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true }] })).toBe("leg-day");
+    expect(sessionTypeForWorkout({ title: "Empty workout", exercises: [{ exerciseId: "bench-press", name: "Bench Press", isLower: false }] })).toBe("upper");
+  });
+});

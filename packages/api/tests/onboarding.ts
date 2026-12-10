@@ -49,6 +49,7 @@ try {
     marketingConsent: false,
     firstDrinkLogged: true,
     firstDrinkDay: localDay(today),
+    bestLifts: { squat: { weight: "90", reps: "5" }, "pull-up": { weight: "0", reps: "6" }, bench: { weight: "", reps: "" } },
   };
   const saved = await saveOnboarding(db, answers, { today, localDay: localDay(today) });
 
@@ -61,6 +62,8 @@ try {
   const active = await getActivePlan(db);
   check("generated plan is active", active?.plan.id === saved.plan.id && active.programme.days.length === 3, { id: active?.plan.id, days: active?.programme.days.length });
   const { data: water } = await admin.from("water_logs").select("logged_on, amount_ml").eq("user_id", userId);
+  const { data: lifts } = await admin.from("known_lifts").select("lift, weight_kg, reps").eq("user_id", userId).order("lift");
+  check("best lifts saved, empty rows skipped", JSON.stringify(lifts) === JSON.stringify([{ lift: "pull-up", weight_kg: 0, reps: 6 }, { lift: "squat", weight_kg: 90, reps: 5 }]), lifts);
   check("first glass logged today", water?.length === 1 && water[0]?.amount_ml === 250 && water[0]?.logged_on === localDay(today), water);
 } catch (error) {
   check("run", false, error instanceof Error ? error.message : error);

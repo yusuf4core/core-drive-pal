@@ -16,6 +16,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Email links to app.4corefuel.com/auth/confirm open the app (universal links). The site serves
     // apps/web/public/.well-known/apple-app-site-association, which names this team and bundle.
     associatedDomains: ["applinks:app.4corefuel.com"],
+    // The logger's music card shows Open buttons only for these apps, so it asks iOS whether each is installed.
+    infoPlist: { LSApplicationQueriesSchemes: ["audible", "amznmp3", "youtubemusic", "spotify"] },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
   },
   android: {
@@ -43,10 +45,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     [
+      "expo-image-picker",
+      {
+        photosPermission: "Choose progress photos from your library. They stay private to you.",
+        cameraPermission: "4Core uses the camera to read food barcodes and to take your progress photos.",
+        microphonePermission: false,
+      },
+    ],
+    [
       "expo-camera",
       {
         // Asked only on the first barcode scan, after a one-line primer in the app.
-        cameraPermission: "4Core uses the camera only to read food barcodes.",
+        cameraPermission: "4Core uses the camera to read food barcodes and to take your progress photos.",
         recordAudioAndroid: false,
       },
     ],

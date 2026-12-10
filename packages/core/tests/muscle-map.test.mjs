@@ -187,3 +187,55 @@ describe("suggestions and level-ups", () => {
     expect(LEVEL_BADGES).toEqual({ intermediate: "muscle-intermediate", advanced: "muscle-advanced", elite: "muscle-elite" });
   });
 });
+
+import { mapSetsFromWorkouts, partForRegion, regionForPart } from "../src/muscle-map.ts";
+import { MUSCLE_REGIONS as ALL_REGIONS } from "../src/muscle-regions.ts";
+
+describe("muscle map screens", () => {
+  it("flattens finished workouts into sets", () => {
+    const w = { id: "w", date: "2026-12-01", week: 1, programmeId: "p", dayId: "d", title: "Lower", durationMin: 50, volumeKg: 0, prs: [],
+      exercises: [{ exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 100, reps: 5, rpe: 8, done: true, setType: "working" }, { weightKg: 60, reps: 5, rpe: 5, done: true, setType: "warmup" }] }] };
+    expect(mapSetsFromWorkouts([w])).toEqual([
+      { date: "2026-12-01", exerciseId: "back-squat", name: "Back Squat", weightKg: 100, reps: 5, done: true, setType: "working" },
+      { date: "2026-12-01", exerciseId: "back-squat", name: "Back Squat", weightKg: 60, reps: 5, done: true, setType: "warmup" },
+    ]);
+  });
+
+  it("maps diagram parts to regions and back, shoulders split by side", () => {
+    expect(regionForPart("deltoids", "front")).toBe("front-deltoids");
+    expect(regionForPart("deltoids", "back")).toBe("back-deltoids");
+    expect(regionForPart("adductors", "front")).toBe("adductor");
+    expect(regionForPart("head", "front")).toBeNull();
+    for (const r of ALL_REGIONS) {
+      const p = partForRegion(r);
+      if (r === "abductors") { expect(p).toBeNull(); continue; }
+      const side = p.side === "both" ? "front" : p.side;
+      expect(regionForPart(p.part, side)).toBe(r);
+    }
+  });
+});
+
+import { knownLiftsFromForm } from "../src/muscle-map.ts";
+import { defaultOnboardingAnswers, ONBOARDING_STEPS, restoreOnboardingAnswers } from "../src/onboarding-flow.ts";
+
+describe("know your best lifts", () => {
+  it("keeps filled rows, skips empty ones and flags half-filled or out of range ones", () => {
+    const out = knownLiftsFromForm({
+      squat: { weight: "140", reps: "3" },
+      bench: { weight: "", reps: "" },
+      deadlift: { weight: "180", reps: "" },
+      "overhead-press": { weight: "60", reps: "15" },
+      "pull-up": { weight: "0", reps: "8" },
+    });
+    expect(out.lifts).toEqual([{ lift: "squat", weightKg: 140, reps: 3 }, { lift: "pull-up", weightKg: 0, reps: 8 }]);
+    expect(out.errors).toEqual({ deadlift: "Enter 1 to 12 reps.", "overhead-press": "Enter 1 to 12 reps." });
+    expect(knownLiftsFromForm({ squat: { weight: "0", reps: "5" } }).errors.squat).toBe("Enter a weight in kg.");
+  });
+
+  it("is an optional onboarding step after body, kept across a restart", () => {
+    expect(ONBOARDING_STEPS.indexOf("lifts")).toBe(ONBOARDING_STEPS.indexOf("body") + 1);
+    expect(defaultOnboardingAnswers().bestLifts).toEqual({});
+    const back = restoreOnboardingAnswers({ ...defaultOnboardingAnswers(), bestLifts: { squat: { weight: "140kg", reps: "3x" }, curl: { weight: "1", reps: "1" } } });
+    expect(back.bestLifts).toEqual({ squat: { weight: "140", reps: "3" } });
+  });
+});
