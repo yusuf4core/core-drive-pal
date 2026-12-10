@@ -1,0 +1,29 @@
+import { describe, expect, it } from "bun:test";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonSide } from "../src/display.ts";
+
+describe("log button side", () => {
+  it("defaults to the right", () => {
+    expect(DEFAULT_LOG_BUTTON_SIDE).toBe("right");
+    expect(LOG_BUTTON_SIDES).toEqual(["right", "left"]);
+    expect(LOG_BUTTON_SIDE_LABEL).toEqual({ right: "Right", left: "Left" });
+  });
+
+  it("reads stored values back, falling back to the right", () => {
+    expect(logButtonSide("left")).toBe("left");
+    expect(logButtonSide("right")).toBe("right");
+    for (const bad of [null, undefined, "", "Left", "middle", 1, {}]) expect(logButtonSide(bad)).toBe("right");
+  });
+
+  it("keeps the hexagon’s proportions", () => {
+    expect(LOG_BUTTON.width).toBeCloseTo(52.52, 2);
+  });
+
+  it("clears the button on its own side only", () => {
+    const right = logButtonClearance("right", 16);
+    expect(right.left).toBe(16);
+    expect(right.right).toBe(Math.ceil(18 + LOG_BUTTON.width + 8));
+    expect(logButtonClearance("left", 16)).toEqual({ left: right.right, right: 16 });
+    // A base wider than the button wins.
+    expect(logButtonClearance("left", 120)).toEqual({ left: 120, right: 120 });
+  });
+});

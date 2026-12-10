@@ -1,3 +1,4 @@
+import { logButtonClearance, type LogButtonSide } from "@4core/core/display";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
@@ -19,9 +20,11 @@ const ToastContext = createContext<Show>(() => {});
 const Overlay = Platform.OS === "ios" ? FullWindowOverlay : ({ children }: { children: ReactNode }) => <>{children}</>;
 
 /** A short message above the tab bar. With an action (such as Undo) it stays for 5 seconds. */
-export function ToastProvider({ children }: { children: ReactNode }) {
+/** Pass the + Log button's side so toasts keep clear of it. */
+export function ToastProvider({ children, logButtonSide = "right" }: { children: ReactNode; logButtonSide?: LogButtonSide }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
+  const clear = logButtonClearance(logButtonSide, space.lg);
   const [toast, setToast] = useState<ToastState>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -42,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <Overlay>
-        <View pointerEvents="box-none" style={{ position: "absolute", left: space.lg, right: space.lg, bottom: insets.bottom + 96, alignItems: "center" }}>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: insets.bottom + 96, alignItems: "center" }}>
           {toast ? (
             <Animated.View
               key={toast.id}

@@ -9,6 +9,7 @@ import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { DisplayProvider, useDisplay } from "@/lib/display";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
@@ -132,6 +133,7 @@ function RootStack() {
         <Stack.Protected guard={step === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
+          <Stack.Screen name="settings/display" />
           {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
           <Stack.Screen name="log/index" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/food" options={sheet(c, [1])} />
@@ -142,6 +144,7 @@ function RootStack() {
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
+          <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -158,6 +161,12 @@ function RootStack() {
 
 export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 
+/** Toasts sit clear of the + Log button, on whichever side it is. */
+function SideAwareToasts({ children }: { children: ReactNode }) {
+  const { logButtonSide } = useDisplay();
+  return <ToastProvider logButtonSide={logButtonSide}>{children}</ToastProvider>;
+}
+
 export default function RootLayout() {
   const fontsReady = useAppFonts();
   const c = useColours();
@@ -168,10 +177,12 @@ export default function RootLayout() {
       <QueryProvider>
         <AuthProvider>
           <OnboardingProvider>
-            <ToastProvider>
-              <StatusBar style="auto" />
-              <RootStack />
-            </ToastProvider>
+            <DisplayProvider>
+              <SideAwareToasts>
+                <StatusBar style="auto" />
+                <RootStack />
+              </SideAwareToasts>
+            </DisplayProvider>
           </OnboardingProvider>
         </AuthProvider>
       </QueryProvider>

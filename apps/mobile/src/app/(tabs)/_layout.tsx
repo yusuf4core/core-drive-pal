@@ -1,9 +1,11 @@
+import { LOG_BUTTON } from "@4core/core/display";
 import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LogHex } from "@/components/CoreIcon";
 import { crumbTabPress } from "@/lib/breadcrumbs";
+import { useDisplay } from "@/lib/display";
 import { useColours, useScheme } from "@/ui";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
@@ -48,32 +50,31 @@ export default function TabsLayout() {
   );
 }
 
-// The hexagon's frame is 179.8 x 205.39: 60 pt tall makes it 52.5 pt wide.
-const HEIGHT = 60;
-const WIDTH = (HEIGHT * 179.8) / 205.39;
-
 // Native Tabs only separates the search tab, which carries a system Search title. So + Log is its own button
-// that floats just above the bar on the trailing side: a brand purple hexagon with a white plus.
+// that floats just above the bar, on the side the member picked in Display: a brand purple hexagon with a
+// white plus.
 function LogButton({ onPress }: { onPress: () => void }) {
   const insets = useSafeAreaInsets();
   const c = useColours();
+  const { logButtonSide } = useDisplay();
+  const left = logButtonSide === "left";
   const bottom = insets.bottom + (Platform.OS === "ios" ? 60 : 86);
   return (
-    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: "flex-end" }]}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: left ? "flex-start" : "flex-end" }]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel="Log"
         accessibilityHint="Log food, water, sleep or a workout"
         hitSlop={8}
-        style={({ pressed }) => [styles.button, { marginBottom: bottom, shadowColor: c.accent }, pressed && { transform: [{ scale: 0.94 }] }]}
+        style={({ pressed }) => [styles.button, { marginBottom: bottom, shadowColor: c.accent }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }, pressed && { transform: [{ scale: 0.94 }] }]}
       >
-        <LogHex size={HEIGHT} colour={c.accent} />
+        <LogHex size={LOG_BUTTON.height} colour={c.accent} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: WIDTH, height: HEIGHT, marginRight: 18, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  button: { width: LOG_BUTTON.width, height: LOG_BUTTON.height, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
 });

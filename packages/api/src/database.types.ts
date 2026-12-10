@@ -1054,6 +1054,7 @@ export type Database = {
           created_at: string
           id: string
           leagues: boolean
+          log_button_side: string
           share_level: boolean
           share_prs: boolean
           share_streak: boolean
@@ -1071,6 +1072,7 @@ export type Database = {
           created_at?: string
           id?: string
           leagues?: boolean
+          log_button_side?: string
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
@@ -1087,6 +1089,7 @@ export type Database = {
           created_at?: string
           id?: string
           leagues?: boolean
+          log_button_side?: string
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
