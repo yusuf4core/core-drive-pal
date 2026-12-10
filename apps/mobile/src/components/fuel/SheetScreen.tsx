@@ -22,9 +22,13 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true }
         <IconButton icon={<X size={20} color={c.text} />} label="Close" size={36} onPress={() => router.back()} />
       </View>
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={body} style={{ flex: 1 }}>
-          {children}
-        </ScrollView>
+        // react-native-screens stretches a form sheet's scroll view over the whole sheet when it finds one in
+        // its own layout path, which covers the title row. Inside its own view it keeps the space flex gives it.
+        <View collapsable={false} style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={body} style={{ flex: 1 }}>
+            {children}
+          </ScrollView>
+        </View>
       ) : (
         <View style={[{ flex: 1 }, body]}>{children}</View>
       )}

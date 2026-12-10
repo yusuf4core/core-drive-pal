@@ -81,7 +81,7 @@ export default function LogSheet() {
                 <Text variant="caption" tone="muted">{formatLitres(waterMl)} L{cores ? ` of ${formatLitres(cores.targets.waterMl)} L today` : " today"}</Text>
               </View>
             </View>
-            <View style={{ flexDirection: "row", gap: space.sm }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               <Pill label="+250 ml" primary testID="water-250" onPress={() => actions.addWater(250)} />
               <Pill label="+500 ml" testID="water-500" onPress={() => actions.addWater(500)} />
               <Pill label="Custom" testID="water-custom" onPress={() => go("/log/water")} />
@@ -95,6 +95,7 @@ export default function LogSheet() {
                 {yesterday.map((s) => (
                   <Pill
                     key={s.slot}
+                    onSheet
                     testID={`copy-yesterday-${s.slot}`}
                     label={`${s.label} · ${fmtInt(s.kcal)} kcal`}
                     accessibilityLabel={`Copy yesterday’s ${s.label.toLowerCase()}, ${s.entries.length} items, ${fmtInt(s.kcal)} kcal`}
@@ -135,7 +136,7 @@ export default function LogSheet() {
   );
 }
 
-function Pill({ label, onPress, primary = false, testID, accessibilityLabel }: { label: string; onPress: () => void; primary?: boolean; testID?: string; accessibilityLabel?: string }) {
+function Pill({ label, onPress, primary = false, onSheet = false, testID, accessibilityLabel }: { label: string; onPress: () => void; primary?: boolean; onSheet?: boolean; testID?: string; accessibilityLabel?: string }) {
   const c = useColours();
   return (
     <Pressable
@@ -143,7 +144,7 @@ function Pill({ label, onPress, primary = false, testID, accessibilityLabel }: {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: primary ? c.accent : c.surface }, pressed && { opacity: 0.75 }]}
+      style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: primary ? c.accent : onSheet ? c.surface2 : c.surface }, pressed && { opacity: 0.75 }]}
     >
       <Text variant="label" style={{ color: primary ? c.onAccent : c.text }}>{label}</Text>
     </Pressable>
