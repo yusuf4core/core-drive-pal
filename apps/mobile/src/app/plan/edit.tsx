@@ -74,8 +74,8 @@ export default function PlanEditorScreen() {
           title: "Edit plan",
           headerBackVisible: false,
           gestureEnabled: !draft?.dirty,
-          headerLeft: () => <Button label="Cancel" variant="ghost" onPress={cancel} />,
-          headerRight: () => <Button label="Save" variant="ghost" loading={save.isPending} onPress={submit} />,
+          headerLeft: () => <HeaderButton label="Cancel" onPress={cancel} />,
+          headerRight: () => <HeaderButton label="Save" busy={save.isPending} onPress={submit} />,
         }}
       />
       <ScrollView scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
@@ -148,5 +148,14 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
       />
       <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
     </Card>
+  );
+}
+
+/** A text button for the native header. The bar keeps its height, so the label grows only a little with text size. */
+function HeaderButton({ label, onPress, busy = false }: { label: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={busy} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }} style={({ pressed }) => ({ paddingHorizontal: space.md, minHeight: 44, justifyContent: "center", opacity: pressed || busy ? 0.6 : 1 })}>
+      <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
+    </Pressable>
   );
 }
