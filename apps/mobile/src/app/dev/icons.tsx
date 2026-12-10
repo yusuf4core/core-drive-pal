@@ -1,49 +1,102 @@
-// Development only: every tab icon and the + Log icon, inactive and selected, on light and dark, from the same
-// PNG template images the tab bar uses. Open fourcore://dev/icons in a development build.
+// Development only: the tab icons (inactive and selected), the + Log button and the four core icons, on light
+// and dark, from the same PNGs the tab bar will use. Open fourcore://dev/icons in a development build.
 import { Redirect, Stack } from "expo-router";
 import { Image, ScrollView, View, type ImageSourcePropType } from "react-native";
+import { SvgXml } from "react-native-svg";
+import { CoreIcon, LogHex } from "@/components/CoreIcon";
+import { CORE_ORDER } from "@/components/CoreRings";
+import { TAB_ICON_SVGS } from "@/components/tab-icon-svgs";
 import { Text } from "@/ui";
 import { palette } from "@/ui/tokens";
 
-export const ICONS: Array<{ name: string; outline: ImageSourcePropType; filled: ImageSourcePropType }> = [
-  { name: "Today", outline: require("../../../assets/icons/png/today.png"), filled: require("../../../assets/icons/png/today-filled.png") },
-  { name: "Fuel", outline: require("../../../assets/icons/png/fuel.png"), filled: require("../../../assets/icons/png/fuel-filled.png") },
-  { name: "Train", outline: require("../../../assets/icons/png/train.png"), filled: require("../../../assets/icons/png/train-filled.png") },
-  { name: "Squad", outline: require("../../../assets/icons/png/squad.png"), filled: require("../../../assets/icons/png/squad-filled.png") },
+type Mode = "light" | "dark";
+type TabIcon = { name: string; outline: ImageSourcePropType; selected: Record<Mode, ImageSourcePropType> };
+
+export const TAB_ICONS: TabIcon[] = [
+  {
+    name: "Today",
+    outline: require("../../../assets/icons/png/today.png"),
+    selected: { light: require("../../../assets/icons/png/today-selected-light.png"), dark: require("../../../assets/icons/png/today-selected-dark.png") },
+  },
+  {
+    name: "Fuel",
+    outline: require("../../../assets/icons/png/fuel.png"),
+    selected: { light: require("../../../assets/icons/png/fuel-selected-light.png"), dark: require("../../../assets/icons/png/fuel-selected-dark.png") },
+  },
+  {
+    name: "Train",
+    outline: require("../../../assets/icons/png/train.png"),
+    selected: { light: require("../../../assets/icons/png/train-selected-light.png"), dark: require("../../../assets/icons/png/train-selected-dark.png") },
+  },
+  {
+    name: "Squad",
+    outline: require("../../../assets/icons/png/squad.png"),
+    selected: { light: require("../../../assets/icons/png/squad-selected-light.png"), dark: require("../../../assets/icons/png/squad-selected-dark.png") },
+  },
 ];
-const PLUS: ImageSourcePropType = require("../../../assets/icons/png/plus.png");
 
 // Close to the system tab bar's unselected grey in each mode.
 const INACTIVE = { light: "#8a8a8e", dark: "#98989f" };
+// The icons' frame is 179.8 x 205.39.
+const wide = (h: number) => (h * 179.8) / 205.39;
 
-function Panel({ mode }: { mode: "light" | "dark" }) {
-  const p = palette[mode];
-  const row = (label: string, selected: boolean) => (
-    <View style={{ gap: 6 }}>
-      <Text variant="caption" style={{ color: p.textMuted }}>{label}</Text>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        {ICONS.map((icon) => (
-          <View key={icon.name} style={{ alignItems: "center", gap: 4, width: 52 }}>
-            <Image source={selected ? icon.filled : icon.outline} style={{ width: 25, height: 25, tintColor: selected ? p.accentText : INACTIVE[mode] }} />
-            <Text variant="caption" style={{ color: selected ? p.accentText : INACTIVE[mode], fontSize: 10 }}>{icon.name}</Text>
-          </View>
-        ))}
-      </View>
+/** The same icons drawn from their SVGs, sharp at any size. */
+function LargeRow({ mode, selected }: { mode: Mode; selected: boolean }) {
+  const height = 75;
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
+      {TAB_ICONS.map((icon) => {
+        const svgs = TAB_ICON_SVGS[icon.name.toLowerCase() as keyof typeof TAB_ICON_SVGS];
+        const xml = selected ? svgs[mode] : svgs.outline.replaceAll("#000000", INACTIVE[mode]);
+        return <SvgXml key={icon.name} xml={xml} width={wide(height)} height={height} />;
+      })}
     </View>
   );
+}
+
+function TabRow({ mode, selected, height }: { mode: Mode; selected: boolean; height: number }) {
+  const p = palette[mode];
   return (
-    <View style={{ flex: 1, backgroundColor: p.bg, borderRadius: 20, padding: 14, gap: 16 }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "flex-end" }}>
+      {TAB_ICONS.map((icon) => (
+        <View key={icon.name} style={{ alignItems: "center", gap: 3, minWidth: 52 }}>
+          <Image
+            source={selected ? icon.selected[mode] : icon.outline}
+            style={{ width: wide(height), height, tintColor: selected ? undefined : INACTIVE[mode] }}
+          />
+          {height < 40 ? <Text variant="caption" style={{ color: selected ? p.accentText : INACTIVE[mode], fontSize: 10 }}>{icon.name}</Text> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Panel({ mode }: { mode: Mode }) {
+  const p = palette[mode];
+  const label = (text: string) => <Text variant="caption" style={{ color: p.textMuted }}>{text}</Text>;
+  return (
+    <View style={{ backgroundColor: p.bg, borderRadius: 20, padding: 14, gap: 12 }}>
       <Text variant="subheading" style={{ color: p.text }}>{mode === "light" ? "Light" : "Dark"}</Text>
-      {row("Inactive", false)}
-      {row("Selected", true)}
-      <View style={{ gap: 6 }}>
-        <Text variant="caption" style={{ color: p.textMuted }}>+ Log</Text>
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: p.surface, borderWidth: 1, borderColor: p.border }}>
-            <Image source={PLUS} style={{ width: 28, height: 28, tintColor: p.accentText }} />
-          </View>
-          <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: p.accent }}>
-            <Image source={PLUS} style={{ width: 28, height: 28, tintColor: "#ffffff" }} />
+      {label("Tab bar, 25 pt: inactive, then selected")}
+      <TabRow mode={mode} selected={false} height={25} />
+      <TabRow mode={mode} selected height={25} />
+      {label("Three times the size")}
+      <LargeRow mode={mode} selected={false} />
+      <LargeRow mode={mode} selected />
+      <View style={{ flexDirection: "row", gap: 20, alignItems: "center" }}>
+        <View style={{ gap: 6 }}>
+          {label("+ Log")}
+          <LogHex size={60} colour={p.accent} />
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          {label("4 Cores")}
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            {CORE_ORDER.map(({ key, name }) => (
+              <View key={key} style={{ alignItems: "center", gap: 3 }}>
+                <CoreIcon core={key} size={40} colour={p.core[key]} />
+                <Text variant="caption" style={{ color: p.textMuted, fontSize: 10 }}>{name}</Text>
+              </View>
+            ))}
           </View>
         </View>
       </View>
@@ -54,23 +107,10 @@ function Panel({ mode }: { mode: "light" | "dark" }) {
 export default function IconPreview() {
   if (!__DEV__) return <Redirect href="/" />;
   return (
-    <ScrollView contentContainerStyle={{ padding: 12, paddingTop: 70, gap: 12 }} style={{ backgroundColor: "#7a7a7a" }}>
+    <ScrollView contentContainerStyle={{ padding: 12, paddingTop: 64, paddingBottom: 40, gap: 12 }} style={{ backgroundColor: "#7a7a7a" }}>
       <Stack.Screen options={{ headerShown: false }} />
       <Panel mode="light" />
       <Panel mode="dark" />
-      <Text variant="caption" style={{ color: "#ffffff", textAlign: "center" }}>Large, at 3x</Text>
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        {(["light", "dark"] as const).map((mode) => (
-          <View key={mode} style={{ flex: 1, backgroundColor: palette[mode].bg, borderRadius: 20, padding: 12, flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
-            {ICONS.map((icon) => (
-              <View key={icon.name} style={{ gap: 6 }}>
-                <Image source={icon.outline} style={{ width: 34, height: 34, tintColor: INACTIVE[mode] }} />
-                <Image source={icon.filled} style={{ width: 34, height: 34, tintColor: palette[mode].accentText }} />
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
     </ScrollView>
   );
 }

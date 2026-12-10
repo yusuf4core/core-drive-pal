@@ -1,6 +1,6 @@
-// Exports the tab and + Log icons from assets/icons/*.svg to PNG template images at 1x, 2x and 3x. The PNGs are
-// black on transparent: iOS tints them as template images and Android tints them through the tab bar, so the same
-// files serve both. Re-run after editing an SVG:
+// Exports the tab icons from assets/icons/*.svg (drawn by scripts/draw-icons.ts) to PNGs at 1x, 2x and 3x, 25 pt.
+// Inactive icons are black on transparent, tinted as template images on iOS and through the tab bar on Android.
+// Selected icons keep their own colours (a purple hexagon, white glyph), with a light and a dark version.
 //
 //   bun scripts/export-icons.ts
 import sharp from "sharp";
@@ -11,8 +11,8 @@ const dir = new URL("../assets/icons", import.meta.url).pathname;
 const out = resolve(dir, "png");
 mkdirSync(out, { recursive: true });
 
-// Points per icon: tab bar icons sit at 25 pt, the floating + at 28 pt.
-const POINTS: Record<string, number> = { plus: 28 };
+// Tab bar icons sit at 25 pt.
+const POINTS: Record<string, number> = {};
 
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".svg"))) {
   const name = basename(file, ".svg");
@@ -21,7 +21,8 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".svg"))) {
   for (const scale of [1, 2, 3]) {
     const px = pt * scale;
     const suffix = scale === 1 ? "" : `@${scale}x`;
-    await sharp(svg, { density: (72 * px) / 24 }).resize(px, px).png().toFile(resolve(out, `${name}${suffix}.png`));
+    // The hexagon is taller than wide (179.8 x 205.39): fix the height and keep the shape.
+    await sharp(svg, { density: (72 * px) / 205.39 }).resize({ height: px }).png().toFile(resolve(out, `${name}${suffix}.png`));
   }
   console.log(`${name}: ${pt} pt`);
 }
