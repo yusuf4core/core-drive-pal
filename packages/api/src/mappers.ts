@@ -1,6 +1,6 @@
 // Pure conversions between packages/core types and database rows. No network here, so they are unit tested.
-import type { LogEntry } from "@4core/core/log";
-import type { Nutrients } from "@4core/core/foods";
+import type { LogEntry, SavedMeal, SavedMealItem } from "@4core/core/log";
+import { emptyNutrients, type FoodItem, type Nutrients } from "@4core/core/foods";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry, LoggedExercise } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
 import type { CardioSummary } from "@4core/core/tracking";
@@ -58,6 +58,61 @@ export function rowToFoodLog(row: Tables<"food_logs">): LogEntry {
     unit: row.unit as LogEntry["unit"] & string,
     ...(row.amount !== null ? { amount: Number(row.amount) } : {}),
   };
+}
+
+const asNutrients = (v: Json | null | undefined): Nutrients => ({ ...emptyNutrients(), ...((v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Partial<Nutrients>) });
+
+/** A saved_foods row as a FoodItem. Its id is "saved:<uuid>", so logs can tell the member's own foods apart. */
+export function rowToSavedFood(row: Tables<"saved_foods">): FoodItem {
+  return {
+    id: `saved:${row.id}`,
+    name: row.name,
+    ...(row.brand ? { brand: row.brand } : {}),
+    ...(row.barcode ? { barcode: row.barcode } : {}),
+    servingLabel: row.serving_label,
+    servingGrams: Number(row.serving_grams),
+    per100g: asNutrients(row.per_100g),
+    ...(row.per_serving ? { perServing: asNutrients(row.per_serving) } : {}),
+  };
+}
+
+export function foodItemToSavedRow(food: FoodItem & { basedOn?: string }, userId: string): TablesInsert<"saved_foods"> {
+  return {
+    user_id: userId,
+    name: food.name,
+    brand: food.brand ?? null,
+    barcode: food.barcode ?? null,
+    serving_label: food.servingLabel,
+    serving_grams: food.servingGrams,
+    per_100g: food.per100g as unknown as NonNullable<Json>,
+    per_serving: (food.perServing ?? null) as unknown as Json,
+    based_on: food.basedOn ?? null,
+  };
+}
+
+export function rowToCatalogueFood(row: Tables<"foods">): FoodItem {
+  return {
+    id: row.id,
+    name: row.name,
+    ...(row.brand ? { brand: row.brand } : {}),
+    ...(row.barcode ? { barcode: row.barcode } : {}),
+    servingLabel: row.serving_label,
+    servingGrams: Number(row.serving_grams),
+    per100g: asNutrients(row.per_100g),
+  };
+}
+
+export function rowToSavedMeal(row: Tables<"saved_meals">): SavedMeal {
+  return {
+    id: row.id,
+    name: row.name,
+    ...(row.meal ? { meal: row.meal } : {}),
+    items: (Array.isArray(row.items) ? row.items : []) as unknown as SavedMealItem[],
+  };
+}
+
+export function savedMealToRow(meal: Omit<SavedMeal, "id"> & { id?: string }, userId: string): TablesInsert<"saved_meals"> {
+  return { ...(meal.id ? { id: meal.id } : {}), user_id: userId, name: meal.name, meal: meal.meal ?? null, items: meal.items as unknown as NonNullable<Json> };
 }
 
 export type PlanRows = {

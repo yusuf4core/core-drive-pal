@@ -127,6 +127,13 @@ Check that saving onboarding answers writes the profile, settings, consents, pla
 bun run test:onboarding
 ```
 
+Check Fuel logging through packages/api: batched and replayed food writes, copies, own versions of shared foods,
+saved meals and water (seeds and deletes its own member):
+
+```bash
+bun run test:fuel
+```
+
 Apply auth settings and seed the demo member:
 
 ```bash
