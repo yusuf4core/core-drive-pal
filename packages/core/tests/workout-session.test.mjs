@@ -366,3 +366,23 @@ describe("finishing early", () => {
     expect(out.entry.plannedSets).toBe(5);
   });
 });
+
+describe("a weight picked the first time", () => {
+  it("fills the later sets still without a weight", () => {
+    let w = start();
+    expect(w.exercises[0].pickWeight).toBe(true);
+    w = updateSet(w, setId(w, 0, 0), { weightKg: 40 });
+    w = tickSet(w, setId(w, 0, 0), s(30));
+    expect(w.exercises[0].sets.map((x) => x.weightKg)).toEqual([40, 40, 40]);
+    // Other exercises keep their own.
+    expect(w.exercises[1].sets.every((x) => x.weightKg !== 40)).toBe(true);
+  });
+
+  it("leaves a weight already chosen for a later set", () => {
+    let w = start();
+    w = updateSet(w, setId(w, 0, 2), { weightKg: 45 });
+    w = updateSet(w, setId(w, 0, 0), { weightKg: 40 });
+    w = tickSet(w, setId(w, 0, 0), s(30));
+    expect(w.exercises[0].sets.map((x) => x.weightKg)).toEqual([40, 40, 45]);
+  });
+});

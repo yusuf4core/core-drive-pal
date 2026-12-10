@@ -6,7 +6,8 @@ import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, ty
 
 export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
-export type ScheduleStatus = "done" | "today" | "upcoming" | "missed";
+/** "before": the session fell this week but before the plan began, so it was never missed. */
+export type ScheduleStatus = "done" | "today" | "upcoming" | "missed" | "before";
 
 export type ScheduledSession = {
   day: ProgrammeDay;
@@ -50,10 +51,14 @@ function weekdayOf(date: string): number {
   return weekdayNumber(new Date(y, m - 1, d));
 }
 
-export function weekSchedule(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date()): ScheduledSession[] {
+/** `startedAt` is when the plan began (an ISO time): sessions this week before that day are "before", not "missed". */
+export function weekSchedule(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt?: string | null): ScheduledSession[] {
   const today = weekdayNumber(now);
   const from = localKey(weekStart(now));
   const to = localKey(now);
+  const started = startedAt ? localKey(new Date(startedAt)) : null;
+  // The first weekday the plan was live this week: 1 when it began before this week.
+  const firstLive = started && started > from && started <= to ? weekdayOf(started) : 1;
   const thisWeek = workouts.filter((w) => w.programmeId === prog.id && w.date >= from && w.date <= to);
   const doneToday = thisWeek.some((w) => w.date === to);
 
@@ -87,7 +92,7 @@ export function weekSchedule(prog: Pick<Programme, "id" | "days">, workouts: Arr
   return items
     .map((i): ScheduledSession => {
       const weekday = i.workout ? weekdayOf(i.workout.date) : (assigned.get(i.day.id) ?? i.plannedWeekday);
-      const status: ScheduleStatus = i.workout ? "done" : weekday === today ? "today" : weekday > today ? "upcoming" : "missed";
+      const status: ScheduleStatus = i.workout ? "done" : weekday === today ? "today" : weekday > today ? "upcoming" : weekday < firstLive ? "before" : "missed";
       return {
         day: i.day,
         plannedWeekday: i.plannedWeekday,

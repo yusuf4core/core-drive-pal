@@ -77,3 +77,33 @@ describe("training day", () => {
     expect(isTrainingDay(prog, on(12), workouts)).toBe(true);
   });
 });
+
+describe("a plan that began this week", () => {
+  it("does not count sessions from before it began as missed", () => {
+    // Plan made on Thursday 10 December: Monday and Tuesday came before it.
+    const items = weekSchedule(prog, [], on(10), new Date(2026, 11, 10, 8, 0).toISOString());
+    expect(items.map((i) => [i.day.id, i.status])).toEqual([
+      ["upper-a", "before"],
+      ["lower-a", "before"],
+      ["upper-b", "today"],
+      ["lower-b", "upcoming"],
+    ]);
+  });
+
+  it("still marks days missed once the plan was live", () => {
+    // Began on Tuesday: Monday is before it, nothing on Tuesday was done.
+    const items = weekSchedule(prog, [], on(10), new Date(2026, 11, 8, 8, 0).toISOString());
+    expect(items.slice(0, 2).map((i) => i.status)).toEqual(["before", "missed"]);
+  });
+
+  it("ignores a start date from an earlier week", () => {
+    const items = weekSchedule(prog, [], on(10), new Date(2026, 10, 1).toISOString());
+    expect(items[0].status).toBe("missed");
+  });
+
+  it("leaves them out of the week's total", async () => {
+    const { trainWeek } = await import("../src/train.ts");
+    const week = trainWeek(prog, [], on(10), new Date(2026, 11, 10, 8, 0).toISOString());
+    expect(week.label).toBe("0 of 2 done");
+  });
+});

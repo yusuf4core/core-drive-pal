@@ -1,6 +1,7 @@
 // The exercise library list: search, then filters for muscle, equipment and movement. Used by the library screen
 // and by the add-exercise sheet of the plan and template editors.
-import { EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, MUSCLE_LABELS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
+import { musclesWorked } from "@4core/core/exercise-library";
+import { EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
 import { ChevronRight, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -42,7 +43,7 @@ export function LibraryList({ onPick, picking = false, limit = 80 }: { onPick: (
         >
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="bodyStrong">{ex.name}</Text>
-            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
+            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
           </View>
           {picking ? <Plus size={18} color={c.accentText} /> : <ChevronRight size={18} color={c.textMuted} />}
         </Pressable>

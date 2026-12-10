@@ -26,7 +26,19 @@ export const libraryKeys = {
 
 export function useCustomExercises() {
   const uid = useUid();
-  return useQuery({ queryKey: libraryKeys.custom(uid ?? "-"), queryFn: () => listCustomExercises(db), enabled: uid !== null });
+  const q = useQuery({ queryKey: libraryKeys.custom(uid ?? "-"), queryFn: () => listCustomExercises(db), enabled: uid !== null });
+  // In render, not an effect: a list that reads the registry in this same render must already see the new ones.
+  useMemo(() => {
+    if (uid && q.data) setCustomExercises(q.data);
+  }, [uid, q.data]);
+  return q;
+}
+
+/** Puts a changed list in the cache and in core's registry at once. */
+function putCustom(client: ReturnType<typeof useQueryClient>, uid: string, change: (old: Exercise[]) => Exercise[]) {
+  const next = change(client.getQueryData<Exercise[]>(libraryKeys.custom(uid)) ?? []);
+  setCustomExercises(next);
+  client.setQueryData<Exercise[]>(libraryKeys.custom(uid), next);
 }
 
 /** Keeps core's registry of the member's own exercises in step with the cache, so every list includes them. */
@@ -43,9 +55,7 @@ export function useSaveCustomExercise() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ input, id }: { input: CustomExerciseInput; id?: string }) => saveCustomExercise(db, input, id),
-    onSuccess: (saved: Exercise) => {
-      client.setQueryData<Exercise[]>(libraryKeys.custom(uid), (old) => [...(old ?? []).filter((e) => e.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
-    },
+    onSuccess: (saved: Exercise) => putCustom(client, uid, (old) => [...old.filter((e) => e.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name))),
   });
 }
 
@@ -54,7 +64,7 @@ export function useDeleteCustomExercise() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteCustomExercise(db, id),
-    onSuccess: (_d, id) => client.setQueryData<Exercise[]>(libraryKeys.custom(uid), (old) => (old ?? []).filter((e) => e.id !== id)),
+    onSuccess: (_d, id) => putCustom(client, uid, (old) => old.filter((e) => e.id !== id)),
   });
 }
 

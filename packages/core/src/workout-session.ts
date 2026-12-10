@@ -480,7 +480,15 @@ export function tickSet(w: LiveWorkout, setId: string, now: number): LiveWorkout
     };
   }
   const timed = w.activeSetId === setId && found.set.startedAt !== undefined;
-  const next = mapSet(w, setId, (s) => ({ ...(timed ? s : untimed(s)), done: true, completedAt: now }));
+  let next = mapSet(w, setId, (s) => ({ ...(timed ? s : untimed(s)), done: true, completedAt: now }));
+  // First time on an exercise: the weight picked for this set fills the later sets still without one.
+  const picked = found.set.weightKg;
+  if (picked > 0 && found.set.setType === "working") {
+    next = mapExercise(next, found.exercise.key, (e) => ({
+      ...e,
+      sets: e.sets.map((s, i) => (i > found.setIdx && !s.done && s.setType === "working" && s.weightKg <= 0 ? { ...s, weightKg: picked } : s)),
+    }));
+  }
   const restSec = Math.max(0, found.exercise.restSec);
   return {
     ...next,

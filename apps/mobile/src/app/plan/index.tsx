@@ -43,7 +43,7 @@ export default function PlansScreen() {
           activate.mutate(planId, {
             onSuccess: () => {
               haptic.success();
-              toast(`${name} is your plan now.`);
+              toast(`${name} is now your active plan.`);
             },
             onError: () => toast("Could not switch. Check your connection.", "error"),
             onSettled: () => setSwitching(null),

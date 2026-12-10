@@ -33,7 +33,8 @@ export default function TrainScreen() {
   const live = useLive();
 
   const programme = plan.data?.programme ?? null;
-  const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? []) : null), [programme, week.data]);
+  const startedAt = plan.data?.plan.created_at ?? null;
+  const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt) : null), [programme, week.data, startedAt]);
   const next = programme ? nextUpSession(programme, week.data ?? []) : null;
   const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
@@ -183,7 +184,7 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   const cardio = isCardioDay(item.day);
   const Icon = cardio ? Footprints : Dumbbell;
   const today = item.status === "today";
-  const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed" }[item.status];
+  const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed", before: "Before your plan" }[item.status];
   return (
     <Pressable
       onPress={onPress}
@@ -211,8 +212,8 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
         </View>
       ) : today ? (
         <Chip label="Today" selected />
-      ) : item.status === "missed" ? (
-        <Text variant="caption" tone="muted">Missed</Text>
+      ) : item.status === "missed" || item.status === "before" ? (
+        <Text variant="caption" tone="muted">{status}</Text>
       ) : (
         <ChevronRight size={18} color={c.textMuted} />
       )}

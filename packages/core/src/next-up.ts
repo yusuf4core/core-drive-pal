@@ -37,7 +37,7 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
     const when: NextUpWhen = gap === 0 ? "Today" : gap === 1 ? "Tomorrow" : WEEKDAY_NAMES[upcoming.weekday - 1]!;
     return { day: upcoming.day, when, isToday: gap === 0, ...base };
   }
-  const missed = items.find((i) => i.status !== "done");
+  const missed = items.find((i) => i.status === "missed");
   if (missed) return { day: missed.day, when: "Catch up", isToday: false, ...base };
   const first = [...items].sort((a, b) => a.plannedWeekday - b.plannedWeekday)[0]!;
   return { day: first.day, when: "Next week", isToday: false, ...base };
