@@ -70,6 +70,9 @@ bunx expo install <package>
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
+- After sign-in, the root layout sends the member to the first unfinished step on every launch
+  (`nextSignedInStep` in core): new password, plan, username, invite, then Today. A missing plan is
+  saved from the answers on the phone, or rebuilt from the profile (`regeneratePlanFromProfile`).
 - Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
   Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.

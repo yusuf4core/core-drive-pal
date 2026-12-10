@@ -242,3 +242,56 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
       return true;
   }
 }
+
+/** Saved profile fields, as far as a plan needs them. */
+export type ProfileForPlan = {
+  date_of_birth: string;
+  goal: OnboardingAnswers["goal"];
+  experience: OnboardingAnswers["experience"];
+  equipment: OnboardingAnswers["equipment"];
+  training_days: number | null;
+  sex: OnboardingAnswers["sex"];
+  activity: OnboardingAnswers["activity"];
+  height_cm: number | null;
+  weight_kg: number | null;
+};
+
+/**
+ * Answers rebuilt from a saved profile, so a plan can be made again when the answers kept on the
+ * phone are gone (another phone, or a save that failed part way). Null if the birthday is unreadable.
+ */
+export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswers["timeSlot"] | null): OnboardingAnswers | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.date_of_birth);
+  if (!m) return null;
+  const base = defaultOnboardingAnswers();
+  const days = p.training_days !== null && p.training_days >= 2 && p.training_days <= 6 ? p.training_days : base.trainingDays;
+  return {
+    ...base,
+    dob: { d: m[3]!, m: m[2]!, y: m[1]! },
+    goal: p.goal,
+    experience: p.experience,
+    equipment: p.equipment,
+    trainingDays: days,
+    timeSlot: timeSlot ?? base.timeSlot,
+    sex: p.sex,
+    activity: p.activity,
+    heightCm: p.height_cm !== null ? String(p.height_cm) : "",
+    weightKg: p.weight_kg !== null ? String(p.weight_kg) : "",
+    healthConsent: true,
+  };
+}
+
+export type SignedInStep = "reset-password" | "plan" | "username" | "join" | "home";
+
+/**
+ * Where a signed-in member belongs, checked on every launch so a sign-up that stopped part way
+ * carries on from the first unfinished step: a new password after a reset code, then the plan,
+ * then the username, then an invited group, then Today.
+ */
+export function nextSignedInStep(s: { recovering: boolean; hasPlan: boolean; hasUsername: boolean; pendingInvite: boolean }): SignedInStep {
+  if (s.recovering) return "reset-password";
+  if (!s.hasPlan) return "plan";
+  if (!s.hasUsername) return "username";
+  if (s.pendingInvite) return "join";
+  return "home";
+}

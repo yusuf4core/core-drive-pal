@@ -18,7 +18,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const endRecovery = useCallback(() => setState((s) => ({ ...s, recovering: false })), []);
 
   useEffect(() => {
-    db.auth.getSession().then(({ data }) => setState((s) => ({ ...s, session: data.session, loading: false })));
+    db.auth.getSession().then(async ({ data }) => {
+      // A saved session can outlive its account (deleted elsewhere). The server then refuses the
+      // user, and the member is signed out instead of being stuck. Network errors keep the session.
+      if (data.session) {
+        const { error } = await db.auth.getUser();
+        if (error && (error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message))) {
+          await db.auth.signOut({ scope: "local" });
+          setState((s) => ({ ...s, session: null, loading: false }));
+          return;
+        }
+      }
+      setState((s) => ({ ...s, session: data.session, loading: false }));
+    });
     const { data } = db.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({

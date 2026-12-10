@@ -12,3 +12,5 @@ export default function AuthStack() {
     </Stack>
   );
 }
+
+export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";

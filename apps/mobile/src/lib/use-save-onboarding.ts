@@ -1,38 +1,50 @@
-import { saveOnboarding } from "@4core/api";
+import { regeneratePlanFromProfile, saveOnboarding } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnboarding } from "@/lib/onboarding";
 import { db } from "@/lib/supabase";
 
 /**
- * Once the account made during onboarding is signed in, saves the answers, consents, plan and first
- * glass of water to it, then clears them from the device. Only the account created on this device
- * gets them: signing in to an existing account never overwrites its plan.
+ * Makes sure a signed-in member has a plan. The account created on this phone gets the answers
+ * kept here (profile, consents, plan, first glass of water), which are then cleared. A member with
+ * no plan and no answers here (another phone, or a save that stopped part way) gets one made again
+ * from their saved profile. Signing in to an existing account never overwrites its plan.
  */
-export function useSaveOnboarding(session: Session | null) {
+export function useSaveOnboarding(session: Session | null, opts: { hasPlan: boolean | undefined }) {
   const queryClient = useQueryClient();
   const { answers, accountEmail, ready, finish } = useOnboarding();
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const email = session?.user.email?.toLowerCase() ?? null;
   const uid = session?.user.id ?? null;
-  const due = ready && email !== null && accountEmail !== null && accountEmail.toLowerCase() === email;
+  const fromAnswers = ready && email !== null && accountEmail !== null && accountEmail.toLowerCase() === email;
+  const fromProfile = ready && uid !== null && !fromAnswers && opts.hasPlan === false;
+  const due = fromAnswers || fromProfile;
+
+  // A new member (or signing out) starts afresh: a failure belongs to the account it happened to.
+  const current = useRef(uid);
+  useEffect(() => {
+    current.current = uid;
+    setState("idle");
+  }, [uid]);
 
   useEffect(() => {
     if (!due || state !== "idle") return;
     setState("saving");
-    saveOnboarding(db, answers, { localDay: localDateKey() })
+    const work = fromAnswers ? saveOnboarding(db, answers, { localDay: localDateKey() }).then(() => finish()) : regeneratePlanFromProfile(db);
+    work
       .then(async () => {
-        finish();
         if (uid) await queryClient.invalidateQueries({ queryKey: [uid] });
         setState("idle");
       })
       .catch((error: unknown) => {
-        if (__DEV__) console.warn("Saving onboarding failed", error);
+        // Signed out (or switched account) while saving: not this account's failure.
+        if (current.current !== uid) return;
+        console.error("Saving the plan failed", error);
         setState("failed");
       });
-  }, [due, state, answers, finish, queryClient, uid]);
+  }, [due, fromAnswers, state, answers, finish, queryClient, uid]);
 
   const retry = useCallback(() => setState("idle"), []);
   return { saving: due && state !== "failed", failed: due && state === "failed", retry };
