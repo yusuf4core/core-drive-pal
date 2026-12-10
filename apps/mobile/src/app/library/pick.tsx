@@ -1,6 +1,6 @@
 import { addPlanExercise } from "@4core/core/plan-editor";
 import { router, useLocalSearchParams } from "expo-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { LibraryList } from "@/components/train/LibraryList";
 import { haptic } from "@/lib/haptics";
@@ -12,11 +12,13 @@ export default function PickExerciseSheet() {
   const { dayId } = useLocalSearchParams<{ dayId: string }>();
   // One pick per open: a second tap while the sheet is closing must not add the exercise twice.
   const picked = useRef(false);
+  const [more, setMore] = useState(0);
   return (
-    <SheetScreen title="Add exercise">
+    <SheetScreen title="Add exercise" onScrollNearEnd={() => setMore((n) => n + 1)}>
       <Button label="Create an exercise" variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { addTo: dayId } })} />
       <LibraryList
         picking
+        more={more}
         onPick={(ex) => {
           if (picked.current) return;
           picked.current = true;

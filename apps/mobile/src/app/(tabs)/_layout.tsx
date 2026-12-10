@@ -70,14 +70,14 @@ function LogButton({ onPress }: { onPress: () => void }) {
         accessibilityLabel="Log"
         accessibilityHint="Log food, water, sleep or a workout"
         hitSlop={8}
-        style={({ pressed }) => [styles.button, { marginBottom: bottom, shadowColor: c.accent }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }, pressed && { transform: [{ scale: 0.94 }] }]}
+        style={({ pressed }) => [styles.button, { marginBottom: bottom }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }, pressed && { transform: [{ scale: 0.94 }] }]}
       >
-        <LogHex size={LOG_BUTTON.height} colour={c.accent} />
+        <LogHex size={LOG_BUTTON.height} colour={c.accent} shadow={c.accent} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: LOG_BUTTON.width, height: LOG_BUTTON.height, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  button: { width: LOG_BUTTON.width, height: LOG_BUTTON.height },
 });
