@@ -72,4 +72,28 @@ describe("api mappers", () => {
       expect(JSON.parse(JSON.stringify(back))).toEqual(JSON.parse(JSON.stringify(normalise(entry))));
     }
   });
+
+  it("keeps set timing, warm-ups, live and auto-finished workouts", () => {
+    const t = Date.parse("2026-12-10T09:00:00Z");
+    const entry = {
+      id: "6f1c2a8e-4b9d-4c3e-9a51-2d7e8f0b1c34", date: "2026-12-10", week: 2, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 41, volumeKg: 1280, prs: [],
+      startedAt: t, finishedAt: t + 41 * 60_000, autoFinished: true,
+      exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, restSec: 150, sets: [
+        { weightKg: 40, reps: 10, rpe: 5, done: true, setType: "warmup" as const, completedAt: t + 60_000 },
+        { weightKg: 80, reps: 8, rpe: 8, done: true, setType: "working" as const, startedAt: t + 240_000, completedAt: t + 280_000, restSeconds: 180 },
+      ] }],
+    };
+    const rows = workoutToRows(entry, userId);
+    expect(rows.workout).toMatchObject({ id: entry.id, started_at: "2026-12-10T09:00:00.000Z", finished_at: "2026-12-10T09:41:00.000Z", auto_finished: true });
+    expect(rows.sets[0]).toMatchObject({ set_type: "warmup", started_at: null, rest_seconds: null, completed_at: "2026-12-10T09:01:00.000Z" });
+    expect(rows.sets[1]).toMatchObject({ started_at: "2026-12-10T09:04:00.000Z", completed_at: "2026-12-10T09:04:40.000Z", rest_seconds: 180 });
+    const back = rowsToWorkout({ ...rows.workout, ...stamps } as Tables<"workouts">, rows.sets.map((s, i) => ({ ...s, id: `s${i}`, is_warmup: s.set_type === "warmup", ...stamps })) as Array<Tables<"workout_sets">>, null);
+    expect(back).toMatchObject({ startedAt: entry.startedAt, finishedAt: entry.finishedAt, autoFinished: true });
+    expect(back.exercises[0]?.sets).toEqual(entry.exercises[0]!.sets);
+    const live = workoutToRows(entry, userId, { live: true }).workout;
+    expect(live.finished_at).toBeNull();
+    expect(live.auto_finished).toBe(false);
+    // An older entry with no finish time leaves finished_at to the database.
+    expect("finished_at" in workoutToRows({ ...entry, finishedAt: undefined }, userId).workout).toBe(false);
+  });
 });

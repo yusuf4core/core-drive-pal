@@ -39,6 +39,12 @@ export type LoggedSet = {
   rpe: number;
   done: boolean;
   setType?: "working" | "warmup";
+  /** When Start set was tapped, in ms. Missing when the set was ticked without Start set. */
+  startedAt?: number | undefined;
+  /** When the set was ticked, in ms. */
+  completedAt?: number | undefined;
+  /** Rest actually taken before this set: from the last tick to Start set. Missing when not measured. */
+  restSeconds?: number | undefined;
 };
 
 export type LoggedExercise = {
@@ -62,6 +68,11 @@ export type WorkoutEntry = {
   prs: string[];
   exercises: LoggedExercise[];
   cardio?: CardioSummary | undefined;
+  /** When the workout started and finished, in ms. Older entries only have a date and a duration. */
+  startedAt?: number | undefined;
+  finishedAt?: number | undefined;
+  /** Finished for the member after 30 minutes without a set, ending at the last set. */
+  autoFinished?: boolean | undefined;
 };
 
 export type ReadinessMetrics = {

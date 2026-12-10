@@ -1,0 +1,108 @@
+// Live check of the workout logger through packages/api: a fresh test user saves a workout set by set while it is
+// live (and replays a save, as a queued write would), proves a live workout earns nothing, finishes it, and game-sync
+// counts it. Also checks auto-finish, feedback, history and that a second live workout closes the first.
+// The user is deleted after.
+//
+// Usage: bun packages/api/tests/workouts.ts
+// Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import { createClient } from "@supabase/supabase-js";
+import type { WorkoutEntry } from "@4core/core/programmes";
+import {
+  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, listSessionFeedback, listWorkoutHistory,
+  listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
+} from "../src/index";
+
+const url = need("SUPABASE_URL");
+const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+const run = Date.now().toString(36);
+const results: Array<[string, boolean, string | undefined]> = [];
+const check = (name: string, pass: boolean, detail?: unknown) => results.push([name, pass, detail === undefined ? undefined : JSON.stringify(detail)]);
+
+function need(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set`);
+  return value;
+}
+
+const d = new Date();
+const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const t0 = Date.now() - 50 * 60_000;
+const min = (n: number) => t0 + n * 60_000;
+
+function workout(id: string, sets: WorkoutEntry["exercises"][number]["sets"]): WorkoutEntry {
+  return {
+    id, date: today, week: 1, programmeId: "tailored-upper-lower", dayId: "tailored-upper-lower-0", title: "Upper A",
+    durationMin: 0, volumeKg: 0, prs: [], startedAt: t0,
+    exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, restSec: 150, note: "Elbows in", sets }],
+  };
+}
+
+let userId: string | null = null;
+try {
+  const email = `workouts-${run}@example.com`;
+  const password = `Workouts-${run}-${crypto.randomUUID()}`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Lift", date_of_birth: "1993-03-14" } });
+  if (error) throw error;
+  userId = data.user.id;
+  const db = createFourCoreClient(url, need("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: e } = await db.auth.signInWithPassword({ email, password });
+  if (e) throw e;
+
+  const id = crypto.randomUUID();
+  const warmup = { weightKg: 40, reps: 10, rpe: 5, done: true, setType: "warmup" as const, completedAt: min(2) };
+  const first = { weightKg: 80, reps: 8, rpe: 8, done: true, setType: "working" as const, completedAt: min(5) };
+  const second = { weightKg: 80, reps: 8, rpe: 8, done: true, setType: "working" as const, startedAt: min(8), completedAt: min(9), restSeconds: 180 };
+
+  await saveLiveWorkout(db, workout(id, [warmup]));
+  await saveLiveWorkout(db, workout(id, [warmup, first]));
+  await saveLiveWorkout(db, workout(id, [warmup, first])); // a queued save replayed
+  const live = await getLiveWorkout(db);
+  check("a live workout keeps every ticked set once", live?.id === id && live.exercises[0]?.sets.length === 2, live?.exercises[0]?.sets.length);
+  check("set timing and warm-ups survive the round trip", live?.exercises[0]?.sets[0]?.setType === "warmup" && live.exercises[0]?.sets[1]?.completedAt === min(5) && live.exercises[0]?.sets[1]?.startedAt === undefined);
+  check("live workouts stay out of the week's list", (await listWorkouts(db, today, today)).length === 0);
+  const before = await syncGame(db);
+  check("a live workout earns nothing", before.xp === 0 && before.badges.length === 0, before.xp);
+
+  const finished = await finishWorkout(db, { ...workout(id, [warmup, first, second]), durationMin: 9, volumeKg: 1280, finishedAt: min(9), prs: ["Barbell Bench Press 80 kg × 8"] });
+  check("finishing keeps the same workout", finished.id === id && finished.finishedAt === min(9) && finished.exercises[0]?.sets.length === 3);
+  check("measured rest and set time are saved", finished.exercises[0]?.sets[2]?.restSeconds === 180 && finished.exercises[0]?.sets[2]?.startedAt === min(8), finished.exercises[0]?.sets[2]);
+  check("the note rides with the exercise", finished.exercises[0]?.note === "Elbows in");
+  check("no live workout is left", (await getLiveWorkout(db)) === null);
+  const game = await getGameState(db);
+  check("game-sync counts the finished workout", game.xp > 0, game.xp);
+  check("the week's list has it", (await listWorkouts(db, today, today)).length === 1);
+
+  // Auto-finish at the last set.
+  const idle = crypto.randomUUID();
+  await saveLiveWorkout(db, workout(idle, [{ ...first, completedAt: min(20) }]));
+  const auto = await finishWorkout(db, { ...workout(idle, [{ ...first, completedAt: min(20) }]), finishedAt: min(20), autoFinished: true, durationMin: 20, volumeKg: 640 });
+  check("an idle workout is auto-finished at its last set", auto.autoFinished === true && auto.finishedAt === min(20));
+
+  // A second live workout closes a stale one: finished at its last set, or dropped when it has none.
+  const stale = crypto.randomUUID();
+  await saveLiveWorkout(db, workout(stale, [{ ...first, completedAt: min(30) }]));
+  const fresh = crypto.randomUUID();
+  await saveLiveWorkout(db, workout(fresh, []));
+  const history = await listWorkoutHistory(db);
+  check("a stale live workout is closed at its last set", history.some((w) => w.id === stale && w.autoFinished && w.finishedAt === min(30)), history.map((w) => [w.id === stale, w.autoFinished]));
+  check("the newest live workout is the live one", (await getLiveWorkout(db))?.id === fresh);
+  await discardLiveWorkout(db, fresh);
+  check("a live workout can be discarded", (await getLiveWorkout(db)) === null);
+  await discardLiveWorkout(db, id);
+  check("discard never touches a finished workout", (await listWorkoutHistory(db)).some((w) => w.id === id));
+
+  await saveSessionFeedback(db, { workoutId: id, dayId: "tailored-upper-lower-0", date: today, feeling: "hard" });
+  await saveSessionFeedback(db, { workoutId: id, dayId: "tailored-upper-lower-0", date: today, feeling: "easy" });
+  const feedback = await listSessionFeedback(db);
+  check("feedback is one answer per workout, the latest", feedback.length === 1 && feedback[0]?.feeling === "easy" && feedback[0]?.workoutId === id, feedback);
+} catch (error) {
+  check("ran without errors", false, String(error));
+} finally {
+  if (userId) {
+    const { error } = await admin.auth.admin.deleteUser(userId);
+    console.log(`Test user deleted: ${error ? `NO (${error.message})` : "yes"}`);
+  }
+}
+
+for (const [name, pass, detail] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${pass || !detail ? "" : `  ${detail}`}`);
+if (results.some(([, pass]) => !pass)) process.exit(1);

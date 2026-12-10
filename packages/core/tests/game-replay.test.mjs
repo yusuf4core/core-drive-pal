@@ -140,4 +140,19 @@ describe("replay rows", () => {
     expect(input.workouts[0].prs).toBe(2);
     expect(input.workouts[0].volumeKg).toBe(4200.5);
   });
+
+  test("a live workout counts for nothing until it is finished", async () => {
+    const { replayInputFromRows, replayGame } = await import("../src/game-replay.ts");
+    const now = at("2026-12-03", "10:00");
+    const row = (finished_at) => ({ id: "k", performed_on: "2026-12-03", prs: ["a"], volume_kg: 4000, created_at: "2026-12-03T08:00:00Z", finished_at });
+    const base = { profile: null, foods: [], water: [] };
+    const live = replayInputFromRows({ ...base, workouts: [row(null)] }, now);
+    expect(live.workouts).toEqual([]);
+    expect(replayGame(live).xp).toBe(0);
+    const done = replayInputFromRows({ ...base, workouts: [row("2026-12-03T09:00:00Z")] }, now);
+    expect(done.workouts.length).toBe(1);
+    expect(replayGame(done).xp).toBeGreaterThan(0);
+    // Rows read before finished_at existed still count.
+    expect(replayInputFromRows({ ...base, workouts: [{ ...row(null), finished_at: undefined }] }, now).workouts.length).toBe(1);
+  });
 });

@@ -212,14 +212,21 @@ export function cardioToRow(c: CardioSummary, userId: string, performedOn: strin
   };
 }
 
-/** A logged workout as rows: one per set, plus cardio when present. */
-export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: string; planId?: string | null } = {}): WorkoutRows {
-  const id = opts.id ?? crypto.randomUUID();
+const iso = (ms: number | undefined) => (ms === undefined ? null : new Date(ms).toISOString());
+const ms = (value: string | null) => (value === null ? undefined : Date.parse(value));
+
+/**
+ * A logged workout as rows: one per set, plus cardio when present. live: true saves it unfinished (no finished_at),
+ * so the sets ticked so far are kept while it is still going.
+ */
+export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: string; planId?: string | null; planSessionId?: string | null; live?: boolean } = {}): WorkoutRows {
+  const id = opts.id ?? (UUID.test(entry.id) ? entry.id : crypto.randomUUID());
   return {
     workout: {
       id,
       user_id: userId,
       plan_id: opts.planId ?? null,
+      ...(opts.planSessionId ? { plan_session_id: opts.planSessionId } : {}),
       programme_id: entry.programmeId,
       day_id: entry.dayId,
       title: entry.title,
@@ -228,6 +235,10 @@ export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: 
       duration_min: Math.round(entry.durationMin),
       volume_kg: entry.volumeKg,
       prs: entry.prs,
+      started_at: iso(entry.startedAt),
+      // Left out for an older entry with no finish time, so the database stamps it now.
+      ...(opts.live ? { finished_at: null } : entry.finishedAt !== undefined ? { finished_at: iso(entry.finishedAt) } : {}),
+      auto_finished: !opts.live && entry.autoFinished === true,
     },
     sets: entry.exercises.flatMap((ex, exercisePosition) =>
       ex.sets.map((s, setPosition) => ({
@@ -246,6 +257,9 @@ export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: 
         rest_sec: ex.restSec ?? null,
         // The exercise note rides on its first set.
         note: setPosition === 0 ? (ex.note ?? null) : null,
+        started_at: iso(s.startedAt),
+        completed_at: iso(s.completedAt),
+        rest_seconds: s.restSeconds === undefined ? null : Math.round(s.restSeconds),
       })),
     ),
     cardio: entry.cardio ? cardioToRow(entry.cardio, userId, entry.date, id) : null,
@@ -257,7 +271,16 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
   for (const s of [...sets].sort((a, b) => a.exercise_position - b.exercise_position || a.set_position - b.set_position)) {
     const ex = exercises.get(s.exercise_position) ?? { exerciseId: s.exercise_id, name: s.exercise_name, isLower: s.is_lower, sets: [], ...(s.rest_sec !== null ? { restSec: s.rest_sec } : {}) };
     if (s.note) ex.note = s.note;
-    ex.sets.push({ weightKg: Number(s.weight_kg), reps: s.reps, rpe: s.rpe === null ? 0 : Number(s.rpe), done: s.done, setType: s.set_type });
+    ex.sets.push({
+      weightKg: Number(s.weight_kg),
+      reps: s.reps,
+      rpe: s.rpe === null ? 0 : Number(s.rpe),
+      done: s.done,
+      setType: s.set_type,
+      ...(s.started_at ? { startedAt: ms(s.started_at) } : {}),
+      ...(s.completed_at ? { completedAt: ms(s.completed_at) } : {}),
+      ...(s.rest_seconds !== null ? { restSeconds: s.rest_seconds } : {}),
+    });
     exercises.set(s.exercise_position, ex);
   }
   return {
@@ -271,6 +294,9 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
     volumeKg: Number(workout.volume_kg),
     prs: workout.prs,
     exercises: [...exercises.values()],
+    ...(workout.started_at ? { startedAt: ms(workout.started_at) } : {}),
+    ...(workout.finished_at ? { finishedAt: ms(workout.finished_at) } : {}),
+    ...(workout.auto_finished ? { autoFinished: true } : {}),
     ...(cardio
       ? {
           cardio: {

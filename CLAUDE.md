@@ -134,6 +134,13 @@ saved meals and water (seeds and deletes its own member):
 bun run test:fuel
 ```
 
+Check the workout logger through packages/api: live saves set by set, replays, finish, auto-finish, feedback and
+that only finished workouts count in game-sync (seeds and deletes its own member):
+
+```bash
+bun run test:workouts
+```
+
 Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
 `-- --delete` removes it):
 

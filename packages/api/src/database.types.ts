@@ -1228,6 +1228,7 @@ export type Database = {
       }
       workout_sets: {
         Row: {
+          completed_at: string | null
           created_at: string
           done: boolean
           exercise_id: string
@@ -1235,12 +1236,15 @@ export type Database = {
           exercise_position: number
           id: string
           is_lower: boolean
+          is_warmup: boolean | null
           note: string | null
           reps: number
           rest_sec: number | null
+          rest_seconds: number | null
           rpe: number | null
           set_position: number
           set_type: Database["public"]["Enums"]["set_type"]
+          started_at: string | null
           updated_at: string
           user_id: string
           weight_kg: number
@@ -1248,6 +1252,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          completed_at?: string | null
           created_at?: string
           done?: boolean
           exercise_id: string
@@ -1255,18 +1260,22 @@ export type Database = {
           exercise_position: number
           id?: string
           is_lower?: boolean
+          is_warmup?: never
           note?: string | null
           reps?: number
           rest_sec?: number | null
+          rest_seconds?: number | null
           rpe?: number | null
           set_position: number
           set_type?: Database["public"]["Enums"]["set_type"]
+          started_at?: string | null
           updated_at?: string
           user_id: string
           weight_kg?: number
           workout_id: string
         }
         Update: {
+          completed_at?: string | null
           created_at?: string
           done?: boolean
           exercise_id?: string
@@ -1274,12 +1283,15 @@ export type Database = {
           exercise_position?: number
           id?: string
           is_lower?: boolean
+          is_warmup?: never
           note?: string | null
           reps?: number
           rest_sec?: number | null
+          rest_seconds?: number | null
           rpe?: number | null
           set_position?: number
           set_type?: Database["public"]["Enums"]["set_type"]
+          started_at?: string | null
           updated_at?: string
           user_id?: string
           weight_kg?: number
@@ -1297,9 +1309,11 @@ export type Database = {
       }
       workouts: {
         Row: {
+          auto_finished: boolean
           created_at: string
           day_id: string
           duration_min: number
+          finished_at: string | null
           id: string
           performed_on: string
           plan_id: string | null
@@ -1315,9 +1329,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_finished?: boolean
           created_at?: string
           day_id: string
           duration_min?: number
+          finished_at?: string | null
           id?: string
           performed_on: string
           plan_id?: string | null
@@ -1332,9 +1348,11 @@ export type Database = {
           week?: number
         }
         Update: {
+          auto_finished?: boolean
           created_at?: string
           day_id?: string
           duration_min?: number
+          finished_at?: string | null
           id?: string
           performed_on?: string
           plan_id?: string | null
