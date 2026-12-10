@@ -1,34 +1,45 @@
-import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
-import { Plus } from "lucide-react-native";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColours } from "@/ui";
+import { LogHex } from "@/components/CoreIcon";
 import { crumbTabPress } from "@/lib/breadcrumbs";
+import { useColours, useScheme } from "@/ui";
 
-const BRAND = "#5802ae";
+type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
+
+// Drawn by scripts/draw-icons.ts. Inactive icons are templates the tab bar tints; selected icons keep their own
+// colours (a purple hexagon, white glyph), with a lighter purple for dark mode. Android uses the same files.
+const ICONS: Record<"today" | "fuel" | "train" | "squad", Icon> = {
+  today: { outline: require("../../../assets/icons/png/today.png"), light: require("../../../assets/icons/png/today-selected-light.png"), dark: require("../../../assets/icons/png/today-selected-dark.png") },
+  fuel: { outline: require("../../../assets/icons/png/fuel.png"), light: require("../../../assets/icons/png/fuel-selected-light.png"), dark: require("../../../assets/icons/png/fuel-selected-dark.png") },
+  train: { outline: require("../../../assets/icons/png/train.png"), light: require("../../../assets/icons/png/train-selected-light.png"), dark: require("../../../assets/icons/png/train-selected-dark.png") },
+  squad: { outline: require("../../../assets/icons/png/squad.png"), light: require("../../../assets/icons/png/squad-selected-light.png"), dark: require("../../../assets/icons/png/squad-selected-dark.png") },
+};
+const RENDERING = { default: "template", selected: "original" } as const;
 
 export default function TabsLayout() {
   const c = useColours();
+  const scheme = useScheme();
+  const src = (icon: Icon) => ({ default: icon.outline, selected: icon[scheme] });
 
   return (
     <>
       <NativeTabs tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
         <NativeTabs.Trigger name="(today)">
-          <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
+          <NativeTabs.Trigger.Icon src={src(ICONS.today)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="fuel">
-          <NativeTabs.Trigger.Icon sf="fork.knife" md="restaurant" />
+          <NativeTabs.Trigger.Icon src={src(ICONS.fuel)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Fuel</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="train">
-          <NativeTabs.Trigger.Icon sf="dumbbell" md="fitness_center" />
+          <NativeTabs.Trigger.Icon src={src(ICONS.train)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="squad">
-          <NativeTabs.Trigger.Icon sf={{ default: "person.3", selected: "person.3.fill" }} md="group" />
+          <NativeTabs.Trigger.Icon src={src(ICONS.squad)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Squad</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
@@ -37,17 +48,16 @@ export default function TabsLayout() {
   );
 }
 
-const SIZE = 56;
+// The hexagon's frame is 179.8 x 205.39: 60 pt tall makes it 52.5 pt wide.
+const HEIGHT = 60;
+const WIDTH = (HEIGHT * 179.8) / 205.39;
 
-// Native Tabs only separates the search tab, which carries a system Search title. So + Log is its
-// own circular button that floats just above the bar on the trailing side, in Liquid Glass where
-// the system has it and as a solid brand circle elsewhere.
+// Native Tabs only separates the search tab, which carries a system Search title. So + Log is its own button
+// that floats just above the bar on the trailing side: a brand purple hexagon with a white plus.
 function LogButton({ onPress }: { onPress: () => void }) {
   const insets = useSafeAreaInsets();
   const c = useColours();
-  const glass = isLiquidGlassAvailable();
-  const bottom = insets.bottom + (Platform.OS === "ios" ? (glass ? 62 : 58) : 88);
-  const icon = <Plus size={28} color={glass ? c.accentText : "#ffffff"} strokeWidth={2.5} />;
+  const bottom = insets.bottom + (Platform.OS === "ios" ? 60 : 86);
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: "flex-end" }]}>
       <Pressable
@@ -56,21 +66,14 @@ function LogButton({ onPress }: { onPress: () => void }) {
         accessibilityLabel="Log"
         accessibilityHint="Log food, water, sleep or a workout"
         hitSlop={8}
-        style={({ pressed }) => [{ marginRight: 16, marginBottom: bottom, borderRadius: SIZE / 2 }, pressed && { transform: [{ scale: 0.94 }] }]}
+        style={({ pressed }) => [styles.button, { marginBottom: bottom, shadowColor: c.accent }, pressed && { transform: [{ scale: 0.94 }] }]}
       >
-        {glass ? (
-          <GlassView glassEffectStyle="regular" isInteractive style={styles.circle}>
-            {icon}
-          </GlassView>
-        ) : (
-          <View style={[styles.circle, styles.solid]}>{icon}</View>
-        )}
+        <LogHex size={HEIGHT} colour={c.accent} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  circle: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  solid: { backgroundColor: BRAND, shadowColor: BRAND, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+  button: { width: WIDTH, height: HEIGHT, marginRight: 18, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
 });
