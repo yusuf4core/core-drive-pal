@@ -1,9 +1,11 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import type { ReactNode } from "react";
-import { Platform, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { useGameState } from "@/data/queries";
 import { fonts, space, useColours } from "@/ui";
 import { AvatarButton } from "./AvatarButton";
+import { StreakBadge } from "./StreakBadge";
 
 /**
  * The native stack inside each tab. On iOS the screen title is a large title that scrolls away with
@@ -26,7 +28,7 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
         headerStyle: ios ? undefined : { backgroundColor: c.bg },
         headerTitleStyle: { fontFamily: fonts.display, color: c.text },
         headerLargeTitleStyle: { fontFamily: fonts.display, color: c.text },
-        headerRight: right ?? (() => <AvatarButton />),
+        headerRight: right ?? (() => <HeaderActions />),
         contentStyle: { backgroundColor: c.bg },
         scrollEdgeEffects: { top: "soft", bottom: "soft" },
       }}
@@ -34,11 +36,26 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
   );
 }
 
-/** Right side of a tab header: any extra items, then the avatar. */
+/**
+ * Right side of every tab header: any extra items, then the streak and the avatar in one glass capsule (on iOS the
+ * header item's own glass). The streak opens the streak sheet; the avatar opens Profile.
+ */
 export function HeaderActions({ children }: { children?: ReactNode }) {
+  const game = useGameState();
+  const days = game.data?.streak_days ?? 0;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
       {children}
+      <Pressable
+        onPress={() => router.push("/streak")}
+        accessibilityRole="button"
+        accessibilityLabel={`${days} day streak`}
+        accessibilityHint="Opens your streak"
+        hitSlop={4}
+        style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+      >
+        <StreakBadge days={days} bare />
+      </Pressable>
       <AvatarButton />
     </View>
   );

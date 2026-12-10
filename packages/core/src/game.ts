@@ -769,8 +769,8 @@ export function buildDailyQuests(input: {
   } else if (input.protein < input.proteinTarget) {
     quests.push({
       id: "dq-protein",
-      title: `Hit ${Math.round(input.proteinTarget)}g protein`,
-      detail: `${Math.round(input.protein)} of ${Math.round(input.proteinTarget)}g`,
+      title: `Hit ${Math.round(input.proteinTarget)} g protein`,
+      detail: `${Math.round(input.protein)} of ${Math.round(input.proteinTarget)} g`,
       done: input.protein >= input.proteinTarget,
       route: "/intake",
       action: "food",
@@ -1043,4 +1043,42 @@ export function recordGroupLeaderBadge(game: GameState, award: GroupLeaderAward,
 }
 export function badgeCount(game: GameState, id: string): number {
   return id === "group-leader" ? (game.leaderBadges ?? []).length : game.badges.includes(id) ? 1 : 0;
+}
+
+export type StreakSummary = {
+  days: number;
+  title: string;
+  /** Whether today is already secured, and what keeps the streak going. */
+  status: string;
+  securedToday: boolean;
+  best: string;
+  /** The next milestone, or null once the last one is reached. */
+  next: { title: string; remaining: number; pct: number; line: string } | null;
+  freezes: string;
+};
+
+/** The streak sheet: where the streak stands today, the best run, the next milestone and freezes. */
+export function streakSummary(input: { streakDays: number; bestStreak: number; freezes: number; securedOn: string | null; today: string }): StreakSummary {
+  const days = Math.max(0, input.streakDays);
+  const securedToday = input.securedOn === input.today;
+  const dayWord = (n: number) => (n === 1 ? "day" : "days");
+  const status = securedToday
+    ? "Today is secured. Log again tomorrow to keep it going."
+    : days > 0
+      ? "Log a meal, water or a workout today to keep it going."
+      : "Log a meal, water or a workout today to start one.";
+  const last = STREAK_MILESTONES[STREAK_MILESTONES.length - 1]!;
+  const milestone = days >= last.days ? null : nextStreakMilestone(days, 0);
+  const best = Math.max(input.bestStreak, days);
+  return {
+    days,
+    title: days > 0 ? `${days} ${dayWord(days)} in a row` : "No streak yet",
+    status,
+    securedToday,
+    best: `Best: ${best} ${dayWord(best)}`,
+    next: milestone
+      ? { title: milestone.title, remaining: milestone.remaining, pct: milestone.pct, line: `${milestone.remaining} ${dayWord(milestone.remaining)} to your ${milestone.title}` }
+      : null,
+    freezes: `${input.freezes} of ${MAX_FREEZES} freezes. A freeze covers one missed day.`,
+  };
 }

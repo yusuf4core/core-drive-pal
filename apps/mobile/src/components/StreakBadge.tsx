@@ -8,7 +8,7 @@ export function StreakBadge({ days, bare = false }: { days: number; bare?: boole
   const active = days > 0;
   return (
     <View
-      accessible
+      accessible={!bare}
       accessibilityLabel={`${days} day streak`}
       style={{ flexDirection: "row", alignItems: "center", gap: space.xs, height: 44, paddingHorizontal: bare ? space.sm : space.md, borderRadius: radius.pill, backgroundColor: bare ? "transparent" : c.surface }}
     >
