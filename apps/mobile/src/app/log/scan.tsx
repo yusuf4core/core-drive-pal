@@ -117,12 +117,18 @@ export default function ScanScreen() {
 function DevBarcode({ onLookup }: { onLookup: (code: string) => void }) {
   const c = useColours();
   const [code, setCode] = useState("");
+  // A tap can land before React re-renders with the last keystroke, so the button reads the newest text.
+  const latest = useRef("");
+  const change = (t: string) => {
+    latest.current = normaliseBarcode(t);
+    setCode(latest.current);
+  };
   return (
     <View style={{ gap: space.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderStrong, borderRadius: radius.inner, padding: space.md }}>
       <SectionLabel>Development · enter barcode</SectionLabel>
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <TextInput accessibilityLabel="Barcode" value={code} onChangeText={(t) => setCode(normaliseBarcode(t))} keyboardType="number-pad" placeholder={DEMO_BARCODE} placeholderTextColor={c.textMuted} style={{ flex: 1, minHeight: 48, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.md, fontFamily: fonts.body, fontSize: 16 }} />
-        <Button label="Look up" variant="secondary" onPress={() => onLookup(code || DEMO_BARCODE)} />
+        <TextInput accessibilityLabel="Barcode" value={code} onChangeText={change} keyboardType="number-pad" placeholder={DEMO_BARCODE} placeholderTextColor={c.textMuted} style={{ flex: 1, minHeight: 48, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.md, fontFamily: fonts.body, fontSize: 16 }} />
+        <Button label="Look up" variant="secondary" onPress={() => onLookup(latest.current || DEMO_BARCODE)} />
       </View>
     </View>
   );
