@@ -35,6 +35,8 @@ import {
   slotOf,
   suggestMealName,
   unitsFor,
+  draftTotal,
+  entryPortion,
   waterAmountError,
   yesterdaySlots,
 } from "../src/fuel.ts";
@@ -80,13 +82,17 @@ describe("drafts", () => {
   it("portions a food in servings, grams and millilitres with live nutrients", () => {
     const d = draftFromFood(oats, "search");
     expect(d.shared).toBe(true);
-    expect(unitsFor(d)).toEqual(["serving", "g", "ml"]);
+    expect(unitsFor(d)).toEqual(["serving", "g"]);
+    expect(draftTotal(d)).toBe("= 80 g");
     expect(draftNutrients(d).kcal).toBe(300); // 80 g of 375 kcal per 100 g
     const grams = setUnit(setAmount(d, 1.5), "g");
     expect(grams.amount).toBe(120);
     expect(draftNutrients(grams).kcal).toBe(450);
+    expect(draftTotal(grams)).toBe("= 1.5 bowls");
     expect(setUnit(grams, "serving").amount).toBe(1.5);
-    expect(draftNutrients(setAmount(setUnit(d, "ml"), 40)).kcal).toBe(150);
+    expect(draftTotal(setAmount(d, 1.5))).toBe("= 120 g");
+    // Food is weighed in grams, so millilitres are not offered.
+    expect(setUnit(d, "ml")).toBe(d);
   });
 
   it("turns a draft into a log entry with its portion, source and edited flag", () => {
@@ -141,14 +147,30 @@ describe("drafts", () => {
     expect(draftErrors({ ...setUnit(d, "g"), amount: 6000 }).amount).toBe("Enter 1 to 5000 g");
   });
 
+  it("says what a logged food came to, and offers millilitres for drinks", () => {
+    expect(entryPortion({ servingLabel: "1 bowl (80g)", qty: 1.5, unit: "serving", amount: 1.5 })).toBe("1.5 bowls (120 g)");
+    expect(entryPortion({ servingLabel: "1 bowl (80g)", qty: 1 })).toBe("1 bowl (80 g)");
+    expect(entryPortion({ servingLabel: "60 g", qty: 1, unit: "g", amount: 60 })).toBe("60 g");
+    expect(entryPortion({ servingLabel: "250 ml", qty: 1, unit: "ml", amount: 250 })).toBe("250 ml");
+    const juice = draftFromFood({ ...oats, id: "juice", name: "Orange juice", servingLabel: "1 glass (250ml)", servingGrams: 250 }, "search");
+    expect(unitsFor(juice)).toEqual(["serving", "ml"]);
+    expect(draftTotal(setAmount(juice, 2))).toBe("= 500 ml");
+    expect(setUnit(juice, "ml").amount).toBe(250);
+  });
+
   it("logs an earlier entry again in the same portion", () => {
     const servings = draftFromEntry(entry({ qty: 2, nutrients: n(600, 20), unit: "serving", amount: 2 }), "copy");
     expect(servings).toMatchObject({ amount: 2, source: "copy", shared: false });
     expect(draftNutrients(servings).kcal).toBe(600);
     expect(draftNutrients(setAmount(servings, 1)).kcal).toBe(300);
     const grams = draftFromEntry(entry({ servingLabel: "150 g", nutrients: n(300, 30), unit: "g", amount: 150 }), "copy");
-    expect(unitsFor(grams)).toEqual(["serving", "g", "ml"]);
+    expect(unitsFor(grams)).toEqual(["serving", "g"]);
     expect(draftNutrients(setAmount(grams, 300)).kcal).toBe(600);
+    const bowls = draftFromEntry(entry({ servingLabel: "1 bowl (80g)", qty: 1.5, nutrients: n(450), unit: "serving", amount: 1.5 }), "copy");
+    expect(bowls.servingGrams).toBe(80);
+    expect(unitsFor(bowls)).toEqual(["serving", "g"]);
+    expect(draftTotal(bowls)).toBe("= 120 g");
+    expect(draftNutrients(setUnit(bowls, "g")).kcal).toBe(450);
     const old = draftFromEntry(entry({ qty: 1.5, nutrients: n(450) }), "copy"); // logged before units were stored
     expect(draftNutrients(old).kcal).toBe(450);
   });
@@ -196,7 +218,7 @@ describe("recents, saved meals and search", () => {
     const meal = { id: "m1", name: "Post-gym bowl", meal: "lunch", items: [{ kind: "food", name: "Rice", servingLabel: "1 bowl", qty: 1, nutrients: n(260, 5) }] };
     const start = logSheetStart({ log, savedMeals: [meal] });
     expect(start.recents.map((r) => r.title)).toEqual(["Banana", "Greek Yogurt"]);
-    expect(start.saved[0]).toMatchObject({ kind: "saved-meal", title: "Post-gym bowl", detail: "1 item · 260 kcal · 5g protein" });
+    expect(start.saved[0]).toMatchObject({ kind: "saved-meal", title: "Post-gym bowl", detail: "1 item · 260 kcal · 5 g protein" });
   });
 
   it("searches recents, saved meals, saved foods, our foods and exercises, in that order", () => {

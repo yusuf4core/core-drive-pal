@@ -44,7 +44,7 @@ export function MacroBar({ label, value, target, colour, icon }: { label: string
           {icon}
           <Text variant="label">{label}</Text>
         </View>
-        <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(Math.round(value))}g / {fmtInt(target)}g</Text>
+        <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(Math.round(value))} g / {fmtInt(target)} g</Text>
       </View>
       <Bar pct={target > 0 ? (value / target) * 100 : 0} {...(colour ? { colour } : {})} />
     </View>

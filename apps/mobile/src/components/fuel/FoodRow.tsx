@@ -1,9 +1,11 @@
+import { entryPortion } from "@4core/core/fuel";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import type { LogEntry } from "@4core/core/log";
 import { Pencil, Trash2 } from "lucide-react-native";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { radius, space, Text, useColours } from "@/ui";
 
 type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void };
@@ -18,19 +20,19 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
     ref.current?.close();
     fn();
   };
-  const actions = () => (
-    <View style={{ flexDirection: "row", marginLeft: space.sm, gap: space.xs }}>
+  const actions = (progress: SharedValue<number>) => (
+    <HiddenAtRest progress={progress}>
       <SwipeAction label="Edit" colour={c.accent} icon={<Pencil size={18} color="#ffffff" />} onPress={act(onEdit)} />
       <SwipeAction label="Delete" colour={c.danger} icon={<Trash2 size={18} color="#ffffff" />} onPress={act(onDelete)} />
-    </View>
+    </HiddenAtRest>
   );
-  const qty = entry.unit === "serving" || !entry.unit ? (entry.qty !== 1 ? ` × ${entry.qty}` : "") : "";
+  const portion = entryPortion(entry);
   return (
     <ReanimatedSwipeable ref={ref} renderRightActions={actions} overshootRight={false} rightThreshold={40} friction={1.6}>
       <Pressable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={`${entry.name}${qty}, ${entry.servingLabel}, ${fmtInt(entry.nutrients.kcal)} kcal, ${fmtGrams(entry.nutrients.protein)} protein`}
+        accessibilityLabel={`${entry.name}, ${portion}, ${fmtInt(entry.nutrients.kcal)} kcal, ${fmtGrams(entry.nutrients.protein)} protein`}
         accessibilityHint="Opens it to edit"
         accessibilityActions={[{ name: "edit", label: "Edit" }, { name: "delete", label: "Delete" }]}
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "delete" ? onDelete() : onEdit())}
@@ -38,9 +40,9 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
       >
         {stacked ? null : <Text variant="caption" tone="muted" style={{ width: 44, fontVariant: ["tabular-nums"] }}>{entry.time}</Text>}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}{qty}</Text>
+          <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
-            <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${entry.servingLabel}` : entry.servingLabel}</Text>
+            <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${portion}` : portion}</Text>
             {entry.kind === "4core" ? <Tag label="4Core" /> : null}
             {entry.pts > 0 ? <Text variant="caption" tone="accent">+{entry.pts} pts</Text> : null}
           </View>
@@ -50,6 +52,15 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
       </Pressable>
     </ReanimatedSwipeable>
   );
+}
+
+/**
+ * The swipe actions sit behind the row. At rest the row's rounded corners would let a sliver of red show at its
+ * right edge, so the actions are only drawn once the row starts to move.
+ */
+function HiddenAtRest({ progress, children }: { progress: SharedValue<number>; children: ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
+  return <Animated.View style={[{ flexDirection: "row", marginLeft: space.sm, gap: space.xs }, style]}>{children}</Animated.View>;
 }
 
 function Macros({ entry, row }: { entry: LogEntry; row?: boolean }) {

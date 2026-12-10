@@ -5,6 +5,7 @@ import { EXERCISES } from "./exercises.ts";
 import { computeTargets, type DailyTargets, type UserProfile } from "./goals.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
+import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
 
 // ---------------------------------------------------------------- Slots and days
 
@@ -79,7 +80,7 @@ export type FoodDraft = {
   /** Catalogue id, "saved:<uuid>" or "off:<barcode>". */
   foodId?: string;
   barcode?: string;
-  /** The label of one serving, such as "1 bowl (80g)". */
+  /** The label of one serving, such as "1 bowl (80 g)". */
   servingLabel: string;
   /** Grams (or millilitres) in one serving, when known. Needed for the g and ml units. */
   servingGrams?: number;
@@ -134,7 +135,9 @@ export function draftFromEntry(entry: LogEntry | SavedMealItem & { unit?: Portio
   };
   if (unit === "serving") {
     const servings = amount > 0 ? amount : 1;
-    return finish({ ...common, servingLabel: entry.servingLabel, perServing: scaleNutrients(entry.nutrients, 1 / servings), unit, amount });
+    // The serving weight is not stored with the log, but its label usually says it: "1 bowl (80g)".
+    const mass = parseServingLabel(entry.servingLabel).mass;
+    return finish({ ...common, servingLabel: entry.servingLabel, ...(mass ? { servingGrams: mass } : {}), perServing: scaleNutrients(entry.nutrients, 1 / servings), unit, amount });
   }
   // Grams or millilitres: the logged amount becomes the serving, so the portion can still be changed.
   return finish({ ...common, servingLabel: `${fmtAmount(amount)} ${unit}`, servingGrams: amount, perServing: { ...entry.nutrients }, unit, amount });
@@ -147,8 +150,27 @@ export function draftsFromEntries(entries: Array<LogEntry | SavedMealItem>, sour
 const fmtAmount = (n: number) => String(Math.round(n * 10) / 10);
 
 /** The units a draft can be portioned in. Grams and millilitres need the serving weight. */
-export function unitsFor(d: Pick<FoodDraft, "servingGrams">): PortionUnit[] {
-  return d.servingGrams ? ["serving", "g", "ml"] : ["serving"];
+/** Grams for food, millilitres for drinks (a 4Core can, or a serving measured in ml). */
+export function draftMassUnit(d: Pick<FoodDraft, "servingLabel" | "kind" | "unit">): "g" | "ml" {
+  return d.unit === "g" || d.unit === "ml" ? d.unit : massUnitOf(d.servingLabel, d.kind === "4core");
+}
+
+/** The units a draft can be portioned in: servings, and grams or millilitres when the serving weight is known. */
+export function unitsFor(d: Pick<FoodDraft, "servingGrams" | "servingLabel" | "kind" | "unit">): PortionUnit[] {
+  return d.servingGrams ? ["serving", draftMassUnit(d)] : ["serving"];
+}
+
+/** The total under the portion: "= 120 g" for 1.5 bowls of 80 g, "= 1.5 bowls" for 120 g. Null when unknown. */
+export function draftTotal(d: FoodDraft): string | null {
+  if (!d.servingGrams) return null;
+  if (d.unit === "serving") return `= ${fmtPortion(d.amount * d.servingGrams)} ${draftMassUnit(d)}`;
+  return `= ${servingsCount(d.servingLabel, d.amount / d.servingGrams)}`;
+}
+
+/** What was eaten, for a logged food: "1.5 bowls (120 g)", "250 ml". Never the serving definition alone. */
+export function entryPortion(e: Pick<LogEntry, "servingLabel" | "qty" | "unit" | "amount">): string {
+  if (e.unit === "g" || e.unit === "ml") return `${fmtPortion(e.amount ?? e.qty)} ${e.unit}`;
+  return servingsText(e.servingLabel, e.qty);
 }
 
 /** Nutrients for the draft's portion. Millilitres count as grams. */
@@ -344,10 +366,10 @@ const matches = (hay: string, terms: string[]) => {
   return terms.every((t) => h.includes(t));
 };
 
-const entryDetail = (e: LogEntry) => `${e.servingLabel} · ${Math.round(e.nutrients.kcal)} kcal`;
+const entryDetail = (e: LogEntry) => `${entryPortion(e)} · ${Math.round(e.nutrients.kcal)} kcal`;
 const mealDetail = (m: SavedMeal) => {
   const t = mealTotals(m.items);
-  return `${m.items.length} ${m.items.length === 1 ? "item" : "items"} · ${t.kcal} kcal · ${t.protein}g protein`;
+  return `${m.items.length} ${m.items.length === 1 ? "item" : "items"} · ${t.kcal} kcal · ${t.protein} g protein`;
 };
 
 /** With no query: recent foods, then saved meals. */
@@ -399,7 +421,7 @@ export function logSheetSearch(query: string, input: { log: LogEntry[]; savedMea
     for (const food of list) {
       if (n >= limit || names.has(food.name.toLowerCase()) || !matches(`${food.name} ${food.brand ?? ""} ${food.barcode ?? ""}`, terms)) continue;
       names.add(food.name.toLowerCase());
-      out.push({ kind: "food", id: food.id, title: food.name, detail: `${food.brand ? `${food.brand} · ` : ""}${food.servingLabel} · ${nutrientsForItem(food, "serving", 1).kcal} kcal · ${FOOD_ORIGIN_LABEL[foodOrigin(food.id)]}`, food, shared });
+      out.push({ kind: "food", id: food.id, title: food.name, detail: `${food.brand ? `${food.brand} · ` : ""}${spaceUnits(food.servingLabel)} · ${nutrientsForItem(food, "serving", 1).kcal} kcal · ${FOOD_ORIGIN_LABEL[foodOrigin(food.id)]}`, food, shared });
       n++;
     }
   };

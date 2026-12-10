@@ -6,7 +6,7 @@ export function fmtInt(n: number): string {
 }
 
 export function fmtGrams(n: number): string {
-  return `${fmtInt(n)}g`;
+  return `${fmtInt(n)} g`;
 }
 
 export function fmtKcal(n: number): string {

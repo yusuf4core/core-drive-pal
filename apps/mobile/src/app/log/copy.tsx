@@ -34,7 +34,7 @@ export default function CopySheet() {
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="label" tone="muted">{dayLabel(m.date, today)} · {m.label}</Text>
             <Text variant="bodyStrong" numberOfLines={2}>{m.entries.map((e) => e.name).join(", ")}</Text>
-            <Text variant="caption" tone="muted">{fmtInt(m.kcal)} kcal · {fmtInt(m.protein)}g protein</Text>
+            <Text variant="caption" tone="muted">{fmtInt(m.kcal)} kcal · {fmtInt(m.protein)} g protein</Text>
           </View>
           <ChevronRight size={18} color={c.textMuted} />
         </Pressable>

@@ -113,10 +113,10 @@ export function nextCopy(points: number, founders: number) {
 export const PURPLE = "#5802ae";
 export function caffeineState(total: number) {
   if (total >= 400)
-    return { color: "#eb0448", chip: "over guideline", msg: `${total - 400}mg over the 400mg daily guideline for adults. No more caffeine today.` };
+    return { color: "#eb0448", chip: "over guideline", msg: `${total - 400} mg over the 400 mg daily guideline for adults. No more caffeine today.` };
   if (total >= 300)
-    return { color: "#ef6003", chip: "caution", msg: `${400 - total}mg left before the 400mg daily guideline for adults. Skip caffeine for the rest of today.` };
-  return { color: PURPLE, chip: "in range", msg: `${400 - total}mg left before the 400mg daily guideline for adults.` };
+    return { color: "#ef6003", chip: "caution", msg: `${400 - total} mg left before the 400 mg daily guideline for adults. Skip caffeine for the rest of today.` };
+  return { color: PURPLE, chip: "in range", msg: `${400 - total} mg left before the 400 mg daily guideline for adults.` };
 }
 export const WEEK_FIXED = [180, 360, 0, 180, 180, 0];
 
