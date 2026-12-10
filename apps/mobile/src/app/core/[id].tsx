@@ -1,0 +1,45 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { View } from "react-native";
+import { CoreIcon } from "@/components/CoreIcon";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useTodayCores } from "@/data/fuel";
+import { Button, space, Text, useColours, type CoreKey } from "@/ui";
+
+const CORES: Record<CoreKey, { name: string; fills: string; action: string; go: () => void }> = {
+  energy: { name: "Energy", fills: "Calories and protein against today’s targets.", action: "Log food", go: () => router.replace("/log") },
+  performance: {
+    name: "Performance",
+    fills: "Closes when you log today’s workout.",
+    action: "Go to Train",
+    go: () => {
+      router.dismissAll();
+      router.navigate("/train");
+    },
+  },
+  hydration: { name: "Hydration", fills: "Water and 4Core cans against your water target.", action: "Add water", go: () => router.replace("/log/water") },
+  recovery: { name: "Recovery", fills: "Last night’s sleep and how well you slept.", action: "Log sleep", go: () => router.replace("/log/sleep") },
+};
+
+const isCore = (id: unknown): id is CoreKey => typeof id === "string" && id in CORES;
+
+/** One core: its icon in its colour, where it stands today, what fills it and the quickest way to fill it. */
+export default function CoreSheet() {
+  const c = useColours();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const today = useTodayCores();
+  if (!isCore(id)) return null;
+  const core = CORES[id];
+  const pct = Math.round(today.cores?.[id] ?? 0);
+  return (
+    <SheetScreen title={core.name} footer={<Button label={core.action} onPress={core.go} />}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
+        <CoreIcon core={id} size={72} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="display" style={{ color: c.core[id] }} accessibilityLabel={`${pct} percent`}>{pct}%</Text>
+          <Text variant="body">{today.cores?.details[id] ?? " "}</Text>
+        </View>
+      </View>
+      <Text variant="body" tone="muted">{core.fills}</Text>
+    </SheetScreen>
+  );
+}

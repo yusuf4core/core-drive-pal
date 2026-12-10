@@ -285,8 +285,9 @@ describe("Open Food Facts", () => {
 });
 
 describe("live 4 Cores", () => {
+  const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
+
   it("moves Energy with food and Hydration with water and cans", () => {
-    const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
     const empty = liveCores(base);
     expect(empty).toMatchObject({ energy: 0, hydration: 0, performance: 0, recovery: 64 });
     const fed = liveCores({ ...base, entries: [entry({ nutrients: n(empty.targets.kcal / 2, empty.targets.protein / 2) })], waterMl: empty.targets.waterMl / 2 });
@@ -296,5 +297,17 @@ describe("live 4 Cores", () => {
     expect(can.hydration).toBeGreaterThan(0);
     expect(liveCores({ ...base, workoutLoggedToday: true }).performance).toBe(100);
     expect(liveCores({ ...base, sleep: { hours: 8, quality: 4 } }).recovery).toBe(100);
+  });
+
+  it("says where each core stands in one line", () => {
+    const empty = liveCores(base);
+    expect(empty.details.energy).toBe(`0 of ${empty.targets.kcal.toLocaleString("en-GB")} kcal`);
+    expect(empty.details.hydration).toMatch(/^0 of [\d.]+ L$/);
+    expect(empty.details.recovery).toBe("Log last night’s sleep");
+    expect(empty.details.performance).toMatch(/^(Rest day|Training day. Log your workout)$/);
+    expect(liveCores({ ...base, trainingDay: true }).details.performance).toBe("Training day. Log your workout");
+    expect(liveCores({ ...base, trainingDay: false }).details.performance).toBe("Rest day");
+    expect(liveCores({ ...base, workoutLoggedToday: true }).details.performance).toBe("Session done");
+    expect(liveCores({ ...base, sleep: { hours: 6.5, quality: 3 } }).details.recovery).toBe("6h 30m · 60 readiness");
   });
 });

@@ -1,6 +1,6 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
-import { buildCores } from "./cores.ts";
+import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
 import { computeTargets, type DailyTargets, type UserProfile } from "./goals.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
@@ -477,7 +477,15 @@ export type LiveCoresInput = {
   fallbackRecovery?: number;
 };
 
-export type LiveCores = { energy: number; performance: number; hydration: number; recovery: number; targets: DailyTargets };
+export type LiveCores = {
+  energy: number;
+  performance: number;
+  hydration: number;
+  recovery: number;
+  targets: DailyTargets;
+  /** One line per core on where it stands, such as “1,530 of 3,390 kcal”. */
+  details: Record<CoreId, string>;
+};
 
 /**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
@@ -504,11 +512,19 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     readinessScore: quality ? Math.min(100, Math.max(0, quality * 20)) : 60,
   });
   const value = (id: string) => cores.find((c) => c.id === id)?.value ?? 0;
+  const detail = (id: CoreId) => cores.find((c) => c.id === id)?.detail ?? "";
   return {
     energy: value("energy"),
     performance: value("performance"),
     hydration: value("hydration"),
     recovery: input.sleep ? value("recovery") : (input.fallbackRecovery ?? 0),
     targets,
+    details: {
+      energy: detail("energy"),
+      // Rest days are not logged in the app yet, so a rest day reads as a rest day.
+      performance: input.workoutLoggedToday ? "Session done" : input.trainingDay ? "Training day. Log your workout" : "Rest day",
+      hydration: detail("hydration"),
+      recovery: input.sleep ? detail("recovery") : "Log last night’s sleep",
+    },
   };
 }

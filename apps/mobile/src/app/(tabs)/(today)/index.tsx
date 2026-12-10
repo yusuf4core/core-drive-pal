@@ -1,21 +1,21 @@
 import { nextUpSession } from "@4core/core/next-up";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import { CoreIcon } from "@/components/CoreIcon";
 import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
 import { StreakBadge } from "@/components/StreakBadge";
 import { HeaderActions } from "@/components/TabStack";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
-import { Card, radius, Screen, space, Text, useColours, useToast, type CoreKey } from "@/ui";
+import { Card, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
 
 function todayLabel(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
 export default function TodayScreen() {
-  const c = useColours();
   const toast = useToast();
   const [refreshing, setRefreshing] = useState(false);
   const profile = useProfile();
@@ -61,13 +61,20 @@ export default function TodayScreen() {
         <CoreRings values={values} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
           {CORE_ORDER.map(({ key, name }) => (
-            <View key={key} style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: space.sm }}>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.core[key] }} />
+            <Pressable
+              key={key}
+              onPress={() => router.push({ pathname: "/core/[id]", params: { id: key } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${name}, ${Math.round(values[key])} percent`}
+              accessibilityHint="Shows what fills it"
+              style={({ pressed }) => [{ width: "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }, pressed && { opacity: 0.6 }]}
+            >
+              <CoreIcon core={key} size={30} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="data" style={{ fontSize: 20, lineHeight: 24 }}>{Math.round(values[key])}%</Text>
                 <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
-            </View>
+            </Pressable>
           ))}
         </View>
         {empty ? <Text variant="caption" tone="muted">Log food, water or a workout to fill your Cores.</Text> : null}
