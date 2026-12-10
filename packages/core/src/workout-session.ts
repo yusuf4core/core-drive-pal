@@ -1,0 +1,766 @@
+// The workout logger, as pure state and events. The app keeps a LiveWorkout, saves it on the phone after every
+// change, and renders what these functions return. Times are passed in (ms), never read here.
+//
+// Timing rules:
+// - Ticking a set ends it and starts the rest timer, with the exercise's rest (from the plan, adjustable in 15 s steps).
+// - Start set ends the rest and starts timing the set. Rest is recorded from the last tick to Start set; the set's
+//   time from Start set to its tick.
+// - A set ticked without Start set gets no duration, and the rest before it is not counted.
+// - No set for 30 minutes: ask to finish, ending at the last set.
+import { canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, EXERCISES, type EquipmentType, type Exercise } from "./exercises.ts";
+import { canRecordLiftPr } from "./exercise-progress.ts";
+import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
+import { estimateSessionMinutes, doubleProgression } from "./training-plan.ts";
+import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, type TrackingType } from "./tracking.ts";
+
+export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
+export const REST_STEP_SEC = 15;
+export const MAX_REST_SEC = 600;
+const DEFAULT_REST_SEC = 90;
+
+export type SetType = "working" | "warmup";
+
+export type LiveSet = LoggedSet & { id: string; setType: SetType };
+
+export type LiveExercise = {
+  key: string;
+  /** Position in the planned session, when it came from the plan. */
+  slotIndex?: number | undefined;
+  exerciseId: string;
+  name: string;
+  isLower: boolean;
+  /** Rest after each set, in seconds. From the plan, changed with -15 s / +15 s. */
+  restSec: number;
+  /** The planned rep range, such as "6-10". */
+  targetReps: string;
+  /** Reps to keep in reserve, from the plan's target RPE. */
+  targetRir: number | null;
+  note?: string | undefined;
+  hasHistory: boolean;
+  /** Why the weights and reps are what they are, in a few words. */
+  suggestion?: string | undefined;
+  sets: LiveSet[];
+};
+
+export type RestTimer = { afterSetId: string; startedAt: number; endsAt: number; totalSec: number };
+
+export type LiveWorkout = {
+  /** A UUID made on the phone, so a queued save can replay without doubling. */
+  id: string;
+  programmeId: string;
+  planId: string | null;
+  planSessionId: string | null;
+  dayId: string;
+  title: string;
+  date: string;
+  week: number;
+  startedAt: number;
+  exercises: LiveExercise[];
+  focus: { exIdx: number; setIdx: number };
+  view: "focus" | "list";
+  /** The last tick. Rest is measured from here to Start set. */
+  restFrom: { setId: string; at: number } | null;
+  /** The countdown after a tick. */
+  rest: RestTimer | null;
+  /** The set being timed after Start set. */
+  activeSetId: string | null;
+  /** For new set and exercise ids. */
+  seq: number;
+};
+
+export type PrefillContext = {
+  /** Finished workouts, any order. */
+  history: WorkoutEntry[];
+  /** Session feedback for this session, oldest first. */
+  feedback: SessionFeedback[];
+  age: number;
+  equipment: EquipmentType[];
+  week: number;
+  deloadEvery: number;
+};
+
+// ---------------------------------------------------------------- Exercise facts
+
+export function exerciseMeta(exerciseId: string, name: string): Exercise | undefined {
+  return exerciseById(canonicalExerciseId(exerciseId, name)) ?? findExerciseByName(name);
+}
+
+export function trackingFor(exerciseId: string, name: string): TrackingType {
+  return exerciseMeta(exerciseId, name)?.trackingType ?? "strength";
+}
+
+/** Labels for a set's inputs: kg, +kg (weighted bodyweight) or Assist, and Reps or Seconds. Null when there is none. */
+export function setInputLabels(exerciseId: string, name: string): { weight: string | null; reps: string; bodyweight: string | null } {
+  const meta = exerciseMeta(exerciseId, name);
+  const type = meta?.trackingType ?? "strength";
+  const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? "Assist kg" : type === "weighted-bodyweight" ? "+kg" : "kg") : null;
+  const bodyweight = weight ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
+  return { weight, reps: showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
+}
+
+/** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
+export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string): string {
+  const meta = exerciseMeta(exerciseId, name);
+  const type = meta?.trackingType ?? "strength";
+  if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
+  if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
+  if (type === "band") return `${set.reps} reps · band`;
+  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta))}`;
+}
+
+/** How much one step of the weight buttons adds: 2.5 kg, or 5 kg on heavy lower-body barbell work. */
+export function weightStep(exerciseId: string, name: string): number {
+  const meta = exerciseMeta(exerciseId, name);
+  return meta?.equipment === "barbell" && meta.isLower ? 5 : 2.5;
+}
+
+/** The step for the reps buttons: 1 rep, or 5 seconds for timed work. */
+export function repStep(exerciseId: string, name: string): number {
+  return showsRepsInput(trackingFor(exerciseId, name)) ? 1 : 5;
+}
+
+/** A sensible first weight for an exercise with no history. */
+export function starterWeightKg(exercise: Pick<Exercise, "equipment" | "isLower" | "type"> | undefined, fallbackIsLower: boolean): number {
+  if (!exercise) return fallbackIsLower ? 20 : 10;
+  if (exercise.type === "cardio" || exercise.type === "mobility" || exercise.equipment === "bodyweight" || exercise.equipment === "band") return 0;
+  if (exercise.equipment === "barbell") return 20;
+  if (exercise.equipment === "dumbbell") return exercise.isLower ? 10 : 6;
+  if (exercise.equipment === "kettlebell") return exercise.isLower ? 12 : 8;
+  if (exercise.equipment === "cable") return 10;
+  if (exercise.equipment === "machine") return exercise.isLower ? 25 : 15;
+  return 0;
+}
+
+/** "6-10" is [6, 10]; "8" is [8, 8]. */
+export function repRange(reps: string): [number, number] {
+  const nums = (reps.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0);
+  const lo = nums[0] ?? 8;
+  return [lo, Math.max(lo, nums[1] ?? lo)];
+}
+
+/** Reps in reserve for a target RPE: RPE 8 leaves 2. */
+export function rirFor(targetRpe: number): number | null {
+  return targetRpe >= 1 && targetRpe <= 10 ? Math.max(0, Math.round(10 - targetRpe)) : null;
+}
+
+// ---------------------------------------------------------------- History and progression
+
+const roundTo = (n: number, step: number) => Math.round(n / step) * step;
+
+/** Working sets done last time for an exercise, from the most recent finished workout that has it. */
+export function lastWorkingSets(history: WorkoutEntry[], exerciseId: string): LoggedSet[] | null {
+  const sorted = [...history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0) || b.date.localeCompare(a.date));
+  for (const w of sorted) {
+    const sets = w.exercises.filter((e) => canonicalExerciseId(e.exerciseId, e.name) === exerciseId).flatMap((e) => e.sets);
+    const working = sets.filter((s) => s.done && s.setType !== "warmup");
+    if (working.length) return working;
+  }
+  return null;
+}
+
+export type Prefill = { sets: Array<{ weightKg: number; reps: number }>; hasHistory: boolean; suggestion: string | null; replacement?: Exercise | undefined };
+
+/**
+ * Weights and reps for a planned exercise: last time's sets moved on by double progression (add reps up to the top of
+ * the range, then add the smallest load and drop back to the bottom), then by the last session feedback, and lighter
+ * in a deload week.
+ */
+export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "sets" | "reps" | "targetRpe" | "isLower">, ctx: PrefillContext): Prefill {
+  const id = canonicalExerciseId(template.id, template.name);
+  const meta = exerciseMeta(id, template.name);
+  const type = meta?.trackingType ?? "strength";
+  const loadable = showsWeightInput(type);
+  const assisted = isAssistedExercise(meta);
+  const [lo, hi] = repRange(template.reps);
+  const step = weightStep(id, template.name);
+  const last = lastWorkingSets(ctx.history, id);
+  let weights: number[];
+  let reps: number[];
+  let suggestion: string | null = null;
+
+  if (!last) {
+    const start = starterWeightKg(meta, template.isLower);
+    weights = Array.from({ length: template.sets }, () => start);
+    reps = Array.from({ length: template.sets }, () => (showsRepsInput(type) ? lo : hi));
+  } else {
+    const at = (i: number) => last[Math.min(i, last.length - 1)]!;
+    const lastReps = last.map((s) => s.reps);
+    weights = Array.from({ length: template.sets }, (_, i) => at(i).weightKg);
+    reps = Array.from({ length: template.sets }, (_, i) => at(i).reps);
+    if (!showsRepsInput(type)) {
+      suggestion = "Same as last time.";
+    } else if (doubleProgression(lastReps.slice(0, template.sets), hi, rirFor(template.targetRpe) ?? 2) === "add-load") {
+      if (loadable && !(assisted && weights.every((w) => w <= 0))) {
+        // Assisted work gets lighter help instead of more load.
+        weights = weights.map((w) => Math.max(0, roundTo(w + (assisted ? -step : step), 0.5)));
+        reps = reps.map(() => lo);
+        suggestion = assisted ? `Less help: ${step} kg off after ${hi} reps on every set.` : `Up ${step} kg after ${hi} reps on every set.`;
+      } else {
+        reps = reps.map((r) => r + 1);
+        suggestion = "Top of the range. Add a rep or slow the lowering.";
+      }
+    } else {
+      reps = reps.map((r) => Math.min(hi, Math.max(lo, r + 1)));
+      suggestion = `Same weight. One more rep a set, up to ${hi}.`;
+    }
+  }
+
+  // Session feedback moves the targets a little, or suggests a swap after repeated pain.
+  let replacement: Exercise | undefined;
+  if (ctx.feedback.length) {
+    const asLogged: LoggedExercise = { exerciseId: id, name: template.name, isLower: template.isLower, sets: [] };
+    const adj = feedbackAdjustment(asLogged, ctx.feedback, ctx.age, ctx.equipment);
+    if (adj.replacement) {
+      replacement = adj.replacement;
+      suggestion = adj.note;
+    } else if (last && (adj.weightDelta !== 0 || adj.repDelta !== 0)) {
+      weights = weights.map((w) => Math.max(0, w + (loadable ? adj.weightDelta : 0)));
+      reps = reps.map((r) => Math.max(1, r + adj.repDelta));
+      suggestion = adj.note;
+    }
+  }
+
+  if (ctx.week > 0 && ctx.deloadEvery > 0 && ctx.week % ctx.deloadEvery === 0 && loadable) {
+    weights = weights.map((w) => (w > 0 ? roundTo(w * 0.75, 2.5) : w));
+    suggestion = "Deload week: about 25% lighter, same reps.";
+  }
+
+  return { sets: weights.map((weightKg, i) => ({ weightKg, reps: reps[i] ?? lo })), hasHistory: last !== null, suggestion, ...(replacement ? { replacement } : {}) };
+}
+
+// ---------------------------------------------------------------- Session detail
+
+export type SessionExerciseDetail = {
+  exerciseId: string;
+  name: string;
+  sets: number;
+  reps: string;
+  restSec: number;
+  targetRir: number | null;
+  /** Today's weights and reps, as the logger will prefill them. */
+  plannedSets: Array<{ weightKg: number; reps: number }>;
+  suggestion: string | null;
+};
+
+export type SessionDetail = { title: string; estMinutes: number; totalSets: number; exercises: SessionExerciseDetail[] };
+
+/** What a planned session holds, with today's targets: the session detail screen. */
+export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDetail {
+  const exercises = day.exercises.map((t) => {
+    const p = prefillSets(t, ctx);
+    return {
+      exerciseId: p.replacement?.id ?? t.id,
+      name: p.replacement?.name ?? t.name,
+      sets: t.sets,
+      reps: t.reps,
+      restSec: t.restSec,
+      targetRir: rirFor(t.targetRpe),
+      plannedSets: p.sets,
+      suggestion: p.suggestion,
+    };
+  });
+  return {
+    title: day.title,
+    estMinutes: day.estMinutes > 0 ? day.estMinutes : estimateSessionMinutes(day.exercises),
+    totalSets: day.exercises.reduce((n, e) => n + e.sets, 0),
+    exercises,
+  };
+}
+
+/** "2 min rest", "90 s rest". */
+export function restText(sec: number): string {
+  if (sec <= 0) return "No rest";
+  return sec % 60 === 0 ? `${sec / 60} min rest` : `${sec} s rest`;
+}
+
+// ---------------------------------------------------------------- Starting
+
+function setFrom(id: string, s: { weightKg: number; reps: number }, rpe: number, setType: SetType = "working"): LiveSet {
+  return { id, weightKg: s.weightKg, reps: s.reps, rpe, done: false, setType };
+}
+
+function exerciseFrom(seq: number, t: ExerciseTemplate, ctx: PrefillContext, slotIndex?: number): { exercise: LiveExercise; seq: number } {
+  const p = prefillSets(t, ctx);
+  const id = p.replacement?.id ?? canonicalExerciseId(t.id, t.name);
+  const name = p.replacement?.name ?? t.name;
+  const key = `x${seq++}`;
+  const sets = p.sets.map((s) => setFrom(`s${seq++}`, p.replacement ? { weightKg: starterWeightKg(p.replacement, p.replacement.isLower), reps: s.reps } : s, t.targetRpe));
+  return {
+    exercise: {
+      key,
+      ...(slotIndex !== undefined ? { slotIndex } : {}),
+      exerciseId: id,
+      name,
+      isLower: p.replacement?.isLower ?? t.isLower,
+      restSec: Math.max(0, t.restSec),
+      targetReps: t.reps,
+      targetRir: rirFor(t.targetRpe),
+      hasHistory: p.hasHistory,
+      ...(p.suggestion ? { suggestion: p.suggestion } : {}),
+      sets,
+    },
+    seq,
+  };
+}
+
+export function startWorkout(input: {
+  id: string;
+  programme: Pick<Programme, "id" | "deloadEvery">;
+  day: ProgrammeDay;
+  planId?: string | null;
+  planSessionId?: string | null;
+  date: string;
+  week: number;
+  now: number;
+  ctx: PrefillContext;
+}): LiveWorkout {
+  let seq = 1;
+  const exercises: LiveExercise[] = [];
+  input.day.exercises.forEach((t, i) => {
+    const made = exerciseFrom(seq, t, input.ctx, i);
+    seq = made.seq;
+    exercises.push(made.exercise);
+  });
+  return {
+    id: input.id,
+    programmeId: input.programme.id,
+    planId: input.planId ?? null,
+    planSessionId: input.planSessionId ?? null,
+    dayId: input.day.id,
+    title: input.day.title,
+    date: input.date,
+    week: Math.max(1, input.week),
+    startedAt: input.now,
+    exercises,
+    focus: { exIdx: 0, setIdx: 0 },
+    view: "focus",
+    restFrom: null,
+    rest: null,
+    activeSetId: null,
+    seq,
+  };
+}
+
+// ---------------------------------------------------------------- Finding things
+
+export function findSet(w: LiveWorkout, setId: string): { exIdx: number; setIdx: number; exercise: LiveExercise; set: LiveSet } | null {
+  for (let exIdx = 0; exIdx < w.exercises.length; exIdx++) {
+    const exercise = w.exercises[exIdx]!;
+    const setIdx = exercise.sets.findIndex((s) => s.id === setId);
+    if (setIdx >= 0) return { exIdx, setIdx, exercise, set: exercise.sets[setIdx]! };
+  }
+  return null;
+}
+
+/** The focused exercise and set, kept in range. */
+export function focused(w: LiveWorkout): { exIdx: number; setIdx: number; exercise: LiveExercise | null; set: LiveSet | null } {
+  const exIdx = Math.min(Math.max(0, w.focus.exIdx), Math.max(0, w.exercises.length - 1));
+  const exercise = w.exercises[exIdx] ?? null;
+  const setIdx = exercise ? Math.min(Math.max(0, w.focus.setIdx), Math.max(0, exercise.sets.length - 1)) : 0;
+  return { exIdx, setIdx, exercise, set: exercise?.sets[setIdx] ?? null };
+}
+
+/** The next set not done, after the given one, wrapping to the start. Stays put when every set is done. */
+export function nextIncompleteFocus(exercises: Array<{ sets: Array<{ done: boolean }> }>, exIdx: number, setIdx: number): { exIdx: number; setIdx: number } {
+  const cur = exercises[exIdx];
+  if (cur) for (let j = setIdx + 1; j < cur.sets.length; j++) if (!cur.sets[j]?.done) return { exIdx, setIdx: j };
+  for (let i = exIdx + 1; i < exercises.length; i++) {
+    const j = exercises[i]!.sets.findIndex((s) => !s.done);
+    if (j !== -1) return { exIdx: i, setIdx: j };
+  }
+  for (let i = 0; i < exercises.length; i++) {
+    const j = exercises[i]!.sets.findIndex((s) => !s.done);
+    if (j !== -1) return { exIdx: i, setIdx: j };
+  }
+  return { exIdx, setIdx };
+}
+
+const mapSet = (w: LiveWorkout, setId: string, fn: (s: LiveSet) => LiveSet): LiveWorkout => ({
+  ...w,
+  exercises: w.exercises.map((e) => (e.sets.some((s) => s.id === setId) ? { ...e, sets: e.sets.map((s) => (s.id === setId ? fn(s) : s)) } : e)),
+});
+
+const mapExercise = (w: LiveWorkout, key: string, fn: (e: LiveExercise) => LiveExercise): LiveWorkout => ({
+  ...w,
+  exercises: w.exercises.map((e) => (e.key === key ? fn(e) : e)),
+});
+
+const untimed = (s: LiveSet): LiveSet => {
+  const { startedAt: _s, completedAt: _c, restSeconds: _r, ...rest } = s;
+  return rest;
+};
+
+// ---------------------------------------------------------------- Timing events
+
+/**
+ * Start set: ends any rest, records the rest since the last tick on this set, and starts timing it.
+ * Starting another set while one is being timed moves the timing to the new one.
+ */
+export function startSet(w: LiveWorkout, setId: string, now: number): LiveWorkout {
+  const found = findSet(w, setId);
+  if (!found || found.set.done) return w;
+  let next = w.activeSetId && w.activeSetId !== setId ? mapSet(w, w.activeSetId, untimed) : w;
+  const restSeconds = next.restFrom ? Math.max(0, Math.round((now - next.restFrom.at) / 1000)) : undefined;
+  next = mapSet(next, setId, (s) => ({ ...untimed(s), startedAt: now, ...(restSeconds !== undefined ? { restSeconds } : {}) }));
+  return { ...next, activeSetId: setId, restFrom: null, rest: null, focus: { exIdx: found.exIdx, setIdx: found.setIdx } };
+}
+
+/**
+ * Tick a set: it ends now and the rest timer starts. Ticked without Start set, it has no duration and no measured rest.
+ * Ticking a done set again unticks it.
+ */
+export function tickSet(w: LiveWorkout, setId: string, now: number): LiveWorkout {
+  const found = findSet(w, setId);
+  if (!found) return w;
+  if (found.set.done) {
+    const next = mapSet(w, setId, (s) => ({ ...untimed(s), done: false }));
+    return {
+      ...next,
+      rest: w.rest?.afterSetId === setId ? null : w.rest,
+      restFrom: w.restFrom?.setId === setId ? null : w.restFrom,
+      activeSetId: w.activeSetId === setId ? null : w.activeSetId,
+      focus: { exIdx: found.exIdx, setIdx: found.setIdx },
+    };
+  }
+  const timed = w.activeSetId === setId && found.set.startedAt !== undefined;
+  const next = mapSet(w, setId, (s) => ({ ...(timed ? s : untimed(s)), done: true, completedAt: now }));
+  const restSec = Math.max(0, found.exercise.restSec);
+  return {
+    ...next,
+    activeSetId: timed ? null : w.activeSetId === setId ? null : w.activeSetId,
+    restFrom: { setId, at: now },
+    rest: restSec > 0 ? { afterSetId: setId, startedAt: now, endsAt: now + restSec * 1000, totalSec: restSec } : null,
+    focus: nextIncompleteFocus(next.exercises, found.exIdx, found.setIdx),
+  };
+}
+
+/** -15 s / +15 s: changes the running timer and the exercise's rest for its later sets. */
+export function adjustRest(w: LiveWorkout, deltaSec: number, now: number): LiveWorkout {
+  if (!w.rest) return w;
+  const found = findSet(w, w.rest.afterSetId);
+  const endsAt = Math.max(now, w.rest.endsAt + deltaSec * 1000);
+  const withRest = found ? mapExercise(w, found.exercise.key, (e) => ({ ...e, restSec: Math.min(MAX_REST_SEC, Math.max(0, e.restSec + deltaSec)) })) : w;
+  return { ...withRest, rest: endsAt <= now ? null : { ...w.rest, endsAt, totalSec: Math.max(1, Math.round((endsAt - w.rest.startedAt) / 1000)) } };
+}
+
+/** Stops the countdown. Rest is still measured until Start set. */
+export function skipRest(w: LiveWorkout): LiveWorkout {
+  return { ...w, rest: null };
+}
+
+export function restRemainingSec(w: Pick<LiveWorkout, "rest">, now: number): number {
+  return w.rest ? Math.max(0, Math.ceil((w.rest.endsAt - now) / 1000)) : 0;
+}
+
+/** Seconds since the last tick, for the rest clock once the countdown is over. */
+export function restElapsedSec(w: Pick<LiveWorkout, "restFrom">, now: number): number {
+  return w.restFrom ? Math.max(0, Math.floor((now - w.restFrom.at) / 1000)) : 0;
+}
+
+/** How long the set being timed has been going. */
+export function activeSetElapsedSec(w: LiveWorkout, now: number): number {
+  const found = w.activeSetId ? findSet(w, w.activeSetId) : null;
+  return found?.set.startedAt !== undefined ? Math.max(0, Math.floor((now - found.set.startedAt) / 1000)) : 0;
+}
+
+export function elapsedSec(w: Pick<LiveWorkout, "startedAt">, now: number): number {
+  return Math.max(0, Math.floor((now - w.startedAt) / 1000));
+}
+
+/** "01:30", "1:02:05". */
+export function formatClock(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}
+
+// ---------------------------------------------------------------- Editing
+
+export function updateSet(w: LiveWorkout, setId: string, patch: Partial<Pick<LiveSet, "weightKg" | "reps">>): LiveWorkout {
+  const clean: Partial<Pick<LiveSet, "weightKg" | "reps">> = {};
+  if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(500, Math.max(0, Math.round(patch.weightKg * 100) / 100));
+  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(200, Math.max(0, Math.round(patch.reps)));
+  return mapSet(w, setId, (s) => ({ ...s, ...clean }));
+}
+
+export function focusSet(w: LiveWorkout, setId: string): LiveWorkout {
+  const found = findSet(w, setId);
+  return found ? { ...w, focus: { exIdx: found.exIdx, setIdx: found.setIdx } } : w;
+}
+
+/** Focus an exercise at its first set not done. */
+export function focusExercise(w: LiveWorkout, key: string): LiveWorkout {
+  const exIdx = w.exercises.findIndex((e) => e.key === key);
+  if (exIdx < 0) return w;
+  const open = w.exercises[exIdx]!.sets.findIndex((s) => !s.done);
+  return { ...w, focus: { exIdx, setIdx: open >= 0 ? open : 0 } };
+}
+
+export function setView(w: LiveWorkout, view: LiveWorkout["view"]): LiveWorkout {
+  return { ...w, view };
+}
+
+export function setNote(w: LiveWorkout, key: string, note: string): LiveWorkout {
+  const text = note.slice(0, 300);
+  return mapExercise(w, key, (e) => {
+    const { note: _n, ...rest } = e;
+    return text.trim() ? { ...rest, note: text } : rest;
+  });
+}
+
+/** Adds a working set like the last one. */
+export function addSet(w: LiveWorkout, key: string): LiveWorkout {
+  const ex = w.exercises.find((e) => e.key === key);
+  if (!ex) return w;
+  const last = [...ex.sets].reverse().find((s) => s.setType === "working") ?? ex.sets.at(-1);
+  const set = setFrom(`s${w.seq}`, last ?? { weightKg: 0, reps: repRange(ex.targetReps)[0] }, last?.rpe ?? 8);
+  return { ...mapExercise(w, key, (e) => ({ ...e, sets: [...e.sets, set] })), seq: w.seq + 1 };
+}
+
+/** Adds a warm-up set before the working sets: half the first working weight, a few more reps. */
+export function addWarmupSet(w: LiveWorkout, key: string): LiveWorkout {
+  const ex = w.exercises.find((e) => e.key === key);
+  if (!ex) return w;
+  const first = ex.sets.find((s) => s.setType === "working");
+  const warmups = ex.sets.filter((s) => s.setType === "warmup").length;
+  const set = setFrom(`s${w.seq}`, { weightKg: first ? roundTo(first.weightKg * 0.5, 2.5) : 0, reps: (first?.reps ?? 8) + 2 }, 5, "warmup");
+  const next = mapExercise(w, key, (e) => ({ ...e, sets: [...e.sets.slice(0, warmups), set, ...e.sets.slice(warmups)] }));
+  return { ...next, seq: w.seq + 1 };
+}
+
+/** Marks a set as a warm-up, or back to working. */
+export function toggleWarmup(w: LiveWorkout, setId: string): LiveWorkout {
+  return mapSet(w, setId, (s) => ({ ...s, setType: s.setType === "warmup" ? "working" : "warmup" }));
+}
+
+/** Clears timing that pointed at a set or exercise that is gone. */
+function forget(w: LiveWorkout, setIds: string[]): LiveWorkout {
+  const gone = new Set(setIds);
+  return {
+    ...w,
+    rest: w.rest && gone.has(w.rest.afterSetId) ? null : w.rest,
+    restFrom: w.restFrom && gone.has(w.restFrom.setId) ? null : w.restFrom,
+    activeSetId: w.activeSetId && gone.has(w.activeSetId) ? null : w.activeSetId,
+  };
+}
+
+function clampFocus(w: LiveWorkout): LiveWorkout {
+  const f = focused(w);
+  return { ...w, focus: { exIdx: f.exIdx, setIdx: f.setIdx } };
+}
+
+export function removeSet(w: LiveWorkout, setId: string): LiveWorkout {
+  const found = findSet(w, setId);
+  if (!found) return w;
+  return clampFocus(forget(mapExercise(w, found.exercise.key, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== setId) })), [setId]));
+}
+
+export function removeExercise(w: LiveWorkout, key: string): LiveWorkout {
+  const ex = w.exercises.find((e) => e.key === key);
+  if (!ex) return w;
+  return clampFocus(forget({ ...w, exercises: w.exercises.filter((e) => e.key !== key) }, ex.sets.map((s) => s.id)));
+}
+
+/** Adds an exercise from the library at the end: 3 sets, prefilled from history. */
+export function addExercise(w: LiveWorkout, exercise: Exercise, ctx: PrefillContext): LiveWorkout {
+  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: DEFAULT_REST_SEC, isLower: exercise.isLower, alternatives: [] };
+  const made = exerciseFrom(w.seq, template, { ...ctx, feedback: [] });
+  return { ...w, exercises: [...w.exercises, made.exercise], seq: made.seq, focus: { exIdx: w.exercises.length, setIdx: 0 } };
+}
+
+/**
+ * Swaps an exercise for another, keeping its sets, rest and range. Weights come from the new exercise's history,
+ * or a starting weight. Sets already done stay as they were logged.
+ */
+export function swapExercise(w: LiveWorkout, key: string, replacement: Exercise, history: WorkoutEntry[]): LiveWorkout {
+  const ex = w.exercises.find((e) => e.key === key);
+  if (!ex) return w;
+  if (ex.sets.some((s) => s.done)) {
+    // Keep what was logged as its own exercise, and swap the rest.
+    const doneSets = ex.sets.filter((s) => s.done);
+    const open = ex.sets.filter((s) => !s.done);
+    const idx = w.exercises.findIndex((e) => e.key === key);
+    const kept: LiveExercise = { ...ex, sets: doneSets };
+    const swapped = swappedExercise({ ...ex, key: `x${w.seq}`, sets: open }, replacement, history);
+    const exercises = [...w.exercises.slice(0, idx), kept, swapped, ...w.exercises.slice(idx + 1)];
+    return { ...w, exercises, seq: w.seq + 1, focus: { exIdx: idx + 1, setIdx: 0 } };
+  }
+  return mapExercise(w, key, (e) => swappedExercise(e, replacement, history));
+}
+
+function swappedExercise(ex: LiveExercise, replacement: Exercise, history: WorkoutEntry[]): LiveExercise {
+  const last = lastWorkingSets(history, replacement.id);
+  const start = starterWeightKg(replacement, replacement.isLower);
+  const { slotIndex, suggestion: _s, ...rest } = ex;
+  return {
+    ...rest,
+    ...(slotIndex !== undefined ? { slotIndex } : {}),
+    exerciseId: replacement.id,
+    name: replacement.name,
+    isLower: replacement.isLower,
+    hasHistory: last !== null,
+    sets: ex.sets.map((s, i) => ({ ...untimed(s), done: false, weightKg: last?.[Math.min(i, last.length - 1)]?.weightKg ?? start, reps: last?.[Math.min(i, last.length - 1)]?.reps ?? s.reps })),
+  };
+}
+
+/**
+ * Swap choices: exercises for the same muscles, with the same equipment first, then other equipment the member has.
+ * Never the exercise itself.
+ */
+export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = [], limit = 8): Exercise[] {
+  const current = exerciseById(exerciseId);
+  if (!current) return [];
+  const sameMuscles = (e: Exercise) => e.id !== current.id && e.type === current.type && e.primaryMuscles.some((m) => current.primaryMuscles.includes(m));
+  const ownedSet = new Set<EquipmentType>([current.equipment, ...owned]);
+  const smart = smartSwapAlternatives(current.id, [...ownedSet], 30).filter(sameMuscles);
+  const pool = [...smart, ...EXERCISES.filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));
+  const same = pool.filter((e) => e.equipment === current.equipment);
+  const other = pool.filter((e) => e.equipment !== current.equipment);
+  return [...same, ...other].slice(0, limit);
+}
+
+// ---------------------------------------------------------------- Progress and finishing
+
+export function doneSets(w: LiveWorkout): number {
+  return w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+}
+
+/** Working volume in kg: warm-ups, assistance and bodyweight sets do not count. */
+export function setsVolume(exercises: Array<{ exerciseId: string; name: string; sets: LoggedSet[] }>): number {
+  let total = 0;
+  for (const ex of exercises) {
+    const meta = exerciseMeta(ex.exerciseId, ex.name);
+    if (isAssistedExercise(meta) || !showsWeightInput(meta?.trackingType ?? "strength")) continue;
+    for (const s of ex.sets) if (s.done && s.setType !== "warmup") total += s.weightKg * s.reps;
+  }
+  return Math.round(total * 10) / 10;
+}
+
+/** When the last set was ticked, or the start when none has been. */
+export function lastActivityAt(w: LiveWorkout): number {
+  let last = w.startedAt;
+  for (const e of w.exercises) for (const s of e.sets) if (s.done && s.completedAt !== undefined && s.completedAt > last) last = s.completedAt;
+  for (const e of w.exercises) for (const s of e.sets) if (s.startedAt !== undefined && s.startedAt > last) last = s.startedAt;
+  return last;
+}
+
+/** The last tick, or null when no set is done. */
+export function lastSetAt(w: LiveWorkout): number | null {
+  let last: number | null = null;
+  for (const e of w.exercises) for (const s of e.sets) if (s.done && s.completedAt !== undefined && (last === null || s.completedAt > last)) last = s.completedAt;
+  return last;
+}
+
+/** 30 minutes without a set (or a Start set): time to ask "Finish this workout?". */
+export function isIdle(w: LiveWorkout, now: number): boolean {
+  return now - lastActivityAt(w) >= AUTO_FINISH_AFTER_MS;
+}
+
+/**
+ * New records against the member's own earlier workouts: a heavier estimated 1RM on a lift, or more reps on a
+ * bodyweight exercise. Warm-ups never count, a first attempt is not a record, and under 18s get no lift records.
+ */
+export function workoutPrs(exercises: LoggedExercise[], history: WorkoutEntry[], age: number): string[] {
+  const prs: string[] = [];
+  const seen = new Set<string>();
+  for (const ex of exercises) {
+    const id = canonicalExerciseId(ex.exerciseId, ex.name);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const meta = exerciseMeta(id, ex.name);
+    const type = meta?.trackingType ?? "strength";
+    const today = exercises.filter((e) => canonicalExerciseId(e.exerciseId, e.name) === id).flatMap((e) => e.sets).filter((s) => s.done && s.setType !== "warmup");
+    const before = history.flatMap((w) => w.exercises.filter((e) => canonicalExerciseId(e.exerciseId, e.name) === id).flatMap((e) => e.sets)).filter((s) => s.done && s.setType !== "warmup");
+    if (!today.length || !before.length) continue;
+    if (type === "bodyweight") {
+      const best = Math.max(...today.map((s) => s.reps));
+      if (best > Math.max(...before.map((s) => s.reps))) prs.push(`${ex.name} ${best} reps`);
+      continue;
+    }
+    if (type !== "strength" && type !== "weighted-bodyweight") continue;
+    if (isAssistedExercise(meta) || !canRecordLiftPr(age, id)) continue;
+    const top = today.reduce((a, b) => (est1RM(b.weightKg, b.reps) > est1RM(a.weightKg, a.reps) ? b : a));
+    const best = est1RM(top.weightKg, top.reps);
+    if (best > 0 && best > Math.max(...before.map((s) => est1RM(s.weightKg, s.reps)))) prs.push(`${ex.name} ${formatTrackedWeight(top.weightKg, type)} × ${top.reps}`);
+  }
+  return prs;
+}
+
+/** The workout as it stands, with only done sets: what is saved live after each tick. */
+export function liveEntry(w: LiveWorkout, history: WorkoutEntry[] = [], age = 0): WorkoutEntry {
+  const exercises: LoggedExercise[] = w.exercises
+    .map((e) => ({
+      exerciseId: e.exerciseId,
+      name: e.name,
+      isLower: e.isLower,
+      restSec: e.restSec,
+      ...(e.note ? { note: e.note } : {}),
+      sets: e.sets.filter((s) => s.done).map(({ id: _id, ...s }) => s),
+    }))
+    .filter((e) => e.sets.length > 0);
+  return {
+    id: w.id,
+    date: w.date,
+    week: w.week,
+    programmeId: w.programmeId,
+    dayId: w.dayId,
+    title: w.title,
+    durationMin: 0,
+    volumeKg: setsVolume(exercises),
+    prs: history.length ? workoutPrs(exercises, history, age) : [],
+    exercises,
+    startedAt: w.startedAt,
+  };
+}
+
+export type FinishSummary = { durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean };
+
+/**
+ * The finished workout and its summary. Done sets only; warm-ups are kept but not counted. An automatic finish ends
+ * at the last set, so idle time is not counted.
+ */
+export function finishLiveWorkout(w: LiveWorkout, input: { history: WorkoutEntry[]; age: number; now: number; auto?: boolean }): { entry: WorkoutEntry; summary: FinishSummary } {
+  const auto = input.auto === true;
+  const endedAt = auto ? (lastSetAt(w) ?? w.startedAt) : Math.max(w.startedAt, input.now);
+  const base = liveEntry(w, input.history, input.age);
+  const durationMin = Math.max(1, Math.round((endedAt - w.startedAt) / 60_000));
+  const all = base.exercises.flatMap((e) => e.sets);
+  const entry: WorkoutEntry = { ...base, durationMin, finishedAt: endedAt, ...(auto ? { autoFinished: true } : {}) };
+  return {
+    entry,
+    summary: {
+      durationMin,
+      sets: all.filter((s) => s.setType !== "warmup").length,
+      warmups: all.filter((s) => s.setType === "warmup").length,
+      volumeKg: base.volumeKg,
+      prs: base.prs,
+      endedAt,
+      autoFinished: auto,
+    },
+  };
+}
+
+/** Set timing for a finished workout: total rest measured and time under the bar, for the summary. Null when untimed. */
+export function timingSummary(entry: Pick<WorkoutEntry, "exercises">): { timedSets: number; setSec: number; restSec: number } | null {
+  let timedSets = 0;
+  let setSec = 0;
+  let restSec = 0;
+  for (const e of entry.exercises)
+    for (const s of e.sets) {
+      if (s.startedAt !== undefined && s.completedAt !== undefined) {
+        timedSets++;
+        setSec += Math.max(0, Math.round((s.completedAt - s.startedAt) / 1000));
+      }
+      if (s.restSeconds !== undefined) restSec += s.restSeconds;
+    }
+  return timedSets === 0 && restSec === 0 ? null : { timedSets, setSec, restSec };
+}
+
+/** "1 set done", "4 sets done". */
+export function formatSetsDone(count: number): string {
+  const safe = Math.max(0, Math.round(Number.isFinite(count) ? count : 0));
+  return safe === 1 ? "1 set done" : `${safe} sets done`;
+}

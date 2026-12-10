@@ -196,8 +196,8 @@ bun run auth:smtp -- --domain-verified
 
 ## TODO
 
-- Split recap, notifications, group-share and workout-session into pure core logic and app code
-  (workout-session first, since the native logger needs it).
+- Split recap, notifications and group-share into pure core logic and app code. (Workout-session rules now
+  live in `packages/core/src/workout-session.ts`.)
 - Mobile: Fuel, Train, Squad and the + Log entries are placeholders.
 - Mobile onboarding: add Apple and Google sign-in, and join groups from invites once Squad has a
   back end.
