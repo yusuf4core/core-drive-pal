@@ -45,7 +45,10 @@ async function rowsFor(userId: string): Promise<ReplayRows> {
     leagueTier: game?.league_tier ?? null,
     foods: await all("food_logs", "id, logged_on, meal, kind, protein, qty, created_at"),
     water: await all("water_logs", "id, logged_on, amount_ml, created_at"),
-    workouts: await all("workouts", "id, performed_on, prs, volume_kg, created_at"),
+    // The same columns game-sync reads, so the comparison covers muscle levels too.
+    workouts: await all("workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, workout_sets(done, set_type, exercise_id, exercise_name, weight_kg, reps)"),
+    exerciseMuscles: await all("exercise_muscles", "exercise_id, region, weight"),
+    knownLifts: await all("known_lifts", "lift, weight_kg, reps, entered_on"),
   };
 }
 
@@ -94,7 +97,8 @@ async function seededUser() {
   const db = newClient();
   const { error: e } = await db.auth.signInWithPassword({ email, password });
   if (e) throw e;
-  await seedMember(admin, db, userId, { username: `gs_${run}` });
+  // 3 weeks, so the muscle map has 2 weeks of training to show.
+  await seedMember(admin, db, userId, { username: `gs_${run}`, days: 21 });
 
   const server = await syncGame(db);
   const core = replayGame(replayInputFromRows(await rowsFor(userId), server.nowMs));
@@ -124,6 +128,11 @@ async function seededUser() {
 
   const { data: league } = await admin.from("league_members").select("weekly_xp, leagues(week_key, tier)").eq("user_id", userId);
   const thisWeek = (league ?? []).find((m) => (m.leagues as unknown as { week_key: string }).week_key === core.weekKey);
+  const { data: levels } = await admin.from("muscle_levels").select("region, level, basis, status").eq("user_id", userId).order("region");
+  const savedLevels = (levels ?? []).map((l) => `${l.region}:${l.level}:${l.basis}:${l.status}`).sort();
+  const coreLevels = core.muscleLevels.map((l) => `${l.region}:${l.level}:${l.basis}:${l.status}`).sort();
+  check("seeded member: saved muscle levels equal packages/core", JSON.stringify(savedLevels) === JSON.stringify(coreLevels), { saved: savedLevels, core: coreLevels });
+  check("seeded member: 2 weeks of training fill the muscle map", core.muscleLevels.some((l) => l.status === "level"), core.muscleLevels);
   check("seeded member: league XP this week equals packages/core", thisWeek?.weekly_xp === core.weeklyXp, { saved: thisWeek, core: core.weeklyXp });
 }
 

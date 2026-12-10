@@ -47,25 +47,41 @@ async function main() {
   const { data: w } = await a.client.from("workouts").insert({ user_id: a.id, programme_id: "p", day_id: "d", title: "Upper A", performed_on: today }).select().single();
   await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: w!.id, exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Bench", weight_kg: 80, reps: 8 });
   await a.client.storage.from("avatars").upload(`${a.id}/avatar.png`, new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }));
+  // A progress photo on the server, and one kept on the phone only (a row, no file).
+  const photoId = crypto.randomUUID();
+  const photoUpload = await a.client.storage.from("progress-photos").upload(`${a.id}/${photoId}.jpg`, new Blob([new Uint8Array([255, 216, 255, 224])], { type: "image/jpeg" }));
+  check("progress photo uploads to A's own folder", photoUpload.error === null, photoUpload.error?.message);
+  const photoRows = await a.client.from("progress_photos").insert([
+    { id: photoId, user_id: a.id, taken_on: today, pose: "front", storage_path: `${a.id}/${photoId}.jpg`, local_only: false, bodyweight_kg: 82 },
+    { id: crypto.randomUUID(), user_id: a.id, taken_on: today, pose: "side", storage_path: null, local_only: true, bodyweight_kg: 82 },
+  ]);
+  check("progress photo rows save, on the server and phone only", photoRows.error === null, photoRows.error?.message);
   await b.client.from("food_logs").insert({ user_id: b.id, logged_on: today, logged_time: "09:00", meal: "breakfast", name: "B's eggs", serving_label: "2" });
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 25, Object.keys(tables).length);
+  check("export-data: returns every table", Object.keys(tables).length === 32, Object.keys(tables).length);
+  check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: contains none of B's rows", !JSON.stringify(exp.data).includes(b.id) && !JSON.stringify(exp.data).includes("B's eggs"));
-  check("export-data: lists A's files", exp.data?.files?.length === 1);
+  const exportFiles: Array<{ bucket: string; url: string | null }> = exp.data?.files ?? [];
+  check("export-data: lists A's files, the progress photo with a working link", exportFiles.length === 2 && exportFiles.some((f) => f.bucket === "progress-photos" && f.url), exportFiles);
+  const photoLink = exportFiles.find((f) => f.bucket === "progress-photos")?.url;
+  check("export-data: the photo link opens", photoLink ? (await fetch(photoLink)).ok : false);
   const anonExport = await createClient(url, publishable).functions.invoke("export-data", { body: {} });
   check("export-data: refuses signed-out callers", anonExport.error !== null);
 
   const del = await a.client.functions.invoke("delete-account", { body: {} });
-  check("delete-account: reports deletion with nothing left", del.data?.deleted === true && del.data?.filesDeleted === 1 && del.data?.leftovers?.length === 0, del.data ?? del.error?.message);
+  check("delete-account: reports deletion with nothing left", del.data?.deleted === true && del.data?.filesDeleted === 2 && del.data?.leftovers?.length === 0, del.data ?? del.error?.message);
   const { data: gone } = await admin.auth.admin.getUserById(a.id);
   check("delete-account: auth user is gone", gone.user === null);
   const { count } = await admin.from("food_logs").select("*", { count: "exact", head: true }).eq("user_id", a.id);
   check("delete-account: rows are gone", count === 0);
   const { data: files } = await admin.storage.from("avatars").list(a.id);
-  check("delete-account: files are gone", (files ?? []).length === 0);
+  const { data: photos } = await admin.storage.from("progress-photos").list(a.id);
+  check("delete-account: files are gone, progress photos included", (files ?? []).length === 0 && (photos ?? []).length === 0);
+  const { count: photoRowsLeft } = await admin.from("progress_photos").select("*", { count: "exact", head: true }).eq("user_id", a.id);
+  check("delete-account: progress photo rows are gone", photoRowsLeft === 0);
   const { count: bCount } = await admin.from("food_logs").select("*", { count: "exact", head: true }).eq("user_id", b.id);
   check("delete-account: B is untouched", bCount === 1);
 }
@@ -73,8 +89,10 @@ async function main() {
 let crashed = false;
 try { await main(); } catch (e) { crashed = true; console.error(e); }
 for (const id of users) {
-  const { data } = await admin.storage.from("avatars").list(id);
-  if (data?.length) await admin.storage.from("avatars").remove(data.map((f) => `${id}/${f.name}`));
+  for (const bucket of ["avatars", "progress-photos"]) {
+    const { data } = await admin.storage.from(bucket).list(id);
+    if (data?.length) await admin.storage.from(bucket).remove(data.map((f) => `${id}/${f.name}`));
+  }
   await admin.auth.admin.deleteUser(id).catch(() => {});
 }
 for (const [name, pass, detail] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${pass || !detail ? "" : `  ${detail}`}`);

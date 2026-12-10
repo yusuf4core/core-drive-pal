@@ -68,6 +68,7 @@ bunx expo install <package>
   and a page in apps/web otherwise. `bun run auth:config` applies the code length and branded
   templates from `packages/api/src/email-templates.ts`.
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
+- Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
 - After sign-in, the root layout sends the member to the first unfinished step on every launch

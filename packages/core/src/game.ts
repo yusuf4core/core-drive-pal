@@ -17,7 +17,8 @@ export type XpEventType =
   | "train_together"
   | "can_scan"
   | "demo_grant"
-  | "group_leader";
+  | "group_leader"
+  | "muscle_level_up";
 
 export type XpEvent = {
   id: string;
@@ -163,7 +164,7 @@ export const REPAIR_WINDOW_MS = 24 * 3_600_000;
 export const LEAGUE_TIERS: LeagueTier[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"];
 
 export const XP_RULES: Record<
-  Exclude<XpEventType, "streak_milestone" | "demo_grant">,
+  Exclude<XpEventType, "streak_milestone" | "demo_grant" | "muscle_level_up">,
   { xp: number; everyday: boolean; limit: number; scope: "day" | "workout" | "week" | "month" | "none"; label: string }
 > = {
   meal_logged: { xp: 10, everyday: true, limit: 4, scope: "day", label: "Meal logged" },
@@ -247,6 +248,9 @@ export const BADGES: BadgeDef[] = [
   { id: "strength-10", name: "Ten in the bank", family: "Strength", how: "Finish 10 workouts" },
   { id: "strength-pr", name: "New ceiling", family: "Strength", how: "Set 3 personal records" },
   { id: "strength-volume", name: "Heavy hitter", family: "Strength", how: "Lift 25,000 kg total volume" },
+  { id: "muscle-intermediate", name: "Building", family: "Strength", how: "Reach Intermediate on any muscle" },
+  { id: "muscle-advanced", name: "Well built", family: "Strength", how: "Reach Advanced on any muscle" },
+  { id: "muscle-elite", name: "Elite", family: "Strength", how: "Reach Elite on any muscle" },
   // Fuel
   { id: "fuel-protein-3", name: "Protein rhythm", family: "Fuel", how: "Hit your protein target 3 days" },
   { id: "fuel-protein-7", name: "Protein week", family: "Fuel", how: "Hit your protein target 7 days" },
@@ -379,10 +383,11 @@ export function awardXp(
   let everyday = false;
   let label = event.label ?? "";
 
-  if (event.type === "streak_milestone" || event.type === "demo_grant") {
+  if (event.type === "streak_milestone" || event.type === "demo_grant" || event.type === "muscle_level_up") {
+    // Fixed amounts from their own rules: streak milestones, demo grants and muscle level-ups (LEVEL_UP_XP).
     baseXp = Math.max(0, Math.round(event.amount ?? 0));
     everyday = false;
-    label = event.label ?? (event.type === "streak_milestone" ? "Streak milestone" : "Demo XP");
+    label = event.label ?? (event.type === "streak_milestone" ? "Streak milestone" : event.type === "muscle_level_up" ? "New muscle level" : "Demo XP");
   } else {
     const rule = XP_RULES[event.type];
     // A workout finished early earns its share of the full award (amount), never more.

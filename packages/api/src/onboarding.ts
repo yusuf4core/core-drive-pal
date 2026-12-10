@@ -1,12 +1,15 @@
+import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { answersFromProfile, buildOnboardingResult, showMarketingConsent, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import type { Db } from "./client";
 import { addWater } from "./logs";
 import { savePlan, type SavedPlan } from "./plans";
+import { saveKnownLifts } from "./progress";
 import { getProfile, getSettings, recordConsent, updateProfile, updateSettings } from "./profile";
 
 /**
  * Saves what a new member answered during onboarding, once their account exists: profile fields,
- * training time, consents, the generated plan as the active plan, and a glass of water logged today.
+ * training time, consents, the generated plan as the active plan, a glass of water logged today, and any best lifts
+ * typed in (they fill the muscle map, never XP).
  */
 export async function saveOnboarding(db: Db, answers: OnboardingAnswers, opts: { today?: Date; localDay: string }): Promise<SavedPlan> {
   const result = buildOnboardingResult(answers, opts.today);
@@ -28,6 +31,7 @@ export async function saveOnboarding(db: Db, answers: OnboardingAnswers, opts: {
   if (showMarketingConsent(result.age)) await recordConsent(db, "marketing", answers.marketingConsent);
   const saved = await savePlan(db, result.plan, { source: "generated", active: true });
   if (answers.firstDrinkLogged && answers.firstDrinkDay === opts.localDay) await addWater(db, opts.localDay, 250);
+  await saveKnownLifts(db, knownLiftsFromForm(answers.bestLifts ?? {}).lifts, opts.localDay);
   return saved;
 }
 

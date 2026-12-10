@@ -37,6 +37,7 @@ import {
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { useKeepAwake } from "expo-keep-awake";
+import { MusicCard } from "@/components/train/MusicCard";
 import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
@@ -174,6 +175,7 @@ function Logger({ w }: { w: LiveWorkout }) {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
+        <MusicCard w={w} />
         <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </ScrollView>
 

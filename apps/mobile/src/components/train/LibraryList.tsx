@@ -3,16 +3,21 @@
 import { musclesWorked } from "@4core/core/exercise-library";
 import { EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
 import { ChevronRight, Plus } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useCustomExercises } from "@/data/library";
+import { nextPage, PAGE_SIZE } from "@/lib/paging";
 import { Chip, radius, space, Text, TextField, useColours } from "@/ui";
 
 const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? id;
 
 type Filter = { muscle: MuscleGroup | "all"; equipment: EquipmentType | "all"; movement: MovementPattern | "all" };
 
-export function LibraryList({ onPick, picking = false, limit = 80 }: { onPick: (ex: Exercise) => void; picking?: boolean; limit?: number }) {
+/**
+ * `more` is a counter the screen bumps as its scroll nears the end: each bump shows another page. The whole
+ * library is always reachable, a page at a time.
+ */
+export function LibraryList({ onPick, picking = false, more = 0 }: { onPick: (ex: Exercise) => void; picking?: boolean; more?: number }) {
   const c = useColours();
   const custom = useCustomExercises();
   const [query, setQuery] = useState("");
@@ -23,7 +28,15 @@ export function LibraryList({ onPick, picking = false, limit = 80 }: { onPick: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [query, f, custom.data],
   );
-  const shown = all.slice(0, limit);
+  const [count, setCount] = useState(PAGE_SIZE);
+  // A new search or filter starts from the first page.
+  useEffect(() => setCount(PAGE_SIZE), [query, f]);
+  useEffect(() => {
+    if (more) setCount((n) => nextPage(n, all.length));
+    // Only a new bump loads more, not a change in the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [more]);
+  const shown = all.slice(0, count);
   return (
     <View style={{ gap: space.md }}>
       <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, muscle or equipment" autoCorrect={false} clearButtonMode="while-editing" />
@@ -31,7 +44,7 @@ export function LibraryList({ onPick, picking = false, limit = 80 }: { onPick: (
       <FilterRow label="Equipment" options={EQUIPMENT_TYPES} value={f.equipment} onChange={(equipment) => setF({ ...f, equipment })} />
       <FilterRow label="Movement" options={MOVEMENT_PATTERNS} value={f.movement} onChange={(movement) => setF({ ...f, movement })} />
       <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
-        {all.length === 0 ? "Nothing matches. Try another word or filter." : `${all.length} ${all.length === 1 ? "exercise" : "exercises"}${all.length > limit ? `, showing ${limit}` : ""}`}
+        {all.length === 0 ? "Nothing matches. Try another word or filter." : `${all.length} ${all.length === 1 ? "exercise" : "exercises"}`}
       </Text>
       {shown.map((ex) => (
         <Pressable

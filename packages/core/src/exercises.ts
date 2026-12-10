@@ -206,7 +206,6 @@ const ROWS: Row[] = [
   ["barbell-row", "Barbell Row", "pull", "back", ["upper_back", "lats"], ["biceps", "lower_back"], "barbell", "strength", "intermediate", "row", ["Hinge to roughly 45 degrees with a flat back.", "Pull the bar to your lower ribs.", "Lower smoothly without losing your brace."], ["Jerking the bar with your lower back.", "Standing too upright so the range shrinks."]],
   ["lat-pulldown", "Lat Pulldown", "pull", "back", ["lats"], ["biceps", "upper_back"], "cable", "strength", "beginner", "pulldown"],
   ["weighted-pull-up", "Weighted Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps", "forearms"], "bodyweight", "strength", "advanced", "pullup", ["Start from a controlled dead hang.", "Drive elbows down toward your hips.", "Lower all the way down with control."], ["Kipping or swinging legs for momentum.", "Stopping halfway down."]],
-  ["cable-lat-pulldown", "Lat Pulldown", "pull", "back", ["lats"], ["biceps", "upper_back"], "cable", "strength", "beginner", "pulldown"],
   ["neutral-pullup", "Neutral-Grip Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps"], "bodyweight", "strength", "intermediate", "pullup"],
   ["chin-up", "Chin-up", "pull", "back", ["lats", "biceps"], ["upper_back"], "bodyweight", "strength", "intermediate", "pullup"],
   ["assisted-pullup", "Machine Assisted Pull-up", "pull", "back", ["lats"], ["biceps", "upper_back"], "machine", "strength", "beginner", "pullup"],
@@ -398,13 +397,17 @@ export function allExercises(): Exercise[] {
   return CUSTOM.length ? [...CUSTOM, ...EXERCISES] : EXERCISES;
 }
 
+/** Ids that were merged into another exercise. Old workouts, plans and templates still find theirs. */
+export const MERGED_EXERCISE_IDS: Readonly<Record<string, string>> = { "cable-lat-pulldown": "lat-pulldown" };
+
 export function exerciseById(id: string): Exercise | undefined {
-  return BY_ID.get(id) ?? CUSTOM_BY_ID.get(id);
+  return BY_ID.get(MERGED_EXERCISE_IDS[id] ?? id) ?? CUSTOM_BY_ID.get(id);
 }
 
 // Older demo workouts used the pulldown ID for weighted pull-ups. Keep their loads separate.
 export function canonicalExerciseId(id: string, name: string): string {
-  return id === "lat-pulldown" && name.trim().toLowerCase() === "weighted pull-up" ? "weighted-pull-up" : id;
+  if (id === "lat-pulldown" && name.trim().toLowerCase() === "weighted pull-up") return "weighted-pull-up";
+  return MERGED_EXERCISE_IDS[id] ?? id;
 }
 
 export function exerciseLoadLabel(weightKg: number, id: string, name: string): string {

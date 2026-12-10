@@ -21,6 +21,8 @@ export type CustomExerciseInput = {
   secondaryMuscles: MuscleRegion[];
   equipment: EquipmentType;
   kind: CustomExerciseKind;
+  /** The member's own how-to cues, one per line. Optional. */
+  cues?: string[];
 };
 
 /** A saved custom exercise, as the database holds it. */
@@ -31,7 +33,21 @@ export type CustomExerciseRow = {
   secondary_muscles: string[];
   equipment: string;
   kind: CustomExerciseKind;
+  cues?: string[] | null;
 };
+
+export const MAX_CUES = 6;
+export const MAX_CUE_LENGTH = 120;
+
+/** Cues from text, one per line: trimmed, blanks and repeats dropped, at most six. */
+export function cuesFromText(text: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const cue = line.replace(/^[-*\u2022\s]+/, "").trim().replace(/\s+/g, " ").slice(0, MAX_CUE_LENGTH);
+    if (cue && !out.some((c) => c.toLowerCase() === cue.toLowerCase())) out.push(cue);
+  }
+  return out.slice(0, MAX_CUES);
+}
 
 export const CUSTOM_PREFIX = "custom-";
 const LOWER: ReadonlySet<MuscleRegion> = new Set(["quadriceps", "hamstring", "gluteal", "calves", "adductor", "abductors"]);
@@ -106,7 +122,7 @@ export function customExerciseFromRow(row: CustomExerciseRow): Exercise {
     difficulty: "beginner",
     isLower: primaryRegions.length > 0 && primaryRegions.every((m) => LOWER.has(m)),
     pose: "stretch",
-    cues: [],
+    cues: (row.cues ?? []).filter((c) => c.trim()).slice(0, MAX_CUES),
     mistakes: [],
     custom: true,
     regions: weightsFromPicks(primaryRegions, secondaryRegions),
@@ -115,10 +131,14 @@ export function customExerciseFromRow(row: CustomExerciseRow): Exercise {
   };
 }
 
-/** How-to cues for a custom exercise: general cues for its movement, as the member wrote none. */
-export function cuesFor(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean } {
-  if (ex.cues.length) return { cues: ex.cues, mistakes: ex.mistakes, general: false };
-  return { cues: DEFAULT_CUES[ex.movementPattern] ?? [], mistakes: DEFAULT_MISTAKES[ex.movementPattern] ?? [], general: true };
+/**
+ * How-to cues. A custom exercise shows only the member's own cues, never generic ones: `own` is true and the list
+ * may be empty ("Add your own cues"). A built-in exercise without written cues falls back to its movement's.
+ */
+export function cuesFor(ex: Exercise): { cues: string[]; mistakes: string[]; general: boolean; own: boolean } {
+  if (ex.custom) return { cues: ex.cues, mistakes: [], general: false, own: true };
+  if (ex.cues.length) return { cues: ex.cues, mistakes: ex.mistakes, general: false, own: false };
+  return { cues: DEFAULT_CUES[ex.movementPattern] ?? [], mistakes: DEFAULT_MISTAKES[ex.movementPattern] ?? [], general: true, own: false };
 }
 
 export type CustomExerciseErrors = Partial<Record<"name" | "primaryMuscles" | "secondaryMuscles", string>>;
@@ -141,12 +161,13 @@ export function validateCustomExercise(input: CustomExerciseInput, editingId?: s
 }
 
 /** The row to save, with secondary muscles that repeat a main one dropped. */
-export function customExerciseRow(input: CustomExerciseInput): Omit<CustomExerciseRow, "id"> {
+export function customExerciseRow(input: CustomExerciseInput): Omit<CustomExerciseRow, "id" | "cues"> & { cues: string[] } {
   return {
     name: input.name.trim().replace(/\s+/g, " "),
     primary_muscles: [...new Set(input.primaryMuscles)],
     secondary_muscles: [...new Set(input.secondaryMuscles)].filter((m) => !input.primaryMuscles.includes(m)),
     equipment: input.equipment,
     kind: input.kind,
+    cues: cuesFromText((input.cues ?? []).join("\n")),
   };
 }

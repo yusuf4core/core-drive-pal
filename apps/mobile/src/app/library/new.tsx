@@ -1,4 +1,4 @@
-import { CUSTOM_KINDS, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
+import { CUSTOM_KINDS, cuesFromText, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
 import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
 import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { addPlanExercise } from "@4core/core/plan-editor";
@@ -25,12 +25,13 @@ export default function CustomExerciseSheet() {
   const [kind, setKind] = useState<CustomExerciseKind>(
     !editing ? "weight_reps" : editing.unit === "metres" ? "distance" : editing.assisted ? "assisted" : editing.trackingType === "bodyweight" ? "bodyweight" : editing.trackingType === "time" ? "time" : "weight_reps",
   );
+  const [cues, setCues] = useState((editing?.cues ?? []).join("\n"));
   const [errors, setErrors] = useState<CustomExerciseErrors>({});
 
   const toggle = (list: MuscleRegion[], set: (l: MuscleRegion[]) => void, z: MuscleRegion) => set(list.includes(z) ? list.filter((x) => x !== z) : [...list, z]);
 
   const submit = () => {
-    const input = { name, primaryMuscles: primary, secondaryMuscles: secondary.filter((z) => !primary.includes(z)), equipment, kind };
+    const input = { name, primaryMuscles: primary, secondaryMuscles: secondary.filter((z) => !primary.includes(z)), equipment, kind, cues: cuesFromText(cues) };
     const found = validateCustomExercise(input, editing?.id);
     setErrors(found);
     if (Object.keys(found).length) return haptic.warning();
@@ -84,6 +85,16 @@ export default function CustomExerciseSheet() {
         </View>
         {errors.secondaryMuscles ? <Text variant="caption" tone="danger">{errors.secondaryMuscles}</Text> : null}
       </View>
+
+      <TextField
+        label="Your cues"
+        hint={`Optional. One per line, up to ${MAX_CUES}.`}
+        value={cues}
+        onChangeText={setCues}
+        placeholder={"For example, keep your hips low"}
+        multiline
+        style={{ minHeight: 96, textAlignVertical: "top" }}
+      />
     </SheetScreen>
   );
 }

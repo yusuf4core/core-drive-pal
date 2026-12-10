@@ -9,6 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import { writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { createFourCoreClient } from "../src/index";
+import { PHOTO_BUCKET } from "../src/progress";
 import { env } from "./management";
 import { seedMember } from "./seed-member";
 
@@ -23,7 +24,16 @@ async function removeSimUsers(): Promise<number> {
     for (const u of data.users) if (u.user_metadata?.["sim_user"] === true) ids.push(u.id);
     if (data.users.length < 200) break;
   }
-  for (const id of ids) await admin.auth.admin.deleteUser(id);
+  for (const id of ids) {
+    // Photos first: storage objects do not cascade from auth.users.
+    const { data: files, error } = await admin.storage.from(PHOTO_BUCKET).list(id, { limit: 1000 });
+    if (error) throw error;
+    if (files.length) {
+      const removed = await admin.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${id}/${f.name}`));
+      if (removed.error) throw removed.error;
+    }
+    await admin.auth.admin.deleteUser(id);
+  }
   return ids.length;
 }
 
@@ -53,7 +63,8 @@ async function create() {
   const { error: signInError } = await db.auth.signInWithPassword({ email, password });
   if (signInError) throw signInError;
   // Its own username: jake_demo belongs to the shared demo member.
-  const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}` });
+  // About 4 weeks of workouts, so the muscle map and This week have something to show.
+  const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}`, days: 28 });
   writeFileSync(CREDENTIALS, `SIM_USER_EMAIL=${email}\nSIM_USER_PASSWORD=${password}\n`, { mode: 0o600 });
   console.log(`Seeded ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
   console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove the member with --delete when done.`);

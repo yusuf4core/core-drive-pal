@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FirstLogStep, GoalStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
 import { AUTH_REDIRECT_URL, authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
 import { db } from "@/lib/supabase";
@@ -126,6 +126,8 @@ export default function OnboardingScreen() {
           }}
         />
       );
+    case "lifts":
+      return <LiftsStep frame={frame} a={a} update={update} onNext={() => go(stepIndex + 1)} />;
     case "plan":
       return result ? <PlanStep frame={frame} result={result} onConfirm={() => go(stepIndex + 1)} onChange={() => go(ONBOARDING_STEPS.indexOf("goal"))} /> : null;
     case "first-log":

@@ -6,7 +6,7 @@ import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type W
 import { doneSets, formatSetsDone } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
 import { router } from "expo-router";
-import { BookOpen, Check, ChevronRight, Dumbbell, Footprints, History as HistoryIcon, LayoutTemplate, Play, Trophy } from "lucide-react-native";
+import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Footprints, History as HistoryIcon, LayoutTemplate, Play, Trophy } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
@@ -101,6 +101,7 @@ export default function TrainScreen() {
               <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
               <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
               <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
+              <LinkRow icon={<Activity size={16} color={c.accentText} />} label="Progress" detail="Muscle map and photos" onPress={() => router.push("/progress")} />
             </Card>
           </>
         )

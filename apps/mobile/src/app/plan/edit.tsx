@@ -75,7 +75,10 @@ export default function PlanEditorScreen() {
           headerBackVisible: false,
           gestureEnabled: !draft?.dirty,
           headerLeft: () => <HeaderButton label="Cancel" onPress={cancel} />,
-          headerRight: () => <HeaderButton label="Save" busy={save.isPending} onPress={submit} />,
+          headerRight: () => <HeaderButton label="Save" primary busy={save.isPending} onPress={submit} />,
+          // iOS: native bar items. Save is the prominent (filled accent) one, Cancel stays plain.
+          unstable_headerLeftItems: () => [{ type: "button", label: "Cancel", variant: "plain", onPress: cancel }],
+          unstable_headerRightItems: () => [{ type: "button", label: "Save", variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
       <ScrollView scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
@@ -152,10 +155,12 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
 }
 
 /** A text button for the native header. The bar keeps its height, so the label grows only a little with text size. */
-function HeaderButton({ label, onPress, busy = false }: { label: string; onPress: () => void; busy?: boolean }) {
+// Android and web. iOS uses native bar items (unstable_headerRightItems).
+function HeaderButton({ label, onPress, busy = false, primary = false }: { label: string; onPress: () => void; busy?: boolean; primary?: boolean }) {
+  const c = useColours();
   return (
-    <Pressable onPress={onPress} disabled={busy} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }} style={({ pressed }) => ({ paddingHorizontal: space.md, minHeight: 44, justifyContent: "center", opacity: pressed || busy ? 0.6 : 1 })}>
-      <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
+    <Pressable onPress={onPress} disabled={busy} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }} style={({ pressed }) => ({ paddingHorizontal: space.md, minHeight: 36, borderRadius: 999, justifyContent: "center", backgroundColor: primary ? c.accent : "transparent", opacity: pressed || busy ? 0.6 : 1 })}>
+      <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.3} style={primary ? { color: c.onAccent } : undefined}>{label}</Text>
     </Pressable>
   );
 }

@@ -24,6 +24,9 @@ import {
 import { computeTargets, FRESH_PROFILE, type UserProfile } from "./goals.ts";
 import { CAN_FLUID_ML } from "./cores.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
+import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, LEVEL_UP_XP, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
+import { LEVEL_LABELS, STANDARD_LIFTS } from "./strength-standards.ts";
+import { isMuscleRegion, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 
 /** One food log. protein is the entry total (already multiplied by qty). */
 export type ReplayFood = {
@@ -47,6 +50,8 @@ export type ReplayWorkout = {
   /** Planned working sets, and working sets done. XP scales with the share done. Missing: full credit. */
   plannedSets?: number | null;
   workingSets?: number | null;
+  /** The workout's sets, for muscle levels. Missing: the workout counts for nothing on the muscle map. */
+  sets?: Array<Omit<MapSet, "date">> | undefined;
 };
 
 export type ReplayInput = {
@@ -60,7 +65,13 @@ export type ReplayInput = {
   nowMs: number;
   /** League tier is decided by the weekly league job, not the replay. It is carried through unchanged. */
   leagueTier?: LeagueTier;
+  /** Muscle weights for custom exercises (exercise_muscles), and best lifts the member typed in. */
+  muscleWeights?: Record<string, MuscleWeight[]> | undefined;
+  knownLifts?: KnownLift[] | undefined;
 };
+
+/** A muscle_levels row as game-sync writes it. */
+export type MuscleLevelRow = { region: MuscleRegion; level: RegionResult["level"]; score: number; basis: "strength" | "volume"; status: RegionResult["status"] };
 
 export type GameSnapshot = {
   xp: number;
@@ -79,6 +90,8 @@ export type GameSnapshot = {
   badges: string[];
   /** Every XP award, oldest first. Not capped at 200 like the in-app ledger. */
   ledger: XpLedgerEntry[];
+  /** Each region's level today, for muscle_levels. */
+  muscleLevels: MuscleLevelRow[];
 };
 
 /** Badges the replay decides. Badges outside this list (social, explorer, group leader) come from other features. */
@@ -94,6 +107,9 @@ export const REPLAY_BADGES = [
   "fuel-protein-3",
   "fuel-protein-7",
   "fuel-water-7",
+  "muscle-intermediate",
+  "muscle-advanced",
+  "muscle-elite",
 ] as const;
 
 /** Workout and fuel badge thresholds, matching BADGES in game.ts. */
@@ -131,6 +147,12 @@ export function replayGame(input: ReplayInput): GameSnapshot {
   const workoutsSoFar: ReplayWorkout[] = [];
   const proteinDays = new Set<string>();
   const waterDays = new Set<string>();
+  // Muscle levels: every set so far, and the best level each region has reached from logged sets.
+  const setsSoFar: MapSet[] = [];
+  const bestLevel = new Map<MuscleRegion, number>();
+  const muscleBadges = new Set<string>();
+  let trainingSince: string | null = null;
+  const mapBase = { sex: input.profile.sex, age: input.age, bodyweightKg: input.profile.weightKg, weights: input.muscleWeights };
 
   const collect = () => {
     for (const e of state.xpLedger) if (!ledger.has(e.id)) ledger.set(e.id, e);
@@ -185,6 +207,25 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       for (let i = 0; i < Math.min(3, wk.prs); i += 1) {
         award({ id: `pr-${wk.id}-${i}`, type: "new_pr", workoutId: wk.id, label: "New personal record", date: wk.date }, step.at);
       }
+      // A new muscle level from logged sets earns XP once per region and level, and a badge.
+      if (wk.sets?.length) {
+        for (const s of wk.sets) setsSoFar.push({ ...s, date: wk.date });
+        if (!trainingSince && wk.sets.some((s) => s.done && s.setType !== "warmup")) trainingSince = wk.date;
+        // Only the last 90 days count for levels, so older sets are dropped as the replay moves on.
+        while (setsSoFar.length && daysBetween(setsSoFar[0]!.date, wk.date) >= STRENGTH_WINDOW_DAYS) setsSoFar.shift();
+        const levels = earnedLevels({ ...mapBase, today: wk.date, sets: setsSoFar, trainingSince });
+        for (const [region, level] of Object.entries(levels) as Array<[MuscleRegion, keyof typeof LEVEL_INDEX]>) {
+          const idx = LEVEL_INDEX[level];
+          const before = bestLevel.get(region) ?? 1;
+          if (idx <= before) continue;
+          bestLevel.set(region, idx);
+          for (let i = before + 1; i <= idx; i += 1) {
+            const reached = (["intermediate", "advanced", "elite"] as const)[i - 2]!;
+            const xp = award({ id: `muscle-${region}-${reached}`, type: "muscle_level_up", amount: LEVEL_UP_XP[reached], workoutId: wk.id, label: `${REGION_LABELS[region]}: ${LEVEL_LABELS[reached]}`, date: wk.date }, step.at);
+            if (xp > 0) muscleBadges.add(LEVEL_BADGES[reached]);
+          }
+        }
+      }
       secure(wk.date, step.at);
     }
   }
@@ -198,7 +239,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     proteinDays: proteinDays.size,
     waterDays: waterDays.size,
   });
-  const badges = [...new Set([...state.badges, ...earned])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
+  const badges = [...new Set([...state.badges, ...earned, ...muscleBadges])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
 
   const entries = [...ledger.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
   const weekKey = isoWeekKey(dateKeyFrom(input.nowMs, 0));
@@ -217,6 +258,13 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     leagueTier: input.leagueTier ?? state.leagueTier,
     badges,
     ledger: entries,
+    muscleLevels: muscleMap({ ...mapBase, today: dateKeyFrom(input.nowMs, 0), sets: setsSoFar, trainingSince, knownLifts: input.knownLifts }).map((r) => ({
+      region: r.region,
+      level: r.level,
+      score: Math.round(r.score * 100) / 100,
+      basis: r.basis,
+      status: r.status,
+    })),
   };
 }
 
@@ -245,8 +293,12 @@ export type ReplayRows = {
     finished_at?: string | null;
     planned_sets?: number | null;
     /** The workout's sets, when read with it. Working sets done are counted from these. */
-    workout_sets?: Array<{ done: boolean; set_type: string }> | null;
+    workout_sets?: Array<{ done: boolean; set_type: string; exercise_id?: string; exercise_name?: string; weight_kg?: number | string; reps?: number }> | null;
   }>;
+  /** Muscle weights for custom exercises (exercise_muscles rows with a user). */
+  exerciseMuscles?: Array<{ exercise_id: string; region: string; weight: number | string }> | null;
+  /** Best lifts typed in at onboarding (known_lifts rows). */
+  knownLifts?: Array<{ lift: string; weight_kg: number | string; reps: number; entered_on: string }> | null;
 };
 
 /** Whole years between a YYYY-MM-DD birth date and nowMs. */
@@ -295,6 +347,20 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
         recordedAt: Date.parse(w.created_at),
         plannedSets: w.planned_sets ?? null,
         workingSets: w.workout_sets ? workingSetsDone([{ sets: w.workout_sets.map((s) => ({ done: s.done, setType: s.set_type })) }]) : null,
+        sets: w.workout_sets?.filter((s) => s.exercise_id).map((s) => ({ exerciseId: s.exercise_id!, name: s.exercise_name, weightKg: Number(s.weight_kg ?? 0), reps: s.reps ?? 0, done: s.done, setType: s.set_type })),
       })),
+    muscleWeights: muscleWeightsFromRows(rows.exerciseMuscles ?? []),
+    knownLifts: (rows.knownLifts ?? []).filter((k) => isStandardLift(k.lift)).map((k) => ({ lift: k.lift as KnownLift["lift"], weightKg: Number(k.weight_kg), reps: k.reps, date: k.entered_on })),
   };
+}
+
+function isStandardLift(x: string): boolean {
+  return (STANDARD_LIFTS as readonly string[]).includes(x);
+}
+
+/** exercise_muscles rows as a map from exercise id to its weights. */
+export function muscleWeightsFromRows(rows: Array<{ exercise_id: string; region: string; weight: number | string }>): Record<string, MuscleWeight[]> {
+  const out: Record<string, MuscleWeight[]> = {};
+  for (const r of rows) if (isMuscleRegion(r.region)) (out[r.exercise_id] ??= []).push({ region: r.region, weight: Number(r.weight) });
+  return out;
 }

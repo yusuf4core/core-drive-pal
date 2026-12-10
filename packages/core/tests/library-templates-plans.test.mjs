@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { customExerciseFromRow, customExerciseRow, validateCustomExercise } from "../src/custom-exercises.ts";
-import { allExercises, exerciseById, filterExercises, setCustomExercises } from "../src/exercises.ts";
+import { cuesFromText, customExerciseFromRow, customExerciseRow, validateCustomExercise } from "../src/custom-exercises.ts";
+import { allExercises, canonicalExerciseId, EXERCISES, exerciseById, filterExercises, setCustomExercises } from "../src/exercises.ts";
 import { exerciseStats, howTo, lastDoneText, musclesWorked } from "../src/exercise-library.ts";
 import {
   addDay, addPlanExercise, blankPlan, copyPlan, exerciseTargetText, finalisePlan, movePlanExercise, planChoices, planErrors, planWarnings,
@@ -57,7 +57,7 @@ describe("custom exercises", () => {
     setCustomExercises([sled()]);
     expect(validateCustomExercise({ ...input, name: "prowler drive", primaryMuscles: ["quads"] }).name).toBe("You have an exercise with that name.");
     expect(validateCustomExercise({ ...input, name: "prowler drive", primaryMuscles: ["quads"] }, sled().id).name).toBeUndefined();
-    expect(customExerciseRow({ name: "  Prowler   Pull ", primaryMuscles: ["upper-back"], secondaryMuscles: ["upper-back", "biceps"], equipment: "machine", kind: "weight_reps" })).toEqual({ name: "Prowler Pull", primary_muscles: ["upper-back"], secondary_muscles: ["biceps"], equipment: "machine", kind: "weight_reps" });
+    expect(customExerciseRow({ name: "  Prowler   Pull ", primaryMuscles: ["upper-back"], secondaryMuscles: ["upper-back", "biceps"], equipment: "machine", kind: "weight_reps" })).toEqual({ name: "Prowler Pull", primary_muscles: ["upper-back"], secondary_muscles: ["biceps"], equipment: "machine", kind: "weight_reps", cues: [] });
   });
 });
 
@@ -78,9 +78,28 @@ describe("exercise library", () => {
   it("names the muscles worked and how to do it", () => {
     expect(musclesWorked(bench()).primary).toEqual(["Chest"]);
     expect(howTo(bench()).general).toBe(false);
-    const custom = howTo(sled());
-    expect(custom.general).toBe(true);
-    expect(custom.cues.length).toBeGreaterThan(0);
+  });
+
+  it("shows only the member's own cues for a custom exercise, never generic ones", () => {
+    const none = howTo(sled());
+    expect(none).toEqual({ cues: [], mistakes: [], general: false, own: true });
+    const own = howTo(customExerciseFromRow({ ...sledRow, cues: ["Drive through the balls of your feet", "Arms locked"] }));
+    expect(own.cues).toEqual(["Drive through the balls of your feet", "Arms locked"]);
+    expect(own.own).toBe(true);
+  });
+
+  it("reads cues one per line, tidied, at most six", () => {
+    expect(cuesFromText("- Brace first\n\n  arms   locked \nBrace first\n")).toEqual(["Brace first", "arms locked"]);
+    expect(cuesFromText(Array.from({ length: 9 }, (_, i) => `Cue ${i}`).join("\n"))).toHaveLength(6);
+    expect(customExerciseRow({ name: "Sled push", primaryMuscles: ["quadriceps"], secondaryMuscles: [], equipment: "machine", kind: "weight_reps", cues: [" Low hips ", ""] }).cues).toEqual(["Low hips"]);
+  });
+
+  it("has one exercise per name, and old ids of merged exercises still resolve", () => {
+    const names = EXERCISES.map((e) => e.name.trim().toLowerCase());
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(EXERCISES.length);
+    expect(exerciseById("cable-lat-pulldown")?.id).toBe("lat-pulldown");
+    expect(canonicalExerciseId("cable-lat-pulldown", "Lat Pulldown")).toBe("lat-pulldown");
   });
 });
 

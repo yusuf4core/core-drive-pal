@@ -23,8 +23,13 @@ export default function ProfileScreen() {
         <ListRow label="Name" value={profile?.first_name ?? ""} />
         <ListRow label="Username" value={profile?.username ? `@${profile.username}` : "Not set"} />
       </ListGroup>
+      <ListGroup title="Progress">
+        <ListRow label="Muscle map" detail="Your level for each muscle" onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
+        <ListRow label="Progress photos" detail="Private to you" onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
+      </ListGroup>
       <ListGroup title="Settings">
         <ListRow label="Display" detail={`Log button on the ${LOG_BUTTON_SIDE_LABEL[logButtonSide].toLowerCase()}`} onPress={() => router.push("/settings/display")} />
+        <ListRow label="Progress" detail="Body diagram, photos and reminders" onPress={() => router.push("/settings/progress")} />
       </ListGroup>
       <ListGroup>
         <ListRow label="Sign out" destructive onPress={signOut} />

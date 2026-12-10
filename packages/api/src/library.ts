@@ -8,7 +8,7 @@ import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 import type { Json } from "./database.types";
 
 export async function listCustomExercises(db: Db): Promise<Exercise[]> {
-  const rows = unwrap(await db.from("custom_exercises").select("id, name, primary_muscles, secondary_muscles, equipment, kind").order("name"));
+  const rows = unwrap(await db.from("custom_exercises").select("id, name, primary_muscles, secondary_muscles, equipment, kind, cues").order("name"));
   return rows.map(customExerciseFromRow);
 }
 
@@ -17,11 +17,11 @@ export async function saveCustomExercise(db: Db, input: CustomExerciseInput, exe
   const row = customExerciseRow(input);
   const id = exerciseId ? customRowId(exerciseId) : null;
   if (id) {
-    const saved = unwrap(await db.from("custom_exercises").update(row).eq("id", id).select("id, name, primary_muscles, secondary_muscles, equipment, kind").single());
+    const saved = unwrap(await db.from("custom_exercises").update(row).eq("id", id).select("id, name, primary_muscles, secondary_muscles, equipment, kind, cues").single());
     return customExerciseFromRow(saved);
   }
   const userId = await currentUserId(db);
-  const saved = unwrap(await db.from("custom_exercises").insert({ ...row, user_id: userId }).select("id, name, primary_muscles, secondary_muscles, equipment, kind").single());
+  const saved = unwrap(await db.from("custom_exercises").insert({ ...row, user_id: userId }).select("id, name, primary_muscles, secondary_muscles, equipment, kind, cues").single());
   return customExerciseFromRow(saved);
 }
 

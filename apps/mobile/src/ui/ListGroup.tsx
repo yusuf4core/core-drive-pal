@@ -1,6 +1,6 @@
 import { Check, ChevronRight } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space } from "./tokens";
@@ -33,17 +33,20 @@ type RowProps = {
   destructive?: boolean;
   /** One of a set of choices: shows a check when chosen, instead of a chevron. */
   selected?: boolean;
+  /** An on/off setting: shows a switch, and the whole row flips it. */
+  toggle?: { value: boolean; onChange: (next: boolean) => void };
 };
 
-export function ListRow({ label, detail, value, icon, onPress, destructive = false, selected }: RowProps) {
+export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
+  const onPress = toggle ? () => toggle.onChange(!toggle.value) : press;
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      accessibilityRole={choice ? "radio" : onPress ? "button" : undefined}
-      accessibilityState={choice ? { selected } : undefined}
+      accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress ? "button" : undefined}
+      accessibilityState={toggle ? { checked: toggle.value } : choice ? { selected } : undefined}
       style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md }, pressed && { backgroundColor: c.pressed }]}
     >
       {icon}
@@ -53,7 +56,8 @@ export function ListRow({ label, detail, value, icon, onPress, destructive = fal
       </View>
       {value ? <Text variant="body" tone="muted">{value}</Text> : null}
       {choice ? (selected ? <Check size={20} color={c.accentText} /> : <View style={{ width: 20 }} />) : null}
-      {onPress && !destructive && !choice ? <ChevronRight size={18} color={c.textMuted} /> : null}
+      {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accent }} importantForAccessibility="no" accessibilityElementsHidden /> : null}
+      {onPress && !destructive && !choice && !toggle ? <ChevronRight size={18} color={c.textMuted} /> : null}
     </Pressable>
   );
 }

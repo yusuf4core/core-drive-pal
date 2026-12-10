@@ -21,7 +21,6 @@ import {
 } from "../src/index";
 
 export const SEED_DAYS = 14;
-const DAYS = SEED_DAYS;
 
 const food = (id: string) => {
   const item = UK_FOODS.find((f) => f.id === id);
@@ -48,8 +47,10 @@ export interface SeedSummary {
  * Seeds the member `db` is signed in as. `admin` uses the secret key, to date the logs and set the league tier.
  * `username` must be free; pass a unique one when seeding more than one member.
  */
-export async function seedMember(admin: SupabaseClient, db: Db, userId: string, options: { now?: Date; username?: string } = {}): Promise<SeedSummary> {
+export async function seedMember(admin: SupabaseClient, db: Db, userId: string, options: { now?: Date; username?: string; days?: number } = {}): Promise<SeedSummary> {
   const now = options.now ?? new Date();
+  // How many days of logs, today included. The muscle map needs 2 weeks of training; a sim run uses about 4.
+  const DAYS = options.days ?? SEED_DAYS;
   const dayKey = (offset: number) => new Date(now.getTime() - offset * 864e5).toISOString().slice(0, 10);
   /** Dates a log to when it happened. Never later than now, so today's logs stay in the past. */
   async function backdate(table: "food_logs" | "water_logs" | "workouts", id: string, at: string) {
@@ -72,7 +73,7 @@ export async function seedMember(admin: SupabaseClient, db: Db, userId: string, 
   const plan = demoJakePlan();
   const saved = await savePlan(db, plan, { source: "generated", active: true });
 
-  // Two weeks of workouts from the core demo history.
+  // Workouts from the core demo history, over the seeded days.
   const since = dayKey(DAYS - 1);
   const workouts = seedJakeWorkouts(now).filter((w) => w.date >= since && w.date <= dayKey(0));
   for (const w of workouts) {

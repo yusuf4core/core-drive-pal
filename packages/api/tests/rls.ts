@@ -2,7 +2,8 @@
 //
 // Creates two test users with the secret key, signs in as each with the publishable key, and proves that
 // user A cannot read, update, delete or insert user B's rows in any table, while A can still read A's own. Game rows
-// (game_state, xp_events, user_badges, league_members) are read-only even for their owner: only game-sync writes them.
+// (game_state, xp_events, user_badges, league_members, muscle_levels) are read-only even for their owner: only
+// game-sync writes them. Progress photos are checked in storage too: a member's folder is theirs alone.
 // Deletes the test users (and with them every row) at the end, pass or fail.
 //
 // Usage: bun packages/api/tests/rls.ts
@@ -51,6 +52,10 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "league_members", make: (u) => ({ user_id: u.user, league_id: catalogue.league }) },
   { table: "custom_exercises", make: (u) => ({ user_id: u.user, name: `Sled push ${u.user.slice(0, 6)}`, primary_muscles: ["quadriceps"], secondary_muscles: ["gluteal"], equipment: "machine", kind: "weight_reps" }) },
   { table: "workout_templates", make: (u) => ({ user_id: u.user, name: "Push day", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] }) },
+  { table: "progress_photos", make: (u) => ({ user_id: u.user, taken_on: today, pose: "front", storage_path: `${u.user}/${crypto.randomUUID()}.jpg`, local_only: false, bodyweight_kg: 80 }) },
+  { table: "known_lifts", make: (u) => ({ user_id: u.user, lift: "squat", weight_kg: 100, reps: 5 }) },
+  { table: "music_preferences", make: (u) => ({ user_id: u.user, session_type: "leg-day", provider: "spotify", playlist_id: "leg-day" }) },
+  { table: "muscle_levels", make: (u) => ({ user_id: u.user, region: "quadriceps", level: "intermediate", score: 2.4, basis: "strength", status: "level" }) },
   { table: "feedback", make: (u) => ({ user_id: u.user, comment: "Good plan" }) },
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
 ];
@@ -285,6 +290,26 @@ async function main() {
   const badRegion = await a.client.from("custom_exercises").update({ primary_muscles: ["quads"] }).eq("id", customA.id).select("id");
   record("custom_exercises", "muscles must be body regions", badRegion.error?.code === "23514", badRegion.error?.message ?? "update allowed");
 
+  // Muscle levels come only from game-sync.
+  const levelA = rowsA["muscle_levels"]!;
+  const levelWrite = await a.client.from("muscle_levels").update({ level: "elite", score: 4 }).eq("id", levelA.id).select("id");
+  const levelAfter = await admin.from("muscle_levels").select("level").eq("id", levelA.id).single();
+  record("muscle_levels", "cannot change own level", levelWrite.error?.code === "42501" && levelAfter.data?.level === "intermediate", levelWrite.error?.message ?? "update allowed");
+  const levelInsert = await a.client.from("muscle_levels").insert({ user_id: a.id, region: "chest", level: "elite", score: 4, basis: "strength", status: "level" }).select("id");
+  record("muscle_levels", "cannot add own level", levelInsert.error?.code === "42501", levelInsert.error?.message ?? "insert allowed");
+
+  // Strength standards: every member reads the whole table, nobody writes it.
+  const standards = await a.client.from("strength_standards").select("*", { count: "exact", head: true });
+  record("strength_standards", "members read every row", !standards.error && standards.count === 1296, standards.error?.message ?? String(standards.count));
+  const standardWrite = await a.client.from("strength_standards").update({ elite: 0.1 }).eq("lift", "squat").select("id");
+  record("strength_standards", "members cannot change it", standardWrite.error?.code === "42501", standardWrite.error?.message ?? "update allowed");
+
+  // A progress photo row can only point into its owner's folder.
+  const pathIntoB = await a.client.from("progress_photos").insert({ user_id: a.id, taken_on: today, pose: "side", storage_path: `${b.id}/x.jpg`, local_only: false }).select("id");
+  record("progress_photos", "storage path must be in own folder", pathIntoB.error?.code === "23514", pathIntoB.error?.message ?? "insert allowed");
+  const localWithPath = await a.client.from("progress_photos").insert({ user_id: a.id, taken_on: today, pose: "side", storage_path: `${a.id}/x.jpg`, local_only: true }).select("id");
+  record("progress_photos", "a phone-only photo has no server file", localWithPath.error?.code === "23514", localWithPath.error?.message ?? "insert allowed");
+
   // Users cannot approve their own avatar.
   await a.client.from("profiles").update({ avatar_path: `${a.id}/avatar.jpg`, avatar_status: "approved" }).eq("id", a.id);
   const avatar = await admin.from("profiles").select("avatar_status").eq("id", a.id).single();
@@ -292,7 +317,7 @@ async function main() {
 
   // Signed-out visitors see nothing.
   const anon = createClient(url, publishable, { auth: { persistSession: false } });
-  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods", "exercise_muscles"]) {
+  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods", "exercise_muscles", "progress_photos", "known_lifts", "music_preferences", "muscle_levels", "strength_standards"]) {
     const res = await anon.from(table).select("*").limit(1);
     record(table, "anon sees nothing", res.error !== null || res.data?.length === 0);
   }
@@ -305,13 +330,38 @@ async function main() {
   record("storage.avatars", "can upload to own folder", ownUpload.error === null, ownUpload.error?.message);
   const foreignUpload = await a.client.storage.from("avatars").upload(`${b.id}/evil.png`, new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }), { upsert: true });
   record("storage.avatars", "cannot upload to B's folder", foreignUpload.error !== null);
+
+  // Progress photos: private bucket, own folder only, short-lived signed links only for the owner.
+  const jpeg = () => new Blob([new Uint8Array([255, 216, 255, 224])], { type: "image/jpeg" });
+  await admin.storage.from("progress-photos").upload(`${b.id}/b.jpg`, jpeg(), { upsert: true });
+  const photoOfB = await a.client.storage.from("progress-photos").download(`${b.id}/b.jpg`);
+  record("storage.progress-photos", "cannot read B's photo", photoOfB.error !== null);
+  const signB = await a.client.storage.from("progress-photos").createSignedUrl(`${b.id}/b.jpg`, 60);
+  record("storage.progress-photos", "cannot sign a link to B's photo", signB.error !== null || !signB.data?.signedUrl);
+  const listB = await a.client.storage.from("progress-photos").list(b.id);
+  record("storage.progress-photos", "cannot list B's folder", (listB.data ?? []).length === 0);
+  const ownPhoto = await a.client.storage.from("progress-photos").upload(`${a.id}/a.jpg`, jpeg(), { upsert: true });
+  record("storage.progress-photos", "can upload to own folder", ownPhoto.error === null, ownPhoto.error?.message);
+  const signOwn = await a.client.storage.from("progress-photos").createSignedUrl(`${a.id}/a.jpg`, 60);
+  record("storage.progress-photos", "can sign a short link to own photo", !signOwn.error && Boolean(signOwn.data?.signedUrl) && (await fetch(signOwn.data!.signedUrl)).ok, signOwn.error?.message);
+  const intoB = await a.client.storage.from("progress-photos").upload(`${b.id}/evil.jpg`, jpeg(), { upsert: true });
+  record("storage.progress-photos", "cannot upload to B's folder", intoB.error !== null);
+  const deleteB = await a.client.storage.from("progress-photos").remove([`${b.id}/b.jpg`]);
+  const stillThere = await admin.storage.from("progress-photos").list(b.id);
+  record("storage.progress-photos", "cannot delete B's photo", (deleteB.data ?? []).length === 0 && (stillThere.data ?? []).some((f) => f.name === "b.jpg"));
+  const publicUrl = admin.storage.from("progress-photos").getPublicUrl(`${a.id}/a.jpg`).data.publicUrl;
+  record("storage.progress-photos", "no public link works", !(await fetch(publicUrl)).ok);
+  const anonPhoto = await createClient(url, publishable, { auth: { persistSession: false } }).storage.from("progress-photos").download(`${a.id}/a.jpg`);
+  record("storage.progress-photos", "signed-out visitors cannot read photos", anonPhoto.error !== null);
 }
 
 const users: string[] = [];
 async function cleanUp() {
   for (const id of users) {
-    const { data: files } = await admin.storage.from("avatars").list(id);
-    if (files?.length) await admin.storage.from("avatars").remove(files.map((f) => `${id}/${f.name}`));
+    for (const bucket of ["avatars", "progress-photos"]) {
+      const { data: files } = await admin.storage.from(bucket).list(id);
+      if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`));
+    }
     const { error } = await admin.auth.admin.deleteUser(id);
     if (error) console.error(`Could not delete test user ${id}: ${error.message}`);
   }

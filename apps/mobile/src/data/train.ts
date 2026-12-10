@@ -15,6 +15,7 @@ import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { crumbSave } from "@/lib/breadcrumbs";
+import { liveSaves } from "@/lib/live-saves";
 import { beginLive, endLive, getLive } from "@/lib/live-workout";
 import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
 import { db } from "@/lib/supabase";
@@ -61,7 +62,8 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
 // ---------------------------------------------------------------- Writes
 
 type Links = { planId: string | null; planSessionId: string | null };
-type LiveVars = { uid: string; entry: WorkoutEntry } & Links;
+/** seq orders full writes of one workout, so a save that a newer one replaced is skipped (see lib/live-saves). */
+type LiveVars = { uid: string; entry: WorkoutEntry; seq?: number } & Links;
 type FinishVars = LiveVars & { xpBefore: number | null };
 type DiscardVars = { uid: string; id: string };
 type FeedbackVars = { uid: string; feedback: SessionFeedback };
@@ -82,7 +84,10 @@ const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) =>
 export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, sync: GameSyncResult | null, xpBefore: number | null) => void) {
   client.setMutationDefaults(K.live, {
     scope: WORKOUT_SCOPE,
-    mutationFn: ({ entry, planId, planSessionId }: LiveVars) => saveLiveWorkout(db, entry, { planId, planSessionId }),
+    mutationFn: liveSaves.coalesce(
+      ({ entry, planId, planSessionId }: LiveVars) => saveLiveWorkout(db, entry, { planId, planSessionId }),
+      ({ entry }) => entry,
+    ),
     retry: 3,
   });
   client.setMutationDefaults(K.finish, {
@@ -130,21 +135,28 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
 /** The workout writes. Each returns at once: the phone already has the change, the server follows. */
 export function useTrainActions() {
   const uid = useUid() ?? "-";
-  const live = useMutation<WorkoutEntry, Error, LiveVars>({ mutationKey: K.live });
-  const finish = useMutation<unknown, Error, FinishVars>({ mutationKey: K.finish });
-  const discard = useMutation<void, Error, DiscardVars>({ mutationKey: K.discard });
-  const feedback = useMutation<unknown, Error, FeedbackVars>({ mutationKey: K.feedback });
+  // Only the mutate functions, which keep their identity. The mutation objects change on every state change, and a
+  // callback built on them made the live-save effect queue a new save after each one, so a finish waited minutes.
+  const { mutate: live } = useMutation<WorkoutEntry, Error, LiveVars>({ mutationKey: K.live });
+  const { mutate: finish } = useMutation<unknown, Error, FinishVars>({ mutationKey: K.finish });
+  const { mutate: discard } = useMutation<void, Error, DiscardVars>({ mutationKey: K.discard });
+  const { mutate: feedback } = useMutation<unknown, Error, FeedbackVars>({ mutationKey: K.feedback });
 
-  const saveLive = useCallback((entry: WorkoutEntry, links: Links) => live.mutate({ uid, entry, ...links }), [live, uid]);
+  const saveLive = useCallback((entry: WorkoutEntry, links: Links) => live({ uid, entry, seq: liveSaves.stamp(entry.id), ...links }), [live, uid]);
   return {
     saveLive,
     finish: (entry: WorkoutEntry, links: Links, xpBefore: number | null) => {
       crumbSave(`workout x${entry.exercises.length}`);
-      finish.mutate({ uid, entry, xpBefore, ...links });
+      // The finish writes the whole workout too, so any live save still queued for it is skipped.
+      liveSaves.stamp(entry.id);
+      finish({ uid, entry, xpBefore, ...links });
     },
-    discard: (id: string) => discard.mutate({ uid, id }),
+    discard: (id: string) => {
+      liveSaves.stamp(id);
+      discard({ uid, id });
+    },
     feel: (entry: WorkoutEntry, feeling: SessionFeeling) =>
-      feedback.mutate({ uid, feedback: { id: `feedback-${entry.id}`, workoutId: entry.id, dayId: entry.dayId, date: entry.date || localDateKey(), feeling } }),
+      feedback({ uid, feedback: { id: `feedback-${entry.id}`, workoutId: entry.id, dayId: entry.dayId, date: entry.date || localDateKey(), feeling } }),
   };
 }
 
