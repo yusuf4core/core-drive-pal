@@ -77,7 +77,7 @@ export function NumberInput({ label, value, onCommit, width, suffix, invalid = f
           if (t.trim() !== "" && Number.isFinite(n)) onCommit(n);
         }}
         onBlur={() => setText(null)}
-        style={{ flexShrink: 1, minWidth: 24, color: c.text, fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "center", fontVariant: ["tabular-nums"], paddingVertical: space.sm }}
+        style={{ flex: 1, minWidth: 24, color: c.text, fontFamily: fonts.bodyBold, fontSize: 16, textAlign: "center", fontVariant: ["tabular-nums"], paddingVertical: space.sm }}
       />
       {suffix ? <Text variant="caption" tone="muted">{suffix}</Text> : null}
     </View>
