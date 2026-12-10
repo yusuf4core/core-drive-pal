@@ -36,7 +36,8 @@ import type { SessionFeeling } from "@4core/core/session-feedback";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HexRing } from "@/components/HexRing";
@@ -51,12 +52,19 @@ const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4
 /** The workout logger, and the summary once it is finished. Every change is saved on the phone at once. */
 export default function LoggerScreen() {
   const { ready, live, finished } = useLiveState();
+  // Opened with nothing to show (a stale link): close. Once it has shown a workout, the buttons that end it
+  // also close it, so closing here as well would go back twice.
+  const shown = useRef(false);
+  if (live || finished) shown.current = true;
   useEffect(() => {
-    if (ready && !live && !finished && router.canGoBack()) router.back();
+    if (ready && !live && !finished && !shown.current && router.canGoBack()) router.back();
   }, [ready, live, finished]);
-  if (live) return <Logger w={live} />;
-  if (finished) return <FinishSummary f={finished} />;
-  return <View style={{ flex: 1, backgroundColor: DARK.bg }} />;
+  return (
+    <>
+      <StatusBar style="light" />
+      {live ? <Logger w={live} /> : finished ? <FinishSummary f={finished} /> : <View style={{ flex: 1, backgroundColor: DARK.bg }} />}
+    </>
+  );
 }
 
 /** A clock that ticks once a second while the screen is open. */
@@ -80,6 +88,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const discard = useDiscardWorkout();
   const done = doneSets(w);
   const left = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+  // The rest bar grows with the text size, so the list leaves room for its real height.
+  const [restHeight, setRestHeight] = useState(0);
 
   const confirmDiscard = () =>
     Alert.alert("Discard workout?", "Your unfinished sets and notes will be removed. Saved workouts stay safe.", [
@@ -145,12 +155,12 @@ function Logger({ w }: { w: LiveWorkout }) {
         ))}
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? 140 : 40) + insets.bottom }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
         <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </ScrollView>
 
-      {w.rest ? <RestBar w={w} now={now} /> : null}
+      {w.rest ? <RestBar w={w} now={now} onHeight={setRestHeight} /> : null}
     </View>
   );
 }
@@ -426,7 +436,7 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
 
 // ---------------------------------------------------------------- Rest
 
-function RestBar({ w, now }: { w: LiveWorkout; now: number }) {
+function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: (h: number) => void }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const left = restRemainingSec(w, now);
@@ -438,7 +448,7 @@ function RestBar({ w, now }: { w: LiveWorkout; now: number }) {
     </Pressable>
   );
   return (
-    <View accessibilityLiveRegion="polite" style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} accessibilityLiveRegion="polite" style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
       <View style={{ height: 4, borderRadius: 2, backgroundColor: DARK.surface, overflow: "hidden" }}>
         <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: c.core.performance }} />
       </View>
@@ -470,9 +480,10 @@ function FinishSummary({ f }: { f: Finished }) {
   const { feel } = useTrainActions();
   const { entry, summary } = f;
   const leave = (to: "/" | "/train") => {
-    clearFinished();
     router.dismissAll();
     router.navigate(to);
+    // Cleared once the summary has gone, so it never flashes empty on the way out.
+    setTimeout(clearFinished, 400);
   };
   const share = () => void Share.share({ message: `${workoutShareText(entry, profile.data?.first_name || "I")} ${describeComparison(entry).text}` }).catch(() => undefined);
   const stat = (label: string, value: string, accent = false) => (
