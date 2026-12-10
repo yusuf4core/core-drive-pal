@@ -4,9 +4,9 @@ import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4c
 import { clockTime, draftFromEntry, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
 import type { LogEntry, MealType, SavedMeal } from "@4core/core/log";
 import { randomUUID } from "expo-crypto";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { Search, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { MealChips } from "@/components/fuel/MealChips";
@@ -38,6 +38,20 @@ export default function FoodSheet() {
 function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
   const c = useColours();
   const [query, setQuery] = useState(initial);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const navigation = useNavigation();
+  // iOS drops a focus request while a form sheet is still sliding in, so autoFocus alone never shows the
+  // keyboard. Focus once the sheet has landed (with a timer in case the transition event does not come).
+  useEffect(() => {
+    if (initial) return;
+    const focus = () => input.current?.focus();
+    const timer = setTimeout(focus, 450);
+    const off = navigation.addListener("transitionEnd" as never, focus);
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [initial, navigation]);
   const food = useFoodLog();
   const savedFoods = useSavedFoods();
   const [remote, setRemote] = useState<{ q: string; items: FoodItem[]; state: "idle" | "loading" | "done" | "offline" }>({ q: "", items: [], state: "idle" });
@@ -90,7 +104,7 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
-        <TextInput accessibilityLabel="Search food" placeholder="Search chicken, Pret, Tesco, oats" placeholderTextColor={c.textMuted} value={query} onChangeText={setQuery} autoFocus={!initial} clearButtonMode="while-editing" autoCorrect={false} returnKeyType="search" style={{ flex: 1, color: c.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: space.md }} />
+        <TextInput ref={input} accessibilityLabel="Search food" placeholder="Search chicken, Pret, Tesco, oats" placeholderTextColor={c.textMuted} value={query} onChangeText={setQuery} clearButtonMode="while-editing" autoCorrect={false} returnKeyType="search" style={{ flex: 1, color: c.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: space.md }} />
       </View>
       {local.length ? (
         <View style={{ gap: space.sm }}>
