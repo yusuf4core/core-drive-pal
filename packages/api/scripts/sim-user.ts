@@ -30,7 +30,8 @@ async function removeSimUsers(): Promise<number> {
 async function create() {
   const removed = await removeSimUsers();
   if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
-  const email = `sim.${crypto.randomUUID().slice(0, 8)}@example.com`;
+  const tag = crypto.randomUUID().slice(0, 8);
+  const email = `sim.${tag}@example.com`;
   const password = `Sim-${crypto.randomUUID()}`;
   const { data: created, error } = await admin.auth.admin.createUser({
     email,
@@ -42,7 +43,8 @@ async function create() {
   const db = createFourCoreClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
   const { error: signInError } = await db.auth.signInWithPassword({ email, password });
   if (signInError) throw signInError;
-  const seeded = await seedMember(admin, db, created.user.id);
+  // Its own username: jake_demo belongs to the shared demo member.
+  const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}` });
   writeFileSync(CREDENTIALS, `SIM_USER_EMAIL=${email}\nSIM_USER_PASSWORD=${password}\n`, { mode: 0o600 });
   console.log(`Seeded ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
   console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove the member with --delete when done.`);
