@@ -32,7 +32,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "game_state" },
   { table: "consents", make: (u) => ({ user_id: u.user, kind: "terms", granted: true }) },
   { table: "devices", make: (u) => ({ user_id: u.user, push_token: `token-${run}-${u.user}`, platform: "ios" }) },
-  { table: "food_logs", make: (u) => ({ user_id: u.user, logged_on: today, logged_time: "08:00", meal: "breakfast", name: "Porridge", serving_label: "1 bowl", kcal: 350 }) },
+  { table: "food_logs", make: (u) => ({ user_id: u.user, logged_on: today, logged_time: "08:00", meal: "breakfast", name: "Porridge", serving_label: "1 bowl", serving_grams: 80, kcal: 350 }) },
   { table: "water_logs", make: (u) => ({ user_id: u.user, logged_on: today, amount_ml: 500 }) },
   { table: "saved_foods", make: (u) => ({ user_id: u.user, name: "Oats", serving_label: "40 g", serving_grams: 40, per_100g: { kcal: 380 } }) },
   { table: "saved_meals", make: (u) => ({ user_id: u.user, name: "Breakfast", items: [] }) },

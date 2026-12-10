@@ -33,6 +33,7 @@ export function foodLogToRow(entry: LogEntry, userId: string): TablesInsert<"foo
     food_id: entry.foodId ?? null,
     unit: entry.unit ?? "serving",
     amount: entry.amount ?? null,
+    serving_grams: entry.servingGrams && entry.servingGrams > 0 ? entry.servingGrams : null,
     ...(entry.id && UUID.test(entry.id) ? { id: entry.id } : {}),
   };
 }
@@ -57,6 +58,7 @@ export function rowToFoodLog(row: Tables<"food_logs">): LogEntry {
     ...(row.food_id ? { foodId: row.food_id } : {}),
     unit: row.unit as LogEntry["unit"] & string,
     ...(row.amount !== null ? { amount: Number(row.amount) } : {}),
+    ...(row.serving_grams !== null ? { servingGrams: Number(row.serving_grams) } : {}),
   };
 }
 

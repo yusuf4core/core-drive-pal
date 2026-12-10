@@ -326,6 +326,7 @@ export type Database = {
           protein: number
           qty: number
           sat_fat: number
+          serving_grams: number | null
           serving_label: string
           sku: string | null
           sodium: number
@@ -359,6 +360,7 @@ export type Database = {
           protein?: number
           qty?: number
           sat_fat?: number
+          serving_grams?: number | null
           serving_label: string
           sku?: string | null
           sodium?: number
@@ -391,6 +393,7 @@ export type Database = {
           protein?: number
           qty?: number
           sat_fat?: number
+          serving_grams?: number | null
           serving_label?: string
           sku?: string | null
           sodium?: number

@@ -73,8 +73,10 @@ export function parseServingLabel(label: string): ServingParts {
  * What a number of servings comes to, in words: 1.5 of "1 bowl (80g)" is "1.5 bowls (120 g)", 0.5 of
  * "2 slices (90g)" is "1 slice (45 g)", 2 of "150g" is "300 g". A label with no count reads "2 × half tin (400 g)".
  */
-export function servingsText(label: string, servings: number): string {
-  const p = parseServingLabel(label);
+export function servingsText(label: string, servings: number, saved?: { mass: number; unit: "g" | "ml" }): string {
+  const parsed = parseServingLabel(label);
+  // A saved serving weight wins over the label, which may not say it ("1 can") or may round it.
+  const p = saved ? { ...parsed, mass: saved.mass, unit: parsed.unit ?? saved.unit } : parsed;
   const mass = p.mass !== null && p.unit ? `${fmtPortion(p.mass * servings)} ${p.unit}` : null;
   if (!p.noun) return mass ?? spaceUnits(label.trim());
   const withMass = mass ? ` (${mass})` : "";

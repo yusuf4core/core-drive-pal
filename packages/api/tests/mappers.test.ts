@@ -24,11 +24,11 @@ describe("api mappers", () => {
     const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
     const entry: LogEntry = {
       id, date: "2026-12-10", time: "07:40", meal: "breakfast", kind: "food", name: "Oats, my version", servingLabel: "60 g", qty: 1, source: "copy", pts: 0,
-      edited: true, foodId: "uk-porridge-oats", unit: "g", amount: 60,
+      edited: true, foodId: "uk-porridge-oats", unit: "g", amount: 60, servingGrams: 80,
       nutrients: { kcal: 225, protein: 6.6, carbs: 36, sugar: 0.7, fat: 4.8, satFat: 0.9, fibre: 5.4, sodium: 3, potassium: 216, caffeine: 0, creatine: 0 },
     };
     const insert = foodLogToRow(entry, userId);
-    expect(insert).toMatchObject({ id, source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60 });
+    expect(insert).toMatchObject({ id, source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60, serving_grams: 80 });
     expect(foodLogToRow({ ...entry, id: "local-2" }, userId).id).toBeUndefined();
     const row = { ...insert, ...stamps, logged_time: "07:40:00" } as Tables<"food_logs">;
     expect(rowToFoodLog(row)).toEqual(entry);
