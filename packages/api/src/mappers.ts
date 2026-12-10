@@ -239,6 +239,7 @@ export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: 
       // Left out for an older entry with no finish time, so the database stamps it now.
       ...(opts.live ? { finished_at: null } : entry.finishedAt !== undefined ? { finished_at: iso(entry.finishedAt) } : {}),
       auto_finished: !opts.live && entry.autoFinished === true,
+      planned_sets: entry.plannedSets ?? null,
     },
     sets: entry.exercises.flatMap((ex, exercisePosition) =>
       ex.sets.map((s, setPosition) => ({
@@ -297,6 +298,7 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
     ...(workout.started_at ? { startedAt: ms(workout.started_at) } : {}),
     ...(workout.finished_at ? { finishedAt: ms(workout.finished_at) } : {}),
     ...(workout.auto_finished ? { autoFinished: true } : {}),
+    ...(workout.planned_sets !== null && workout.planned_sets !== undefined ? { plannedSets: workout.planned_sets } : {}),
     ...(cardio
       ? {
           cardio: {

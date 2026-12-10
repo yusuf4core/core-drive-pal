@@ -72,6 +72,13 @@ try {
   check("game-sync counts the finished workout", game.xp > 0, game.xp);
   check("the week's list has it", (await listWorkouts(db, today, today)).length === 1);
 
+  // Finished early: 2 of 20 planned working sets earns 5 XP of 50, and the warm-up does not count.
+  const early = crypto.randomUUID();
+  const earlySaved = await finishWorkout(db, { ...workout(early, [warmup, first, second]), plannedSets: 20, durationMin: 9, volumeKg: 1280, finishedAt: min(12) });
+  check("planned sets are saved with the workout", earlySaved.plannedSets === 20, earlySaved.plannedSets);
+  const earlyXp = await admin.from("xp_events").select("xp").eq("user_id", userId!).eq("workout_id", early).eq("type", "workout_finished");
+  check("an early finish earns XP for the sets done", earlyXp.data?.length === 1 && earlyXp.data[0]?.xp === 5, earlyXp.data ?? earlyXp.error?.message);
+
   // Auto-finish at the last set.
   const idle = crypto.randomUUID();
   await saveLiveWorkout(db, workout(idle, [{ ...first, completedAt: min(20) }]));

@@ -73,6 +73,8 @@ export type WorkoutEntry = {
   finishedAt?: number | undefined;
   /** Finished for the member after 30 minutes without a set, ending at the last set. */
   autoFinished?: boolean | undefined;
+  /** Working sets planned when it started. Performance closes at half of them. Missing for older entries. */
+  plannedSets?: number | undefined;
 };
 
 export type ReadinessMetrics = {

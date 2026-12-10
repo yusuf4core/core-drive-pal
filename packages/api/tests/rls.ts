@@ -49,6 +49,8 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "xp_events", make: (u) => ({ user_id: u.user, type: "workout_finished", xp: 50, event_on: today, week_key: "2026-W49", month_key: "2026-12" }) },
   { table: "user_badges", make: (u) => ({ user_id: u.user, badge_id: catalogue.badge }) },
   { table: "league_members", make: (u) => ({ user_id: u.user, league_id: catalogue.league }) },
+  { table: "custom_exercises", make: (u) => ({ user_id: u.user, name: `Sled push ${u.user.slice(0, 6)}`, primary_muscles: ["quads"], secondary_muscles: ["glutes"], equipment: "machine", kind: "weight_reps" }) },
+  { table: "workout_templates", make: (u) => ({ user_id: u.user, name: "Push day", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] }) },
   { table: "feedback", make: (u) => ({ user_id: u.user, comment: "Good plan" }) },
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
 ];

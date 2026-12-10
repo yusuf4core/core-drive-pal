@@ -23,6 +23,7 @@ import {
 } from "./game.ts";
 import { computeTargets, FRESH_PROFILE, type UserProfile } from "./goals.ts";
 import { CAN_FLUID_ML } from "./cores.ts";
+import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
 
 /** One food log. protein is the entry total (already multiplied by qty). */
 export type ReplayFood = {
@@ -37,7 +38,16 @@ export type ReplayFood = {
 
 export type ReplayWater = { id: string; date: string; ml: number; recordedAt: number };
 
-export type ReplayWorkout = { id: string; date: string; prs: number; volumeKg: number; recordedAt: number };
+export type ReplayWorkout = {
+  id: string;
+  date: string;
+  prs: number;
+  volumeKg: number;
+  recordedAt: number;
+  /** Planned working sets, and working sets done. XP scales with the share done. Missing: full credit. */
+  plannedSets?: number | null;
+  workingSets?: number | null;
+};
 
 export type ReplayInput = {
   profile: UserProfile;
@@ -170,7 +180,8 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     } else {
       const wk = step.item;
       workoutsSoFar.push(wk);
-      award({ id: `workout-${wk.id}`, type: "workout_finished", label: "Workout finished", date: wk.date, workoutId: wk.id }, step.at);
+      const credit = wk.workingSets === null || wk.workingSets === undefined ? null : workoutCredit(wk.plannedSets, wk.workingSets);
+      award({ id: `workout-${wk.id}`, type: "workout_finished", label: "Workout finished", date: wk.date, workoutId: wk.id, ...(credit ? { amount: credit.xp } : {}) }, step.at);
       for (let i = 0; i < Math.min(3, wk.prs); i += 1) {
         award({ id: `pr-${wk.id}-${i}`, type: "new_pr", workoutId: wk.id, label: "New personal record", date: wk.date }, step.at);
       }
@@ -225,7 +236,17 @@ export type ReplayRows = {
   foods: Array<{ id: string; logged_on: string; meal: string; kind: string; protein: number | string; qty: number | string; created_at: string }>;
   water: Array<{ id: string; logged_on: string; amount_ml: number; created_at: string }>;
   /** finished_at is null while a workout is live. Live workouts count for nothing until they are finished. */
-  workouts: Array<{ id: string; performed_on: string; prs: string[] | null; volume_kg: number | string; created_at: string; finished_at?: string | null }>;
+  workouts: Array<{
+    id: string;
+    performed_on: string;
+    prs: string[] | null;
+    volume_kg: number | string;
+    created_at: string;
+    finished_at?: string | null;
+    planned_sets?: number | null;
+    /** The workout's sets, when read with it. Working sets done are counted from these. */
+    workout_sets?: Array<{ done: boolean; set_type: string }> | null;
+  }>;
 };
 
 /** Whole years between a YYYY-MM-DD birth date and nowMs. */
@@ -264,6 +285,16 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     ...(rows.leagueTier ? { leagueTier: rows.leagueTier } : {}),
     foods: rows.foods.map((f) => ({ id: f.id, date: f.logged_on, meal: f.meal, kind: f.kind, protein: Number(f.protein), qty: Number(f.qty), recordedAt: Date.parse(f.created_at) })),
     water: rows.water.map((w) => ({ id: w.id, date: w.logged_on, ml: w.amount_ml, recordedAt: Date.parse(w.created_at) })),
-    workouts: rows.workouts.filter((w) => w.finished_at !== null).map((w) => ({ id: w.id, date: w.performed_on, prs: w.prs?.length ?? 0, volumeKg: Number(w.volume_kg), recordedAt: Date.parse(w.created_at) })),
+    workouts: rows.workouts
+      .filter((w) => w.finished_at !== null)
+      .map((w) => ({
+        id: w.id,
+        date: w.performed_on,
+        prs: w.prs?.length ?? 0,
+        volumeKg: Number(w.volume_kg),
+        recordedAt: Date.parse(w.created_at),
+        plannedSets: w.planned_sets ?? null,
+        workingSets: w.workout_sets ? workingSetsDone([{ sets: w.workout_sets.map((s) => ({ done: s.done, setType: s.set_type })) }]) : null,
+      })),
   };
 }

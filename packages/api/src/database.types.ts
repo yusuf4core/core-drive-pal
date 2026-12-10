@@ -151,6 +151,43 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_exercises: {
+        Row: {
+          created_at: string
+          equipment: string
+          id: string
+          kind: Database["public"]["Enums"]["custom_exercise_kind"]
+          name: string
+          primary_muscles: string[]
+          secondary_muscles: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          equipment: string
+          id?: string
+          kind?: Database["public"]["Enums"]["custom_exercise_kind"]
+          name: string
+          primary_muscles: string[]
+          secondary_muscles?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          equipment?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["custom_exercise_kind"]
+          name?: string
+          primary_muscles?: string[]
+          secondary_muscles?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       daily_progress: {
         Row: {
           created_at: string
@@ -1307,6 +1344,34 @@ export type Database = {
           },
         ]
       }
+      workout_templates: {
+        Row: {
+          created_at: string
+          exercises: NonNullable<Json>
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exercises?: NonNullable<Json>
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          exercises?: NonNullable<Json>
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       workouts: {
         Row: {
           auto_finished: boolean
@@ -1318,6 +1383,7 @@ export type Database = {
           performed_on: string
           plan_id: string | null
           plan_session_id: string | null
+          planned_sets: number | null
           programme_id: string
           prs: string[]
           started_at: string | null
@@ -1338,6 +1404,7 @@ export type Database = {
           performed_on: string
           plan_id?: string | null
           plan_session_id?: string | null
+          planned_sets?: number | null
           programme_id: string
           prs?: string[]
           started_at?: string | null
@@ -1357,6 +1424,7 @@ export type Database = {
           performed_on?: string
           plan_id?: string | null
           plan_session_id?: string | null
+          planned_sets?: number | null
           programme_id?: string
           prs?: string[]
           started_at?: string | null
@@ -1495,6 +1563,12 @@ export type Database = {
       cardio_source: "Apple Health" | "Manual"
       cardio_tracking_type: "cardio" | "intervals" | "time"
       consent_kind: "terms" | "privacy" | "health_data" | "marketing"
+      custom_exercise_kind:
+        | "weight_reps"
+        | "bodyweight"
+        | "assisted"
+        | "time"
+        | "distance"
       device_platform: "ios" | "android" | "web"
       diet_type: "omnivore" | "pescatarian" | "vegetarian" | "vegan" | "halal"
       equipment_access: "gym" | "dumbbells" | "bodyweight"
@@ -1702,6 +1776,13 @@ export const Constants = {
       cardio_source: ["Apple Health", "Manual"],
       cardio_tracking_type: ["cardio", "intervals", "time"],
       consent_kind: ["terms", "privacy", "health_data", "marketing"],
+      custom_exercise_kind: [
+        "weight_reps",
+        "bodyweight",
+        "assisted",
+        "time",
+        "distance",
+      ],
       device_platform: ["ios", "android", "web"],
       diet_type: ["omnivore", "pescatarian", "vegetarian", "vegan", "halal"],
       equipment_access: ["gym", "dumbbells", "bodyweight"],

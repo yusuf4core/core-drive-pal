@@ -27,7 +27,7 @@ export type XpEvent = {
   timestamp?: number; // epoch ms when the activity occurred
   workoutId?: string;
   isPlannedRestDay?: boolean;
-  amount?: number; // only used for streak_milestone / demo_grant
+  amount?: number; // streak_milestone / demo_grant, and a partial workout_finished
 };
 
 export type XpLedgerEntry = {
@@ -385,7 +385,8 @@ export function awardXp(
     label = event.label ?? (event.type === "streak_milestone" ? "Streak milestone" : "Demo XP");
   } else {
     const rule = XP_RULES[event.type];
-    baseXp = rule.xp;
+    // A workout finished early earns its share of the full award (amount), never more.
+    baseXp = event.type === "workout_finished" && event.amount !== undefined ? Math.max(0, Math.min(rule.xp, Math.round(event.amount))) : rule.xp;
     everyday = rule.everyday;
     label = event.label ?? rule.label;
 

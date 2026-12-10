@@ -2,7 +2,9 @@
 // change, and renders what these functions return. Times are passed in (ms), never read here.
 //
 // Timing rules:
-// - Ticking a set ends it and starts the rest timer, with the exercise's rest (from the plan, adjustable in 15 s steps).
+// - Starting a workout starts no set: the first set also waits for Start set (or a tick).
+// - Ticking a set ends it and starts the rest timer, with the exercise's planned rest. -15 s / +15 s change only the
+//   rest that is running; the planned rest stays as it was.
 // - Start set ends the rest and starts timing the set. Rest is recorded from the last tick to Start set; the set's
 //   time from Start set to its tick.
 // - A set ticked without Start set gets no duration, and the rest before it is not counted.
@@ -10,8 +12,10 @@
 import { canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, EXERCISES, type EquipmentType, type Exercise } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import { estimateFromRelated, FIRST_TIME_TEXT } from "./lift-estimates.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { estimateSessionMinutes, doubleProgression } from "./training-plan.ts";
+import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
 import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, type TrackingType } from "./tracking.ts";
 
 export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
@@ -30,7 +34,7 @@ export type LiveExercise = {
   exerciseId: string;
   name: string;
   isLower: boolean;
-  /** Rest after each set, in seconds. From the plan, changed with -15 s / +15 s. */
+  /** Planned rest after each set, in seconds. -15 s / +15 s change the running timer, never this. */
   restSec: number;
   /** The planned rep range, such as "6-10". */
   targetReps: string;
@@ -40,6 +44,8 @@ export type LiveExercise = {
   hasHistory: boolean;
   /** Why the weights and reps are what they are, in a few words. */
   suggestion?: string | undefined;
+  /** No history and no sound estimate: the weight is left for the member to pick. */
+  pickWeight?: boolean | undefined;
   sets: LiveSet[];
 };
 
@@ -67,6 +73,8 @@ export type LiveWorkout = {
   activeSetId: string | null;
   /** For new set and exercise ids. */
   seq: number;
+  /** Working sets in the plan or template when the workout started. Performance and XP are measured against it. */
+  plannedSets?: number | undefined;
 };
 
 export type PrefillContext = {
@@ -120,18 +128,6 @@ export function repStep(exerciseId: string, name: string): number {
   return showsRepsInput(trackingFor(exerciseId, name)) ? 1 : 5;
 }
 
-/** A sensible first weight for an exercise with no history. */
-export function starterWeightKg(exercise: Pick<Exercise, "equipment" | "isLower" | "type"> | undefined, fallbackIsLower: boolean): number {
-  if (!exercise) return fallbackIsLower ? 20 : 10;
-  if (exercise.type === "cardio" || exercise.type === "mobility" || exercise.equipment === "bodyweight" || exercise.equipment === "band") return 0;
-  if (exercise.equipment === "barbell") return 20;
-  if (exercise.equipment === "dumbbell") return exercise.isLower ? 10 : 6;
-  if (exercise.equipment === "kettlebell") return exercise.isLower ? 12 : 8;
-  if (exercise.equipment === "cable") return 10;
-  if (exercise.equipment === "machine") return exercise.isLower ? 25 : 15;
-  return 0;
-}
-
 /** "6-10" is [6, 10]; "8" is [8, 8]. */
 export function repRange(reps: string): [number, number] {
   const nums = (reps.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0);
@@ -159,7 +155,26 @@ export function lastWorkingSets(history: WorkoutEntry[], exerciseId: string): Lo
   return null;
 }
 
-export type Prefill = { sets: Array<{ weightKg: number; reps: number }>; hasHistory: boolean; suggestion: string | null; replacement?: Exercise | undefined };
+export type Prefill = {
+  sets: Array<{ weightKg: number; reps: number }>;
+  hasHistory: boolean;
+  suggestion: string | null;
+  /** True when there is no history and no sound estimate: weights are 0 and the member picks one. */
+  pickWeight: boolean;
+  replacement?: Exercise | undefined;
+};
+
+/**
+ * First weights for an exercise with no history: estimated from a related lift when there is a sound ratio,
+ * otherwise left at 0 for the member to pick. Never a made-up default.
+ */
+export function firstWeights(exerciseId: string, name: string, history: WorkoutEntry[], opts: { sets: number; reps: number; rir: number | null }): { weightKg: number; suggestion: string | null; pickWeight: boolean } {
+  const meta = exerciseMeta(exerciseId, name);
+  const type = meta?.trackingType ?? "strength";
+  if (!showsWeightInput(type) || isAssistedExercise(meta)) return { weightKg: 0, suggestion: null, pickWeight: false };
+  const estimate = estimateFromRelated(exerciseId, history, { reps: opts.reps, rir: opts.rir ?? 2, step: weightStep(exerciseId, name) });
+  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: FIRST_TIME_TEXT, pickWeight: true };
+}
 
 /**
  * Weights and reps for a planned exercise: last time's sets moved on by double progression (add reps up to the top of
@@ -178,11 +193,14 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
   let weights: number[];
   let reps: number[];
   let suggestion: string | null = null;
+  let pickWeight = false;
 
   if (!last) {
-    const start = starterWeightKg(meta, template.isLower);
-    weights = Array.from({ length: template.sets }, () => start);
     reps = Array.from({ length: template.sets }, () => (showsRepsInput(type) ? lo : hi));
+    const first = firstWeights(id, template.name, ctx.history, { sets: template.sets, reps: reps[0] ?? lo, rir: rirFor(template.targetRpe) });
+    weights = Array.from({ length: template.sets }, () => first.weightKg);
+    suggestion = first.suggestion;
+    pickWeight = first.pickWeight;
   } else {
     const at = (i: number) => last[Math.min(i, last.length - 1)]!;
     const lastReps = last.map((s) => s.reps);
@@ -226,7 +244,7 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
     suggestion = "Deload week: about 25% lighter, same reps.";
   }
 
-  return { sets: weights.map((weightKg, i) => ({ weightKg, reps: reps[i] ?? lo })), hasHistory: last !== null, suggestion, ...(replacement ? { replacement } : {}) };
+  return { sets: weights.map((weightKg, i) => ({ weightKg, reps: reps[i] ?? lo })), hasHistory: last !== null, suggestion, pickWeight, ...(replacement ? { replacement } : {}) };
 }
 
 // ---------------------------------------------------------------- Session detail
@@ -241,6 +259,8 @@ export type SessionExerciseDetail = {
   /** Today's weights and reps, as the logger will prefill them. */
   plannedSets: Array<{ weightKg: number; reps: number }>;
   suggestion: string | null;
+  /** No weight to suggest yet: show reps only. */
+  pickWeight: boolean;
 };
 
 export type SessionDetail = { title: string; estMinutes: number; totalSets: number; exercises: SessionExerciseDetail[] };
@@ -258,6 +278,7 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
       targetRir: rirFor(t.targetRpe),
       plannedSets: p.sets,
       suggestion: p.suggestion,
+      pickWeight: p.pickWeight,
     };
   });
   return {
@@ -285,7 +306,10 @@ function exerciseFrom(seq: number, t: ExerciseTemplate, ctx: PrefillContext, slo
   const id = p.replacement?.id ?? canonicalExerciseId(t.id, t.name);
   const name = p.replacement?.name ?? t.name;
   const key = `x${seq++}`;
-  const sets = p.sets.map((s) => setFrom(`s${seq++}`, p.replacement ? { weightKg: starterWeightKg(p.replacement, p.replacement.isLower), reps: s.reps } : s, t.targetRpe));
+  // A suggested replacement starts from its own history or estimate, never the old exercise's weights.
+  const swapFirst = p.replacement ? replacementWeights(p.replacement, ctx.history, { sets: t.sets, reps: p.sets[0]?.reps ?? repRange(t.reps)[0], rir: rirFor(t.targetRpe) }) : null;
+  const sets = p.sets.map((s, i) => setFrom(`s${seq++}`, swapFirst ? { weightKg: swapFirst.weights[i] ?? swapFirst.weights.at(-1) ?? 0, reps: s.reps } : s, t.targetRpe));
+  const pickWeight = swapFirst ? swapFirst.pickWeight : p.pickWeight;
   return {
     exercise: {
       key,
@@ -298,6 +322,7 @@ function exerciseFrom(seq: number, t: ExerciseTemplate, ctx: PrefillContext, slo
       targetRir: rirFor(t.targetRpe),
       hasHistory: p.hasHistory,
       ...(p.suggestion ? { suggestion: p.suggestion } : {}),
+      ...(pickWeight ? { pickWeight: true } : {}),
       sets,
     },
     seq,
@@ -339,7 +364,21 @@ export function startWorkout(input: {
     rest: null,
     activeSetId: null,
     seq,
+    plannedSets: plannedWorkingSets(input.day),
   };
+}
+
+/** Working sets a planned session holds. */
+export function plannedWorkingSets(day: Pick<ProgrammeDay, "exercises">): number {
+  return day.exercises.reduce((n, e) => n + Math.max(0, e.sets), 0);
+}
+
+/** Weights for an exercise swapped in: its own last sets, an estimate from a related lift, or none. */
+function replacementWeights(ex: Exercise, history: WorkoutEntry[], opts: { sets: number; reps: number; rir: number | null }): { weights: number[]; reps: number[] | null; pickWeight: boolean } {
+  const last = lastWorkingSets(history, ex.id);
+  if (last) return { weights: last.map((s) => s.weightKg), reps: last.map((s) => s.reps), pickWeight: false };
+  const first = firstWeights(ex.id, ex.name, history, opts);
+  return { weights: [first.weightKg], reps: null, pickWeight: first.pickWeight };
 }
 
 // ---------------------------------------------------------------- Finding things
@@ -435,13 +474,12 @@ export function tickSet(w: LiveWorkout, setId: string, now: number): LiveWorkout
   };
 }
 
-/** -15 s / +15 s: changes the running timer and the exercise's rest for its later sets. */
+/** -15 s / +15 s: changes only the rest that is running. The exercise's planned rest stays as it was. */
 export function adjustRest(w: LiveWorkout, deltaSec: number, now: number): LiveWorkout {
   if (!w.rest) return w;
-  const found = findSet(w, w.rest.afterSetId);
-  const endsAt = Math.max(now, w.rest.endsAt + deltaSec * 1000);
-  const withRest = found ? mapExercise(w, found.exercise.key, (e) => ({ ...e, restSec: Math.min(MAX_REST_SEC, Math.max(0, e.restSec + deltaSec)) })) : w;
-  return { ...withRest, rest: endsAt <= now ? null : { ...w.rest, endsAt, totalSec: Math.max(1, Math.round((endsAt - w.rest.startedAt) / 1000)) } };
+  const latest = Math.min(w.rest.startedAt + MAX_REST_SEC * 1000, w.rest.endsAt + deltaSec * 1000);
+  const endsAt = Math.max(now, latest);
+  return { ...w, rest: endsAt <= now ? null : { ...w.rest, endsAt, totalSec: Math.max(1, Math.round((endsAt - w.rest.startedAt) / 1000)) } };
 }
 
 /** Skip: stops the countdown and ends the rest now. The next Start set records rest up to this moment. */
@@ -598,17 +636,19 @@ export function swapExercise(w: LiveWorkout, key: string, replacement: Exercise,
 }
 
 function swappedExercise(ex: LiveExercise, replacement: Exercise, history: WorkoutEntry[]): LiveExercise {
-  const last = lastWorkingSets(history, replacement.id);
-  const start = starterWeightKg(replacement, replacement.isLower);
-  const { slotIndex, suggestion: _s, ...rest } = ex;
+  const first = replacementWeights(replacement, history, { sets: ex.sets.length, reps: ex.sets[0]?.reps ?? repRange(ex.targetReps)[0], rir: ex.targetRir });
+  const est = first.reps === null && !first.pickWeight ? firstWeights(replacement.id, replacement.name, history, { sets: ex.sets.length, reps: ex.sets[0]?.reps ?? 8, rir: ex.targetRir }).suggestion : null;
+  const { slotIndex, suggestion: _s, pickWeight: _p, ...rest } = ex;
+  const at = <T,>(list: T[], i: number) => list[Math.min(i, list.length - 1)];
   return {
     ...rest,
     ...(slotIndex !== undefined ? { slotIndex } : {}),
     exerciseId: replacement.id,
     name: replacement.name,
     isLower: replacement.isLower,
-    hasHistory: last !== null,
-    sets: ex.sets.map((s, i) => ({ ...untimed(s), done: false, weightKg: last?.[Math.min(i, last.length - 1)]?.weightKg ?? start, reps: last?.[Math.min(i, last.length - 1)]?.reps ?? s.reps })),
+    hasHistory: first.reps !== null,
+    ...(first.pickWeight ? { pickWeight: true, suggestion: FIRST_TIME_TEXT } : est ? { suggestion: est } : {}),
+    sets: ex.sets.map((s, i) => ({ ...untimed(s), done: false, weightKg: at(first.weights, i) ?? 0, reps: (first.reps ? at(first.reps, i) : undefined) ?? s.reps })),
   };
 }
 
@@ -632,6 +672,17 @@ export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = []
 
 export function doneSets(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+}
+
+/** Working sets not yet done: what "19 sets left" counts. */
+export function setsLeft(w: LiveWorkout): number {
+  return w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done && s.setType !== "warmup").length, 0);
+}
+
+/** A set on an exercise with no weight picked yet, about to be ticked at 0 kg. */
+export function needsWeight(w: LiveWorkout, setId: string): boolean {
+  const found = findSet(w, setId);
+  return Boolean(found && found.exercise.pickWeight && !found.set.done && found.set.weightKg <= 0);
 }
 
 /** Working volume in kg: warm-ups, assistance and bodyweight sets do not count. */
@@ -719,10 +770,11 @@ export function liveEntry(w: LiveWorkout, history: WorkoutEntry[] = [], age = 0)
     prs: history.length ? workoutPrs(exercises, history, age) : [],
     exercises,
     startedAt: w.startedAt,
+    ...(w.plannedSets !== undefined ? { plannedSets: w.plannedSets } : {}),
   };
 }
 
-export type FinishSummary = { durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean };
+export type FinishSummary = { durationMin: number; sets: number; warmups: number; volumeKg: number; prs: string[]; endedAt: number; autoFinished: boolean; credit: WorkoutCredit };
 
 /**
  * The finished workout and its summary. Done sets only; warm-ups are kept but not counted. An automatic finish ends
@@ -745,6 +797,7 @@ export function finishLiveWorkout(w: LiveWorkout, input: { history: WorkoutEntry
       prs: base.prs,
       endedAt,
       autoFinished: auto,
+      credit: workoutCredit(w.plannedSets, workingSetsDone(base.exercises)),
     },
   };
 }
