@@ -134,6 +134,13 @@ saved meals and water (seeds and deletes its own member):
 bun run test:fuel
 ```
 
+Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
+`-- --delete` removes it):
+
+```bash
+bun run test:sim-user
+```
+
 Apply auth settings and seed the demo member:
 
 ```bash

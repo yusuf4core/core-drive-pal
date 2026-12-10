@@ -1,0 +1,57 @@
+// A throwaway member for simulator runs: seeded like Jake (two weeks of logs, an active plan), with a generated
+// password, so a run never needs the shared demo password. The sign-in details go to apps/mobile/.env.sim-user
+// (git-ignored), never to the console.
+//
+// Usage: bun run test:sim-user            creates a new member and replaces the previous one
+//        bun run test:sim-user -- --delete removes every member this script made
+// Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
+import { createClient } from "@supabase/supabase-js";
+import { writeFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+import { createFourCoreClient } from "../src/index";
+import { env } from "./management";
+import { seedMember } from "./seed-member";
+
+const CREDENTIALS = resolve(import.meta.dir, "../../../apps/mobile/.env.sim-user");
+const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+
+async function removeSimUsers(): Promise<number> {
+  const ids: string[] = [];
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) throw error;
+    for (const u of data.users) if (u.user_metadata?.["sim_user"] === true) ids.push(u.id);
+    if (data.users.length < 200) break;
+  }
+  for (const id of ids) await admin.auth.admin.deleteUser(id);
+  return ids.length;
+}
+
+async function create() {
+  const removed = await removeSimUsers();
+  if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
+  const email = `sim.${crypto.randomUUID().slice(0, 8)}@example.com`;
+  const password = `Sim-${crypto.randomUUID()}`;
+  const { data: created, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { sim_user: true, first_name: "Jake", date_of_birth: "1994-03-14" },
+  });
+  if (error || !created.user) throw new Error(`Could not create the simulator member: ${error?.message}`);
+  const db = createFourCoreClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: signInError } = await db.auth.signInWithPassword({ email, password });
+  if (signInError) throw signInError;
+  const seeded = await seedMember(admin, db, created.user.id);
+  writeFileSync(CREDENTIALS, `SIM_USER_EMAIL=${email}\nSIM_USER_PASSWORD=${password}\n`, { mode: 0o600 });
+  console.log(`Seeded ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
+  console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove the member with --delete when done.`);
+}
+
+if (process.argv.includes("--delete")) {
+  const removed = await removeSimUsers();
+  rmSync(CREDENTIALS, { force: true });
+  console.log(`Removed ${removed} simulator member${removed === 1 ? "" : "s"}.`);
+} else {
+  await create();
+}
