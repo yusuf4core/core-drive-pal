@@ -7,6 +7,9 @@ import type { CardioSummary } from "@4core/core/tracking";
 import type { Json } from "./database.types";
 import type { Tables, TablesInsert } from "./client";
 
+// Ids made on the phone are UUIDs, so a write can be queued offline and replayed without duplicating.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const NUTRIENT_KEYS = ["kcal", "protein", "carbs", "sugar", "fat", "fibre", "sodium", "potassium", "caffeine", "creatine"] as const;
 
 export function foodLogToRow(entry: LogEntry, userId: string): TablesInsert<"food_logs"> {
@@ -26,6 +29,11 @@ export function foodLogToRow(entry: LogEntry, userId: string): TablesInsert<"foo
     sat_fat: n.satFat,
     source: entry.source,
     points: entry.pts,
+    edited: entry.edited ?? false,
+    food_id: entry.foodId ?? null,
+    unit: entry.unit ?? "serving",
+    amount: entry.amount ?? null,
+    ...(entry.id && UUID.test(entry.id) ? { id: entry.id } : {}),
   };
 }
 
@@ -45,6 +53,10 @@ export function rowToFoodLog(row: Tables<"food_logs">): LogEntry {
     nutrients: { ...nutrients, satFat: Number(row.sat_fat) },
     source: row.source,
     pts: row.points,
+    ...(row.edited ? { edited: true } : {}),
+    ...(row.food_id ? { foodId: row.food_id } : {}),
+    unit: row.unit as LogEntry["unit"] & string,
+    ...(row.amount !== null ? { amount: Number(row.amount) } : {}),
   };
 }
 

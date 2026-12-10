@@ -189,7 +189,7 @@ async function main() {
   record("plan_sessions", "cannot attach to B's plan", crossSession.error !== null);
 
   // Catalogues: readable, never writable by users.
-  for (const [table, id] of [["badges", catalogue.badge], ["leagues", catalogue.league]] as const) {
+  for (const [table, id] of [["badges", catalogue.badge], ["leagues", catalogue.league], ["foods", "uk-banana"]] as const) {
     const read = await a.client.from(table).select("id").eq("id", id);
     record(table, "catalogue readable", !read.error && read.data?.length === 1, read.error?.message);
     const update = await a.client.from(table).update({ created_at: "2000-01-01T00:00:00Z" }).eq("id", id).select("id");
@@ -197,6 +197,17 @@ async function main() {
     const del = await a.client.from(table).delete().eq("id", id).select("id");
     record(table, "catalogue not deletable", del.error !== null || del.data?.length === 0);
   }
+
+  const foodInsert = await a.client.from("foods").insert({ id: `rls-${run}`, name: "Fake", serving_label: "1", serving_grams: 1, per_100g: {} }).select("id");
+  record("foods", "catalogue not insertable", foodInsert.error !== null || foodInsert.data?.length === 0);
+
+  // Fuel logging columns: A can log a copied, edited entry with its portion, and keep an own version of a shared food.
+  const copied = await a.client.from("food_logs").insert({ user_id: a.id, logged_on: today, logged_time: "08:30", meal: "breakfast", name: "Oats", serving_label: "60 g", source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60, kcal: 225 }).select("source, edited, unit, amount").single();
+  record("food_logs", "logs source, edited flag and portion", !copied.error && copied.data?.source === "copy" && copied.data?.edited === true && copied.data?.unit === "g", copied.error?.message);
+  const ownVersion = await a.client.from("saved_foods").insert({ user_id: a.id, name: "Banana, large", serving_label: "1 large", serving_grams: 150, per_100g: { kcal: 89 }, based_on: "uk-banana" }).select("based_on").single();
+  record("saved_foods", "keeps own version of a shared food", !ownVersion.error && ownVersion.data?.based_on === "uk-banana", ownVersion.error?.message);
+  const shared = await admin.from("foods").select("serving_grams").eq("id", "uk-banana").single();
+  record("foods", "shared item unchanged by own version", Number(shared.data?.serving_grams) === 120, shared.error?.message);
 
   // public_profiles shows B's card to A, with only the public columns.
   const card = await a.client.from("public_profiles").select("*").eq("id", b.id).single();
@@ -210,7 +221,7 @@ async function main() {
 
   // Signed-out visitors see nothing.
   const anon = createClient(url, publishable, { auth: { persistSession: false } });
-  for (const table of ["profiles", "food_logs", "workouts", "public_profiles"]) {
+  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods"]) {
     const res = await anon.from(table).select("*").limit(1);
     record(table, "anon sees nothing", res.error !== null || res.data?.length === 0);
   }

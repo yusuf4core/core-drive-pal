@@ -17,7 +17,21 @@ describe("api mappers", () => {
       nutrients: { kcal: 350, protein: 12, carbs: 55, sugar: 8, fat: 7, satFat: 1.5, fibre: 6, sodium: 120, potassium: 300, caffeine: 0, creatine: 0 },
     };
     const row = { ...foodLogToRow(entry, userId), id: "db-1", ...stamps, logged_time: "08:15:00" } as Tables<"food_logs">;
-    expect(rowToFoodLog(row)).toEqual({ ...entry, id: "db-1" });
+    expect(rowToFoodLog(row)).toEqual({ ...entry, id: "db-1", unit: "serving" });
+  });
+
+  it("keeps the portion, source and edited flag, and sends a phone-made UUID as the row id", () => {
+    const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const entry: LogEntry = {
+      id, date: "2026-12-10", time: "07:40", meal: "breakfast", kind: "food", name: "Oats, my version", servingLabel: "60 g", qty: 1, source: "copy", pts: 0,
+      edited: true, foodId: "uk-porridge-oats", unit: "g", amount: 60,
+      nutrients: { kcal: 225, protein: 6.6, carbs: 36, sugar: 0.7, fat: 4.8, satFat: 0.9, fibre: 5.4, sodium: 3, potassium: 216, caffeine: 0, creatine: 0 },
+    };
+    const insert = foodLogToRow(entry, userId);
+    expect(insert).toMatchObject({ id, source: "copy", edited: true, food_id: "uk-porridge-oats", unit: "g", amount: 60 });
+    expect(foodLogToRow({ ...entry, id: "local-2" }, userId).id).toBeUndefined();
+    const row = { ...insert, ...stamps, logged_time: "07:40:00" } as Tables<"food_logs">;
+    expect(rowToFoodLog(row)).toEqual(entry);
   });
 
   it("round-trips the demo Upper/Lower plan through plan, session and exercise rows", () => {

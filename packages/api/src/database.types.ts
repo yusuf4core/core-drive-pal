@@ -304,13 +304,16 @@ export type Database = {
       }
       food_logs: {
         Row: {
+          amount: number | null
           brand: string | null
           caffeine: number
           carbs: number
           created_at: string
           creatine: number
+          edited: boolean
           fat: number
           fibre: number
+          food_id: string | null
           id: string
           kcal: number
           kind: Database["public"]["Enums"]["food_kind"]
@@ -328,18 +331,22 @@ export type Database = {
           sodium: number
           source: Database["public"]["Enums"]["log_source"]
           sugar: number
+          unit: string
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          amount?: number | null
           brand?: string | null
           caffeine?: number
           carbs?: number
           created_at?: string
           creatine?: number
+          edited?: boolean
           fat?: number
           fibre?: number
+          food_id?: string | null
           id?: string
           kcal?: number
           kind?: Database["public"]["Enums"]["food_kind"]
@@ -357,17 +364,21 @@ export type Database = {
           sodium?: number
           source?: Database["public"]["Enums"]["log_source"]
           sugar?: number
+          unit?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          amount?: number | null
           brand?: string | null
           caffeine?: number
           carbs?: number
           created_at?: string
           creatine?: number
+          edited?: boolean
           fat?: number
           fibre?: number
+          food_id?: string | null
           id?: string
           kcal?: number
           kind?: Database["public"]["Enums"]["food_kind"]
@@ -385,8 +396,46 @@ export type Database = {
           sodium?: number
           source?: Database["public"]["Enums"]["log_source"]
           sugar?: number
+          unit?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      foods: {
+        Row: {
+          barcode: string | null
+          brand: string | null
+          created_at: string
+          id: string
+          name: string
+          per_100g: NonNullable<Json>
+          serving_grams: number
+          serving_label: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          brand?: string | null
+          created_at?: string
+          id: string
+          name: string
+          per_100g: NonNullable<Json>
+          serving_grams: number
+          serving_label: string
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string | null
+          brand?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          per_100g?: NonNullable<Json>
+          serving_grams?: number
+          serving_label?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -881,6 +930,7 @@ export type Database = {
       saved_foods: {
         Row: {
           barcode: string | null
+          based_on: string | null
           brand: string | null
           created_at: string
           id: string
@@ -895,6 +945,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           barcode?: string | null
+          based_on?: string | null
           brand?: string | null
           created_at?: string
           id?: string
@@ -908,6 +959,7 @@ export type Database = {
         }
         Update: {
           barcode?: string | null
+          based_on?: string | null
           brand?: string | null
           created_at?: string
           id?: string
@@ -1444,6 +1496,9 @@ export type Database = {
         | "recipe"
         | "queued"
         | "photo"
+        | "describe"
+        | "copy"
+        | "saved-meal"
       meal_type:
         | "breakfast"
         | "lunch"
@@ -1642,6 +1697,9 @@ export const Constants = {
         "recipe",
         "queued",
         "photo",
+        "describe",
+        "copy",
+        "saved-meal",
       ],
       meal_type: [
         "breakfast",
