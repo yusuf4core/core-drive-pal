@@ -8,7 +8,7 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { usePrefill } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { updateLive, useLive } from "@/lib/live-workout";
-import { radius, space, Text, TextField, useColours } from "@/ui";
+import { Button, radius, space, Text, TextField, useColours } from "@/ui";
 
 const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? id;
 
@@ -26,6 +26,7 @@ export default function AddExerciseSheet() {
   };
   return (
     <SheetScreen title="Add exercise">
+      <Button label="Create an exercise" variant="secondary" onPress={() => router.push("/library/new")} />
       <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, muscle or equipment" autoCorrect={false} />
       {results.length === 0 ? <Text tone="muted">Nothing matches. Try another word.</Text> : null}
       {results.map((ex) => (

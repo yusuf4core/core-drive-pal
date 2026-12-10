@@ -151,12 +151,14 @@ export function useTrainActions() {
 export function useStartWorkout() {
   const { saveLive } = useTrainActions();
   return useCallback(
-    (input: { day: ProgrammeDay; saved: SavedPlan; ctx: PrefillContext }) => {
+    (input: { day: ProgrammeDay; saved: SavedPlan | null; ctx: PrefillContext; programmeId?: string }) => {
+      // A template or empty workout has no plan: it never counts as a plan session.
+      const programme = input.saved && !input.programmeId ? input.saved.programme : { id: input.programmeId ?? "free", deloadEvery: input.saved?.programme.deloadEvery ?? 0 };
       const w = startWorkout({
         id: randomUUID(),
-        programme: input.saved.programme,
+        programme,
         day: input.day,
-        planId: input.saved.plan.id,
+        planId: input.programmeId ? null : (input.saved?.plan.id ?? null),
         planSessionId: null,
         date: localDateKey(),
         week: input.ctx.week,

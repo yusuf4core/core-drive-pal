@@ -133,11 +133,12 @@ function Logger({ w }: { w: LiveWorkout }) {
 
   const options = () =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { options: [w.view === "focus" ? "List view" : "Focus view", "Add exercise", "Discard workout", "Cancel"], destructiveButtonIndex: 2, cancelButtonIndex: 3, title: w.title },
+      { options: [w.view === "focus" ? "List view" : "Focus view", "Add exercise", "Save as template", "Discard workout", "Cancel"], destructiveButtonIndex: 3, cancelButtonIndex: 4, title: w.title },
       (i) => {
         if (i === 0) apply((x) => setView(x, x.view === "focus" ? "list" : "focus"));
         if (i === 1) router.push("/logger/add");
-        if (i === 2) confirmDiscard();
+        if (i === 2) router.push("/templates/save");
+        if (i === 3) confirmDiscard();
       },
     );
 
@@ -567,6 +568,9 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ gap: space.md }}>
         <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text>
         <Button label="Share workout" icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
+        <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="bodyStrong" style={{ color: DARK.text }}>Save as template</Text>
+        </Pressable>
         <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: "#000000" }}>Back to Today</Text>
         </Pressable>

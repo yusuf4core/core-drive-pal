@@ -6,7 +6,11 @@ import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type W
 import { doneSets, formatSetsDone } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
 import { router } from "expo-router";
-import { Check, ChevronRight, Dumbbell, Footprints, History as HistoryIcon, Trophy } from "lucide-react-native";
+import { BookOpen, Check, ChevronRight, Dumbbell, Footprints, History as HistoryIcon, LayoutTemplate, Play, Trophy } from "lucide-react-native";
+import type { ReactNode } from "react";
+import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
+import { useBeginWorkout } from "@/components/train/useBeginWorkout";
+import { useTemplates } from "@/data/library";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
@@ -33,6 +37,9 @@ export default function TrainScreen() {
   const next = programme ? nextUpSession(programme, week.data ?? []) : null;
   const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
+  const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
+  const templates = useTemplates();
+  const begin = useBeginWorkout();
   const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0 }) : null;
 
   const refresh = async () => {
@@ -80,12 +87,20 @@ export default function TrainScreen() {
             {plan.data && why ? (
               <Card style={{ gap: space.sm }}>
                 <SectionLabel right={<Text variant="caption" tone="muted">Week {weekNo}</Text>}>Your plan</SectionLabel>
-                <Text variant="heading">{why.splitName}</Text>
-                <Text tone="muted">{why.days}</Text>
-                {plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}
-                <Button label="Why this plan" variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />
+                <Text variant="heading">{custom ? plan.data.programme.name : why.splitName}</Text>
+                <Text tone="muted">{custom ? `Your own plan · ${plan.data.programme.days.length} ${plan.data.programme.days.length === 1 ? "day" : "days"} a week` : why.days}</Text>
+                {!custom && plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}
+                {custom ? null : <Button label="Why this plan" variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />}
+                <Button label="Edit or switch plan" variant="secondary" onPress={() => router.push("/plan")} />
               </Card>
             ) : null}
+
+            <Card style={{ gap: space.xs, padding: space.lg }}>
+              <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>Workouts</Text>
+              <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
+              <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
+              <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
+            </Card>
           </>
         )
       ) : rows.length === 0 && !history.isPending ? (
@@ -201,6 +216,23 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
       ) : (
         <ChevronRight size={18} color={c.textMuted} />
       )}
+    </Pressable>
+  );
+}
+
+function LinkRow({ icon, label, detail, onPress }: { icon: ReactNode; label: string; detail?: string | undefined; onPress: () => void }) {
+  const c = useColours();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={detail ? `${label}, ${detail}` : label}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
+    >
+      {icon}
+      <Text variant="bodyStrong" style={{ flex: 1 }}>{label}</Text>
+      {detail ? <Text variant="caption" tone="muted">{detail}</Text> : null}
+      <ChevronRight size={18} color={c.textMuted} />
     </Pressable>
   );
 }

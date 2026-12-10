@@ -158,6 +158,15 @@ function RootStack() {
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
+          <Stack.Screen name="library/index" options={pushed(c)} />
+          <Stack.Screen name="library/[id]" options={pushed(c)} />
+          <Stack.Screen name="library/new" options={sheet(c, [1])} />
+          <Stack.Screen name="library/pick" options={sheet(c, [1])} />
+          <Stack.Screen name="templates/index" options={pushed(c)} />
+          <Stack.Screen name="templates/[id]" options={pushed(c)} />
+          <Stack.Screen name="templates/save" options={sheet(c, [0.5, 1])} />
+          <Stack.Screen name="plan/index" options={pushed(c)} />
+          <Stack.Screen name="plan/edit" options={pushed(c)} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>

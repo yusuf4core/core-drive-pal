@@ -1,0 +1,116 @@
+import { movePlanExercise, removePlanExercise, updatePlanExercise } from "@4core/core/plan-editor";
+import type { Programme } from "@4core/core/programmes";
+import { TEMPLATE_PROGRAMME, templateDay, templateNameError, templateSummary } from "@4core/core/workout-templates";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Play, Plus } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Alert, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { ExerciseList } from "@/components/train/PlanEditing";
+import { useBeginWorkout } from "@/components/train/useBeginWorkout";
+import { useDeleteTemplate, useSaveTemplate, useTemplates } from "@/data/library";
+import { haptic } from "@/lib/haptics";
+import { beginDraft, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
+import { Button, EmptyState, space, Text, TextField, useColours, useToast } from "@/ui";
+
+const DAY_ID = "template-day";
+const asProgramme = (exercises: Programme["days"][number]["exercises"]): Programme => ({
+  id: TEMPLATE_PROGRAMME, goal: "build", name: "", daysPerWeek: 1, deloadEvery: 6, summary: "",
+  days: [{ id: DAY_ID, dayLabel: "Mon", title: "", estMinutes: 0, load: "moderate", exercises }],
+});
+
+/** A template: its exercises with sets, reps, rest and RIR. Start a workout from it, edit or delete it. */
+export default function TemplateScreen() {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const isNew = id === "new";
+  const templates = useTemplates();
+  const saved = isNew ? null : (templates.data ?? []).find((t) => t.id === id) ?? null;
+  const save = useSaveTemplate();
+  const remove = useDeleteTemplate();
+  const begin = useBeginWorkout();
+  const draft = useDraft();
+  const [name, setName] = useState(saved?.name ?? "");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [scroll, setScroll] = useState(true);
+
+  useEffect(() => {
+    if (isNew) beginDraft({ kind: "template", templateId: null, programme: asProgramme([]) });
+    else if (saved) {
+      beginDraft({ kind: "template", templateId: saved.id, programme: asProgramme(saved.exercises) });
+      setName(saved.name);
+    }
+    return () => endDraft();
+    // Only when the template itself first loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, saved?.id]);
+
+  if (!isNew && !saved) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
+        <Stack.Screen options={{ title: "Template" }} />
+        {templates.isPending ? null : <EmptyState title="Template not found" body="It may have been deleted." action={{ label: "Back", onPress: () => router.back() }} />}
+      </View>
+    );
+  }
+
+  const exercises = draft?.kind === "template" ? (draft.programme.days[0]?.exercises ?? []) : [];
+  const persist = (then?: (t: { id: string; name: string; exercises: typeof exercises }) => void) => {
+    const err = templateNameError(name, templates.data ?? [], saved?.id);
+    setNameError(err);
+    if (err) return haptic.warning();
+    if (!exercises.length) return toast("Add an exercise first.", "error");
+    save.mutate(
+      { ...(saved ? { id: saved.id } : {}), name, exercises },
+      {
+        onSuccess: (t) => {
+          haptic.success();
+          if (then) then(t);
+          else {
+            toast("Template saved.");
+            router.back();
+          }
+        },
+        onError: () => toast("Could not save. Check your connection.", "error"),
+      },
+    );
+  };
+
+  const startNow = () => {
+    if (!exercises.length) return toast("Add an exercise first.", "error");
+    if (saved && !draft?.dirty && name.trim() === saved.name) return begin(templateDay(saved), TEMPLATE_PROGRAMME);
+    persist((t) => begin(templateDay(t), TEMPLATE_PROGRAMME));
+  };
+
+  const confirmDelete = () =>
+    saved &&
+    Alert.alert(`Delete ${saved.name}?`, "Workouts you did from it stay in your history.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => remove.mutate(saved.id, { onSuccess: () => { toast("Template deleted."); router.back(); }, onError: () => toast("Could not delete. Check your connection.", "error") }) },
+    ]);
+
+  return (
+    <ScrollView scrollEnabled={scroll} style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
+      <Stack.Screen options={{ title: isNew ? "New template" : saved?.name ?? "Template" }} />
+      <TextField label="Name" value={name} onChangeText={setName} placeholder="For example, Push day" maxLength={60} error={nameError} />
+      <SectionLabel right={<Text variant="caption" tone="muted">{exercises.length ? templateSummary({ exercises }) : ""}</Text>}>Exercises</SectionLabel>
+      {exercises.length === 0 ? <Text tone="muted">No exercises yet. Add the first one.</Text> : null}
+      <ExerciseList
+        exercises={exercises}
+        onDragging={(d) => setScroll(!d)}
+        onMove={(from, to) => updateDraft((p) => movePlanExercise(p, DAY_ID, from, to))}
+        onPatch={(i, patch) => updateDraft((p) => updatePlanExercise(p, DAY_ID, i, patch))}
+        onRemove={(i) => updateDraft((p) => removePlanExercise(p, DAY_ID, i))}
+      />
+      <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: DAY_ID } })} />
+      <View style={{ gap: space.sm, marginTop: space.md }}>
+        <Button label="Start workout" icon={<Play size={18} color={c.onAccent} />} loading={save.isPending} onPress={startNow} />
+        <Button label="Save template" variant="secondary" disabled={save.isPending} onPress={() => persist()} />
+        {saved ? <Button label="Delete template" variant="ghost" loading={remove.isPending} onPress={confirmDelete} /> : null}
+      </View>
+    </ScrollView>
+  );
+}

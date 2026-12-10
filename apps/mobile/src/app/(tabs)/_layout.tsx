@@ -7,6 +7,7 @@ import { LogHex } from "@/components/CoreIcon";
 import { crumbTabPress } from "@/lib/breadcrumbs";
 import { useDisplay } from "@/lib/display";
 import { useColours, useScheme } from "@/ui";
+import { useCustomExerciseSync } from "@/data/library";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -23,6 +24,8 @@ const RENDERING = { default: "template", selected: "original" } as const;
 export default function TabsLayout() {
   const c = useColours();
   const scheme = useScheme();
+  // The member's own exercises join the library, swap and add once signed in.
+  useCustomExerciseSync();
   const src = (icon: Icon) => ({ default: icon.outline, selected: icon[scheme] });
 
   return (
