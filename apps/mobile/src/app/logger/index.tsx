@@ -288,7 +288,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
         {s.setType === "warmup" ? "Warm-up set" : `Set ${setLabel(e, index)} of ${working}`}
-        {resting !== null ? ` · Resting ${formatClock(resting)}` : ""}
+        {resting !== null ? ` · ${w.restFrom?.endedAt !== undefined ? "Rested" : "Resting"} ${formatClock(resting)}` : ""}
       </Text>
       <View style={{ flexDirection: "row", gap: space.md }}>
         {labels.weight ? (
@@ -449,7 +449,7 @@ function RestBar({ w, now }: { w: LiveWorkout; now: number }) {
         </View>
         {chip("-15 s", "Rest 15 seconds less", () => apply((x) => adjustRest(x, -REST_STEP_SEC, Date.now())))}
         {chip("+15 s", "Rest 15 seconds more", () => apply((x) => adjustRest(x, REST_STEP_SEC, Date.now())))}
-        {chip("Skip", "Skip rest", () => apply(skipRest))}
+        {chip("Skip", "Skip rest", () => apply((x) => skipRest(x, Date.now())))}
       </View>
     </View>
   );

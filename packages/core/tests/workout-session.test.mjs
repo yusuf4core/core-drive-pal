@@ -3,7 +3,7 @@ import { exerciseById } from "../src/exercises.ts";
 import {
   AUTO_FINISH_AFTER_MS, activeSetElapsedSec, addExercise, addSet, addWarmupSet, adjustRest, finishLiveWorkout, findSet, focused, formatClock,
   isIdle, lastWorkingSets, liveEntry, prefillSets, removeExercise, removeSet, repRange, restElapsedSec, restRemainingSec, restText, sessionDetail,
-  setInputLabels, setNote, setText, skipRest, startSet, startWorkout, swapAlternatives, swapExercise, tickSet, timingSummary, toggleWarmup,
+  setInputLabels, setNote, setText, skipRest, endRestCountdown, startSet, startWorkout, swapAlternatives, swapExercise, tickSet, timingSummary, toggleWarmup,
   updateSet, workoutPrs,
 } from "../src/workout-session.ts";
 
@@ -136,14 +136,33 @@ describe("Start set and rest timing", () => {
     expect(w.rest).toMatchObject({ afterSetId: setId(w, 0, 1), startedAt: s(200) });
   });
 
-  it("rest still counts to Start set after the countdown is skipped", () => {
+  it("Skip records the rest up to the moment it is tapped", () => {
     let w = start();
     w = tickSet(w, setId(w, 0, 0), s(0));
-    w = skipRest(w);
-    expect(restRemainingSec(w, s(5))).toBe(0);
-    expect(restElapsedSec(w, s(95))).toBe(95);
+    w = skipRest(w, s(40));
+    expect(restRemainingSec(w, s(41))).toBe(0);
+    expect(restElapsedSec(w, s(95))).toBe(40);
+    // A second Skip does not move the end.
+    w = skipRest(w, s(60));
     w = startSet(w, setId(w, 0, 1), s(95));
-    expect(w.exercises[0].sets[1].restSeconds).toBe(95);
+    expect(w.exercises[0].sets[1].restSeconds).toBe(40);
+  });
+
+  it("rest still counts to Start set after the countdown ends on its own", () => {
+    let w = start();
+    w = tickSet(w, setId(w, 0, 0), s(0));
+    w = endRestCountdown(w);
+    expect(w.rest).toBeNull();
+    expect(restElapsedSec(w, s(200))).toBe(200);
+    w = startSet(w, setId(w, 0, 1), s(200));
+    expect(w.exercises[0].sets[1].restSeconds).toBe(200);
+  });
+
+  it("a new tick after Skip measures rest afresh", () => {
+    let w = start();
+    w = skipRest(tickSet(w, setId(w, 0, 0), s(0)), s(10));
+    w = tickSet(w, setId(w, 0, 1), s(100));
+    expect(w.restFrom).toEqual({ setId: setId(w, 0, 1), at: s(100) });
   });
 
   it("-15 s / +15 s changes the timer and the exercise's rest", () => {

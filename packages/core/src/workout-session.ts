@@ -59,8 +59,8 @@ export type LiveWorkout = {
   exercises: LiveExercise[];
   focus: { exIdx: number; setIdx: number };
   view: "focus" | "list";
-  /** The last tick. Rest is measured from here to Start set. */
-  restFrom: { setId: string; at: number } | null;
+  /** The last tick. Rest is measured from here to Start set, or to Skip when rest was skipped. */
+  restFrom: { setId: string; at: number; endedAt?: number | undefined } | null;
   /** The countdown after a tick. */
   rest: RestTimer | null;
   /** The set being timed after Start set. */
@@ -401,7 +401,7 @@ export function startSet(w: LiveWorkout, setId: string, now: number): LiveWorkou
   const found = findSet(w, setId);
   if (!found || found.set.done) return w;
   let next = w.activeSetId && w.activeSetId !== setId ? mapSet(w, w.activeSetId, untimed) : w;
-  const restSeconds = next.restFrom ? Math.max(0, Math.round((now - next.restFrom.at) / 1000)) : undefined;
+  const restSeconds = next.restFrom ? Math.max(0, Math.round(((next.restFrom.endedAt ?? now) - next.restFrom.at) / 1000)) : undefined;
   next = mapSet(next, setId, (s) => ({ ...untimed(s), startedAt: now, ...(restSeconds !== undefined ? { restSeconds } : {}) }));
   return { ...next, activeSetId: setId, restFrom: null, rest: null, focus: { exIdx: found.exIdx, setIdx: found.setIdx } };
 }
@@ -444,9 +444,15 @@ export function adjustRest(w: LiveWorkout, deltaSec: number, now: number): LiveW
   return { ...withRest, rest: endsAt <= now ? null : { ...w.rest, endsAt, totalSec: Math.max(1, Math.round((endsAt - w.rest.startedAt) / 1000)) } };
 }
 
-/** Stops the countdown. Rest is still measured until Start set. */
-export function skipRest(w: LiveWorkout): LiveWorkout {
-  return { ...w, rest: null };
+/** Skip: stops the countdown and ends the rest now. The next Start set records rest up to this moment. */
+export function skipRest(w: LiveWorkout, now: number): LiveWorkout {
+  const restFrom = w.restFrom && w.restFrom.endedAt === undefined ? { ...w.restFrom, endedAt: Math.max(w.restFrom.at, now) } : w.restFrom;
+  return { ...w, rest: null, restFrom };
+}
+
+/** The countdown reached zero on its own. Rest is still measured until Start set. */
+export function endRestCountdown(w: LiveWorkout): LiveWorkout {
+  return w.rest ? { ...w, rest: null } : w;
 }
 
 export function restRemainingSec(w: Pick<LiveWorkout, "rest">, now: number): number {
@@ -455,7 +461,7 @@ export function restRemainingSec(w: Pick<LiveWorkout, "rest">, now: number): num
 
 /** Seconds since the last tick, for the rest clock once the countdown is over. */
 export function restElapsedSec(w: Pick<LiveWorkout, "restFrom">, now: number): number {
-  return w.restFrom ? Math.max(0, Math.floor((now - w.restFrom.at) / 1000)) : 0;
+  return w.restFrom ? Math.max(0, Math.floor(((w.restFrom.endedAt ?? now) - w.restFrom.at) / 1000)) : 0;
 }
 
 /** How long the set being timed has been going. */

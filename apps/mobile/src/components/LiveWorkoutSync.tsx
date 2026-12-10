@@ -2,7 +2,7 @@
 // server as sets change, schedules the end-of-rest alert, buzzes when rest ends in the app, asks
 // "Finish this workout?" after 30 minutes without a set, and reopens the logger after the app was closed.
 import { ageOn } from "@4core/core/game-replay";
-import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, skipRest } from "@4core/core/workout-session";
+import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
@@ -10,7 +10,7 @@ import { useProfile } from "@/data/queries";
 import { useFinishWorkout, useTrainActions, useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { getLive, loadLiveWorkout, updateLive, useLiveState } from "@/lib/live-workout";
-import { cancelRestEnd, restActivity, scheduleRestEnd } from "@/lib/rest-timer";
+import { askForRestAlerts, cancelRestEnd, declineRestAlerts, restActivity, scheduleRestEnd, shouldAskForRestAlerts } from "@/lib/rest-timer";
 
 const SAVE_AFTER_MS = 600;
 const IDLE_CHECK_MS = 30_000;
@@ -67,6 +67,21 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     const next = w ? focused(w).exercise?.name ?? null : null;
     void scheduleRestEnd(endsAt, next);
     restActivity.start({ workoutTitle: title, endsAt, nextUp: next });
+    // The first rest timer is the moment the alert makes sense, so that is when we ask.
+    void shouldAskForRestAlerts().then((ask) => {
+      if (!ask) return;
+      Alert.alert("Rest alerts", "So we can tell you when your rest is up.", [
+        { text: "Not now", style: "cancel", onPress: () => void declineRestAlerts() },
+        {
+          text: "Allow",
+          onPress: () =>
+            void askForRestAlerts().then((granted) => {
+              const latest = getLive()?.rest;
+              if (granted && latest) void scheduleRestEnd(latest.endsAt, next);
+            }),
+        },
+      ]);
+    }).catch(() => undefined);
   }, [endsAt, title]);
 
   // In the app, the logger shows the countdown; here the phone buzzes when it reaches zero.
@@ -76,7 +91,7 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
       const w = getLive();
       if (!w?.rest || restRemainingSec(w, Date.now()) > 0) return;
       if (AppState.currentState === "active") haptic.success();
-      updateLive(skipRest);
+      updateLive(endRestCountdown);
     }, Math.max(0, endsAt - Date.now()));
     return () => clearTimeout(t);
   }, [endsAt]);

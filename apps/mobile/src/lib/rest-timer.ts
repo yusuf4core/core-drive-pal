@@ -1,12 +1,13 @@
 // The rest timer outside the app: a local notification when rest ends, so the phone buzzes in a pocket or with the
 // app in the background. In the app the logger shows the countdown and plays a haptic itself, so the notification
 // stays quiet while the app is open.
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 const REST_KIND = "rest-end";
 let scheduledId: string | null = null;
-let asked = false;
+const ASKED_KEY = "fourcore-rest-alerts-asked";
 
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
@@ -16,14 +17,26 @@ Notifications.setNotificationHandler({
   },
 });
 
-/** Asks once for permission to alert at the end of rest. Called when a workout starts. */
-export async function askForRestAlerts(): Promise<boolean> {
+/**
+ * Whether to ask for rest alerts now: only the first time a rest timer starts, never during onboarding, and never
+ * again once asked. Declined is fine: the logger still shows the timer and buzzes in the app.
+ */
+export async function shouldAskForRestAlerts(): Promise<boolean> {
   if (Platform.OS === "web") return false;
-  const current = await Notifications.getPermissionsAsync();
-  if (current.granted || asked) return current.granted;
-  asked = true;
+  const [current, asked] = await Promise.all([Notifications.getPermissionsAsync(), AsyncStorage.getItem(ASKED_KEY)]);
+  return current.status === "undetermined" && current.canAskAgain && asked === null;
+}
+
+/** Shows the system prompt for rest alerts, once. */
+export async function askForRestAlerts(): Promise<boolean> {
+  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
   const next = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
   return next.granted;
+}
+
+/** Records that the member chose Not now, so the question does not come back. */
+export async function declineRestAlerts(): Promise<void> {
+  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
 }
 
 /** Schedules the rest alert for endsAt, replacing any earlier one. */

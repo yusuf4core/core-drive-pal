@@ -11,7 +11,6 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useLive } from "@/lib/live-workout";
-import { askForRestAlerts } from "@/lib/rest-timer";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 
 /** A planned session: every exercise with its sets, reps, rest and target RIR, and Start workout. */
@@ -37,7 +36,6 @@ export default function SessionScreen() {
     }
     haptic.success();
     start({ day, saved: plan, ctx });
-    void askForRestAlerts().catch(() => undefined);
     router.push("/logger");
   };
 
