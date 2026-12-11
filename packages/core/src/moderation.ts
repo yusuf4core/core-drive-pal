@@ -1,0 +1,76 @@
+// What members write for others to see: a basic UK profanity filter, and the signs that someone may need help. Pure.
+// Runs on the server (the squad edge function), so a changed app cannot skip it. AI moderation is a hook there.
+
+export const CAPTION_MAX = 500;
+export const TITLE_MAX = 80;
+export const COMMENT_MAX = 300;
+
+export const KEEP_FRIENDLY = "That message wasn’t sent. Keep it friendly.";
+export const NO_CONTACT_DETAILS = "Under 18s can’t share phone numbers, emails, handles or links.";
+
+/** Shown to someone whose words suggest they may hurt themself. Free, UK, at any hour. */
+export const SUPPORT_NOTE = {
+  title: "You’re not on your own",
+  body: "If things feel hard right now, talking can help. These are free, day or night.",
+  lines: [
+    { name: "Samaritans", how: "Call 116 123" },
+    { name: "Shout", how: "Text SHOUT to 85258" },
+    { name: "Childline, under 19", how: "Call 0800 1111" },
+  ],
+} as const;
+
+export type TextVerdict = { ok: true; text: string; masked: boolean; support: boolean } | { ok: false; reason: string };
+
+// Mild: the word goes through with its letters starred.
+const MILD = ["damn", "bloody", "crap", "piss", "pissed", "pissing", "arse", "arsehole", "bollocks", "bugger", "shit", "shite", "shitty", "bullshit", "bastard", "tosser", "knob", "knobhead", "wank", "wanker", "bellend", "prick", "dick", "dickhead", "twat"];
+// Strong: the whole text is stopped. Whole words, with their common endings.
+const STRONG = ["fuck", "fucker", "fucked", "fucking", "fuckin", "motherfucker", "cunt", "bitch", "slut", "slag", "whore", "nonce", "paedo", "pedo", "rape", "rapist", "porn", "nude", "nudes", "nigger", "nigga", "faggot", "fag", "retard", "retarded", "spastic", "spaz", "paki", "chink", "tranny", "kike", "gyppo", "pikey"];
+const PHRASES = [
+  /\bkill (?:yourself|urself|your self)\b/, /\bkys\b/, /\b(?:go|just) die\b/, /\bi(?:'|’)?(?:ll| will| am going to|m gonna) (?:kill|hurt|batter|stab|find) (?:you|u|ya)\b/,
+  /\b(?:nobody|no one) likes (?:you|u)\b/, /\b(?:you|u|you're|ur|you are) (?:are )?(?:so )?(?:a )?(?:fat|ugly|worthless|disgusting|pathetic)\b/, /\bsend (?:me )?(?:nudes|pics)\b/, /\bfat (?:freak|pig|cow)\b/,
+];
+const CONTACT = [/(?:https?:\/\/|www\.)\S+/i, /\b[a-z0-9-]+\.(?:com|co\.uk|net|org|gg|me|io|app|tv|ly)\b/i, /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/i, /(?:^|\s)@[a-z0-9_.]{3,}/i, /(?:\+?\d[\s().-]*){9,}/, /\b(?:snap(?:chat)?|insta(?:gram)?|whats ?app|discord|telegram|tiktok)\s*(?:me|is|:|=|@)/i];
+const SELF_HARM = [/\b(?:kill|hurt|harm|cut|cutting|killing|hurting|harming) (?:myself|my self)\b/, /\bend (?:it all|my life)\b/, /\bsuicid(?:e|al)\b/, /\bself ?-?harm/, /\b(?:want|wanna|going) (?:to )?die\b/, /\bdon(?:'|’)?t want to (?:live|be here|be alive)\b/];
+
+const SWAPS: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i", "*": "" };
+/** A word as it is meant: lower case, number and symbol swaps undone. */
+const plain = (word: string) => word.toLowerCase().replace(/[0134578@$!]/g, (c) => SWAPS[c] ?? c).replace(/[^a-z]/g, "");
+/** "fuuuck" and "fuckkk": stretched letters back to one, on both sides of a comparison. */
+const squash = (w: string) => w.replace(/(.)\1+/g, "$1");
+const asSet = (words: string[]) => new Set(words.flatMap((w) => [w, `${w}s`]).map(squash));
+const MILD_SET = asSet(MILD);
+const STRONG_SET = asSet(STRONG);
+const exact = new Set([...MILD, ...STRONG].flatMap((w) => [w, `${w}s`]));
+
+const isWord = (word: string, set: Set<string>) => {
+  const p = plain(word);
+  if (p.length < 3) return false;
+  // Squashing turns "good" into "god" and "cook" into "cok": only trust it when a letter is stretched three times.
+  return exact.has(p) ? set.has(squash(p)) : /(.)\1\1/.test(p) && set.has(squash(p));
+};
+
+/** Letters spelled out one by one, as "f u c k" and "f.u.c.k", joined up. */
+const spelledOut = (text: string) => (text.match(/(?:\b[a-z0-9@$!]\b[\s._*-]*){3,}/gi) ?? []).map((m) => m.replace(/[\s._*-]/g, ""));
+
+/** Checks a caption, title or comment. Mild words are starred; strong ones, threats and bullying stop it. */
+export function moderateText(raw: string, age: number): TextVerdict {
+  // Characters that show as nothing, used to break words up.
+  const text = raw.normalize("NFKC").replace(/[­​-‏‪-‮⁠﻿]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const lower = text.toLowerCase();
+  const words = text.split(/[^\p{L}\p{N}@$!*'’]+/u).filter(Boolean);
+  if (words.some((w) => isWord(w, STRONG_SET)) || spelledOut(text).some((w) => isWord(w, STRONG_SET)) || PHRASES.some((p) => p.test(lower))) return { ok: false, reason: KEEP_FRIENDLY };
+  if (age < 18 && CONTACT.some((p) => p.test(text))) return { ok: false, reason: NO_CONTACT_DETAILS };
+  const out = text.replace(/[\p{L}\p{N}@$!]+/gu, (w) => (isWord(w, MILD_SET) ? `${w[0]}${"*".repeat(w.length - 1)}` : w));
+  return { ok: true, text: out, masked: out !== text, support: SELF_HARM.some((p) => p.test(lower)) };
+}
+
+export const REPORT_REASONS = [
+  { id: "bullying", label: "Bullying or unkind" },
+  { id: "sexual", label: "Nudity or sexual content" },
+  { id: "hate", label: "Hate or discrimination" },
+  { id: "violence", label: "Threats or violence" },
+  { id: "self-harm", label: "Worried about someone’s safety" },
+  { id: "spam", label: "Spam or fake" },
+  { id: "other", label: "Something else" },
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number]["id"];

@@ -45,6 +45,28 @@ export type Database = {
         }
         Relationships: []
       }
+      blocks: {
+        Row: {
+          blocked_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          blocked_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       calorie_adjustments: {
         Row: {
           adjusted_on: string
@@ -549,6 +571,34 @@ export type Database = {
         }
         Relationships: []
       }
+      friendships: {
+        Row: {
+          accepted_at: string | null
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       game_state: {
         Row: {
           active_days: number
@@ -564,6 +614,7 @@ export type Database = {
           streak_last_secured_on: string | null
           updated_at: string
           user_id: string
+          week_key: string | null
           weekly_xp: number
           xp: number
         }
@@ -582,6 +633,7 @@ export type Database = {
           streak_last_secured_on?: string | null
           updated_at?: string
           user_id: string
+          week_key?: string | null
           weekly_xp?: number
           xp?: number
         }
@@ -599,8 +651,34 @@ export type Database = {
           streak_last_secured_on?: string | null
           updated_at?: string
           user_id?: string
+          week_key?: string | null
           weekly_xp?: number
           xp?: number
+        }
+        Relationships: []
+      }
+      hidden_items: {
+        Row: {
+          comment_id: string | null
+          created_at: string
+          id: string
+          post_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          post_id?: string | null
+          user_id?: string
+        }
+        Update: {
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          post_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -643,6 +721,7 @@ export type Database = {
           outcome: Database["public"]["Enums"]["league_outcome"] | null
           points_won: number
           rank: number | null
+          reached_at: string
           updated_at: string
           user_id: string
           weekly_xp: number
@@ -655,6 +734,7 @@ export type Database = {
           outcome?: Database["public"]["Enums"]["league_outcome"] | null
           points_won?: number
           rank?: number | null
+          reached_at?: string
           updated_at?: string
           user_id: string
           weekly_xp?: number
@@ -666,6 +746,7 @@ export type Database = {
           outcome?: Database["public"]["Enums"]["league_outcome"] | null
           points_won?: number
           rank?: number | null
+          reached_at?: string
           updated_at?: string
           user_id?: string
           weekly_xp?: number
@@ -682,6 +763,7 @@ export type Database = {
       }
       leagues: {
         Row: {
+          closed_at: string | null
           created_at: string
           ends_at: string
           id: string
@@ -692,6 +774,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          closed_at?: string | null
           created_at?: string
           ends_at: string
           id?: string
@@ -701,6 +784,7 @@ export type Database = {
           week_key: string
         }
         Update: {
+          closed_at?: string | null
           created_at?: string
           ends_at?: string
           id?: string
@@ -773,6 +857,31 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_queue: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          payload: Json
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          payload?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          payload?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       notification_settings: {
         Row: {
           coach: boolean
@@ -837,6 +946,28 @@ export type Database = {
           updated_at?: string
           user_id?: string
           weekly_checkin?: boolean
+        }
+        Relationships: []
+      }
+      nudges: {
+        Row: {
+          created_at: string
+          id: string
+          to_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          to_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          to_id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1066,6 +1197,136 @@ export type Database = {
         }
         Relationships: []
       }
+      post_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          moderation: string
+          post_id: string
+          removed_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          moderation?: string
+          post_id: string
+          removed_at?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          moderation?: string
+          post_id?: string
+          removed_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      post_photos: {
+        Row: {
+          created_at: string
+          height: number
+          id: string
+          moderation: string
+          path: string
+          position: number
+          post_id: string
+          user_id: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          height: number
+          id?: string
+          moderation?: string
+          path: string
+          position: number
+          post_id: string
+          user_id: string
+          width: number
+        }
+        Update: {
+          created_at?: string
+          height?: number
+          id?: string
+          moderation?: string
+          path?: string
+          position?: number
+          post_id?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: []
+      }
+      posts: {
+        Row: {
+          caption: string
+          created_at: string
+          id: string
+          moderation: string
+          removed_at: string | null
+          title: string
+          user_id: string
+          visibility: string
+          workout: Json
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          id?: string
+          moderation?: string
+          removed_at?: string | null
+          title: string
+          user_id: string
+          visibility?: string
+          workout: Json
+          workout_id?: string | null
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          id?: string
+          moderation?: string
+          removed_at?: string | null
+          title?: string
+          user_id?: string
+          visibility?: string
+          workout?: Json
+          workout_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           activity: Database["public"]["Enums"]["activity_level"] | null
@@ -1080,6 +1341,7 @@ export type Database = {
           equipment: Database["public"]["Enums"]["equipment_access"] | null
           experience: Database["public"]["Enums"]["experience_level"] | null
           first_name: string
+          friend_code: string
           goal: Database["public"]["Enums"]["goal_type"] | null
           height_cm: number | null
           id: string
@@ -1108,6 +1370,7 @@ export type Database = {
           equipment?: Database["public"]["Enums"]["equipment_access"] | null
           experience?: Database["public"]["Enums"]["experience_level"] | null
           first_name?: string
+          friend_code?: string
           goal?: Database["public"]["Enums"]["goal_type"] | null
           height_cm?: number | null
           id: string
@@ -1135,6 +1398,7 @@ export type Database = {
           equipment?: Database["public"]["Enums"]["equipment_access"] | null
           experience?: Database["public"]["Enums"]["experience_level"] | null
           first_name?: string
+          friend_code?: string
           goal?: Database["public"]["Enums"]["goal_type"] | null
           height_cm?: number | null
           id?: string
@@ -1185,6 +1449,46 @@ export type Database = {
           taken_at?: string
           taken_on?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      reports: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          reason: string
+          reported_id: string | null
+          status: string
+          subject_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: Json
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string
+          reason: string
+          reported_id?: string | null
+          status?: string
+          subject_id: string
+          user_id?: string | null
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          reason?: string
+          reported_id?: string | null
+          status?: string
+          subject_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1315,14 +1619,17 @@ export type Database = {
           body_map: string | null
           created_at: string
           id: string
+          league_name: boolean
           leagues: boolean
           log_button_side: string
           photo_reminders: boolean
           photos_on_phone_only: boolean
+          posts_on: boolean
           share_level: boolean
           share_prs: boolean
           share_streak: boolean
           share_workouts: boolean
+          squad_on: boolean
           timezone: string
           training_time_slot:
             | Database["public"]["Enums"]["training_time_slot"]
@@ -1336,14 +1643,17 @@ export type Database = {
           body_map?: string | null
           created_at?: string
           id?: string
+          league_name?: boolean
           leagues?: boolean
           log_button_side?: string
           photo_reminders?: boolean
           photos_on_phone_only?: boolean
+          posts_on?: boolean
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
           share_workouts?: boolean
+          squad_on?: boolean
           timezone?: string
           training_time_slot?:
             | Database["public"]["Enums"]["training_time_slot"]
@@ -1356,14 +1666,17 @@ export type Database = {
           body_map?: string | null
           created_at?: string
           id?: string
+          league_name?: boolean
           leagues?: boolean
           log_button_side?: string
           photo_reminders?: boolean
           photos_on_phone_only?: boolean
+          posts_on?: boolean
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
           share_workouts?: boolean
+          squad_on?: boolean
           timezone?: string
           training_time_slot?:
             | Database["public"]["Enums"]["training_time_slot"]
@@ -1854,6 +2167,130 @@ export type Database = {
           target_plan: string
         }
         Returns: undefined
+      }
+      accept_friend_request: {
+        Args: { requester: string }
+        Returns: boolean
+      }
+      blocked_members: {
+        Args: never
+        Returns: {
+          first_name: string
+          id: string
+          username: string | null
+        }[]
+      }
+      member_by_code: {
+        Args: { code: string }
+        Returns: {
+          avatar_path: string | null
+          first_name: string
+          id: string
+          relation: string
+          username: string | null
+        }[]
+      }
+      my_last_league: {
+        Args: never
+        Returns: {
+          outcome: Database["public"]["Enums"]["league_outcome"]
+          rank: number
+          tier: Database["public"]["Enums"]["league_tier"]
+          week_key: string
+        }[]
+      }
+      my_league: {
+        Args: never
+        Returns: {
+          avatar_path: string | null
+          ends_at: string
+          first_name: string | null
+          is_friend: boolean
+          is_me: boolean
+          joined_at: string
+          member_key: string
+          rank: number
+          reached_at: string
+          size: number
+          starts_at: string
+          tier: Database["public"]["Enums"]["league_tier"]
+          user_id: string | null
+          weekly_xp: number
+        }[]
+      }
+      nudge: {
+        Args: { target: string }
+        Returns: boolean
+      }
+      report_item: {
+        Args: { details?: string; subject: string; what: string; why: string }
+        Returns: undefined
+      }
+      run_league_week: {
+        Args: never
+        Returns: number
+      }
+      search_members: {
+        Args: { term: string }
+        Returns: {
+          avatar_path: string | null
+          first_name: string
+          id: string
+          relation: string
+          username: string | null
+        }[]
+      }
+      send_friend_request: {
+        Args: { target: string }
+        Returns: string
+      }
+      squad_comments: {
+        Args: { post: string }
+        Returns: {
+          avatar_path: string | null
+          body: string
+          can_delete: boolean
+          created_at: string
+          first_name: string
+          id: string
+          user_id: string
+        }[]
+      }
+      squad_feed: {
+        Args: { before?: string; max_posts?: number; only_post?: string }
+        Returns: {
+          avatar_path: string | null
+          caption: string
+          comments: number
+          created_at: string
+          first_name: string
+          id: string
+          liked: boolean
+          liked_by: string[]
+          likes: number
+          photos: Json
+          title: string
+          user_id: string
+          username: string | null
+          visibility: string
+          workout: Json
+        }[]
+      }
+      squad_people: {
+        Args: never
+        Returns: {
+          avatar_path: string | null
+          first_name: string
+          id: string
+          level: number | null
+          nudged: boolean
+          nudged_me_at: string | null
+          relation: string
+          since: string
+          streak: number | null
+          username: string | null
+          weekly_xp: number | null
+        }[]
       }
       username_available: {
         Args: { candidate: string; for_user?: string }

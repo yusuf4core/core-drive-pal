@@ -3,6 +3,7 @@
 // (git-ignored), never to the console.
 //
 // Usage: bun run test:sim-user            creates a new member and replaces the previous one
+//        bun run test:sim-user -- --two    creates two, Jake and Sam, for Squad
 //        bun run test:sim-user -- --delete removes every member this script made
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
@@ -26,11 +27,13 @@ async function removeSimUsers(): Promise<number> {
   }
   for (const id of ids) {
     // Photos first: storage objects do not cascade from auth.users.
-    const { data: files, error } = await admin.storage.from(PHOTO_BUCKET).list(id, { limit: 1000 });
-    if (error) throw error;
-    if (files.length) {
-      const removed = await admin.storage.from(PHOTO_BUCKET).remove(files.map((f) => `${id}/${f.name}`));
-      if (removed.error) throw removed.error;
+    for (const bucket of [PHOTO_BUCKET, "post-photos"]) {
+      const { data: files, error } = await admin.storage.from(bucket).list(id, { limit: 1000 });
+      if (error) throw error;
+      if (files.length) {
+        const removed = await admin.storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`));
+        if (removed.error) throw removed.error;
+      }
     }
     await admin.auth.admin.deleteUser(id);
   }
@@ -57,11 +60,10 @@ async function missLastSession(userId: string) {
   if (gone.error) throw gone.error;
 }
 
-async function create() {
-  const removed = await removeSimUsers();
-  if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
+async function createOne(firstName: string): Promise<{ email: string; password: string }> {
   const tag = crypto.randomUUID().slice(0, 8);
-  const email = `sim.${tag}@example.com`;
+  const name = firstName.toLowerCase();
+  const email = `sim.${name}.${tag}@example.com`;
   // Short enough to type on the simulator keyboard: three groups of four lowercase letters and digits, with no
   // look-alikes (0, o, 1, l, i), about 60 bits. The member is throwaway and deleted after the run.
   const password = typeablePassword();
@@ -69,7 +71,7 @@ async function create() {
     email,
     password,
     email_confirm: true,
-    user_metadata: { sim_user: true, first_name: "Jake", date_of_birth: "1994-03-14" },
+    user_metadata: { sim_user: true, first_name: firstName, date_of_birth: "1994-03-14" },
   });
   if (error || !created.user) throw new Error(`Could not create the simulator member: ${error?.message}`);
   const db = createFourCoreClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -77,11 +79,27 @@ async function create() {
   if (signInError) throw signInError;
   // Its own username: jake_demo belongs to the shared demo member.
   // About 4 weeks of workouts, so the muscle map and This week have something to show.
-  const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}`, days: 28 });
+  const seeded = await seedMember(admin, db, created.user.id, { username: `${name}_sim_${tag}`, days: 28 });
+  // Seeding writes Jake's profile, name and all.
+  const named = await admin.from("profiles").update({ first_name: firstName }).eq("id", created.user.id);
+  if (named.error) throw named.error;
   await missLastSession(created.user.id);
-  writeFileSync(CREDENTIALS, `SIM_USER_EMAIL=${email}\nSIM_USER_PASSWORD=${password}\n`, { mode: 0o600 });
-  console.log(`Seeded ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
-  console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove the member with --delete when done.`);
+  console.log(`Seeded ${firstName}, ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
+  return { email, password };
+}
+
+/** One member, or with --two a second to be friends with. */
+async function create() {
+  const removed = await removeSimUsers();
+  if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
+  const lines: string[] = [];
+  for (const [i, name] of (process.argv.includes("--two") ? ["Jake", "Sam"] : ["Jake"]).entries()) {
+    const { email, password } = await createOne(name);
+    const prefix = i ? "SIM_USER_2" : "SIM_USER";
+    lines.push(`${prefix}_EMAIL=${email}`, `${prefix}_PASSWORD=${password}`);
+  }
+  writeFileSync(CREDENTIALS, `${lines.join("\n")}\n`, { mode: 0o600 });
+  console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove with --delete when done.`);
 }
 
 if (process.argv.includes("--delete")) {

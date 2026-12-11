@@ -56,7 +56,8 @@ export const USER_TABLES: Array<[table: string, owner: string, order?: string]> 
   ["custom_exercises", "user_id"], ["exercise_muscles", "user_id"], ["workout_templates", "user_id"],
   ["progress_photos", "user_id"], ["known_lifts", "user_id"], ["music_preferences", "user_id", "updated_at"],
   ["game_state", "user_id"], ["xp_events", "user_id"], ["user_badges", "user_id"], ["league_members", "user_id"], ["muscle_levels", "user_id", "updated_at"],
+  ["friendships", "requester_id"], ["blocks", "user_id"], ["nudges", "user_id"], ["posts", "user_id"], ["post_photos", "user_id"], ["post_likes", "user_id"], ["post_comments", "user_id"], ["hidden_items", "user_id"], ["reports", "user_id"],
   ["feedback", "user_id"], ["error_logs", "user_id"],
 ];
 /** Buckets with a folder per member (<user id>/...). Progress photos are private and leave with the account. */
-export const USER_BUCKETS = ["avatars", "progress-photos"];
+export const USER_BUCKETS = ["avatars", "progress-photos", "post-photos"];

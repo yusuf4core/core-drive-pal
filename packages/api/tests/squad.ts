@@ -1,0 +1,152 @@
+// Live check of Squad: posting, comments and the words filter through the squad edge function, and the Monday league
+// reset for a test week, against the rules in packages/core. Makes its own members and deletes them.
+// Usage: bun run test:squad
+import { createClient } from "@supabase/supabase-js";
+import { type LeagueTier } from "@4core/core/game";
+import { rankLeague, tierAfter } from "@4core/core/league-week";
+import { KEEP_FRIENDLY } from "@4core/core/moderation";
+import { acceptFriendRequest, addComment, createFourCoreClient, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
+
+const url = process.env["SUPABASE_URL"]!;
+const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+const admin = createClient(url, process.env["SUPABASE_SECRET_KEY"]!, { auth: { persistSession: false, autoRefreshToken: false } });
+const run = Date.now().toString(36);
+const results: Array<[string, boolean, string | undefined]> = [];
+const check = (name: string, pass: boolean, detail?: unknown) => results.push([name, pass, detail === undefined ? undefined : JSON.stringify(detail)]);
+const users: string[] = [];
+const leagues: string[] = [];
+
+async function user(label: string) {
+  const email = `squad-${label}-${run}@example.com`;
+  const password = `Sq-${run}-${crypto.randomUUID()}`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+  if (error) throw error;
+  users.push(data.user.id);
+  const username = `${label}_${run}`.toLowerCase().slice(0, 20);
+  await admin.from("profiles").update({ username }).eq("id", data.user.id);
+  const db = createFourCoreClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: e } = await db.auth.signInWithPassword({ email, password });
+  if (e) throw e;
+  return { id: data.user.id, username, db };
+}
+
+/** A JPEG in shape, 80 by 60, with a place and a comment in it. */
+function jpegWithPlace(): Uint8Array {
+  const text = (s: string) => [...s].map((ch) => ch.charCodeAt(0));
+  const seg = (marker: number, body: number[]) => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+  return new Uint8Array([0xff, 0xd8, ...seg(0xe1, text("Exif\0\0GPSLatitude 51.5")), ...seg(0xfe, text("home address")), ...seg(0xc0, [8, 0, 60, 0, 80, 1, 1, 0x11, 0]), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 1, 2, 3, 0xff, 0xd9]);
+}
+
+async function main() {
+  const a = await user("Alex");
+  const b = await user("Blake");
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Friends.
+  check("search finds a member by the start of a username", (await searchMembers(a.db, b.username.slice(0, 8))).some((m) => m.id === b.id));
+  const { data: code } = await b.db.from("profiles").select("friend_code").eq("id", b.id).single();
+  check("a friend code finds its member", (await memberByCode(a.db, code!.friend_code.toLowerCase()))?.id === b.id);
+  check("a friend request, then accepted", (await sendFriendRequest(a.db, b.id)) === "pending" && (await acceptFriendRequest(b.db, a.id)));
+  check("asking again changes nothing", (await sendFriendRequest(a.db, b.id)) === "accepted");
+  check("one nudge a day", (await nudgeFriend(a.db, b.id)) && !(await nudgeFriend(a.db, b.id)));
+
+  // Posting.
+  const workout = await saveWorkout(a.db, {
+    id: crypto.randomUUID(), date: today, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 52, volumeKg: 1280, prs: ["Barbell Bench Press 80 kg × 8"],
+    exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, note: "left knee hurts", sets: [{ weightKg: 80, reps: 8, rpe: 9, done: true }, { weightKg: 80, reps: 8, rpe: 9, done: true }] }],
+  });
+  const photo = async () => uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
+  const rude = await createPost(a.db, { workoutId: workout.id, title: "Upper A", caption: "fuck this", visibility: "friends", photos: [await photo()] });
+  check("strong language stops a post", !rude.ok && rude.reason === KEEP_FRIENDLY, rude);
+  check("and its photos are deleted", ((await admin.storage.from("post-photos").list(a.id)).data ?? []).length === 0);
+  const notMine = await createPost(b.db, { workoutId: workout.id, title: "x", caption: "", visibility: "friends", photos: [] });
+  check("nobody posts another member's workout", !notMine.ok, notMine);
+  const stolen = await createPost(a.db, { workoutId: workout.id, title: "x", caption: "", visibility: "friends", photos: [`${b.id}/in-${crypto.randomUUID()}.jpg`] }).then(() => true, () => false);
+  check("nobody posts another member's photo", !stolen);
+  const posted = await createPost(a.db, { workoutId: workout.id, title: "Upper A", caption: "Bloody hard", visibility: "friends", photos: [await photo(), await photo()] });
+  check("a workout is posted", posted.ok, posted);
+  if (!posted.ok) return;
+  const again = await createPost(a.db, { workoutId: workout.id, title: "Upper A", caption: "", visibility: "friends", photos: [] });
+  check("once", !again.ok, again);
+
+  const seen = (await listFeed(b.db)).find((p) => p.id === posted.id);
+  check("a friend sees it, with mild words starred", seen?.caption === "B***** hard" && seen.firstName === "Alex" && seen.photos.length === 2, seen);
+  check("and only the workout", seen !== undefined && Object.keys(seen.workout).sort().join() === "distanceKm,durationMin,exercises,muscles,prs,sets,volumeKg" && !JSON.stringify(seen.workout).includes("knee") && seen.workout.muscles.primary.length > 0, seen?.workout);
+  const links = await signPaths(b.db, "post-photos", seen?.photos.map((p) => p.path) ?? []);
+  const file = Object.values(links)[0] ? Buffer.from(await (await fetch(Object.values(links)[0]!)).arrayBuffer()) : Buffer.from("GPS");
+  check("a friend can open the photo, with its place and comment gone", file.length > 20 && !file.includes("GPS") && !file.includes("Exif") && !file.includes("address"), file.length);
+  check("the uploads themselves are deleted", !((await admin.storage.from("post-photos").list(a.id)).data ?? []).some((f) => f.name.startsWith("in-")));
+
+  // Likes and comments.
+  await setLiked(b.db, posted.id, true);
+  await setLiked(b.db, posted.id, true);
+  const liked = await getPost(a.db, posted.id);
+  check("a like, once, with the friend's name", liked?.likes === 1 && liked.likedBy[0] === "Blake" && !liked.liked, liked?.likedBy);
+  await setLiked(b.db, posted.id, false);
+  check("and taken back", (await getPost(a.db, posted.id))?.likes === 0);
+  check("a comment", (await addComment(b.db, posted.id, "Strong work")).ok && (await listComments(a.db, posted.id))[0]?.body === "Strong work");
+  const bad = await addComment(b.db, posted.id, "you're so ugly");
+  check("bullying is stopped", !bad.ok && bad.reason === KEEP_FRIENDLY, bad);
+  const worried = await addComment(b.db, posted.id, "I want to die");
+  const { data: raised } = await admin.from("reports").select("reason, user_id").eq("reported_id", b.id);
+  check("a cry for help is answered, and the team told", worried.ok && worried.support && raised?.length === 1 && raised[0]?.reason === "self-harm" && raised[0].user_id === null, { worried, raised });
+  await admin.from("settings").update({ posts_on: false }).eq("user_id", b.id);
+  check("no comments with posting off", !(await addComment(b.db, posted.id, "hi")).ok);
+  await admin.from("settings").update({ posts_on: true }).eq("user_id", b.id);
+  await deletePost(b.db, posted.id);
+  check("nobody deletes another member's post", (await getPost(a.db, posted.id)) !== null);
+  await deletePost(a.db, posted.id);
+  check("deleting a post takes its photos", (await getPost(a.db, posted.id)) === null && ((await admin.storage.from("post-photos").list(a.id)).data ?? []).length === 0);
+
+  // This week's league, joined by earning XP.
+  const league = await getMyLeague(a.db);
+  check("earning XP joins a league", league !== null && league.members.some((m) => m.isMe && m.weeklyXp > 0) && league.size <= 30, league?.members.length);
+  check("a member who is not a friend has no id", league?.members.every((m) => m.isMe || m.isFriend || m.userId === null) === true);
+  check("friends see weekly XP", ((await listSquadPeople(b.db)).find((p) => p.id === a.id)?.weeklyXp ?? 0) > 0);
+
+  // The Monday reset, for a test week long ago: ties, no XP, and someone who joined mid-week.
+  const tier: LeagueTier = "Silver";
+  const startsAt = Date.parse("2020-01-06T00:00:00Z");
+  const { data: test, error } = await admin.from("leagues").insert({ tier, week_key: "2020-W02", starts_at: new Date(startsAt).toISOString(), ends_at: new Date(startsAt + 7 * 864e5).toISOString() }).select("id").single();
+  if (error) throw error;
+  leagues.push(test.id);
+  const extra = await Promise.all(["Cam", "Dee", "Eli", "Fin", "Gus"].map((n) => user(n)));
+  const people = [a, b, ...extra];
+  const xp = [120, 300, 120, 0, 0, 40, 0];
+  const rows = people.map((p, i) => ({ user_id: p.id, league_id: test.id, weekly_xp: xp[i]!, reached_at: new Date(startsAt + (10 - i) * 3_600_000).toISOString(), created_at: new Date(i === 6 ? startsAt + 864e5 : startsAt).toISOString() }));
+  const put = await admin.from("league_members").insert(rows);
+  if (put.error) throw put.error;
+  await admin.from("game_state").update({ league_tier: tier }).in("user_id", people.map((p) => p.id));
+  const ran = await admin.rpc("run_league_week");
+  check("the reset runs", !ran.error && (ran.data as number) >= 1, ran.error?.message ?? ran.data);
+  const want = rankLeague(rows.map((r) => ({ id: r.user_id, weeklyXp: r.weekly_xp, reachedAt: Date.parse(r.reached_at), joinedAt: Date.parse(r.created_at) })), startsAt, tier);
+  const { data: got } = await admin.from("league_members").select("user_id, rank, outcome").eq("league_id", test.id).order("rank");
+  const OUTCOME = { up: "promoted", stay: "stayed", down: "demoted" } as const;
+  check("ranks and moves are packages/core’s", JSON.stringify(got) === JSON.stringify(want.map((w) => ({ user_id: w.id, rank: w.rank, outcome: OUTCOME[w.zone] }))), got);
+  const { data: tiers } = await admin.from("game_state").select("user_id, league_tier").in("user_id", people.map((p) => p.id));
+  check("members are in their new league", want.every((w) => tiers?.find((t) => t.user_id === w.id)?.league_tier === tierAfter(tier, w.zone)), tiers);
+  const { data: won } = await admin.from("user_badges").select("badges(code)").eq("user_id", want[0]!.id);
+  const codes = (won ?? []).map((x) => (x.badges as unknown as { code: string }).code);
+  check("the winner has their badges", ["league-winner", "league-promoted", "league-gold"].every((x) => codes.includes(x)), codes);
+  check("the result is there to show", (await getLastLeague(people.find((p) => p.id === want[0]!.id)!.db))?.rank === 1);
+  const { count } = await admin.from("notification_queue").select("id", { count: "exact", head: true }).eq("kind", "league_result").in("user_id", people.map((p) => p.id));
+  check("and queued as a notification", count === people.length, count);
+  await admin.rpc("run_league_week");
+  const { data: twice } = await admin.from("user_badges").select("count, badges(code)").eq("user_id", want[0]!.id);
+  check("a second run changes nothing", (twice ?? []).every((x) => x.count === 1), twice);
+}
+
+let crashed = false;
+try { await main(); } catch (e) { crashed = true; console.error(e); }
+for (const id of users) {
+  const { data } = await admin.storage.from("post-photos").list(id);
+  if (data?.length) await admin.storage.from("post-photos").remove(data.map((f) => `${id}/${f.name}`));
+  // A report outlives both accounts, so this run's own go first.
+  await admin.from("reports").delete().eq("reported_id", id);
+  await admin.auth.admin.deleteUser(id).catch(() => {});
+}
+for (const id of leagues) await admin.from("leagues").delete().eq("id", id);
+for (const [name, pass, detail] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${pass || !detail ? "" : `  ${detail}`}`);
+const failed = results.filter((r) => !r[1]).length;
+console.log(`\n${results.length - failed}/${results.length} checks passed. Test users deleted.`);
+if (crashed || failed) process.exit(1);

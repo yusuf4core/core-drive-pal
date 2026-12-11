@@ -275,6 +275,11 @@ export const BADGES: BadgeDef[] = [
   // Social
   { id: "social-friend", name: "First friend", family: "Social", how: "Add your first friend" },
   { id: "social-challenge", name: "Challenge winner", family: "Social", how: "Finish a weekly challenge" },
+  // Given out by the Monday league reset, in the database. The same four are in its migration.
+  { id: "league-winner", name: "League winner", family: "Social", how: "Finish first in your weekly league" },
+  { id: "league-promoted", name: "Moving up", family: "Social", how: "Get promoted to a higher league" },
+  { id: "league-gold", name: "Gold league", family: "Social", how: "Reach the Gold league" },
+  { id: "league-diamond", name: "Diamond league", family: "Social", how: "Reach the Diamond league" },
   { id: "social-crew", name: "Group streak", family: "Social", how: "Reach Gold league or higher" },
 ];
 
