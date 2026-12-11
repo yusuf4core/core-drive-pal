@@ -4,7 +4,7 @@
 import { exerciseById, type Exercise } from "./exercises.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
-import { repRange, rirFor } from "./workout-session.ts";
+import { repRange, rirFor, targetText } from "./workout-session.ts";
 import { sessionFocus, WEEKDAY_NAMES } from "./week-schedule.ts";
 
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -73,7 +73,7 @@ function sortDays(p: Programme): Programme {
 /** Sensible starting targets for an exercise added to a plan. */
 export function defaultTemplate(ex: Exercise): ExerciseTemplate {
   const timed = ex.trackingType === "time" || ex.trackingType === "loaded-time" || ex.trackingType === "intervals";
-  const reps = ex.unit === "metres" ? "500" : timed ? "30-45" : ex.equipment === "barbell" && (ex.movementPattern === "squat" || ex.movementPattern === "hinge") ? "5-8" : ex.equipment === "barbell" ? "6-10" : "8-12";
+  const reps = ex.unit ? { metres: "500", minutes: "30", rounds: "5", calories: "15" }[ex.unit] : timed ? "30-45" : ex.equipment === "barbell" && (ex.movementPattern === "squat" || ex.movementPattern === "hinge") ? "5-8" : ex.equipment === "barbell" ? "6-10" : "8-12";
   const restSec = ex.equipment === "barbell" ? 150 : ex.equipment === "machine" || ex.equipment === "cable" ? 90 : 75;
   return { id: ex.id, name: ex.name, sets: 3, reps, targetRpe: 8, restSec, isLower: ex.isLower, alternatives: [] };
 }
@@ -180,9 +180,8 @@ export function planWarnings(p: Programme): string[] {
 
 /** "3 sets · 8-12 reps · 90 s rest · 2 RIR". */
 export function exerciseTargetText(e: ExerciseTemplate): string {
-  const unit = exerciseById(e.id)?.unit === "metres" ? "m" : "reps";
   const rir = rirFor(e.targetRpe);
-  return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${e.reps} ${unit} · ${e.restSec} s rest${rir !== null ? ` · ${rir} RIR` : ""}`;
+  return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${targetText(e.reps, e.id, e.name)} · ${e.restSec} s rest${rir !== null ? ` · ${rir} RIR` : ""}`;
 }
 
 export type PlanRow = { id: string; programme_id: string; name: string; source: "generated" | "edited" | "custom"; version: number; is_active: boolean; created_at: string; days_per_week: number };

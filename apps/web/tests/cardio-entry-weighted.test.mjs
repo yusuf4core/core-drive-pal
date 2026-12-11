@@ -62,7 +62,7 @@ test("assisted pull-ups show assistance kg without an added-load prefix", () => 
 });
 
 test("no machine, cable or assisted library exercise is classified as bodyweight", () => {
-  const machines = EXERCISES.filter((exercise) => /machine|cable|assisted/i.test(`${exercise.id} ${exercise.name}`) || ["machine", "cable"].includes(exercise.equipment));
+  const machines = EXERCISES.filter((exercise) => !exercise.event).filter((exercise) => /machine|cable|assisted/i.test(`${exercise.id} ${exercise.name}`) || ["machine", "cable"].includes(exercise.equipment));
   expect(machines.length).toBeGreaterThan(30);
   for (const exercise of machines) {
     expect(["machine", "cable", "band"]).toContain(exercise.equipment);
@@ -90,7 +90,8 @@ test("assistance is not presented as the week's strongest lift", () => {
 
 test("every library exercise has sensible inputs for its equipment and activity", () => {
   expect(EXERCISES.length).toBeGreaterThanOrEqual(154);
-  for (const exercise of EXERCISES) {
+  // Event exercises count distance, minutes, rounds or calories: packages/core/tests/own-sessions.test.mjs.
+  for (const exercise of EXERCISES.filter((e) => !e.event)) {
     const type = exercise.trackingType;
     if (exercise.type !== "strength") {
       expect(showsWeightInput(type)).toBe(false);

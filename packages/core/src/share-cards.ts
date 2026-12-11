@@ -6,7 +6,7 @@ import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
-import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise } from "./tracking.ts";
+import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import type { CoreId } from "./cores.ts";
 
 export const SHARE_CARD_IDS = ["summary", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
@@ -78,7 +78,7 @@ export function bestSetText(e: LoggedExercise): string {
   if (!s) return "";
   const meta = exerciseById(canonicalExerciseId(e.exerciseId, e.name));
   const type = meta?.trackingType ?? "strength";
-  if (meta?.unit === "metres") return `${s.reps.toLocaleString("en-GB")} m`;
+  if (meta?.unit) return unitAmount(s.reps, meta.unit);
   if (type === "time" || type === "cardio" || type === "intervals") return `${s.reps} sec`;
   if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return `${s.reps} ${s.reps === 1 ? "rep" : "reps"}`;
   const load = isAssistedExercise(meta) ? `${s.weightKg} kg assist` : formatTrackedWeight(s.weightKg, type);

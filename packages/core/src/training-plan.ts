@@ -89,7 +89,7 @@ function restForTier(tier:ExerciseTier):number{return tier===1?150:tier===2?90:t
 function isVerticalPull(ex:Exercise):boolean{return ex.pose==='pulldown'||ex.pose==='pullup';}
 function isHorizontalPull(ex:Exercise):boolean{return ex.pose==='row';}
 export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):boolean{
- if(ex.type!=='strength')return false;
+ if(ex.type!=='strength'||ex.event)return false;
  if(p.equipment==='dumbbells'&&!['dumbbell','bodyweight'].includes(ex.equipment))return false;
  if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||/weighted|pull.?up|chin.?up|inverted|dip|nordic/i.test(ex.name)))return false;
  if((age<18||p.experience==='beginner')&&ex.difficulty==='advanced')return false;

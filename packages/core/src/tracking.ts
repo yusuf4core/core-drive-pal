@@ -3,6 +3,27 @@ import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 
 export type TrackingType = "strength" | "weighted-bodyweight" | "bodyweight" | "band" | "loaded-time" | "time" | "cardio" | "intervals";
 
+/** What a set's number counts when it is not reps or seconds. */
+export type SetUnit = "metres" | "minutes" | "rounds" | "calories";
+
+/** "800 m", "45 min", "1 round", "15 cal". */
+export function unitAmount(n: number, unit: SetUnit): string {
+  const v = n.toLocaleString("en-GB");
+  if (unit === "metres") return `${v} m`;
+  if (unit === "minutes") return `${v} min`;
+  if (unit === "calories") return `${v} cal`;
+  return `${v} ${n === 1 ? "round" : "rounds"}`;
+}
+
+/** The unit after a range in a plan: "800 m", "6-8 rounds". */
+export const UNIT_WORDS: Record<SetUnit, string> = { metres: "m", minutes: "min", rounds: "rounds", calories: "cal" };
+export const UNIT_LABELS: Record<SetUnit, string> = { metres: "Metres", minutes: "Minutes", rounds: "Rounds", calories: "Calories" };
+/** How much one tap of the stepper adds. Loaded distances are short, so they move in smaller steps. */
+export function unitStep(unit: SetUnit, loaded = false): number {
+  if (unit === "metres") return loaded ? 5 : 50;
+  return unit === "minutes" ? 5 : 1;
+}
+
 export function trackingTypeForExercise(
   exercise: Pick<Exercise, "id" | "name" | "type" | "equipment" | "movementPattern">,
 ): TrackingType {
