@@ -317,7 +317,7 @@ export const LEVEL_TITLES = [
 ] as const;
 
 export function levelTitle(level: number): string {
-  return LEVEL_TITLES.findLast((t) => level >= t.from)?.title ?? LEVEL_TITLES[0].title;
+  return [...LEVEL_TITLES].reverse().find((t) => level >= t.from)?.title ?? LEVEL_TITLES[0].title;
 }
 
 export function levelFromXp(xp: number): {
