@@ -1,0 +1,140 @@
+// app.4corefuel.com: every route is built, the link files are what iOS and Android expect, link
+// pages are private, and copy follows the house rules.
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+// @ts-expect-error plain JavaScript build script
+import { appleAppSiteAssociation, assetLinks, build, readConfig, storeButtons } from "../build.mjs";
+
+const site = join(import.meta.dir, "..");
+const repo = join(site, "..", "..");
+const config = readConfig();
+const out = mkdtempSync(join(tmpdir(), "4core-site-"));
+build({ outDir: out, log: () => {} });
+const read = (path: string) => readFileSync(join(out, path), "utf8");
+const pages = readdirSync(join(site, "pages")).filter((f) => f.endsWith(".html"));
+
+/** Path prefixes the Android app claims, from app.config.ts. */
+const androidPrefixes = [...readFileSync(join(repo, "apps/mobile/app.config.ts"), "utf8").matchAll(/host: "app\.4corefuel\.com", pathPrefix: "([^"]+)"/g)].map((m) => m[1]);
+
+describe("routes", () => {
+  test.each(["index.html", "open.html", "privacy.html", "terms.html", "delete-account.html", "404.html"])("%s is built", (file) => {
+    expect(read(file)).toStartWith("<!doctype html>");
+  });
+
+  test("the email logo is served", () => {
+    const templates = readFileSync(join(repo, "packages/api/src/email-templates.ts"), "utf8");
+    expect(templates).toContain("/icon-192.png");
+    expect(readFileSync(join(out, "icon-192.png")).length).toBeGreaterThan(1000);
+  });
+
+  test("invite, group and post links show the open page at the same address, never a redirect", () => {
+    const rules = read("_redirects").split("\n").filter((l) => l.trim() && !l.startsWith("#")).map((l) => l.trim().split(/\s+/));
+    expect(rules).toEqual(config.linkPaths.map((p: string) => [`${p}/*`, "/open", "200"]));
+  });
+
+  test("the app claims the same paths the site serves", () => {
+    expect(androidPrefixes).toEqual(config.linkPaths);
+  });
+
+  test("an unknown path gets the 404 page, not the home page", () => {
+    expect(read("404.html")).toContain("Page not found");
+  });
+});
+
+describe("link files", () => {
+  test("served as JSON with no redirect", () => {
+    const headers = read("_headers");
+    for (const path of ["/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]) {
+      expect(headers).toMatch(new RegExp(`^${path.replaceAll(".", "\\.")}\\n  Content-Type: application/json$`, "m"));
+      expect(read("_redirects")).not.toContain(path);
+    }
+  });
+
+  test("written from site.config.json and valid JSON", () => {
+    expect(JSON.parse(read(".well-known/apple-app-site-association"))).toEqual(appleAppSiteAssociation(config));
+    expect(JSON.parse(read(".well-known/assetlinks.json"))).toEqual(assetLinks(config));
+  });
+
+  test("the bundle and package match the app", () => {
+    const appConfig = readFileSync(join(repo, "apps/mobile/app.config.ts"), "utf8");
+    expect(appConfig).toContain(`bundleIdentifier: "${config.iosBundleId}"`);
+    expect(appConfig).toContain(`package: "${config.androidPackage}"`);
+  });
+
+  test("with a team ID, iOS opens every link path and nothing else", () => {
+    const aasa = appleAppSiteAssociation({ ...config, appleTeamId: "ABCDE12345" });
+    expect(aasa.applinks.details).toEqual([{ appIDs: ["ABCDE12345.com.fourcorenutrition.app"], components: [{ "/": "/invite/*" }, { "/": "/group/*" }, { "/": "/post/*" }] }]);
+  });
+
+  test("with a fingerprint, Android opens the app", () => {
+    const fingerprint = Array(32).fill("AB").join(":");
+    expect(assetLinks({ ...config, androidSha256CertFingerprints: [fingerprint] })).toEqual([
+      { relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.fourcorenutrition.app", sha256_cert_fingerprints: [fingerprint] } },
+    ]);
+  });
+
+  test("fingerprints look like SHA-256 certificate fingerprints", () => {
+    for (const f of config.androidSha256CertFingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    if (config.appleTeamId) expect(config.appleTeamId).toMatch(/^[A-Z0-9]{10}$/);
+  });
+});
+
+describe("link pages are private", () => {
+  test("the open page says noindex and shows nothing from the link", () => {
+    const html = read("open.html");
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(html).toContain("Open in 4Core");
+    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|supabase|innerHTML|textContent/i);
+  });
+
+  test("search engines get noindex in the header too", () => {
+    const headers = read("_headers");
+    for (const p of [...config.linkPaths.map((p: string) => `${p}/*`), "/open"]) expect(headers).toMatch(new RegExp(`^${p.replace("*", "\\*")}\\n  X-Robots-Tag: noindex, nofollow$`, "m"));
+  });
+
+  test("the app button only opens the app's own link paths", () => {
+    expect(read("open.html")).toContain(`/^\\/(${config.linkPaths.map((p: string) => p.slice(1)).join("|")})\\/([A-Za-z0-9-]{1,64})\\/?$/`);
+  });
+});
+
+describe("store buttons", () => {
+  test("say Coming soon until the app is in each store", () => {
+    const html = storeButtons({ ...config, appStoreId: null, playStoreLive: false });
+    expect(html).not.toContain("<a ");
+    expect(html.match(/Coming soon to/g)).toHaveLength(2);
+  });
+
+  test("link to the stores once live", () => {
+    const html = storeButtons({ ...config, appStoreId: "123456789", playStoreLive: true });
+    expect(html).toContain('href="https://apps.apple.com/app/id123456789"');
+    expect(html).toContain('href="https://play.google.com/store/apps/details?id=com.fourcorenutrition.app"');
+  });
+});
+
+describe("copy", () => {
+  const text = (html: string) =>
+    html
+      .replace(/<script[\s\S]*?<\/script>/g, "")
+      .replace(/<style[\s\S]*?<\/style>/g, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<[^>]+>/g, " ");
+
+  test.each(pages)("%s: British English page, light and dark, house style", (file) => {
+    const html = read(file);
+    expect(html).toContain('<html lang="en-GB">');
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toMatch(/<title>[^<]+<\/title>/);
+    const words = text(html);
+    expect(words).not.toContain("—");
+    expect(/\p{Extended_Pictographic}/u.test(html)).toBe(false);
+    expect(words).not.toMatch(/['"]/);
+  });
+
+  test("both themes are styled", () => {
+    expect(read("styles.css")).toContain("@media (prefers-color-scheme: dark)");
+  });
+});
+
+process.on("exit", () => rmSync(out, { recursive: true, force: true }));

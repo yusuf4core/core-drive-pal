@@ -1,0 +1,5 @@
+# Invite, group and post links all show the same Open in 4Core page. 200 serves it at the same
+# address (a rewrite, not a redirect), so the app gets the original path.
+/invite/*  /open  200
+/group/*   /open  200
+/post/*    /open  200

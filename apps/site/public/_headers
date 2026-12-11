@@ -1,0 +1,26 @@
+# The link files must be JSON, served straight, with no redirect.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=300
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=300
+
+# Links to invites, groups and posts are private: keep them out of search.
+/invite/*
+  X-Robots-Tag: noindex, nofollow
+/group/*
+  X-Robots-Tag: noindex, nofollow
+/post/*
+  X-Robots-Tag: noindex, nofollow
+/open
+  X-Robots-Tag: noindex, nofollow
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
