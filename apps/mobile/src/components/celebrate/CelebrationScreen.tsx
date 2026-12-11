@@ -7,7 +7,7 @@ import { AccessibilityInfo, ScrollView, StyleSheet, useWindowDimensions, View } 
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
-import { BRAND_CONFETTI, blankArt, CONFETTI, LEAGUE_COLOURS, medalArt, medalColour, type Medal } from "@/components/league/art";
+import { BRAND_CONFETTI, blankArt, CONFETTI, medalArt, medalColour, type Medal } from "@/components/league/art";
 import { Badge, LeagueBadge } from "@/components/league/LeagueBadge";
 import { playCelebration } from "@/lib/celebration-sound";
 import { haptic } from "@/lib/haptics";
@@ -45,7 +45,7 @@ export function CelebrationScreen({ x, onDone, onShare }: Props) {
   const { width, height } = useWindowDimensions();
   const look = celebrationText(x, badgeOf);
   const size = Math.min(width * 0.56, height * 0.28, 240);
-  const glow = look.tier ? LEAGUE_COLOURS[look.tier][scheme].text : medalColour(medalOf(x));
+  const glow = look.tier ? CONFETTI[look.tier][0]! : medalColour(medalOf(x));
   const colours = look.tier ? CONFETTI[look.tier] : BRAND_CONFETTI;
   const flips = look.confetti;
 
@@ -71,7 +71,7 @@ export function CelebrationScreen({ x, onDone, onShare }: Props) {
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="34%" rx="95%" ry="52%">
-            <Stop offset="0" stopColor={glow} stopOpacity={scheme === "dark" ? 0.38 : 0.24} />
+            <Stop offset="0" stopColor={glow} stopOpacity={scheme === "dark" ? 0.4 : 0.5} />
             <Stop offset="1" stopColor={glow} stopOpacity={0} />
           </RadialGradient>
         </Defs>

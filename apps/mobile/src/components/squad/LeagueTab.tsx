@@ -98,7 +98,7 @@ function Table({ league }: { league: MyLeague }) {
       ) : null}
       {league.members.flatMap((m, i) => [
         i === firstDown && lines.down ? <Animated.View key="down" {...move}><ZoneLine text={lines.down} colour={down.text} ground={down.soft} tier={tierAfter(league.tier, "down")} /></Animated.View> : null,
-        <Animated.View key={m.key} {...move}>
+        <Animated.View key={m.key} {...move} style={{ zIndex: m.isMe ? 1 : 0 }}>
           <Row m={m} place={places[i]!} zone={zones[i]!} ground={zones[i] === "up" ? up.soft : zones[i] === "down" ? down.soft : null} colour={zones[i] === "up" ? up.text : zones[i] === "down" ? down.text : null} last={i === lastUp} />
         </Animated.View>,
       ])}
@@ -131,7 +131,7 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
       accessible
       accessibilityRole={open ? "button" : undefined}
       accessibilityLabel={`${spokenPlace(place)}. ${name}, ${m.weeklyXp} XP${zone === "up" ? ", moving up" : zone === "down" ? ", moving down" : ""}`}
-      style={({ pressed }) => ({ backgroundColor: ground ?? "transparent", borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ backgroundColor: ground ?? c.surface, borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, borderWidth: 2, borderColor: m.isMe ? c.accentText : "transparent", backgroundColor: m.isMe ? c.surface : "transparent" }}>
         <Text variant="data" align="center" numberOfLines={1} style={{ minWidth: 34, color: colour ?? c.textMuted }}>{placeText(place)}</Text>

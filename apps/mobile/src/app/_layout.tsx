@@ -34,7 +34,9 @@ const STEP_ROUTES = {
 } as const;
 // React Native warns when a screen goes away as one of its native animations ends. Nothing is wrong and nothing is
 // lost, but its banner sits over the tab bar in development builds.
-LogBox.ignoreLogs(["Sending `onAnimatedValueUpdate` with no listeners registered"]);
+// And when a link opens a page, such as Squad settings, while a sheet is up: the page has to be a modal, or it would
+// open behind the sheet. That is what we want, and from Profile it still pushes, so neither presentation is always right.
+LogBox.ignoreLogs(["Sending `onAnimatedValueUpdate` with no listeners registered", "has no presentation option, so it is shown as a modal"]);
 
 function sheet(c: Colours, detents: number[]) {
   return {

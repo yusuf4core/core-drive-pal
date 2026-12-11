@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
 
-const PIECES = 64;
+const PIECES = 96;
 const FALL_MS = 3000;
 
 /** The same scatter every time, so a piece never jumps when the screen draws again. */
@@ -20,7 +20,7 @@ function Piece({ i, t, colour, width, height }: { i: number; t: SharedValue<numb
   const fall = height * (0.95 + chance(i, 3) * 0.4);
   const turns = (chance(i, 4) - 0.5) * 1600;
   const flips = 400 + chance(i, 5) * 1400;
-  const size = 7 + chance(i, 6) * 6;
+  const size = 8 + chance(i, 6) * 7;
   const style = useAnimatedStyle(() => {
     const k = t.value;
     return {
