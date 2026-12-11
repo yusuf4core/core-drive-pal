@@ -3,7 +3,7 @@
     "details": [
       {
         "appIDs": ["APPLE_TEAM_ID.com.fourcorenutrition.app"],
-        "components": [{ "/": "/auth/confirm*", "comment": "Sign-up and password reset email links" }, { "/": "/invite/*", "comment": "Friend invite links" }, { "/": "/group/*", "comment": "Group invite links" }]
+        "components": [{ "/": "/auth/confirm*", "comment": "Sign-up and password reset email links" }, { "/": "/invite/*", "comment": "Friend invite links" }, { "/": "/group/*", "comment": "Group invite links" }, { "/": "/post/*", "comment": "Squad post links" }]
       }
     ]
   }

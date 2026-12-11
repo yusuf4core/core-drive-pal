@@ -245,6 +245,7 @@ function RootStack() {
         <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
+        <Stack.Screen name="post/[id]" />
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
       {step === "home" && uid ? <GoalPlanSync /> : null}
