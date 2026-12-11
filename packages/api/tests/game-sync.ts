@@ -105,7 +105,8 @@ async function seededUser() {
 
   const server = await syncGame(db);
   const core = replayGame(replayInputFromRows(await rowsFor(userId), server.nowMs));
-  const { ledger, ...summary } = core;
+  // The days only feed challenge progress on the server, and are not sent back.
+  const { ledger, days: _days, ...summary } = core;
   const { nowMs: _now, xpEvents, gameState, ...serverSummary } = server;
   check("seeded member: game-sync result equals packages/core", JSON.stringify(serverSummary) === JSON.stringify(summary), { server: serverSummary, core: summary });
   check("seeded member: the member has XP, a streak and badges", core.xp > 0 && core.streakDays > 0 && core.badges.length > 0, summary);
