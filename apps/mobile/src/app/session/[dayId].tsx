@@ -73,7 +73,7 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
           <Text variant="caption" tone="muted">
-            {detail ? `About ${detail.estMinutes} min · ${detail.exercises.length} ${detail.exercises.length === 1 ? "exercise" : "exercises"} · ${detail.totalSets} ${detail.totalSets === 1 ? "set" : "sets"} · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
+            {detail && !isOwnDay(day) ? `About ${detail.estMinutes} min · ${detail.exercises.length} ${detail.exercises.length === 1 ? "exercise" : "exercises"} · ${detail.totalSets} ${detail.totalSets === 1 ? "set" : "sets"} · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
           </Text>
         </View>
 

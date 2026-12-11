@@ -6,6 +6,7 @@ import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type W
 import { doneSets, formatSetsDone, targetText } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
 import { exerciseById } from "@4core/core/exercises";
+import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
 import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -15,7 +16,7 @@ import { EventPlanCard } from "@/components/train/EventPlanCard";
 import { useGoalPlan } from "@/data/goal-plan";
 import { useTemplates } from "@/data/library";
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
@@ -202,8 +203,10 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
 
 function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   const c = useColours();
+  // At the largest text sizes the day, the session and its status go one under another.
+  const stacked = useWindowDimensions().fontScale >= 1.35;
   const cardio = isCardioDay(item.day);
-  const Icon = cardio ? Footprints : Dumbbell;
+  const Icon = isOwnDay(item.day) ? Timer : cardio ? Footprints : Dumbbell;
   const today = item.status === "today";
   const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed", before: "Before your plan" }[item.status];
   return (
@@ -213,12 +216,12 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
       accessibilityLabel={`${item.weekdayName}: ${item.day.title}, ${weekItemDetail(item.day)}. ${status}`}
       accessibilityHint={item.workoutId ? "Opens the workout" : "Opens the session"}
       style={({ pressed }) => [
-        { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: today ? c.accentSoft : c.surface2 },
+        { flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "center", gap: stacked ? space.xs : space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: today ? c.accentSoft : c.surface2 },
         pressed && { opacity: 0.75 },
       ]}
     >
-      <Text variant="label" style={{ width: 36, color: item.status === "done" || today ? c.accentText : c.textMuted }}>{WEEKDAY_SHORT[item.weekday - 1]}</Text>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <Text variant="label" style={{ width: stacked ? undefined : 36, color: item.status === "done" || today ? c.accentText : c.textMuted }}>{stacked ? item.weekdayName : WEEKDAY_SHORT[item.weekday - 1]}</Text>
+      <View style={stacked ? { alignSelf: "stretch", gap: 2 } : { flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <Icon size={14} color={c.textMuted} />
           <Text variant="bodyStrong" numberOfLines={2} style={{ flexShrink: 1 }}>{item.day.title}</Text>
@@ -235,7 +238,7 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
         <Chip label="Today" selected />
       ) : item.status === "missed" || item.status === "before" ? (
         <Text variant="caption" tone="muted">{status}</Text>
-      ) : (
+      ) : stacked ? null : (
         <ChevronRight size={18} color={c.textMuted} />
       )}
     </Pressable>

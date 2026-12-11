@@ -16,6 +16,7 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PhaseBar } from "@/components/train/EventPlanCard";
 import { useSaveGoalPlan } from "@/data/goal-plan";
 import { useActivePlan, useProfile } from "@/data/queries";
+import { useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, Chip, space, Text, useColours, useToast } from "@/ui";
 
@@ -38,6 +39,7 @@ function EventForm() {
   const toast = useToast();
   const active = useActivePlan();
   const profile = useProfile();
+  const history = useWorkoutHistory();
   const save = useSaveGoalPlan();
   const today = localDateKey();
   const current = active.data ? goalConfigOf(active.data.plan) : null;
@@ -74,7 +76,7 @@ function EventForm() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, error, goal, eventDate, days, kit, ownDays, today, active.data, profile.data]);
-  const preview = useMemo(() => (config ? goalPlanState(config, [], today) : null), [config, today]);
+  const preview = useMemo(() => (config ? goalPlanState(config, history.data ?? [], today) : null), [config, history.data, today]);
   const swaps = config ? stationSwaps(config) : [];
 
   const choose = (next: EventGoal) => {
@@ -118,7 +120,7 @@ function EventForm() {
         </View>
 
         <Card>
-          <DateOfBirthField label={info.eventWord} hint={config ? `${weeksText(preview!.totalWeeks)}, counting this one.` : "Between 2 weeks and a year away."} value={when} onChange={setWhen} error={error} />
+          <DateOfBirthField label={info.eventWord} hint={config ? `${weeksText(preview!.weeksToGo + 1)}, counting this one.` : "Between 2 weeks and a year away."} value={when} onChange={setWhen} error={error} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {WEEKS.map((n) => <Chip key={n} label={`${n} weeks`} selected={eventDate === addDays(today, n * 7)} onPress={() => { haptic.selection(); setWhen(split(addDays(today, n * 7))); }} />)}
           </View>
@@ -175,7 +177,7 @@ function EventForm() {
         ) : null}
       </ScrollView>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border }}>
-        <Button label={current ? "Save changes" : "Start this plan"} disabled={!config} loading={save.isPending} onPress={submit} />
+        <Button label={current && config && goalPlanId(current) === goalPlanId(config) ? "Save changes" : "Start this plan"} disabled={!config} loading={save.isPending} onPress={submit} />
       </View>
     </KeyboardAvoidingView>
   );

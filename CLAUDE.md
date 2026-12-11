@@ -81,6 +81,10 @@ bunx expo install <package>
 - Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
   `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
   `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`).
+- Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
+  `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
+  `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.
+- A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
   Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.

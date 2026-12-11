@@ -22,7 +22,7 @@
     "test:fuel": "bun packages/api/tests/fuel.ts",
     "test:workouts": "bun packages/api/tests/workouts.ts",
     "test:sim-user": "bun packages/api/scripts/sim-user.ts",
-    "functions:deploy": "supabase functions deploy --use-api --no-verify-jwt",
+    "functions:deploy": "sh -c 'set -a; . ./.env; supabase functions deploy --use-api --no-verify-jwt --remote=$SUPABASE_PROJECT_REF \"$@\"' --",
     "auth:config": "bun packages/api/scripts/auth-config.ts",
     "auth:smtp": "bun packages/api/scripts/smtp-config.ts",
     "db:seed": "bun packages/api/scripts/seed.ts"

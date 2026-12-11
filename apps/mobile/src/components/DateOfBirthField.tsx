@@ -27,7 +27,9 @@ export function DateOfBirthField({ value, onChange, error, label = "Date of birt
             placeholderTextColor={c.textMuted}
             keyboardType="number-pad"
             maxLength={p.maxLength}
-            style={{ flex: p.flex, minHeight: 52, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.lg, fontFamily: fonts.body, fontSize: 16, textAlign: "center" }}
+            // Four digits have to fit the year box at every text size.
+            maxFontSizeMultiplier={2}
+            style={{ flex: p.flex, minHeight: 52, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.xs, fontFamily: fonts.body, fontSize: 16, textAlign: "center" }}
           />
         ))}
       </View>
