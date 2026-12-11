@@ -1,7 +1,7 @@
 // The moderation queue, for admins only (the database refuses anyone else): what AI moderation held back and what
 // members reported, with dismiss, delete, warn and suspend, and a log of every action.
 import type { QueueItem } from "@4core/api";
-import { QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
+import { confirmAction, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
 import { router } from "expo-router";
 import { ChevronLeft, ShieldAlert } from "lucide-react-native";
@@ -42,8 +42,8 @@ export default function Moderation() {
           ) : (
             (log.data ?? []).map((a) => (
               <Card key={a.id} style={{ padding: space.lg, gap: 2 }}>
-                <Text variant="bodyStrong">{QUEUE_ACTIONS.find((q) => q.id === a.action)?.done ?? a.action}{a.memberName ? `: ${a.memberName}` : ""}</Text>
-                <Text variant="caption" tone="muted">{[a.source === "held" ? "Held item" : "Report", a.adminName ? `by ${a.adminName}` : null, postedAgo(a.at, Date.now())].filter(Boolean).join(" · ")}</Text>
+                <Text variant="bodyStrong">{logLine(a)}</Text>
+                <Text variant="caption" tone="muted">{[a.adminName ? `By ${a.adminName}` : null, postedAgo(a.at, Date.now())].filter(Boolean).join(" · ")}</Text>
                 {a.note ? <Text variant="caption">{a.note}</Text> : null}
               </Card>
             ))
@@ -65,12 +65,13 @@ function Item({ x }: { x: QueueItem }) {
   const act = useModerate();
   const photo = useHeldPhoto(x.source === "held" && x.kind === "photo" && !x.urgent ? x.id : null);
   const run = (action: QueueAction) => {
-    const label = QUEUE_ACTIONS.find((q) => q.id === action)!;
-    const go = () => act.mutate({ item: x, action }, { onSuccess: () => toast(label.done), onError: (e) => toast(e.message, "error") });
-    if (action === "dismiss") return go();
-    Alert.alert(`${label.label}?`, action === "delete" ? "It comes down for everyone." : action === "warn" ? "They see a note the next time they open Squad." : "They can’t post, comment, message or join groups for 7 days.", [
+    const spec = QUEUE_ACTIONS.find((q) => q.id === action)!;
+    const go = () => act.mutate({ item: x, action }, { onSuccess: () => toast(logLine({ action, source: x.source, kind: x.kind, memberName: x.memberName })), onError: (e) => toast(e.message, "error") });
+    if (!spec.confirm || (action !== "delete" && action !== "suspend")) return go();
+    const ask = confirmAction(action, x);
+    Alert.alert(ask.title, ask.body, [
       { text: "Cancel", style: "cancel" },
-      { text: label.label, style: "destructive", onPress: go },
+      { text: ask.button, style: "destructive", onPress: go },
     ]);
   };
   const text = words(x.content);
@@ -103,7 +104,7 @@ function Item({ x }: { x: QueueItem }) {
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {QUEUE_ACTIONS.filter((q) => q.id !== "delete" || canDelete).filter((q) => q.id === "dismiss" || x.memberId || q.id === "delete").map((q) => (
-          <Button key={q.id} label={q.label} variant={q.id === "dismiss" ? "secondary" : "primary"} style={{ flexGrow: 1 }} disabled={act.isPending} onPress={() => run(q.id)} />
+          <Button key={q.id} label={q.label} variant={q.tone} style={{ flexGrow: 1 }} disabled={act.isPending} onPress={() => run(q.id)} />
         ))}
       </View>
     </Card>

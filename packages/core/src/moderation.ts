@@ -173,14 +173,56 @@ export const NO_PHOTOS_UNDER_16 = "Photos can be shared from 16.";
 
 // ---------------------------------------------------------------- The moderation queue
 
-export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
-export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string }> = [
-  { id: "dismiss", label: "Dismiss", done: "Dismissed" },
-  { id: "delete", label: "Delete", done: "Deleted" },
-  { id: "warn", label: "Warn", done: "Warning sent" },
-  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days" },
-];
 export const SUSPEND_DAYS = 7;
+export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
+/**
+ * The queue's buttons, in order. Delete and Suspend can't be undone: they are red and ask first. Warn and Dismiss are
+ * secondary and act at once.
+ */
+export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string; tone: "danger" | "secondary"; confirm: boolean }> = [
+  { id: "warn", label: "Warn", done: "Warning sent", tone: "secondary", confirm: false },
+  { id: "dismiss", label: "Dismiss", done: "Dismissed", tone: "secondary", confirm: false },
+  { id: "delete", label: "Delete", done: "Deleted", tone: "danger", confirm: true },
+  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days", tone: "danger", confirm: true },
+];
+
+/** The kinds of thing in the queue, as words. */
+export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile" };
+const kindName = (kind: string | null | undefined) => (kind && QUEUE_KIND_NAME[kind]) || "item";
+const authorName = (name: string | null | undefined) => (name && name.trim()) || "A deleted account";
+
+/** The question before a red action, naming the author and what happens. */
+export function confirmAction(action: "delete" | "suspend", item: { kind: string; memberName: string | null }): { title: string; body: string; button: string } {
+  const name = item.memberName?.trim();
+  if (action === "delete") {
+    return { title: `Delete ${name ? `${name}’s` : "this"} ${kindName(item.kind)}?`, body: "It comes down for everyone. This can’t be undone.", button: "Delete" };
+  }
+  return { title: `Suspend ${name || "this account"} for ${SUSPEND_DAYS} days?`, body: "They can’t post, comment, message or join groups until then.", button: "Suspend" };
+}
+
+/**
+ * One line in the moderation log, naming the action and the author of the item it was taken on:
+ * "Report dismissed (message by Jake)", "Jake warned for a held message".
+ */
+export function logLine(entry: { action: QueueAction; source: "held" | "report"; kind: string | null; memberName: string | null; count?: number }): string {
+  const what = kindName(entry.kind);
+  const who = authorName(entry.memberName);
+  const held = entry.source === "held";
+  const a = /^[aeiou]/.test(what) ? "an" : "a";
+  const thing = held ? `a held ${what}` : `${a} reported ${what}`;
+  switch (entry.action) {
+    case "dismiss":
+      return held ? `Held ${what} dismissed (by ${who})` : `Report dismissed (${what} by ${who})`;
+    case "delete":
+      return `${capitalise(what)} by ${who} deleted`;
+    case "warn":
+      return `${who} warned for ${thing}`;
+    case "suspend":
+      return `${who} suspended for ${SUSPEND_DAYS} days for ${thing}`;
+  }
+}
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const WARNING_NOTE = {
   title: "A note from the 4Core team",
   body: "Something you shared went against our community rules, so it was taken down. Keep Squad friendly and supportive.",

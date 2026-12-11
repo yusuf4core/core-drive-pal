@@ -4,6 +4,8 @@
 // Usage: bun run admin -- --add someone@example.com
 //        bun run admin -- --remove someone@example.com
 //        bun run admin -- --list
+//        bun run admin -- --test-alert   says which moderation secrets the squad function sees (never their values)
+//                                        and sends one test alert email to MODERATION_ALERT_EMAIL
 // Env: SUPABASE_URL, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
 import { env } from "./management";
@@ -35,7 +37,27 @@ if (flag === "--list") {
   const result = flag === "--add" ? await admin.from("admins").upsert({ user_id: user.id }) : await admin.from("admins").delete().eq("user_id", user.id);
   if (result.error) throw result.error;
   console.log(flag === "--add" ? "Added. They see Moderation in Settings after reopening the app." : "Removed.");
+} else if (flag === "--test-alert") {
+  // A throwaway admin, signed in like the app, so the squad function checks its admin rule as it would for anyone.
+  const email = `alert-test-${Date.now().toString(36)}@example.com`;
+  const password = `At-${crypto.randomUUID()}`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Setup check" } });
+  if (error) throw error;
+  try {
+    await admin.from("admins").insert({ user_id: data.user.id });
+    const app = createClient(env("SUPABASE_URL"), env("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+    const signedIn = await app.auth.signInWithPassword({ email, password });
+    if (signedIn.error) throw signedIn.error;
+    const res = await app.functions.invoke("squad", { body: { action: "moderation-setup", send: true } });
+    if (res.error) throw res.error;
+    const r = res.data as { openAiKey: boolean; resendKey: boolean; alertEmail: boolean; sent: boolean };
+    const seen = (b: boolean) => (b ? "set" : "MISSING");
+    console.log(`OPENAI_API_KEY ${seen(r.openAiKey)}\nRESEND_API_KEY ${seen(r.resendKey)}\nMODERATION_ALERT_EMAIL ${seen(r.alertEmail)}`);
+    console.log(r.sent ? "Test alert sent. Check the moderation inbox." : "Test alert not sent. See the squad function's logs.");
+  } finally {
+    await admin.auth.admin.deleteUser(data.user.id);
+  }
 } else {
-  console.log("Usage: bun run admin -- --add <email> | --remove <email> | --list");
+  console.log("Usage: bun run admin -- --add <email> | --remove <email> | --list | --test-alert");
   process.exit(1);
 }

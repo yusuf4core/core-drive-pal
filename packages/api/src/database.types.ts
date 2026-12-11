@@ -2828,6 +2828,7 @@ export type Database = {
           created_at: string
           id: string
           item_id: string
+          kind: string
           member_id: string
           member_name: string
           note: string

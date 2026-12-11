@@ -84,6 +84,14 @@ async function main() {
   check("delete-account: progress photo rows are gone", photoRowsLeft === 0);
   const { count: bCount } = await admin.from("food_logs").select("*", { count: "exact", head: true }).eq("user_id", b.id);
   check("delete-account: B is untouched", bCount === 1);
+
+  // squad: moderation secrets are seen by the function (only whether each is set; nothing is sent).
+  const notAdmin = await b.client.functions.invoke("squad", { body: { action: "moderation-setup" } });
+  check("squad: only an admin sees the moderation setup", Boolean(notAdmin.error));
+  await admin.from("admins").insert({ user_id: b.id });
+  const setup = await b.client.functions.invoke("squad", { body: { action: "moderation-setup" } });
+  const s = setup.data as { openAiKey?: boolean; resendKey?: boolean; alertEmail?: boolean; sent?: boolean } | null;
+  check("squad: OPENAI_API_KEY, RESEND_API_KEY and MODERATION_ALERT_EMAIL are set", s?.openAiKey === true && s.resendKey === true && s.alertEmail === true && s.sent === undefined, s ?? setup.error?.message);
 }
 
 let crashed = false;
