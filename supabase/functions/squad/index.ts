@@ -169,7 +169,7 @@ async function groupWords(admin: Admin, me: Me, who: Who, body: Body, groupId: s
   if (!name) return { refusal: no("Give the group a name.") };
   const description = tidyGroupDescription(text(body["description"]));
   const n = await checkWords(name, GROUP_NAME_MAX, who.age, "group");
-  const d = n.ok ? await checkWords(description, GROUP_DESCRIPTION_MAX, who.age, "group") : n;
+  const d: Checked = !n.ok ? n : description ? await checkWords(description, GROUP_DESCRIPTION_MAX, who.age, "group") : { ok: true, text: "", mark: n.mark, support: false };
   if (!n.ok || !d.ok) return { refusal: await refuseWords(admin, me, (!n.ok ? n : d) as Extract<Checked, { ok: false }>, "group", groupId, { name, description }) };
   const colour = isGroupColour(body["colour"]) ? body["colour"] : "#5802ae";
   return { name: n.text, description: d.text, colour, mark: d.mark === "ai" && n.mark === "ai" ? "ai" : n.mark };
