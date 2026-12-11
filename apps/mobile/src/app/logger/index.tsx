@@ -1,4 +1,4 @@
-import { describeComparison, workoutShareText } from "@4core/core/share";
+import { describeComparison } from "@4core/core/share";
 import {
   REST_STEP_SEC,
   activeSetElapsedSec,
@@ -42,10 +42,9 @@ import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, TextInput, View } from "react-native";
+import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CoreIcon } from "@/components/CoreIcon";
-import { useProfile } from "@/data/queries";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
@@ -498,7 +497,6 @@ const FEELINGS: Array<{ value: SessionFeeling; label: string }> = [
 function FinishSummary({ f }: { f: Finished }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
-  const profile = useProfile();
   const { feel } = useTrainActions();
   const { entry, summary } = f;
   // Summaries saved before credit existed work it out from the entry.
@@ -510,7 +508,7 @@ function FinishSummary({ f }: { f: Finished }) {
     // Cleared once the summary has gone, so it never flashes empty on the way out.
     setTimeout(clearFinished, 400);
   };
-  const share = () => void Share.share({ message: `${workoutShareText(entry, profile.data?.first_name || "I")} ${describeComparison(entry).text}` }).catch(() => undefined);
+  const share = () => router.push({ pathname: "/share/[id]", params: { id: entry.id } });
   const stat = (label: string, value: string, accent = false) => (
     <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>

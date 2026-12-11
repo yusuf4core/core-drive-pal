@@ -16,8 +16,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Email links to app.4corefuel.com/auth/confirm open the app (universal links). The site serves
     // apps/web/public/.well-known/apple-app-site-association, which names this team and bundle.
     associatedDomains: ["applinks:app.4corefuel.com"],
-    // The logger's music card shows Open buttons only for these apps, so it asks iOS whether each is installed.
-    infoPlist: { LSApplicationQueriesSchemes: ["audible", "amznmp3", "youtubemusic", "spotify"] },
+    // The app asks iOS whether each of these is installed: the listening apps, and Instagram for sharing to Stories.
+    infoPlist: {
+      LSApplicationQueriesSchemes: ["audible", "amznmp3", "youtubemusic", "spotify", "music", "instagram-stories"],
+      NSAppleMusicUsageDescription: "4Core plays your Apple Music playlists while you train.",
+    },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
   },
   android: {
@@ -47,8 +50,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-image-picker",
       {
-        photosPermission: "Choose progress photos from your library. They stay private to you.",
-        cameraPermission: "4Core uses the camera to read food barcodes and to take your progress photos.",
+        photosPermission: "Choose photos from your library for progress photos, which stay private to you, or for a card you share.",
+        cameraPermission: "4Core uses the camera to read food barcodes, and to take progress photos and photos for share cards.",
         microphonePermission: false,
       },
     ],
@@ -56,10 +59,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-camera",
       {
         // Asked only on the first barcode scan, after a one-line primer in the app.
-        cameraPermission: "4Core uses the camera to read food barcodes and to take your progress photos.",
+        cameraPermission: "4Core uses the camera to read food barcodes, and to take progress photos and photos for share cards.",
         recordAudioAndroid: false,
       },
     ],
+    [
+      "expo-media-library",
+      {
+        photosPermission: "Choose photos from your library for progress photos, which stay private to you, or for a card you share.",
+        savePhotosPermission: "4Core saves your share cards to Photos.",
+        isAccessMediaLocationEnabled: false,
+        granularPermissions: ["photo"],
+      },
+    ],
+    "expo-sharing",
     [
       "expo-splash-screen",
       {

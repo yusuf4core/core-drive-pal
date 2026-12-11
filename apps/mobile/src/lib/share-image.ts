@@ -1,0 +1,77 @@
+// Turns a drawn share card into a PNG file, and hands it to Photos, the share sheet or Instagram.
+import { instagramStoriesUrl, type ShareStyle } from "@4core/core/share-cards";
+import { File, Paths } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { Asset, requestPermissionsAsync } from "expo-media-library";
+import * as Sharing from "expo-sharing";
+import { Linking, PixelRatio } from "react-native";
+import type Svg from "react-native-svg";
+import { services } from "@/lib/env";
+import { InstagramStories } from "../../modules/instagram-stories";
+
+/** The width in points that gives exactly `px` pixels on this screen. The SVG renders at the screen's scale. */
+export const pointsFor = (px: number) => px / PixelRatio.get();
+
+/** Saves the SVG as a PNG in the cache, at its full size in pixels. */
+export async function renderPng(svg: Svg, size: { width: number; height: number }, name: string): Promise<string> {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("The card took too long to draw")), 10_000);
+    svg.toDataURL(
+      (data: string | undefined) => {
+        clearTimeout(timer);
+        if (data) resolve(data.replace(/\s/g, ""));
+        else reject(new Error("The card could not be drawn"));
+      },
+      { width: Math.round(pointsFor(size.width)), height: Math.round(pointsFor(size.height)) },
+    );
+  });
+  const file = new File(Paths.cache, name);
+  if (file.exists) file.delete();
+  file.create();
+  file.write(base64, { encoding: "base64" });
+  return file.uri;
+}
+
+/** Saves to Photos, asking only to add pictures. False when the member says no. */
+export async function saveToPhotos(uri: string): Promise<boolean> {
+  const { granted } = await requestPermissionsAsync(true, ["photo"]);
+  if (!granted) return false;
+  await Asset.create(uri);
+  return true;
+}
+
+export async function openShareSheet(uri: string): Promise<void> {
+  await Sharing.shareAsync(uri, { mimeType: "image/png", UTI: "public.png" });
+}
+
+/** Instagram shows only with a Meta App ID set, on a phone that has Instagram. */
+export async function canShareToInstagram(): Promise<boolean> {
+  const url = instagramStoriesUrl(services.metaAppId);
+  if (!url || !InstagramStories) return false;
+  return Linking.canOpenURL(url).catch(() => false);
+}
+
+export async function shareToInstagram(uri: string, opts: { sticker: boolean; style: ShareStyle }): Promise<void> {
+  const url = instagramStoriesUrl(services.metaAppId);
+  if (!url || !InstagramStories) throw new Error("Instagram is not set up");
+  const [top, bottom] = opts.style === "dark" ? ["#4a0b8c", "#0a0a0a"] : ["#efe3ff", "#ffffff"];
+  if (!(await InstagramStories.share(url, uri, opts.sticker, top, bottom))) throw new Error("Instagram did not open");
+}
+
+/**
+ * A photo made ready for a card: turned the right way up, because the SVG ignores a photo's rotation tag, and no
+ * bigger than the card needs. A web address is fetched to the cache first.
+ */
+export async function preparePhoto(uri: string): Promise<string> {
+  let local = uri;
+  if (/^https?:/.test(uri)) {
+    const file = new File(Paths.cache, "share-photo-source.jpg");
+    if (file.exists) file.delete();
+    local = (await File.downloadFileAsync(uri, file)).uri;
+  }
+  const upright = await ImageManipulator.manipulate(local).renderAsync();
+  // Wide enough to cover a Story, whichever way round the photo is.
+  const scale = Math.min(1, Math.max(1080 / upright.width, 1920 / upright.height));
+  const sized = scale < 1 ? await ImageManipulator.manipulate(upright).resize({ width: Math.round(upright.width * scale) }).renderAsync() : upright;
+  return (await sized.saveAsync({ compress: 0.9, format: SaveFormat.JPEG })).uri;
+}

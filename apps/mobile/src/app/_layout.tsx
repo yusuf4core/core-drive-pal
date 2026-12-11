@@ -160,6 +160,7 @@ function RootStack() {
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
+          <Stack.Screen name="share/[id]" options={sheet(c, [1])} />
           <Stack.Screen name="library/index" options={pushed(c)} />
           <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
           <Stack.Screen name="library/new" options={sheet(c, [1])} />

@@ -1,0 +1,365 @@
+// Lays a share card out as plain shapes on a 1080 wide canvas. Pure, so tests can check every card at both sizes
+// without a screen. ShareCardView draws a scene; the picture on screen and the saved image are the same scene.
+import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
+import type { MuscleRegion } from "@4core/core/muscle-regions";
+import { SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { comparisonArt } from "./art";
+import { FONT_WIDTHS } from "./font-widths";
+
+export type Font = keyof typeof FONT_WIDTHS;
+
+export type Paint = { fill?: string; stroke?: string; strokeWidth?: number; opacity?: number; round?: boolean; dash?: number; dashOffset?: number };
+export type Node =
+  | ({ kind: "rect"; x: number; y: number; w: number; h: number; r?: number } & Paint)
+  | ({ kind: "ellipse"; cx: number; cy: number; rx: number; ry: number } & Paint)
+  | ({ kind: "path"; d: string } & Paint)
+  | { kind: "text"; x: number; y: number; text: string; font: Font; size: number; fill: string; anchor?: "start" | "middle" | "end" }
+  | { kind: "fade"; x: number; y: number; w: number; h: number; colour: string; from: number; to: number }
+  | { kind: "logo"; x: number; y: number; w: number; h: number; ink: "white" | "black" }
+  | { kind: "photo"; w: number; h: number }
+  | { kind: "body"; side: "front" | "back"; x: number; y: number; h: number; shades: Array<{ region: MuscleRegion; color: string }>; empty: string; line: string }
+  | { kind: "group"; x: number; y: number; scale: number; nodes: Node[] };
+
+export type Scene = { width: number; height: number; nodes: Node[] };
+
+type Theme = { bg: string; glow: string; text: string; muted: string; accent: string; panel: string; soft: string; empty: string; line: string; ink: "white" | "black"; core: Record<"energy" | "performance" | "hydration" | "recovery", string>; flame: string };
+const THEMES: Record<ShareStyle, Theme> = {
+  dark: { bg: "#0a0a0a", glow: "#4a0b8c", text: "#ffffff", muted: "#c4c4c4", accent: "#b98bff", panel: "#1c1724", soft: "#5a3a94", empty: "#34303a", line: "#4a4650", ink: "white", core: { energy: "#ff9f43", performance: "#a86eff", hydration: "#4cc3ff", recovery: "#3dd6b5" }, flame: "#f26b1d" },
+  light: { bg: "#ffffff", glow: "#d9bcff", text: "#000000", muted: "#4a4a4a", accent: "#5802ae", panel: "#f4effa", soft: "#b98ce8", empty: "#e0dde4", line: "#bcb8c2", ink: "black", core: { energy: "#c25900", performance: "#5802ae", hydration: "#006699", recovery: "#0f766e" }, flame: "#f26b1d" },
+};
+
+/** Space left clear at the sides, and at the top and bottom where Instagram puts its own buttons. */
+export const MARGIN = 84;
+export const SAFE: Record<ShareSize, { top: number; bottom: number }> = { story: { top: 220, bottom: 300 }, post: { top: 84, bottom: 84 } };
+const W = 1080;
+const INNER = W - MARGIN * 2;
+const LOGO_RATIO = 800 / 222;
+const LOGO_H = 72;
+
+// ---------------------------------------------------------------- Text
+
+export function textWidth(text: string, font: Font, size: number): number {
+  let n = 0;
+  for (const ch of text) n += FONT_WIDTHS[font][ch.codePointAt(0)!] ?? 1000;
+  return (n / 1000) * size;
+}
+
+/** Cuts a line to fit, ending in an ellipsis. */
+export function clip(text: string, font: Font, size: number, max: number): string {
+  if (textWidth(text, font, size) <= max) return text;
+  let t = [...text];
+  while (t.length > 1 && textWidth(`${t.join("").trimEnd()}…`, font, size) > max) t = t.slice(0, -1);
+  return `${t.join("").trimEnd()}…`;
+}
+
+function wrap(text: string, font: Font, size: number, max: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && textWidth(next, font, size) > max) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** The largest size, down to `min`, at which the text wraps into `maxLines`. Past that the last line is cut. */
+export function fit(text: string, font: Font, opts: { max: number; size: number; min: number; maxLines: number }): { size: number; lines: string[] } {
+  for (let size = opts.size; size >= opts.min; size -= 2) {
+    const lines = wrap(text, font, size, opts.max);
+    if (lines.length <= opts.maxLines && lines.every((l) => textWidth(l, font, size) <= opts.max)) return { size, lines };
+  }
+  const all = wrap(text, font, opts.min, opts.max);
+  const lines = all.length > opts.maxLines ? [...all.slice(0, opts.maxLines - 1), all.slice(opts.maxLines - 1).join(" ")] : all;
+  return { size: opts.min, lines: lines.map((l) => clip(l, font, opts.min, opts.max)) };
+}
+
+// ---------------------------------------------------------------- Blocks
+
+/** A piece of a card with a height, drawn from its top edge. */
+type Block = { h: number; draw: (y: number) => Node[] };
+
+const CAP = 0.74;
+
+function textBlock(text: string, o: { font: Font; size: number; min?: number; lines?: number; fill: string; leading?: number; max?: number; x?: number; anchor?: "start" | "middle" }): Block {
+  const f = fit(text, o.font, { max: o.max ?? INNER, size: o.size, min: o.min ?? o.size, maxLines: o.lines ?? 1 });
+  const lead = f.size * (o.leading ?? 1.12);
+  return {
+    h: f.size * CAP + lead * (f.lines.length - 1) + f.size * 0.22,
+    draw: (y) => f.lines.map((line, i): Node => ({ kind: "text", x: o.x ?? MARGIN, y: Math.round(y + f.size * CAP + lead * i), text: line, font: o.font, size: f.size, fill: o.fill, ...(o.anchor ? { anchor: o.anchor } : {}) })),
+  };
+}
+
+const gap = (h: number): Block => ({ h, draw: () => [] });
+const heightOf = (blocks: readonly Block[]) => blocks.reduce((n, b) => n + b.h, 0);
+
+function stack(blocks: readonly Block[], top: number): Node[] {
+  const out: Node[] = [];
+  let y = top;
+  for (const b of blocks) {
+    out.push(...b.draw(y));
+    y += b.h;
+  }
+  return out;
+}
+
+/** The text of a card in the colour of its style. */
+function header(eyebrow: string, title: string, t: Theme, opts: { size?: number; lines?: number } = {}): Block[] {
+  return [textBlock(eyebrow, { font: "Geist_600SemiBold", size: 38, fill: t.accent }), gap(22), textBlock(title, { font: "Saira_700Bold", size: opts.size ?? 100, min: 56, lines: opts.lines ?? 2, fill: t.text, leading: 1.06 })];
+}
+
+const FLAME = "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z";
+const TROPHY = "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z";
+
+function statGrid(stats: ReadonlyArray<{ label: string; value: string }>, t: Theme, cellH: number): Block {
+  const g = 24;
+  const cols = stats.length === 1 ? 1 : 2;
+  const rows = Math.ceil(stats.length / cols);
+  return {
+    h: rows * cellH + (rows - 1) * g,
+    draw: (y) =>
+      stats.flatMap((s, i): Node[] => {
+        const last = i === stats.length - 1 && stats.length % 2 === 1;
+        const w = cols === 1 || last ? INNER : (INNER - g) / 2;
+        const x = MARGIN + (i % cols) * ((INNER - g) / 2 + g);
+        const cy = y + Math.floor(i / cols) * (cellH + g);
+        const v = fit(s.value, "Saira_700Bold", { max: w - 80, size: cellH > 200 ? 84 : 72, min: 44, maxLines: 1 });
+        return [
+          { kind: "rect", x, y: cy, w, h: cellH, r: 44, fill: t.panel },
+          { kind: "text", x: x + 40, y: cy + 68, text: s.label, font: "Geist_500Medium", size: 34, fill: t.muted },
+          { kind: "text", x: x + 40, y: cy + cellH - 46, text: v.lines[0] ?? "", font: "Saira_700Bold", size: v.size, fill: t.text },
+        ];
+      }),
+  };
+}
+
+function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
+  if (!prs.length) return [];
+  const shown = prs.slice(0, prs.length > max ? max - 1 : max);
+  const lines = shown.length < prs.length ? [...shown, `and ${prs.length - shown.length} more`] : [...shown];
+  const h = 108 + lines.length * 58 + 12;
+  return [
+    gap(24),
+    {
+      h,
+      draw: (y) => [
+        { kind: "rect", x: MARGIN, y, w: INNER, h, r: 44, fill: t.panel },
+        { kind: "group", x: MARGIN + 40, y: y + 34, scale: 1.9, nodes: [{ kind: "path", d: TROPHY, stroke: t.accent, strokeWidth: 2.2, round: true }] },
+        { kind: "text", x: MARGIN + 104, y: y + 70, text: prs.length === 1 ? "New personal best" : "New personal bests", font: "Geist_600SemiBold", size: 36, fill: t.accent },
+        ...lines.map((l, i): Node => ({ kind: "text", x: MARGIN + 40, y: y + 138 + i * 58, text: clip(l, "Geist_600SemiBold", 40, INNER - 80), font: "Geist_600SemiBold", size: 40, fill: t.text })),
+      ],
+    },
+  ];
+}
+
+// ---------------------------------------------------------------- Cards
+
+function summary(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
+  const cell = size === "story" ? 206 : 188;
+  // Personal bests have their own box, and the streak its own card.
+  const stats = c.stats.filter((s) => s.id !== "prs" && s.id !== "streak").slice(0, 4);
+  const head = [...header("Workout complete", c.title, t, { size: size === "story" ? 112 : 96 }), gap(20), textBlock(c.date, { font: "Geist_500Medium", size: 38, fill: t.muted }), gap(size === "story" ? 56 : 40), statGrid(stats, t, cell)];
+  for (const n of [3, 2, 1]) {
+    const pr = prBlock(c.prs, t, n);
+    if (heightOf([...head, ...pr]) <= room) return [...head, ...pr];
+  }
+  return head;
+}
+
+function exercises(c: ShareCards, t: Theme, room: number): Block[] {
+  const head = [...header("Exercises", c.title, t, { size: 76 }), gap(36)];
+  const rowH = 116;
+  const fits = Math.max(1, Math.floor((room - heightOf(head)) / rowH));
+  const shown = c.exercises.length > fits ? c.exercises.slice(0, Math.floor((room - heightOf(head) - 70) / rowH)) : c.exercises;
+  const rows = shown.map((e, i): Block => {
+    const best = clip(e.best, "Geist_600SemiBold", 42, INNER * 0.5);
+    const nameMax = INNER - textWidth(best, "Geist_600SemiBold", 42) - 36;
+    return {
+      h: rowH,
+      draw: (y) => [
+        ...(i ? [{ kind: "rect", x: MARGIN, y, w: INNER, h: 2, fill: t.line, opacity: 0.6 } as Node] : []),
+        { kind: "text", x: MARGIN, y: y + 56, text: clip(e.name, "Geist_600SemiBold", 42, nameMax), font: "Geist_600SemiBold", size: 42, fill: t.text },
+        { kind: "text", x: MARGIN, y: y + 98, text: e.sets, font: "Geist_500Medium", size: 32, fill: t.muted },
+        { kind: "text", x: W - MARGIN, y: y + 56, text: best, font: "Geist_600SemiBold", size: 42, fill: t.accent, anchor: "end" },
+        { kind: "text", x: W - MARGIN, y: y + 98, text: "Best set", font: "Geist_500Medium", size: 32, fill: t.muted, anchor: "end" },
+      ],
+    };
+  });
+  const more = c.exercises.length - shown.length;
+  return [...head, ...rows, ...(more > 0 ? [gap(20), textBlock(`and ${more} more`, { font: "Geist_500Medium", size: 36, fill: t.muted })] : [])];
+}
+
+function muscles(c: ShareCards, t: Theme, room: number): Block[] {
+  const head = [...header("Muscles trained", c.muscles.line, t, { size: 76 }), gap(40)];
+  const legend: Block = {
+    h: 44,
+    draw: (y) => {
+      const items = [...(c.muscles.primary.length ? [{ label: "Main", fill: t.accent }] : []), ...(c.muscles.secondary.length ? [{ label: "Helping", fill: t.soft }] : [])];
+      const widths = items.map((i) => 46 + textWidth(i.label, "Geist_500Medium", 34));
+      let x = (W - widths.reduce((a, b) => a + b, 0) - (items.length - 1) * 56) / 2;
+      return items.flatMap((it, i): Node[] => {
+        const at = x;
+        x += widths[i]! + 56;
+        return [{ kind: "rect", x: at, y: y + 4, w: 30, h: 30, r: 9, fill: it.fill }, { kind: "text", x: at + 46, y: y + 32, text: it.label, font: "Geist_500Medium", size: 34, fill: t.muted }];
+      });
+    },
+  };
+  const h = Math.min(900, room - heightOf(head) - legend.h - 30);
+  const shades = [...c.muscles.secondary.map((region) => ({ region, color: t.soft })), ...c.muscles.primary.map((region) => ({ region, color: t.accent }))];
+  const w = h / 2;
+  const between = Math.min(60, (INNER - w * 2) / 2);
+  const left = (W - w * 2 - between) / 2;
+  const bodies: Block = { h, draw: (y) => [{ kind: "body", side: "front", x: left, y, h, shades, empty: t.empty, line: t.line }, { kind: "body", side: "back", x: left + w + between, y, h, shades, empty: t.empty, line: t.line }] };
+  return [...head, bodies, gap(30), legend];
+}
+
+function perspective(c: ShareCards, t: Theme, size: ShareSize): Block[] {
+  const panelH = size === "story" ? 560 : 460;
+  // Artwork is drawn on a 320 x 150 canvas.
+  const scale = 2.5;
+  const panel: Block = {
+    h: panelH,
+    draw: (y) => [
+      { kind: "rect", x: MARGIN, y, w: INNER, h: panelH, r: 60, fill: t.panel },
+      { kind: "group", x: (W - 320 * scale) / 2, y: y + (panelH - 150 * scale) / 2, scale, nodes: comparisonArt(c.comparison.object, { main: t.accent, shade: t.soft, cut: t.panel, dark: t.ink === "white" ? "#8d8796" : "#3a3540" }) },
+    ],
+  };
+  return [textBlock("Perspective", { font: "Geist_600SemiBold", size: 38, fill: t.accent }), gap(30), panel, gap(52), textBlock(c.comparison.text, { font: "Saira_700Bold", size: 80, min: 52, lines: 4, fill: t.text, leading: 1.12 })];
+}
+
+const CORE_NAMES = [["energy", "Energy"], ["performance", "Performance"], ["hydration", "Hydration"], ["recovery", "Recovery"]] as const;
+
+function cores(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
+  const head = [...header("4 Cores today", c.cores.line, t, { size: 84, lines: 1 }), gap(40)];
+  const list: Block = {
+    h: 2 * 92,
+    draw: (y) =>
+      CORE_NAMES.flatMap(([key, name], i): Node[] => {
+        const x = MARGIN + (i % 2) * (INNER / 2 + 20);
+        const cy = y + Math.floor(i / 2) * 92;
+        const pct = `${Math.round(Math.max(0, Math.min(100, c.cores.values[key])))}%`;
+        return [
+          { kind: "ellipse", cx: x + 16, cy: cy + 36, rx: 16, ry: 16, fill: t.core[key] },
+          { kind: "text", x: x + 52, y: cy + 50, text: name, font: "Geist_500Medium", size: 40, fill: t.text },
+          { kind: "text", x: x + INNER / 2 - 20, y: cy + 50, text: pct, font: "Geist_600SemiBold", size: 40, fill: t.text, anchor: "end" },
+        ];
+      }),
+  };
+  const streak: Block[] = c.streakDays > 0 ? [gap(36), {
+    h: 130,
+    draw: (y) => {
+      // The number first, then the flame.
+      const label = streakText(c.streakDays);
+      const w = textWidth(label, "Saira_700Bold", 64) + 84;
+      const x = (W - w) / 2;
+      return [
+        { kind: "rect", x: MARGIN, y, w: INNER, h: 130, r: 44, fill: t.panel },
+        { kind: "text", x, y: y + 88, text: label, font: "Saira_700Bold", size: 64, fill: t.text },
+        { kind: "group", x: x + w - 66, y: y + 30, scale: 2.8, nodes: [{ kind: "path", d: FLAME, fill: t.flame }] },
+      ];
+    },
+  }] : [];
+  const ringH = Math.min(size === "story" ? 600 : 480, room - heightOf([...head, list, ...streak]) - 40);
+  const rings: Block = {
+    h: ringH,
+    draw: (y) => {
+      const stroke = ringH * 0.056;
+      const step = (stroke + ringH * 0.018) / 0.8660254;
+      return CORE_NAMES.flatMap(([key], i): Node[] => {
+        const r = ringH / 2 - stroke / 2 - i * step;
+        const d = hexPath(r, W / 2, y + ringH / 2);
+        const value = c.cores.values[key];
+        return [
+          { kind: "path", d, stroke: t.core[key], strokeWidth: stroke, opacity: 0.2, round: true },
+          ...(value > 0 ? [{ kind: "path", d, stroke: t.core[key], strokeWidth: stroke, round: true, dash: hexPerimeter(r), dashOffset: hexDashOffset(r, value) } as Node] : []),
+        ];
+      });
+    },
+  };
+  return [...head, rings, gap(40), list, ...streak];
+}
+
+/** The picked stats side by side, or two by two when they are four. */
+function statRow(stats: ReadonlyArray<{ label: string; value: string }>, t: Theme, size = 72): Block {
+  const cols = stats.length === 4 ? 2 : Math.max(1, stats.length);
+  const colW = INNER / cols;
+  const rows = Math.ceil(stats.length / cols);
+  const rowH = size * 0.74 + 78;
+  // One size for all, so they read as a set.
+  const shared = Math.min(...stats.map((s) => fit(s.value, "Saira_700Bold", { max: colW - 24, size, min: 36, maxLines: 1 }).size));
+  return {
+    h: rows * rowH,
+    draw: (y) =>
+      stats.flatMap((s, i): Node[] => {
+        const x = MARGIN + (i % cols) * colW;
+        const top = y + Math.floor(i / cols) * rowH;
+        return [
+          { kind: "text", x, y: top + 34, text: s.label, font: "Geist_500Medium", size: 34, fill: t.muted },
+          { kind: "text", x, y: top + 34 + shared * 0.74 + 24, text: clip(s.value, "Saira_700Bold", shared, colW - 24), font: "Saira_700Bold", size: shared, fill: t.text },
+        ];
+      }),
+  };
+}
+
+const logo = (t: Theme, y: number, h = LOGO_H): Node => ({ kind: "logo", x: MARGIN, y, w: h * LOGO_RATIO, h, ink: t.ink });
+
+function topRow(c: ShareCards, t: Theme, y: number): Node[] {
+  return [logo(t, y), ...(c.firstName ? [{ kind: "text", x: W - MARGIN, y: y + 52, text: clip(c.firstName, "Geist_600SemiBold", 40, 480), font: "Geist_600SemiBold", size: 40, fill: t.text, anchor: "end" } as Node] : [])];
+}
+
+export type SceneOptions = { style: ShareStyle; size: ShareSize; picked?: readonly ShareStatId[]; hasPhoto?: boolean };
+
+/** Lays one card out. The photo card needs a photo: without one it has the stats on a plain ground. */
+export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Scene {
+  const t = THEMES[o.style];
+  const picked = (o.picked ?? []).flatMap((p) => c.stats.find((s) => s.id === p) ?? []);
+
+  if (id === "sticker") {
+    // White or black ink on nothing, for placing over a Story.
+    const ink: Theme = { ...t, muted: t.text };
+    const blocks = [textBlock(c.title, { font: "Saira_700Bold", size: 84, min: 52, lines: 2, fill: t.text, leading: 1.06 }), gap(36), ...(picked.length ? [statRow(picked, ink), gap(30)] : [])];
+    const h = heightOf(blocks) + LOGO_H;
+    const top = (STICKER_SIZE.height - h) / 2;
+    return { ...STICKER_SIZE, nodes: [...stack(blocks, top), logo(t, top + heightOf(blocks))] };
+  }
+
+  const { width, height } = SHARE_SIZES[o.size];
+  const safe = SAFE[o.size];
+  const bottom = height - safe.bottom;
+
+  if (id === "photo") {
+    const blocks = [textBlock(c.title, { font: "Saira_700Bold", size: 92, min: 56, lines: 2, fill: t.text, leading: 1.06 }), gap(32), ...(picked.length ? [statRow(picked, { ...t, muted: t.text })] : [])];
+    const nodes: Node[] = [{ kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg }];
+    if (o.hasPhoto) {
+      nodes.push({ kind: "photo", w: width, h: height });
+      nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: safe.top + 300, colour: t.bg, from: 0.75, to: 0 });
+      nodes.push({ kind: "fade", x: 0, y: bottom - heightOf(blocks) - 360, w: width, h: safe.bottom + heightOf(blocks) + 360, colour: t.bg, from: 0, to: 0.92 });
+    } else nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 });
+    return { width, height, nodes: [...nodes, ...topRow(c, t, safe.top), ...stack(blocks, bottom - heightOf(blocks))] };
+  }
+
+  const top = safe.top + LOGO_H + (o.size === "story" ? 64 : 52);
+  const end = bottom - 32 - (o.size === "story" ? 56 : 40);
+  const room = end - top;
+  const blocks =
+    id === "summary" ? summary(c, t, room, o.size)
+    : id === "exercises" ? exercises(c, t, room)
+    : id === "muscles" ? muscles(c, t, room)
+    : id === "perspective" ? perspective(c, t, o.size)
+    : cores(c, t, room, o.size);
+  const start = top + Math.max(0, (room - heightOf(blocks)) / 2);
+  return {
+    width,
+    height,
+    nodes: [
+      { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
+      { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 },
+      ...topRow(c, t, safe.top),
+      ...stack(blocks, start),
+      { kind: "text", x: MARGIN, y: bottom, text: "Fuel, train and recover.", font: "Geist_500Medium", size: 34, fill: t.muted },
+    ],
+  };
+}

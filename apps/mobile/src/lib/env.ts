@@ -10,3 +10,11 @@ if (publishableKey.startsWith("sb_secret_")) {
 }
 
 export const env = { supabaseUrl: url, supabasePublishableKey: publishableKey };
+
+/** App IDs from other services. Public, and empty until each is set up: what needs one stays hidden until then. */
+export const services = {
+  metaAppId: process.env.EXPO_PUBLIC_META_APP_ID ?? "",
+  spotifyClientId: process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID ?? "",
+  /** A pretend music player for the simulator. Never in a release build. */
+  fakeMusic: __DEV__ && process.env.EXPO_PUBLIC_FAKE_MUSIC === "1",
+};

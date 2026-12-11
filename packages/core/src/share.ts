@@ -1,5 +1,5 @@
-import type { WorkoutEntry } from "./programmes";
-import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking";
+import type { WorkoutEntry } from "./programmes.ts";
+import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking.ts";
 
 export type ShareBackground = "brand" | "light" | "transparent";
 
