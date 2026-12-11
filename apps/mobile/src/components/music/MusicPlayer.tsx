@@ -1,9 +1,11 @@
-// The round music button and the now-playing panel it opens, for the logger and the run screen.
+// The round music button and what it opens, for the logger and the run screen: a slim bar, which a tap expands into
+// the full panel.
 import type { SessionType } from "@4core/core/music";
 import { audioApp, problemText, type MusicProblemKind } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
+import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
@@ -41,16 +43,75 @@ export function MusicButton({ open, onPress, size = 40 }: ButtonProps) {
   );
 }
 
-function Pill({ label, onPress }: { label: string; onPress: () => void }) {
+function Pill({ label, icon, onPress }: { label: string; icon?: ReactNode; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
-      <Text variant="label" align="center" style={{ color: D.text }}>{label}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, flexDirection: "row", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
+      {icon}
+      <Text variant="label" align="center" style={{ color: D.text, flexShrink: 1 }}>{label}</Text>
     </Pressable>
   );
 }
 
+/** The slim bar, or the full panel once it is tapped. A new collapseKey (a set starting) goes back to the bar. */
+export function MusicPanel({ sessionType, collapseKey = null }: { sessionType: SessionType; collapseKey?: string | null }) {
+  const { active } = useMusic();
+  // With no app chosen there is nothing to show in a bar.
+  const [full, setFull] = useState(active === null);
+  useEffect(() => {
+    if (collapseKey !== null) setFull(false);
+  }, [collapseKey]);
+  return full ? <FullPanel sessionType={sessionType} onCollapse={() => setFull(false)} /> : <SlimBar onExpand={() => setFull(true)} />;
+}
+
+/** Artwork, track and play or pause, on one line. */
+function SlimBar({ onExpand }: { onExpand: () => void }) {
+  const music = useMusic();
+  const problem = useMusicProblem();
+  useNowPlayingPolling(true);
+  const { active, now } = music;
+  const app = active ? audioApp(active) : null;
+  const control = canControl(music);
+  const track = control ? (now?.title ?? "Nothing playing") : (app?.label ?? "Choose a music app");
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: D.panel }}>
+      <Pressable
+        onPress={() => {
+          haptic.tap();
+          onExpand();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${track}${control && now?.artist ? `, ${now.artist}` : ""}`}
+        accessibilityHint="Opens the music player"
+        style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm, opacity: pressed ? 0.75 : 1 })}
+      >
+        {control && now?.artworkUrl ? (
+          <Image source={{ uri: now.artworkUrl }} style={{ width: 36, height: 36, borderRadius: 4, backgroundColor: D.raised }} contentFit="contain" accessibilityIgnoresInvertColors />
+        ) : (
+          <View style={{ width: 36, height: 36, borderRadius: 4, backgroundColor: D.raised, alignItems: "center", justifyContent: "center" }}>
+            {app ? <AppIcon id={app.id} size={20} /> : <Music size={18} color={D.text} />}
+          </View>
+        )}
+        <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: D.text, flex: 1 }}>{track}</Text>
+        <ChevronDown size={18} color={D.muted} />
+      </Pressable>
+      {control ? (
+        <IconButton
+          icon={now?.isPlaying ? <Pause size={18} color="#000000" fill="#000000" /> : <Play size={18} color="#000000" fill="#000000" />}
+          label={now?.isPlaying ? "Pause" : "Play"}
+          size={40}
+          onPress={() => {
+            haptic.tap();
+            void command(now?.isPlaying ? "pause" : "play").then((k) => problem(k));
+          }}
+          style={{ backgroundColor: D.text }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 /** What is playing, with controls where the app allows them. Opens the app where it does not. */
-export function MusicPanel({ sessionType }: { sessionType: SessionType }) {
+function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCollapse: () => void }) {
   const music = useMusic();
   const toast = useToast();
   const problem = useMusicProblem();
@@ -120,6 +181,7 @@ export function MusicPanel({ sessionType }: { sessionType: SessionType }) {
         {app && canConnect(music) ? <Pill label={`Connect ${app.label}`} onPress={() => void chooseApp(app.id).then((k) => problem(k, app.id))} /> : null}
         {app ? <Pill label={`Open ${app.label}`} onPress={() => void open()} /> : null}
         <Pill label="Audio apps" onPress={() => router.push("/music/apps")} />
+        {app ? <Pill label="Show less" icon={<ChevronUp size={16} color={D.text} />} onPress={onCollapse} /> : null}
         <Pill label="Show list" onPress={() => router.push({ pathname: "/music/list", params: { type: sessionType } })} />
       </View>
     </Animated.View>

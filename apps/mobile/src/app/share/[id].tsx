@@ -189,12 +189,14 @@ export default function ShareScreen() {
 
       <View style={{ gap: space.sm, alignItems: "center" }}>
         <Text variant="label">{SHARE_CARD_LABELS[current]}</Text>
+        {/* Right under the card, so it is never below the buttons at the foot. */}
+        {current === "photo" && photo ? <Chip label="Remove photo" onPress={() => setPhoto(null)} /> : null}
         <View style={{ flexDirection: "row", gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {cards.ids.map((card, i) => <View key={card} style={{ width: i === index ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === index ? c.accentText : c.borderStrong }} />)}
         </View>
       </View>
 
-      {current === "photo" ? <PhotoPicker has={photo !== null} onPick={usePicture} onClear={() => setPhoto(null)} /> : null}
+      {current === "photo" ? <PhotoPicker onPick={usePicture} /> : null}
       {current === "photo" || current === "sticker" ? (
         <View style={{ gap: space.sm }}>
           <Text variant="caption" tone="muted">Choose up to {MAX_PICKED_STATS} stats</Text>
@@ -213,7 +215,7 @@ export default function ShareScreen() {
 }
 
 /** Take a photo, pick one, or (only if asked) pick one of the member's progress photos. */
-function PhotoPicker({ has, onPick, onClear }: { has: boolean; onPick: (uri: string) => Promise<void>; onClear: () => void }) {
+function PhotoPicker({ onPick }: { onPick: (uri: string) => Promise<void> }) {
   const c = useColours();
   const toast = useToast();
   const [showProgress, setShowProgress] = useState(false);
@@ -247,7 +249,6 @@ function PhotoPicker({ has, onPick, onClear }: { has: boolean; onPick: (uri: str
         {option("Progress photos", <UserRound size={20} color={c.text} />, () => setShowProgress((x) => !x))}
       </View>
       {showProgress ? <ProgressPhotos onPick={onPick} /> : null}
-      {has ? <View style={{ flexDirection: "row" }}><Chip label="Remove photo" onPress={onClear} /></View> : null}
     </View>
   );
 }
