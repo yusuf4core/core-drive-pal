@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { benchmarkCards, benchmarkDay, BENCHMARKS } from "../src/benchmarks.ts";
 import { isCardioDay } from "../src/cardio-entry.ts";
-import { exerciseById } from "../src/exercises.ts";
+import { currentExerciseName, EXERCISES, exerciseById } from "../src/exercises.ts";
+import { layOutWeeks } from "../src/goal-phases.ts";
 import { exerciseStats } from "../src/exercise-library.ts";
 import { goalPlanId, goalWeek, KIT } from "../src/goal-plans.ts";
-import { targetRirOf } from "../src/workout-session.ts";
+import { countsReps, exerciseTitle, liveTargetHint, targetEffortOf, targetHint, targetRirOf, targetSummary } from "../src/workout-session.ts";
 import { exerciseMuscleWeights } from "../src/muscle-regions.ts";
 import { cardioLogExercise, EXTRA_DAY_ID, isOwnDay, matchOwnSession, matchText, OWN_KINDS, ownMinutesError, ownSessionEntry } from "../src/own-sessions.ts";
 import { weekSchedule } from "../src/week-schedule.ts";
@@ -70,8 +71,8 @@ describe("own sport sessions", () => {
 describe("distance, minutes, rounds and calories", () => {
   it("labels and steps the logger’s inputs", () => {
     expect(setInputLabels("sled-push-distance", "Weighted Sled Push")).toEqual({ weight: "kg", reps: "Metres", bodyweight: null });
-    expect(setInputLabels("run-distance", "Run for Distance")).toEqual({ weight: null, reps: "Metres", bodyweight: null });
-    expect(setInputLabels("row-calories", "Row for Calories").reps).toBe("Calories");
+    expect(setInputLabels("run-distance", "Run")).toEqual({ weight: null, reps: "Metres", bodyweight: null });
+    expect(setInputLabels("row-calories", "Row").reps).toBe("Calories");
     expect(setInputLabels("bench-rounds-12", "x")).toEqual({ weight: null, reps: "Rounds", bodyweight: null });
     expect([repStep("run-distance", ""), repStep("sled-push-distance", ""), repStep("row-calories", ""), repStep("run-minutes", "")]).toEqual([50, 5, 1, 5]);
   });
@@ -113,7 +114,54 @@ describe("benchmarks", () => {
   });
 });
 
-it("reps in reserve only apply to reps", () => {
-  expect(targetRirOf({ id: "run-distance", name: "Run for Distance", targetRpe: 7 })).toBeNull();
-  expect(targetRirOf({ id: "bench-press", name: "Barbell Bench Press", targetRpe: 8 })).toBe(2);
+describe("how hard to go", () => {
+  it("is reps in reserve only where reps are counted, and an effort everywhere else", () => {
+    expect(targetHint({ id: "bench-press", name: "Barbell Bench Press", targetRpe: 8 })).toBe("2 RIR");
+    for (const ex of EXERCISES) {
+      const t = { id: ex.id, name: ex.name, targetRpe: 8 };
+      const reps = !ex.unit && ["strength", "bodyweight", "weighted-bodyweight", "band"].includes(ex.trackingType);
+      expect([ex.id, targetRirOf(t) !== null, targetEffortOf(t) !== null]).toEqual([ex.id, reps, !reps]);
+    }
+  });
+  it("turns the plan’s effort into Easy, Steady or Hard", () => {
+    const run = (targetRpe) => targetEffortOf({ id: "run-distance", name: "Run", targetRpe });
+    expect([4, 5, 6, 7, 8, 10].map(run)).toEqual(["Easy", "Easy", "Steady", "Steady", "Hard", "Hard"]);
+  });
+  it("every event plan session shows an effort for its runs and stations, never RIR", () => {
+    const seen = new Set();
+    for (const goal of ["hybrid-race", "functional-fitness", "boxing-camp"]) {
+      const config = { goal, eventDate: "2027-03-14", startDate: "2026-12-14", days: 4, kit: ["sled", "rower", "ski-erg", "air-bike", "weights", "sandbag", "wall-ball", "box", "med-ball"], ownDays: [], preferences: { experience: "intermediate", equipment: "gym", minutes: 75, injuries: [] }, age: 30 };
+      for (const week of layOutWeeks(config.startDate, config.eventDate)) {
+        for (const e of goalWeek(config, week).days.flatMap((d) => d.exercises)) {
+          if (countsReps(e.id, e.name)) continue;
+          seen.add(targetHint(e));
+          expect(targetSummary(e)).not.toContain("RIR");
+          expect(["Easy", "Steady", "Hard"]).toContain(targetHint(e));
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(["Easy", "Hard", "Steady"]);
+  });
+  it("short names, with the distance or time beside them", () => {
+    expect(exerciseTitle("run-distance", "Run", "800")).toBe("Run · 800 m");
+    expect(exerciseTitle("run-minutes", "Run", "40")).toBe("Run · 40 min");
+    expect(exerciseTitle("ski-distance", "Ski erg", "1000")).toBe("Ski erg · 1,000 m");
+    expect(exerciseTitle("bike-calories", "Bike", "12")).toBe("Bike · 12 cal");
+    expect(exerciseTitle("bench-press", "Barbell Bench Press", "6-10")).toBe("Barbell Bench Press");
+    expect(targetSummary({ id: "run-distance", name: "Run", reps: "800", sets: 4, restSec: 120, targetRpe: 8 })).toBe("4 sets · 2 min rest · Hard");
+    expect(targetSummary({ id: "sled-push-distance", name: "Weighted Sled Push", reps: "50", sets: 1, restSec: 0, targetRpe: 7 })).toBe("1 set · 50 m · Steady");
+    for (const ex of EXERCISES) expect(ex.name).not.toMatch(/ for (distance|time|calories)$/i);
+  });
+  it("saved plans and workouts read the new names, and keep any name a member chose", () => {
+    expect(currentExerciseName("run-distance", "Run")).toBe("Run");
+    expect(currentExerciseName("bike-calories", "Air Bike for Calories")).toBe("Bike");
+    expect(currentExerciseName("run-distance", "My run")).toBe("My run");
+    expect(currentExerciseName("bench-press", "Barbell Bench Press")).toBe("Barbell Bench Press");
+  });
+  it("a swap keeps how hard to go, in the new exercise’s own terms", () => {
+    const sets = [{ id: "s", setType: "working", weightKg: 0, reps: 800, rpe: 7, done: false }];
+    expect(liveTargetHint({ exerciseId: "run-distance", name: "Run", targetRir: null, sets })).toBe("Steady");
+    expect(liveTargetHint({ exerciseId: "bench-press", name: "Barbell Bench Press", targetRir: null, sets })).toBe("3 RIR");
+    expect(liveTargetHint({ exerciseId: "front-plank", name: "Front Plank", targetRir: 2, sets })).toBe("Hard");
+  });
 });

@@ -4,12 +4,12 @@ import { UNIT_LABELS, unitStep } from "@4core/core/tracking";
 import { exerciseById } from "@4core/core/exercises";
 import { exerciseTargetText, LIMITS, type ExercisePatch } from "@4core/core/plan-editor";
 import type { ExerciseTemplate } from "@4core/core/programmes";
-import { repRange, rirFor } from "@4core/core/workout-session";
+import { repRange, rirFor, TARGET_EFFORTS, targetEffortOf } from "@4core/core/workout-session";
 import { GripVertical, Minus, Plus, Trash2 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";
 import { haptic } from "@/lib/haptics";
-import { radius, space, Text, useColours } from "@/ui";
+import { Chip, radius, space, Text, useColours } from "@/ui";
 
 type ListProps = {
   exercises: ExerciseTemplate[];
@@ -119,6 +119,7 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
   const c = useColours();
   const [lo, hi] = repRange(e.reps);
   const rir = rirFor(e.targetRpe) ?? 2;
+  const effort = targetEffortOf(e);
   const unit = exerciseById(e.id)?.unit;
   const metres = unit === "metres";
   const amount = unit ? UNIT_LABELS[unit] : "Reps";
@@ -162,7 +163,7 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${e.name}, ${exerciseTargetText(e)}`}
-          accessibilityHint={open ? "Hides the targets" : "Edits sets, reps, rest and RIR"}
+          accessibilityHint={open ? "Hides the targets" : "Edits the targets"}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingVertical: space.md, paddingRight: space.md, gap: 2, opacity: pressed ? 0.7 : 1 })}
         >
           <Text variant="bodyStrong">{e.name}</Text>
@@ -175,7 +176,16 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
           <MiniStepper label={`${amount}, from`} value={lo} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
           <MiniStepper label={`${amount}, to`} value={hi} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
           <MiniStepper label="Rest" value={e.restSec} step={15} min={LIMITS.restSec[0]} max={LIMITS.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
-          <MiniStepper label="Reps in reserve" value={rir} step={1} min={LIMITS.rir[0]} max={LIMITS.rir[1]} onChange={(v) => onPatch({ rir: v })} />
+          {effort === null ? (
+            <MiniStepper label="Reps in reserve" value={rir} step={1} min={LIMITS.rir[0]} max={LIMITS.rir[1]} onChange={(v) => onPatch({ rir: v })} />
+          ) : (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="Effort">
+              <Text>Effort</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {TARGET_EFFORTS.map((x) => <Chip key={x.label} label={x.label} selected={x.label === effort} onPress={() => { haptic.selection(); onPatch({ rir: rirFor(x.rpe)! }); }} />)}
+              </View>
+            </View>
+          )}
           <Pressable
             onPress={onRemove}
             accessibilityRole="button"

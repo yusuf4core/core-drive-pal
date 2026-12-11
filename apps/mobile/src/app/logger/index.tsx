@@ -7,11 +7,13 @@ import {
   adjustRest,
   doneSets,
   elapsedSec,
+  exerciseTitle,
   focusExercise,
   focusSet,
   focused,
   formatClock,
   formatSetsDone,
+  liveTargetHint,
   needsWeight,
   removeExercise,
   removeSet,
@@ -264,9 +266,9 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="heading">{e.name}</Text>
+          <Text variant="heading">{exerciseTitle(e.exerciseId, e.name, e.targetReps)}</Text>
           <Text variant="caption" tone="muted">
-            {targetText(e.targetReps, e.exerciseId, e.name)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""} · {restText(e.restSec)}
+            {[exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetText(e.targetReps, e.exerciseId, e.name) : null, liveTargetHint(e), restText(e.restSec)].filter(Boolean).join(" · ")}
           </Text>
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={`Options for ${e.name}`} size={36} onPress={() => exerciseOptions(w, e)} />

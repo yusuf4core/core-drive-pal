@@ -1,6 +1,6 @@
 // Custom exercises and workout templates. Both are private to the member (row level security).
 import { customExerciseFromRow, customExerciseRow, customRowId, type CustomExerciseInput } from "@4core/core/custom-exercises";
-import type { Exercise } from "@4core/core/exercises";
+import { currentExerciseName, type Exercise } from "@4core/core/exercises";
 import { MUSCLE_REGIONS, type MuscleWeight } from "@4core/core/muscle-regions";
 import type { ExerciseTemplate } from "@4core/core/programmes";
 import { cleanTemplateExercises, type WorkoutTemplate } from "@4core/core/workout-templates";
@@ -33,7 +33,7 @@ export async function deleteCustomExercise(db: Db, exerciseId: string): Promise<
 
 export async function listTemplates(db: Db): Promise<WorkoutTemplate[]> {
   const rows = unwrap(await db.from("workout_templates").select("id, name, exercises, updated_at").order("updated_at", { ascending: false }));
-  return rows.map((r) => ({ id: r.id, name: r.name, exercises: cleanTemplateExercises(r.exercises), updatedAt: r.updated_at }));
+  return rows.map((r) => ({ id: r.id, name: r.name, exercises: cleanTemplateExercises(r.exercises).map((e) => ({ ...e, name: currentExerciseName(e.id, e.name) })), updatedAt: r.updated_at }));
 }
 
 /** Saves a template; with an id, replaces that one's name and exercises. */

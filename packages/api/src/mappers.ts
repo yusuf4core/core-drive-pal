@@ -1,5 +1,6 @@
 // Pure conversions between packages/core types and database rows. No network here, so they are unit tested.
 import type { LogEntry, SavedMeal, SavedMealItem } from "@4core/core/log";
+import { currentExerciseName } from "@4core/core/exercises";
 import { emptyNutrients, type FoodItem, type Nutrients } from "@4core/core/foods";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry, LoggedExercise } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
@@ -180,7 +181,7 @@ export function rowsToProgramme(plan: Tables<"plans">, sessions: Array<Tables<"p
       load: s.load,
       exercises: [...s.plan_exercises]
         .sort((a, b) => a.position - b.position)
-        .map((e): ExerciseTemplate => ({ id: e.exercise_id, name: e.name, sets: e.sets, reps: e.reps, targetRpe: Number(e.target_rpe), restSec: e.rest_sec, isLower: e.is_lower, alternatives: e.alternatives })),
+        .map((e): ExerciseTemplate => ({ id: e.exercise_id, name: currentExerciseName(e.exercise_id, e.name), sets: e.sets, reps: e.reps, targetRpe: Number(e.target_rpe), restSec: e.rest_sec, isLower: e.is_lower, alternatives: e.alternatives })),
     }));
   return { id: plan.programme_id, goal: plan.goal, name: plan.name, daysPerWeek: plan.days_per_week, deloadEvery: plan.deload_every, summary: plan.summary, days };
 }
@@ -270,7 +271,7 @@ export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: 
 export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"workout_sets">>, cardio: Tables<"cardio_sessions"> | null): WorkoutEntry {
   const exercises = new Map<number, LoggedExercise>();
   for (const s of [...sets].sort((a, b) => a.exercise_position - b.exercise_position || a.set_position - b.set_position)) {
-    const ex = exercises.get(s.exercise_position) ?? { exerciseId: s.exercise_id, name: s.exercise_name, isLower: s.is_lower, sets: [], ...(s.rest_sec !== null ? { restSec: s.rest_sec } : {}) };
+    const ex = exercises.get(s.exercise_position) ?? { exerciseId: s.exercise_id, name: currentExerciseName(s.exercise_id, s.exercise_name), isLower: s.is_lower, sets: [], ...(s.rest_sec !== null ? { restSec: s.rest_sec } : {}) };
     if (s.note) ex.note = s.note;
     ex.sets.push({
       weightKg: Number(s.weight_kg),

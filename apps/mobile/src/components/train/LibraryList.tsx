@@ -1,7 +1,7 @@
 // The exercise library list: search, then filters for muscle, equipment and movement. Used by the library screen
 // and by the add-exercise sheet of the plan and template editors.
 import { musclesWorked } from "@4core/core/exercise-library";
-import { EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
+import { countedIn, EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
 import { ChevronRight, Plus } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -51,12 +51,12 @@ export function LibraryList({ onPick, picking = false, more = 0 }: { onPick: (ex
           key={ex.id}
           onPress={() => onPick(ex)}
           accessibilityRole="button"
-          accessibilityLabel={`${picking ? "Add " : ""}${ex.name}${ex.custom ? ", your exercise" : ""}`}
+          accessibilityLabel={`${picking ? "Add " : ""}${ex.name}${countedIn(ex) ? `, ${countedIn(ex)!.toLowerCase()}` : ""}${ex.custom ? ", your exercise" : ""}`}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
         >
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="bodyStrong">{ex.name}</Text>
-            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
+            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, countedIn(ex), musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
           </View>
           {picking ? <Plus size={18} color={c.accentText} /> : <ChevronRight size={18} color={c.textMuted} />}
         </Pressable>

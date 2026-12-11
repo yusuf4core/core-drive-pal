@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { cuesFromText, customExerciseFromRow, customExerciseRow, validateCustomExercise } from "../src/custom-exercises.ts";
-import { allExercises, canonicalExerciseId, EXERCISES, exerciseById, filterExercises, setCustomExercises } from "../src/exercises.ts";
+import { countedIn, allExercises, canonicalExerciseId, EXERCISES, exerciseById, filterExercises, setCustomExercises } from "../src/exercises.ts";
 import { exerciseStats, howTo, lastDoneText, musclesWorked } from "../src/exercise-library.ts";
 import {
   addDay, addPlanExercise, blankPlan, copyPlan, exerciseTargetText, finalisePlan, movePlanExercise, planChoices, planErrors, planWarnings,
@@ -95,7 +95,8 @@ describe("exercise library", () => {
   });
 
   it("has one exercise per name, and old ids of merged exercises still resolve", () => {
-    const names = EXERCISES.map((e) => e.name.trim().toLowerCase());
+    // Run and Row come in two kinds, told apart by the distance, time or calories shown beside them.
+    const names = EXERCISES.map((e) => [e.name.trim().toLowerCase(), countedIn(e)].filter(Boolean).join(" "));
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(EXERCISES.length);
     expect(exerciseById("cable-lat-pulldown")?.id).toBe("lat-pulldown");
