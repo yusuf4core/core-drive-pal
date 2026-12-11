@@ -6,7 +6,7 @@ import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { KEEP_FRIENDLY } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
-import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, openDirectChat, reactToMessage, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
+import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -31,11 +31,16 @@ async function user(label: string) {
   return { id: data.user.id, username, db };
 }
 
-/** A JPEG in shape, 80 by 60, with a place and a comment in it. */
+/**
+ * A real JPEG, 80 by 60 (the AI check looks at the picture itself), with a place and a comment added in. The image
+ * has no metadata of its own, so whatever the function strips is what this test put there.
+ */
+const PLAIN_JPEG = "/9j/wAARCAA8AFADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9sAQwAJCQkJCQkQCQkQFhAQEBYeFhYWFh4mHh4eHh4mLiYmJiYmJi4uLi4uLi4uNzc3Nzc3QEBAQEBISEhISEhISEhI/9sAQwELDAwSERIfEREfSzMqM0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tL/90ABAAF/9oADAMBAAIRAxEAPwDyRYqmWKrSxVOsVfRSqHPSqlRYqnWKrSxVMsVYyqHo0qpVWKp1iq0sVTLFWMqh6VKqVViqZYqtrFUyxVjKoejSqlVYqmWKrSxVOsVYyqHpUqp//9DhViqZYqtrFUyxV6Uqh4dKqVViqZYqtLFU6xVjKoelSqlRYqnWKrSxVOsVYyqHo0qpUWKp1iq0sVTLFWUqh6VKqVViqZYqtrFUyxVjKoejSqn/0cZYqnWKrSxVMsVXKofIUqpVWKpliq2sVTLFWMqh6VKqVViqZYqtLFU6xVjKoejSqlVYqmWKrSxVOsVYyqHo0qpUWKp1iq0sVTLFWMqh6VKqf//SsrFUyxVYVRUyqK45TPz6lUZXWKp1iqdVFTqorGUz0aVRldYqmWKrCqKnVRWMpno0qjK6xVMsVWFUVMqispTPSpVGQLFUyxVYVRUyqKxlM9GlUZ//2Q==";
 function jpegWithPlace(): Uint8Array {
   const text = (s: string) => [...s].map((ch) => ch.charCodeAt(0));
   const seg = (marker: number, body: number[]) => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
-  return new Uint8Array([0xff, 0xd8, ...seg(0xe1, text("Exif\0\0GPSLatitude 51.5")), ...seg(0xfe, text("home address")), ...seg(0xc0, [8, 0, 60, 0, 80, 1, 1, 0x11, 0]), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 1, 2, 3, 0xff, 0xd9]);
+  const plain = Uint8Array.from(atob(PLAIN_JPEG), (ch) => ch.charCodeAt(0));
+  return new Uint8Array([0xff, 0xd8, ...seg(0xe1, text("Exif\0\0GPSLatitude 51.5")), ...seg(0xfe, text("home address")), ...plain.slice(2)]);
 }
 
 async function main() {
@@ -90,7 +95,12 @@ async function main() {
   check("bullying is stopped", !bad.ok && bad.reason === KEEP_FRIENDLY, bad);
   const worried = await addComment(b.db, posted.id, "I want to die");
   const { data: raised } = await admin.from("reports").select("reason, user_id").eq("reported_id", b.id);
-  check("a cry for help is answered, and the team told", worried.ok && worried.support === "self-harm" && raised?.length === 1 && raised[0]?.reason === "self-harm" && raised[0].user_id === null, { worried, raised });
+  const { data: heldHelp } = await admin.from("held_items").select("support").eq("user_id", b.id).eq("kind", "comment").eq("support", true);
+  // Without the AI check the word filter lets it through with a support report. With it, the comment is held for the
+  // queue instead. Either way the member sees UK helplines and the team is told.
+  const raisedReport = worried.ok && raised?.length === 1 && raised[0]?.reason === "self-harm" && raised[0].user_id === null;
+  const heldForHelp = !worried.ok && (heldHelp?.length ?? 0) === 1;
+  check("a cry for help is answered, and the team told", worried.support === "self-harm" && (raisedReport || heldForHelp), { worried, raised, heldHelp });
   await partTwo(a, b, posted.id);
   await admin.from("settings").update({ posts_on: false }).eq("user_id", b.id);
   check("no comments with posting off", !(await addComment(b.db, posted.id, "hi")).ok);
@@ -190,6 +200,10 @@ async function partTwo(a: Member, b: Member, postId: string) {
   check("a message is sent and read by the group", hello.ok && (await getMessages(b.db, chat.id))[0]?.body === "Morning all, 6am tomorrow?", hello);
   const rude = await sendMessage(b.db, chat.id, "you're so ugly");
   check("a message that should be blocked is not sent", !rude.ok && rude.reason === KEEP_FRIENDLY && (await getMessages(a.db, chat.id)).length === 1, rude);
+  // The same held words sent again soon after are one queue item with a count.
+  for (const words of ["Selling tren e, DM for prices", "selling tren e,  DM for prices!"]) await sendMessage(b.db, chat.id, words);
+  const { data: repeated } = await admin.from("held_items").select("repeats").eq("user_id", b.id).eq("kind", "message").eq("target_id", chat.id);
+  check("the same held message twice is one item, sent 2 times", repeated?.length === 1 && repeated[0]?.repeats === 2, repeated);
   const nudge = await sendMessage(b.db, chat.id, "anything", "nudge");
   check("a quick action sends its own words", nudge.ok && nudge.body === "Nudge. Time to get moving.", nudge);
   check("unread counts", (await listChats(a.db)).find((x) => x.id === chat.id)?.unread === 1);
@@ -201,6 +215,33 @@ async function partTwo(a: Member, b: Member, postId: string) {
   }
   const direct = await openDirectChat(a.db, b.id);
   check("friends have a chat of their own", direct.ok && (await openDirectChat(b.db, a.id)).ok);
+
+  // Moderation: a warning always goes to whoever wrote the item, never to the member who reported it or the admin.
+  const mod = await user("Casey");
+  await admin.from("admins").insert({ user_id: mod.id });
+  const warningsOf = async (who: string) => (await admin.from("member_warnings").select("id", { count: "exact", head: true }).eq("user_id", who)).count ?? 0;
+  const warned = async () => [await warningsOf(a.id), await warningsOf(b.id), await warningsOf(mod.id)];
+  check("nobody starts with a warning", (await warned()).join() === "0,0,0");
+  const queue = await getModerationQueue(mod.db);
+  const heldComment = queue.find((x) => x.source === "held" && x.memberId === b.id && x.kind === "comment");
+  check("a held comment is in the queue under its author", Boolean(heldComment) && heldComment?.memberName === "Blake", heldComment);
+  if (heldComment) await moderate(mod.db, heldComment, "warn");
+  check("warning a held item warns its author", (await warned()).join() === "0,1,0", await warned());
+  if (hello.ok) {
+    // Blake reports Alex's message. Warning from that report goes to Alex, who wrote it.
+    await reportItem(b.db, "message", hello.id, "spam");
+    const report = (await getModerationQueue(mod.db)).find((x) => x.source === "report" && x.kind === "message");
+    check("a reported message is in the queue under its author, not the reporter", report?.memberId === a.id, report);
+    if (report) await moderate(mod.db, report, "warn");
+    check("warning a report warns the author", (await warned()).join() === "1,1,0", await warned());
+  }
+  // A group is reported to its owner.
+  await reportItem(b.db, "group", made.id, "other");
+  const groupReport = (await getModerationQueue(mod.db)).find((x) => x.source === "report" && x.kind === "group");
+  if (groupReport) await moderate(mod.db, groupReport, "warn");
+  check("warning a reported group warns its owner", groupReport?.memberId === a.id && (await warned()).join() === "2,1,0", await warned());
+  const log = (await getModerationLog(mod.db)).filter((x) => x.adminName === "Casey" && x.action === "warn");
+  check("the log names whose item each warning was for", log.map((x) => x.memberName).join() === "Alex,Alex,Blake", log);
 
   // Challenges: progress from the member's own logs, through game-sync.
   const started = await startChallenge(a.db, "workouts-3", { groupId: made.id });
@@ -221,6 +262,7 @@ for (const id of users) {
   await admin.from("reports").delete().eq("reported_id", id);
   await admin.from("held_items").delete().eq("user_id", id);
   await admin.from("challenges").delete().eq("created_by", id);
+  await admin.from("moderation_actions").delete().eq("admin_id", id);
   await admin.auth.admin.deleteUser(id).catch(() => {});
 }
 for (const id of leagues) await admin.from("leagues").delete().eq("id", id);

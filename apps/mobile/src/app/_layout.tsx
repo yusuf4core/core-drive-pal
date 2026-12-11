@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
+import { deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { Celebrations } from "@/components/celebrate/Celebrations";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
@@ -22,6 +23,7 @@ import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
 import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
+import { takePendingLink, usePendingLink } from "@/lib/pending-link";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -124,6 +126,27 @@ function RootStack() {
     crumb("guard:replace", { from: path, to: target.href, step });
     router.replace(target.href);
   }, [step, here, path]);
+
+  // A link that opened the app from closed (+native-intent.tsx) opens once the member is on the tabs. Someone without
+  // an account keeps a friend invite with their onboarding answers, as the invite route does.
+  const pendingLink = usePendingLink();
+  const onTabs = step === "home" && here === "(tabs)";
+  const { update: updateOnboarding } = onboarding;
+  useEffect(() => {
+    if (!pendingLink) return;
+    if (!signedIn && !loading && onboarding.ready && pendingLink.kind === "invite") {
+      takePendingLink();
+      updateOnboarding({ inviteCode: pendingLink.code, step: 0 });
+      return;
+    }
+    if (!onTabs) return;
+    const link = takePendingLink();
+    if (!link) return;
+    crumb("link:open", { kind: link.kind });
+    router.navigate("/squad");
+    // Once Squad is showing beneath it, so closing the screen leaves somewhere to be.
+    setTimeout(() => router.push(deepLinkRoute(link)), 600);
+  }, [pendingLink, onTabs, signedIn, loading, onboarding.ready, updateOnboarding]);
 
   let cover: ReactNode = null;
   if (lookupFailed) {

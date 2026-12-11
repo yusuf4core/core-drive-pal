@@ -80,3 +80,21 @@ export async function leaveGroup(db: Db, groupId: string): Promise<void> {
 export async function removeGroupMember(db: Db, groupId: string, memberId: string): Promise<boolean> {
   return unwrap(await db.rpc("remove_group_member", { g: groupId, member: memberId }));
 }
+
+/**
+ * Live changes to a group's members: someone joins, leaves or is removed. Joins arrive only for fellow members (the
+ * database's select policy). Deletes can't be filtered by group, so any removal is passed on and the caller reloads.
+ * Returns a function that stops listening.
+ */
+export function watchGroup(db: Db, groupId: string, onChange: () => void): () => void {
+  const channel = db
+    .channel(`group:${groupId}:${Math.random().toString(36).slice(2)}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_members", filter: `group_id=eq.${groupId}` }, onChange)
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "group_members", filter: `group_id=eq.${groupId}` }, onChange)
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "group_members" }, onChange);
+  channel.subscribe();
+  return () => {
+    void db.removeChannel(channel);
+  };
+}
+

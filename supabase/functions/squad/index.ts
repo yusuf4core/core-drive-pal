@@ -7,7 +7,8 @@ import { CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
 import { MAX_POST_PHOTOS, sharedWorkoutFromRows, type SharedWorkoutRows } from "../../../packages/core/src/squad.ts";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUPS_A_DAY, GROUPS_PER_MEMBER, isGroupColour, tidyGroupDescription, tidyGroupName } from "../../../packages/core/src/groups.ts";
-import { checkImageWithAi } from "../_shared/ai-moderation.ts";
+import { aiConfigured, checkImageWithAi } from "../_shared/ai-moderation.ts";
+import { alertSetup, alertTeam } from "../_shared/alerts.ts";
 import { adminClient, caller, corsHeaders, json, userClient } from "../_shared/http.ts";
 import { checkWords, hold, isUuid, member, no, PAUSED, raiseSupport, refuseWords, text, type Admin, type Body, type Checked, type Me, type Who } from "./common.ts";
 import { sendMessage } from "./messages.ts";
@@ -221,6 +222,20 @@ async function heldPhoto(admin: Admin, me: Me, body: Body): Promise<Response> {
   return json(link.error ? { ok: false, reason: "No photo to show." } : { ok: true, url: link.data.signedUrl });
 }
 
+/**
+ * For an admin: which moderation secrets this function can see (true or false, never the values), and with
+ * `send: true`, one test alert email to the moderation address.
+ */
+async function moderationSetup(admin: Admin, me: Me, body: Body): Promise<Response> {
+  const isAdmin = await admin.from("admins").select("user_id").eq("user_id", me.id).maybeSingle();
+  if (!isAdmin.data) return json({ error: "Not allowed." }, 403);
+  const setup = { openAiKey: aiConfigured(), ...alertSetup() };
+  if (body["send"] !== true) return json({ ok: true, ...setup });
+  const name = (await admin.from("profiles").select("first_name").eq("id", me.id).maybeSingle()).data?.first_name ?? "an admin";
+  const sent = await alertTeam({ kind: "test", itemId: "test", what: name });
+  return json({ ok: true, ...setup, sent });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
@@ -237,6 +252,7 @@ Deno.serve(async (req) => {
       case "update-group": return await updateGroup(admin, me, body);
       case "message": return await sendMessage(admin, me, body);
       case "held-photo": return await heldPhoto(admin, me, body);
+      case "moderation-setup": return await moderationSetup(admin, me, body);
       default: return json({ error: "Unknown action." }, 400);
     }
   } catch (error) {

@@ -173,19 +173,96 @@ export const NO_PHOTOS_UNDER_16 = "Photos can be shared from 16.";
 
 // ---------------------------------------------------------------- The moderation queue
 
-export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
-export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string }> = [
-  { id: "dismiss", label: "Dismiss", done: "Dismissed" },
-  { id: "delete", label: "Delete", done: "Deleted" },
-  { id: "warn", label: "Warn", done: "Warning sent" },
-  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days" },
-];
 export const SUSPEND_DAYS = 7;
+export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
+/**
+ * The queue's buttons, in order. Delete and Suspend can't be undone: they are red and ask first. Warn and Dismiss are
+ * secondary and act at once.
+ */
+export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string; tone: "danger" | "secondary"; confirm: boolean }> = [
+  { id: "warn", label: "Warn", done: "Warning sent", tone: "secondary", confirm: false },
+  { id: "dismiss", label: "Dismiss", done: "Dismissed", tone: "secondary", confirm: false },
+  { id: "delete", label: "Delete", done: "Deleted", tone: "danger", confirm: true },
+  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days", tone: "danger", confirm: true },
+];
+
+/** The kinds of thing in the queue, as words. */
+export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile" };
+const kindName = (kind: string | null | undefined) => (kind && QUEUE_KIND_NAME[kind]) || "item";
+const authorName = (name: string | null | undefined) => (name && name.trim()) || "A deleted account";
+
+/** The question before a red action, naming the author and what happens. */
+export function confirmAction(action: "delete" | "suspend", item: { kind: string; memberName: string | null }): { title: string; body: string; button: string } {
+  const name = item.memberName?.trim();
+  if (action === "delete") {
+    return { title: `Delete ${name ? `${name}’s` : "this"} ${kindName(item.kind)}?`, body: "It comes down for everyone. This can’t be undone.", button: "Delete" };
+  }
+  return { title: `Suspend ${name || "this account"} for ${SUSPEND_DAYS} days?`, body: "They can’t post, comment, message or join groups until then.", button: "Suspend" };
+}
+
+/**
+ * One line in the moderation log, naming the action and the author of the item it was taken on:
+ * "Report dismissed (message by Jake)", "Jake warned for a held message".
+ */
+export function logLine(entry: { action: QueueAction; source: "held" | "report"; kind: string | null; memberName: string | null; count?: number }): string {
+  const what = kindName(entry.kind);
+  const who = authorName(entry.memberName);
+  const held = entry.source === "held";
+  const a = /^[aeiou]/.test(what) ? "an" : "a";
+  const thing = held ? `a held ${what}` : `${a} reported ${what}`;
+  switch (entry.action) {
+    case "dismiss":
+      return held ? `Held ${what} dismissed (by ${who})` : `Report dismissed (${what} by ${who})`;
+    case "delete":
+      return `${capitalise(what)} by ${who} deleted`;
+    case "warn":
+      return `${who} warned for ${thing}`;
+    case "suspend":
+      return `${who} suspended for ${SUSPEND_DAYS} days for ${thing}`;
+  }
+}
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export const WARNING_NOTE = {
   title: "A note from the 4Core team",
   body: "Something you shared went against our community rules, so it was taken down. Keep Squad friendly and supportive.",
 };
 export const SUSPENDED_NOTE = (until: string) => `Your Squad account is paused until ${until}. You can still log and train as usual.`;
+
+/** The words in a held or reported item's saved content, as the queue shows them and repeats are compared. */
+export function itemWords(content: Record<string, unknown>): string {
+  return ["name", "description", "title", "caption", "body", "firstName", "username"]
+    .map((k) => content[k])
+    .filter((v): v is string => typeof v === "string" && v.length > 0)
+    .join("\n");
+}
+
+/** The same held words sent again this soon add to the open item's count instead of a new one. */
+export const HELD_REPEAT_WINDOW_MS = 10 * 60 * 1000;
+
+/** Held words as compared for repeats: case, spacing and surrounding punctuation don't make them different. */
+export function heldTextKey(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "");
+}
+
+/**
+ * Whether newly held words repeat an open item: same member, same kind of thing, same place (chat, post or group),
+ * same words, within the window of the item's last repeat. Photos are never merged.
+ */
+export function isHeldRepeat(
+  open: { userId: string; kind: string; targetId: string | null; text: string; lastAt: number; status: string },
+  next: { userId: string; kind: string; targetId: string | null; text: string; at: number },
+): boolean {
+  if (open.status !== "open" || next.kind === "photo") return false;
+  const key = heldTextKey(next.text);
+  return (
+    key.length > 0 && open.userId === next.userId && open.kind === next.kind && (open.targetId ?? null) === (next.targetId ?? null) &&
+    heldTextKey(open.text) === key && next.at >= open.lastAt && next.at - open.lastAt <= HELD_REPEAT_WINDOW_MS
+  );
+}
+
+/** A held item's label in the queue: "Sent 3 times" once repeated. */
+export const heldRepeatLabel = (count: number) => (count > 1 ? `Sent ${count} times` : null);
 
 /** Held items first (the most serious at the top), then reports, oldest first within each. */
 export function queueOrder<T extends { urgent: boolean; source: "held" | "report"; createdAt: number }>(items: readonly T[]): T[] {

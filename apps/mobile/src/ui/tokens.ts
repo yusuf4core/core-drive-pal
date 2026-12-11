@@ -24,6 +24,9 @@ export const palette = {
     warnBg: "#fff7ed",
     danger: "#b40036",
     dangerBg: "#fff0f4",
+    // A filled red button, for actions that can't be undone. White on it passes 4.5:1 in both themes.
+    dangerSolid: "#b40036",
+    onDanger: "#ffffff",
     pressed: "rgba(0,0,0,0.05)",
     backdrop: "rgba(0,0,0,0.4)",
     tabBar: "#000000",
@@ -52,6 +55,8 @@ export const palette = {
     warnBg: "rgba(239,96,3,0.16)",
     danger: "#ff5c8a",
     dangerBg: "rgba(235,4,72,0.18)",
+    dangerSolid: "#c8104a",
+    onDanger: "#ffffff",
     pressed: "rgba(255,255,255,0.06)",
     backdrop: "rgba(0,0,0,0.6)",
     tabBar: "#000000",

@@ -243,7 +243,9 @@ bun run auth:smtp -- --domain-verified
 - Split recap, notifications and group-share into pure core logic and app code. (Workout-session rules now
   live in `packages/core/src/workout-session.ts`.)
 - Mobile: push notifications (`notification_queue` is filled but nothing sends it).
-- Moderation: hash-matching for known child abuse images (IWF or PhotoDNA) before any photo is stored.
+- Moderation: hash-matching for known child abuse images (IWF or PhotoDNA) before any photo is stored. Rated low risk
+  in the Online Safety Act risk assessment (photos go only to friends and groups). Revisit before public posts, or at
+  10,000 members, whichever comes first.
 - Mobile onboarding: add Apple and Google sign-in, and join groups from invites.
 - The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
   shared-code testing only.

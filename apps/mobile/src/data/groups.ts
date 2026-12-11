@@ -1,10 +1,11 @@
 // Squad groups on the phone: the member's groups and invites, a group's page, and every change to them. The database
 // decides who may do what; this file only loads, saves and caches.
 import {
-  acceptGroupInvite, createGroup, declineGroupInvite, getGroupMembers, groupByCode, inviteToGroup, joinGroupByCode, leaveGroup, listGroups, removeGroupMember, updateGroup,
+  acceptGroupInvite, createGroup, declineGroupInvite, getGroupMembers, groupByCode, inviteToGroup, joinGroupByCode, leaveGroup, listGroups, removeGroupMember, updateGroup, watchGroup,
 } from "@4core/api";
 import type { GroupColour } from "@4core/core/groups";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 
@@ -28,9 +29,19 @@ export function useGroup(id: string) {
   return { ...groups, data: groups.data?.find((g) => g.id === id && g.role !== "invited") ?? null };
 }
 
+/** A group's members, live: joins, leaves and removals show without pulling to refresh, with the count in the list. */
 export function useGroupMembers(id: string) {
   const uid = useUid();
-  return useQuery({ queryKey: groupKeys.members(uid ?? "-", id), queryFn: () => getGroupMembers(db, id), enabled: uid !== null && id !== "" });
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: groupKeys.members(uid ?? "-", id), queryFn: () => getGroupMembers(db, id), enabled: uid !== null && id !== "" });
+  useEffect(() => {
+    if (!uid || !id) return;
+    return watchGroup(db, id, () => {
+      void client.invalidateQueries({ queryKey: groupKeys.members(uid, id) });
+      void client.invalidateQueries({ queryKey: groupKeys.list(uid) });
+    });
+  }, [uid, id, client]);
+  return query;
 }
 
 export function useGroupByCode(code: string | null) {

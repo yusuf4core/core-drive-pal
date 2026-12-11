@@ -7,7 +7,8 @@ import { radius, space } from "./tokens";
 type Props = {
   label: string;
   onPress?: () => void;
-  variant?: "primary" | "secondary" | "ghost";
+  /** danger: red, for an action that can't be undone. Confirm it first. */
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   icon?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
@@ -19,8 +20,8 @@ type Props = {
 /** A pill button, 52pt high like the web app's .fc-btn. */
 export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style }: Props) {
   const c = useColours();
-  const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent" }[variant];
-  const fg = variant === "primary" ? c.onAccent : c.text;
+  const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent", danger: c.dangerSolid }[variant];
+  const fg = variant === "primary" ? c.onAccent : variant === "danger" ? c.onDanger : c.text;
   const inactive = disabled || loading || waiting;
   return (
     <Pressable
