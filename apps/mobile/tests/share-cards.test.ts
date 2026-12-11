@@ -3,7 +3,7 @@ import { DEMO_CARDIO_WORKOUT } from "@4core/core/share";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { describe, expect, test } from "bun:test";
-import { clip, fit, MARGIN, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
+import { clip, contentBottom, fit, MARGIN, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
 
 const cores = { energy: 72, performance: 100, hydration: 88, recovery: 0 };
 const set = (weightKg: number, reps: number) => ({ weightKg, reps, rpe: 8, done: true });
@@ -75,6 +75,25 @@ describe("share card rules", () => {
           const hit = a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
           expect({ name, a: a.text, b: b.text, hit }).toEqual({ name, a: a.text, b: b.text, hit: false });
         }
+    }
+  });
+
+  test("the sign-off has its own space: no text, box or drawing reaches it on any card", () => {
+    const foot = (n: Node): number | null =>
+      n.kind === "text" ? n.y + (n.size > 60 ? 0 : n.size * 0.2) : n.kind === "rect" || n.kind === "logo" ? n.y + n.h : n.kind === "body" ? n.y + n.h : n.kind === "ellipse" ? n.cy + n.ry : null;
+    for (const [name, s, id, size] of all) {
+      if (id === "sticker") continue;
+      const signOff = s.nodes.slice(-2);
+      expect(signOff.map((n) => (n.kind === "text" ? n.text : n.kind))).toEqual(["Train with 4Core", "Fuel, train and recover."]);
+      const limit = contentBottom(size);
+      const first = signOff[0] as Extract<Node, { kind: "text" }>;
+      expect(first.y - first.size * 0.74).toBeGreaterThan(limit);
+      for (const n of s.nodes.slice(0, -2)) {
+        const b = foot(n);
+        // The ground and the photo fill the card behind everything.
+        if (b === null || (n.kind === "rect" && n.w === s.width)) continue;
+        expect({ name, n: n.kind === "text" ? n.text : n.kind, ok: b <= limit + 1 }).toEqual({ name, n: n.kind === "text" ? n.text : n.kind, ok: true });
+      }
     }
   });
 

@@ -152,10 +152,14 @@ export default function ShareScreen() {
       title="Share workout"
       subtitle={`${workout.title}, ${workoutDateLabel(workout.date)}`}
       footer={
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {instagram ? <Button label="Instagram Stories" onPress={() => void run("instagram")} loading={busy === "instagram"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
-          <Button label="Save image" variant="secondary" icon={<Download size={18} color={c.text} />} onPress={() => void run("save")} loading={busy === "save"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
-          <Button label="Share" variant={instagram ? "secondary" : "primary"} icon={<Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} loading={busy === "share"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
+        <View style={{ gap: space.md }}>
+          {/* Held above the buttons, not in the scroll, so choosing a photo is always in full view. */}
+          {current === "photo" ? <PhotoPicker onPick={usePicture} /> : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {instagram ? <Button label="Instagram Stories" onPress={() => void run("instagram")} loading={busy === "instagram"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
+            <Button label="Save image" variant="secondary" icon={<Download size={18} color={c.text} />} onPress={() => void run("save")} loading={busy === "save"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
+            <Button label="Share" variant={instagram ? "secondary" : "primary"} icon={<Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} loading={busy === "share"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
+          </View>
         </View>
       }
     >
@@ -204,7 +208,6 @@ export default function ShareScreen() {
         </View>
       </View>
 
-      {current === "photo" ? <PhotoPicker onPick={usePicture} /> : null}
       {current === "photo" || current === "sticker" ? (
         <View style={{ gap: space.sm }}>
           <Text variant="caption" tone="muted">Choose up to {MAX_PICKED_STATS} stats</Text>
@@ -244,19 +247,20 @@ function PhotoPicker({ onPick }: { onPick: (uri: string) => Promise<void> }) {
   };
 
   const option = (label: string, icon: React.ReactNode, onPress: () => void) => (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, flexBasis: 100, minHeight: 72, borderRadius: radius.inner, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center", gap: space.xs, padding: space.sm, opacity: pressed ? 0.75 : 1 })}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, minHeight: 72, borderRadius: radius.inner, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center", gap: space.xs, padding: space.sm, opacity: pressed ? 0.75 : 1 })}>
       {icon}
-      <Text variant="caption" align="center">{label}</Text>
+      {/* Three across at any text size, so the words stop growing sooner than body text. */}
+      <Text variant="caption" align="center" maxFontSizeMultiplier={1.35}>{label}</Text>
     </Pressable>
   );
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+      {showProgress ? <ProgressPhotos onPick={onPick} /> : null}
+      <View style={{ flexDirection: "row", gap: space.sm }}>
         {option("Take photo", <Camera size={20} color={c.text} />, () => void take())}
         {option("Choose photo", <Images size={20} color={c.text} />, () => void choose())}
         {option("Progress photos", <UserRound size={20} color={c.text} />, () => setShowProgress((x) => !x))}
       </View>
-      {showProgress ? <ProgressPhotos onPick={onPick} /> : null}
     </View>
   );
 }
