@@ -62,7 +62,7 @@ export function GroupsTab() {
 export function GroupDot({ colour, size = 44, name }: { colour: string; size?: number; name: string }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius.inner * (size / 56), backgroundColor: colour, alignItems: "center", justifyContent: "center" }}>
-      <Text variant="subheading" maxFontSizeMultiplier={1.2} style={{ color: "#ffffff", fontSize: size * 0.42, lineHeight: size * 0.52 }}>{name.trim().charAt(0).toUpperCase()}</Text>
+      <Text variant="subheading" maxFontSizeMultiplier={1.2} style={{ color: "#ffffff", fontSize: size * 0.42, lineHeight: size * 0.53 }}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );
 }

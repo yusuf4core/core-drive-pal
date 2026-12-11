@@ -12,7 +12,7 @@ export function Avatar({ name, username, path, size = 44 }: { name: string | nul
   const uri = path ? links[path] : undefined;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius.pill, backgroundColor: colour ?? c.accentSoft, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      {uri && path ? <Image source={{ uri, cacheKey: path }} style={{ width: size, height: size }} contentFit="cover" /> : <Text variant="subheading" tone="accent" maxFontSizeMultiplier={1.2} style={{ fontSize: size * 0.4, lineHeight: size * 0.5, ...(colour ? { color: "#ffffff" } : {}) }}>{initialOf(name)}</Text>}
+      {uri && path ? <Image source={{ uri, cacheKey: path }} style={{ width: size, height: size }} contentFit="cover" /> : <Text variant="subheading" tone="accent" maxFontSizeMultiplier={1.2} style={{ fontSize: size * 0.4, lineHeight: size * 0.51, ...(colour ? { color: "#ffffff" } : {}) }}>{initialOf(name)}</Text>}
     </View>
   );
 }

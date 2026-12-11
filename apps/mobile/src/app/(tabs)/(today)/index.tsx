@@ -64,7 +64,7 @@ export default function TodayScreen() {
             >
               <CoreIcon core={key} size={30} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="data" style={{ fontSize: 20, lineHeight: 24 }}>{Math.round(values[key])}%</Text>
+                <Text variant="data" style={{ fontSize: 20, lineHeight: 26 }}>{Math.round(values[key])}%</Text>
                 <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
             </Pressable>

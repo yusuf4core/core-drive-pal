@@ -8,7 +8,7 @@ import { fonts, radius, space, Text, useColours } from "@/ui";
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
   return (
-    <Text variant="display" accessibilityRole="header" style={{ fontSize: 34, lineHeight: 38 }} maxFontSizeMultiplier={1.5}>
+    <Text variant="display" accessibilityRole="header" style={{ fontSize: 34, lineHeight: 46 }} maxFontSizeMultiplier={1.5}>
       {children}
     </Text>
   );
@@ -133,7 +133,7 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Text variant="title" maxFontSizeMultiplier={1.4} style={{ fontSize: 22, lineHeight: 28, color: selected ? c.onAccent : c.text }}>{n}</Text>
+            <Text variant="title" maxFontSizeMultiplier={1.4} style={{ fontSize: 22, lineHeight: 30, color: selected ? c.onAccent : c.text }}>{n}</Text>
           </Pressable>
         );
       })}

@@ -50,7 +50,7 @@ export function CodeField({ value, onChange, onComplete, error = false, autoFocu
                 justifyContent: "center",
               }}
             >
-              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: c.text }}>
+              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 38, color: c.text }}>
                 {digit}
               </Text>
             </View>

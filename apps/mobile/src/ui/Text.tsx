@@ -1,4 +1,5 @@
-import { Text as RNText, type TextProps } from "react-native";
+import { Text as RNText, StyleSheet, type TextProps } from "react-native";
+import { safeLineHeight } from "./line-height";
 import { useColours } from "./theme";
 import { type as typeScale, type TypeVariant } from "./tokens";
 
@@ -11,11 +12,14 @@ const LARGE_VARIANTS: ReadonlySet<TypeVariant> = new Set(["display", "title", "h
 export function Text({ variant = "body", tone = "default", align, style, maxFontSizeMultiplier, ...rest }: Props) {
   const c = useColours();
   const color = { default: c.text, muted: c.textMuted, accent: c.accentText, danger: c.danger, onAccent: c.onAccent }[tone];
+  const flat = StyleSheet.flatten([typeScale[variant], { color, textAlign: align }, style]) ?? {};
+  // A larger font size passed in style keeps the variant's line height unless we raise it here.
+  const lineHeight = safeLineHeight(flat.fontFamily, flat.fontSize, flat.lineHeight);
   return (
     <RNText
       {...rest}
       maxFontSizeMultiplier={maxFontSizeMultiplier ?? (LARGE_VARIANTS.has(variant) ? 1.5 : 2)}
-      style={[typeScale[variant], { color, textAlign: align }, style]}
+      style={{ ...flat, lineHeight }}
     />
   );
 }

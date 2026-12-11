@@ -79,15 +79,15 @@ export const fonts = {
 } as const;
 
 export const type = {
-  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36 },
-  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30 },
-  heading: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 24 },
+  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 44 },
+  title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 36 },
+  heading: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 27 },
   subheading: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
   bodyStrong: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22 },
   label: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 18 },
   caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
-  data: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 20, fontVariant: ["tabular-nums" as const] },
+  data: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 21, fontVariant: ["tabular-nums" as const] },
 } as const;
 
 export type TypeVariant = keyof typeof type;
