@@ -8,6 +8,8 @@ import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "
 import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import type { CoreId } from "./cores.ts";
+import type { LeagueTier } from "./game.ts";
+import { finishedText, LEAGUE_SIZE, leagueCuts, resultTier, type LeagueResult } from "./league-week.ts";
 
 export const SHARE_CARD_IDS = ["summary", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
 export type ShareCardId = (typeof SHARE_CARD_IDS)[number];
@@ -170,6 +172,18 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     // The streak is today's, so the 4 Cores card only shows it with today's rings.
     coresStreakDays: w.date === today ? streakDays : 0,
   };
+}
+
+export type LeagueShare = { firstName: string | null; eyebrow: string; title: string; body: string; tier: LeagueTier };
+
+/** A week in a league, as the member would say it. The same privacy rules: a first name only, and nobody else's. */
+export function leagueShare(r: Omit<LeagueResult, "weekKey">, who: { firstName: string | null | undefined; age: number }): LeagueShare {
+  const tier = resultTier(r);
+  const said = { firstName: shareName(who.firstName, who.age), eyebrow: "My league", tier };
+  if (r.outcome === "promoted") return { ...said, title: `Up to ${tier}`, body: `${finishedText(r)} in ${r.tier}.` };
+  if (r.outcome === "stayed") return { ...said, title: `Held ${tier}`, body: `${finishedText(r)}.` };
+  const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
+  return { ...said, title: `Back to ${tier}`, body: `${up > 1 ? `Top ${up}` : "First place"} next week moves me up.` };
 }
 
 /** The stats picked for a photo or sticker: the first three to begin with. */

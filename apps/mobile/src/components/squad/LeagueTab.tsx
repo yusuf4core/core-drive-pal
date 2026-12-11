@@ -2,7 +2,7 @@ import type { LeagueMember, MyLeague } from "@4core/api";
 import { LEAGUE_TIERS, type LeagueTier } from "@4core/core/game";
 import { cutLines, freshResult, leagueEndsText, leagueNow, leagueResultText, placeText, sharedPlaces, spokenPlace, tierAfter, zoneAt, type LeagueZone, type Place } from "@4core/core/league-week";
 import { router, useIsFocused } from "expo-router";
-import { ArrowDown, ArrowUp, Trophy } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Share2, Trophy } from "lucide-react-native";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { HowLink } from "@/components/HowLink";
@@ -12,7 +12,7 @@ import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useGameState } from "@/data/queries";
 import { useLastLeague, useLeague } from "@/data/squad";
 import { useReduceMotion } from "@/lib/motion";
-import { Card, EmptyState, radius, space, Text, useColours, useScheme, useToast } from "@/ui";
+import { Button, Card, EmptyState, radius, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
 
 export function LeagueTab() {
@@ -44,6 +44,7 @@ export function LeagueTab() {
           <Text variant="label" tone="muted">Last week</Text>
           <Text variant="heading">{text.title}</Text>
           <Text tone="muted">{text.body}</Text>
+          <Button label="Share" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={() => router.push("/share/league")} style={{ marginTop: space.sm, alignSelf: "flex-start" }} />
         </Card>
       ) : null}
       <HowLink topic="leagues" centred />

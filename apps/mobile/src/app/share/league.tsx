@@ -1,0 +1,48 @@
+// Share last week's league: the badge and what happened.
+import { ageOn } from "@4core/core/game-replay";
+import { freshResult } from "@4core/core/league-week";
+import { leagueShare, SHARE_SIZES, shareFileName, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
+import { useState } from "react";
+import { useColorScheme, useWindowDimensions, View } from "react-native";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { leagueScene } from "@/components/share/scene";
+import { ShareCardView } from "@/components/share/ShareCardView";
+import { useCardExport } from "@/components/share/useCardExport";
+import { useProfile } from "@/data/queries";
+import { useLastLeague } from "@/data/squad";
+import { EmptyState, radius, SegmentedControl, space, useColours } from "@/ui";
+
+export default function ShareLeague() {
+  const c = useColours();
+  const window = useWindowDimensions();
+  const scheme = useColorScheme();
+  const last = useLastLeague();
+  const profile = useProfile().data;
+  const [size, setSize] = useState<ShareSize>("story");
+  const [style, setStyle] = useState<ShareStyle>(scheme === "light" ? "light" : "dark");
+  const result = freshResult(last.data, Date.now());
+  const words = result ? leagueShare(result, { firstName: profile?.first_name, age: ageOn(profile?.date_of_birth, Date.now()) }) : null;
+  const { buttons, picture } = useCardExport(
+    words && { id: `league-${words.tier}-${style}`, sceneAt: (at) => leagueScene(words, { style, size: at }), size, style, fileName: shareFileName(`${words.tier} league`, "summary"), body: "male" },
+  );
+  if (!words) return <SheetScreen title="Share league">{last.isPending ? null : <EmptyState title="No result to share" body="Your next one is on Monday." />}</SheetScreen>;
+  const frame = SHARE_SIZES[size];
+  const height = Math.min(window.height * 0.52, (window.width - space.xl * 4) * (frame.height / frame.width));
+  const width = height * (frame.width / frame.height);
+  return (
+    <SheetScreen title="Share league" footer={buttons}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <View style={{ flexGrow: 1, flexBasis: 150 }}>
+          <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: 150 }}>
+          <SegmentedControl options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} value={style} onChange={setStyle} />
+        </View>
+      </View>
+      <View style={{ alignSelf: "center", width, height, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border }}>
+        <ShareCardView scene={leagueScene(words, { style, size })} width={width} body="male" name="view-league" label={`${words.title}. ${words.body}`} />
+      </View>
+      {picture}
+    </SheetScreen>
+  );
+}
