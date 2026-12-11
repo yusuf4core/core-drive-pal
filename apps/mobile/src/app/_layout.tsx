@@ -1,5 +1,5 @@
 import { inviteByCode } from "@4core/core/onboarding";
-import { router, Stack, useSegments } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -17,7 +17,7 @@ import { DisplayProvider, useDisplay } from "@/lib/display";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { space, Text, ToastProvider, useAppFonts, useColours, type Colours } from "@/ui";
+import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 
 void SplashScreen.preventAutoHideAsync();
@@ -45,7 +45,7 @@ function sheet(c: Colours, detents: number[]) {
 
 /** A pushed screen. `back` is the back button's label; screens opened from inside Train name the screen they return to. */
 function pushed(c: Colours, back = "Train") {
-  return { headerShown: true, headerBackTitle: back, headerTintColor: c.accentText, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
+  return { headerShown: true, headerBackTitle: back, headerTintColor: c.text, headerStyle: { backgroundColor: c.bg }, headerTitleStyle: { color: c.text, fontFamily: "Saira_600SemiBold" }, headerShadowVisible: false };
 }
 
 // Screens that finish their own work and then hand back to the layout.
@@ -216,6 +216,13 @@ function SideAwareToasts({ children }: { children: ReactNode }) {
   return <ToastProvider logButtonSide={logButtonSide}>{children}</ToastProvider>;
 }
 
+/** Native headers take their light or dark glass from this theme, not from the phone, so it follows the phone here. */
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const c = useColours();
+  const base = useScheme() === "dark" ? DarkTheme : DefaultTheme;
+  return <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: c.accentText, background: c.bg, card: c.bg, text: c.text, border: c.border } }}>{children}</ThemeProvider>;
+}
+
 export default function RootLayout() {
   const fontsReady = useAppFonts();
   const c = useColours();
@@ -229,7 +236,9 @@ export default function RootLayout() {
             <DisplayProvider>
               <SideAwareToasts>
                 <StatusBar style="auto" />
-                <RootStack />
+                <NavigationTheme>
+                  <RootStack />
+                </NavigationTheme>
               </SideAwareToasts>
             </DisplayProvider>
           </OnboardingProvider>
