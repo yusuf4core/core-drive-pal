@@ -7,7 +7,7 @@ import { Minus, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
-import { useActivePlan, useGameState, useWeekWorkouts } from "@/data/queries";
+import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
@@ -21,7 +21,6 @@ export default function LogSessionSheet() {
   const { dayId } = useLocalSearchParams<{ dayId?: string }>();
   const plan = useActivePlan();
   const week = useWeekWorkouts();
-  const game = useGameState();
   const { finish } = useTrainActions();
   const programme = plan.data?.programme ?? null;
   const planned = programme?.days.find((d) => d.id === dayId) ?? null;
@@ -58,7 +57,7 @@ export default function LogSessionSheet() {
       day,
       week: plan.data ? planWeek(plan.data.plan.created_at) : 1,
     });
-    finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null }, game.data?.xp ?? null);
+    finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     haptic.success();
     toast(`${entry.title} logged`);
     router.back();

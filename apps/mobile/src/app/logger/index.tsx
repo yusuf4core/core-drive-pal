@@ -553,7 +553,7 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat("Duration", `${summary.durationMin} min`)}
         {stat("Sets", credit.planned ? `${summary.sets} of ${credit.planned}` : String(summary.sets))}
-        {stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
+        {summary.volumeKg > 0 && stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
         {stat("XP earned", f.xpEarned === null ? "Syncing" : `+${f.xpEarned} XP`, true)}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{summary.warmups === 1 ? "1 warm-up set" : `${summary.warmups} warm-up sets`} not counted.</Text> : null}
@@ -589,7 +589,7 @@ function FinishSummary({ f }: { f: Finished }) {
       </View>
 
       <View style={{ gap: space.md }}>
-        <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text>
+        {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text> : null}
         <Button label="Share workout" icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
         <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>Save as template</Text>

@@ -14,9 +14,8 @@ export { clearQueryCache, queryClient } from "./query-client";
 
 registerFuelMutations(queryClient);
 // When a finish lands, the summary on screen learns the XP it earned.
-registerTrainMutations(queryClient, (id, sync, xpBefore) => {
-  if (!sync || getFinished()?.entry.id !== id) return;
-  updateFinished((f) => ({ ...f, xpEarned: xpBefore === null ? null : Math.max(0, sync.xp - xpBefore) }));
+registerTrainMutations(queryClient, (id, xpEarned) => {
+  if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, xpEarned }));
 });
 
 // Writes made offline wait, are saved with the cache, and replay when the phone is back online, even after a restart.

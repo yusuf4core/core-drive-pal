@@ -56,11 +56,11 @@ function Pill({ label, icon, onPress }: { label: string; icon?: ReactNode; onPre
 export function MusicPanel({ sessionType, collapseKey = null }: { sessionType: SessionType; collapseKey?: string | null }) {
   const { active } = useMusic();
   // With no app chosen there is nothing to show in a bar.
-  const [full, setFull] = useState(active === null);
+  const [full, setFull] = useState(false);
   useEffect(() => {
     if (collapseKey !== null) setFull(false);
   }, [collapseKey]);
-  return full ? <FullPanel sessionType={sessionType} onCollapse={() => setFull(false)} /> : <SlimBar onExpand={() => setFull(true)} />;
+  return full || active === null ? <FullPanel sessionType={sessionType} onCollapse={() => setFull(false)} /> : <SlimBar onExpand={() => setFull(true)} />;
 }
 
 /** Artwork, track and play or pause, on one line. */

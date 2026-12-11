@@ -2,7 +2,7 @@
 // packages/api, update the cache first so Today moves at once, and wait offline: paused writes are saved with the
 // cache and replay in order when the phone is back online. Live saves and the finish share one queue, so a finish
 // never lands before the sets it follows.
-import { discardLiveWorkout, finishWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistory, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type SavedPlan } from "@4core/api";
+import { discardLiveWorkout, finishWorkout, getWorkoutXp, goalConfigOf, listSessionFeedback, listWorkoutHistory, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type SavedPlan } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { goalPlanState } from "@4core/core/goal-plans";
@@ -21,7 +21,7 @@ import { beginLive, endLive, getLive } from "@/lib/live-workout";
 import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
 import { db } from "@/lib/supabase";
 import { refreshTodayProgress } from "./fuel";
-import { queryKeys, useActivePlan, useGameState, useProfile } from "./queries";
+import { queryKeys, useActivePlan, useProfile } from "./queries";
 
 export const trainKeys = {
   history: (uid: string) => [uid, "train", "history"] as const,
@@ -68,7 +68,6 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
 type Links = { planId: string | null; planSessionId: string | null };
 /** seq orders full writes of one workout, so a save that a newer one replaced is skipped (see lib/live-saves). */
 type LiveVars = { uid: string; entry: WorkoutEntry; seq?: number } & Links;
-type FinishVars = LiveVars & { xpBefore: number | null };
 type DiscardVars = { uid: string; id: string };
 type FeedbackVars = { uid: string; feedback: SessionFeedback };
 
@@ -85,7 +84,7 @@ const WORKOUT_SCOPE = { id: "workout" };
 const upsertWorkout = (list: WorkoutEntry[] | undefined, entry: WorkoutEntry) => [entry, ...(list ?? []).filter((w) => w.id !== entry.id)];
 
 /** Registers the Train writes by key, before the saved cache is restored, so queued writes know how to run. */
-export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, sync: GameSyncResult | null, xpBefore: number | null) => void) {
+export function registerTrainMutations(client: QueryClient, onFinished?: (id: string, xpEarned: number) => void) {
   client.setMutationDefaults(K.live, {
     scope: WORKOUT_SCOPE,
     mutationFn: liveSaves.coalesce(
@@ -96,23 +95,25 @@ export function registerTrainMutations(client: QueryClient, onFinished?: (id: st
   });
   client.setMutationDefaults(K.finish, {
     scope: WORKOUT_SCOPE,
-    mutationFn: async ({ entry, planId, planSessionId }: FinishVars) => {
+    mutationFn: async ({ entry, planId, planSessionId }: LiveVars) => {
       const saved = await finishWorkout(db, entry, { planId, planSessionId, sync: false });
       // game-sync on its own, so the summary can show the XP it gave.
       const sync = await syncGame(db).catch(() => null);
-      return { saved, sync };
+      // Read from the workout's own XP, not a change in the total: a recalculation can lower the total.
+      const xp = sync ? await getWorkoutXp(db, entry.id).catch(() => null) : null;
+      return { saved, sync, xp };
     },
-    onMutate: async ({ uid, entry }: FinishVars) => {
+    onMutate: async ({ uid, entry }: LiveVars) => {
       // Today and Train count the workout straight away, offline too.
       await client.cancelQueries({ queryKey: [uid, "workouts"] });
       for (const [key] of client.getQueriesData<WorkoutEntry[]>({ queryKey: [uid, "workouts"] })) client.setQueryData<WorkoutEntry[]>(key, (old) => upsertWorkout(old, entry));
       client.setQueryData<WorkoutEntry[]>(trainKeys.history(uid), (old) => upsertWorkout(old, entry));
     },
-    onSuccess: (result: { sync: GameSyncResult | null }, { uid, entry, xpBefore }: FinishVars) => {
+    onSuccess: (result: { sync: GameSyncResult | null; xp: number | null }, { uid, entry }: LiveVars) => {
       if (result.sync) client.setQueryData(queryKeys.gameState(uid), result.sync.gameState);
-      onFinished?.(entry.id, result.sync, xpBefore);
+      if (result.xp !== null) onFinished?.(entry.id, result.xp);
     },
-    onSettled: (_d, _e, { uid }: FinishVars) => {
+    onSettled: (_d, _e, { uid }: LiveVars) => {
       void Promise.allSettled([
         client.invalidateQueries({ queryKey: [uid, "workouts"] }),
         client.invalidateQueries({ queryKey: trainKeys.history(uid) }),
@@ -142,18 +143,18 @@ export function useTrainActions() {
   // Only the mutate functions, which keep their identity. The mutation objects change on every state change, and a
   // callback built on them made the live-save effect queue a new save after each one, so a finish waited minutes.
   const { mutate: live } = useMutation<WorkoutEntry, Error, LiveVars>({ mutationKey: K.live });
-  const { mutate: finish } = useMutation<unknown, Error, FinishVars>({ mutationKey: K.finish });
+  const { mutate: finish } = useMutation<unknown, Error, LiveVars>({ mutationKey: K.finish });
   const { mutate: discard } = useMutation<void, Error, DiscardVars>({ mutationKey: K.discard });
   const { mutate: feedback } = useMutation<unknown, Error, FeedbackVars>({ mutationKey: K.feedback });
 
   const saveLive = useCallback((entry: WorkoutEntry, links: Links) => live({ uid, entry, seq: liveSaves.stamp(entry.id), ...links }), [live, uid]);
   return {
     saveLive,
-    finish: (entry: WorkoutEntry, links: Links, xpBefore: number | null) => {
+    finish: (entry: WorkoutEntry, links: Links) => {
       crumbSave(`workout x${entry.exercises.length}`);
       // The finish writes the whole workout too, so any live save still queued for it is skipped.
       liveSaves.stamp(entry.id);
-      finish({ uid, entry, xpBefore, ...links });
+      finish({ uid, entry, ...links });
     },
     discard: (id: string) => {
       liveSaves.stamp(id);
@@ -199,7 +200,6 @@ export function useFinishWorkout() {
   const { finish, discard } = useTrainActions();
   const history = useWorkoutHistory();
   const profile = useProfile();
-  const game = useGameState();
   return useCallback(
     (opts: { auto?: boolean } = {}): "finished" | "discarded" | null => {
       const w = getLive();
@@ -214,10 +214,10 @@ export function useFinishWorkout() {
       const age = ageOn(profile.data?.date_of_birth, Date.now());
       const { entry, summary } = finishLiveWorkout(w, { history: (history.data ?? []).filter((h) => h.id !== w.id), age, now: Date.now(), auto: opts.auto === true });
       endLive({ entry, summary, feeling: null, xpEarned: null, template: templateFromLive(w) });
-      finish(entry, { planId: w.planId, planSessionId: w.planSessionId }, game.data?.xp ?? null);
+      finish(entry, { planId: w.planId, planSessionId: w.planSessionId });
       return "finished";
     },
-    [finish, discard, history.data, profile.data?.date_of_birth, game.data?.xp],
+    [finish, discard, history.data, profile.data?.date_of_birth],
   );
 }
 

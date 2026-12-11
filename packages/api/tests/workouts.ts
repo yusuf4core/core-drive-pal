@@ -8,7 +8,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import {
-  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, listSessionFeedback, listWorkoutHistory,
+  createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, getWorkoutXp, listSessionFeedback, listWorkoutHistory,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
   deleteCustomExercise, deleteTemplate, listCustomExercises, listExerciseMuscles, listTemplates, saveCustomExercise, saveTemplate,
   getActivePlan, goalConfigOf, goalStampOf, refreshGoalPlan, saveGoalPlan,
@@ -79,6 +79,8 @@ try {
   check("no live workout is left", (await getLiveWorkout(db)) === null);
   const game = await getGameState(db);
   check("game-sync counts the finished workout", game.xp > 0, game.xp);
+  const xp = await getWorkoutXp(db, id);
+  check("the workout knows the XP it earned", xp >= 50 && xp <= game.xp, { xp, total: game.xp });
   check("the week's list has it", (await listWorkouts(db, today, today)).length === 1);
 
   // Finished early: 2 of 20 planned working sets earns 5 XP of 50, and the warm-up does not count.
