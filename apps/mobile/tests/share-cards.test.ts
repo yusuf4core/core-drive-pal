@@ -1,9 +1,9 @@
 // Every share card, in both styles and sizes: a snapshot of its layout, and rules no card may break.
 import { DEMO_CARDIO_WORKOUT } from "@4core/core/share";
 import type { WorkoutEntry } from "@4core/core/programmes";
-import { SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
+import { leagueShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { describe, expect, test } from "bun:test";
-import { clip, contentBottom, fit, MARGIN, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
+import { clip, contentBottom, fit, leagueScene, MARGIN, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
 
 const cores = { energy: 72, performance: 100, hydration: 88, recovery: 0 };
 const set = (weightKg: number, reps: number) => ({ weightKg, reps, rpe: 8, done: true });
@@ -132,4 +132,23 @@ describe("share card rules", () => {
     expect(f.lines).toHaveLength(2);
     for (const l of f.lines) expect(textWidth(l, "Saira_700Bold", f.size)).toBeLessThanOrEqual(300);
   });
+});
+
+describe("the league card", () => {
+  for (const outcome of ["promoted", "stayed", "demoted"] as const)
+    for (const style of STYLES)
+      for (const size of SIZES)
+        test(`${outcome}, ${style}, ${size}`, () => {
+          const s = leagueScene(leagueShare({ rank: 3, size: 28, tier: "Gold", outcome }, { firstName: "Jake Smith", age: 30 }), { style, size });
+          expect(s).toMatchSnapshot();
+          for (const t of texts(s)) {
+            const w = textWidth(t.text, t.font, t.size);
+            const left = t.anchor === "end" ? t.x - w : t.anchor === "middle" ? t.x - w / 2 : t.x;
+            expect(left >= MARGIN - 1 && left + w <= 1080 - MARGIN + 1).toBe(true);
+            expect(t.y <= s.height - SAFE[size].bottom + 1).toBe(true);
+          }
+          const badge = s.nodes.find((n): n is Extract<Node, { kind: "badge" }> => n.kind === "badge")!;
+          expect(badge.y).toBeGreaterThan(SAFE[size].top + 72);
+          expect(badge.size).toBeGreaterThan(300);
+        });
 });

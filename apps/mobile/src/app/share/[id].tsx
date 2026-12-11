@@ -6,13 +6,13 @@ import { workoutDateLabel } from "@4core/core/train";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams } from "expo-router";
-import { Camera, Download, Images, Share2, UserRound } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, PixelRatio, Pressable, ScrollView, useColorScheme, useWindowDimensions, View } from "react-native";
-import type Svg from "react-native-svg";
+import { Camera, Images, UserRound } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { Linking, Pressable, ScrollView, useColorScheme, useWindowDimensions, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
-import { ShareCardView, imagesIn } from "@/components/share/ShareCardView";
+import { ShareCardView } from "@/components/share/ShareCardView";
 import { shareScene } from "@/components/share/scene";
+import { useCardExport } from "@/components/share/useCardExport";
 import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
@@ -20,10 +20,8 @@ import { useDailyProgress, useGameState, useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
-import { canShareToInstagram, openShareSheet, pointsFor, preparePhoto, renderPng, saveToPhotos, shareToInstagram } from "@/lib/share-image";
-import { Button, Chip, EmptyState, SegmentedControl, radius, space, Text, useColours, useToast } from "@/ui";
-
-const PREPARING = "Preparing...";
+import { preparePhoto } from "@/lib/share-image";
+import { Chip, EmptyState, SegmentedControl, radius, space, Text, useColours, useToast } from "@/ui";
 
 /** Behind a sticker, so white or black ink can be seen. It is not part of the picture. */
 const STICKER_GROUND: Record<ShareStyle, string> = { dark: "#3d3d3d", light: "#e4e4e4" };
@@ -73,37 +71,21 @@ export default function ShareScreen() {
   const [startAt, setStartAt] = useState(0);
   const [picked, setPicked] = useState<ShareStatId[] | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"save" | "share" | "instagram" | null>(null);
-  const [instagram, setInstagram] = useState(false);
-  const svg = useRef<Svg>(null);
-  /** The name of the picture that svg holds. */
-  const drawn = useRef("");
-  const loaded = useRef(new Set<string>());
-  /** The pictures (logo, photo) of each drawing that have loaded, to know when a card can be saved. */
-  const [ready, setReady] = useState("");
-  const [slow, setSlow] = useState(false);
-
-  useEffect(() => {
-    void canShareToInstagram().then(setInstagram);
-  }, []);
-
   const current = cards ? cards.ids[Math.min(index, cards.ids.length - 1)]! : "summary";
-  const exportNameAt = (at: ShareSize) => `export-${current}-${style}-${at}-${photo ?? ""}`;
-  // A Story fills the screen, so Instagram always gets that size, whichever one is on show.
-  const exportSize = busy === "instagram" ? "story" : size;
-  const exportName = exportNameAt(exportSize);
-  // Most cards are drawn at once. Only one that takes a moment shows as preparing, so a swipe never flickers, and
-  // never for longer than makePng would wait.
-  useEffect(() => {
-    setSlow(false);
-    if (ready === exportName) return;
-    const on = setTimeout(() => setSlow(true), 250);
-    const off = setTimeout(() => setSlow(false), 4000);
-    return () => {
-      clearTimeout(on);
-      clearTimeout(off);
-    };
-  }, [ready, exportName]);
+  const stats = picked ?? (cards ? defaultPickedStats(cards) : []);
+  const { buttons, picture } = useCardExport(
+    cards && {
+      id: `${current}-${style}-${photo ?? ""}`,
+      sceneAt: (at) => shareScene(current, cards, { style, size: at, picked: stats, hasPhoto: photo !== null }),
+      size,
+      style,
+      fileName: shareFileName(cards.title, current),
+      body,
+      photo,
+      sticker: current === "sticker",
+      disabled: current === "photo" && !photo,
+    },
+  );
 
   if (!workout || !cards) {
     return (
@@ -113,56 +95,13 @@ export default function ShareScreen() {
     );
   }
 
-  const stats = picked ?? defaultPickedStats(cards);
-  const sceneOf = (card: ShareCardId, at = size) => shareScene(card, cards, { style, size: at, picked: stats, hasPhoto: photo !== null });
-  const needsPhoto = current === "photo" && !photo;
-  // The card is still being drawn, or its picture is being made: the buttons say so rather than fading.
-  const preparing = !needsPhoto && (busy !== null || slow);
-  const markReady = () => {
-    const name = drawn.current;
-    const want = name === exportName ? imagesIn(sceneOf(current, exportSize)) : Infinity;
-    if ([...loaded.current].filter((k) => k.startsWith(`${name}-`)).length >= want) setReady(name);
-  };
-
+  const sceneOf = (card: ShareCardId) => shareScene(card, cards, { style, size, picked: stats, hasPhoto: photo !== null });
   // Each card fits the space left by the header, the controls and the buttons, whatever the phone.
   const frame = SHARE_SIZES[size];
   const cardH = Math.min(window.height * 0.47, (window.width - space.xl * 4) * (frame.height / frame.width));
   const cardW = cardH * (frame.width / frame.height);
   const step = cardW + space.md;
   const side = (window.width - cardW) / 2;
-
-  const makePng = async (at: ShareSize) => {
-    const name = exportNameAt(at);
-    const scene = sceneOf(current, at);
-    const until = Date.now() + 4000;
-    const pause = () => new Promise((r) => setTimeout(r, 50));
-    // A change of size is drawn first.
-    while (drawn.current !== name && Date.now() < until) await pause();
-    const node = svg.current;
-    if (!node || drawn.current !== name) throw new Error("The card is not ready");
-    // The logo and photo load on their own time: wait for them, so no picture is ever missing.
-    while ([...loaded.current].filter((k) => k.startsWith(`${name}-`)).length < imagesIn(scene) && Date.now() < until) await pause();
-    return renderPng(node, scene, shareFileName(cards.title, current));
-  };
-
-  const run = async (kind: "save" | "share" | "instagram") => {
-    if (busy) return;
-    setBusy(kind);
-    try {
-      const uri = await makePng(kind === "instagram" ? "story" : size);
-      if (kind === "save") {
-        if (await saveToPhotos(uri)) {
-          haptic.success();
-          toast("Saved to Photos.");
-        } else toast("4Core needs permission to save to Photos.", "error", { action: { label: "Settings", onPress: () => void Linking.openSettings() } });
-      } else if (kind === "share") await openShareSheet(uri);
-      else await shareToInstagram(uri, { sticker: current === "sticker", style });
-    } catch {
-      toast(kind === "instagram" ? "Could not open Instagram." : "Could not make the picture. Try again.", "error");
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const usePicture = async (uri: string) => {
     try {
@@ -180,11 +119,7 @@ export default function ShareScreen() {
         <View style={{ gap: space.md }}>
           {/* Held above the buttons, not in the scroll, so choosing a photo is always in full view. */}
           {current === "photo" ? <PhotoPicker onPick={usePicture} /> : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            {instagram ? <Button label={preparing ? PREPARING : "Instagram Stories"} onPress={() => void run("instagram")} waiting={preparing} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
-            <Button label={preparing ? PREPARING : "Save image"} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
-            <Button label={preparing ? PREPARING : "Share"} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
-          </View>
+          {buttons}
         </View>
       }
     >
@@ -242,10 +177,7 @@ export default function ShareScreen() {
         </View>
       ) : null}
 
-      {/* The picture itself, off screen, at the size that comes out at exactly the card's pixels. */}
-      <View pointerEvents="none" style={{ position: "absolute", left: 10000, top: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <ShareCardView key={exportName} svgRef={(node) => { svg.current = node; if (node) { drawn.current = exportName; markReady(); } }} scene={sceneOf(current, exportSize)} width={PixelRatio.roundToNearestPixel(pointsFor(sceneOf(current, exportSize).width))} photo={photo} body={body} name={exportName} onImage={(k) => { loaded.current.add(k); markReady(); }} />
-      </View>
+      {picture}
     </SheetScreen>
   );
 }

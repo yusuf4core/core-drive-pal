@@ -89,6 +89,11 @@ bunx expo install <package>
   which runs the word filter and strips photo metadata. Food, body and health data never appear in Squad.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
+- League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
+  The badge on screen and on the share card is the same drawing. The league on show comes from `leagueNow` in core.
+- Celebrations: what counts, the order and where they may show are `packages/core/src/celebrations.ts`. `lib/celebrations.ts`
+  keeps the queue on the phone and `components/celebrate` shows it, one at a time, never in a live workout. Anything
+  animated has a still version for Reduce Motion (`useReduceMotion`). Sound is off until turned on in Display and sound.
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.

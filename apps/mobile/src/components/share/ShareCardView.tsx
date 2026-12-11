@@ -6,6 +6,9 @@ import { bodyFemaleBack } from "react-native-body-highlighter/dist/assets/bodyFe
 import { bodyFemaleFront } from "react-native-body-highlighter/dist/assets/bodyFemaleFront";
 import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
 import Svg, { Defs, Ellipse, G, Image, LinearGradient, Path, Rect, Stop, Text } from "react-native-svg";
+import { FOUR_PATH } from "@/components/FourMark";
+import { leagueArt } from "@/components/league/art";
+import { BadgeArt } from "@/components/league/LeagueBadge";
 import type { Node, Paint, Scene } from "./scene";
 
 const LOGOS = { white: require("../../../assets/images/logo-white.png"), black: require("../../../assets/images/logo-black.png") };
@@ -52,6 +55,8 @@ function draw(n: Node, key: string, o: DrawOptions): ReactElement | null {
       return <Image key={key} x={n.x} y={n.y} width={n.w} height={n.h} href={LOGOS[n.ink]} onLoad={() => o.onImage?.(key)} preserveAspectRatio="xMinYMid meet" />;
     case "photo":
       return o.photo ? <Image key={key} x={0} y={0} width={n.w} height={n.h} href={{ uri: o.photo }} onLoad={() => o.onImage?.(key)} preserveAspectRatio="xMidYMid slice" /> : null;
+    case "badge":
+      return <G key={key} transform={`translate(${n.x} ${n.y}) scale(${n.size / 100})`}><BadgeArt art={leagueArt(n.tier, FOUR_PATH)} name={key} /></G>;
     case "group":
       return <G key={key} transform={`translate(${n.x} ${n.y}) scale(${n.scale})`}>{n.nodes.map((x, i) => draw(x, `${key}-${i}`, o))}</G>;
     case "body": {

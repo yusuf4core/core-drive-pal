@@ -42,7 +42,7 @@ export default function AddFriends() {
             <Text variant="title" align="center" selectable accessibilityLabel={`Your friend code: ${code.split("").join(" ")}`}>{formatFriendCode(code)}</Text>
             <Button label="Send an invite" icon={<Share2 size={18} color={c.onAccent} />} onPress={() => void Share.share({ message: inviteMessage(code) }).catch(() => undefined)} />
           </Card>
-          <Text variant="caption" tone="muted">Friends see your first name, username, photo, streak, level and weekly XP, and any workouts you post.</Text>
+          <Text variant="caption" tone="muted">Friends see your first name, username, photo, streak, level, league and weekly XP, and any workouts you post.</Text>
         </View>
       ) : null}
     </SheetScreen>

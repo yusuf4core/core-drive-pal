@@ -2,7 +2,9 @@
 // without a screen. ShareCardView draws a scene; the picture on screen and the saved image are the same scene.
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import type { LeagueTier } from "@4core/core/game";
+import { LEAGUE_COLOURS } from "../league/art";
 import { comparisonArt } from "./art";
 import { FONT_WIDTHS } from "./font-widths";
 
@@ -18,6 +20,7 @@ export type Node =
   | { kind: "logo"; x: number; y: number; w: number; h: number; ink: "white" | "black" }
   | { kind: "photo"; w: number; h: number }
   | { kind: "body"; side: "front" | "back"; x: number; y: number; h: number; shades: Array<{ region: MuscleRegion; color: string }>; empty: string; line: string }
+  | { kind: "badge"; tier: LeagueTier; x: number; y: number; size: number }
   | { kind: "group"; x: number; y: number; scale: number; nodes: Node[] };
 
 export type Scene = { width: number; height: number; nodes: Node[] };
@@ -315,7 +318,7 @@ function statRow(stats: ReadonlyArray<{ label: string; value: string }>, t: Them
 
 const logo = (t: Theme, y: number, h = LOGO_H): Node => ({ kind: "logo", x: MARGIN, y, w: h * LOGO_RATIO, h, ink: t.ink });
 
-function topRow(c: ShareCards, t: Theme, y: number): Node[] {
+function topRow(c: Pick<ShareCards, "firstName">, t: Theme, y: number): Node[] {
   return [logo(t, y), ...(c.firstName ? [{ kind: "text", x: W - MARGIN, y: y + 52, text: clip(c.firstName, "Geist_600SemiBold", 40, 480), font: "Geist_600SemiBold", size: 40, fill: t.text, anchor: "end" } as Node] : [])];
 }
 
@@ -390,6 +393,38 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
       ...topRow(c, t, safe.top),
       ...stack(blocks, start),
       // Anchors the foot of the card, so the bottom third is never empty.
+      ...signOff(t, o.size),
+    ],
+  };
+}
+
+/** A week in a league: the badge, large, over what happened. */
+export function leagueScene(l: LeagueShare, o: { style: ShareStyle; size: ShareSize }): Scene {
+  const t = THEMES[o.style];
+  const look = LEAGUE_COLOURS[l.tier][o.style];
+  const { width, height } = SHARE_SIZES[o.size];
+  const safe = SAFE[o.size];
+  const top = safe.top + LOGO_H + (o.size === "story" ? 64 : 52);
+  const room = contentBottom(o.size) - top;
+  const centred = { x: W / 2, anchor: "middle" as const };
+  const words = [
+    textBlock(l.eyebrow, { font: "Geist_600SemiBold", size: 40, fill: look.text, ...centred }),
+    gap(20),
+    textBlock(l.title, { font: "Saira_700Bold", size: o.size === "story" ? 116 : 100, min: 64, fill: t.text, ...centred }),
+    gap(24),
+    textBlock(l.body, { font: "Geist_500Medium", size: 44, min: 34, lines: 2, fill: t.muted, leading: 1.3, ...centred }),
+  ];
+  const size = Math.min(o.size === "story" ? 720 : 520, room - heightOf(words) - 56);
+  const badge: Block = { h: size, draw: (y) => [{ kind: "badge", tier: l.tier, x: (W - size) / 2, y, size }] };
+  const blocks = [badge, gap(56), ...words];
+  return {
+    width,
+    height,
+    nodes: [
+      { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
+      { kind: "fade", x: 0, y: 0, w: width, h: height * 0.7, colour: look.text, from: o.style === "dark" ? 0.3 : 0.2, to: 0 },
+      ...topRow(l, t, safe.top),
+      ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
       ...signOff(t, o.size),
     ],
   };

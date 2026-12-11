@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
-  bestSetText, defaultPickedStats, instagramStoriesUrl, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
+  bestSetText, defaultPickedStats, instagramStoriesUrl, leagueShare, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
 } from "../src/share-cards.ts";
 import { DEMO_CARDIO_WORKOUT, DEMO_STRENGTH_WORKOUT } from "../src/share.ts";
 
@@ -91,4 +91,15 @@ describe("share cards", () => {
     expect(shareFileName("Upper A · Push Focus", "summary")).toBe("4core-upper-a-push-focus-summary.png");
     expect(shareFileName("", "photo")).toBe("4core-workout-photo.png");
   });
+});
+
+describe("the league card", () => {
+  const r = { rank: 3, size: 28, tier: "Gold" };
+  const jake = { firstName: "Jake Smith", age: 30 };
+  it("says where the week left the member, in their words", () => {
+    expect(leagueShare({ ...r, outcome: "promoted" }, jake)).toEqual({ firstName: "Jake", eyebrow: "My league", title: "Up to Platinum", body: "3rd of 28 in Gold.", tier: "Platinum" });
+    expect(leagueShare({ ...r, outcome: "stayed" }, jake)).toMatchObject({ title: "Held Gold", body: "3rd of 28.", tier: "Gold" });
+    expect(leagueShare({ ...r, rank: 26, outcome: "demoted" }, jake)).toMatchObject({ title: "Back to Silver", body: "Top 7 next week moves me up.", tier: "Silver" });
+  });
+  it("no name under 16", () => expect(leagueShare({ ...r, outcome: "stayed" }, { firstName: "Jake", age: 15 }).firstName).toBeNull());
 });

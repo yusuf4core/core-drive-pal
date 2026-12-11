@@ -2,11 +2,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Alert, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { Avatar } from "@/components/squad/Avatar";
+import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { confirmBlock } from "@/components/squad/PostCard";
 import { useFriendActions, useSquadPeople } from "@/data/squad";
 import { Button, EmptyState, ListGroup, ListRow, radius, space, Text, useColours, useToast } from "@/ui";
 
-/** A friend's card: first name, username, photo, streak, level and weekly XP. Nothing else. */
+/** A friend's card: first name, username, photo, streak, level, league and weekly XP. Nothing else. */
 export default function FriendCard() {
   const c = useColours();
   const toast = useToast();
@@ -20,7 +21,15 @@ export default function FriendCard() {
   const stats = [["Streak", p.streak === 1 ? "1 day" : `${p.streak ?? 0} days`], ["Level", String(p.level ?? 1)], ["This week", `${(p.weeklyXp ?? 0).toLocaleString("en-GB")} XP`]] as const;
   return (
     <SheetScreen title={p.firstName} {...(p.username ? { subtitle: `@${p.username}` } : {})}>
-      <View style={{ alignItems: "center" }}><Avatar name={p.firstName} path={p.avatarPath} size={96} /></View>
+      <View style={{ alignItems: "center", gap: space.md }}>
+        <Avatar name={p.firstName} username={p.username} path={p.avatarPath} size={96} />
+        {p.leagueTier ? (
+          <View accessible accessibilityLabel={`${p.leagueTier} league`} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+            <LeagueBadge tier={p.leagueTier} size={44} sheen />
+            <Text variant="subheading">{p.leagueTier} league</Text>
+          </View>
+        ) : null}
+      </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {stats.map(([label, value]) => (
           <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexBasis: "28%", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: 2, alignItems: "center" }}>

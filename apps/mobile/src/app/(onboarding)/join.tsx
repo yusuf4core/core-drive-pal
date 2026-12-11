@@ -53,7 +53,7 @@ export default function JoinScreen() {
           <Person p={friend} />
         </View>
       ) : null}
-      {friend ? <InfoNote plain>{on === false ? "This turns Squad on. " : ""}Friends see your first name, username, photo, streak, level and weekly XP. Nothing else.</InfoNote> : null}
+      {friend ? <InfoNote plain>{on === false ? "This turns Squad on. " : ""}Friends see your first name, username, photo, streak, level, league and weekly XP. Nothing else.</InfoNote> : null}
       {found.isPending ? <Text tone="muted">One moment.</Text> : null}
     </StepFrame>
   );

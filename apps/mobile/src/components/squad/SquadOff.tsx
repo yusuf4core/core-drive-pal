@@ -11,7 +11,7 @@ export function SquadOff() {
     <EmptyState
       icon={<Users size={40} color={c.accentText} />}
       title="Squad is off"
-      body="Nobody can find you or add you. If you turn it on, friends see your first name, username, photo, streak, level and weekly XP. Never your food, body or health."
+      body="Nobody can find you or add you. If you turn it on, friends see your first name, username, photo, streak, level, league and weekly XP. Others in your league see your username. Never your food, body or health."
       action={{ label: "Turn on Squad", onPress: () => update.mutate({ squad_on: true }, { onError: () => toast("Could not save. Check your connection.", "error") }) }}
     />
   );

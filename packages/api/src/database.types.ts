@@ -1666,7 +1666,7 @@ export type Database = {
           body_map: string | null
           created_at: string
           id: string
-          league_name: boolean
+          hide_in_leagues: boolean
           leagues: boolean
           log_button_side: string
           photo_reminders: boolean
@@ -1690,7 +1690,7 @@ export type Database = {
           body_map?: string | null
           created_at?: string
           id?: string
-          league_name?: boolean
+          hide_in_leagues?: boolean
           leagues?: boolean
           log_button_side?: string
           photo_reminders?: boolean
@@ -1713,7 +1713,7 @@ export type Database = {
           body_map?: string | null
           created_at?: string
           id?: string
-          league_name?: boolean
+          hide_in_leagues?: boolean
           leagues?: boolean
           log_button_side?: string
           photo_reminders?: boolean
@@ -2240,6 +2240,7 @@ export type Database = {
         Returns: {
           outcome: Database["public"]["Enums"]["league_outcome"]
           rank: number
+          size: number
           tier: Database["public"]["Enums"]["league_tier"]
           week_key: string
         }[]
@@ -2260,6 +2261,7 @@ export type Database = {
           starts_at: string
           tier: Database["public"]["Enums"]["league_tier"]
           user_id: string
+          username: string
           weekly_xp: number
         }[]
       }
@@ -2318,6 +2320,7 @@ export type Database = {
           avatar_path: string
           first_name: string
           id: string
+          league_tier: Database["public"]["Enums"]["league_tier"]
           level: number
           nudged: boolean
           nudged_me_at: string
