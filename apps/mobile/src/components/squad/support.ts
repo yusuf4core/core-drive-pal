@@ -1,11 +1,15 @@
-import { SUPPORT_NOTE } from "@4core/core/moderation";
+import { SUPPORT_NOTES, type SupportKind } from "@4core/core/moderation";
 import { Alert, Linking } from "react-native";
 
-/** Where to find help, for someone whose words suggest they may need it. */
-export function showSupport(): void {
-  Alert.alert(SUPPORT_NOTE.title, `${SUPPORT_NOTE.body}\n\n${SUPPORT_NOTE.lines.map((l) => `${l.name}: ${l.how}`).join("\n")}`, [
-    { text: "Call Samaritans", onPress: () => void Linking.openURL("tel:116123").catch(() => undefined) },
-    { text: "Text Shout", onPress: () => void Linking.openURL("sms:85258").catch(() => undefined) },
-    { text: "Close", style: "cancel" },
-  ]);
+const call = (number: string) => () => void Linking.openURL(`tel:${number}`).catch(() => undefined);
+
+/** Where to find help, for someone whose words suggest they may need it: self-harm, or eating. */
+export function showSupport(kind: SupportKind | boolean | null | undefined = "self-harm"): void {
+  const which: SupportKind = kind === "eating" ? "eating" : "self-harm";
+  const note = SUPPORT_NOTES[which];
+  const buttons =
+    which === "eating"
+      ? [{ text: "Call Beat", onPress: call("08088010677") }, { text: "Call Samaritans", onPress: call("116123") }]
+      : [{ text: "Call Samaritans", onPress: call("116123") }, { text: "Text Shout", onPress: () => void Linking.openURL("sms:85258").catch(() => undefined) }];
+  Alert.alert(note.title, `${note.body}\n\n${note.lines.map((l) => `${l.name}: ${l.how}`).join("\n")}`, [...buttons, { text: "Close", style: "cancel" }]);
 }

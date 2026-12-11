@@ -1,4 +1,4 @@
-import { LOG_BUTTON } from "@4core/core/display";
+import { LOG_BUTTON, LOG_BUTTON_LIFT, logButtonListBottom } from "@4core/core/display";
 import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native";
@@ -7,7 +7,9 @@ import { LogHex } from "@/components/CoreIcon";
 import { crumbTabPress } from "@/lib/breadcrumbs";
 import { useDisplay } from "@/lib/display";
 import { useColours, useScheme } from "@/ui";
+import { LogButtonRoom } from "@/ui/log-button-room";
 import { useCustomExerciseSync } from "@/data/library";
+import { useUnreadBadge } from "@/data/chats";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -26,10 +28,15 @@ export default function TabsLayout() {
   const scheme = useScheme();
   // The member's own exercises join the library, swap and add once signed in.
   useCustomExerciseSync();
+  // Unread messages in chats that are not muted, live while the app is open.
+  const unread = useUnreadBadge();
   const src = (icon: Icon) => ({ default: icon.outline, selected: icon[scheme] });
+  // The window's safe area, here outside the tabs: each tab's own safe area also counts the tab bar.
+  const insets = useSafeAreaInsets();
+  const room = logButtonListBottom(insets.bottom, Platform.OS === "android" ? "android" : "ios");
 
   return (
-    <>
+    <LogButtonRoom.Provider value={room}>
       <NativeTabs tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
         <NativeTabs.Trigger name="(today)">
           <NativeTabs.Trigger.Icon src={src(ICONS.today)} renderingMode={RENDERING} />
@@ -46,10 +53,11 @@ export default function TabsLayout() {
         <NativeTabs.Trigger name="squad">
           <NativeTabs.Trigger.Icon src={src(ICONS.squad)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Squad</NativeTabs.Trigger.Label>
+          {unread ? <NativeTabs.Trigger.Badge>{unread}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
       <LogButton onPress={() => router.push("/log")} />
-    </>
+    </LogButtonRoom.Provider>
   );
 }
 
@@ -62,7 +70,7 @@ function LogButton({ onPress }: { onPress: () => void }) {
   const dark = useScheme() === "dark";
   const { logButtonSide } = useDisplay();
   const left = logButtonSide === "left";
-  const bottom = insets.bottom + (Platform.OS === "ios" ? 60 : 86);
+  const bottom = insets.bottom + LOG_BUTTON_LIFT[Platform.OS === "android" ? "android" : "ios"];
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: left ? "flex-start" : "flex-end" }]}>
       <Pressable

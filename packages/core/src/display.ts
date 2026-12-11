@@ -22,3 +22,14 @@ export function logButtonClearance(side: LogButtonSide, base: number, gap = 8): 
   const clear = Math.max(base, Math.ceil(LOG_BUTTON.edge + LOG_BUTTON.width + gap));
   return side === "left" ? { left: clear, right: base } : { left: base, right: clear };
 }
+
+/** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
+export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
+
+/**
+ * Where a scrolling list on a tab must stop so the button never covers it: the button's top, measured from the
+ * bottom of the screen, plus a gap. Lists end here and fade out, so rows never pass behind the button on either side.
+ */
+export function logButtonListBottom(safeBottom: number, os: "ios" | "android", gap = 8): number {
+  return Math.ceil(safeBottom + LOG_BUTTON_LIFT[os] + LOG_BUTTON.height + gap);
+}

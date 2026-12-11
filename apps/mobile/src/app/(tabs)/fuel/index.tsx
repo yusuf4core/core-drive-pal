@@ -67,7 +67,7 @@ export default function FuelScreen() {
   };
 
   return (
-    <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>
         {longDate()}{profile.data?.goal ? ` · ${goalLabel(profile.data.goal as GoalType)}` : ""}
       </Text>

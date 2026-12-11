@@ -87,6 +87,13 @@ bunx expo install <package>
 - Squad: rules in `packages/core/src/squad.ts`, `league-week.ts` and `moderation.ts`, calls in `packages/api/src/squad.ts`,
   screens in `src/app/squad` and `src/components/squad`. Posts and comments only go through the `squad` edge function,
   which runs the word filter and strips photo metadata. Food, body and health data never appear in Squad.
+- Squad part 2: groups (`groups.ts`), chats (`messages.ts`) and challenges (`challenges.ts`) in core; calls in
+  `packages/api/src/groups.ts`, `chats.ts`, `challenges.ts` and `moderation.ts`. Posts, comments, messages and group names
+  go through the `squad` edge function: the word filter, then OpenAI `omni-moderation-latest` (secret `OPENAI_API_KEY`).
+  The word filter also holds pro-eating-disorder content, extreme weight-cut methods and selling or promoting steroids
+  (`safety-words.ts`); eating flags show Beat and Samaritans. Flagged items are held in `held_items`, never posted. Suspected child abuse material is never sent to OpenAI or shown;
+  it alerts the team by email (`RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`). Chats are live through Supabase Realtime.
+  Challenge progress is written by game-sync. Admins (`bun run admin -- --add <email>`) see Settings, Squad, Moderation.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
 - League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
@@ -174,7 +181,7 @@ bun run test:squad
 ```
 
 Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
-`-- --two` makes two, Jake and Sam, for Squad; `-- --delete` removes them):
+`-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex, all friends; `-- --delete` removes them):
 
 ```bash
 bun run test:sim-user
@@ -235,7 +242,8 @@ bun run auth:smtp -- --domain-verified
 - Share: add Copy link once public share links exist.
 - Split recap, notifications and group-share into pure core logic and app code. (Workout-session rules now
   live in `packages/core/src/workout-session.ts`.)
-- Mobile: groups and challenges in Squad, and push notifications (`notification_queue` is filled but nothing sends it).
+- Mobile: push notifications (`notification_queue` is filled but nothing sends it).
+- Moderation: hash-matching for known child abuse images (IWF or PhotoDNA) before any photo is stored.
 - Mobile onboarding: add Apple and Google sign-in, and join groups from invites.
 - The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
   shared-code testing only.

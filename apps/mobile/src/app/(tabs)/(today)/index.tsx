@@ -42,7 +42,7 @@ export default function TodayScreen() {
 
   const firstName = profile.data?.first_name;
   return (
-    <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen
         options={{
           title: firstName ? `Hi ${firstName}` : "Today",

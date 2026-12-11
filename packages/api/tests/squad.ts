@@ -5,7 +5,8 @@ import { createClient } from "@supabase/supabase-js";
 import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { KEEP_FRIENDLY } from "@4core/core/moderation";
-import { acceptFriendRequest, addComment, createFourCoreClient, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
+import { TOPIC_COPY } from "@4core/core/safety-words";
+import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, openDirectChat, reactToMessage, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -89,7 +90,8 @@ async function main() {
   check("bullying is stopped", !bad.ok && bad.reason === KEEP_FRIENDLY, bad);
   const worried = await addComment(b.db, posted.id, "I want to die");
   const { data: raised } = await admin.from("reports").select("reason, user_id").eq("reported_id", b.id);
-  check("a cry for help is answered, and the team told", worried.ok && worried.support && raised?.length === 1 && raised[0]?.reason === "self-harm" && raised[0].user_id === null, { worried, raised });
+  check("a cry for help is answered, and the team told", worried.ok && worried.support === "self-harm" && raised?.length === 1 && raised[0]?.reason === "self-harm" && raised[0].user_id === null, { worried, raised });
+  await partTwo(a, b, posted.id);
   await admin.from("settings").update({ posts_on: false }).eq("user_id", b.id);
   check("no comments with posting off", !(await addComment(b.db, posted.id, "hi")).ok);
   await admin.from("settings").update({ posts_on: true }).eq("user_id", b.id);
@@ -155,6 +157,61 @@ async function main() {
   check("a second run changes nothing", (twice ?? []).every((x) => x.count === 1), twice);
 }
 
+type Member = Awaited<ReturnType<typeof user>>;
+
+/** Squad part 2: the extra text checks, groups, chats and challenges, through packages/api and the squad function. */
+async function partTwo(a: Member, b: Member, postId: string) {
+  const heldFor = async (who: string, reason: string) => ((await admin.from("held_items").select("reasons").eq("user_id", who)).data ?? []).some((h) => (h.reasons as string[]).includes(reason));
+  const steroids = await addComment(b.db, postId, "Selling tren e and test cyp, DM for prices");
+  check("selling steroids is held, with its own words", !steroids.ok && steroids.reason === TOPIC_COPY.drugs && (await heldFor(b.id, "drugs")), steroids);
+  const proEd = await addComment(b.db, postId, "Looking for an ana buddy, 500 calories a day max");
+  check("pro-eating-disorder words are held, and Beat is offered", !proEd.ok && proEd.reason === TOPIC_COPY["eating-disorder"] && proEd.support === "eating" && (await heldFor(b.id, "eating-disorder")), proEd);
+  const cut = await addComment(b.db, postId, "Just take water pills the night before to make weight");
+  check("extreme weight-cut methods are held", !cut.ok && cut.reason === TOPIC_COPY["weight-cut"] && (await heldFor(b.id, "weight-cut")), cut);
+  const struggling = await addComment(b.db, postId, "I keep making myself sick after meals");
+  check("someone struggling with eating is heard, and shown Beat", struggling.ok && struggling.support === "eating", struggling);
+  check("normal gym talk passes", (await addComment(b.db, postId, "Never touched steroids, sauna after the session, starving now")).ok);
+
+  // Groups.
+  const badName = await createGroup(a.db, { name: "Tren plug, DM for prices", description: "", colour: "#006699" });
+  check("a group name gets the same checks", !badName.ok && badName.reason === TOPIC_COPY.drugs, badName);
+  const made = await createGroup(a.db, { name: `Run club ${run}`, description: "Tuesdays, 6am", colour: "#006699" });
+  check("a group is made", made.ok, made);
+  if (!made.ok) return;
+  const code = (await listGroups(a.db)).find((g) => g.id === made.id)?.inviteCode ?? "";
+  const joined = await joinGroupByCode(b.db, `https://app.4corefuel.com/group/${code}`.split("/").pop()!);
+  check("a friend joins by code, and sees 2 of 20", joined.ok && (await listGroups(b.db)).find((g) => g.id === made.id)?.members === 2, joined);
+
+  // Chats.
+  const chat = (await listChats(a.db)).find((x) => x.groupId === made.id);
+  check("the group has a chat", Boolean(chat));
+  if (!chat) return;
+  const hello = await sendMessage(a.db, chat.id, "Morning all, 6am tomorrow?");
+  check("a message is sent and read by the group", hello.ok && (await getMessages(b.db, chat.id))[0]?.body === "Morning all, 6am tomorrow?", hello);
+  const rude = await sendMessage(b.db, chat.id, "you're so ugly");
+  check("a message that should be blocked is not sent", !rude.ok && rude.reason === KEEP_FRIENDLY && (await getMessages(a.db, chat.id)).length === 1, rude);
+  const nudge = await sendMessage(b.db, chat.id, "anything", "nudge");
+  check("a quick action sends its own words", nudge.ok && nudge.body === "Nudge. Time to get moving.", nudge);
+  check("unread counts", (await listChats(a.db)).find((x) => x.id === chat.id)?.unread === 1);
+  await markChatRead(a.db, chat.id);
+  check("and clear once read, with a receipt", (await listChats(a.db)).find((x) => x.id === chat.id)?.unread === 0 && ((await getChat(b.db, chat.id))?.members.find((m) => m.id === a.id)?.lastReadAt ?? 0) > 0);
+  if (hello.ok) {
+    await reactToMessage(b.db, hello.id, "fire", true);
+    check("a reaction shows for the group", (await getMessages(a.db, chat.id)).find((m) => m.id === hello.id)?.reactions.some((r) => r.reaction === "fire" && r.userId === b.id) === true);
+  }
+  const direct = await openDirectChat(a.db, b.id);
+  check("friends have a chat of their own", direct.ok && (await openDirectChat(b.db, a.id)).ok);
+
+  // Challenges: progress from the member's own logs, through game-sync.
+  const started = await startChallenge(a.db, "workouts-3", { groupId: made.id });
+  check("a group challenge starts", started.ok, started);
+  if (!started.ok) return;
+  check("a member joins it", (await joinChallenge(b.db, started.id)).ok);
+  await syncGame(a.db);
+  const mine = (await listChallenges(a.db)).find((x) => x.id === started.id);
+  check("progress counts the workout logged today", mine?.progress === 1 && mine.people.length === 2, mine);
+}
+
 let crashed = false;
 try { await main(); } catch (e) { crashed = true; console.error(e); }
 for (const id of users) {
@@ -162,6 +219,8 @@ for (const id of users) {
   if (data?.length) await admin.storage.from("post-photos").remove(data.map((f) => `${id}/${f.name}`));
   // A report outlives both accounts, so this run's own go first.
   await admin.from("reports").delete().eq("reported_id", id);
+  await admin.from("held_items").delete().eq("user_id", id);
+  await admin.from("challenges").delete().eq("created_by", id);
   await admin.auth.admin.deleteUser(id).catch(() => {});
 }
 for (const id of leagues) await admin.from("leagues").delete().eq("id", id);

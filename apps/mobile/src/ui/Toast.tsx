@@ -1,6 +1,6 @@
 import { logButtonClearance, type LogButtonSide } from "@4core/core/display";
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Keyboard, Platform, Pressable, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,13 +19,23 @@ const ToastContext = createContext<Show>(() => {});
 // On iOS the toast lives in its own window above everything, so it shows over form sheets (+ Log, water) too.
 const Overlay = Platform.OS === "ios" ? FullWindowOverlay : ({ children }: { children: ReactNode }) => <>{children}</>;
 
-/** A short message above the tab bar. With an action (such as Undo) it stays for 5 seconds. */
+/** A short message above the tab bar, or above the keyboard while it is open. With an action (such as Undo) it stays for 5 seconds. */
 /** Pass the + Log button's side so toasts keep clear of it. */
 export function ToastProvider({ children, logButtonSide = "right" }: { children: ReactNode; logButtonSide?: LogButtonSide }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const clear = logButtonClearance(logButtonSide, space.lg);
   const [toast, setToast] = useState<ToastState>(null);
+  // A refusal while typing (a chat message, a comment) must not hide behind the keyboard.
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const opened = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => setKeyboard(e.endCoordinates.height));
+    const closed = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKeyboard(0));
+    return () => {
+      opened.remove();
+      closed.remove();
+    };
+  }, []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const show = useCallback<Show>((message, tone = "default", options = {}) => {
@@ -45,7 +55,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     <ToastContext.Provider value={show}>
       {children}
       <Overlay>
-        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: insets.bottom + 96, alignItems: "center" }}>
+        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom: keyboard > 0 ? keyboard + space.md : insets.bottom + 96, alignItems: "center" }}>
           {toast ? (
             <Animated.View
               key={toast.id}

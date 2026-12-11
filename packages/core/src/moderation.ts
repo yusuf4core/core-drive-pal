@@ -1,5 +1,10 @@
-// What members write for others to see: a basic UK profanity filter, and the signs that someone may need help. Pure.
-// Runs on the server (the squad edge function), so a changed app cannot skip it. AI moderation is a hook there.
+// What members write for others to see: a basic UK profanity filter, topics Squad never carries (safety-words.ts), and
+// the signs that someone may need help. Pure. Runs on the server (the squad edge function), so a changed app cannot
+// skip it. AI moderation runs after it there.
+//
+// Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { safetyCheck, TOPIC_COPY, type SafetyTopic, type SupportKind } from "./safety-words.ts";
+export type { SupportKind } from "./safety-words.ts";
 
 export const CAPTION_MAX = 500;
 export const TITLE_MAX = 80;
@@ -19,7 +24,25 @@ export const SUPPORT_NOTE = {
   ],
 } as const;
 
-export type TextVerdict = { ok: true; text: string; masked: boolean; support: boolean } | { ok: false; reason: string };
+/** Shown to someone whose words suggest they may be struggling with eating. Free and confidential. */
+export const EATING_SUPPORT_NOTE = {
+  title: "Help with eating is out there",
+  body: "If food or your body feels hard right now, you don’t have to deal with it alone. These are free and confidential.",
+  lines: [
+    { name: "Beat, eating disorder charity", how: "Call 0808 801 0677" },
+    { name: "Beat Youthline, under 18", how: "Call 0808 801 0711" },
+    { name: "Samaritans, any time", how: "Call 116 123" },
+  ],
+} as const;
+export const SUPPORT_NOTES = { "self-harm": SUPPORT_NOTE, eating: EATING_SUPPORT_NOTE } as const;
+
+/**
+ * ok: what others see, with mild words starred; support says which help to show the writer. Not ok: refused, with
+ * hold set when it goes to the moderation queue (a topic Squad never carries).
+ */
+export type TextVerdict =
+  | { ok: true; text: string; masked: boolean; support: SupportKind | null }
+  | { ok: false; reason: string; hold?: SafetyTopic[]; support?: SupportKind };
 
 // Mild: the word goes through with its letters starred.
 const MILD = ["damn", "bloody", "crap", "piss", "pissed", "pissing", "arse", "arsehole", "bollocks", "bugger", "shit", "shite", "shitty", "bullshit", "bastard", "tosser", "knob", "knobhead", "wank", "wanker", "bellend", "prick", "dick", "dickhead", "twat"];
@@ -59,9 +82,15 @@ export function moderateText(raw: string, age: number): TextVerdict {
   const lower = text.toLowerCase();
   const words = text.split(/[^\p{L}\p{N}@$!*'’]+/u).filter(Boolean);
   if (words.some((w) => isWord(w, STRONG_SET)) || spelledOut(text).some((w) => isWord(w, STRONG_SET)) || PHRASES.some((p) => p.test(lower))) return { ok: false, reason: KEEP_FRIENDLY };
+  const selfHarm = SELF_HARM.some((p) => p.test(lower));
+  const safety = safetyCheck(lower);
+  // Self-harm help comes first when both apply: Samaritans is on both notes.
+  const support: SupportKind | null = selfHarm ? "self-harm" : safety.support;
+  const first = safety.held[0];
+  if (first) return { ok: false, reason: TOPIC_COPY[first], hold: safety.held, ...(support ? { support } : {}) };
   if (age < 18 && CONTACT.some((p) => p.test(text))) return { ok: false, reason: NO_CONTACT_DETAILS };
   const out = text.replace(/[\p{L}\p{N}@$!]+/gu, (w) => (isWord(w, MILD_SET) ? `${w[0]}${"*".repeat(w.length - 1)}` : w));
-  return { ok: true, text: out, masked: out !== text, support: SELF_HARM.some((p) => p.test(lower)) };
+  return { ok: true, text: out, masked: out !== text, support };
 }
 
 export const REPORT_REASONS = [
@@ -74,3 +103,92 @@ export const REPORT_REASONS = [
   { id: "other", label: "Something else" },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["id"];
+
+// ---------------------------------------------------------------- AI moderation
+
+/** What OpenAI's omni-moderation-latest returns for one input: a flag for each category. */
+export type AiCategories = Partial<Record<
+  | "harassment" | "harassment/threatening" | "hate" | "hate/threatening" | "illicit" | "illicit/violent"
+  | "self-harm" | "self-harm/intent" | "self-harm/instructions" | "sexual" | "sexual/minors" | "violence" | "violence/graphic",
+  boolean
+>>;
+
+export type HoldReason = "hate" | "sexual" | "threats" | "harassment" | "self-harm" | "violence" | "minors" | SafetyTopic;
+export type AiVerdict = {
+  /** Held back: nobody else sees it, and it goes to the moderation queue. */
+  held: boolean;
+  reasons: HoldReason[];
+  /** The sender sees where to find help (which help), and the team is told. */
+  support: SupportKind | null;
+  /** Suspected sexual content involving a child: held, never sent anywhere else, and the admin is alerted at once. */
+  urgent: boolean;
+};
+
+const PASS: AiVerdict = { held: false, reasons: [], support: null, urgent: false };
+
+/** Words: hate, sexual, threats, harassment and self-harm are held. */
+export function aiTextVerdict(c: AiCategories | null | undefined): AiVerdict {
+  if (!c) return PASS;
+  const reasons: HoldReason[] = [];
+  if (c["sexual/minors"]) reasons.push("minors");
+  if (c.hate || c["hate/threatening"]) reasons.push("hate");
+  if (c.sexual) reasons.push("sexual");
+  if (c["harassment/threatening"] || c["hate/threatening"] || c.violence || c["illicit/violent"]) reasons.push("threats");
+  if (c.harassment) reasons.push("harassment");
+  const support = c["self-harm"] || c["self-harm/intent"] || c["self-harm/instructions"] ? "self-harm" : null;
+  if (support) reasons.push("self-harm");
+  return { held: reasons.length > 0, reasons: [...new Set(reasons)], support, urgent: Boolean(c["sexual/minors"]) };
+}
+
+/** Photos: nudity and sexual content, violence and self-harm are held. */
+export function aiImageVerdict(c: AiCategories | null | undefined): AiVerdict {
+  if (!c) return PASS;
+  const reasons: HoldReason[] = [];
+  if (c["sexual/minors"]) reasons.push("minors");
+  if (c.sexual) reasons.push("sexual");
+  if (c.violence || c["violence/graphic"]) reasons.push("violence");
+  const support = c["self-harm"] || c["self-harm/intent"] || c["self-harm/instructions"] ? "self-harm" : null;
+  if (support) reasons.push("self-harm");
+  return { held: reasons.length > 0, reasons, support, urgent: Boolean(c["sexual/minors"]) };
+}
+
+/** Builds the queue's verdict for words the filter held on a topic. */
+export function topicVerdict(hold: readonly SafetyTopic[], support: SupportKind | null | undefined): AiVerdict {
+  return { held: true, reasons: [...hold], support: support ?? null, urgent: false };
+}
+
+/** What the sender reads when their words are held. Kind, short and never accusing. */
+export const HELD_COPY = {
+  message: KEEP_FRIENDLY,
+  post: "That post wasn’t shared. Keep it friendly.",
+  comment: "That comment wasn’t posted. Keep it friendly.",
+  group: "That name or description can’t be used. Keep it friendly.",
+  photo: "That photo can’t be shared. Try another.",
+} as const;
+export type HeldKind = keyof typeof HELD_COPY;
+
+/** Under 16s can't post photos, whatever their settings say. */
+export const PHOTOS_MIN_AGE = 16;
+export const NO_PHOTOS_UNDER_16 = "Photos can be shared from 16.";
+
+// ---------------------------------------------------------------- The moderation queue
+
+export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
+export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string }> = [
+  { id: "dismiss", label: "Dismiss", done: "Dismissed" },
+  { id: "delete", label: "Delete", done: "Deleted" },
+  { id: "warn", label: "Warn", done: "Warning sent" },
+  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days" },
+];
+export const SUSPEND_DAYS = 7;
+export const WARNING_NOTE = {
+  title: "A note from the 4Core team",
+  body: "Something you shared went against our community rules, so it was taken down. Keep Squad friendly and supportive.",
+};
+export const SUSPENDED_NOTE = (until: string) => `Your Squad account is paused until ${until}. You can still log and train as usual.`;
+
+/** Held items first (the most serious at the top), then reports, oldest first within each. */
+export function queueOrder<T extends { urgent: boolean; source: "held" | "report"; createdAt: number }>(items: readonly T[]): T[] {
+  const rank = (x: T) => (x.urgent ? 0 : x.source === "held" ? 1 : 2);
+  return [...items].sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
+}

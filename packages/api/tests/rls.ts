@@ -383,6 +383,7 @@ async function main() {
   record("storage.progress-photos", "signed-out visitors cannot read photos", anonPhoto.error !== null);
 
   await squad(a, b, c, rowsB);
+  await squadPartTwo();
 }
 
 type Member = Awaited<ReturnType<typeof createUser>>;
@@ -487,6 +488,98 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("leagues", "members cannot run the Monday reset", (await a.client.rpc("run_league_week")).error !== null);
 }
 
+/**
+ * Squad part 2: groups, chats, challenges and the moderation queue. Members only read the chats and groups they are
+ * in, blocked members never reach each other, and nobody but an admin reads the queue.
+ */
+async function squadPartTwo() {
+  const [d, e, f, g] = [await createUser("d"), await createUser("e"), await createUser("f"), await createUser("g")];
+  users.push(d.id, e.id, f.id, g.id);
+  const rows = async (who: Member, table: string, column: string, value: string) => (await who.client.from(table).select("*").eq(column, value)).data ?? [];
+  const rpc = async (who: Member, name: string, args: Record<string, unknown> = {}) => who.client.rpc(name, args);
+  const denied = (r: { error: { code?: string } | null; data?: unknown }) => r.error?.code === "42501" || (Array.isArray(r.data) && r.data.length === 0);
+  // D and E are friends, and so are D and G. F knows nobody. E blocks G.
+  await admin.from("friendships").insert([{ requester_id: d.id, addressee_id: e.id, status: "accepted", accepted_at: new Date().toISOString() }, { requester_id: d.id, addressee_id: g.id, status: "accepted", accepted_at: new Date().toISOString() }]);
+
+  // Groups. Made by the squad edge function after its checks, never by hand.
+  record("groups", "cannot be made by hand", (await d.client.from("groups").insert({ name: "Mine", invite_code: "AAAAAAAA" })).error?.code === "42501");
+  const group = (await admin.from("groups").insert({ name: `RLS ${run}`, created_by: d.id }).select().single()).data as Row & { invite_code: string };
+  await admin.from("group_members").insert({ group_id: group.id, user_id: d.id, role: "owner" });
+  record("group_members", "cannot be joined by hand", (await e.client.from("group_members").insert({ group_id: group.id, user_id: e.id })).error?.code === "42501");
+  record("groups", "outsiders cannot read a group", (await rows(e, "groups", "id", group.id)).length === 0 && (await rows(f, "groups", "id", group.id)).length === 0);
+  record("groups", "the owner cannot rename it by hand", denied(await d.client.from("groups").update({ name: "Renamed" }).eq("id", group.id).select()));
+  const invited = await rpc(d, "invite_to_group", { g: group.id, friend: f.id });
+  record("group_invites", "only friends can be invited", invited.error !== null);
+  record("group_invites", "a friend can be invited, and sees the group", !(await rpc(d, "invite_to_group", { g: group.id, friend: e.id })).error && (await rows(e, "groups", "id", group.id)).length === 1);
+  record("group_invites", "others cannot see the invite", (await rows(f, "group_invites", "group_id", group.id)).length === 0);
+  const joined = await rpc(e, "accept_group_invite", { g: group.id });
+  record("group_members", "an invite is accepted", joined.data === true, joined.error?.message);
+  const byCode = await rpc(g, "join_group_by_code", { code: group.invite_code });
+  record("group_members", "joins by code", byCode.data === group.id, byCode.error?.message);
+  record("group_members", "members see each other, outsiders see nobody", (await rows(d, "group_members", "group_id", group.id)).length === 3 && (await rows(f, "group_members", "group_id", group.id)).length === 0);
+  await admin.from("blocks").insert({ user_id: e.id, blocked_id: g.id });
+  record("group_members", "blocked members do not see each other", (await rows(e, "group_members", "group_id", group.id)).every((m) => m["user_id"] !== g.id) && (await rows(g, "group_members", "group_id", group.id)).every((m) => m["user_id"] !== e.id));
+  record("group_members", "only the owner removes members", (await rpc(e, "remove_group_member", { g: group.id, member: g.id })).error?.code === "42501");
+
+  // Chats. Messages are written only by the squad edge function.
+  const chat = (await admin.from("chats").select("id").eq("group_id", group.id).single()).data!.id as string;
+  record("chats", "a group's members are in its chat, nobody else", (await rows(e, "chats", "id", chat)).length === 1 && (await rows(f, "chats", "id", chat)).length === 0);
+  record("messages", "cannot be sent by hand", (await d.client.from("messages").insert({ chat_id: chat, user_id: d.id, body: "hi" })).error?.code === "42501");
+  const [fromD, fromG] = (await admin.from("messages").insert([{ chat_id: chat, user_id: d.id, body: "Morning all" }, { chat_id: chat, user_id: g.id, body: "From G" }]).select("id")).data!.map((m) => m.id as string) as [string, string];
+  record("messages", "members read the chat, outsiders read nothing", (await rows(e, "messages", "chat_id", chat)).some((m) => m["id"] === fromD) && (await rows(f, "messages", "chat_id", chat)).length === 0);
+  record("messages", "a blocked member's messages never arrive", !(await rows(e, "messages", "chat_id", chat)).some((m) => m["id"] === fromG) && (await rows(g, "messages", "id", fromD)).length === 1);
+  const unread = ((await rpc(e, "my_chats")).data as Array<Record<string, unknown>> | null)?.find((x) => x["id"] === chat)?.["unread"];
+  record("chat_members", "unread counts leave out blocked members", unread === 1, String(unread));
+  record("chat_members", "marked read", !(await rpc(e, "mark_chat_read", { chat })).error && ((await rpc(e, "my_chats")).data as Array<Record<string, unknown>>).find((x) => x["id"] === chat)?.["unread"] === 0);
+  record("chat_members", "cannot mark someone else's read", denied(await e.client.from("chat_members").update({ muted: true }).eq("user_id", d.id).eq("chat_id", chat).select()));
+  record("message_reactions", "members react", !(await rpc(e, "react_to_message", { message: fromD, reaction: "fire" })).error && (await rows(d, "message_reactions", "message_id", fromD)).length === 1);
+  record("message_reactions", "outsiders cannot react or see them", (await f.client.from("message_reactions").insert({ message_id: fromD, reaction: "fire" })).error?.code === "42501" && (await rows(f, "message_reactions", "message_id", fromD)).length === 0);
+  record("message_reactions", "blocked members do not see each other's", (await rows(g, "message_reactions", "message_id", fromD)).length === 0);
+  record("message_reactions", "nobody reacts as someone else", (await f.client.from("message_reactions").insert({ message_id: fromD, reaction: "love", user_id: e.id })).error?.code === "42501");
+  const direct = await rpc(d, "open_direct_chat", { friend: e.id });
+  record("chats", "friends open a direct chat; strangers cannot", typeof direct.data === "string" && (await rpc(f, "open_direct_chat", { friend: d.id })).error !== null, direct.error?.message);
+  record("chats", "blocked members cannot open one", (await rpc(e, "open_direct_chat", { friend: g.id })).error !== null);
+  await admin.from("messages").insert({ chat_id: direct.data, user_id: d.id, body: "Just us" });
+  record("messages", "a direct chat is for its two members", (await rows(e, "messages", "chat_id", direct.data as string)).length === 1 && (await rows(g, "messages", "chat_id", direct.data as string)).length === 0 && (await rows(f, "chats", "id", direct.data as string)).length === 0);
+  const reportedMessage = await rpc(e, "report_item", { what: "message", subject: fromD, why: "bullying" });
+  record("reports", "a reported message is hidden from the reporter", !reportedMessage.error && !(await rows(e, "messages", "chat_id", chat)).some((m) => m["id"] === fromD) && (await rows(d, "messages", "id", fromD)).length === 1, reportedMessage.error?.message);
+  record("reports", "outsiders cannot report a message they cannot see", (await rpc(f, "report_item", { what: "message", subject: fromD, why: "spam" })).error !== null);
+
+  // Challenges. Progress is written by game-sync only.
+  const started = await rpc(d, "start_challenge", { what: "workouts-3", g: group.id });
+  record("challenges", "a member starts one for their group", typeof started.data === "string", started.error?.message);
+  record("challenges", "steps waits for health data", (await rpc(d, "start_challenge", { what: "steps-10k", g: group.id })).error !== null);
+  record("challenges", "cannot be made by hand", (await d.client.from("challenges").insert({ challenge: "workouts-3", starts_on: today, ends_on: today })).error?.code === "42501");
+  record("challenges", "group members see it, outsiders do not", (await rows(e, "challenges", "id", started.data as string)).length === 1 && (await rows(f, "challenges", "id", started.data as string)).length === 0 && (await rows(f, "challenge_members", "challenge_id", started.data as string)).length === 0);
+  record("challenge_members", "nobody writes their own progress", denied(await d.client.from("challenge_members").update({ progress: 3 }).eq("user_id", d.id).select()));
+  record("challenge_members", "joins", (await rpc(e, "join_challenge", { c: started.data })).data === true);
+  record("challenges", "only friends are challenged", (await rpc(d, "start_challenge", { what: "hydration-5", friends: [f.id] })).error !== null);
+
+  // The moderation queue: admins only.
+  await admin.from("held_items").insert({ kind: "message", user_id: g.id, target_id: chat, content: { body: "held" }, reasons: ["harassment"] });
+  for (const table of ["admins", "held_items", "moderation_actions"]) record(table, "members cannot read it", denied(await d.client.from(table).select("*")));
+  record("admins", "nobody makes themselves an admin", (await d.client.from("admins").insert({ user_id: d.id })).error?.code === "42501");
+  record("squad_suspensions", "nobody lifts or sets a pause", (await d.client.from("squad_suspensions").insert({ user_id: g.id, until: new Date().toISOString() })).error?.code === "42501");
+  record("held_items", "the queue is refused to members", (await rpc(d, "moderation_queue")).error?.code === "42501" && (await rpc(d, "moderate", { source: "held", item: crypto.randomUUID(), action: "dismiss" })).error?.code === "42501");
+  await admin.from("admins").insert({ user_id: d.id });
+  const queue = await rpc(d, "moderation_queue");
+  const item = (queue.data as Array<Record<string, unknown>> | null)?.find((x) => x["source"] === "report" && x["kind"] === "message");
+  record("held_items", "an admin reads the queue", Boolean(item) && (queue.data as Array<Record<string, unknown>>).some((x) => x["source"] === "held"), queue.error?.message);
+  const warned = await rpc(d, "moderate", { source: "report", item: item?.["id"], action: "warn", note: "RLS check" });
+  record("moderation_actions", "an action is logged", !warned.error && ((await rpc(d, "moderation_log")).data as unknown[]).length >= 1, warned.error?.message);
+  record("member_warnings", "only the member sees their warning", (await rows(d, "member_warnings", "user_id", d.id)).length === 1 && (await rows(e, "member_warnings", "user_id", d.id)).length === 0);
+  await admin.from("admins").delete().eq("user_id", d.id);
+
+  // Leaving: ownership passes on, and the last one out closes the group.
+  await rpc(d, "leave_group", { g: group.id });
+  const owner = (await admin.from("group_members").select("user_id").eq("group_id", group.id).eq("role", "owner").single()).data?.user_id;
+  record("group_members", "the longest-standing member takes over", owner === e.id, String(owner));
+  record("chats", "leaving the group leaves its chat", (await rows(d, "chats", "id", chat)).length === 0);
+  await rpc(e, "leave_group", { g: group.id });
+  await rpc(g, "leave_group", { g: group.id });
+  record("groups", "the last one out closes it", ((await admin.from("groups").select("id").eq("id", group.id)).data ?? []).length === 0);
+}
+
 const users: string[] = [];
 async function cleanUp() {
   for (const id of users) {
@@ -494,8 +587,11 @@ async function cleanUp() {
       const { data: files } = await admin.storage.from(bucket).list(id);
       if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`));
     }
-    // Reports outlive their member, so this run's go first.
+    // Reports, held items and the moderation log outlive their member, so this run's go first.
     await admin.from("reports").delete().eq("user_id", id);
+    await admin.from("held_items").delete().eq("user_id", id);
+    await admin.from("moderation_actions").delete().eq("admin_id", id);
+    await admin.from("challenges").delete().eq("created_by", id);
     const { error } = await admin.auth.admin.deleteUser(id);
     if (error) console.error(`Could not delete test user ${id}: ${error.message}`);
   }

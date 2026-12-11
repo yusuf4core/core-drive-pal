@@ -26,7 +26,8 @@
     "functions:deploy": "sh -c 'set -a; . ./.env; supabase functions deploy --use-api --no-verify-jwt --remote=$SUPABASE_PROJECT_REF \"$@\"' --",
     "auth:config": "bun packages/api/scripts/auth-config.ts",
     "auth:smtp": "bun packages/api/scripts/smtp-config.ts",
-    "db:seed": "bun packages/api/scripts/seed.ts"
+    "db:seed": "bun packages/api/scripts/seed.ts",
+    "admin": "bun packages/api/scripts/admin.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

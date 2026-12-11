@@ -89,6 +89,8 @@ exports[`scoring versions a version’s rules never change once it is out 1`] = 
   ],
   "notInLeague": [
     "muscle_level_up",
+    "challenge_finish",
+    "group_leader",
   ],
   "standards": {
     "ageFactor": {

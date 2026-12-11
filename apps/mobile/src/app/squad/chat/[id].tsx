@@ -1,0 +1,214 @@
+import type { ChatInfo, ChatMessage } from "@4core/api";
+import { MESSAGE_MAX, QUICK_ACTIONS, REACTIONS, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { Ellipsis, Send } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { confirmBlock } from "@/components/squad/PostCard";
+import { REACTION_ICONS } from "@/components/squad/reactions";
+import { showSupport } from "@/components/squad/support";
+import { useChat, useChatActions, useMessages, useOpenDirectChat } from "@/data/chats";
+import { useFriendActions } from "@/data/squad";
+import { useAuth } from "@/lib/auth";
+import { choose, type Choice } from "@/lib/choose";
+import { useKeyboardHeight } from "@/lib/keyboard";
+import { EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
+
+/** A chat. "new" with a friend opens (or makes) the chat with that friend first. */
+export default function ChatScreen() {
+  const { id, friend } = useLocalSearchParams<{ id: string; friend?: string }>();
+  const open = useOpenDirectChat();
+  const toast = useToast();
+  const c = useColours();
+  useEffect(() => {
+    if (id !== "new" || !friend || open.isPending || open.isSuccess) return;
+    open.mutate(friend, {
+      onSuccess: (r) => (r.ok ? router.setParams({ id: r.id, friend: "" }) : (toast(r.reason, "error"), router.back())),
+      onError: () => toast("That didn’t work. Check your connection.", "error"),
+    });
+  }, [id, friend, open, toast]);
+  if (id === "new") return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}><Stack.Screen options={{ title: "" }} /><ActivityIndicator color={c.accentText} /></View>;
+  return <Chat id={id} />;
+}
+
+function Chat({ id }: { id: string }) {
+  const c = useColours();
+  const toast = useToast();
+  const me = useAuth().session?.user.id ?? "";
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const info = useChat(id);
+  const messages = useMessages(id);
+  const actions = useChatActions(id);
+  const { block } = useFriendActions();
+  const chat = info.data;
+  const list = useMemo(() => messages.data?.pages.flat() ?? [], [messages.data]);
+  const newest = list[0]?.id;
+
+  // Read on opening, and as each new message arrives while it is open.
+  const { mutate: markRead } = actions.read;
+  useFocusEffect(useCallback(() => markRead(), [markRead]));
+  useEffect(() => { if (newest) markRead(); }, [newest, markRead]);
+
+  if (!chat) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
+        <Stack.Screen options={{ title: "Chat" }} />
+        {info.isPending ? <ActivityIndicator color={c.accentText} /> : <EmptyState title="This chat isn’t there any more" body="You may have left, or one of you blocked the other." />}
+      </View>
+    );
+  }
+
+  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const other = chat.members.find((m) => m.id !== me);
+  const menu = () => {
+    const choices: Choice[] = [
+      { label: chat.muted ? "Unmute" : "Mute", onPress: () => actions.mute.mutate(!chat.muted, { onSuccess: () => toast(chat.muted ? "Unmuted." : "Muted. No alerts or count for this chat."), onError: failed }) },
+    ];
+    if (chat.kind === "group" && chat.groupId) choices.push({ label: "Open group", onPress: () => router.push({ pathname: "/squad/group/[id]", params: { id: chat.groupId! } }) });
+    if (chat.kind === "direct" && other) {
+      choices.push({ label: `Report ${other.firstName}`, destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "member", id: other.id } }) });
+      choices.push({ label: `Block ${other.firstName}`, destructive: true, onPress: () => confirmBlock(other.firstName, () => block.mutate(other.id, { onSuccess: () => { toast(`${other.firstName} is blocked.`); router.back(); }, onError: failed })) });
+    }
+    choices.push({
+      label: chat.kind === "group" ? "Leave group" : "Leave chat",
+      destructive: true,
+      onPress: () => Alert.alert(chat.kind === "group" ? `Leave ${chat.title}?` : "Leave this chat?", chat.kind === "group" ? "You leave the group and its chat." : "It comes back if they message you.", [
+        { text: "Stay", style: "cancel" },
+        { text: "Leave", style: "destructive", onPress: () => actions.leave.mutate(undefined, { onSuccess: () => router.back(), onError: failed }) },
+      ]),
+    });
+    choose(undefined, choices);
+  };
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack.Screen options={{ title: chat.title, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label="Chat options" variant="plain" size={36} onPress={menu} /> }} />
+      <FlatList
+        inverted
+        data={list}
+        keyExtractor={(m) => m.id}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: space.lg, gap: space.sm }}
+        onEndReached={() => messages.hasNextPage && !messages.isFetchingNextPage && void messages.fetchNextPage()}
+        renderItem={({ item, index }) => <Bubble m={item} chat={chat} me={me} older={list[index + 1]} lastMine={item.userId === me && list.findIndex((x) => x.userId === me) === index} onReact={(reaction, give) => actions.react.mutate({ messageId: item.id, reaction, give }, { onError: failed })} />}
+        ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Text tone="muted" align="center" style={{ transform: [{ scaleY: -1 }] }}>{chat.kind === "group" ? "Say hello to the group." : `Say hello to ${chat.title}.`}</Text>}
+      />
+      <Composer chat={chat} bottom={insets.bottom} send={actions.send} />
+    </KeyboardAvoidingView>
+  );
+}
+
+function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; chat: ChatInfo; me: string; older: ChatMessage | undefined; lastMine: boolean; onReact: (r: Reaction, give: boolean) => void }) {
+  const c = useColours();
+  const mine = m.userId === me;
+  const quick = m.kind !== "text";
+  const showName = chat.kind === "group" && !mine && older?.userId !== m.userId;
+  const reactions = reactionSummary(m.reactions, me);
+  const others = chat.members.filter((x) => x.id !== me).map((x) => x.lastReadAt);
+  const menu = () => {
+    const choices: Choice[] = REACTIONS.map((r) => {
+      const given = m.reactions.some((x) => x.userId === me && x.reaction === r.id);
+      return { label: given ? `Take back ${r.label}` : r.label, onPress: () => onReact(r.id, !given) };
+    });
+    if (!mine && m.userId) choices.push({ label: "Report message", destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "message", id: m.id } }) });
+    choose("React", choices);
+  };
+  return (
+    <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}>
+      {showName ? <Text variant="caption" tone="muted" style={{ marginLeft: space.md }}>{m.firstName}</Text> : null}
+      <Pressable
+        onLongPress={menu}
+        delayLongPress={300}
+        accessibilityRole="button"
+        accessibilityLabel={`${mine ? "You" : m.firstName}: ${m.body}. ${chatTime(m.at, Date.now())}`}
+        accessibilityHint="Double tap and hold to react or report"
+        accessibilityActions={[{ name: "longpress", label: "React or report" }]}
+        onAccessibilityAction={menu}
+        style={({ pressed }) => ({
+          maxWidth: "82%",
+          paddingHorizontal: space.lg,
+          paddingVertical: space.md,
+          borderRadius: radius.inner,
+          borderBottomRightRadius: mine ? 6 : radius.inner,
+          borderBottomLeftRadius: mine ? radius.inner : 6,
+          backgroundColor: quick ? c.accentSoft : mine ? c.accent : c.surface2,
+          borderWidth: quick ? 1 : 0,
+          borderColor: c.accentText,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <Text variant={quick ? "bodyStrong" : "body"} style={{ color: quick ? c.accentText : mine ? c.onAccent : c.text }}>{m.body}</Text>
+      </Pressable>
+      {reactions.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, justifyContent: mine ? "flex-end" : "flex-start" }}>
+          {reactions.map((r) => {
+            const Icon = REACTION_ICONS[r.reaction];
+            return (
+              <Pressable key={r.reaction} onPress={() => onReact(r.reaction, !r.mine)} accessibilityRole="button" accessibilityLabel={`${r.label}, ${r.count}${r.mine ? ", yours" : ""}`} hitSlop={4}
+                style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: r.mine ? c.accentSoft : c.surface2, borderWidth: 1, borderColor: r.mine ? c.accentText : c.border }}>
+                <Icon size={14} color={r.mine ? c.accentText : c.textMuted} />
+                <Text variant="caption" maxFontSizeMultiplier={1.4}>{r.count}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {lastMine ? <Text variant="caption" tone="muted">{readReceipt(m.at, others, chat.kind)}</Text> : null}
+    </View>
+  );
+}
+
+function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send: ReturnType<typeof useChatActions>["send"] }) {
+  const c = useColours();
+  const toast = useToast();
+  const keyboard = useKeyboardHeight();
+  const [body, setBody] = useState("");
+  const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg, gap: space.sm };
+  if (!chat.canSend) {
+    return <View style={frame}><Text variant="caption" tone="muted" align="center">{chat.kind === "direct" ? "You can’t message here right now. Messaging may be off, or you’re no longer friends." : "You can’t send messages right now."}</Text></View>;
+  }
+  const go = (kind: MessageKind, text: string) => {
+    if (send.isPending) return;
+    send.mutate({ body: text, kind }, {
+      onSuccess: (r) => {
+        if (!r.ok) {
+          toast(r.reason, "error");
+          if (r.support) showSupport(r.support);
+          return;
+        }
+        if (kind === "text") setBody("");
+        if (r.support) showSupport(r.support);
+      },
+      onError: (e) => toast(e.message, "error"),
+    });
+  };
+  return (
+    <View style={frame}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        {QUICK_ACTIONS.map((q) => (
+          <Pressable key={q.kind} onPress={() => go(q.kind, q.body)} accessibilityRole="button" accessibilityLabel={`Send ${q.label}`} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
+            <Text variant="label">{q.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
+        <TextInput
+          value={body}
+          onChangeText={setBody}
+          accessibilityLabel="Message"
+          placeholder="Message"
+          placeholderTextColor={c.textMuted}
+          maxLength={MESSAGE_MAX}
+          multiline
+          maxFontSizeMultiplier={2}
+          style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
+        />
+        <IconButton icon={send.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label="Send" variant="accent" onPress={() => body.trim() && go("text", body.trim())} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+      </View>
+    </View>
+  );
+}

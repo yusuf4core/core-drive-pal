@@ -32,6 +32,14 @@ const changed = (from, change) => {
 };
 
 describe("scoring versions", () => {
+  test("challenge and Group leader XP never count in a league, in any version", () => {
+    for (const v of SCORING_VERSIONS) {
+      expect(countsInLeague({ type: "challenge_finish", scoringVersion: v.version })).toBe(false);
+      expect(countsInLeague({ type: "group_leader", scoringVersion: v.version })).toBe(false);
+      expect(countsInLeague({ type: "workout_finished", scoringVersion: v.version })).toBe(true);
+    }
+  });
+
   // A failure here means a rule or standard changed under a version members have already been scored by.
   // Add a version to SCORING_VERSIONS with the new values, give the older ones the old values, then add it here.
   test("a version’s rules never change once it is out", () => {

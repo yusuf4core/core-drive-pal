@@ -54,7 +54,7 @@ function pushed(c: Colours, back = "Train") {
 }
 
 // Screens that finish their own work and then hand back to the layout.
-const PASS_THROUGH = new Set(["auth", "invite"]);
+const PASS_THROUGH = new Set(["auth", "invite", "group"]);
 
 function RootStack() {
   const c = useColours();
@@ -205,6 +205,14 @@ function RootStack() {
           <Stack.Screen name="squad/report" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/new-post" options={sheet(c, [1])} />
           <Stack.Screen name="squad/post/[id]" options={pushed(c, "Squad")} />
+          <Stack.Screen name="squad/chats" options={pushed(c, "Squad")} />
+          <Stack.Screen name="squad/chat/[id]" options={pushed(c, "Back")} />
+          <Stack.Screen name="squad/group/[id]" options={pushed(c, "Back")} />
+          <Stack.Screen name="squad/group/new" options={sheet(c, [1])} />
+          <Stack.Screen name="squad/group/join" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="squad/group/invite" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="squad/challenge/new" options={sheet(c, [1])} />
+          <Stack.Screen name="settings/moderation" />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -213,6 +221,7 @@ function RootStack() {
         <Stack.Screen name="auth/callback" />
         <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="invite/[code]" />
+        <Stack.Screen name="group/[code]" />
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
       {step === "home" && uid ? <GoalPlanSync /> : null}

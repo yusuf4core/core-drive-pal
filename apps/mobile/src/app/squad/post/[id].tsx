@@ -115,9 +115,13 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
     if (!text || comment.isPending) return;
     comment.mutate({ postId, body: text }, {
       onSuccess: (r) => {
-        if (!r.ok) return toast(r.reason, "error");
+        if (!r.ok) {
+          toast(r.reason, "error");
+          if (r.support) showSupport(r.support);
+          return;
+        }
         setBody("");
-        if (r.support) showSupport();
+        if (r.support) showSupport(r.support);
       },
       onError: (e) => toast(e.message, "error"),
     });

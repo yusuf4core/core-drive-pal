@@ -38,7 +38,7 @@ export function useSettings() {
   return useQuery({ queryKey: progressKeys.settings(uid ?? "-"), queryFn: () => getSettings(db), enabled: uid !== null });
 }
 
-type SettingsChange = Partial<{ photo_reminders: boolean; photos_on_phone_only: boolean; body_map: "male" | "female" | null; squad_on: boolean; posts_on: boolean; leagues: boolean; hide_in_leagues: boolean }>;
+type SettingsChange = Partial<{ photo_reminders: boolean; photos_on_phone_only: boolean; body_map: "male" | "female" | null; squad_on: boolean; posts_on: boolean; leagues: boolean; hide_in_leagues: boolean; messages_on: boolean }>;
 
 export function useUpdateSettings() {
   const uid = useUid() ?? "-";

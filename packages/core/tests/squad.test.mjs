@@ -134,7 +134,7 @@ describe("the words filter", () => {
       const v = ok(t);
       if (t.startsWith("Dick")) continue;
       expect([t, v.ok && v.text]).toEqual([t, t]);
-      expect(v.support).toBe(false);
+      expect(v.support).toBe(null);
     }
   });
   test("stars mild words and stops strong ones", () => {
@@ -149,8 +149,8 @@ describe("the words filter", () => {
     expect(ok("5 x 5 at 100 kg, 1.5 km row, 12.5 kg", 16).ok).toBe(true);
   });
   test("notices when someone may need help, without stopping them", () => {
-    expect(ok("I want to die, I can’t do this")).toMatchObject({ ok: true, support: true });
-    expect(ok("thinking about suicide")).toMatchObject({ support: true });
+    expect(ok("I want to die, I can’t do this")).toMatchObject({ ok: true, support: "self-harm" });
+    expect(ok("thinking about suicide")).toMatchObject({ support: "self-harm" });
   });
   test("tidies spaces and takes empty text", () => {
     expect(ok("  hi   there \n\n\n\nyou ")).toMatchObject({ text: "hi there \n\nyou" });

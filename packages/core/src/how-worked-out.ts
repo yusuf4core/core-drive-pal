@@ -123,7 +123,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
               ...(["intermediate", "advanced", "elite"] as const).map((lv) => [`A muscle reaches ${LEVEL_LABELS[lv]}`, String(rules.levelUpXp[lv])]),
             ],
           },
-          { title: "Levels", head: ["Level", "XP"], rows: [2, 5, ...LEVEL_TITLES.slice(1).map((x) => x.from)].map((n) => [`${n}${LEVEL_TITLES.some((x) => x.from === n) ? `, ${levelFromXp(xpForLevel(n)).title}` : ""}`, fmtInt(xpForLevel(n))]) },
+          { title: "Levels", head: ["Level", "XP"], rows: [2, ...LEVEL_TITLES.slice(1).map((x) => x.from)].map((n) => [`${n}${LEVEL_TITLES.some((x) => x.from === n) ? `, ${levelFromXp(xpForLevel(n)).title}` : ""}`, fmtInt(xpForLevel(n))]) },
         ],
         notes: ["A workout earns the share of its planned sets you finish.", "Logs for more than a day ago earn none, and neither do 4Core cans.", "XP you have earned stays, even if these rules change."],
       });
