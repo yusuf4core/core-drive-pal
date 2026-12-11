@@ -1,0 +1,57 @@
+import { PROVIDER_LABELS, SESSION_TYPES, SESSION_TYPE_LABELS, isPlaceholderLink, type MusicProvider, type Playlist, type SessionType } from "@4core/core/music";
+import { playlistProvider, playlistRows } from "@4core/core/music-player";
+import { router, useLocalSearchParams } from "expo-router";
+import { Play } from "lucide-react-native";
+import { useState } from "react";
+import { View } from "react-native";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useMusicProblem } from "@/components/music/MusicPlayer";
+import { useMusicPicks, useSaveMusicPick } from "@/data/progress";
+import { canControl, startPlaylist, useMusic } from "@/lib/music";
+import { Button, Card, space, Text, useColours } from "@/ui";
+
+/** "Show list": today's 4Core playlist, and the one picked last time for this kind of session. */
+export default function MusicListScreen() {
+  const c = useColours();
+  const { type: raw } = useLocalSearchParams<{ type?: string }>();
+  const type: SessionType = SESSION_TYPES.find((t) => t === raw) ?? "upper";
+  const picks = useMusicPicks();
+  const save = useSaveMusicPick();
+  const music = useMusic();
+  const problem = useMusicProblem();
+  const [busy, setBusy] = useState<string | null>(null);
+  const active = playlistProvider(music.active);
+  const via: MusicProvider[] = active ? [active] : ["spotify", "apple-music"];
+
+  const start = async (p: Playlist, provider: MusicProvider) => {
+    setBusy(`${p.id}-${provider}`);
+    save.mutate({ sessionType: type, provider, playlistId: p.id });
+    const kind = await startPlaylist(p, provider);
+    setBusy(null);
+    problem(kind, provider);
+    if (!kind && router.canGoBack()) router.back();
+  };
+  const label = (p: Playlist, provider: MusicProvider) => {
+    const plays = provider === active && canControl(music) && !isPlaceholderLink(provider === "spotify" ? p.spotify : p.appleMusic);
+    return plays ? "Play" : `Open in ${PROVIDER_LABELS[provider]}`;
+  };
+
+  return (
+    <SheetScreen title="4Core playlists" subtitle={SESSION_TYPE_LABELS[type]}>
+      {playlistRows(type, picks.data ?? []).map(({ playlist, label: why }, i) => (
+        <Card key={playlist.id} style={{ gap: space.md, backgroundColor: c.surface2 }}>
+          <View>
+            <Text variant="caption" tone="muted">{why}</Text>
+            <Text variant="subheading">4Core {playlist.name}</Text>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {via.map((v) => {
+              const primary = i === 0 && v === via[0];
+              return <Button key={v} label={label(playlist, v)} icon={<Play size={16} color={primary ? c.onAccent : c.text} />} variant={primary ? "primary" : "secondary"} loading={busy === `${playlist.id}-${v}`} onPress={() => void start(playlist, v)} style={{ flexGrow: 1, ...(primary ? {} : { backgroundColor: c.surface }) }} />;
+            })}
+          </View>
+        </Card>
+      ))}
+    </SheetScreen>
+  );
+}

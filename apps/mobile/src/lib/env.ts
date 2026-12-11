@@ -15,6 +15,6 @@ export const env = { supabaseUrl: url, supabasePublishableKey: publishableKey };
 export const services = {
   metaAppId: process.env.EXPO_PUBLIC_META_APP_ID ?? "",
   spotifyClientId: process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID ?? "",
-  /** A pretend music player for the simulator. Never in a release build. */
-  fakeMusic: __DEV__ && process.env.EXPO_PUBLIC_FAKE_MUSIC === "1",
+  /** A pretend music player for the simulator: "1", "free" or "no-device" (src/lib/music/fake.ts). Never in a release build. */
+  fakeMusic: __DEV__ ? (process.env.EXPO_PUBLIC_FAKE_MUSIC ?? "") : "",
 };

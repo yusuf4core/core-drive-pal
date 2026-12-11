@@ -30,3 +30,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Simple Icons 16.40.0
+
+The Spotify, Apple Music, Audible and YouTube Music marks in the music player (`src/components/music/AppIcon.tsx`).
+https://github.com/simple-icons/simple-icons. Licence: CC0 1.0. The marks are trademarks of their owners, shown only
+to name each app.

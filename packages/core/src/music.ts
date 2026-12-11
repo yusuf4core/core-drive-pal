@@ -1,6 +1,6 @@
-// The music card in the workout logger: a 4Core playlist for today's session type, opened in Spotify or Apple Music,
-// and Open buttons for other listening apps the phone has. No playback controls yet (Step 11), and the app never
-// reads listening history: the only thing remembered is which playlist the member picked for each session type.
+// 4Core's playlists: which suits today's session, and the link to it in Spotify or Apple Music. The player itself is in
+// music-player.ts. The app never reads listening history: the only thing remembered is which playlist the member
+// picked for each session type.
 import { sessionFocus } from "./week-schedule.ts";
 import type { ProgrammeDay } from "./programmes.ts";
 import { PLAYLISTS, type Playlist } from "./music-playlists.ts";
@@ -22,13 +22,6 @@ export const SESSION_TYPE_LABELS: Record<SessionType, string> = {
 
 export type MusicProvider = "spotify" | "apple-music";
 export const PROVIDER_LABELS: Record<MusicProvider, string> = { spotify: "Spotify", "apple-music": "Apple Music" };
-
-/** Other listening apps: Open only, shown when the phone has them. `scheme` is what the app checks for. */
-export const OTHER_APPS = [
-  { id: "audible", label: "Audible", scheme: "audible://" },
-  { id: "amazon-music", label: "Amazon Music", scheme: "amznmp3://" },
-  { id: "youtube-music", label: "YouTube Music", scheme: "youtubemusic://" },
-] as const;
 
 const has = (text: string, words: RegExp) => words.test(text.toLowerCase());
 

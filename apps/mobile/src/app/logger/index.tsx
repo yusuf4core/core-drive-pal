@@ -37,7 +37,8 @@ import {
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { useKeepAwake } from "expo-keep-awake";
-import { MusicCard } from "@/components/train/MusicCard";
+import { sessionTypeForWorkout } from "@4core/core/music";
+import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
@@ -102,6 +103,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   const discard = useDiscardWorkout();
   const done = doneSets(w);
   const left = setsLeft(w);
+  const [music, setMusic] = useState(false);
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -158,7 +160,13 @@ function Logger({ w }: { w: LiveWorkout }) {
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
+      {music ? (
+        <View style={{ backgroundColor: DARK.bg, paddingHorizontal: space.md, paddingBottom: space.md }}>
+          <MusicPanel sessionType={sessionTypeForWorkout(w)} />
+        </View>
+      ) : null}
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
@@ -170,11 +178,11 @@ function Logger({ w }: { w: LiveWorkout }) {
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? "Focus view" : "List view"}</Text>
           </Pressable>
         ))}
+        <MusicButton open={music} onPress={() => setMusic((x) => !x)} />
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
-        <MusicCard w={w} />
         <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </ScrollView>
 

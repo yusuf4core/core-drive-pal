@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isPlaceholderLink, OTHER_APPS, PLAYLISTS, playlistLink, SESSION_TYPES, sessionTypeFor, suggestPlaylists } from "../src/music.ts";
+import { isPlaceholderLink, PLAYLISTS, playlistLink, SESSION_TYPES, sessionTypeFor, suggestPlaylists } from "../src/music.ts";
 import {
   addMonth, compareRows, defaultComparison, nextReminderDate, photoDays, photoPath, photoStreakText, POSE_HINTS, REMINDER_BODY, sharedPose,
 } from "../src/progress-photos.ts";
@@ -39,10 +39,6 @@ describe("music", () => {
     expect(playlistLink(leg, "spotify")).toBe("https://open.spotify.com/search/4Core%20Leg%20Day");
     expect(playlistLink(leg, "apple-music")).toBe("https://music.apple.com/search?term=4Core%20Leg%20Day");
     expect(playlistLink({ ...leg, spotify: "https://open.spotify.com/playlist/abc" }, "spotify")).toBe("https://open.spotify.com/playlist/abc");
-  });
-
-  it("offers Open only for Audible, Amazon Music and YouTube Music", () => {
-    expect(OTHER_APPS.map((a) => a.label)).toEqual(["Audible", "Amazon Music", "YouTube Music"]);
   });
 });
 

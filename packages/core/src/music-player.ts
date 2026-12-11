@@ -1,0 +1,156 @@
+// The music player in the workout logger: which apps it knows and what each can do, the playlists it offers, and the
+// Spotify rules (links, sign-in, what its answers mean). The app does the talking; nothing here touches the network.
+import { PLAYLISTS, isPlaceholderLink, suggestPlaylists, type MusicPick, type MusicProvider, type Playlist, type SessionType } from "./music.ts";
+
+export const AUDIO_APPS = [
+  { id: "spotify", label: "Spotify", scheme: "spotify://" },
+  { id: "apple-music", label: "Apple Music", scheme: "music://" },
+  { id: "audible", label: "Audible", scheme: "audible://" },
+  { id: "amazon-music", label: "Amazon Music", scheme: "amznmp3://" },
+  { id: "youtube-music", label: "YouTube Music", scheme: "youtubemusic://" },
+] as const;
+export type AudioAppId = (typeof AUDIO_APPS)[number]["id"];
+
+export const audioApp = (id: AudioAppId) => AUDIO_APPS.find((a) => a.id === id)!;
+export const isAudioAppId = (x: unknown): x is AudioAppId => AUDIO_APPS.some((a) => a.id === x);
+/** Only these two have 4Core playlists. */
+export const playlistProvider = (id: AudioAppId | null): MusicProvider | null => (id === "spotify" || id === "apple-music" ? id : null);
+
+/** "control" plays, pauses and skips from 4Core. "open" only opens the app. */
+export type Capability = "control" | "open";
+export type CapabilityInput = { spotifyClientId: string; appleMusicKit: boolean; /** Android media sessions, for the apps they can reach. */ mediaSessions?: readonly AudioAppId[] };
+
+export function capabilityOf(id: AudioAppId, on: CapabilityInput): Capability {
+  if (on.mediaSessions?.includes(id)) return "control";
+  if (id === "spotify") return on.spotifyClientId.trim() ? "control" : "open";
+  if (id === "apple-music") return on.appleMusicKit ? "control" : "open";
+  return "open";
+}
+
+/** What an app can do, as the chooser says it. */
+export function capabilityLine(id: AudioAppId, o: { capability: Capability; installed: boolean; free?: boolean }): string {
+  if (!o.installed) return "Not on this phone";
+  if (id === "spotify" && o.capability === "control") return o.free ? "Opens the app. Controls need Premium" : "Play, pause and skip here with Premium";
+  return o.capability === "control" ? "Play, pause and skip here" : "Opens the app";
+}
+
+export type NowPlaying = { title: string; artist: string; artworkUrl: string | null; isPlaying: boolean };
+
+export type PlaylistRow = { playlist: Playlist; label: string };
+
+/** "Show list": today's 4Core playlist, then the one remembered for this kind of session, then the rest for it. */
+export function playlistRows(type: SessionType, picks: MusicPick[], all: readonly Playlist[] = PLAYLISTS): PlaylistRow[] {
+  const { suggested: today } = suggestPlaylists(type, [], all);
+  const { suggested, remembered, others } = suggestPlaylists(type, picks, all);
+  const rows: PlaylistRow[] = [{ playlist: today, label: remembered && suggested.id === today.id ? "Today’s playlist, and your pick last time" : "Today’s playlist" }];
+  if (remembered && suggested.id !== today.id) rows.push({ playlist: suggested, label: "Your pick last time" });
+  for (const p of others) if (p.id !== today.id) rows.push({ playlist: p, label: "Also suits this session" });
+  return rows;
+}
+
+/** What a player needs to start a playlist: Spotify's URI or Apple Music's id. Null while the link is a placeholder. */
+export function playableId(p: Playlist, via: MusicProvider): string | null {
+  const url = via === "spotify" ? p.spotify : p.appleMusic;
+  if (isPlaceholderLink(url)) return null;
+  if (via === "spotify") {
+    const id = /open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/([A-Za-z0-9]+)/.exec(url)?.[1];
+    return id ? `spotify:playlist:${id}` : null;
+  }
+  return /music\.apple\.com\/.*\/(pl\.[A-Za-z0-9._-]+)/.exec(url)?.[1] ?? null;
+}
+
+// ---------------------------------------------------------------- Spotify
+
+export const SPOTIFY_REDIRECT = "fourcore://spotify-callback";
+export const SPOTIFY_SCOPES = ["user-read-playback-state", "user-modify-playback-state", "playlist-read-private"] as const;
+
+const form = (fields: Record<string, string>) => Object.entries(fields).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+
+/** Base64 as PKCE wants it: no padding, safe in a link. */
+export const base64Url = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+export function spotifyAuthorizeUrl(o: { clientId: string; challenge: string; state: string }): string {
+  return `https://accounts.spotify.com/authorize?${form({ client_id: o.clientId, response_type: "code", redirect_uri: SPOTIFY_REDIRECT, state: o.state, scope: SPOTIFY_SCOPES.join(" "), code_challenge_method: "S256", code_challenge: o.challenge })}`;
+}
+
+/** The sign-in code from the link Spotify sends back. Null if it was refused, or the link is not the one asked for. */
+export function spotifyCallbackCode(url: string, state: string): string | null {
+  if (url !== SPOTIFY_REDIRECT && !url.startsWith(`${SPOTIFY_REDIRECT}?`) && !url.startsWith(`${SPOTIFY_REDIRECT}/?`)) return null;
+  const query = (url.split("?")[1] ?? "").split("#")[0]!;
+  const got = new Map(query.split("&").map((pair) => {
+    const [k = "", v = ""] = pair.split("=");
+    try {
+      return [k, decodeURIComponent(v)] as const;
+    } catch {
+      return [k, ""] as const;
+    }
+  }));
+  if (!state || got.get("state") !== state || got.has("error")) return null;
+  return got.get("code") || null;
+}
+
+export const spotifyTokenBody = (o: { clientId: string; code: string; verifier: string }) => form({ grant_type: "authorization_code", code: o.code, redirect_uri: SPOTIFY_REDIRECT, client_id: o.clientId, code_verifier: o.verifier });
+export const spotifyRefreshBody = (o: { clientId: string; refreshToken: string }) => form({ grant_type: "refresh_token", refresh_token: o.refreshToken, client_id: o.clientId });
+
+export type SpotifyTokens = { accessToken: string; refreshToken: string; expiresAt: number };
+
+/** Spotify's answer to a sign-in or refresh. A refresh may leave the refresh token out: the old one still works. */
+export function spotifyTokens(json: unknown, nowMs: number, oldRefresh?: string): SpotifyTokens | null {
+  const j = (json ?? {}) as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown };
+  const refreshToken = typeof j.refresh_token === "string" && j.refresh_token ? j.refresh_token : oldRefresh;
+  if (typeof j.access_token !== "string" || !j.access_token || !refreshToken) return null;
+  return { accessToken: j.access_token, refreshToken, expiresAt: nowMs + (typeof j.expires_in === "number" ? j.expires_in : 3600) * 1000 };
+}
+
+/** A minute early, so a token never runs out on the way. */
+export const spotifyExpired = (t: Pick<SpotifyTokens, "expiresAt">, nowMs: number) => nowMs >= t.expiresAt - 60_000;
+
+/** A failed refresh only signs the member out when Spotify says the sign-in itself is no good. */
+export const spotifySignInLost = (status: number, json: unknown) => (status === 400 || status === 401) && (json as { error?: unknown } | null)?.error === "invalid_grant";
+
+/** GET /v1/me/player. Null when nothing is playing, or Spotify does not say what (an advert). */
+export function spotifyNowPlaying(json: unknown): NowPlaying | null {
+  const j = (json ?? {}) as { is_playing?: boolean; item?: { name?: string; artists?: Array<{ name?: string }>; show?: { name?: string; images?: Array<{ url?: string }> }; album?: { images?: Array<{ url?: string; width?: number | null }> }; images?: Array<{ url?: string; width?: number | null }> } | null };
+  if (!j.item?.name) return null;
+  const artist = j.item.artists?.map((a) => a.name).filter(Boolean).join(", ") || j.item.show?.name || "";
+  // Largest first: the smallest that is still sharp at the size the panel shows.
+  const images: Array<{ url?: string; width?: number | null }> = j.item.album?.images ?? j.item.images ?? j.item.show?.images ?? [];
+  const art = images.filter((i) => (i.width ?? 0) >= 200).at(-1) ?? images[0];
+  return { title: j.item.name, artist, artworkUrl: art?.url ?? null, isPlaying: j.is_playing === true };
+}
+
+/** Why a player could not do as asked. */
+export type MusicProblemKind = "premium" | "no-device" | "signed-out" | "not-invited" | "busy" | "offline" | "refused";
+
+export function spotifyProblem(status: number, json: unknown): MusicProblemKind {
+  const e = ((json ?? {}) as { error?: { reason?: string; message?: string } | string }).error;
+  const reason = typeof e === "object" ? (e.reason ?? "") : "";
+  const message = typeof e === "object" ? (e.message ?? "") : "";
+  if (status === 401) return "signed-out";
+  if (status === 403 && (reason === "PREMIUM_REQUIRED" || /premium/i.test(message))) return "premium";
+  // Until Spotify approves the app, only the people added in its dashboard can use it.
+  if (status === 403 && /not registered/i.test(message)) return "not-invited";
+  if (status === 404) return "no-device";
+  if (status === 429 || status >= 500) return "busy";
+  return "refused";
+}
+
+/** What to tell the member. */
+export function problemText(kind: MusicProblemKind, app: string): string {
+  switch (kind) {
+    case "premium":
+      return `Controls need ${app} Premium. You can still open ${app}.`;
+    case "no-device":
+      return `Opening ${app}. Start a song, then come back.`;
+    case "signed-out":
+      return `Connect ${app} again to control it here.`;
+    case "not-invited":
+      return `This ${app} account is not on the test list yet.`;
+    case "busy":
+      return `${app} is busy. Try again in a moment.`;
+    case "offline":
+      return "No connection. Try again in a moment.";
+    case "refused":
+      return `${app} could not do that.`;
+  }
+}
