@@ -41,7 +41,7 @@ if (flag === "--list") {
   // A throwaway admin, signed in like the app, so the squad function checks its admin rule as it would for anyone.
   const email = `alert-test-${Date.now().toString(36)}@example.com`;
   const password = `At-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Setup check" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Setup check", date_of_birth: "1990-01-01" } });
   if (error) throw error;
   try {
     await admin.from("admins").insert({ user_id: data.user.id });

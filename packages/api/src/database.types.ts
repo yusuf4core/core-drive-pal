@@ -2852,8 +2852,8 @@ export type Database = {
           member_name: string
           member_username: string
           reasons: string[]
-          reports: number
           repeats: number
+          reports: number
           source: string
           status: string
           support: boolean
