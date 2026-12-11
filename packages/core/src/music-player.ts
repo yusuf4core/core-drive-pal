@@ -28,8 +28,9 @@ export function capabilityOf(id: AudioAppId, on: CapabilityInput): Capability {
 }
 
 /** What an app can do, as the chooser says it. */
-export function capabilityLine(id: AudioAppId, o: { capability: Capability; installed: boolean; free?: boolean }): string {
+export function capabilityLine(id: AudioAppId, o: { capability: Capability; installed: boolean; free?: boolean; unavailable?: boolean }): string {
   if (!o.installed) return "Not on this phone";
+  if (o.unavailable) return unavailableText(audioApp(id).label);
   if (id === "spotify" && o.capability === "control") return o.free ? "Opens the app. Controls need Premium" : "Play, pause and skip here with Premium";
   return o.capability === "control" ? "Play, pause and skip here" : "Opens the app";
 }
@@ -62,7 +63,8 @@ export function playableId(p: Playlist, via: MusicProvider): string | null {
 // ---------------------------------------------------------------- Spotify
 
 export const SPOTIFY_REDIRECT = "fourcore://spotify-callback";
-export const SPOTIFY_SCOPES = ["user-read-playback-state", "user-modify-playback-state", "playlist-read-private"] as const;
+/** Exactly what the member is asked for. user-read-private is only for spotifyAccount. A test fails if this changes. */
+export const SPOTIFY_SCOPES = ["user-read-playback-state", "user-modify-playback-state", "user-read-currently-playing", "playlist-read-private", "user-read-private"] as const;
 
 const form = (fields: Record<string, string>) => Object.entries(fields).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 
@@ -119,21 +121,33 @@ export function spotifyNowPlaying(json: unknown): NowPlaying | null {
   return { title: j.item.name, artist, artworkUrl: art?.url ?? null, isPlaying: j.is_playing === true };
 }
 
+/** Whether GET /v1/me says the account is Premium. Spotify leaves `product` out for Personal tier apps: then nobody knows until a control is refused. */
+export function spotifyAccount(json: unknown): "premium" | "free" | "unknown" {
+  const product = (json as { product?: unknown } | null)?.product;
+  if (typeof product !== "string" || !product) return "unknown";
+  return product === "premium" ? "premium" : "free";
+}
+
 /** Why a player could not do as asked. */
 export type MusicProblemKind = "premium" | "no-device" | "signed-out" | "not-invited" | "busy" | "offline" | "refused";
 
+/** `json` is Spotify's answer, or its text when it is not JSON. */
 export function spotifyProblem(status: number, json: unknown): MusicProblemKind {
   const e = ((json ?? {}) as { error?: { reason?: string; message?: string } | string }).error;
   const reason = typeof e === "object" ? (e.reason ?? "") : "";
-  const message = typeof e === "object" ? (e.message ?? "") : "";
+  const message = typeof json === "string" ? json : typeof e === "object" ? (e.message ?? "") : "";
   if (status === 401) return "signed-out";
   if (status === 403 && (reason === "PREMIUM_REQUIRED" || /premium/i.test(message))) return "premium";
-  // Until Spotify approves the app, only the people added in its dashboard can use it.
-  if (status === 403 && /not registered/i.test(message)) return "not-invited";
+  // Until Spotify approves the app, only the people added in its dashboard can use it. Signing in works for anyone:
+  // the first call after it is what says no, in plain text.
+  if (status === 403 && /not (be )?registered|developer\.spotify\.com\/dashboard/i.test(message)) return "not-invited";
   if (status === 404) return "no-device";
   if (status === 429 || status >= 500) return "busy";
   return "refused";
 }
+
+/** A member who is not on Spotify's allowlist. Not an error: the app still opens. */
+export const unavailableText = (app: string) => `${app} isn’t available for your account yet`;
 
 /** What to tell the member. */
 export function problemText(kind: MusicProblemKind, app: string): string {
@@ -145,7 +159,7 @@ export function problemText(kind: MusicProblemKind, app: string): string {
     case "signed-out":
       return `Connect ${app} again to control it here.`;
     case "not-invited":
-      return `This ${app} account is not on the test list yet.`;
+      return unavailableText(app);
     case "busy":
       return `${app} is busy. Try again in a moment.`;
     case "offline":

@@ -80,7 +80,9 @@ bunx expo install <package>
   card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set.
 - Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
   `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
-  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`).
+  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`, `not-invited`).
+- Spotify is a Personal tier app until Business access is approved: only testers on its dashboard allowlist connect.
+  Sign-in is PKCE, with no client secret anywhere. `SPOTIFY_SCOPES` is fixed by a test.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
   Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.
