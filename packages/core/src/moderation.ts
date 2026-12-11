@@ -74,3 +74,87 @@ export const REPORT_REASONS = [
   { id: "other", label: "Something else" },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["id"];
+
+// ---------------------------------------------------------------- AI moderation
+
+/** What OpenAI's omni-moderation-latest returns for one input: a flag for each category. */
+export type AiCategories = Partial<Record<
+  | "harassment" | "harassment/threatening" | "hate" | "hate/threatening" | "illicit" | "illicit/violent"
+  | "self-harm" | "self-harm/intent" | "self-harm/instructions" | "sexual" | "sexual/minors" | "violence" | "violence/graphic",
+  boolean
+>>;
+
+export type HoldReason = "hate" | "sexual" | "threats" | "harassment" | "self-harm" | "violence" | "minors";
+export type AiVerdict = {
+  /** Held back: nobody else sees it, and it goes to the moderation queue. */
+  held: boolean;
+  reasons: HoldReason[];
+  /** The sender sees where to find help, and the team is told. */
+  support: boolean;
+  /** Suspected sexual content involving a child: held, never sent anywhere else, and the admin is alerted at once. */
+  urgent: boolean;
+};
+
+const PASS: AiVerdict = { held: false, reasons: [], support: false, urgent: false };
+
+/** Words: hate, sexual, threats, harassment and self-harm are held. */
+export function aiTextVerdict(c: AiCategories | null | undefined): AiVerdict {
+  if (!c) return PASS;
+  const reasons: HoldReason[] = [];
+  if (c["sexual/minors"]) reasons.push("minors");
+  if (c.hate || c["hate/threatening"]) reasons.push("hate");
+  if (c.sexual) reasons.push("sexual");
+  if (c["harassment/threatening"] || c["hate/threatening"] || c.violence || c["illicit/violent"]) reasons.push("threats");
+  if (c.harassment) reasons.push("harassment");
+  const support = Boolean(c["self-harm"] || c["self-harm/intent"] || c["self-harm/instructions"]);
+  if (support) reasons.push("self-harm");
+  return { held: reasons.length > 0, reasons: [...new Set(reasons)], support, urgent: Boolean(c["sexual/minors"]) };
+}
+
+/** Photos: nudity and sexual content, violence and self-harm are held. */
+export function aiImageVerdict(c: AiCategories | null | undefined): AiVerdict {
+  if (!c) return PASS;
+  const reasons: HoldReason[] = [];
+  if (c["sexual/minors"]) reasons.push("minors");
+  if (c.sexual) reasons.push("sexual");
+  if (c.violence || c["violence/graphic"]) reasons.push("violence");
+  const support = Boolean(c["self-harm"] || c["self-harm/intent"] || c["self-harm/instructions"]);
+  if (support) reasons.push("self-harm");
+  return { held: reasons.length > 0, reasons, support, urgent: Boolean(c["sexual/minors"]) };
+}
+
+/** What the sender reads when their words are held. Kind, short and never accusing. */
+export const HELD_COPY = {
+  message: KEEP_FRIENDLY,
+  post: "That post wasn’t shared. Keep it friendly.",
+  comment: "That comment wasn’t posted. Keep it friendly.",
+  group: "That name or description can’t be used. Keep it friendly.",
+  photo: "That photo can’t be shared. Try another.",
+} as const;
+export type HeldKind = keyof typeof HELD_COPY;
+
+/** Under 16s can't post photos, whatever their settings say. */
+export const PHOTOS_MIN_AGE = 16;
+export const NO_PHOTOS_UNDER_16 = "Photos can be shared from 16.";
+
+// ---------------------------------------------------------------- The moderation queue
+
+export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
+export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string }> = [
+  { id: "dismiss", label: "Dismiss", done: "Dismissed" },
+  { id: "delete", label: "Delete", done: "Deleted" },
+  { id: "warn", label: "Warn", done: "Warning sent" },
+  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days" },
+];
+export const SUSPEND_DAYS = 7;
+export const WARNING_NOTE = {
+  title: "A note from the 4Core team",
+  body: "Something you shared went against our community rules, so it was taken down. Keep Squad friendly and supportive.",
+};
+export const SUSPENDED_NOTE = (until: string) => `Your Squad account is paused until ${until}. You can still log and train as usual.`;
+
+/** Held items first (the most serious at the top), then reports, oldest first within each. */
+export function queueOrder<T extends { urgent: boolean; source: "held" | "report"; createdAt: number }>(items: readonly T[]): T[] {
+  const rank = (x: T) => (x.urgent ? 0 : x.source === "held" ? 1 : 2);
+  return [...items].sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
+}

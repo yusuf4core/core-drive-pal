@@ -1,0 +1,280 @@
+import { describe, expect, test } from "vitest";
+import {
+  GROUP_COLOURS, GROUP_MAX, groupFull, groupInviteMessage, groupLink, groupPowers, groupSize, groupSummary, groupTable,
+  isGroupColour, ownerAfterLeaving, parseGroupCode, tidyGroupDescription, tidyGroupName,
+} from "../src/groups.ts";
+import {
+  canSend, chatPreview, chatTime, isReaction, MESSAGES_AN_HOUR, QUICK_ACTIONS, quickAction, reactionSummary, readReceipt, tabBadge, unreadCount,
+} from "../src/messages.ts";
+import {
+  availableChallenges, challengeById, challengeDates, challengeEndsOn, challengeProgress, challengeStatus, challengeTable, challengeTimeLeft, CHALLENGES, progressLabel,
+} from "../src/challenges.ts";
+import { aiImageVerdict, aiTextVerdict, HELD_COPY, KEEP_FRIENDLY, moderateText, queueOrder } from "../src/moderation.ts";
+import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
+import { JAKE_PROFILE } from "../src/goals.ts";
+import { AVATAR_COLOURS } from "../src/squad.ts";
+import { placeText } from "../src/league-week.ts";
+
+const NO_EMOJI = /\p{Extended_Pictographic}/u;
+
+describe("groups", () => {
+  test("up to 20 members, shown as 12 of 20", () => {
+    expect(GROUP_MAX).toBe(20);
+    expect(groupSize(12)).toBe("12 of 20");
+    expect(groupFull(19)).toBe(false);
+    expect(groupFull(20)).toBe(true);
+    expect(groupSummary(12, "Sam")).toBe("12 of 20 · Group leader: Sam");
+    expect(groupSummary(3, null)).toBe("3 of 20");
+  });
+
+  test("colours are the avatar colours, readable with white text", () => {
+    expect(GROUP_COLOURS.map((c) => c.hex)).toEqual([...AVATAR_COLOURS]);
+    expect(isGroupColour("#5802ae")).toBe(true);
+    expect(isGroupColour("#ffffff")).toBe(false);
+  });
+
+  test("names and descriptions are tidied and cut to length", () => {
+    expect(tidyGroupName("  Monday   lifters \n")).toBe("Monday lifters");
+    expect(tidyGroupName("   ")).toBeNull();
+    expect(tidyGroupName("x".repeat(60))).toHaveLength(40);
+    expect(tidyGroupDescription("a\n\n\n\nb")).toBe("a\n\nb");
+    expect(tidyGroupDescription("y".repeat(300))).toHaveLength(200);
+  });
+
+  test("invite codes come as a code or a link", () => {
+    expect(parseGroupCode("abcd-2345")).toBe("ABCD2345");
+    expect(parseGroupCode(groupLink("ABCD2345"))).toBe("ABCD2345");
+    expect(parseGroupCode("ABCD1234")).toBeNull(); // 1 is never in a code
+    expect(groupInviteMessage("Monday lifters", "ABCD2345")).toContain("https://app.4corefuel.com/group/ABCD2345");
+    expect(groupInviteMessage("Monday lifters", "ABCD2345")).toContain("ABCD-2345");
+  });
+
+  test("ownership passes to the longest-standing member; the last one out ends the group", () => {
+    const members = [
+      { userId: "owner", joinedAt: 1 },
+      { userId: "later", joinedAt: 30 },
+      { userId: "early", joinedAt: 10 },
+    ];
+    expect(ownerAfterLeaving(members, "owner", "later")).toBe("owner");
+    expect(ownerAfterLeaving(members, "owner", "owner")).toBe("early");
+    expect(ownerAfterLeaving([{ userId: "a", joinedAt: 5 }, { userId: "b", joinedAt: 5 }, { userId: "o", joinedAt: 1 }], "o", "o")).toBe("a");
+    expect(ownerAfterLeaving([{ userId: "only", joinedAt: 1 }], "only", "only")).toBeNull();
+  });
+
+  test("only owners rename and remove; anyone can share the link and leave", () => {
+    expect(groupPowers("owner")).toMatchObject({ rename: true, removeMembers: true, shareLink: true, leave: true });
+    expect(groupPowers("member")).toMatchObject({ rename: false, removeMembers: false, shareLink: true, leave: true });
+  });
+
+  test("the leaderboard is by weekly XP, with shared places", () => {
+    const t = groupTable([
+      { userId: "a", firstName: "Amy", weeklyXp: 200 },
+      { userId: "b", firstName: "Ben", weeklyXp: 450 },
+      { userId: "c", firstName: "Cal", weeklyXp: 200 },
+    ]);
+    expect(t.map((r) => r.firstName)).toEqual(["Ben", "Amy", "Cal"]);
+    expect(t.map((r) => placeText(r))).toEqual(["1", "=2", "=2"]);
+  });
+});
+
+describe("chats", () => {
+  test("60 messages an hour", () => expect(MESSAGES_AN_HOUR).toBe(60));
+
+  test("quick actions and reactions are words, never emoji", () => {
+    expect(QUICK_ACTIONS.map((q) => q.label)).toEqual(["Nudge", "Cheer", "Train together?"]);
+    expect(quickAction("train")?.body).toBe("Train together?");
+    expect(quickAction("text")).toBeNull();
+    for (const q of QUICK_ACTIONS) expect(NO_EMOJI.test(q.body + q.label)).toBe(false);
+    expect(isReaction("fire")).toBe(true);
+    expect(isReaction("thumbs")).toBe(false);
+  });
+
+  test("reactions add up, most used first, and show your own", () => {
+    const s = reactionSummary([
+      { userId: "me", reaction: "fire" },
+      { userId: "sam", reaction: "strong" },
+      { userId: "amy", reaction: "strong" },
+    ], "me");
+    expect(s).toEqual([
+      { reaction: "strong", label: "Strong", count: 2, mine: false },
+      { reaction: "fire", label: "Fire", count: 1, mine: true },
+    ]);
+  });
+
+  test("read receipts", () => {
+    expect(readReceipt(100, [null], "direct")).toBe("Sent");
+    expect(readReceipt(100, [99], "direct")).toBe("Sent");
+    expect(readReceipt(100, [100], "direct")).toBe("Read");
+    expect(readReceipt(100, [150, null, 90], "group")).toBe("Read by 1");
+    expect(readReceipt(100, [150, 120], "group")).toBe("Read by everyone");
+  });
+
+  test("unread counts skip your own messages, and muted chats stay off the tab", () => {
+    const msgs = [{ userId: "sam", at: 10 }, { userId: "me", at: 20 }, { userId: "sam", at: 30 }];
+    expect(unreadCount(msgs, "me", null)).toBe(2);
+    expect(unreadCount(msgs, "me", 15)).toBe(1);
+    expect(tabBadge([{ unread: 2, muted: false }, { unread: 5, muted: true }])).toBe("2");
+    expect(tabBadge([{ unread: 0, muted: false }])).toBeNull();
+    expect(tabBadge([{ unread: 120, muted: false }])).toBe("99+");
+  });
+
+  test("previews name the sender in groups and for your own messages", () => {
+    expect(chatPreview(null, "direct")).toBe("Say hello.");
+    expect(chatPreview({ kind: "text", body: "On my\nway", mine: false, firstName: "Sam" }, "direct")).toBe("On my way");
+    expect(chatPreview({ kind: "text", body: "Hi", mine: true, firstName: "Jake" }, "direct")).toBe("You: Hi");
+    expect(chatPreview({ kind: "cheer", body: "", mine: false, firstName: "Sam" }, "group")).toBe("Sam: Cheer");
+  });
+
+  test("times read like a messaging app, in UK time", () => {
+    const now = Date.parse("2026-12-11T15:00:00Z");
+    expect(chatTime(Date.parse("2026-12-11T09:05:00Z"), now)).toBe("09:05");
+    expect(chatTime(Date.parse("2026-12-10T20:00:00Z"), now)).toBe("Yesterday");
+    expect(chatTime(Date.parse("2026-12-07T20:00:00Z"), now)).toBe("Monday");
+    expect(chatTime(Date.parse("2026-11-30T20:00:00Z"), now)).toBe("30 Nov");
+  });
+
+  test("who may send", () => {
+    expect(canSend({ kind: "direct", member: true, friends: true, messagingOn: true })).toEqual({ ok: true });
+    expect(canSend({ kind: "direct", member: true, friends: false, messagingOn: true }).ok).toBe(false);
+    expect(canSend({ kind: "direct", member: true, friends: true, blocked: true, messagingOn: true }).ok).toBe(false);
+    expect(canSend({ kind: "direct", member: true, friends: true, messagingOn: true, otherMessagingOn: false }).ok).toBe(false);
+    expect(canSend({ kind: "group", member: false, messagingOn: true }).ok).toBe(false);
+    expect(canSend({ kind: "group", member: true, messagingOn: false })).toMatchObject({ ok: false, reason: expect.stringContaining("Messaging is off") });
+    expect(canSend({ kind: "group", member: true, messagingOn: true, suspended: true }).ok).toBe(false);
+  });
+
+  test("under 18s cannot share contact details or links in chat", () => {
+    expect(moderateText("add me on snap: jake_99", 17).ok).toBe(false);
+    expect(moderateText("see www.example.com", 16).ok).toBe(false);
+    expect(moderateText("call 07700 900123", 17).ok).toBe(false);
+    expect(moderateText("see www.example.com", 18).ok).toBe(true);
+  });
+});
+
+describe("challenges", () => {
+  const day = (cores, workouts = 0) => ({ cores, workouts });
+
+  test("a short list, with steps waiting for health data", () => {
+    expect(CHALLENGES.map((c) => c.id)).toEqual(["hydration-5", "workouts-3", "energy-5", "recovery-5", "perfect-2", "cores-20", "steps-10k"]);
+    expect(availableChallenges().map((c) => c.id)).not.toContain("steps-10k");
+    expect(availableChallenges(true).map((c) => c.id)).toContain("steps-10k");
+    for (const c of CHALLENGES) expect(NO_EMOJI.test(c.title + c.how)).toBe(false);
+  });
+
+  test("seven days from the first", () => {
+    expect(challengeDates("2026-12-28")).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect(challengeEndsOn("2026-12-11")).toBe("2026-12-17");
+    expect(challengeStatus("2026-12-11", "2026-12-10")).toBe("upcoming");
+    expect(challengeStatus("2026-12-11", "2026-12-17")).toBe("live");
+    expect(challengeStatus("2026-12-11", "2026-12-18")).toBe("ended");
+    expect(challengeTimeLeft("2026-12-11", "2026-12-11")).toBe("6 days left");
+    expect(challengeTimeLeft("2026-12-11", "2026-12-16")).toBe("1 day left");
+    expect(challengeTimeLeft("2026-12-11", "2026-12-17")).toBe("Ends today");
+  });
+
+  test("progress counts only the challenge's days, capped at the target", () => {
+    const days = {
+      "2026-12-10": day(["hydration", "energy", "performance", "recovery"], 1), // before it starts
+      "2026-12-11": day(["hydration"], 1),
+      "2026-12-12": day(["hydration", "energy", "performance", "recovery"], 2),
+      "2026-12-14": day(["energy"]),
+      "2026-12-18": day(["hydration"], 1), // after it ends
+    };
+    const at = (id) => challengeProgress(challengeById(id), "2026-12-11", days);
+    expect(at("hydration-5")).toBe(2);
+    expect(at("workouts-3")).toBe(3);
+    expect(at("perfect-2")).toBe(1);
+    expect(at("cores-20")).toBe(6);
+    expect(at("steps-10k")).toBe(0);
+    const many = Object.fromEntries(challengeDates("2026-12-11").map((d) => [d, day([], 2)]));
+    expect(challengeProgress(challengeById("workouts-3"), "2026-12-11", many)).toBe(3);
+    expect(progressLabel(challengeById("hydration-5"), 2)).toBe("2 of 5 days");
+  });
+
+  test("the table puts the furthest first, and the first to finish above a later finisher", () => {
+    const t = challengeTable([
+      { firstName: "Amy", progress: 5, finishedAt: 200 },
+      { firstName: "Ben", progress: 3, finishedAt: null },
+      { firstName: "Cal", progress: 5, finishedAt: 100 },
+    ]);
+    expect(t.map((r) => r.firstName)).toEqual(["Cal", "Amy", "Ben"]);
+  });
+});
+
+describe("AI moderation verdicts", () => {
+  test("text: hate, sexual, threats, harassment and self-harm are held", () => {
+    expect(aiTextVerdict({})).toEqual({ held: false, reasons: [], support: false, urgent: false });
+    expect(aiTextVerdict(null).held).toBe(false);
+    expect(aiTextVerdict({ hate: true }).reasons).toEqual(["hate"]);
+    expect(aiTextVerdict({ "harassment/threatening": true, harassment: true }).reasons).toEqual(["threats", "harassment"]);
+    expect(aiTextVerdict({ sexual: true })).toMatchObject({ held: true, urgent: false });
+    expect(aiTextVerdict({ "self-harm/intent": true })).toMatchObject({ held: true, support: true, reasons: ["self-harm"] });
+    // Not on the list: held for nothing else.
+    expect(aiTextVerdict({ illicit: true }).held).toBe(false);
+  });
+
+  test("anything sexual involving a minor is urgent", () => {
+    expect(aiTextVerdict({ "sexual/minors": true, sexual: true })).toMatchObject({ held: true, urgent: true, reasons: ["minors", "sexual"] });
+    expect(aiImageVerdict({ "sexual/minors": true })).toMatchObject({ held: true, urgent: true });
+  });
+
+  test("photos: sexual, violence and self-harm are held", () => {
+    expect(aiImageVerdict({ sexual: true }).reasons).toEqual(["sexual"]);
+    expect(aiImageVerdict({ "violence/graphic": true }).reasons).toEqual(["violence"]);
+    expect(aiImageVerdict({ "self-harm": true })).toMatchObject({ held: true, support: true });
+    expect(aiImageVerdict({ harassment: true }).held).toBe(false);
+  });
+
+  test("the sender reads a kind line", () => {
+    expect(HELD_COPY.message).toBe(KEEP_FRIENDLY);
+    expect(KEEP_FRIENDLY).toBe("That message wasn’t sent. Keep it friendly.");
+    for (const line of Object.values(HELD_COPY)) expect(line).not.toMatch(/—|'/);
+  });
+
+  test("the queue puts urgent first, then held, then reports, oldest first", () => {
+    const q = queueOrder([
+      { id: "r1", urgent: false, source: "report", createdAt: 1 },
+      { id: "h2", urgent: false, source: "held", createdAt: 5 },
+      { id: "u", urgent: true, source: "held", createdAt: 9 },
+      { id: "h1", urgent: false, source: "held", createdAt: 2 },
+    ]);
+    expect(q.map((x) => x.id)).toEqual(["u", "h1", "h2", "r1"]);
+  });
+});
+
+describe("Squad XP in the replay", () => {
+  const at = (iso) => Date.parse(iso);
+  const base = { profile: JAKE_PROFILE, age: 32, foods: [], water: [], workouts: [], nowMs: at("2026-12-20T12:00:00Z") };
+
+  test("a finished challenge and a Group leader window earn XP once, and the badge comes with the first win", () => {
+    const awards = socialAwardsFromRows({
+      challengeFinishes: [{ id: "cm1", finished_at: "2026-12-16T18:00:00Z", title: "3 workouts" }],
+      leaderAwards: [{ id: "la1", window_end: "2026-12-18T09:00:00Z", group_name: "Monday lifters" }],
+    });
+    expect(awards.map((a) => [a.id, a.type, a.date])).toEqual([
+      ["challenge-cm1", "challenge_finish", "2026-12-16"],
+      ["leader-la1", "group_leader", "2026-12-18"],
+    ]);
+    const snap = replayGame({ ...base, awards });
+    expect(snap.ledger.map((e) => [e.id, e.xp])).toEqual([["challenge-cm1", 20], ["leader-la1", 25]]);
+    expect(snap.xp).toBe(45);
+    expect(snap.badges).toContain("group-leader");
+    // Neither counts towards the league.
+    expect(snap.weeklyXp).toBe(0);
+    // The next sync keeps them, even with the rows gone.
+    const again = replayGame({ ...base, settled: snap.ledger, heldBadges: snap.badges });
+    expect(again.xp).toBe(45);
+    expect(again.badges).toContain("group-leader");
+  });
+
+  test("days list the cores closed and the workouts finished", () => {
+    const snap = replayGame({
+      ...base,
+      water: [{ id: "w1", date: "2026-12-14", ml: 5000, recordedAt: at("2026-12-14T10:00:00Z") }],
+      workouts: [{ id: "wk1", date: "2026-12-14", prs: 0, volumeKg: 1000, recordedAt: at("2026-12-14T18:00:00Z") }],
+    });
+    expect(snap.days["2026-12-14"].workouts).toBe(1);
+    expect(snap.days["2026-12-14"].cores).toContain("hydration");
+    expect(snap.days["2026-12-14"].cores).toContain("performance");
+  });
+});

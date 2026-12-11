@@ -99,7 +99,18 @@ export type ReplayInput = {
   heldLevel?: number | undefined;
   /** Scoring versions, oldest first. Only tests pass their own. */
   versions?: readonly ScoringRules[] | undefined;
+  /**
+   * XP that comes from Squad: a challenge finished, or a 48-hour window won as Group leader. Each is scored by the rules
+   * of the moment it happened, like any log, and stays once earned.
+   */
+  awards?: SocialAward[] | undefined;
 };
+
+/** An XP award from Squad, by the row behind it (challenge_members or group_leader_awards). */
+export type SocialAward = { id: string; type: "challenge_finish" | "group_leader"; label: string; date: string; at: number };
+
+/** What each day held, for challenges: the cores closed and the workouts finished. */
+export type ReplayDay = { cores: CoreId[]; workouts: number };
 
 /** A muscle_levels row as game-sync writes it. */
 export type MuscleLevelRow = { region: MuscleRegion; level: RegionResult["level"]; score: number; basis: "strength" | "volume"; status: RegionResult["status"] };
@@ -123,6 +134,8 @@ export type GameSnapshot = {
   ledger: ScoredEntry[];
   /** Each region's level today, for muscle_levels. */
   muscleLevels: MuscleLevelRow[];
+  /** Each date's closed cores and finished workouts, for challenge progress. */
+  days: Record<string, ReplayDay>;
 };
 
 /** Badges the replay decides. Badges outside this list (social, explorer, group leader) come from other features. */
@@ -141,6 +154,7 @@ export const REPLAY_BADGES = [
   "muscle-intermediate",
   "muscle-advanced",
   "muscle-elite",
+  "group-leader",
 ] as const;
 
 /** Workout and fuel badge thresholds, matching BADGES in game.ts. */
@@ -160,7 +174,8 @@ type Step =
   | { kind: "food"; at: number; order: 0; item: ReplayFood }
   | { kind: "water"; at: number; order: 1; item: ReplayWater }
   | { kind: "workout"; at: number; order: 2; item: ReplayWorkout }
-  | { kind: "sleep"; at: number; order: 3; item: ReplaySleep & { id: string } };
+  | { kind: "sleep"; at: number; order: 3; item: ReplaySleep & { id: string } }
+  | { kind: "award"; at: number; order: 4; item: SocialAward };
 
 /** What the 4 Cores for a day are worked out from. */
 const CORE_NAMES: Record<CoreId, string> = { energy: "Energy", performance: "Performance", hydration: "Hydration", recovery: "Recovery" };
@@ -170,6 +185,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     ...input.foods.map((item): Step => ({ kind: "food", at: item.recordedAt, order: 0, item })),
     ...input.water.map((item): Step => ({ kind: "water", at: item.recordedAt, order: 1, item })),
     ...input.workouts.map((item): Step => ({ kind: "workout", at: item.recordedAt, order: 2, item })),
+    ...(input.awards ?? []).map((item): Step => ({ kind: "award", at: item.at, order: 4, item })),
     ...(input.sleep ?? []).map((item): Step => ({ kind: "sleep", at: item.recordedAt, order: 3, item: { ...item, id: item.date } })),
   ]
     .filter((s) => s.at <= input.nowMs)
@@ -246,10 +262,11 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     const today = near.map((z) => streakDay(at, z)).sort()[0];
     state = reconcileStreak({ ...state, timeZone: zoneAt(at, zones) }, at, today);
   };
+  // The cores closed on each day, whatever XP they earned, for challenges.
+  const closedOn = new Map<string, Set<CoreId>>();
   /** The 4 Cores for a day, by the app's own rules: each one closed for the first time that day earns XP. */
   const closeCores = (date: string, at: number) => {
     const rules = scoringRulesAt(at, versions);
-    if (rules.xp.core_closed.xp <= 0) return;
     const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
     const training = input.plan ? isPlanDay(input.plan, new Date(y, m - 1, d, 12), workoutsSoFar.filter((w) => w.programmeId && w.dayId).map((w) => ({ id: w.id, programmeId: w.programmeId!, dayId: w.dayId!, date: w.date }))) : false;
     const t = computeTargets(input.profile, input.age, training);
@@ -270,6 +287,10 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       sleepHours: night?.hours ?? 0,
       readinessScore: night?.quality ? night.quality * READINESS_PER_QUALITY : READINESS_UNRATED,
     });
+    const closed = closedOn.get(date) ?? new Set<CoreId>();
+    for (const core of cores) if (core.closed) closed.add(core.id);
+    closedOn.set(date, closed);
+    if (rules.xp.core_closed.xp <= 0) return;
     for (const core of cores) if (core.closed) award({ id: `core-${core.id}-${date}`, type: "core_closed", label: `${CORE_NAMES[core.id]} closed`, date }, at);
     if (cores.every((core) => core.closed)) award({ id: `cores-all-${date}`, type: "perfect_day", label: "All 4 Cores closed", date }, at);
   };
@@ -278,7 +299,10 @@ export function replayGame(input: ReplayInput): GameSnapshot {
   for (const step of steps) {
     settleDays(step.at);
 
-    if (step.kind === "sleep") {
+    if (step.kind === "award") {
+      const a = step.item;
+      award({ id: a.id, type: a.type, label: a.label, date: a.date }, step.at);
+    } else if (step.kind === "sleep") {
       sleepSoFar.set(step.item.date, step.item);
       closeCores(step.item.date, step.at);
     } else if (step.kind === "food") {
@@ -353,8 +377,9 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     waterDays: waterDays.size,
   });
   // A muscle level can fall with the lifts behind it. Its XP and badge are kept.
+  const leaderBadge = [...ledger.values()].some((e) => e.type === "group_leader") ? ["group-leader"] : [];
   const muscleBadges = Object.entries(LEVEL_BADGES).filter(([level]) => MUSCLE_REGIONS.some((r) => ledger.has(`muscle-${r}-${level}`))).map(([, badge]) => badge);
-  const badges = [...new Set([...state.badges, ...earned, ...muscleBadges, ...(input.heldBadges ?? [])])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
+  const badges = [...new Set([...state.badges, ...earned, ...muscleBadges, ...leaderBadge, ...(input.heldBadges ?? [])])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
 
   const entries = [...ledger.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
   // The league week turns over on Monday at midnight in the UK, wherever the member is, so its XP is what was earned since.
@@ -385,6 +410,12 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       basis: r.basis,
       status: r.status,
     })),
+    days: Object.fromEntries(
+      [...new Set([...closedOn.keys(), ...workoutsSoFar.map((w) => w.date)])].sort().map((date) => [
+        date,
+        { cores: [...(closedOn.get(date) ?? [])].sort(), workouts: workoutsSoFar.filter((w) => w.date === date).length },
+      ]),
+    ),
   };
 }
 
@@ -447,6 +478,9 @@ export type ReplayRows = {
   foods: Array<{ id: string; logged_on: string; meal: string; kind: string; protein: number | string; qty: number | string; created_at: string; kcal?: number | string | null }>;
   /** updated_at: when this night was last said to be what it is. */
   sleep?: Array<{ slept_on: string; duration_min: number; quality: number | null; updated_at: string }> | null;
+  /** Challenges the member finished (challenge_members rows with finished_at), and Group leader windows won. */
+  challengeFinishes?: Array<{ id: string; finished_at: string; title?: string | null }> | null;
+  leaderAwards?: Array<{ id: string; window_end: string; group_name?: string | null }> | null;
   /** The active plan's days, as plan_sessions rows. */
   plan?: { programme_id: string; plan_sessions: Array<{ day_id: string; day_label: string; plan_exercises: Array<{ exercise_id: string; is_lower: boolean }> }> } | null;
   water: Array<{ id: string; logged_on: string; amount_ml: number; created_at: string }>;
@@ -604,9 +638,24 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     muscleWeights: muscleWeightsFromRows(rows.exerciseMuscles ?? []),
     knownLifts: (rows.knownLifts ?? []).filter((k) => isStandardLift(k.lift)).map((k) => ({ lift: k.lift as KnownLift["lift"], weightKg: Number(k.weight_kg), reps: k.reps, date: k.entered_on })),
     settled: settledFromRows(rows.xpEvents ?? [], rows.foods),
+    awards: socialAwardsFromRows(rows),
     heldBadges: rows.badges ?? [],
     ...(rows.level ? { heldLevel: rows.level } : {}),
   };
+}
+
+/** Squad's XP awards, by their rows' ids, so each is earned once whatever happens to the row later. */
+export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" | "leaderAwards">): SocialAward[] {
+  return [
+    ...(rows.challengeFinishes ?? []).map((c): SocialAward => {
+      const at = Date.parse(c.finished_at);
+      return { id: `challenge-${c.id}`, type: "challenge_finish", label: c.title ? `Challenge finished: ${c.title}` : "Challenge finished", date: ukDate(at), at };
+    }),
+    ...(rows.leaderAwards ?? []).map((l): SocialAward => {
+      const at = Date.parse(l.window_end);
+      return { id: `leader-${l.id}`, type: "group_leader", label: l.group_name ? `Group leader: ${l.group_name}` : "Group leader", date: ukDate(at), at };
+    }),
+  ];
 }
 
 /** A plan row with just what the week schedule needs. */

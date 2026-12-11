@@ -28,13 +28,18 @@ const today = { xp: XP_RULES, dailyCap: DAILY_EVERYDAY_XP_CAP, milestones: STREA
 /** Before version 3, closing a core earned nothing. */
 const noCores = { ...XP_RULES, core_closed: { ...XP_RULES.core_closed, xp: 0 }, perfect_day: { ...XP_RULES.perfect_day, xp: 0 } };
 
+// Finishing a challenge and winning Group leader earn XP for the member's level, but never count in the league, which
+// counts consistency and personal bests. Nothing could earn either before Squad part 2, so every version can say so
+// without changing anything already earned.
+const SOCIAL: readonly XpEventType[] = ["challenge_finish", "group_leader"];
+
 export const SCORING_VERSIONS: readonly ScoringRules[] = [
-  { version: 1, from: 0, ...today, xp: noCores, notInLeague: [] },
+  { version: 1, from: 0, ...today, xp: noCores, notInLeague: [...SOCIAL] },
   // Leagues count consistency and personal bests, never how much is lifted. Muscle levels compare a lift with
   // strength standards, so their XP stays out of the league from here.
-  { version: 2, from: Date.UTC(2026, 11, 12), ...today, xp: noCores, notInLeague: ["muscle_level_up"] },
+  { version: 2, from: Date.UTC(2026, 11, 12), ...today, xp: noCores, notInLeague: ["muscle_level_up", ...SOCIAL] },
   // Closing a core earns XP, and all 4 in a day earn a bonus.
-  { version: 3, from: Date.UTC(2026, 11, 13), ...today, notInLeague: ["muscle_level_up"] },
+  { version: 3, from: Date.UTC(2026, 11, 13), ...today, notInLeague: ["muscle_level_up", ...SOCIAL] },
 ];
 
 /** The rules for a log recorded at this moment. */
