@@ -1,4 +1,5 @@
 import type { SquadPerson } from "@4core/api";
+import { placeText, spokenPlace, type Place } from "@4core/core/league-week";
 import { friendsTable } from "@4core/core/squad";
 import { isoWeekKey } from "@4core/core/game";
 import { ukDate } from "@4core/core/time-zones";
@@ -23,8 +24,8 @@ export function FriendsTab() {
   // Last week's XP never counts as this week's.
   const thisWeek = game?.week_key === isoWeekKey(ukDate(Date.now()));
   const table = friendsTable([
-    ...friends.map((p) => ({ id: p.id, firstName: p.firstName, avatarPath: p.avatarPath, streak: p.streak ?? 0, weeklyXp: p.weeklyXp ?? 0, nudgedMe: p.nudgedMeAt !== null, me: false })),
-    { id: "me", firstName: profile?.first_name || "You", avatarPath: null, streak: game?.streak_days ?? 0, weeklyXp: thisWeek ? (game?.weekly_xp ?? 0) : 0, nudgedMe: false, me: true },
+    ...friends.map((p) => ({ id: p.id, firstName: p.firstName, username: p.username, avatarPath: p.avatarPath, streak: p.streak ?? 0, weeklyXp: p.weeklyXp ?? 0, nudgedMe: p.nudgedMeAt !== null, me: false })),
+    { id: "me", firstName: profile?.first_name || "You", username: profile?.username ?? null, avatarPath: null, streak: game?.streak_days ?? 0, weeklyXp: thisWeek ? (game?.weekly_xp ?? 0) : 0, nudgedMe: false, me: true },
   ]);
 
   return (
@@ -57,7 +58,7 @@ export function FriendsTab() {
   );
 }
 
-type TableRow = { id: string; firstName: string; avatarPath: string | null; streak: number; weeklyXp: number; nudgedMe: boolean; me: boolean; rank: number };
+type TableRow = { id: string; firstName: string; username: string | null; avatarPath: string | null; streak: number; weeklyXp: number; nudgedMe: boolean; me: boolean } & Place;
 
 function Row({ p }: { p: TableRow }) {
   const c = useColours();
@@ -68,11 +69,11 @@ function Row({ p }: { p: TableRow }) {
       onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: p.id } })}
       disabled={p.me}
       accessibilityRole={p.me ? undefined : "button"}
-      accessibilityLabel={`${p.rank}. ${p.me ? "You" : p.firstName}, ${p.weeklyXp} XP, ${p.streak} day streak${p.nudgedMe ? ", nudged you" : ""}`}
+      accessibilityLabel={`${spokenPlace(p)}. ${p.me ? "You" : p.firstName}, ${p.weeklyXp} XP, ${p.streak} day streak${p.nudgedMe ? ", nudged you" : ""}`}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: p.me ? c.accentSoft : pressed ? c.pressed : "transparent" })}
     >
-      <Text variant="data" tone="muted" style={{ minWidth: 20 }} align="center">{p.rank}</Text>
-      <Avatar name={p.firstName} path={p.avatarPath} size={40} />
+      <Text variant="data" tone="muted" style={{ minWidth: 20 }} align="center">{placeText(p)}</Text>
+      <Avatar name={p.firstName} username={p.username} path={p.avatarPath} size={40} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{p.me ? "You" : p.firstName}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
@@ -116,7 +117,7 @@ function Waiting({ person: p }: { person: SquadPerson }) {
 export function Person({ p }: { p: { firstName: string; username: string | null; avatarPath: string | null } }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-      <Avatar name={p.firstName} path={p.avatarPath} />
+      <Avatar name={p.firstName} username={p.username} path={p.avatarPath} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong">{p.firstName}</Text>
         {p.username ? <Text variant="caption" tone="muted">@{p.username}</Text> : null}

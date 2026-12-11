@@ -25,7 +25,7 @@ export default function SquadSettings() {
           {s.squad_on ? (
             <ListGroup title="Leagues">
               <ListRow label="Weekly leagues" detail="With members at your level" toggle={{ value: s.leagues, onChange: (v) => change({ leagues: v }) }} />
-              {s.leagues ? <ListRow label="Show my first name" detail="Otherwise only friends see it. Everyone else sees Member." toggle={{ value: s.league_name, onChange: (v) => change({ league_name: v }) }} /> : null}
+              {s.leagues ? <ListRow label="Hide me in leagues" detail="You show as Member, to friends too" toggle={{ value: s.hide_in_leagues ?? false, onChange: (v) => change({ hide_in_leagues: v }) }} /> : null}
             </ListGroup>
           ) : null}
         </>
@@ -46,7 +46,7 @@ export default function SquadSettings() {
           ))}
         </ListGroup>
       ) : null}
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Friends only ever see your first name, username, photo, streak, level and weekly XP, and the workouts you post. Your food, body and health are never shown.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Friends see your first name, username, photo, streak, level, league and weekly XP, and the workouts you post. Others in your league see your username and weekly XP. Your food, body and health are never shown.</Text>
     </Screen>
   );
 }

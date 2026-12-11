@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { LEAGUE_TIERS } from "../src/game.ts";
 import { stripJpeg } from "../src/jpeg.ts";
-import { leagueCuts, leagueEndsText, leagueResultText, ordinal, rankLeague, splitIntoLeagues, tierAfter } from "../src/league-week.ts";
+import { cutLines, freshResult, lastWeekKey, leagueCuts, leagueEndsText, leagueNow, leagueResultText, ordinal, placeText, sharedPlaces, spokenPlace, rankLeague, splitIntoLeagues, tierAfter } from "../src/league-week.ts";
 import { COMMENT_MAX, KEEP_FRIENDLY, moderateText, NO_CONTACT_DETAILS } from "../src/moderation.ts";
-import { formatFriendCode, friendsTable, inviteLink, likedBy, parseFriendCode, postedAgo, postStats, searchTerm, sharedWorkout, sharedWorkoutFromRows } from "../src/squad.ts";
+import { avatarColour, AVATAR_COLOURS, DEFAULT_POST_VISIBILITY, formatFriendCode, friendsTable, inviteLink, likedBy, parseFriendCode, postedAgo, postStats, searchTerm, sharedWorkout, sharedWorkoutFromRows } from "../src/squad.ts";
 
 describe("the weekly league", () => {
   const START = 1000;
@@ -54,6 +54,57 @@ describe("the weekly league", () => {
     expect([tierAfter("Bronze", "down"), tierAfter("Bronze", "up"), tierAfter(LEAGUE_TIERS.at(-1), "up"), tierAfter("Gold", "down")]).toEqual(["Bronze", "Silver", LEAGUE_TIERS.at(-1), "Silver"]);
   });
 
+  test("a shared place shows as shared", () => {
+    const places = sharedPlaces([300, 300, 120, 0, 0, 0]);
+    expect(places.map(placeText)).toEqual(["=1", "=1", "3", "=4", "=4", "=4"]);
+    expect(places.map(spokenPlace).slice(0, 3)).toEqual(["Joint 1st", "Joint 1st", "3rd"]);
+    expect(sharedPlaces([])).toEqual([]);
+  });
+
+  test("the lines between the zones say who moves", () => {
+    expect(cutLines(30, "Gold")).toEqual({ up: "Top 7 go up", down: "Bottom 5 go down" });
+    expect(cutLines(6, "Gold")).toEqual({ up: "1st goes up", down: "Last place goes down" });
+    expect(cutLines(30, "Bronze").down).toBe(null);
+    expect(cutLines(30, "Core").up).toBe(null);
+    expect(cutLines(1, "Gold")).toEqual({ up: null, down: null });
+  });
+
+  describe("from the Monday reset to the screen", () => {
+    const MONDAY = Date.parse("2026-12-14T00:00:00Z");
+    const week = (startsAt, tier) => ({ tier, endsAt: startsAt + 7 * 864e5 });
+    const last = (outcome, weekKey = "2026-W50") => ({ weekKey, tier: "Gold", outcome, rank: 2, size: 28 });
+    const now = (o) => leagueNow({ gameTier: "Gold", league: null, last: null, nowMs: MONDAY + 60_000, ...o });
+
+    test("last week is the one that ended on Monday, until the next", () => {
+      expect(lastWeekKey(MONDAY)).toBe("2026-W50");
+      expect(lastWeekKey(MONDAY - 1)).toBe("2026-W49");
+      expect(lastWeekKey(MONDAY + 7 * 864e5 - 1)).toBe("2026-W50");
+      // British Summer Time: the reset is 11pm on Sunday in UTC.
+      expect(lastWeekKey(Date.parse("2026-06-14T23:00:00Z"))).toBe("2026-W24");
+      expect(freshResult(last("promoted"), MONDAY)).not.toBe(null);
+      expect(freshResult(last("promoted", "2026-W49"), MONDAY)).toBe(null);
+    });
+    test("promoted: the new league, whatever the phone still has saved", () => {
+      const platinum = week(MONDAY, "Platinum");
+      expect(now({ last: last("promoted"), league: platinum })).toEqual({ tier: "Platinum", league: platinum });
+      // The level saved on the phone, and last week's table, are both from before the reset.
+      expect(now({ last: last("promoted") })).toEqual({ tier: "Platinum", league: null });
+      expect(now({ last: last("promoted"), league: week(MONDAY - 7 * 864e5, "Gold") })).toEqual({ tier: "Platinum", league: null });
+      // Never the old league under the new name, or the other way round.
+      expect(now({ last: last("promoted"), league: week(MONDAY, "Gold") })).toEqual({ tier: "Platinum", league: null });
+    });
+    test("stayed, and relegated", () => {
+      const gold = week(MONDAY, "Gold");
+      expect(now({ last: last("stayed"), league: gold })).toEqual({ tier: "Gold", league: gold });
+      expect(now({ last: last("demoted") }).tier).toBe("Silver");
+    });
+    test("with no result, the league itself, then the saved one", () => {
+      expect(now({ gameTier: "Bronze", league: week(MONDAY, "Silver") }).tier).toBe("Silver");
+      expect(now({}).tier).toBe("Gold");
+      expect(now({ last: last("promoted", "2026-W40") }).tier).toBe("Gold");
+    });
+  });
+
   test("members are matched by level into even leagues of up to 30", () => {
     const members = Array.from({ length: 65 }, (_, i) => ({ id: `${i}`, level: (i * 7) % 40 }));
     const groups = splitIntoLeagues(members);
@@ -65,8 +116,11 @@ describe("the weekly league", () => {
   });
 
   test("says how last week went, and when this one ends", () => {
-    expect(leagueResultText({ rank: 3, tier: "Bronze", outcome: "promoted" })).toEqual({ title: "You finished 3rd", body: "You’re up to Silver." });
-    expect(leagueResultText({ rank: 28, tier: "Gold", outcome: "demoted" }).body).toBe("You’re in Silver this week. A fresh start.");
+    expect(leagueResultText({ rank: 3, size: 28, tier: "Gold", outcome: "promoted" })).toEqual({ title: "You’re up to Platinum", body: "3rd of 28 in Gold." });
+    expect(leagueResultText({ rank: 3, size: 28, tier: "Gold", outcome: "stayed" }).title).toBe("You held Gold, 3rd of 28");
+    expect(leagueResultText({ rank: 28, size: 28, tier: "Gold", outcome: "demoted" })).toEqual({ title: "Back to Silver", body: "Top 7 next week moves you up." });
+    expect(leagueResultText({ rank: 6, size: 6, tier: "Gold", outcome: "demoted" }).body).toBe("First place next week moves you up.");
+    expect(leagueResultText({ rank: 2, size: null, tier: "Core", outcome: "stayed" }).title).toBe("You held Core, 2nd");
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "30th"]);
     const h = 3_600_000;
     expect([72, 48, 30, 24, 5, 0.5, -1].map((x) => leagueEndsText(x * h, 0))).toEqual(["Ends in 3 days", "Ends in 2 days", "Ends in 1 day", "Ends in 24 hours", "Ends in 5 hours", "Ends within the hour", "Ends within the hour"]);
@@ -172,4 +226,17 @@ describe("friends", () => {
   test("the table is by weekly XP, with equal places for equal XP", () => {
     expect(friendsTable([{ firstName: "Sam", weeklyXp: 50 }, { firstName: "Al", weeklyXp: 50 }, { firstName: "Jo", weeklyXp: 90 }, { firstName: "Bo", weeklyXp: 0 }]).map((p) => [p.firstName, p.rank])).toEqual([["Jo", 1], ["Al", 2], ["Sam", 2], ["Bo", 4]]);
   });
+});
+
+describe("how members show", () => {
+  test("posts start with friends", () => expect(DEFAULT_POST_VISIBILITY).toBe("friends"));
+  test("a username always has the same colour", () => {
+    expect(avatarColour("Jake_Lifts")).toBe(avatarColour("jake_lifts"));
+    expect(new Set(Array.from({ length: 200 }, (_, i) => avatarColour(`member${i}`))).size).toBe(AVATAR_COLOURS.length);
+  });
+  test("every colour is dark enough for white text", () => {
+    const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+    for (const c of AVATAR_COLOURS) expect(1.05 / (light(c) + 0.05)).toBeGreaterThan(4.5);
+  });
+  test("friends on the same XP share a place", () => expect(friendsTable([{ firstName: "Sam", weeklyXp: 10 }, { firstName: "Al", weeklyXp: 10 }, { firstName: "Bo", weeklyXp: 5 }]).map((p) => [p.firstName, p.rank, p.tied])).toEqual([["Al", 1, true], ["Sam", 1, true], ["Bo", 3, false]]));
 });

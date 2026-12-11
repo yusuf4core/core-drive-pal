@@ -102,7 +102,21 @@ async function main() {
   const league = await getMyLeague(a.db);
   check("earning XP joins a league", league !== null && league.members.some((m) => m.isMe && m.weeklyXp > 0) && league.size <= 30, league?.members.length);
   check("a member who is not a friend has no id", league?.members.every((m) => m.isMe || m.isFriend || m.userId === null) === true);
-  check("friends see weekly XP", ((await listSquadPeople(b.db)).find((p) => p.id === a.id)?.weeklyXp ?? 0) > 0);
+  check("a member's own row has their username", league?.members.find((m) => m.isMe)?.username === a.username);
+  check("friends see weekly XP and league", ((await listSquadPeople(b.db)).find((p) => p.id === a.id)?.weeklyXp ?? 0) > 0 && (await listSquadPeople(b.db)).find((p) => p.id === a.id)?.leagueTier === "Bronze");
+
+  // Names in a league: friends by first name, others by username, and nothing for someone hidden.
+  const stranger = await user("Nia");
+  const { data: mine } = await admin.from("league_members").select("league_id, leagues!inner(closed_at)").eq("user_id", a.id).is("leagues.closed_at", null).limit(1).single();
+  await admin.from("league_members").insert([b, stranger].map((x) => ({ user_id: x.id, league_id: mine!.league_id, weekly_xp: 1 })));
+  const rowOf = async (who: { username: string }) => (await getMyLeague(a.db))?.members.find((m) => m.username === who.username);
+  const friendRow = await rowOf(b);
+  check("a friend in a league shows their first name", friendRow?.firstName === "Blake" && friendRow.isFriend, friendRow);
+  const strangerRow = await rowOf(stranger);
+  check("anyone else shows their username, and no name or id", strangerRow?.firstName === null && strangerRow.userId === null && !strangerRow.isFriend, strangerRow);
+  await admin.from("settings").update({ hide_in_leagues: true }).in("user_id", [b.id, stranger.id]);
+  check("hidden members show neither, friends or not", !(await rowOf(b)) && !(await rowOf(stranger)) && (await getMyLeague(a.db))?.members.filter((m) => !m.isMe).every((m) => !m.isFriend || m.firstName !== "Blake") === true);
+  await admin.from("settings").update({ hide_in_leagues: false }).in("user_id", [b.id, stranger.id]);
 
   // The Monday reset, for a test week long ago: ties, no XP, and someone who joined mid-week.
   const tier: LeagueTier = "Silver";
@@ -129,6 +143,11 @@ async function main() {
   const codes = (won ?? []).map((x) => (x.badges as unknown as { code: string }).code);
   check("the winner has their badges", ["league-winner", "league-promoted", "league-gold"].every((x) => codes.includes(x)), codes);
   check("the result is there to show", (await getLastLeague(people.find((p) => p.id === want[0]!.id)!.db))?.rank === 1);
+  const winner = people.find((p) => p.id === want[0]!.id)!;
+  check("with the size of the league", (await getLastLeague(winner.db))?.size === people.length);
+  const up = want.find((w) => w.id === a.id)!;
+  const nowIn = await getMyLeague(a.db);
+  check("a member already in this week's league is in the one they moved to, with their XP", nowIn?.tier === tierAfter(tier, up.zone) && (nowIn.members.find((m) => m.isMe)?.weeklyXp ?? 0) > 0, nowIn?.tier);
   const { count } = await admin.from("notification_queue").select("id", { count: "exact", head: true }).eq("kind", "league_result").in("user_id", people.map((p) => p.id));
   check("and queued as a notification", count === people.length, count);
   await admin.rpc("run_league_week");

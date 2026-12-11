@@ -1,7 +1,8 @@
 // The weekly league: who is in which, who moves up or down, and how ties go. Pure.
 // The Monday job runs in the database (private.close_league and private.start_league_week, supabase/migrations), to
 // these same rules. packages/api/tests/leagues.ts checks the two agree.
-import { LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, type LeagueTier } from "./game.ts";
+import { isoWeekKey, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, type LeagueTier } from "./game.ts";
+import { ukDate } from "./time-zones.ts";
 
 export const LEAGUE_SIZE = 30;
 /** From this many members, the full 7 up and 5 down. */
@@ -66,12 +67,61 @@ export function ordinal(n: number): string {
   return `${n}${end}`;
 }
 
-/** Last week in a line or two. */
-export function leagueResultText(r: { rank: number; tier: LeagueTier; outcome: "promoted" | "stayed" | "demoted" }): { title: string; body: string } {
-  const title = `You finished ${ordinal(r.rank)}`;
-  if (r.outcome === "promoted") return { title, body: `You’re up to ${tierAfter(r.tier, "up")}.` };
-  if (r.outcome === "demoted") return { title, body: `You’re in ${tierAfter(r.tier, "down")} this week. A fresh start.` };
-  return { title, body: `You stay in ${r.tier}.` };
+export type Place = { rank: number; /** Someone else has the same XP. */ tied: boolean };
+
+/** The place each of these totals shows, best first: equal XP, equal place. Who moves up is still decided by rankLeague. */
+export function sharedPlaces(xp: readonly number[]): Place[] {
+  return xp.map((x) => ({ rank: xp.filter((y) => y > x).length + 1, tied: xp.filter((y) => y === x).length > 1 }));
+}
+
+/** "3", or "=3" when the place is shared. */
+export const placeText = (p: Place) => `${p.tied ? "=" : ""}${p.rank}`;
+/** The same, to be read out: "3rd", "Joint 3rd". */
+export const spokenPlace = (p: Place) => `${p.tied ? "Joint " : ""}${ordinal(p.rank)}`;
+
+/** Who moves, in a league of this size: "Top 7 go up", "Bottom 5 go down". Null where nobody does. */
+export function cutLines(size: number, tier: LeagueTier): { up: string | null; down: string | null } {
+  const cuts = leagueCuts(size);
+  return {
+    up: cuts.up === 0 || tier === LEAGUE_TIERS.at(-1) ? null : cuts.up === 1 ? "1st goes up" : `Top ${cuts.up} go up`,
+    down: cuts.down === 0 || tier === LEAGUE_TIERS[0] ? null : cuts.down === 1 ? "Last place goes down" : `Bottom ${cuts.down} go down`,
+  };
+}
+
+/** How a finished week went. `tier` is the league it was in, and `size` how many were in it. */
+export type LeagueResult = { weekKey: string; rank: number; size: number | null; tier: LeagueTier; outcome: "promoted" | "stayed" | "demoted" };
+
+const MOVED: Record<LeagueResult["outcome"], LeagueZone> = { promoted: "up", stayed: "stay", demoted: "down" };
+/** The league a result leaves the member in. */
+export const resultTier = (r: Pick<LeagueResult, "tier" | "outcome">): LeagueTier => tierAfter(r.tier, MOVED[r.outcome]);
+
+/** The ISO week before this one, in the UK. */
+export const lastWeekKey = (nowMs: number): string => isoWeekKey(ukDate(nowMs - 7 * 86_400_000));
+
+/** Last week's result, until this week ends. An older one is null. */
+export const freshResult = <T extends Pick<LeagueResult, "weekKey">>(last: T | null | undefined, nowMs: number): T | null => (last && last.weekKey === lastWeekKey(nowMs) ? last : null);
+
+/**
+ * The league a member is in now, from the reset to the screen. Last week's result decides: what is saved on the phone
+ * can be from before the reset, so a league that has ended, or is not the one they moved to, is never shown.
+ */
+export function leagueNow<T extends { tier: LeagueTier; endsAt: number }>(x: { gameTier: LeagueTier; league: T | null | undefined; last: Pick<LeagueResult, "weekKey" | "tier" | "outcome"> | null | undefined; nowMs: number }): { tier: LeagueTier; league: T | null } {
+  const running = x.league && x.league.endsAt > x.nowMs ? x.league : null;
+  const last = freshResult(x.last, x.nowMs);
+  const tier = last ? resultTier(last) : (running?.tier ?? x.gameTier);
+  return { tier, league: running?.tier === tier ? running : null };
+}
+
+/** "3rd of 28", or "3rd" when the size is not known. */
+export const finishedText = (r: Pick<LeagueResult, "rank" | "size">) => (r.size ? `${ordinal(r.rank)} of ${r.size}` : ordinal(r.rank));
+
+/** Last week in a line or two. Kind, whichever way it went. */
+export function leagueResultText(r: Omit<LeagueResult, "weekKey">): { title: string; body: string } {
+  const to = resultTier(r);
+  if (r.outcome === "promoted") return { title: `You’re up to ${to}`, body: `${finishedText(r)} in ${r.tier}.` };
+  if (r.outcome === "stayed") return { title: `You held ${to}, ${finishedText(r)}`, body: "A new week starts now." };
+  const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
+  return { title: `Back to ${to}`, body: `${up > 1 ? `Top ${up}` : "First place"} next week moves you up.` };
 }
 
 /** "Ends in 3 days", "Ends in 5 hours". */

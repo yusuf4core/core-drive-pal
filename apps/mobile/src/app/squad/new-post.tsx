@@ -1,5 +1,5 @@
 import { CAPTION_MAX, TITLE_MAX } from "@4core/core/moderation";
-import { MAX_POST_PHOTOS, POST_VISIBILITIES, sharedWorkout, type PostVisibility } from "@4core/core/squad";
+import { DEFAULT_POST_VISIBILITY, MAX_POST_PHOTOS, POST_VISIBILITIES, sharedWorkout, type PostVisibility } from "@4core/core/squad";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -32,7 +32,7 @@ export default function NewPost() {
   const shared = useMemo(() => (workout ? sharedWorkout(workout) : null), [workout]);
   const [title, setTitle] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
-  const [visibility, setVisibility] = useState<PostVisibility>("friends");
+  const [visibility, setVisibility] = useState<PostVisibility>(DEFAULT_POST_VISIBILITY);
   const [photos, setPhotos] = useState<string[]>([]);
 
   if (on === false) return <SheetScreen title="Post to Squad"><SquadOff /></SheetScreen>;

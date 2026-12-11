@@ -20,7 +20,7 @@ export default function FriendCard() {
   const stats = [["Streak", p.streak === 1 ? "1 day" : `${p.streak ?? 0} days`], ["Level", String(p.level ?? 1)], ["This week", `${(p.weeklyXp ?? 0).toLocaleString("en-GB")} XP`]] as const;
   return (
     <SheetScreen title={p.firstName} {...(p.username ? { subtitle: `@${p.username}` } : {})}>
-      <View style={{ alignItems: "center" }}><Avatar name={p.firstName} path={p.avatarPath} size={96} /></View>
+      <View style={{ alignItems: "center" }}><Avatar name={p.firstName} username={p.username} path={p.avatarPath} size={96} /></View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {stats.map(([label, value]) => (
           <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexBasis: "28%", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: 2, alignItems: "center" }}>

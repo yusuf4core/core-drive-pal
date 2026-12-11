@@ -73,6 +73,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "expo-sharing",
+    // Plays the celebration sound. It never records.
+    ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
     [
       "expo-splash-screen",
       {

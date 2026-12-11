@@ -8,10 +8,11 @@ import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 export type Relation = "self" | "friend" | "incoming" | "outgoing" | "none";
 export type Member = { id: string; firstName: string; username: string | null; avatarPath: string | null; relation: Relation };
 /** A friend, or a request. Level, streak and weekly XP are only ever there for a friend. */
-export type SquadPerson = Member & { level: number | null; streak: number | null; weeklyXp: number | null; since: number; nudged: boolean; nudgedMeAt: number | null };
-export type LeagueMember = { key: string; userId: string | null; firstName: string | null; avatarPath: string | null; weeklyXp: number; reachedAt: number; joinedAt: number; rank: number; isMe: boolean; isFriend: boolean };
+export type SquadPerson = Member & { level: number | null; streak: number | null; weeklyXp: number | null; /** Null for a friend who is not in leagues. */ leagueTier: LeagueTier | null; since: number; nudged: boolean; nudgedMeAt: number | null };
+/** Friends have a first name, others a username, and someone hidden neither. */
+export type LeagueMember = { key: string; userId: string | null; firstName: string | null; username: string | null; avatarPath: string | null; weeklyXp: number; reachedAt: number; joinedAt: number; rank: number; isMe: boolean; isFriend: boolean };
 export type MyLeague = { tier: LeagueTier; startsAt: number; endsAt: number; size: number; members: LeagueMember[] };
-export type LastLeague = { weekKey: string; tier: LeagueTier; rank: number; outcome: "promoted" | "stayed" | "demoted" };
+export type LastLeague = { weekKey: string; tier: LeagueTier; rank: number; size: number | null; outcome: "promoted" | "stayed" | "demoted" };
 export type PostPhoto = { path: string; width: number; height: number };
 export type SquadPost = {
   id: string; userId: string; firstName: string; username: string | null; avatarPath: string | null;
@@ -40,7 +41,7 @@ async function callSquad<T>(db: Db, body: Record<string, unknown>): Promise<T> {
 
 export async function listSquadPeople(db: Db): Promise<SquadPerson[]> {
   const rows = unwrap(await db.rpc("squad_people"));
-  return rows.map((r) => ({ ...toMember(r), level: r.level, streak: r.streak, weeklyXp: r.weekly_xp, since: at(r.since), nudged: r.nudged, nudgedMeAt: r.nudged_me_at ? at(r.nudged_me_at) : null }));
+  return rows.map((r) => ({ ...toMember(r), level: r.level, streak: r.streak, weeklyXp: r.weekly_xp, leagueTier: r.league_tier ?? null, since: at(r.since), nudged: r.nudged, nudgedMeAt: r.nudged_me_at ? at(r.nudged_me_at) : null }));
 }
 
 export async function searchMembers(db: Db, term: string): Promise<Member[]> {
@@ -101,13 +102,13 @@ export async function getMyLeague(db: Db): Promise<MyLeague | null> {
   if (!first) return null;
   return {
     tier: first.tier, startsAt: at(first.starts_at), endsAt: at(first.ends_at), size: first.size,
-    members: rows.map((r) => ({ key: r.member_key, userId: r.user_id, firstName: r.first_name, avatarPath: r.avatar_path, weeklyXp: r.weekly_xp, reachedAt: at(r.reached_at), joinedAt: at(r.joined_at), rank: r.rank, isMe: r.is_me, isFriend: r.is_friend })),
+    members: rows.map((r) => ({ key: r.member_key, userId: r.user_id, firstName: r.first_name, username: r.username ?? null, avatarPath: r.avatar_path, weeklyXp: r.weekly_xp, reachedAt: at(r.reached_at), joinedAt: at(r.joined_at), rank: r.rank, isMe: r.is_me, isFriend: r.is_friend })),
   };
 }
 
 export async function getLastLeague(db: Db): Promise<LastLeague | null> {
   const row = unwrap(await db.rpc("my_last_league"))[0];
-  return row ? { weekKey: row.week_key, tier: row.tier, rank: row.rank, outcome: row.outcome } : null;
+  return row ? { weekKey: row.week_key, tier: row.tier, rank: row.rank, size: row.size ?? null, outcome: row.outcome } : null;
 }
 
 // ---------------------------------------------------------------- Feed

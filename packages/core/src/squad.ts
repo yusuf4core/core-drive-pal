@@ -1,7 +1,9 @@
 // Squad: friends, posts and what each may show. Pure.
-// Friends only ever see a first name, username, photo, streak, level and weekly XP, and the workouts a member posts.
+// Friends only ever see a first name, username, photo, streak, level, league and weekly XP, and the workouts a member
+// posts. Members in the same league see a username and weekly XP.
 // Food, body and health data never appear: sharedWorkout copies only what is listed, so nothing new can slip through.
 import { canonicalExerciseId, currentExerciseName } from "./exercises.ts";
+import { sharedPlaces, type Place } from "./league-week.ts";
 import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import type { WorkoutEntry } from "./programmes.ts";
@@ -11,6 +13,8 @@ export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: strin
   { id: "friends", label: "Friends" },
   { id: "private", label: "Only me" },
 ];
+/** A new post starts here, and the database's default is the same. */
+export const DEFAULT_POST_VISIBILITY: PostVisibility = "friends";
 export const MAX_POST_PHOTOS = 4;
 
 export type SharedSet = { weightKg: number; reps: number };
@@ -125,9 +129,19 @@ export const searchTerm = (raw: string) => raw.trim().replace(/^@/, "").replace(
 /** First initial, for a member with no photo. */
 export const initialOf = (name: string | null | undefined) => (name?.trim()[0] ?? "4").toUpperCase();
 
+/** Colours for members with no photo. Each is dark enough for white text. */
+export const AVATAR_COLOURS = ["#5802ae", "#006699", "#0f766e", "#b84400", "#a3195b", "#3d4fb8", "#3f7a1f", "#8a5a00"] as const;
+
+/** A member's colour: the same wherever their username shows. */
+export function avatarColour(username: string): (typeof AVATAR_COLOURS)[number] {
+  let n = 0;
+  for (const ch of username.toLowerCase()) n = (n * 31 + ch.codePointAt(0)!) >>> 0;
+  return AVATAR_COLOURS[n % AVATAR_COLOURS.length]!;
+}
+
 /** Everyone's weekly XP, best first. A tie shares the order of their names. */
-export function friendsTable<T extends { firstName: string; weeklyXp: number }>(people: readonly T[]): Array<T & { rank: number }> {
+export function friendsTable<T extends { firstName: string; weeklyXp: number }>(people: readonly T[]): Array<T & Place> {
   const sorted = [...people].sort((a, b) => b.weeklyXp - a.weeklyXp || a.firstName.localeCompare(b.firstName));
-  // Equal XP, equal place.
-  return sorted.map((p) => ({ ...p, rank: sorted.findIndex((x) => x.weeklyXp === p.weeklyXp) + 1 }));
+  const places = sharedPlaces(sorted.map((p) => p.weeklyXp));
+  return sorted.map((p, i) => ({ ...p, ...places[i]! }));
 }

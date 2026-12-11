@@ -128,7 +128,7 @@ export function PostCard({ post, onOpen, onGone }: { post: SquadPost; onOpen?: (
   return (
     <Card style={{ padding: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <Avatar name={post.firstName} path={post.avatarPath} />
+        <Avatar name={post.firstName} username={post.username} path={post.avatarPath} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{post.userId === me ? "You" : post.firstName}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
