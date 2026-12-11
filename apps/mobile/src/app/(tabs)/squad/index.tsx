@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useSettings } from "@/data/progress";
+import { useGameState } from "@/data/queries";
 import { useFeed, useLastLeague, useLeague, useSquadOn, useSquadPeople } from "@/data/squad";
 import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
@@ -20,10 +21,11 @@ export default function SquadScreen() {
   const league = useLeague();
   const lastLeague = useLastLeague();
   const people = useSquadPeople();
+  const game = useGameState();
   const requests = (people.data ?? []).filter((p) => p.relation === "incoming").length;
 
-  const load = { settings: settings.refetch, feed: feed.refetch, league: league.refetch, lastLeague: lastLeague.refetch, people: people.refetch };
-  const { feed: loadFeed, league: loadLeague, people: loadPeople, lastLeague: loadLast } = load;
+  const load = { settings: settings.refetch, feed: feed.refetch, league: league.refetch, lastLeague: lastLeague.refetch, people: people.refetch, game: game.refetch };
+  const { feed: loadFeed, league: loadLeague, people: loadPeople, lastLeague: loadLast, game: loadGame } = load;
   // Friends post while this tab is in the background, so it looks again each time it opens.
   useFocusEffect(
     useCallback(() => {
@@ -31,7 +33,9 @@ export default function SquadScreen() {
       void loadLeague();
       void loadLast();
       void loadPeople();
-    }, [loadFeed, loadLeague, loadLast, loadPeople]),
+      // The league the member is in: it changes with the Monday reset, not only with their own logs.
+      void loadGame();
+    }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame]),
   );
 
   const refresh = async () => {

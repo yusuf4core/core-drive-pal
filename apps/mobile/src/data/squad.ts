@@ -84,9 +84,10 @@ export function useBlocked() {
 
 // ---------------------------------------------------------------- League
 
-export function useLeague() {
+/** This week's league. With `watch` it keeps looking, so places change while it is on screen. */
+export function useLeague({ watch = false }: { watch?: boolean } = {}) {
   const uid = useUid();
-  return useQuery({ queryKey: keys.league(uid ?? "-"), queryFn: () => getMyLeague(db), enabled: uid !== null });
+  return useQuery({ queryKey: keys.league(uid ?? "-"), queryFn: () => getMyLeague(db), enabled: uid !== null, refetchInterval: watch ? 30_000 : false });
 }
 
 export function useLastLeague() {

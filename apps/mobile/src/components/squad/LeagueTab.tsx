@@ -1,93 +1,126 @@
 import type { LeagueMember, MyLeague } from "@4core/api";
-import { isoWeekKey, LEAGUE_TIERS } from "@4core/core/game";
-import { leagueCuts, leagueEndsText, leagueResultText, ordinal, tierAfter, zoneAt } from "@4core/core/league-week";
-import { ukDate } from "@4core/core/time-zones";
-import { router } from "expo-router";
-import { ChevronDown, ChevronUp, Trophy } from "lucide-react-native";
-import { Fragment } from "react";
+import { LEAGUE_TIERS, type LeagueTier } from "@4core/core/game";
+import { cutLines, freshResult, leagueEndsText, leagueNow, leagueResultText, placeText, sharedPlaces, spokenPlace, tierAfter, zoneAt, type LeagueZone, type Place } from "@4core/core/league-week";
+import { router, useIsFocused } from "expo-router";
+import { ArrowDown, ArrowUp, Trophy } from "lucide-react-native";
 import { Pressable, useWindowDimensions, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { HowLink } from "@/components/HowLink";
+import { DOWN_COLOURS, LEAGUE_COLOURS } from "@/components/league/art";
+import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useGameState } from "@/data/queries";
 import { useLastLeague, useLeague } from "@/data/squad";
-import { Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
+import { useReduceMotion } from "@/lib/motion";
+import { Card, EmptyState, radius, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
-
-const WEEK = 7 * 86_400_000;
 
 export function LeagueTab() {
   const c = useColours();
   const toast = useToast();
-  const league = useLeague();
+  const league = useLeague({ watch: useIsFocused() });
   const last = useLastLeague().data;
   const settings = useSettings().data;
   const update = useUpdateSettings();
-  const tier = useGameState().data?.league_tier ?? "Bronze";
+  const game = useGameState().data;
   if (settings && !settings.leagues) {
     return <EmptyState icon={<Trophy size={40} color={c.accentText} />} title="Leagues are off" body="Turn them on to join a weekly league with members at your level." action={{ label: "Turn on leagues", onPress: () => update.mutate({ leagues: true }, { onError: () => toast("Could not save. Check your connection.", "error") }) }} />;
   }
-  // Last week's result, for this week only.
-  const result = last && last.weekKey === isoWeekKey(ukDate(Date.now() - WEEK)) ? leagueResultText(last) : null;
+  const now = Date.now();
+  const mine = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: league.data, last, nowMs: now });
+  const result = freshResult(last, now);
+  const text = result ? leagueResultText(result) : null;
   return (
     <>
-      {result ? (
-        <Card style={{ backgroundColor: c.accentSoft, gap: space.xs, padding: space.lg }}>
-          <Text variant="label" tone="accent">Last week</Text>
-          <Text variant="heading">{result.title}</Text>
-          <Text>{result.body}</Text>
-        </Card>
-      ) : null}
-      {league.data ? <Table league={league.data} /> : league.isPending ? null : league.isError ? (
+      {/* No badge until the league is known, so the wrong one never flashes. */}
+      {game || mine.league ? <Header tier={mine.tier} league={mine.league} now={now} /> : null}
+      {mine.league ? <Table league={mine.league} /> : league.isPending ? null : league.isError ? (
         <EmptyState title="Could not load your league" body="Check your connection." action={{ label: "Try again", onPress: () => void league.refetch() }} />
       ) : (
-        <EmptyState icon={<Trophy size={40} color={c.accentText} />} title={`${tier} league`} body="Earn XP and you’ll join this week’s league. It starts again every Monday." />
+        <EmptyState title="Earn XP to join this week" body="Log a meal or finish a workout, and you’re in. It starts again every Monday." />
       )}
+      {text ? (
+        <Card style={{ gap: space.xs, padding: space.lg }}>
+          <Text variant="label" tone="muted">Last week</Text>
+          <Text variant="heading">{text.title}</Text>
+          <Text tone="muted">{text.body}</Text>
+        </Card>
+      ) : null}
       <HowLink topic="leagues" centred />
     </>
   );
 }
 
-function Table({ league }: { league: MyLeague }) {
+/** The league, its badge, how long is left and the member's place. */
+function Header({ tier, league, now }: { tier: LeagueTier; league: MyLeague | null; now: number }) {
   const c = useColours();
-  const me = league.members.find((m) => m.isMe);
-  const cuts = leagueCuts(league.size);
-  const zones = league.members.map((m) => zoneAt(m, league.size, league.startsAt, league.tier));
-  const upTo = league.tier !== LEAGUE_TIERS.at(-1) && cuts.up > 0 ? cuts.up : 0;
-  const firstDown = zones.indexOf("down");
+  const look = LEAGUE_COLOURS[tier][useScheme()];
+  const places = sharedPlaces(league?.members.map((m) => m.weeklyXp) ?? []);
+  const me = league?.members.findIndex((m) => m.isMe) ?? -1;
+  const place = me >= 0 ? places[me]! : null;
   return (
-    <Card style={{ padding: space.lg, gap: space.sm }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md }}>
-        <Text variant="title">{league.tier} league</Text>
-        <Text variant="label" tone="muted">{leagueEndsText(league.endsAt, Date.now())}</Text>
-      </View>
-      {me ? <Text tone="muted">You’re {ordinal(me.rank)} of {league.size}.</Text> : null}
-      {upTo ? <ZoneLine up text={upTo === 1 ? `1st moves up to ${tierAfter(league.tier, "up")}` : `Top ${upTo} move up to ${tierAfter(league.tier, "up")}`} /> : null}
-      {league.members.map((m, i) => (
-        <Fragment key={m.key}>
-          {i > 0 && upTo > 0 && m.rank > upTo && league.members[i - 1]!.rank <= upTo ? <View style={{ height: 2, borderRadius: 1, backgroundColor: c.accentText, marginVertical: space.xs }} /> : null}
-          {i === firstDown ? <ZoneLine text={`${cuts.down === 1 ? "Last place moves" : `Bottom ${cuts.down} move`} down to ${tierAfter(league.tier, "down")}`} /> : null}
-          <Row m={m} zone={zones[i]!} />
-        </Fragment>
-      ))}
+    <Card style={{ alignItems: "center", gap: space.sm, borderRadius: radius.hero, backgroundColor: look.soft }}>
+      <LeagueBadge tier={tier} size={128} sheen />
+      <Text variant="display" align="center" accessibilityRole="header">{tier} league</Text>
+      {league ? <Text variant="label" align="center" style={{ color: look.text }}>{leagueEndsText(league.endsAt, now)}</Text> : null}
+      {place && league ? (
+        <View accessible accessibilityLabel={`You’re ${spokenPlace(place).toLowerCase()} of ${league.size}`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: space.xs, marginTop: space.xs, paddingHorizontal: space.xl, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: c.surface }}>
+          <Text tone="muted">Your place</Text>
+          <Text variant="heading">{placeText(place)}</Text>
+          <Text tone="muted">of {league.size}</Text>
+        </View>
+      ) : null}
     </Card>
   );
 }
 
-function ZoneLine({ text, up = false }: { text: string; up?: boolean }) {
-  const c = useColours();
-  const colour = up ? c.accentText : c.warn;
+function Table({ league }: { league: MyLeague }) {
+  const scheme = useScheme();
+  const still = useReduceMotion();
+  const lines = cutLines(league.size, league.tier);
+  const zones = league.members.map((m) => zoneAt(m, league.size, league.startsAt, league.tier));
+  const places = sharedPlaces(league.members.map((m) => m.weeklyXp));
+  const next = tierAfter(league.tier, "up");
+  const up = LEAGUE_COLOURS[next][scheme];
+  const down = DOWN_COLOURS[scheme];
+  const firstDown = zones.indexOf("down");
+  // With nobody on the way up yet the line still says what is there to win.
+  const lastUp = zones.lastIndexOf("up");
+  const move = still ? {} : { layout: LinearTransition.duration(450) };
+  // One flat list, so a row slides from one zone to another rather than leaving and coming back.
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingTop: space.xs }}>
-      {up ? <ChevronUp size={16} color={colour} /> : <ChevronDown size={16} color={colour} />}
-      <Text variant="label" style={{ color: colour, flexShrink: 1 }}>{text}</Text>
+    <Card style={{ padding: 0, gap: 0, overflow: "hidden" }}>
+      {lines.up ? (
+        <Animated.View key="up" {...move}>
+          <ZoneLine up text={lines.up} colour={up.text} ground={up.soft} tier={league.tier === LEAGUE_TIERS.at(-1) ? null : next} />
+        </Animated.View>
+      ) : null}
+      {league.members.flatMap((m, i) => [
+        i === firstDown && lines.down ? <Animated.View key="down" {...move}><ZoneLine text={lines.down} colour={down.text} ground={down.soft} tier={tierAfter(league.tier, "down")} /></Animated.View> : null,
+        <Animated.View key={m.key} {...move}>
+          <Row m={m} place={places[i]!} zone={zones[i]!} ground={zones[i] === "up" ? up.soft : zones[i] === "down" ? down.soft : null} colour={zones[i] === "up" ? up.text : zones[i] === "down" ? down.text : null} last={i === lastUp} />
+        </Animated.View>,
+      ])}
+    </Card>
+  );
+}
+
+function ZoneLine({ text, colour, ground, tier, up = false }: { text: string; colour: string; ground: string; tier: LeagueTier | null; up?: boolean }) {
+  const Arrow = up ? ArrowUp : ArrowDown;
+  return (
+    <View accessible accessibilityLabel={tier ? `${text} to ${tier}` : text} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: ground, borderTopWidth: up ? 0 : 2, borderTopColor: colour }}>
+      <Arrow size={18} strokeWidth={2.5} color={colour} />
+      <Text variant="label" style={{ color: colour, flex: 1 }}>{text}</Text>
+      {tier ? <LeagueBadge tier={tier} size={26} /> : null}
     </View>
   );
 }
 
-function Row({ m, zone }: { m: LeagueMember; zone: "up" | "stay" | "down" }) {
+function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place: Place; zone: LeagueZone; ground: string | null; colour: string | null; /** The last one going up: the line is under them. */ last: boolean }) {
   const c = useColours();
   const large = useWindowDimensions().fontScale >= 1.35;
-  const name = m.isMe ? "You" : (m.firstName ?? "Member");
+  const known = m.firstName ?? m.username;
+  const name = m.isMe ? "You" : (known ?? "Member");
   const open = m.isFriend && m.userId ? m.userId : null;
   const xp = <Text variant="data">{m.weeklyXp.toLocaleString("en-GB")} XP</Text>;
   return (
@@ -96,16 +129,18 @@ function Row({ m, zone }: { m: LeagueMember; zone: "up" | "stay" | "down" }) {
       disabled={!open}
       accessible
       accessibilityRole={open ? "button" : undefined}
-      accessibilityLabel={`${m.rank}. ${name}, ${m.weeklyXp} XP${zone === "up" ? ", moving up" : zone === "down" ? ", moving down" : ""}`}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, backgroundColor: m.isMe ? c.accentSoft : pressed ? c.pressed : "transparent" })}
+      accessibilityLabel={`${spokenPlace(place)}. ${name}, ${m.weeklyXp} XP${zone === "up" ? ", moving up" : zone === "down" ? ", moving down" : ""}`}
+      style={({ pressed }) => ({ backgroundColor: ground ?? "transparent", borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
     >
-      <Text variant="data" align="center" style={{ minWidth: 24, color: zone === "up" ? c.accentText : zone === "down" ? c.warn : c.textMuted }}>{m.rank}</Text>
-      <Avatar name={m.firstName} path={m.avatarPath} size={36} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" tone={m.firstName || m.isMe ? "default" : "muted"} numberOfLines={large ? 2 : 1}>{name}</Text>
-        {large ? xp : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, borderWidth: 2, borderColor: m.isMe ? c.accentText : "transparent", backgroundColor: m.isMe ? c.surface : "transparent" }}>
+        <Text variant="data" align="center" numberOfLines={1} style={{ minWidth: 34, color: colour ?? c.textMuted }}>{placeText(place)}</Text>
+        <Avatar name={known} username={m.username} path={m.avatarPath} size={36} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="bodyStrong" tone={known || m.isMe ? "default" : "muted"} numberOfLines={large ? 2 : 1}>{name}</Text>
+          {large ? xp : null}
+        </View>
+        {large ? null : xp}
       </View>
-      {large ? null : xp}
     </Pressable>
   );
 }
