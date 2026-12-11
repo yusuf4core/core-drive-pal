@@ -19,7 +19,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             accessibilityState={{ selected }}
             style={{ flex: 1, minHeight: touch - space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: selected ? c.surface : "transparent" }}
           >
-            <Text variant="label" style={{ color: selected ? c.text : c.textMuted }}>{o.label}</Text>
+            {/* One line at every text size: a long label shrinks to fit rather than breaking mid-word. */}
+            <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.6} style={{ color: selected ? c.text : c.textMuted, paddingHorizontal: space.xxs }}>{o.label}</Text>
           </Pressable>
         );
       })}
