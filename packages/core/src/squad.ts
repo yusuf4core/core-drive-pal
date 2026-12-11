@@ -116,7 +116,7 @@ export function parseFriendCode(raw: string): string | null {
 /** "ABCD-2345", easier to read out. */
 export const formatFriendCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 export const inviteLink = (code: string) => `https://app.4corefuel.com/invite/${code}`;
-export const inviteMessage = (code: string) => `Train with me on 4Core. Add me with this link: ${inviteLink(code)}`;
+export const inviteMessage = (code: string) => `Train with me on 4Core. Add me with this link: ${inviteLink(code)} or my friend code, ${formatFriendCode(code)}.`;
 
 /** Members can search once they have typed this much of a username. */
 export const SEARCH_MIN = 3;

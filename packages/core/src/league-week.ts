@@ -31,17 +31,17 @@ export function leagueCuts(size: number): { up: number; down: number } {
  * Nobody moves up on 0 XP. A member who joined after the week began can move up, but never down.
  */
 export function rankLeague<T extends LeagueEntry>(members: readonly T[], startsAt: number, tier: LeagueTier): Array<RankedEntry<T>> {
-  const cuts = leagueCuts(members.length);
-  const top = LEAGUE_TIERS.indexOf(tier) === LEAGUE_TIERS.length - 1;
-  const bottom = LEAGUE_TIERS.indexOf(tier) === 0;
   return [...members]
     .sort((a, b) => b.weeklyXp - a.weeklyXp || a.reachedAt - b.reachedAt || a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1))
-    .map((m, i) => {
-      const rank = i + 1;
-      const zone: LeagueZone =
-        rank <= cuts.up && m.weeklyXp > 0 && !top ? "up" : rank > members.length - cuts.down && m.joinedAt <= startsAt && !bottom ? "down" : "stay";
-      return { ...m, rank, zone };
-    });
+    .map((m, i) => ({ ...m, rank: i + 1, zone: zoneAt({ ...m, rank: i + 1 }, members.length, startsAt, tier) }));
+}
+
+/** Where a place in the table leads, in a league of this size. */
+export function zoneAt(m: { rank: number; weeklyXp: number; joinedAt: number }, size: number, startsAt: number, tier: LeagueTier): LeagueZone {
+  const cuts = leagueCuts(size);
+  if (m.rank <= cuts.up && m.weeklyXp > 0 && tier !== LEAGUE_TIERS.at(-1)) return "up";
+  if (m.rank > size - cuts.down && m.joinedAt <= startsAt && tier !== LEAGUE_TIERS[0]) return "down";
+  return "stay";
 }
 
 export const tierAfter = (tier: LeagueTier, zone: LeagueZone): LeagueTier => LEAGUE_TIERS[LEAGUE_TIERS.indexOf(tier) + (zone === "up" ? 1 : zone === "down" ? -1 : 0)] ?? tier;

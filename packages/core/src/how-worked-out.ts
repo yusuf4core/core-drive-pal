@@ -147,7 +147,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       const counts = (type: (typeof rules.notInLeague)[number]) => (rules.notInLeague.includes(type) ? "No" : "Yes");
       return sheet({
         lines: [
-          "Your place comes from the XP you earn from Monday to Sunday. It starts again each Monday.",
+          "You’re with up to 30 members at your level, placed by the XP you earn from Monday to Sunday.",
           `The top ${LEAGUE_PROMOTED} move up a league and the bottom ${LEAGUE_RELEGATED} move down.`,
           "Turning up and beating your own bests count. How much you lift never does.",
         ],
