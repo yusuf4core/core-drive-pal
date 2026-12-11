@@ -337,10 +337,14 @@ export function levelFromXp(xp: number): {
   };
 }
 
+/** The parts of a scoring version an award needs (scoring.ts). */
+export type AwardRules = { xp: typeof XP_RULES; dailyCap: number; milestones?: typeof STREAK_MILESTONES };
+
 export function awardXp(
   state: GameState,
   event: XpEvent,
   nowMs = Date.now(),
+  rules: AwardRules = { xp: XP_RULES, dailyCap: DAILY_EVERYDAY_XP_CAP },
 ): {
   state: GameState;
   awarded: number;
@@ -389,7 +393,7 @@ export function awardXp(
     everyday = false;
     label = event.label ?? (event.type === "streak_milestone" ? "Streak milestone" : event.type === "muscle_level_up" ? "New muscle level" : "Demo XP");
   } else {
-    const rule = XP_RULES[event.type];
+    const rule = rules.xp[event.type];
     // A workout finished early earns its share of the full award (amount), never more.
     baseXp = event.type === "workout_finished" && event.amount !== undefined ? Math.max(0, Math.min(rule.xp, Math.round(event.amount))) : rule.xp;
     everyday = rule.everyday;
@@ -416,9 +420,9 @@ export function awardXp(
     const everydayToday = state.xpLedger
       .filter((e) => e.everyday && e.date === eventDate)
       .reduce((sum, e) => sum + e.xp, 0);
-    const room = Math.max(0, DAILY_EVERYDAY_XP_CAP - everydayToday);
+    const room = Math.max(0, rules.dailyCap - everydayToday);
     granted = Math.min(baseXp, room);
-    if (granted <= 0) return { state, awarded: 0, reason: "Daily 300 XP everyday cap reached" };
+    if (granted <= 0) return { state, awarded: 0, reason: `Daily ${rules.dailyCap} XP everyday cap reached` };
   }
 
   if (granted <= 0) return { state, awarded: 0 };
@@ -478,7 +482,7 @@ export function everydayXpOnDate(state: GameState, dateStr: string): number {
 
 export function secureStreakDay(
   state: GameState,
-  opts: { perfect?: boolean; under16?: boolean; nowMs?: number } = {},
+  opts: { perfect?: boolean; under16?: boolean; nowMs?: number; rules?: AwardRules } = {},
 ): {
   state: GameState;
   newlySecured: boolean;
@@ -530,7 +534,7 @@ export function secureStreakDay(
     repairOffer: state.repairOffer,
   };
 
-  const milestoneRes = applyStreakMilestones(nextState, { under16: Boolean(opts.under16), nowMs });
+  const milestoneRes = applyStreakMilestones(nextState, { under16: Boolean(opts.under16), nowMs, ...(opts.rules ? { rules: opts.rules } : {}) });
   return {
     state: milestoneRes.state,
     newlySecured: !alreadySecured,
@@ -541,7 +545,7 @@ export function secureStreakDay(
 
 export function applyStreakMilestones(
   state: GameState,
-  opts: { under16?: boolean; nowMs?: number } = {},
+  opts: { under16?: boolean; nowMs?: number; rules?: AwardRules } = {},
 ): { state: GameState; newMilestones: StreakMilestoneId[]; milestoneXp: number } {
   const nowMs = opts.nowMs ?? Date.now();
   const today = dateKeyFrom(nowMs, state.dayOffset);
@@ -550,7 +554,7 @@ export function applyStreakMilestones(
   let milestoneXp = 0;
 
   const effectiveCount = cur.streakDays;
-  for (const m of STREAK_MILESTONES) {
+  for (const m of opts.rules?.milestones ?? STREAK_MILESTONES) {
     if (effectiveCount >= m.days && !cur.unlockedMilestones.includes(m.days)) {
       newMilestones.push(m.days);
       const badges = m.badgeId && !cur.badges.includes(m.badgeId) ? [...cur.badges, m.badgeId] : cur.badges;
@@ -587,6 +591,7 @@ export function applyStreakMilestones(
           cur,
           { id: `streak-milestone-${m.days}`, type: "streak_milestone", amount: m.xp, label: m.title, date: today },
           nowMs,
+          opts.rules,
         );
         cur = res.state;
         milestoneXp += res.awarded;

@@ -6,6 +6,10 @@
 // days. Each step runs at the time the row was recorded, so a log backdated by more than 24 hours earns nothing,
 // exactly as it would in the app.
 //
+// What is already earned stays earned. XP events saved by an earlier sync come in as `settled` and go out as they
+// were, whatever the rules say now; only logs with no event yet are scored, by the rules of the day they were recorded
+// (scoring.ts). A settled event goes only when the member deletes the log behind it. Badges are never taken back.
+//
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
 import {
   awardXp,
@@ -14,6 +18,7 @@ import {
   freshUserGameState,
   isoWeekKey,
   levelFromXp,
+  STREAK_MILESTONES,
   reconcileStreak,
   secureStreakDay,
   type GameState,
@@ -24,9 +29,10 @@ import {
 import { computeTargets, FRESH_PROFILE, type UserProfile } from "./goals.ts";
 import { CAN_FLUID_ML } from "./cores.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
-import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, LEVEL_UP_XP, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
+import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
 import { LEVEL_LABELS, STANDARD_LIFTS } from "./strength-standards.ts";
-import { isMuscleRegion, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
+import { countsInLeague, currentScoring, scoringRulesAt, SCORING_VERSIONS, type ScoringRules } from "./scoring.ts";
+import { isMuscleRegion, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 
 /** One food log. protein is the entry total (already multiplied by qty). */
 export type ReplayFood = {
@@ -54,6 +60,9 @@ export type ReplayWorkout = {
   sets?: Array<Omit<MapSet, "date">> | undefined;
 };
 
+/** An XP award and the scoring version that made it. */
+export type ScoredEntry = XpLedgerEntry & { scoringVersion: number };
+
 export type ReplayInput = {
   profile: UserProfile;
   age: number;
@@ -68,6 +77,12 @@ export type ReplayInput = {
   /** Muscle weights for custom exercises (exercise_muscles), and best lifts the member typed in. */
   muscleWeights?: Record<string, MuscleWeight[]> | undefined;
   knownLifts?: KnownLift[] | undefined;
+  /** XP events, badges and the level already earned, as saved by the last sync. They are kept. */
+  settled?: ScoredEntry[] | undefined;
+  heldBadges?: readonly string[] | undefined;
+  heldLevel?: number | undefined;
+  /** Scoring versions, oldest first. Only tests pass their own. */
+  versions?: readonly ScoringRules[] | undefined;
 };
 
 /** A muscle_levels row as game-sync writes it. */
@@ -89,7 +104,7 @@ export type GameSnapshot = {
   /** Sorted badge codes. */
   badges: string[];
   /** Every XP award, oldest first. Not capped at 200 like the in-app ledger. */
-  ledger: XpLedgerEntry[];
+  ledger: ScoredEntry[];
   /** Each region's level today, for muscle_levels. */
   muscleLevels: MuscleLevelRow[];
 };
@@ -141,7 +156,23 @@ export function replayGame(input: ReplayInput): GameSnapshot {
 
   const under16 = Boolean(input.under16);
   let state: GameState = freshUserGameState(steps[0]?.at ?? input.nowMs);
-  const ledger = new Map<string, XpLedgerEntry>();
+  const versions = input.versions ?? SCORING_VERSIONS;
+  const ledger = new Map<string, ScoredEntry>();
+  // The ledger by day, with streak milestones apart: what an award checks its limits and repeats against.
+  const byDay = new Map<string, ScoredEntry[]>();
+  const milestones: ScoredEntry[] = [];
+  const keep = (e: ScoredEntry) => {
+    if (ledger.has(e.id)) return;
+    ledger.set(e.id, e);
+    byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+    if (e.type === "streak_milestone") milestones.push(e);
+  };
+  const source = settledSources(input);
+  let droppedXp = 0;
+  for (const e of input.settled ?? []) {
+    if (source(e)) keep(e);
+    else droppedXp += e.xp;
+  }
   const foodsSoFar: ReplayFood[] = [];
   const waterSoFar: ReplayWater[] = [];
   const workoutsSoFar: ReplayWorkout[] = [];
@@ -150,24 +181,31 @@ export function replayGame(input: ReplayInput): GameSnapshot {
   // Muscle levels: every set so far, and the best level each region has reached from logged sets.
   const setsSoFar: MapSet[] = [];
   const bestLevel = new Map<MuscleRegion, number>();
-  const muscleBadges = new Set<string>();
   let trainingSince: string | null = null;
   const mapBase = { sex: input.profile.sex, age: input.age, bodyweightKg: input.profile.weightKg, weights: input.muscleWeights };
 
-  const collect = () => {
-    for (const e of state.xpLedger) if (!ledger.has(e.id)) ledger.set(e.id, e);
+  const given = (date: string) => {
+    state = { ...state, xpLedger: [...(byDay.get(date) ?? []), ...milestones] };
   };
-  const award = (event: XpEvent, at: number) => {
-    const res = awardXp(state, event, at);
-    state = res.state;
-    collect();
-    return res.awarded;
+  const collect = (version: number) => {
+    for (const e of state.xpLedger) keep({ ...e, scoringVersion: version });
+  };
+  /** Whether the member has this award, from now or from before. */
+  const award = (event: XpEvent & { date: string }, at: number): boolean => {
+    if (ledger.has(event.id)) return true;
+    const rules = scoringRulesAt(at, versions);
+    given(event.date);
+    state = awardXp(state, event, at, rules).state;
+    collect(rules.version);
+    return ledger.has(event.id);
   };
   // The app secures the day the member logs on. A backfill for an earlier day does not secure today.
   const secure = (date: string, at: number) => {
     if (date !== effectiveStreakDate(at, state.dayOffset)) return;
-    state = secureStreakDay(state, { under16, nowMs: at }).state;
-    collect();
+    const rules = scoringRulesAt(at, versions);
+    given(date);
+    state = secureStreakDay(state, { under16, nowMs: at, rules }).state;
+    collect(rules.version);
   };
   const isTrainingDay = (date: string) => workoutsSoFar.some((w) => w.date === date);
 
@@ -183,7 +221,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       const today = foodsSoFar.filter((l) => l.date === f.date);
       const protein = today.reduce((sum, l) => sum + l.protein, 0);
       const targets = computeTargets(input.profile, input.age, isTrainingDay(f.date));
-      if (protein >= targets.protein && award({ id: `protein-${f.date}`, type: "protein_target_hit", label: "Protein target hit", date: f.date }, step.at) > 0) {
+      if (protein >= targets.protein && award({ id: `protein-${f.date}`, type: "protein_target_hit", label: "Protein target hit", date: f.date }, step.at)) {
         proteinDays.add(f.date);
       }
       const mealSlots = new Set(today.filter((l) => l.kind === "food").map((l) => l.meal));
@@ -196,7 +234,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       const canFluid = foodsSoFar.filter((l) => l.date === w.date && l.kind === "4core").reduce((sum, l) => sum + l.qty * CAN_FLUID_ML, 0);
       const targets = computeTargets(input.profile, input.age, isTrainingDay(w.date));
       if (water + canFluid >= targets.waterMl) {
-        if (award({ id: `water-${w.date}`, type: "water_target_hit", label: "Water target hit", date: w.date }, step.at) > 0) waterDays.add(w.date);
+        if (award({ id: `water-${w.date}`, type: "water_target_hit", label: "Water target hit", date: w.date }, step.at)) waterDays.add(w.date);
         secure(w.date, step.at);
       }
     } else {
@@ -213,7 +251,8 @@ export function replayGame(input: ReplayInput): GameSnapshot {
         if (!trainingSince && wk.sets.some((s) => s.done && s.setType !== "warmup")) trainingSince = wk.date;
         // Only the last 90 days count for levels, so older sets are dropped as the replay moves on.
         while (setsSoFar.length && daysBetween(setsSoFar[0]!.date, wk.date) >= STRENGTH_WINDOW_DAYS) setsSoFar.shift();
-        const levels = earnedLevels({ ...mapBase, today: wk.date, sets: setsSoFar, trainingSince });
+        const rules = scoringRulesAt(step.at, versions);
+        const levels = earnedLevels({ ...mapBase, standards: rules.standards, today: wk.date, sets: setsSoFar, trainingSince });
         for (const [region, level] of Object.entries(levels) as Array<[MuscleRegion, keyof typeof LEVEL_INDEX]>) {
           const idx = LEVEL_INDEX[level];
           const before = bestLevel.get(region) ?? 1;
@@ -221,8 +260,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
           bestLevel.set(region, idx);
           for (let i = before + 1; i <= idx; i += 1) {
             const reached = (["intermediate", "advanced", "elite"] as const)[i - 2]!;
-            const xp = award({ id: `muscle-${region}-${reached}`, type: "muscle_level_up", amount: LEVEL_UP_XP[reached], workoutId: wk.id, label: `${REGION_LABELS[region]}: ${LEVEL_LABELS[reached]}`, date: wk.date }, step.at);
-            if (xp > 0) muscleBadges.add(LEVEL_BADGES[reached]);
+            award({ id: `muscle-${region}-${reached}`, type: "muscle_level_up", amount: rules.levelUpXp[reached], workoutId: wk.id, label: `${REGION_LABELS[region]}: ${LEVEL_LABELS[reached]}`, date: wk.date }, step.at);
           }
         }
       }
@@ -239,14 +277,19 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     proteinDays: proteinDays.size,
     waterDays: waterDays.size,
   });
-  const badges = [...new Set([...state.badges, ...earned, ...muscleBadges])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
+  // A muscle level can fall with the lifts behind it. Its XP and badge are kept.
+  const muscleBadges = Object.entries(LEVEL_BADGES).filter(([level]) => MUSCLE_REGIONS.some((r) => ledger.has(`muscle-${r}-${level}`))).map(([, badge]) => badge);
+  const badges = [...new Set([...state.badges, ...earned, ...muscleBadges, ...(input.heldBadges ?? [])])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
 
   const entries = [...ledger.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
   const weekKey = isoWeekKey(dateKeyFrom(input.nowMs, 0));
+  const xp = entries.reduce((sum, e) => sum + e.xp, 0);
+  // A level is kept too, less any the member lost by deleting logs.
+  const lost = levelFromXp(xp + droppedXp).level - levelFromXp(xp).level;
   return {
-    xp: state.xp,
-    level: levelFromXp(state.xp).level,
-    weeklyXp: entries.filter((e) => e.weekKey === weekKey).reduce((sum, e) => sum + e.xp, 0),
+    xp,
+    level: Math.max(levelFromXp(xp).level, (input.heldLevel ?? 1) - lost),
+    weeklyXp: entries.filter((e) => e.weekKey === weekKey && countsInLeague(e, versions)).reduce((sum, e) => sum + e.xp, 0),
     weekKey,
     activeDays: state.activeDays,
     streakDays: state.streakDays,
@@ -258,13 +301,41 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     leagueTier: input.leagueTier ?? state.leagueTier,
     badges,
     ledger: entries,
-    muscleLevels: muscleMap({ ...mapBase, today: dateKeyFrom(input.nowMs, 0), sets: setsSoFar, trainingSince, knownLifts: input.knownLifts }).map((r) => ({
+    muscleLevels: muscleMap({ ...mapBase, standards: currentScoring(versions).standards, today: dateKeyFrom(input.nowMs, 0), sets: setsSoFar, trainingSince, knownLifts: input.knownLifts }).map((r) => ({
       region: r.region,
       level: r.level,
       score: Math.round(r.score * 100) / 100,
       basis: r.basis,
       status: r.status,
     })),
+  };
+}
+
+/**
+ * Whether the log behind a settled event is still there. Awards for a day stay while anything that counts towards them
+ * is logged that day. Streak milestones, and awards that come from other features, always stay.
+ */
+function settledSources(input: ReplayInput): (e: ScoredEntry) => boolean {
+  const meals = new Set(input.foods.map((f) => f.id));
+  const workouts = new Set(input.workouts.map((w) => w.id));
+  const foodDays = new Set(input.foods.filter((f) => f.kind !== "4core").map((f) => f.date));
+  const waterDays = new Set(input.water.map((w) => w.date));
+  return (e) => {
+    switch (e.type) {
+      case "meal_logged":
+        return meals.has(e.id.slice("meal-".length));
+      case "protein_target_hit":
+      case "food_log_complete":
+        return foodDays.has(e.date);
+      case "water_target_hit":
+        return waterDays.has(e.date);
+      case "workout_finished":
+      case "new_pr":
+      case "muscle_level_up":
+        return e.workoutId !== undefined && workouts.has(e.workoutId);
+      default:
+        return true;
+    }
   };
 }
 
@@ -299,7 +370,84 @@ export type ReplayRows = {
   exerciseMuscles?: Array<{ exercise_id: string; region: string; weight: number | string }> | null;
   /** Best lifts typed in at onboarding (known_lifts rows). */
   knownLifts?: Array<{ lift: string; weight_kg: number | string; reps: number; entered_on: string }> | null;
+  /** What the last sync saved: the XP ledger, badge codes and level. */
+  xpEvents?: XpEventRow[] | null;
+  badges?: string[] | null;
+  level?: number | null;
 };
+
+export type XpEventRow = {
+  /** The award's id. Null on rows saved before ids were kept. */
+  event_key: string | null;
+  scoring_version: number;
+  type: string;
+  xp: number;
+  everyday: boolean;
+  event_on: string;
+  week_key: string;
+  month_key: string;
+  workout_id: string | null;
+  label: string;
+  occurred_at: string;
+};
+
+/** Saved XP events as settled awards. Rows from before ids were kept get theirs worked out from the log behind them. */
+export function settledFromRows(rows: readonly XpEventRow[], foods: ReplayRows["foods"]): ScoredEntry[] {
+  const mealsTaken = new Set(rows.map((r) => r.event_key));
+  const prs = new Map<string, number>();
+  const oldId = (r: XpEventRow, at: number, i: number): string => {
+    const wid = r.workout_id ?? "gone";
+    switch (r.type) {
+      case "meal_logged": {
+        // The award's time is the meal's own, give or take rounding.
+        const f = foods.find((x) => x.kind !== "4core" && x.logged_on === r.event_on && Math.abs(Date.parse(x.created_at) - at) <= 2 && !mealsTaken.has(`meal-${x.id}`));
+        const id = `meal-${f?.id ?? `gone-${i}`}`;
+        mealsTaken.add(id);
+        return id;
+      }
+      case "protein_target_hit":
+        return `protein-${r.event_on}`;
+      case "food_log_complete":
+        return `foodlog-${r.event_on}`;
+      case "water_target_hit":
+        return `water-${r.event_on}`;
+      case "workout_finished":
+        return `workout-${r.workout_id ?? `gone-${i}`}`;
+      case "new_pr": {
+        const n = prs.get(wid) ?? 0;
+        prs.set(wid, n + 1);
+        return `pr-${wid}-${n}`;
+      }
+      case "muscle_level_up": {
+        const region = MUSCLE_REGIONS.find((x) => r.label.startsWith(`${REGION_LABELS[x]}: `));
+        const level = (["intermediate", "advanced", "elite"] as const).find((x) => r.label.endsWith(`: ${LEVEL_LABELS[x]}`));
+        return region && level ? `muscle-${region}-${level}` : `muscle-old-${i}`;
+      }
+      case "streak_milestone": {
+        const m = STREAK_MILESTONES.find((x) => x.title === r.label);
+        return `streak-milestone-${m?.days ?? `old-${i}`}`;
+      }
+      default:
+        return `old-${r.type}-${r.event_on}-${i}`;
+    }
+  };
+  return rows.map((r, i) => {
+    const at = Math.round(Date.parse(r.occurred_at));
+    return {
+      id: r.event_key ?? oldId(r, at, i),
+      type: r.type as ScoredEntry["type"],
+      xp: r.xp,
+      everyday: r.everyday,
+      date: r.event_on,
+      weekKey: r.week_key,
+      monthKey: r.month_key,
+      ...(r.workout_id ? { workoutId: r.workout_id } : {}),
+      label: r.label,
+      at,
+      scoringVersion: r.scoring_version,
+    };
+  });
+}
 
 /** Whole years between a YYYY-MM-DD birth date and nowMs. */
 export function ageOn(dateOfBirth: string | null | undefined, nowMs: number): number {
@@ -351,6 +499,9 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
       })),
     muscleWeights: muscleWeightsFromRows(rows.exerciseMuscles ?? []),
     knownLifts: (rows.knownLifts ?? []).filter((k) => isStandardLift(k.lift)).map((k) => ({ lift: k.lift as KnownLift["lift"], weightKg: Number(k.weight_kg), reps: k.reps, date: k.entered_on })),
+    settled: settledFromRows(rows.xpEvents ?? [], rows.foods),
+    heldBadges: rows.badges ?? [],
+    ...(rows.level ? { heldLevel: rows.level } : {}),
   };
 }
 

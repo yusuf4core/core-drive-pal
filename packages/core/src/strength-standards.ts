@@ -127,12 +127,21 @@ export function bodyweightBandFor(kg: number): number {
 const bandMiddle = (min: number) => min + 5;
 const round05 = (x: number) => Math.round(x * 20) / 20;
 
+/** What the standards are built from. Scoring versions keep their own, so a change never rescores old workouts. */
+export type StrengthStandards = { p90: typeof P90; levelShare: Thresholds; pullUpFloor: Thresholds; ageFactor: Record<AgeBand, number> };
+export const STRENGTH_STANDARDS: StrengthStandards = {
+  p90: P90,
+  levelShare: LEVEL_SHARE,
+  pullUpFloor: PULL_UP_FLOOR,
+  ageFactor: Object.fromEntries(AGE_BANDS.map((b) => [b.id, b.factor])) as Record<AgeBand, number>,
+};
+
 /** The thresholds for one row of the table. */
-export function thresholdsFor(lift: StandardLift, sex: Sex, ageBand: AgeBand, bodyweightBand: number): Thresholds {
-  const factor = AGE_BANDS.find((b) => b.id === ageBand)?.factor ?? 1;
+export function thresholdsFor(lift: StandardLift, sex: Sex, ageBand: AgeBand, bodyweightBand: number, standards: StrengthStandards = STRENGTH_STANDARDS): Thresholds {
+  const factor = standards.ageFactor[ageBand];
   const scale = factor * Math.cbrt(REFERENCE_BODYWEIGHT[sex] / bandMiddle(bodyweightBand));
-  const p90 = P90[sex][lift] * scale;
-  const at = (level: keyof Thresholds) => Math.max(round05(p90 * LEVEL_SHARE[level]), lift === "pull-up" ? PULL_UP_FLOOR[level] : 0);
+  const p90 = standards.p90[sex][lift] * scale;
+  const at = (level: keyof Thresholds) => Math.max(round05(p90 * standards.levelShare[level]), lift === "pull-up" ? standards.pullUpFloor[level] : 0);
   return { intermediate: at("intermediate"), advanced: at("advanced"), elite: at("elite") };
 }
 
@@ -149,9 +158,9 @@ export function strengthStandardRows(): StrengthStandardRow[] {
 }
 
 /** The thresholds for a member, or null for under 13s. */
-export function standardFor(lift: StandardLift, sex: Sex, age: number, bodyweightKg: number): Thresholds | null {
+export function standardFor(lift: StandardLift, sex: Sex, age: number, bodyweightKg: number, standards?: StrengthStandards): Thresholds | null {
   const band = ageBandFor(age);
-  return band ? thresholdsFor(lift, sex, band, bodyweightBandFor(bodyweightKg)) : null;
+  return band ? thresholdsFor(lift, sex, band, bodyweightBandFor(bodyweightKg), standards) : null;
 }
 
 /**

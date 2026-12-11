@@ -195,6 +195,9 @@ bun run auth:smtp -- --domain-verified
 - Game rows (`game_state`, `xp_events`, `user_badges`, `league_members`) are read-only for members.
   Only the `game-sync` edge function writes them, by replaying the member's logs through
   `packages/core/src/game-replay.ts`. Food, water and workout writes in `packages/api` call it.
+- Scoring changes are forward-only. A new rule or strength standard is a new version in `packages/core/src/scoring.ts`
+  (`scoring.test.mjs` fails otherwise). game-sync passes saved XP events and badges back into the replay, which keeps
+  them. League XP is consistency and personal bests, never weight lifted.
 - Files that edge functions import from `packages/core` use explicit `.ts` import paths, so Deno can
   bundle them.
 
