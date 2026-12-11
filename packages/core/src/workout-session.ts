@@ -165,9 +165,70 @@ export function rirFor(targetRpe: number): number | null {
   return targetRpe >= 1 && targetRpe <= 10 ? Math.max(0, Math.round(10 - targetRpe)) : null;
 }
 
-/** Reps in reserve for a planned exercise. Distance, time, rounds and calories have none. */
-export function targetRirOf(t: { id: string; name: string; targetRpe: number }): number | null {
-  return exerciseById(t.id)?.unit ? null : rirFor(t.targetRpe);
+type Target = { id: string; name: string; targetRpe: number };
+
+/** Whether an exercise is counted in reps. Distance, time, rounds and calories are not. */
+export function countsReps(exerciseId: string, name: string): boolean {
+  const meta = exerciseMeta(exerciseId, name);
+  return !meta?.unit && showsRepsInput(meta?.trackingType ?? "strength");
+}
+
+/** Reps in reserve for a planned exercise. Distance, time, rounds and calories have none: they get an effort. */
+export function targetRirOf(t: Target): number | null {
+  return countsReps(t.id, t.name) ? rirFor(t.targetRpe) : null;
+}
+
+export const TARGET_EFFORTS = [
+  { label: "Easy", rpe: 5 },
+  { label: "Steady", rpe: 7 },
+  { label: "Hard", rpe: 8 },
+] as const;
+export type TargetEffort = (typeof TARGET_EFFORTS)[number]["label"];
+
+/** The effort for a target RPE: Easy up to 5, Steady up to 7, then Hard. */
+export function effortFor(targetRpe: number): TargetEffort {
+  return TARGET_EFFORTS.find((e) => targetRpe <= e.rpe)?.label ?? "Hard";
+}
+
+/** The effort for a planned exercise that is not counted in reps. Null for one that is. */
+export function targetEffortOf(t: Target): TargetEffort | null {
+  return countsReps(t.id, t.name) ? null : effortFor(t.targetRpe);
+}
+
+/** How hard to go, whatever the exercise: "2 RIR" or "Steady". */
+export function targetHint(t: Target): string | null {
+  const rir = targetRirOf(t);
+  return rir !== null ? `${rir} RIR` : targetEffortOf(t);
+}
+
+/** How hard to go, for a screen reader. */
+export function targetHintSpoken(t: Target): string {
+  const rir = targetRirOf(t);
+  if (rir !== null) return `Keep ${rir} ${rir === 1 ? "rep" : "reps"} in reserve.`;
+  const effort = targetEffortOf(t);
+  return effort ? `${effort} effort.` : "";
+}
+
+/** The hint for an exercise in a workout under way. Its sets hold the plan's RPE, so a swap keeps the target. */
+export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets">): string | null {
+  return targetHint({ id: e.exerciseId, name: e.name, targetRpe: liveRpe(e) });
+}
+
+function liveRpe(e: Pick<LiveExercise, "targetRir" | "sets">): number {
+  return e.targetRir !== null ? 10 - e.targetRir : (e.sets.find((s) => s.setType !== "warmup")?.rpe ?? 8);
+}
+
+/** An exercise with its amount beside it: "Run · 800 m", "Ski erg · 1,000 m". Lifts are just their name. */
+export function exerciseTitle(exerciseId: string, name: string, reps: string): string {
+  const meta = exerciseMeta(exerciseId, name);
+  return meta?.unit && meta.type === "cardio" ? `${name} · ${targetText(reps, exerciseId, name)}` : name;
+}
+
+/** "4 sets · 800 m · 2 min rest · Hard". The amount is left out when exerciseTitle already shows it. */
+export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }): string {
+  const titled = exerciseTitle(t.id, t.name, t.reps) !== t.name;
+  const rest = t.restSec <= 0 && t.sets === 1 ? null : restText(t.restSec);
+  return [t.sets === undefined ? null : `${t.sets} ${t.sets === 1 ? "set" : "sets"}`, titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t)].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- History and progression
@@ -290,6 +351,7 @@ export type SessionExerciseDetail = {
   reps: string;
   restSec: number;
   targetRir: number | null;
+  targetRpe: number;
   /** Today's weights and reps, as the logger will prefill them. */
   plannedSets: Array<{ weightKg: number; reps: number }>;
   suggestion: string | null;
@@ -310,6 +372,7 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
       reps: t.reps,
       restSec: t.restSec,
       targetRir: targetRirOf(t),
+      targetRpe: t.targetRpe,
       plannedSets: p.sets,
       suggestion: p.suggestion,
       pickWeight: p.pickWeight,

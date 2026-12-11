@@ -14,7 +14,7 @@ import type { Sex } from "./goals.ts";
 import { exerciseMuscleWeights, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry } from "./programmes.ts";
 import type { ScheduledSession } from "./week-schedule.ts";
-import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type Thresholds } from "./strength-standards.ts";
+import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type StrengthStandards, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
 export const VOLUME_BASIS_NOTE = "Based on your training, not a strength test";
@@ -88,6 +88,8 @@ export type MapInput = {
   weights?: Record<string, MuscleWeight[]> | undefined;
   /** The first day of training, when `sets` holds only recent ones (the replay keeps the last 90 days). */
   trainingSince?: string | null | undefined;
+  /** Today's strength standards unless given: the replay scores old workouts with the standards of their day. */
+  standards?: StrengthStandards | undefined;
 };
 
 export type LiftResult = {
@@ -166,7 +168,7 @@ export function bestLifts(input: MapInput): Map<StandardLift, LiftResult> {
   const out = new Map<StandardLift, LiftResult>();
   const consider = (lift: StandardLift, e1rmKg: number, date: string, typedIn: boolean) => {
     if (e1rmKg <= 0) return;
-    const t = standardFor(lift, input.sex, input.age, input.bodyweightKg);
+    const t = standardFor(lift, input.sex, input.age, input.bodyweightKg, input.standards);
     if (!t || input.bodyweightKg <= 0) return;
     const ratio = e1rmKg / input.bodyweightKg;
     const prev = out.get(lift);
@@ -338,15 +340,6 @@ export function setsText(done: number, target: number): string {
   if (target <= 0) return `${about}${n} ${n === 1 ? "set" : "sets"}`;
   return `${about}${n} of ${to} ${to === 1 ? "set" : "sets"}`;
 }
-
-/** "How this is worked out", one idea a line. */
-export const SETS_EXPLAINED: ReadonlyArray<{ title: string; body: string }> = [
-  { title: "Main muscles count as 1 set", body: "A set of bench press is 1 set for your chest." },
-  { title: "Helping muscles count as half a set", body: "The same set is half a set for your triceps and front shoulders." },
-  { title: "Shown as whole numbers", body: "Half sets are rounded, so you may see “about”." },
-  { title: "Warm-ups are not counted", body: "Only working sets you tick, from Monday to today." },
-  { title: "Behind means a missed session", body: "Sessions still ahead this week show as “Still to come”." },
-];
 
 const listLabels = (rows: readonly WeekRegion[], n = 3) => {
   const named = rows.slice(0, n).map((r) => r.label.toLowerCase());

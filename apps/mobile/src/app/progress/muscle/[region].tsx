@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { HowLink } from "@/components/HowLink";
 import { useMuscleMap } from "@/data/progress";
 import { radius, space, Text, useColours, useScheme } from "@/ui";
 
@@ -33,6 +34,7 @@ export default function MuscleDetail() {
         <Text variant="title" tone="accent">{levelText}</Text>
         {r ? <Text>{r.next}</Text> : null}
         {r?.typedInOnly ? <Text variant="caption" tone="muted">From the best lifts you added. Log the lift to earn XP for it.</Text> : null}
+        <HowLink topic="muscles" />
       </View>
 
       {r && r.basis === "strength" && r.lifts.length ? (
@@ -69,9 +71,7 @@ export default function MuscleDetail() {
         ) : (
           <Text tone="muted">{week?.done ? `${capital(setsText(week.done, 0))} so far. Your plan has none for this muscle.` : "Your plan has no sets for this muscle this week."}</Text>
         )}
-        <Pressable onPress={() => router.push("/progress/sets-explained")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}>
-          <Text variant="label" tone="accent">How this is worked out</Text>
-        </Pressable>
+        <HowLink topic="week" />
       </View>
 
       {suggestions.length ? (

@@ -4,7 +4,7 @@ import { isOwnDay } from "@4core/core/own-sessions";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
 import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
-import { restText, sessionDetail, setText, targetText } from "@4core/core/workout-session";
+import { exerciseTitle, restText, sessionDetail, setText, targetHint, targetHintSpoken, targetSummary, targetText } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -82,21 +82,19 @@ export default function SessionScreen() {
             <Text variant="heading">{day.title}</Text>
             <Text tone="muted">{weekItemDetail(day)}</Text>
             {isOwnDay(day) ? <Text tone="muted">Train with your club or coach, then log it here.</Text> : day.exercises.map((e, i) => (
-              <Text key={i} variant="bodyStrong">{e.sets > 1 ? `${e.sets} × ` : ""}{targetText(e.reps, e.id, e.name)} · {e.name}{e.sets > 1 && e.restSec > 0 ? ` · ${restText(e.restSec)}` : ""}</Text>
+              <Text key={i} variant="bodyStrong">{e.name} · {e.sets > 1 ? `${e.sets} × ` : ""}{targetText(e.reps, e.id, e.name)} · {targetHint(e)}{e.sets > 1 && e.restSec > 0 ? ` · ${restText(e.restSec)}` : ""}</Text>
             ))}
           </Card>
         ) : (
           detail?.exercises.map((e, i) => (
-            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} ${e.sets === 1 ? "set" : "sets"} of ${targetText(e.reps, e.exerciseId, e.name)}. ${restText(e.restSec)}.${e.targetRir !== null ? ` Keep ${e.targetRir} reps in reserve.` : ""}`}>
+            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} ${e.sets === 1 ? "set" : "sets"} of ${targetText(e.reps, e.exerciseId, e.name)}. ${restText(e.restSec)}. ${targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe })}`}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
                 <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
                   <Text variant="label" tone="accent">{i + 1}</Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text variant="subheading">{e.name}</Text>
-                  <Text variant="caption" tone="muted">
-                    {e.sets} {e.sets === 1 ? "set" : "sets"} · {targetText(e.reps, e.exerciseId, e.name)} · {restText(e.restSec)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""}
-                  </Text>
+                  <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
+                  <Text variant="caption" tone="muted">{targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe })}</Text>
                 </View>
               </View>
               <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>

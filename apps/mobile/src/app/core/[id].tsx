@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { HowLink } from "@/components/HowLink";
 import { useTodayCores } from "@/data/fuel";
 import { Button, space, Text, useColours, type CoreKey } from "@/ui";
 
@@ -9,7 +10,7 @@ const CORES: Record<CoreKey, { name: string; fills: string; action: string; go: 
   energy: { name: "Energy", fills: "Calories and protein against today’s targets.", action: "Log food", go: () => router.replace("/log") },
   performance: {
     name: "Performance",
-    fills: "Closes when you log today’s workout.",
+    fills: "Closes when you finish at least half of today’s sets.",
     action: "Go to Train",
     go: () => {
       router.dismissAll();
@@ -40,6 +41,7 @@ export default function CoreSheet() {
         </View>
       </View>
       <Text variant="body" tone="muted">{core.fills}</Text>
+      <HowLink topic={id} />
     </SheetScreen>
   );
 }

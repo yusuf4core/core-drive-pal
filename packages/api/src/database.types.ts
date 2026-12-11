@@ -1678,12 +1678,14 @@ export type Database = {
       xp_events: {
         Row: {
           created_at: string
+          event_key: string | null
           event_on: string
           everyday: boolean
           id: string
           label: string
           month_key: string
           occurred_at: string
+          scoring_version: number
           type: Database["public"]["Enums"]["xp_event_type"]
           updated_at: string
           user_id: string
@@ -1694,12 +1696,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          event_key?: string | null
           event_on: string
           everyday?: boolean
           id?: string
           label?: string
           month_key: string
           occurred_at?: string
+          scoring_version?: number
           type: Database["public"]["Enums"]["xp_event_type"]
           updated_at?: string
           user_id: string
@@ -1709,12 +1713,14 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          event_key?: string | null
           event_on?: string
           everyday?: boolean
           id?: string
           label?: string
           month_key?: string
           occurred_at?: string
+          scoring_version?: number
           type?: Database["public"]["Enums"]["xp_event_type"]
           updated_at?: string
           user_id?: string

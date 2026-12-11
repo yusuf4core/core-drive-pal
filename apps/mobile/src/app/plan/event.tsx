@@ -1,6 +1,6 @@
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
-import { addDays, eventDateError, PHASE_LABELS, shortDate, weeksText } from "@4core/core/goal-phases";
+import { eventDateError, eventIn, planWeeks, PHASE_LABELS, shortDate, weeksText } from "@4core/core/goal-phases";
 import { cleanConfig, daysRange, defaultKit, EVENT_GOAL_INFO, EVENT_GOALS, goalPlanId, goalPlanRules, goalPlanState, KIT_FOR, KIT_LABELS, readGoalConfig, stationSwaps, type EventGoal, type GoalPlanConfig, type Kit } from "@4core/core/goal-plans";
 import { WEEKDAY_SHORT } from "@4core/core/plan-editor";
 import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
@@ -47,7 +47,7 @@ function EventForm() {
   const equipment = prefs.equipment ?? profile.data?.equipment ?? "gym";
 
   const [goal, setGoal] = useState<EventGoal>(current?.goal ?? "hybrid-race");
-  const [when, setWhen] = useState(() => split(current && !eventDateError(current.eventDate, today) ? current.eventDate : addDays(today, 70)));
+  const [when, setWhen] = useState(() => split(current && !eventDateError(current.eventDate, today) ? current.eventDate : eventIn(10, today)));
   const [days, setDays] = useState(current?.days ?? 4);
   const [kit, setKit] = useState<Kit[]>(() => current?.kit ?? defaultKit(goal, equipment));
   const [ownDays, setOwnDays] = useState<number[]>(current?.ownDays ?? []);
@@ -120,9 +120,9 @@ function EventForm() {
         </View>
 
         <Card>
-          <DateOfBirthField label={info.eventWord} hint={config ? `${weeksText(preview!.weeksToGo + 1)}, counting this one.` : "Between 2 weeks and a year away."} value={when} onChange={setWhen} error={error} />
+          <DateOfBirthField label={info.eventWord} hint={config ? `${weeksText(preview!.weeksToGo)}, counting this one.` : "Between 2 weeks and a year away."} value={when} onChange={setWhen} error={error} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            {WEEKS.map((n) => <Chip key={n} label={`${n} weeks`} selected={eventDate === addDays(today, n * 7)} onPress={() => { haptic.selection(); setWhen(split(addDays(today, n * 7))); }} />)}
+            {WEEKS.map((n) => <Chip key={n} label={`${n} weeks`} selected={typed && !error && planWeeks(today, eventDate) === n} onPress={() => { haptic.selection(); setWhen(split(eventIn(n, today))); }} />)}
           </View>
         </Card>
 

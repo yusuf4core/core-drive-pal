@@ -1,6 +1,6 @@
 import { Check, ChevronRight } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, Switch, useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space } from "./tokens";
@@ -40,6 +40,8 @@ type RowProps = {
 export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
+  // At large text the value goes under the label, so neither is cut short.
+  const stacked = useWindowDimensions().fontScale >= 1.35;
   const onPress = toggle ? () => toggle.onChange(!toggle.value) : press;
   return (
     <Pressable
@@ -51,10 +53,11 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
     >
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={1}>{label}</Text>
-        {detail ? <Text variant="caption" tone="muted" numberOfLines={2}>{detail}</Text> : null}
+        <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={stacked ? undefined : 1}>{label}</Text>
+        {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 2}>{detail}</Text> : null}
+        {value && stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
       </View>
-      {value ? <Text variant="body" tone="muted">{value}</Text> : null}
+      {value && !stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
       {choice ? (selected ? <Check size={20} color={c.accentText} /> : <View style={{ width: 20 }} />) : null}
       {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accent }} importantForAccessibility="no" accessibilityElementsHidden /> : null}
       {onPress && !destructive && !choice && !toggle ? <ChevronRight size={18} color={c.textMuted} /> : null}

@@ -122,6 +122,12 @@ async function seededUser() {
   const coreLedger = ledger.map(key).sort();
   check("seeded member: saved xp_events equal the core ledger", xpEvents === ledger.length && JSON.stringify(savedLedger) === JSON.stringify(coreLedger), { saved: savedLedger.length, core: coreLedger.length });
 
+  // What is earned stays earned: another sync, with those events saved, changes nothing.
+  const again = await syncGame(db);
+  check("seeded member: syncing again keeps every XP event, level and badge", again.xp === core.xp && again.level === core.level && JSON.stringify(again.badges) === JSON.stringify(core.badges), again);
+  const { data: scored } = await admin.from("xp_events").select("event_key, scoring_version").eq("user_id", userId);
+  check("seeded member: every XP event keeps its id and scoring version", (scored ?? []).length === ledger.length && (scored ?? []).every((e) => e.event_key && e.scoring_version >= 1), scored?.slice(0, 3));
+
   const { data: badges } = await admin.from("user_badges").select("badges(code)").eq("user_id", userId);
   const codes = (badges ?? []).map((b) => (b.badges as unknown as { code: string }).code).filter((c) => (REPLAY_BADGES as readonly string[]).includes(c)).sort();
   check("seeded member: saved badges equal packages/core", JSON.stringify(codes) === JSON.stringify(core.badges), { saved: codes, core: core.badges });

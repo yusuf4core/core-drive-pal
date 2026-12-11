@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   bestLifts, earnedLevels, LEVEL_BADGES, muscleMap, NOT_ENOUGH_DATA, REGION_KEY_LIFTS, suggestedExercises, trainingSpan, VOLUME_BASIS_NOTE,
-  SETS_EXPLAINED, setsText, VOLUME_REGIONS, weekByRegion, weekStart,
+  setsText, VOLUME_REGIONS, weekByRegion, weekStart,
 } from "../src/muscle-map.ts";
 import { contrast, MUSCLE_SHADES, simulateColourBlind } from "../src/muscle-colours.ts";
 import { MUSCLE_REGIONS } from "../src/muscle-regions.ts";
@@ -231,10 +231,6 @@ describe("this week", () => {
     expect(setsText(12.5, 11)).toBe("about 13 of 11 sets");
     expect(setsText(1, 0)).toBe("1 set");
     for (let d = 0; d < 30; d += 0.5) for (let t = 0; t < 30; t += 0.5) expect(setsText(d, t)).not.toContain(".");
-  });
-
-  it("explains that helping muscles count as half a set", () => {
-    expect(SETS_EXPLAINED.map((x) => x.title).join(" ")).toContain("half a set");
   });
 
   it("sums up the week in one short line", () => {

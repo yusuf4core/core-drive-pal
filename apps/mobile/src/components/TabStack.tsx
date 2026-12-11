@@ -24,7 +24,7 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
         headerBlurEffect: ios && !isLiquidGlassAvailable() ? "systemChromeMaterial" : undefined,
         headerShadowVisible: false,
         headerLargeTitleShadowVisible: false,
-        headerTintColor: c.accentText,
+        headerTintColor: c.text,
         headerStyle: ios ? undefined : { backgroundColor: c.bg },
         headerTitleStyle: { fontFamily: fonts.display, color: c.text },
         headerLargeTitleStyle: { fontFamily: fonts.display, color: c.text },

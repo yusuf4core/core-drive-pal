@@ -50,7 +50,7 @@ export function templateFromLive(w: Pick<LiveWorkout, "exercises">): ExerciseTem
     .map((e): ExerciseTemplate | null => {
       const sets = e.sets.filter((s) => s.setType !== "warmup").length;
       if (!sets) return null;
-      return { id: e.exerciseId, name: e.name, sets: Math.min(10, sets), reps: e.targetReps, targetRpe: e.targetRir === null ? 8 : 10 - e.targetRir, restSec: e.restSec, isLower: e.isLower, alternatives: [] };
+      return { id: e.exerciseId, name: e.name, sets: Math.min(10, sets), reps: e.targetReps, targetRpe: e.targetRir === null ? (e.sets[0]?.rpe ?? 8) : 10 - e.targetRir, restSec: e.restSec, isLower: e.isLower, alternatives: [] };
     })
     .filter((e): e is ExerciseTemplate => e !== null)
     .slice(0, MAX_TEMPLATE_EXERCISES);

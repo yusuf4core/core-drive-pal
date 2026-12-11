@@ -7,14 +7,18 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivatePlan, usePlanChoices } from "@/data/library";
 import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
 
-/** The phases as one bar, each as wide as its weeks, with the phase you are in filled. */
+/** The plan as one bar, a piece for each week: the weeks done in grey, the phase you are in filled, the rest to come. */
 export function PhaseBar({ blocks, current }: { blocks: PhaseBlock[]; current: PhaseBlock["phase"] | null }) {
   const c = useColours();
   return (
-    <View style={{ gap: space.sm }} accessible accessibilityLabel={blocks.map((b) => `${PHASE_LABELS[b.phase]}, ${weeksText(b.weeks)}`).join(". ")}>
+    <View style={{ gap: space.sm }} accessible accessibilityLabel={`${blocks.map((b) => `${PHASE_LABELS[b.phase]}, ${weeksText(b.weeks)}`).join(". ")}. ${weeksText(blocks.reduce((n, b) => n + b.left, 0))} left of ${blocks.reduce((n, b) => n + b.weeks, 0)}.`}>
       <View style={{ flexDirection: "row", gap: space.xs }}>
         {blocks.map((b) => (
-          <View key={b.phase} style={{ flex: b.weeks, height: 8, borderRadius: radius.pill, backgroundColor: b.phase === current ? c.accent : c.track }} />
+          <View key={b.phase} style={{ flex: b.weeks, flexDirection: "row", gap: 2, borderRadius: radius.pill, overflow: "hidden" }}>
+            {Array.from({ length: b.weeks }, (_, i) => (
+              <View key={i} style={{ flex: 1, height: 8, backgroundColor: i < b.weeks - b.left ? c.textMuted : b.phase === current ? c.accent : c.track }} />
+            ))}
+          </View>
         ))}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs }}>

@@ -366,20 +366,20 @@ const SPORT_CUES = ["Log the minutes you trained.", "Rate how hard it felt.", "Y
 
 // EVENT PLANS: race stations, functional fitness, fight camp, own sport sessions and repeatable benchmarks.
 const EVENT_ROWS: EventRow[] = [
-  [["run-distance", "Run for Distance", "cardio", "full_body", ["quads", "calves", "hamstrings"], ["glutes", "abs"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "metres"],
-  [["run-minutes", "Run for Time", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "minutes"],
-  [["row-distance", "Row for Distance", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "biceps", "abs"], "machine", "cardio", "beginner", "row_erg"], "cardio", "metres"],
-  [["ski-distance", "Ski Erg for Distance", "cardio", "full_body", ["lats", "triceps", "abs"], ["glutes"], "machine", "cardio", "beginner", "row_erg"], "cardio", "metres"],
-  [["row-calories", "Row for Calories", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "biceps", "abs"], "machine", "cardio", "beginner", "row_erg"], "cardio", "calories"],
-  [["bike-calories", "Air Bike for Calories", "cardio", "full_body", ["quads", "front_delts"], ["glutes", "upper_back"], "machine", "cardio", "beginner", "bike"], "cardio", "calories"],
+  [["run-distance", "Run", "cardio", "full_body", ["quads", "calves", "hamstrings"], ["glutes", "abs"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "metres"],
+  [["run-minutes", "Run", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "minutes"],
+  [["row-distance", "Row", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "biceps", "abs"], "machine", "cardio", "beginner", "row_erg"], "cardio", "metres"],
+  [["ski-distance", "Ski erg", "cardio", "full_body", ["lats", "triceps", "abs"], ["glutes"], "machine", "cardio", "beginner", "row_erg"], "cardio", "metres"],
+  [["row-calories", "Row", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "biceps", "abs"], "machine", "cardio", "beginner", "row_erg"], "cardio", "calories"],
+  [["bike-calories", "Bike", "cardio", "full_body", ["quads", "front_delts"], ["glutes", "upper_back"], "machine", "cardio", "beginner", "bike"], "cardio", "calories"],
   [["shuttle-run", "Shuttle Run", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "metres"],
   [["sled-push-distance", "Weighted Sled Push", "carry", "full_body", ["quads", "glutes", "calves"], ["abs", "triceps"], "other", "strength", "intermediate", "carry", ["Arms long or bent, body at a low angle.", "Short, quick steps through the ball of the foot.", "Keep the sled moving."]], "loaded-time", "metres"],
   [["sled-pull-distance", "Weighted Sled Pull", "carry", "full_body", ["upper_back", "hamstrings"], ["biceps", "forearms", "glutes"], "other", "strength", "intermediate", "row", ["Sit your hips back and brace.", "Pull hand over hand, or walk back with straight arms.", "Keep the rope tight between pulls."]], "loaded-time", "metres"],
   [["burpee-broad-jump", "Burpee Broad Jump", "cardio", "full_body", ["quads", "glutes", "chest"], ["abs", "triceps", "calves"], "bodyweight", "strength", "intermediate", "jump", ["Chest to the floor, then step or jump up.", "Jump forward with both feet.", "Land soft and settle before the next one."]], "bodyweight", "metres"],
-  [["farmers-carry-distance", "Farmer’s Carry for Distance", "carry", "full_body", ["forearms", "upper_back", "abs"], ["glutes", "calves"], "dumbbell", "strength", "beginner", "carry"], "loaded-time", "metres"],
+  [["farmers-carry-distance", "Farmer’s carry", "carry", "full_body", ["forearms", "upper_back", "abs"], ["glutes", "calves"], "dumbbell", "strength", "beginner", "carry"], "loaded-time", "metres"],
   [["backpack-carry", "Loaded Backpack Carry", "carry", "full_body", ["upper_back", "abs"], ["glutes", "calves"], "other", "strength", "beginner", "carry"], "loaded-time", "metres"],
   [["sandbag-lunge", "Sandbag Lunge", "lunge", "legs", ["quads", "glutes"], ["hamstrings", "abs"], "other", "strength", "intermediate", "lunge"], "loaded-time", "metres"],
-  [["lunge-distance", "Walking Lunge for Distance", "lunge", "legs", ["quads", "glutes"], ["hamstrings", "abs"], "bodyweight", "strength", "beginner", "lunge"], "bodyweight", "metres"],
+  [["lunge-distance", "Walking lunge", "lunge", "legs", ["quads", "glutes"], ["hamstrings", "abs"], "bodyweight", "strength", "beginner", "lunge"], "bodyweight", "metres"],
   [["wall-ball", "Wall Ball", "squat", "full_body", ["quads", "front_delts", "glutes"], ["triceps", "abs"], "other", "strength", "beginner", "squat", ["Squat with the ball at your chest.", "Drive up and throw in one movement.", "Catch it soft and go straight into the next squat."]], "strength"],
   [["med-ball-slam", "Medicine Ball Slam", "core", "full_body", ["abs", "lats"], ["front_delts", "triceps"], "other", "strength", "beginner", "crunch", ["Reach tall with the ball overhead.", "Throw it down as hard as you can.", "Reset your feet before each one."]], "strength"],
   [["med-ball-rotation", "Medicine Ball Rotational Throw", "core", "core", ["obliques", "abs"], ["glutes", "front_delts"], "other", "strength", "intermediate", "twist", ["Stand side on to a wall.", "Turn from your hips, then let the ball go.", "Do every rep on one side, then swap."]], "strength"],
@@ -457,6 +457,28 @@ export function allExercises(): Exercise[] {
 
 /** Ids that were merged into another exercise. Old workouts, plans and templates still find theirs. */
 export const MERGED_EXERCISE_IDS: Readonly<Record<string, string>> = { "cable-lat-pulldown": "lat-pulldown" };
+
+/** Names these exercises had before. Saved plans, templates and workouts may still hold them. */
+const OLD_NAMES: Readonly<Record<string, string>> = {
+  "run-distance": "Run for Distance",
+  "run-minutes": "Run for Time",
+  "row-distance": "Row for Distance",
+  "row-calories": "Row for Calories",
+  "ski-distance": "Ski Erg for Distance",
+  "bike-calories": "Air Bike for Calories",
+  "farmers-carry-distance": "Farmer’s Carry for Distance",
+  "lunge-distance": "Walking Lunge for Distance",
+};
+
+/** A saved exercise's name today: an old name becomes the new one, and any other is kept as it is. */
+export function currentExerciseName(id: string, name: string): string {
+  return OLD_NAMES[id] === name ? (BY_ID.get(id)?.name ?? name) : name;
+}
+
+/** "Distance", "Time": what tells two exercises with one name apart, such as Run. Null when it is counted in reps. */
+export function countedIn(exercise: Pick<Exercise, "unit">): string | null {
+  return exercise.unit ? { metres: "Distance", minutes: "Time", calories: "Calories", rounds: "Rounds" }[exercise.unit] : null;
+}
 
 export function exerciseById(id: string): Exercise | undefined {
   return BY_ID.get(MERGED_EXERCISE_IDS[id] ?? id) ?? CUSTOM_BY_ID.get(id);

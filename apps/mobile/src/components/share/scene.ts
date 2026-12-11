@@ -223,9 +223,11 @@ function muscles(c: ShareCards, t: Theme, room: number): Block[] {
   return [...head, bodies, gap(30), legend];
 }
 
-function perspective(c: ShareCards, t: Theme, size: ShareSize): Block[] {
-  const panelH = size === "story" ? 640 : 460;
-  // Artwork is drawn on a 320 x 150 canvas.
+function perspective(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
+  const eyebrow = textBlock("Perspective", { font: "Geist_600SemiBold", size: 38, fill: t.accent });
+  const line = textBlock(c.comparison.text, { font: "Saira_700Bold", size: 80, min: 52, lines: 4, fill: t.text, leading: 1.12 });
+  // A long line takes its room from the panel. Artwork is drawn on a 320 x 150 canvas.
+  const panelH = Math.min(size === "story" ? 640 : 460, room - eyebrow.h - line.h - 82);
   const scale = 2.5;
   const panel: Block = {
     h: panelH,
@@ -234,7 +236,7 @@ function perspective(c: ShareCards, t: Theme, size: ShareSize): Block[] {
       { kind: "group", x: (W - 320 * scale) / 2, y: y + (panelH - 150 * scale) / 2, scale, nodes: comparisonArt(c.comparison.object, { main: t.accent, shade: t.soft, cut: t.panel, dark: t.ink === "white" ? "#8d8796" : "#3a3540" }) },
     ],
   };
-  return [textBlock("Perspective", { font: "Geist_600SemiBold", size: 38, fill: t.accent }), gap(30), panel, gap(52), textBlock(c.comparison.text, { font: "Saira_700Bold", size: 80, min: 52, lines: 4, fill: t.text, leading: 1.12 })];
+  return [eyebrow, gap(30), panel, gap(52), line];
 }
 
 const CORE_NAMES = [["energy", "Energy"], ["performance", "Performance"], ["hydration", "Hydration"], ["recovery", "Recovery"]] as const;
@@ -317,6 +319,24 @@ function topRow(c: ShareCards, t: Theme, y: number): Node[] {
   return [logo(t, y), ...(c.firstName ? [{ kind: "text", x: W - MARGIN, y: y + 52, text: clip(c.firstName, "Geist_600SemiBold", 40, 480), font: "Geist_600SemiBold", size: 40, fill: t.text, anchor: "end" } as Node] : [])];
 }
 
+/** The sign-off at the foot of every card but the sticker: where its first line starts, and what it draws. */
+const SIGN_OFF: Record<ShareSize, { size: number; clear: number }> = { story: { size: 68, clear: 48 }, post: { size: 54, clear: 36 } };
+const SIGN_OFF_LINE = "Train with 4Core";
+
+/** Nothing on a card goes below this, so the sign-off always has its own space. */
+export function contentBottom(size: ShareSize): number {
+  const { size: text, clear } = SIGN_OFF[size];
+  return SHARE_SIZES[size].height - SAFE[size].bottom - 56 - Math.ceil(text * CAP) - clear;
+}
+
+function signOff(t: Theme, size: ShareSize): Node[] {
+  const bottom = SHARE_SIZES[size].height - SAFE[size].bottom;
+  return [
+    { kind: "text", x: MARGIN, y: bottom - 56, text: SIGN_OFF_LINE, font: "Saira_700Bold", size: SIGN_OFF[size].size, fill: t.text },
+    { kind: "text", x: MARGIN, y: bottom, text: "Fuel, train and recover.", font: "Geist_500Medium", size: 34, fill: t.muted },
+  ];
+}
+
 export type SceneOptions = { style: ShareStyle; size: ShareSize; picked?: readonly ShareStatId[]; hasPhoto?: boolean };
 
 /** Lays one card out. The photo card needs a photo: without one it has the stats on a plain ground. */
@@ -335,7 +355,7 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
 
   const { width, height } = SHARE_SIZES[o.size];
   const safe = SAFE[o.size];
-  const bottom = height - safe.bottom;
+  const end = contentBottom(o.size);
 
   if (id === "photo") {
     const blocks = [textBlock(c.title, { font: "Saira_700Bold", size: 92, min: 56, lines: 2, fill: t.text, leading: 1.06 }), gap(32), ...(picked.length ? [statRow(picked, { ...t, muted: t.text })] : [])];
@@ -345,22 +365,20 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
       nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: safe.top + 300, colour: t.bg, from: 0.75, to: 0 });
       // Strong by the first line of text, so it can be read over any photo.
       // Whole pixels, so the two fades meet without a line between them.
-      const text = Math.round(bottom - heightOf(blocks));
+      const text = Math.round(end - heightOf(blocks));
       nodes.push({ kind: "fade", x: 0, y: text - 340, w: width, h: 340, colour: t.bg, from: 0, to: 0.8 });
       nodes.push({ kind: "fade", x: 0, y: text, w: width, h: height - text, colour: t.bg, from: 0.8, to: 0.95 });
     } else nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 });
-    return { width, height, nodes: [...nodes, ...topRow(c, t, safe.top), ...stack(blocks, bottom - heightOf(blocks))] };
+    return { width, height, nodes: [...nodes, ...topRow(c, t, safe.top), ...stack(blocks, end - heightOf(blocks)), ...signOff({ ...t, muted: t.text }, o.size)] };
   }
 
   const top = safe.top + LOGO_H + (o.size === "story" ? 64 : 52);
-  const signOff = o.size === "story" ? 68 : 54;
-  const end = bottom - 56 - signOff - (o.size === "story" ? 48 : 36);
   const room = end - top;
   const blocks =
     id === "summary" ? summary(c, t, room, o.size)
     : id === "exercises" ? exercises(c, t, room)
     : id === "muscles" ? muscles(c, t, room)
-    : id === "perspective" ? perspective(c, t, o.size)
+    : id === "perspective" ? perspective(c, t, room, o.size)
     : c.cores ? cores(c, c.cores, t, room, o.size) : [];
   const start = top + Math.max(0, (room - heightOf(blocks)) / 2);
   return {
@@ -372,8 +390,7 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
       ...topRow(c, t, safe.top),
       ...stack(blocks, start),
       // Anchors the foot of the card, so the bottom third is never empty.
-      { kind: "text", x: MARGIN, y: bottom - 56, text: "Train with 4Core", font: "Saira_700Bold", size: signOff, fill: t.text },
-      { kind: "text", x: MARGIN, y: bottom, text: "Fuel, train and recover.", font: "Geist_500Medium", size: 34, fill: t.muted },
+      ...signOff(t, o.size),
     ],
   };
 }

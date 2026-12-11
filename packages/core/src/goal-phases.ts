@@ -68,6 +68,11 @@ export function planWeeks(startDate: string, eventDate: string): number {
   return Math.max(1, daysFrom(mondayOf(startDate), mondayOf(eventDate)) / 7 + 1);
 }
 
+/** The Saturday that makes a plan begun today this many weeks long, counting this one. */
+export function eventIn(weeks: number, today: string): string {
+  return addDays(mondayOf(today), (weeks - 1) * 7 + 5);
+}
+
 /** A past week: how many sessions were planned and how many were done. */
 export type WeekRecord = { planned: number; done: number };
 
@@ -155,18 +160,20 @@ export function layOutWeeks(startDate: string, eventDate: string, past: readonly
   return out;
 }
 
-export type PhaseBlock = { phase: Phase; weeks: number; from: string; to: string };
+/** `left` is how many of its weeks are still to be trained, counting this one. */
+export type PhaseBlock = { phase: Phase; weeks: number; left: number; from: string; to: string };
 
-/** The weeks as blocks: "Base, 3 weeks from 14 Dec". */
-export function phaseBlocks(weeks: readonly PlanWeek[], eventDate: string): PhaseBlock[] {
+/** The weeks as blocks: "Base, 3 weeks from 14 Dec". `now` is the week the plan is in; past the last, none are left. */
+export function phaseBlocks(weeks: readonly PlanWeek[], eventDate: string, now = 1): PhaseBlock[] {
   const out: PhaseBlock[] = [];
   for (const w of weeks) {
     const last = out.at(-1);
     const to = addDays(w.monday, 6) > eventDate ? eventDate : addDays(w.monday, 6);
     if (last && last.phase === w.phase) {
       last.weeks++;
+      if (w.week >= now) last.left++;
       last.to = to;
-    } else out.push({ phase: w.phase, weeks: 1, from: w.monday, to });
+    } else out.push({ phase: w.phase, weeks: 1, left: w.week >= now ? 1 : 0, from: w.monday, to });
   }
   return out;
 }
@@ -175,9 +182,11 @@ export function weeksText(n: number): string {
   return `${n} ${n === 1 ? "week" : "weeks"}`;
 }
 
-/** "Build, 6 weeks to go", "Taper, event week". */
+/**
+ * "Build, 6 weeks to go", "Taper, event week". The weeks count this one, so they are the weeks left in the phase bar.
+ */
 export function phaseLine(phase: Phase, weeksToGo: number): string {
-  return `${PHASE_LABELS[phase]}, ${weeksToGo <= 0 ? "event week" : `${weeksText(weeksToGo)} to go`}`;
+  return `${PHASE_LABELS[phase]}, ${weeksToGo <= 1 ? "event week" : `${weeksText(weeksToGo)} to go`}`;
 }
 
 /** What changed after missed weeks, in plain words. Null when last week went to plan. */
@@ -189,7 +198,8 @@ export function adjustmentText(weeks: readonly PlanWeek[], current: PlanWeek, ev
   const now = missed === 1 ? "This one picks up where you left off, a little lighter." : "This one is lighter, to ease you back in.";
   const planned = splitPhases(weeks.length);
   const changed = (["base", "build", "peak"] as const)
-    .map((p) => ({ p, was: planned[p], is: weeks.filter((w) => w.phase === p && !w.missed).length }))
+    // The same counts as the phase bar, missed weeks included.
+    .map((p) => ({ p, was: planned[p], is: weeks.filter((w) => w.phase === p).length }))
     .filter((x) => x.is !== x.was);
   const moved = changed.map((x) => `${PHASE_LABELS[x.p]} is now ${weeksText(x.is)}, not ${x.was}.`).join(" ");
   const taper = weeks.find((w) => w.phase === "taper");

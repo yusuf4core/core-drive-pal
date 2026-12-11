@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { exerciseById, EXERCISES } from "../src/exercises.ts";
-import { adjustmentText, addDays, eventDateError, layOutWeeks, mondayOf, phaseBlocks, phaseLine, planWeeks, splitPhases, weekMissed } from "../src/goal-phases.ts";
+import { adjustmentText, addDays, eventDateError, eventIn, layOutWeeks, mondayOf, phaseBlocks, phaseLine, planWeeks, splitPhases, weekMissed } from "../src/goal-phases.ts";
 import { benchmarkIds, cleanConfig, daysRange, defaultKit, EVENT_GOALS, EVENT_GOAL_INFO, goalPlanId, goalPlanState, goalPlanRules, goalWeek, KIT, KIT_FOR, readGoalConfig, sessionCap, sessionWeekdays, stationSwaps, STATIONS, weekRecords } from "../src/goal-plans.ts";
 import { generateTrainingPlan, DEFAULT_PLAN_PREFS } from "../src/training-plan.ts";
 
@@ -53,7 +53,7 @@ describe("phase split", () => {
     const w = layOutWeeks(START, "2027-02-27");
     expect(phases(w)).toBe("base base base build build build build peak peak taper taper");
     expect(w.at(-1).monday).toBe("2027-02-22");
-    expect(phaseBlocks(w, "2027-02-27").at(-1)).toEqual({ phase: "taper", weeks: 2, from: "2027-02-15", to: "2027-02-27" });
+    expect(phaseBlocks(w, "2027-02-27").at(-1)).toEqual({ phase: "taper", weeks: 2, left: 2, from: "2027-02-15", to: "2027-02-27" });
   });
   it("lightens the week after 3 full ones, and cuts the taper", () => {
     const w = layOutWeeks(START, "2027-02-27");
@@ -63,8 +63,8 @@ describe("phase split", () => {
   });
   it("says the phase and weeks to go", () => {
     expect(phaseLine("build", 6)).toBe("Build, 6 weeks to go");
-    expect(phaseLine("taper", 1)).toBe("Taper, 1 week to go");
-    expect(phaseLine("taper", 0)).toBe("Taper, event week");
+    expect(phaseLine("taper", 2)).toBe("Taper, 2 weeks to go");
+    expect(phaseLine("taper", 1)).toBe("Taper, event week");
   });
 });
 
@@ -117,7 +117,7 @@ describe("missed weeks", () => {
   });
   it("explains the change, and stays quiet when there is none", () => {
     const w = layOutWeeks(START, event, [FULL, NONE]);
-    expect(adjustmentText(w, w[2], event)).toBe("You missed most of last week. This one picks up where you left off, a little lighter. Build is now 3 weeks, not 4. Your taper still starts 15 Feb.");
+    expect(adjustmentText(w, w[2], event)).toBe("You missed most of last week. This one picks up where you left off, a little lighter. Base is now 4 weeks, not 3. Build is now 3 weeks, not 4. Your taper still starts 15 Feb.");
     expect(adjustmentText(w, w[0], event)).toBeNull();
     const two = layOutWeeks(START, event, [NONE, NONE]);
     expect(adjustmentText(two, two[2], event)).toContain("You missed 2 weeks.");
@@ -132,14 +132,14 @@ describe("plan state", () => {
   const log = (...dates) => dates.map((date) => ({ programmeId: id, date }));
   it("starts in base with all the weeks ahead", () => {
     const s = goalPlanState(c, [], START);
-    expect(s.line).toBe("Base, 10 weeks to go");
+    expect(s.line).toBe("Base, 11 weeks to go");
     expect(s.adjustment).toBeNull();
     expect(s.programme.days).toHaveLength(4);
   });
   it("moves on when weeks are trained", () => {
     const dates = [0, 1, 2, 3].flatMap((w) => [0, 1, 3, 5].map((d) => addDays(START, w * 7 + d)));
     const s = goalPlanState(c, log(...dates), addDays(START, 28));
-    expect(s.line).toBe("Build, 6 weeks to go");
+    expect(s.line).toBe("Build, 7 weeks to go");
     expect(s.week.step).toBe(1);
   });
   it("adjusts after a missed week, counting only this plan’s workouts", () => {
@@ -170,6 +170,53 @@ describe("plan state", () => {
     expect(s.line).toBe("Event done");
     expect(s.adjustment).toBeNull();
     expect(goalPlanState(c, [], "2027-02-27").finished).toBe(false);
+  });
+  it("the bar adds up to the plan, and weeks to go are the weeks left in it, on every day of every plan", () => {
+    const sum = (blocks, key) => blocks.reduce((n, b) => n + b[key], 0);
+    const holds = (cfg, workouts, today) => {
+      const s = goalPlanState(cfg, workouts, today);
+      const at = `${cfg.startDate} to ${cfg.eventDate}, on ${today}`;
+      expect([at, sum(s.blocks, "weeks"), sum(s.blocks, "left")]).toEqual([at, s.totalWeeks, s.weeksToGo]);
+      expect(s.totalWeeks).toBe(planWeeks(cfg.startDate, cfg.eventDate));
+      expect(new Set(s.blocks.map((b) => b.phase)).size).toBe(s.blocks.length);
+      if (s.finished) expect([s.line, s.weeksToGo]).toEqual(["Event done", 0]);
+      else expect(s.line).toContain(s.weeksToGo === 1 ? "event week" : `${s.weeksToGo} weeks to go`);
+      return s;
+    };
+    for (const goal of EVENT_GOALS)
+      for (const startDate of [START, "2026-12-16", "2026-12-20"])
+        for (const length of [14, 20, 41, 70, 112, 364]) {
+          const cfg = config({ goal, startDate, eventDate: addDays(startDate, length) });
+          const gid = goalPlanId(cfg);
+          // Backdated: today runs from the day it began to past the event. Nothing done, all done, and every third week missed.
+          for (let d = 0; d <= length + 3; d += 3) {
+            const today = addDays(startDate, d);
+            const trained = (skip) => Array.from({ length: d }, (_, i) => i).filter((i) => !skip(Math.floor(i / 7))).map((i) => ({ programmeId: gid, date: addDays(startDate, i) }));
+            for (const skip of [() => true, () => false, (w) => w % 3 === 1]) holds(cfg, trained(skip), today);
+          }
+        }
+  });
+  it("a plan begun weeks ago counts down from its own start", () => {
+    const s = goalPlanState(config({ startDate: "2026-11-23" }), [], START);
+    expect([s.totalWeeks, s.week.week, s.weeksToGo, s.line]).toEqual([14, 4, 11, "Base, 11 weeks to go"]);
+    expect(s.blocks.map((b) => [b.phase, b.weeks, b.left])).toEqual(s.blocks.map((b) => [b.phase, b.weeks, b.phase === "base" ? b.weeks - 3 : b.weeks]));
+  });
+  it("a missed week moves weeks between phases without changing the total", () => {
+    const before = goalPlanState(c, [], START).blocks.map((b) => [b.phase, b.weeks]);
+    const s = goalPlanState(c, log(...[0, 1, 3].map((d) => addDays(START, d))), addDays(START, 14));
+    expect(before).toEqual([["base", 3], ["build", 4], ["peak", 2], ["taper", 2]]);
+    expect(s.blocks.map((b) => [b.phase, b.weeks, b.left])).toEqual([["base", 4, 2], ["build", 3, 3], ["peak", 2, 2], ["taper", 2, 2]]);
+    expect(s.line).toBe("Base, 9 weeks to go");
+    expect(s.adjustment).toContain("Base is now 4 weeks, not 3. Build is now 3 weeks, not 4.");
+  });
+  it("picking 10 weeks makes a 10 week plan, whatever day it is", () => {
+    for (let d = 0; d < 7; d++)
+      for (const n of [8, 10, 12, 16]) {
+        const today = addDays(START, d);
+        const date = eventIn(n, today);
+        expect(eventDateError(date, today)).toBeNull();
+        expect(goalPlanState(config({ startDate: today, eventDate: date }), [], today).weeksToGo).toBe(n);
+      }
   });
   it("stops the sessions two days before the event", () => {
     const s = goalPlanState(c, [], "2027-02-23");

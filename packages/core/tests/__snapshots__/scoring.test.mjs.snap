@@ -1,0 +1,165 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`scoring versions a version’s rules never change once it is out 1`] = `
+{
+  "dailyCap": 300,
+  "freezes": 2,
+  "keyLifts": {
+    "abductors": [
+      "hip-thrust",
+      "squat",
+    ],
+    "abs": [],
+    "adductor": [
+      "squat",
+      "deadlift",
+    ],
+    "back-deltoids": [
+      "row",
+      "pull-up",
+    ],
+    "biceps": [
+      "curl",
+      "pull-up",
+    ],
+    "calves": [],
+    "chest": [
+      "bench",
+    ],
+    "forearm": [],
+    "front-deltoids": [
+      "overhead-press",
+      "bench",
+    ],
+    "gluteal": [
+      "hip-thrust",
+      "squat",
+      "deadlift",
+    ],
+    "hamstring": [
+      "deadlift",
+    ],
+    "lower-back": [
+      "deadlift",
+    ],
+    "obliques": [],
+    "quadriceps": [
+      "squat",
+    ],
+    "trapezius": [
+      "deadlift",
+      "row",
+    ],
+    "triceps": [
+      "close-grip-bench",
+      "bench",
+    ],
+    "upper-back": [
+      "pull-up",
+      "row",
+    ],
+  },
+  "level10": 10,
+  "levelUpXp": {
+    "advanced": 50,
+    "elite": 100,
+    "intermediate": 25,
+  },
+  "milestones": [
+    [
+      7,
+      100,
+    ],
+    [
+      30,
+      300,
+    ],
+    [
+      50,
+      0,
+    ],
+    [
+      100,
+      0,
+    ],
+    [
+      365,
+      0,
+    ],
+  ],
+  "notInLeague": [
+    "muscle_level_up",
+  ],
+  "standards": {
+    "ageFactor": {
+      "13-15": 0.75,
+      "16-17": 0.9,
+      "18-39": 1,
+      "40-49": 0.94,
+      "50-59": 0.86,
+      "60-69": 0.77,
+      "70-79": 0.68,
+      "80+": 0.6,
+    },
+    "levelShare": {
+      "advanced": 0.65,
+      "elite": 0.85,
+      "intermediate": 0.4,
+    },
+    "p90": {
+      "female": {
+        "bench": 1.35,
+        "close-grip-bench": 1.2,
+        "curl": 0.6,
+        "deadlift": 2.66,
+        "hip-thrust": 2.7,
+        "overhead-press": 0.85,
+        "pull-up": 1.7,
+        "row": 1.2,
+        "squat": 2.26,
+      },
+      "male": {
+        "bench": 1.95,
+        "close-grip-bench": 1.7,
+        "curl": 0.9,
+        "deadlift": 3.25,
+        "hip-thrust": 3.25,
+        "overhead-press": 1.25,
+        "pull-up": 1.95,
+        "row": 1.65,
+        "squat": 2.83,
+      },
+    },
+    "pullUpFloor": {
+      "advanced": 1.1,
+      "elite": 1.2,
+      "intermediate": 1,
+    },
+  },
+  "volume": {
+    "advanced": 6,
+    "elite": 10,
+    "intermediate": 3,
+  },
+  "workout": 50,
+  "xp": {
+    "can_scan": "0/0/none",
+    "challenge_finish": "20/5/week",
+    "challenge_win": "50/5/week",
+    "coach_action": "10/2/day/everyday",
+    "daily_quest": "20/3/day",
+    "food_log_complete": "20/1/day/everyday",
+    "friend_joined": "100/10/month",
+    "group_leader": "25/1/none",
+    "meal_logged": "10/4/day/everyday",
+    "new_pr": "10/3/workout/everyday",
+    "perfect_day": "50/1/day",
+    "protein_target_hit": "25/1/day/everyday",
+    "rest_day_logged": "15/1/day/everyday",
+    "train_together": "20/2/day",
+    "water_target_hit": "10/1/day/everyday",
+    "weekly_quest": "100/2/week",
+    "workout_finished": "50/2/day/everyday",
+  },
+}
+`;
