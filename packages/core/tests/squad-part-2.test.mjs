@@ -9,7 +9,7 @@ import {
 import {
   availableChallenges, challengeById, challengeDates, challengeEndsOn, challengeProgress, challengeStatus, challengeTable, challengeTimeLeft, CHALLENGES, progressLabel,
 } from "../src/challenges.ts";
-import { aiImageVerdict, aiTextVerdict, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
+import { aiImageVerdict, aiTextVerdict, alertDelivery, isLiveBackEnd, isTestData, TEST_DATA, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { AVATAR_COLOURS, DEFAULT_POST_VISIBILITY, POST_VISIBILITIES } from "../src/squad.ts";
@@ -354,3 +354,25 @@ describe("repeated held words", () => {
   });
 });
 
+
+describe("moderation alerts: email only in production", () => {
+  const live = "https://abcdefghijklmnop.supabase.co";
+
+  test("a real member on the live back end gets an email", () => {
+    expect(alertDelivery({ backEndUrl: live, testData: false })).toBe("email");
+  });
+  test("test data is logged, never emailed, even on the live back end", () => {
+    expect(alertDelivery({ backEndUrl: live, testData: true })).toBe("log");
+  });
+  test("a local stack never emails", () => {
+    for (const url of ["http://kong:8000", "http://127.0.0.1:54321", "https://localhost:54321", undefined, "", "not a url"]) {
+      expect(isLiveBackEnd(url)).toBe(false);
+      expect(alertDelivery({ backEndUrl: url, testData: false })).toBe("log");
+    }
+  });
+  test("only an exact test_data: true in app_metadata marks test data", () => {
+    expect(isTestData(TEST_DATA)).toBe(true);
+    expect(isTestData({ ...TEST_DATA, provider: "email" })).toBe(true);
+    for (const x of [undefined, null, {}, { test_data: "true" }, { test_data: 1 }, "test_data"]) expect(isTestData(x)).toBe(false);
+  });
+});

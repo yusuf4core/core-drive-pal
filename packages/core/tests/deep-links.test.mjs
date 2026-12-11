@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { deepLinkRoute, parseDeepLink } from "../src/deep-links.ts";
+import { deepLinkRoute, parseDeepLink, postLink } from "../src/deep-links.ts";
 
 const POST = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
@@ -18,6 +18,10 @@ describe("deep links", () => {
   test("post links", () => {
     expect(parseDeepLink(`fourcore://squad/post/${POST}`)).toEqual({ kind: "post", id: POST });
     expect(parseDeepLink(`/post/${POST.toUpperCase()}`)).toEqual({ kind: "post", id: POST });
+    expect(parseDeepLink(`https://app.4corefuel.com/post/${POST}`)).toEqual({ kind: "post", id: POST });
+    expect(parseDeepLink(`fourcore://post/${POST}`)).toEqual({ kind: "post", id: POST });
+    expect(parseDeepLink(postLink(POST.toUpperCase()))).toEqual({ kind: "post", id: POST });
+    expect(postLink(POST)).toBe(`https://app.4corefuel.com/post/${POST}`);
   });
 
   test("anything else is left to the router", () => {

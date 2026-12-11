@@ -1,6 +1,7 @@
 // Live check of the deployed edge functions. Creates two users, exercises username-check, export-data and
 // delete-account, and removes everything it made. Usage: bun packages/api/tests/functions.ts
 import { createClient } from "@supabase/supabase-js";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -13,7 +14,7 @@ const users: string[] = [];
 async function user(label: string) {
   const email = `fn-${label}-${run}@example.com`;
   const password = `Fn-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
   if (error) throw error;
   users.push(data.user.id);
   const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });

@@ -232,7 +232,8 @@ async function moderationSetup(admin: Admin, me: Me, body: Body): Promise<Respon
   const setup = { openAiKey: aiConfigured(), ...alertSetup() };
   if (body["send"] !== true) return json({ ok: true, ...setup });
   const name = (await admin.from("profiles").select("first_name").eq("id", me.id).maybeSingle()).data?.first_name ?? "an admin";
-  const sent = await alertTeam({ kind: "test", itemId: "test", what: name });
+  // The setup check is asked for on purpose, so it is emailed from the live back end whoever asks.
+  const sent = await alertTeam({ kind: "test", itemId: "test", what: name }, { testData: false });
   return json({ ok: true, ...setup, sent });
 }
 

@@ -41,12 +41,12 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
       <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", gap: space.xl }}>
         {invite ? (
           <View style={{ width: 88, height: 88, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-            <Text variant="display" maxFontSizeMultiplier={1.2} style={{ fontSize: 38, lineHeight: 44, color: "#ffffff" }}>{invite.inviterInitials}</Text>
+            <Text variant="display" maxFontSizeMultiplier={1.2} style={{ fontSize: 38, lineHeight: 52, color: "#ffffff" }}>{invite.inviterInitials}</Text>
           </View>
         ) : (
           <FourMark size={88} color={c.text} />
         )}
-        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 36, lineHeight: 40 }}>
+        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 36, lineHeight: 49 }}>
           {invite ? `${invite.inviterName} invited you to train together` : "Fuel, train and recover."}
         </Text>
         <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
@@ -317,11 +317,11 @@ export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { f
       <Button label="Log a glass of water" onPress={onLog} />
     )}>
       <View style={{ alignItems: "center", gap: space.xl, paddingTop: space.md }}>
-        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 38 }}>
+        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 46 }}>
           {logged ? "Hydration started" : "Start your first core"}
         </Text>
         <HexRing colour={c.core.hydration} value={logged ? Math.max(10, pct) : 0} size={172} label={`Hydration ${logged ? pct : 0} percent`}>
-          <Text variant="title" maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 30 }}>{logged ? `${pct}%` : "0%"}</Text>
+          <Text variant="title" maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 38 }}>{logged ? `${pct}%` : "0%"}</Text>
           <Text variant="label" tone="muted" maxFontSizeMultiplier={1.2}>{formatLitres(waterMl)} of {formatLitres(waterTargetMl)} L</Text>
         </HexRing>
         {logged ? (

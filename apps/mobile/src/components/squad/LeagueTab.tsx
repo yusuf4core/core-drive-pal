@@ -66,9 +66,10 @@ function Header({ tier, league, now }: { tier: LeagueTier; league: MyLeague | nu
       {league ? <Text variant="label" align="center" style={{ color: look.text }}>{leagueEndsText(league.endsAt, now)}</Text> : null}
       {place && league ? (
         <View accessible accessibilityLabel={`You’re ${spokenPlace(place).toLowerCase()} of ${league.size}`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: space.xs, marginTop: space.xs, paddingHorizontal: space.xl, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: c.surface }}>
-          <Text tone="muted">Your place</Text>
-          <Text variant="heading">{placeText(place)}</Text>
-          <Text tone="muted">of {league.size}</Text>
+          {/* One line of text, so the spaces grow with the text size. */}
+          <Text tone="muted" align="center">
+            Your place <Text variant="heading">{placeText(place)}</Text> of {league.size}
+          </Text>
         </View>
       ) : null}
     </Card>

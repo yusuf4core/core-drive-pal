@@ -33,6 +33,7 @@ import { Route as ClaimPointsRouteImport } from './routes/claim.$points'
 import { Route as GroupCodeRouteImport } from './routes/group.$code'
 import { Route as InviteCodeRouteImport } from './routes/invite.$code'
 import { Route as LeaderIdRouteImport } from './routes/leader.$id'
+import { Route as PostIdRouteImport } from './routes/post.$id'
 import { Route as ShareWorkoutIdRouteImport } from './routes/share.$workoutId'
 import { Route as WIdRouteImport } from './routes/w.$id'
 import { Route as WorkoutDayIdRouteImport } from './routes/workout.$dayId'
@@ -158,6 +159,11 @@ const LeaderIdRoute = LeaderIdRouteImport.update({
   path: '/leader/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PostIdRoute = PostIdRouteImport.update({
+  id: '/post/$id',
+  path: '/post/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShareWorkoutIdRoute = ShareWorkoutIdRouteImport.update({
   id: '/share/$workoutId',
   path: '/share/$workoutId',
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/group/$code': typeof GroupCodeRoute
   '/invite/$code': typeof InviteCodeRoute
   '/leader/$id': typeof LeaderIdRoute
+  '/post/$id': typeof PostIdRoute
   '/share/$workoutId': typeof ShareWorkoutIdRoute
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/group/$code': typeof GroupCodeRoute
   '/invite/$code': typeof InviteCodeRoute
   '/leader/$id': typeof LeaderIdRoute
+  '/post/$id': typeof PostIdRoute
   '/share/$workoutId': typeof ShareWorkoutIdRoute
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/group/$code': typeof GroupCodeRoute
   '/invite/$code': typeof InviteCodeRoute
   '/leader/$id': typeof LeaderIdRoute
+  '/post/$id': typeof PostIdRoute
   '/share/$workoutId': typeof ShareWorkoutIdRoute
   '/w/$id': typeof WIdRoute
   '/workout/$dayId': typeof WorkoutDayIdRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/group/$code'
     | '/invite/$code'
     | '/leader/$id'
+    | '/post/$id'
     | '/share/$workoutId'
     | '/w/$id'
     | '/workout/$dayId'
@@ -332,6 +342,7 @@ export interface FileRouteTypes {
     | '/group/$code'
     | '/invite/$code'
     | '/leader/$id'
+    | '/post/$id'
     | '/share/$workoutId'
     | '/w/$id'
     | '/workout/$dayId'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/group/$code'
     | '/invite/$code'
     | '/leader/$id'
+    | '/post/$id'
     | '/share/$workoutId'
     | '/w/$id'
     | '/workout/$dayId'
@@ -383,6 +395,7 @@ export interface RootRouteChildren {
   GroupCodeRoute: typeof GroupCodeRoute
   InviteCodeRoute: typeof InviteCodeRoute
   LeaderIdRoute: typeof LeaderIdRoute
+  PostIdRoute: typeof PostIdRoute
   ShareWorkoutIdRoute: typeof ShareWorkoutIdRoute
   WIdRoute: typeof WIdRoute
   WorkoutDayIdRoute: typeof WorkoutDayIdRoute
@@ -558,6 +571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LeaderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/post/$id': {
+      id: '/post/$id'
+      path: '/post/$id'
+      fullPath: '/post/$id'
+      preLoaderRoute: typeof PostIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/share/$workoutId': {
       id: '/share/$workoutId'
       path: '/share/$workoutId'
@@ -645,6 +665,7 @@ const rootRouteChildren: RootRouteChildren = {
   GroupCodeRoute: GroupCodeRoute,
   InviteCodeRoute: InviteCodeRoute,
   LeaderIdRoute: LeaderIdRoute,
+  PostIdRoute: PostIdRoute,
   ShareWorkoutIdRoute: ShareWorkoutIdRoute,
   WIdRoute: WIdRoute,
   WorkoutDayIdRoute: WorkoutDayIdRoute,

@@ -14,6 +14,7 @@ import { createFourCoreClient, syncGame } from "../src/index";
 import { PHOTO_BUCKET } from "../src/progress";
 import { env } from "./management";
 import { seedMember } from "./seed-member";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const CREDENTIALS = resolve(import.meta.dir, "../../../apps/mobile/.env.sim-user");
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -72,6 +73,7 @@ async function createOne(firstName: string): Promise<{ email: string; password: 
     email,
     password,
     email_confirm: true,
+    app_metadata: TEST_DATA,
     user_metadata: { sim_user: true, first_name: firstName, date_of_birth: "1994-03-14" },
   });
   if (error || !created.user) throw new Error(`Could not create the simulator member: ${error?.message}`);
