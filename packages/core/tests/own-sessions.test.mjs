@@ -29,6 +29,8 @@ describe("own sport sessions", () => {
   it("matches a club run to road work", () => {
     expect(matchOwnSession(prog, [], "run", wed).id).toBe("road-work");
     expect(matchOwnSession(prog, [], "swim", wed)).toBeNull();
+    // A session from before the plan began is never caught up on.
+    expect(matchOwnSession(prog, [], "boxing", new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + 4), new Date(wed.getFullYear(), wed.getMonth(), wed.getDate() + 4).toISOString())).toBeNull();
   });
   it("counts as an extra when nothing matches, still under the plan", () => {
     const entry = make({ day: null, exerciseId: "sport-swim", title: "Swim" });

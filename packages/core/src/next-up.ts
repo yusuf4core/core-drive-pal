@@ -23,14 +23,15 @@ export function weekRange(now: Date): { from: string; to: string } {
   return { from: localKey(monday), to: localKey(sunday) };
 }
 
-export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }>, now = new Date()): NextUp | null {
+/** `startedAt` is when the plan began, as in weekSchedule. Every caller passes it, so this always agrees with the week view. */
+export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }>, now = new Date(), startedAt: string | null | undefined): NextUp | null {
   if (prog.days.length === 0) return null;
   const today = weekdayNumber(now);
   // Sessions on their days this week, moved forward when one was done early.
-  const items = weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now);
+  const items = weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now, startedAt);
   const doneThisWeek = items.filter((i) => i.status === "done").length;
   const todayDone = items.some((i) => i.status === "done" && i.weekday === today);
-  const base = { doneThisWeek, sessionsThisWeek: items.length, todayDone };
+  const base = { doneThisWeek, sessionsThisWeek: items.filter((i) => i.status !== "before").length, todayDone };
 
   const upcoming = items.find((i) => i.status !== "done" && i.weekday >= today);
   if (upcoming) {
@@ -38,6 +39,7 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
     const when: NextUpWhen = gap === 0 ? "Today" : gap === 1 ? "Tomorrow" : WEEKDAY_NAMES[upcoming.weekday - 1]!;
     return { day: upcoming.day, when, isToday: gap === 0, ...base };
   }
+  // Only "missed" sessions: one from before the plan began ("before") was never there to catch up on.
   const missed = items.find((i) => i.status === "missed");
   if (missed) return { day: missed.day, when: "Catch up", isToday: false, ...base };
   const first = [...items].sort((a, b) => a.plannedWeekday - b.plannedWeekday)[0]!;
@@ -73,7 +75,6 @@ export function sessionSummary(day: ProgrammeDay): SessionSummary {
   return { kind: "strength", title: titleWithout(day.title, { distance: false, time: day.estMinutes > 0 }), detail: parts.join(" · ") };
 }
 
-/** Whether the plan has a session on this weekday. Training days get higher calorie and water targets. */
 /**
  * Whether today holds a session: the plan's day, or one the week moved forward to after a session done early.
  * Without workouts it reads the plan alone.
@@ -81,5 +82,5 @@ export function sessionSummary(day: ProgrammeDay): SessionSummary {
 export function isTrainingDay(prog: Pick<Programme, "id" | "days"> | Pick<Programme, "days">, now = new Date(), workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }> = []): boolean {
   const today = weekdayNumber(now);
   if (!workouts.length || !("id" in prog)) return prog.days.some((day) => dayLabelToWeekday(day.dayLabel) === today);
-  return weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now).some((i) => i.weekday === today);
+  return weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now, null).some((i) => i.weekday === today);
 }

@@ -20,7 +20,7 @@ export type TrainWeek = { items: WeekItem[]; done: number; total: number; label:
  * A session is done when a workout for it was finished this week, on any day. When one is done early, the rest of
  * the week moves forward (see week-schedule.ts).
  */
-export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt?: string | null): TrainWeek {
+export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined): TrainWeek {
   const items = weekSchedule(prog, workouts, now, startedAt);
   const done = items.filter((i) => i.status === "done").length;
   // Sessions from before the plan began do not count against this week.

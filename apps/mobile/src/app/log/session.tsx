@@ -35,7 +35,7 @@ export default function LogSessionSheet() {
     if (yesterday) d.setDate(d.getDate() - 1);
     return d;
   }, [yesterday]);
-  const day = useMemo(() => planned ?? (programme ? matchOwnSession(programme, week.data ?? [], kind, date) : null), [planned, programme, week.data, kind, date]);
+  const day = useMemo(() => planned ?? (programme ? matchOwnSession(programme, week.data ?? [], kind, date, plan.data?.plan.created_at) : null), [planned, programme, plan.data, week.data, kind, date]);
   const exerciseId = planned ? cardioLogExercise(planned) : OWN_KINDS.find((k) => k.id === kind)!.exerciseId;
   const distance = planned ? !isOwnDay(planned) && exerciseId === "run-minutes" : WITH_DISTANCE.has(kind);
 

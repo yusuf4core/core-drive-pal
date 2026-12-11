@@ -39,7 +39,7 @@ export default function TrainScreen() {
   const programme = plan.data?.programme ?? null;
   const startedAt = plan.data?.plan.created_at ?? null;
   const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt) : null), [programme, week.data, startedAt]);
-  const next = programme ? nextUpSession(programme, week.data ?? []) : null;
+  const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt) : null;
   const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
