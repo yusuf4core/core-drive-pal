@@ -20,6 +20,7 @@ import { exerciseById } from "@4core/core/exercises";
 import { builtInMuscleRows, exerciseMuscleWeights } from "@4core/core/muscle-regions";
 import { strengthStandardRows } from "@4core/core/strength-standards";
 import { listStrengthStandards } from "../src/progress";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -50,7 +51,7 @@ let userId: string | null = null;
 try {
   const email = `workouts-${run}@example.com`;
   const password = `Workouts-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Lift", date_of_birth: "1993-03-14" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Lift", date_of_birth: "1993-03-14" } });
   if (error) throw error;
   userId = data.user.id;
   const db = createFourCoreClient(url, need("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });

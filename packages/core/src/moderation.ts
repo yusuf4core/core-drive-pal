@@ -269,3 +269,32 @@ export function queueOrder<T extends { urgent: boolean; source: "held" | "report
   const rank = (x: T) => (x.urgent ? 0 : x.source === "held" ? 1 : 2);
   return [...items].sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
 }
+
+/**
+ * Marks an account made by a test or a simulator run. It goes in the account's app_metadata, which only the secret key
+ * can write, so a member can never mark themself to dodge an alert.
+ */
+export const TEST_DATA = { test_data: true } as const;
+
+/** Whether an account's app_metadata marks it, and so everything it writes, as test data. */
+export const isTestData = (appMetadata: unknown): boolean =>
+  typeof appMetadata === "object" && appMetadata !== null && (appMetadata as Record<string, unknown>)["test_data"] === true;
+
+/** Whether the back end at this address is the live one: a hosted Supabase project over HTTPS, not a local stack. */
+export function isLiveBackEnd(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname.endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * How the team hears about urgent held content: an email only from the live back end and only for real members.
+ * Test data, and anything on a local stack, is logged instead.
+ */
+export function alertDelivery(x: { backEndUrl: string | undefined; testData: boolean }): "email" | "log" {
+  return isLiveBackEnd(x.backEndUrl) && !x.testData ? "email" : "log";
+}

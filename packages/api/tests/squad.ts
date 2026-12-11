@@ -4,7 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
-import { KEEP_FRIENDLY } from "@4core/core/moderation";
+import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
 import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
 
@@ -20,7 +20,7 @@ const leagues: string[] = [];
 async function user(label: string) {
   const email = `squad-${label}-${run}@example.com`;
   const password = `Sq-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
   if (error) throw error;
   users.push(data.user.id);
   const username = `${label}_${run}`.toLowerCase().slice(0, 20);
@@ -101,6 +101,9 @@ async function main() {
   const raisedReport = worried.ok && raised?.length === 1 && raised[0]?.reason === "self-harm" && raised[0].user_id === null;
   const heldForHelp = !worried.ok && (heldHelp?.length ?? 0) === 1;
   check("a cry for help is answered, and the team told", worried.support === "self-harm" && (raisedReport || heldForHelp), { worried, raised, heldHelp });
+  // Its alert went to the function's log, not the team's inbox: this test's members are marked test data.
+  const author = await admin.auth.admin.getUserById(b.id);
+  check("test members are test data: their alerts are logged, never emailed", isTestData(author.data.user?.app_metadata), author.data.user?.app_metadata);
   await partTwo(a, b, posted.id);
   await admin.from("settings").update({ posts_on: false }).eq("user_id", b.id);
   check("no comments with posting off", !(await addComment(b.db, posted.id, "hi")).ok);

@@ -11,6 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { REPLAY_BADGES, replayGame, replayInputFromRows, type ReplayRows } from "@4core/core/game-replay";
 import { createFourCoreClient, syncGame, type Db } from "../src/index";
 import { seedMember } from "../scripts/seed-member";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
@@ -58,7 +59,7 @@ async function rowsFor(userId: string): Promise<ReplayRows> {
 async function freshUser() {
   const email = `gs-${run}@example.com`;
   const password = `Gs-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Sync", date_of_birth: "1992-06-01" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Sync", date_of_birth: "1992-06-01" } });
   if (error) throw error;
   users.push(data.user.id);
   const db = newClient();
@@ -93,7 +94,7 @@ async function freshUser() {
 async function seededUser() {
   const email = `gs-seed-${run}@example.com`;
   const password = `Gs-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Jake", date_of_birth: "1994-03-14" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Jake", date_of_birth: "1994-03-14" } });
   if (error) throw error;
   users.push(data.user.id);
   const userId = data.user.id;

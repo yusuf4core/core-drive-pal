@@ -11,6 +11,7 @@ import {
   addFoodLogs, addWater, catalogueByBarcode, createFourCoreClient, deleteFoodLog, deleteSavedMeal, getGameState, listFoodLogs,
   listSavedFoods, listSavedMeals, listWater, saveFood, savedFoodByBarcode, saveMeal, searchCatalogue, updateFoodLog,
 } from "../src/index";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -31,7 +32,7 @@ let userId: string | null = null;
 try {
   const email = `fuel-${run}@example.com`;
   const password = `Fuel-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Fuel", date_of_birth: "1995-02-11" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Fuel", date_of_birth: "1995-02-11" } });
   if (error) throw error;
   userId = data.user.id;
   const db = createFourCoreClient(url, need("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });

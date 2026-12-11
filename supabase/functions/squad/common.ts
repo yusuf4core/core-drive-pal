@@ -1,5 +1,5 @@
 // What every Squad action shares: who the member is, and the check every word goes through before anyone sees it.
-import { HELD_COPY, isHeldRepeat, itemWords, moderateText, topicVerdict, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
+import { HELD_COPY, isHeldRepeat, isTestData, itemWords, moderateText, topicVerdict, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
 import { ageOn } from "../../../packages/core/src/signup.ts";
 import { checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
@@ -74,8 +74,12 @@ export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userI
     .single();
   if (error) throw new Error(error.message);
   const what = item.kind === "group" ? "group name" : item.kind;
-  if (item.verdict.urgent) await alertTeam({ kind: "minors", itemId: data.id, what });
-  else if (item.verdict.support) await alertTeam({ kind: item.verdict.support, itemId: data.id, what });
+  if (!item.verdict.urgent && !item.verdict.support) return;
+  // Accounts made by tests and simulator runs are marked test data: their alerts are logged, not emailed.
+  const author = await admin.auth.admin.getUserById(item.userId);
+  const testData = isTestData(author.data.user?.app_metadata);
+  if (item.verdict.urgent) await alertTeam({ kind: "minors", itemId: data.id, what }, { testData });
+  else if (item.verdict.support) await alertTeam({ kind: item.verdict.support, itemId: data.id, what }, { testData });
 }
 
 /** Refuses held words: holds them, and answers the sender kindly, with help if they may need it. */

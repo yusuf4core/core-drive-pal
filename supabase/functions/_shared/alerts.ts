@@ -4,13 +4,22 @@
 // Secrets: RESEND_API_KEY, and MODERATION_ALERT_EMAIL for where it goes. MODERATION_ALERT_FROM is the sender; until
 // app.4corefuel.com is verified in Resend, its default only delivers to the Resend account's own address.
 // With no key or address, the item is still held and marked urgent at the top of the queue.
+// Real emails go out only from the live back end, and never for test data (accounts that tests and simulator runs
+// make, marked in app_metadata): those alerts are logged instead (alertDelivery in packages/core).
+
+import { alertDelivery } from "../../../packages/core/src/moderation.ts";
 
 export type Alert = { kind: "minors" | "self-harm" | "eating" | "test"; itemId: string; what: string };
 
 /** Which alert secrets this function can see. Only whether each is set, never its value. */
 export const alertSetup = () => ({ resendKey: Boolean(Deno.env.get("RESEND_API_KEY")), alertEmail: Boolean(Deno.env.get("MODERATION_ALERT_EMAIL")) });
 
-export async function alertTeam(alert: Alert): Promise<boolean> {
+/** Emails the team, or logs the alert for test data and local runs. True only when an email was sent. */
+export async function alertTeam(alert: Alert, opts: { testData: boolean }): Promise<boolean> {
+  if (alertDelivery({ backEndUrl: Deno.env.get("SUPABASE_URL"), testData: opts.testData }) === "log") {
+    console.log(`Moderation alert not emailed (${opts.testData ? "test data" : "not the live back end"}): ${alert.kind} ${alert.what}, item ${alert.itemId}.`);
+    return false;
+  }
   const key = Deno.env.get("RESEND_API_KEY");
   const to = Deno.env.get("MODERATION_ALERT_EMAIL");
   if (!key || !to) {

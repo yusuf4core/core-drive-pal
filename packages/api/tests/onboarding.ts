@@ -6,6 +6,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { defaultOnboardingAnswers } from "@4core/core/onboarding-flow";
 import { createFourCoreClient, getActivePlan, saveOnboarding } from "../src/index";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -25,7 +26,7 @@ let userId: string | null = null;
 try {
   const email = `ob-${run}@example.com`;
   const password = `Ob-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: "Onboard", date_of_birth: "2001-04-20" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: "Onboard", date_of_birth: "2001-04-20" } });
   if (error) throw error;
   userId = data.user.id;
   const db = createFourCoreClient(url, need("SUPABASE_PUBLISHABLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });

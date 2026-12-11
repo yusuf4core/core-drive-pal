@@ -8,6 +8,7 @@
 //
 // Usage: bun packages/api/tests/rls.ts
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { TEST_DATA } from "@4core/core/moderation";
 
 const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
@@ -79,7 +80,7 @@ const record = (table: string, check: string, pass: boolean, detail?: string) =>
 async function createUser(label: string, dateOfBirth = "1994-05-01") {
   const email = `rls-${label}-${run}@example.com`;
   const password = `Rls-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: `Rls${label}`, date_of_birth: dateOfBirth } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: `Rls${label}`, date_of_birth: dateOfBirth } });
   if (error || !data.user) throw new Error(`Could not create ${label}: ${error?.message}`);
   const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error: signInError } = await client.auth.signInWithPassword({ email, password });
