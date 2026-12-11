@@ -74,11 +74,11 @@ describe("progress photos", () => {
     expect(rows).toHaveLength(2);
   });
 
-  it("says when a lift was first logged after the earlier date", () => {
+  it("says when there is no earlier entry", () => {
     const [after, before] = photoDays(photos);
     const sets = [{ date: "2026-11-28", exerciseId: "back-squat", weightKg: 110, reps: 5, done: true, setType: "working" }];
     const squat = compareRows(before, after, sets, { sex: "male", age: 30, bodyweightKg: 82 })[1];
-    expect(squat).toMatchObject({ before: "Not logged", change: "", line: "128 kg, first logged since" });
+    expect(squat).toMatchObject({ before: "Not logged", change: "", line: "128 kg. No earlier entry" });
   });
 
   it("reminds a month after the last photos, never in the past", () => {

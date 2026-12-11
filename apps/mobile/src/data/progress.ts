@@ -8,6 +8,7 @@ import {
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
 import { mapSetsFromWorkouts, muscleMap, weekByRegion, type MapInput } from "@4core/core/muscle-map";
+import { weekSchedule } from "@4core/core/week-schedule";
 import type { MusicPick } from "@4core/core/music";
 import type { Pose, ProgressPhoto } from "@4core/core/progress-photos";
 import type { StandardLift } from "@4core/core/strength-standards";
@@ -17,7 +18,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { useActivePlan, useProfile } from "./queries";
+import { useActivePlan, useProfile, useWeekWorkouts } from "./queries";
 import { useWorkoutHistory } from "./train";
 
 const useUid = () => useAuth().session?.user.id ?? null;
@@ -176,6 +177,7 @@ export function useMuscleMap() {
   const history = useWorkoutHistory();
   const known = useKnownLifts();
   const plan = useActivePlan();
+  const weekWorkouts = useWeekWorkouts();
   const today = localDateKey();
   const input = useMemo((): MapInput | null => {
     if (!profile.data || !history.data) return null;
@@ -189,8 +191,8 @@ export function useMuscleMap() {
     };
   }, [profile.data, history.data, known.data, today]);
   const regions = useMemo(() => (input ? muscleMap(input) : null), [input]);
-  const week = useMemo(() => (input ? weekByRegion(input.sets, plan.data?.programme.days ?? null, today) : null), [input, plan.data, today]);
-  return { input, regions, week, loading: profile.isPending || history.isPending, refetch: () => Promise.all([history.refetch(), known.refetch(), plan.refetch()]) };
+  const week = useMemo(() => (input ? weekByRegion(input.sets, plan.data ? weekSchedule(plan.data.programme, weekWorkouts.data ?? [], new Date(), plan.data.plan.created_at) : null, today) : null), [input, plan.data, weekWorkouts.data, today]);
+  return { input, regions, week, loading: profile.isPending || history.isPending, refetch: () => Promise.all([history.refetch(), known.refetch(), plan.refetch(), weekWorkouts.refetch()]) };
 }
 
 // ---------------------------------------------------------------- Music

@@ -171,6 +171,7 @@ function RootStack() {
           <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
           <Stack.Screen name="progress/index" options={pushed(c, "Back")} />
           <Stack.Screen name="progress/muscle/[region]" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="progress/sets-explained" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="progress/best-lifts" options={sheet(c, [1])} />
           <Stack.Screen name="progress/photos/add" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="progress/photos/compare" options={pushed(c, "Progress")} />

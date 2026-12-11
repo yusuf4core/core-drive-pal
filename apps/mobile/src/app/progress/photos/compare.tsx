@@ -59,10 +59,13 @@ export default function ComparePhotos() {
           <SectionLabel>Underneath</SectionLabel>
           <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
             {rows.map((r) => (
-              <View key={r.label} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: 2 }}>
-                <Text variant="bodyStrong" style={{ flexGrow: 1, flexBasis: 140 }}>{r.label}</Text>
-                <Text tone="muted">{r.line}</Text>
-                <Text variant="data" tone="accent">{r.change}</Text>
+              // Label over values, each free to wrap, so nothing is cut off at any text size.
+              <View key={r.label} accessible style={{ gap: 2 }}>
+                <Text variant="bodyStrong">{r.label}</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: 2 }}>
+                  <Text tone="muted" style={{ flexShrink: 1 }}>{r.line}</Text>
+                  {r.change ? <Text variant="data" tone="accent" style={{ flexShrink: 1 }}>{r.change}</Text> : null}
+                </View>
               </View>
             ))}
           </View>
