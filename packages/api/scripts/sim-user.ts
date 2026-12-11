@@ -10,7 +10,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { createFourCoreClient } from "../src/index";
+import { createFourCoreClient, syncGame } from "../src/index";
 import { PHOTO_BUCKET } from "../src/progress";
 import { env } from "./management";
 import { seedMember } from "./seed-member";
@@ -85,6 +85,8 @@ async function createOne(firstName: string): Promise<{ email: string; password: 
   const named = await admin.from("profiles").update({ first_name: firstName }).eq("id", created.user.id);
   if (named.error) throw named.error;
   await missLastSession(created.user.id);
+  // The workout went with the secret key, so replay the game now: otherwise its XP stays until the next sync.
+  await syncGame(db);
   console.log(`Seeded ${firstName}, ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
   return { email, password, id: created.user.id };
 }
