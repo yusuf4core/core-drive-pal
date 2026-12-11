@@ -22,7 +22,7 @@ export function BestLiftsForm({ value, onChange, errors = {} }: { value: KnownLi
               <TextField label="Weight (kg)" accessibilityLabel={`${LIFT_LABELS[lift]}, weight in kilograms`} value={value[lift]?.weight ?? ""} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder="kg" maxLength={6} error={errors[lift]} />
             </View>
             <View style={{ flex: 2 }}>
-              <TextField label="Reps" accessibilityLabel={`${LIFT_LABELS[lift]}, reps`} value={value[lift]?.reps ?? ""} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 12" maxLength={2} />
+              <TextField label="Reps" accessibilityLabel={`${LIFT_LABELS[lift]}, reps`} value={value[lift]?.reps ?? ""} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} />
             </View>
           </View>
         </View>

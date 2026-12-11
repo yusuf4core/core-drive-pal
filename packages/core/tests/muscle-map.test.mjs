@@ -6,7 +6,7 @@ import {
 import { contrast, MUSCLE_SHADES, simulateColourBlind } from "../src/muscle-colours.ts";
 import { MUSCLE_REGIONS } from "../src/muscle-regions.ts";
 import {
-  ageBandFor, AGE_BANDS, BODYWEIGHT_BANDS, bodyweightBandFor, levelForRatio, STANDARD_LIFTS, standardFor, strengthStandardRows, thresholdsFor,
+  ageBandFor, AGE_BANDS, BODYWEIGHT_BANDS, bodyweightBandFor, isEstimatedLift, LEVEL_SHARE, levelForRatio, P90, STANDARD_LIFTS, standardFor, strengthStandardRows, thresholdsFor,
 } from "../src/strength-standards.ts";
 
 const TODAY = "2026-12-16"; // a Wednesday
@@ -33,8 +33,29 @@ describe("strength standards", () => {
     }
   });
 
-  it("puts an 80 kg man of 30 at Advanced from a 1.5 x bodyweight squat", () => {
-    expect(standardFor("squat", "male", 30, 80)).toEqual({ intermediate: 1, advanced: 1.5, elite: 2.4 });
+  it("sets Intermediate, Advanced and Elite at 40, 65 and 85% of the 90th percentile", () => {
+    expect(standardFor("squat", "male", 30, 80)).toEqual({ intermediate: 1.15, advanced: 1.85, elite: 2.4 });
+    for (const sex of ["male", "female"]) for (const lift of STANDARD_LIFTS) {
+      if (lift === "pull-up") continue;
+      const t = thresholdsFor(lift, sex, "18-39", sex === "male" ? 75 : 55);
+      for (const l of ["intermediate", "advanced", "elite"]) expect(Math.abs(t[l] - P90[sex][lift] * LEVEL_SHARE[l])).toBeLessThanOrEqual(0.025 + 1e-9);
+    }
+  });
+
+  it("makes a 1.2 x bodyweight bench Intermediate for an 80 kg man", () => {
+    expect(levelForRatio(1.2, standardFor("bench", "male", 30, 80)).level).toBe("intermediate");
+    expect(levelForRatio(1.25, standardFor("bench", "male", 30, 80)).level).toBe("advanced");
+  });
+
+  it("asks for one unassisted pull-up for Intermediate, at any sex, age and bodyweight", () => {
+    for (const r of strengthStandardRows()) if (r.lift === "pull-up") expect(r.intermediate).toBeGreaterThanOrEqual(1);
+    const level = (id, kg, reps, bw = 80.4) => bestLifts({ ...man([set(day(-1), id, kg, reps)]), sex: "female", bodyweightKg: bw }).get("pull-up").level;
+    expect(level("neutral-pullup", 0, 1)).toBe("intermediate");
+    expect(level("assisted-pullup", 20, 10)).toBe("beginner");
+  });
+
+  it("marks every lift without published norms as an estimate", () => {
+    expect(STANDARD_LIFTS.filter((l) => !isEstimatedLift(l))).toEqual(["squat", "bench", "deadlift"]);
   });
 
   it("keeps Elite below the 90th percentile of drug-tested powerlifters aged 18 to 35 (van den Hoek 2024)", () => {
@@ -51,7 +72,7 @@ describe("strength standards", () => {
     expect(at(15, 60)).toBeLessThan(at(17, 60));
     expect(at(17, 60)).toBeLessThan(at(30, 60));
     expect(at(30, 90)).toBeLessThan(at(30, 60));
-    expect(thresholdsFor("bench", "male", "18-39", 75).advanced).toBe(1.15);
+    expect(thresholdsFor("bench", "male", "18-39", 75).advanced).toBe(1.25);
   });
 
   it("finds bands for any age and bodyweight, with no levels under 13", () => {
@@ -89,18 +110,18 @@ describe("muscle map", () => {
     // 100 kg x 5 is an estimated 1RM of 117 kg: 1.46 x bodyweight.
     expect(quads).toMatchObject({ basis: "strength", status: "level", level: "intermediate" });
     expect(quads.lifts[0]).toMatchObject({ lift: "squat", e1rmKg: 117 });
-    expect(quads.next).toBe("Squat 1.5 x bodyweight for Advanced");
-    const stronger = region(muscleMap(man(threeWeeks(120))), "quadriceps");
+    expect(quads.next).toBe("Squat 1.85 x bodyweight for Advanced");
+    const stronger = region(muscleMap(man(threeWeeks(130))), "quadriceps");
     expect(stronger.level).toBe("advanced");
     expect(stronger.next).toBe("Squat 2.4 x bodyweight for Elite");
   });
 
-  it("ignores warm-ups, sets not done, sets over 12 reps and sets older than 90 days", () => {
+  it("ignores warm-ups, sets not done, sets over 10 reps and sets older than 90 days", () => {
     const sets = [
       ...threeWeeks(60),
       set(day(-1), "back-squat", 200, 5, { setType: "warmup" }),
       set(day(-1), "back-squat", 200, 5, { done: false }),
-      set(day(-1), "back-squat", 150, 15),
+      set(day(-1), "back-squat", 150, 11),
       set(day(-90), "back-squat", 200, 3),
     ];
     expect(bestLifts(man(sets)).get("squat").e1rmKg).toBe(70);
@@ -111,6 +132,20 @@ describe("muscle map", () => {
     expect(pull("chin-up", 0, 8)).toBe(101);
     expect(pull("weighted-pull-up", 20, 3)).toBe(110);
     expect(pull("assisted-pullup", 30, 10)).toBe(67);
+  });
+
+  it("calls a level estimated only when no lift with published norms backs it", () => {
+    const ohp = threeWeeks(60, 40).map((s) => (s.exerciseId === "back-squat" ? set(s.date, "ohp", 60, 5) : s));
+    const map = muscleMap(man(ohp));
+    expect(region(map, "front-deltoids")).toMatchObject({ estimated: true });
+    expect(region(map, "front-deltoids").lifts[0].lift).toBe("overhead-press");
+    expect(region(map, "chest").estimated).toBe(false);
+    expect(region(muscleMap(man(threeWeeks())), "quadriceps").estimated).toBe(false);
+    expect(region(map, "abs").estimated).toBe(false);
+    // Bench and overhead press at the same level: the bench backs it.
+    const both = muscleMap(man(ohp.map((s) => (s.exerciseId === "bench-press" ? { ...s, weightKg: 100 } : s))));
+    expect(region(both, "front-deltoids").lifts.map((l) => l.level)).toEqual(["advanced", "advanced"]);
+    expect(region(both, "front-deltoids").estimated).toBe(false);
   });
 
   it("asks for a key lift when a strength region has none", () => {
@@ -131,7 +166,7 @@ describe("muscle map", () => {
   });
 
   it("fills strength regions on day one from typed-in best lifts, which never earn XP", () => {
-    const input = man([], { knownLifts: [{ lift: "squat", weightKg: 140, reps: 3, date: TODAY }] });
+    const input = man([], { knownLifts: [{ lift: "squat", weightKg: 150, reps: 3, date: TODAY }] });
     const quads = region(muscleMap(input), "quadriceps");
     expect(quads).toMatchObject({ status: "level", level: "advanced", typedInOnly: true });
     expect(region(muscleMap(input), "abs").status).toBe("not-enough");
@@ -295,7 +330,7 @@ describe("know your best lifts", () => {
       "pull-up": { weight: "0", reps: "8" },
     });
     expect(out.lifts).toEqual([{ lift: "squat", weightKg: 140, reps: 3 }, { lift: "pull-up", weightKg: 0, reps: 8 }]);
-    expect(out.errors).toEqual({ deadlift: "Enter 1 to 12 reps.", "overhead-press": "Enter 1 to 12 reps." });
+    expect(out.errors).toEqual({ deadlift: "Enter 1 to 10 reps.", "overhead-press": "Enter 1 to 10 reps." });
     expect(knownLiftsFromForm({ squat: { weight: "0", reps: "5" } }).errors.squat).toBe("Enter a weight in kg.");
   });
 

@@ -377,6 +377,10 @@ export function getWeekSchedule(
   return { items, todaySession, nextSession: nextItem.day, doneCount: items.filter((i) => i.done).length };
 }
 
+/** An estimated 1RM is only shown, and only counts for levels, from sets of this many reps or fewer. */
+export const MAX_REPS_FOR_1RM = 10;
+
+/** Epley. Callers that show the number or set a level from it check MAX_REPS_FOR_1RM; ranking sets does not need to. */
 export function est1RM(weightKg: number, reps: number): number {
   if (weightKg <= 0 || reps <= 0) return 0;
   if (reps === 1) return Math.round(weightKg);

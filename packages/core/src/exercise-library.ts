@@ -2,7 +2,7 @@
 import { cuesFor } from "./custom-exercises.ts";
 import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
-import { est1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
+import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { formatTrackedWeight, isAssistedExercise, showsWeightInput } from "./tracking.ts";
 
 export type ExerciseStats = {
@@ -36,7 +36,7 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[]): ExerciseSt
   const loaded = showsWeightInput(type) && !isAssistedExercise(ex);
   if (loaded) {
     const top = done.reduce((a, b) => (est1RM(b.set.weightKg, b.set.reps) > est1RM(a.set.weightKg, a.set.reps) ? b : a)).set;
-    const e1 = est1RM(top.weightKg, top.reps);
+    const e1 = Math.max(0, ...done.filter((x) => x.set.reps <= MAX_REPS_FOR_1RM).map((x) => est1RM(x.set.weightKg, x.set.reps)));
     return { bestSet: `${formatTrackedWeight(top.weightKg, type)} × ${top.reps}`, est1RM: e1 > 0 ? e1 : null, lastDone, sessions: dates.size };
   }
   if (isAssistedExercise(ex)) {

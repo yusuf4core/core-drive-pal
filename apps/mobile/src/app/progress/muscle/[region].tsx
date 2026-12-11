@@ -29,7 +29,7 @@ export default function MuscleDetail() {
   return (
     <SheetScreen title={REGION_LABELS[region]} subtitle={r?.basis === "volume" ? VOLUME_BASIS_NOTE : "From your best lifts in the last 90 days"}>
       <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.inner, padding: space.lg, gap: space.xs }}>
-        <Text variant="label" tone="muted">Level</Text>
+        <Text variant="label" tone="muted">{r?.estimated ? "Estimated level" : "Level"}</Text>
         <Text variant="title" tone="accent">{levelText}</Text>
         {r ? <Text>{r.next}</Text> : null}
         {r?.typedInOnly ? <Text variant="caption" tone="muted">From the best lifts you added. Log the lift to earn XP for it.</Text> : null}

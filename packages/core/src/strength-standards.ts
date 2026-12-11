@@ -4,17 +4,13 @@
 //
 // These are 4Core's own tables, built from published research, not copied from another app. How they are built:
 //
-// 1. Elite anchors, for adults of reference bodyweight: van den Hoek DJ, Beaumont PL, van den Hoek AK, et al.
-//    Normative data for the squat, bench press and deadlift exercises in powerlifting: data from 809,986 competition
-//    entries. J Sci Med Sport. 2024;27(10):734-742. doi:10.1016/j.jsams.2024.07.005
-//    Its 90th percentiles for drug-tested, unequipped lifters aged 18 to 35 (squat 2.83 x bodyweight male, 2.26
-//    female; bench 1.95 and 1.35; deadlift 3.25 and 2.66) sit above 4Core's Elite, which is set at roughly the
-//    middle of competitive lifters: rare for a gym member, reachable with years of training. The female to male ratio
-//    of each lift follows the same paper.
-// 2. Intermediate and Advanced: the gap between novice and national-level lifters in Latella C, van den Hoek D, Teo WP.
-//    Differences in strength performance between novice and elite athletes: evidence from powerlifters. J Strength
-//    Cond Res. 2019;33(Suppl 1):S103-S112. doi:10.1519/JSC.0000000000002823. Intermediate is a regular gym-goer after
-//    about a year; Advanced is several years of structured training.
+// 1. Anchors, for adults of reference bodyweight: the 90th percentiles for drug-tested, unequipped lifters aged 18 to 35
+//    in van den Hoek DJ, Beaumont PL, van den Hoek AK, et al. Normative data for the squat, bench press and deadlift
+//    exercises in powerlifting: data from 809,986 competition entries. J Sci Med Sport. 2024;27(10):734-742.
+//    doi:10.1016/j.jsams.2024.07.005. Squat 2.83 x bodyweight male, 2.26 female; bench 1.95 and 1.35; deadlift 3.25
+//    and 2.66.
+// 2. Levels, 4Core's own estimate: Intermediate is 40% of that 90th percentile, Advanced 65% and Elite 85%, the same
+//    for every lift. No published study sets these steps.
 // 3. Bodyweight: strength scales with body mass to the power 0.67, not 1 (Jaric S. Muscle strength testing: use of
 //    normalisation for body size. Sports Med. 2002;32(10):615-631. doi:10.2165/00007256-200232100-00002). So the ratio
 //    a level needs falls as bodyweight rises: ratio x (reference / bodyweight)^(1/3), at the middle of each band.
@@ -25,11 +21,12 @@
 //    follow the decline across age groups in van den Hoek 2024 (over 80s reach about 60% of young adults' ratios).
 //    Under 18s use lower factors, in line with Lloyd RS, et al. Position statement on youth resistance training: the
 //    2014 International Consensus. Br J Sports Med. 2014;48(7):498-505. doi:10.1136/bjsports-2013-092952
-// 5. Lifts beyond the big three (overhead press, pull-up, row, hip thrust, curl, close-grip bench) have no large
-//    normative data set. 4Core sets them relative to the bench press or deadlift of the same member, and reviews them
-//    once there are enough members to replace every level with 4Core percentiles.
+// 5. Lifts beyond the big three (ESTIMATED_LIFTS: overhead press, pull-up, row, hip thrust, curl, close-grip bench) have
+//    no large normative data set. Their 90th percentiles are 4Core's estimates, set against the bench press or deadlift.
+//    A level that rests only on these shows as "Estimated level". Replaced by 4Core percentiles once there are enough members.
+// 6. Pull-ups count bodyweight plus added load, so Intermediate needs at least one unassisted pull-up at any age or weight.
 //
-// Estimated 1RM uses the Epley formula (est1RM in programmes.ts), from sets of 12 reps or fewer.
+// Estimated 1RM uses the Epley formula (est1RM in programmes.ts), from sets of 10 reps or fewer.
 import type { Sex } from "./goals.ts";
 
 export const STANDARD_LIFTS = ["squat", "bench", "deadlift", "overhead-press", "pull-up", "row", "hip-thrust", "curl", "close-grip-bench"] as const;
@@ -57,32 +54,45 @@ export type Thresholds = { intermediate: number; advanced: number; elite: number
 /** Reference bodyweights the base ratios are set at. */
 export const REFERENCE_BODYWEIGHT: Record<Sex, number> = { male: 80, female: 60 };
 
-/** Base ratios for adults aged 18 to 39 at the reference bodyweight: [intermediate, advanced, elite]. */
-const BASE: Record<Sex, Record<StandardLift, [number, number, number]>> = {
+/** Lifts with no published norms: their anchors below are 4Core's estimates. */
+export const ESTIMATED_LIFTS: readonly StandardLift[] = ["overhead-press", "pull-up", "row", "hip-thrust", "curl", "close-grip-bench"];
+export const isEstimatedLift = (lift: StandardLift): boolean => ESTIMATED_LIFTS.includes(lift);
+
+/** Where each level starts, as a share of the 90th percentile. The same for every lift. */
+export const LEVEL_SHARE: Thresholds = { intermediate: 0.4, advanced: 0.65, elite: 0.85 };
+
+/** 90th percentile ratios for adults aged 18 to 39 at the reference bodyweight. */
+export const P90: Record<Sex, Record<StandardLift, number>> = {
   male: {
-    squat: [1.0, 1.5, 2.4],
-    bench: [0.75, 1.15, 1.6],
-    deadlift: [1.25, 1.9, 2.8],
-    "overhead-press": [0.5, 0.75, 1.05],
-    // Bodyweight plus added load, so one clean pull-up is 1.0.
-    "pull-up": [1.0, 1.3, 1.65],
-    row: [0.7, 1.05, 1.4],
-    "hip-thrust": [1.25, 2.0, 2.8],
-    curl: [0.35, 0.55, 0.75],
-    "close-grip-bench": [0.65, 1.0, 1.4],
+    // van den Hoek 2024.
+    squat: 2.83,
+    bench: 1.95,
+    deadlift: 3.25,
+    // 4Core estimates (ESTIMATED_LIFTS).
+    "overhead-press": 1.25,
+    "pull-up": 1.95,
+    row: 1.65,
+    "hip-thrust": 3.25,
+    curl: 0.9,
+    "close-grip-bench": 1.7,
   },
   female: {
-    squat: [0.8, 1.2, 1.9],
-    bench: [0.5, 0.75, 1.1],
-    deadlift: [1.0, 1.55, 2.3],
-    "overhead-press": [0.35, 0.5, 0.7],
-    "pull-up": [1.0, 1.2, 1.45],
-    row: [0.5, 0.75, 1.0],
-    "hip-thrust": [1.0, 1.6, 2.3],
-    curl: [0.25, 0.38, 0.5],
-    "close-grip-bench": [0.45, 0.65, 0.95],
+    // van den Hoek 2024.
+    squat: 2.26,
+    bench: 1.35,
+    deadlift: 2.66,
+    // 4Core estimates (ESTIMATED_LIFTS).
+    "overhead-press": 0.85,
+    "pull-up": 1.7,
+    row: 1.2,
+    "hip-thrust": 2.7,
+    curl: 0.6,
+    "close-grip-bench": 1.2,
   },
 };
+
+/** The least each pull-up level asks for: 1.0 is one unassisted pull-up. The steps keep the levels apart above it. */
+const PULL_UP_FLOOR: Thresholds = { intermediate: 1, advanced: 1.1, elite: 1.2 };
 
 export const AGE_BANDS = [
   { id: "13-15", min: 13, max: 15, factor: 0.75 },
@@ -121,8 +131,9 @@ const round05 = (x: number) => Math.round(x * 20) / 20;
 export function thresholdsFor(lift: StandardLift, sex: Sex, ageBand: AgeBand, bodyweightBand: number): Thresholds {
   const factor = AGE_BANDS.find((b) => b.id === ageBand)?.factor ?? 1;
   const scale = factor * Math.cbrt(REFERENCE_BODYWEIGHT[sex] / bandMiddle(bodyweightBand));
-  const [i, a, e] = BASE[sex][lift];
-  return { intermediate: round05(i * scale), advanced: round05(a * scale), elite: round05(e * scale) };
+  const p90 = P90[sex][lift] * scale;
+  const at = (level: keyof Thresholds) => Math.max(round05(p90 * LEVEL_SHARE[level]), lift === "pull-up" ? PULL_UP_FLOOR[level] : 0);
+  return { intermediate: at("intermediate"), advanced: at("advanced"), elite: at("elite") };
 }
 
 export type StrengthStandardRow = { lift: StandardLift; sex: Sex; age_band: AgeBand; bodyweight_band: number; intermediate: number; advanced: number; elite: number };
