@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { Alert } from "react-native";
 import { useSettings, useUpdateSettings } from "@/data/progress";
+import { useIsAdmin } from "@/data/moderation";
 import { useBlocked, useFriendActions } from "@/data/squad";
 import { Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
@@ -12,6 +13,7 @@ export default function SquadSettings() {
   const s = useSettings().data;
   const update = useUpdateSettings();
   const blocked = useBlocked();
+  const admin = useIsAdmin();
   const { unblock } = useFriendActions();
   const change = (patch: Parameters<typeof update.mutate>[0]) => update.mutate(patch, { onError: () => toast("Could not save. Check your connection.", "error") });
   return (
@@ -21,6 +23,7 @@ export default function SquadSettings() {
           <ListGroup>
             <ListRow label="Squad" detail="Friends can find you and add you" toggle={{ value: s.squad_on, onChange: (v) => change({ squad_on: v }) }} />
             {s.squad_on ? <ListRow label="Posts and comments" detail="Friends see the workouts you post" toggle={{ value: s.posts_on, onChange: (v) => change({ posts_on: v }) }} /> : null}
+            {s.squad_on ? <ListRow label="Messages" detail="Friends and your groups can message you" toggle={{ value: s.messages_on ?? true, onChange: (v) => change({ messages_on: v }) }} /> : null}
           </ListGroup>
           {s.squad_on ? (
             <ListGroup title="Leagues">
@@ -44,6 +47,11 @@ export default function SquadSettings() {
               ])}
             />
           ))}
+        </ListGroup>
+      ) : null}
+      {admin ? (
+        <ListGroup title="Team">
+          <ListRow label="Moderation" detail="Held and reported items" onPress={() => router.push("/settings/moderation")} />
         </ListGroup>
       ) : null}
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Friends see your first name, username, photo, streak, level, league and weekly XP, and the workouts you post. Others in your league see your username and weekly XP. Your food, body and health are never shown.</Text>

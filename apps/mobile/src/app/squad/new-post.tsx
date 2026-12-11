@@ -57,7 +57,7 @@ export default function NewPost() {
     create.mutate({ workoutId, title: (title ?? workout.title).trim() || workout.title, caption, visibility, photos }, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
-        toast(visibility === "friends" ? "Posted to your friends." : "Posted. Only you can see it.");
+        toast(POST_VISIBILITIES.find((v) => v.id === visibility)?.done ?? "Posted.");
         router.back();
         if (r.support) showSupport();
       },

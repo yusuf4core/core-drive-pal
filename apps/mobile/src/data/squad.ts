@@ -73,7 +73,7 @@ export function useFriendActions() {
     nudge: useMutation({ mutationFn: (id: string) => nudgeFriend(db, id), onSettled: refresh }),
     block: useMutation({ mutationFn: (id: string) => blockMember(db, id), onSettled: refresh }),
     unblock: useMutation({ mutationFn: (id: string) => unblockMember(db, id), onSettled: refresh }),
-    report: useMutation({ mutationFn: (r: { kind: "member" | "post" | "comment"; id: string; reason: Parameters<typeof reportItem>[3] }) => reportItem(db, r.kind, r.id, r.reason), onSettled: refresh }),
+    report: useMutation({ mutationFn: (r: { kind: Parameters<typeof reportItem>[1]; id: string; reason: Parameters<typeof reportItem>[3] }) => reportItem(db, r.kind, r.id, r.reason), onSettled: refresh }),
   };
 }
 

@@ -9,6 +9,7 @@ import { useDisplay } from "@/lib/display";
 import { useColours, useScheme } from "@/ui";
 import { LogButtonRoom } from "@/ui/log-button-room";
 import { useCustomExerciseSync } from "@/data/library";
+import { useUnreadBadge } from "@/data/chats";
 
 type Icon = { outline: ImageSourcePropType; light: ImageSourcePropType; dark: ImageSourcePropType };
 
@@ -27,6 +28,8 @@ export default function TabsLayout() {
   const scheme = useScheme();
   // The member's own exercises join the library, swap and add once signed in.
   useCustomExerciseSync();
+  // Unread messages in chats that are not muted, live while the app is open.
+  const unread = useUnreadBadge();
   const src = (icon: Icon) => ({ default: icon.outline, selected: icon[scheme] });
   // The window's safe area, here outside the tabs: each tab's own safe area also counts the tab bar.
   const insets = useSafeAreaInsets();
@@ -50,6 +53,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger name="squad">
           <NativeTabs.Trigger.Icon src={src(ICONS.squad)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Squad</NativeTabs.Trigger.Label>
+          {unread ? <NativeTabs.Trigger.Badge>{unread}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
       <LogButton onPress={() => router.push("/log")} />

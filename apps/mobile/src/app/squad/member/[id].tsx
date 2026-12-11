@@ -38,7 +38,9 @@ export default function FriendCard() {
           </View>
         ))}
       </View>
+      <Button label={`Message ${p.firstName}`} onPress={() => { router.back(); router.push({ pathname: "/squad/chat/[id]", params: { id: "new", friend: p.id } }); }} />
       <Button
+        variant="secondary"
         label={p.nudged ? "Nudged today" : `Nudge ${p.firstName}`}
         disabled={p.nudged || nudge.isPending}
         onPress={() => nudge.mutate(p.id, { onSuccess: (sent) => toast(sent ? `You nudged ${p.firstName}.` : "One nudge a day."), onError: failed })}

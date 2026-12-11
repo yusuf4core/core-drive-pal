@@ -1,5 +1,14 @@
-import { useFocusEffect } from "expo-router";
+import { SUSPENDED_NOTE, WARNING_NOTE } from "@4core/core/moderation";
+import { router, Stack, useFocusEffect } from "expo-router";
+import { MessageCircle } from "lucide-react-native";
 import { useCallback, useState } from "react";
+import { Pressable, View } from "react-native";
+import { HeaderActions } from "@/components/TabStack";
+import { GroupsTab } from "@/components/squad/GroupsTab";
+import { useChallenges } from "@/data/challenges";
+import { useUnreadBadge } from "@/data/chats";
+import { useGroups } from "@/data/groups";
+import { useSquadNotices } from "@/data/moderation";
 import { useSettings } from "@/data/progress";
 import { useGameState } from "@/data/queries";
 import { useFeed, useLastLeague, useLeague, useSquadOn, useSquadPeople } from "@/data/squad";
@@ -7,9 +16,9 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { Screen, SegmentedControl, useToast } from "@/ui";
+import { Button, Card, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
 
-type Segment = "feed" | "league" | "friends";
+type Segment = "feed" | "league" | "friends" | "groups";
 
 export default function SquadScreen() {
   const toast = useToast();
@@ -22,10 +31,14 @@ export default function SquadScreen() {
   const lastLeague = useLastLeague();
   const people = useSquadPeople();
   const game = useGameState();
+  const groups = useGroups();
+  const challenges = useChallenges();
+  const notices = useSquadNotices();
   const requests = (people.data ?? []).filter((p) => p.relation === "incoming").length;
+  const asked = (groups.data ?? []).filter((g) => g.role === "invited").length + (challenges.data ?? []).filter((x) => x.status === "invited").length;
 
-  const load = { settings: settings.refetch, feed: feed.refetch, league: league.refetch, lastLeague: lastLeague.refetch, people: people.refetch, game: game.refetch };
-  const { feed: loadFeed, league: loadLeague, people: loadPeople, lastLeague: loadLast, game: loadGame } = load;
+  const load = { settings: settings.refetch, feed: feed.refetch, league: league.refetch, lastLeague: lastLeague.refetch, people: people.refetch, game: game.refetch, groups: groups.refetch, challenges: challenges.refetch, notices: notices.refetch };
+  const { feed: loadFeed, league: loadLeague, people: loadPeople, lastLeague: loadLast, game: loadGame, groups: loadGroups, challenges: loadChallenges, notices: loadNotices } = load;
   // Friends post while this tab is in the background, so it looks again each time it opens.
   useFocusEffect(
     useCallback(() => {
@@ -35,7 +48,10 @@ export default function SquadScreen() {
       void loadPeople();
       // The league the member is in: it changes with the Monday reset, not only with their own logs.
       void loadGame();
-    }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame]),
+      void loadGroups();
+      void loadChallenges();
+      void loadNotices();
+    }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame, loadGroups, loadChallenges, loadNotices]),
   );
 
   const refresh = async () => {
@@ -47,12 +63,55 @@ export default function SquadScreen() {
 
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
+      <Stack.Screen options={{ headerRight: () => <HeaderActions>{on ? <ChatsButton /> : null}</HeaderActions> }} />
       {on === null ? null : !on ? <SquadOff /> : (
         <>
-          <SegmentedControl options={[{ value: "feed", label: "Feed" }, { value: "league", label: "League" }, { value: "friends", label: requests ? `Friends (${requests})` : "Friends" }]} value={segment} onChange={setSegment} />
-          {segment === "feed" ? <FeedTab /> : segment === "league" ? <LeagueTab /> : <FriendsTab />}
+          <Notices />
+          <SegmentedControl
+            options={[{ value: "feed", label: "Feed" }, { value: "league", label: "League" }, { value: "friends", label: requests ? `Friends (${requests})` : "Friends" }, { value: "groups", label: asked ? `Groups (${asked})` : "Groups" }]}
+            value={segment}
+            onChange={setSegment}
+          />
+          {segment === "feed" ? <FeedTab /> : segment === "league" ? <LeagueTab /> : segment === "friends" ? <FriendsTab /> : <GroupsTab />}
         </>
       )}
     </Screen>
+  );
+}
+
+/** Chats, with the unread count, in the header. */
+function ChatsButton() {
+  const c = useColours();
+  const badge = useUnreadBadge();
+  return (
+    <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? `Chats, ${badge} unread` : "Chats"} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+      <MessageCircle size={22} color={c.text} />
+      {badge ? (
+        <View style={{ position: "absolute", top: 0, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
+          <Text variant="caption" maxFontSizeMultiplier={1} style={{ color: "#ffffff", fontSize: 11, lineHeight: 14 }}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** A moderator’s warning, once, and a pause while it lasts. */
+function Notices() {
+  const c = useColours();
+  const notices = useSquadNotices();
+  const n = notices.data;
+  if (!n || (!n.warningId && !n.suspendedUntil)) return null;
+  const until = n.suspendedUntil ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" }).format(n.suspendedUntil) : null;
+  return (
+    <Card style={{ padding: space.lg, gap: space.sm, backgroundColor: c.dangerBg }}>
+      {until ? <Text variant="bodyStrong">{SUSPENDED_NOTE(until)}</Text> : null}
+      {n.warningId ? (
+        <>
+          <Text variant="heading">{WARNING_NOTE.title}</Text>
+          <Text>{WARNING_NOTE.body}</Text>
+          <Button label="Got it" variant="secondary" loading={notices.seen.isPending} onPress={() => notices.seen.mutate(n.warningId!)} />
+        </>
+      ) : null}
+    </Card>
   );
 }

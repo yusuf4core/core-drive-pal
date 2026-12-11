@@ -1,5 +1,5 @@
 import type { SquadPost } from "@4core/api";
-import { likedBy, postedAgo, postStats } from "@4core/core/squad";
+import { likedBy, POST_VISIBILITIES, postedAgo, postStats } from "@4core/core/squad";
 import { muscleLine } from "@4core/core/share-cards";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -23,9 +23,9 @@ export function usePostMenu() {
   const failed = () => toast("That didn’t work. Check your connection.", "error");
   return (p: SquadPost, onGone?: () => void) => {
     if (p.userId === me) {
-      const next = p.visibility === "friends" ? "private" : "friends";
+      const SHOW = { friends: ["Show to friends", "Friends can see it now."], groups: ["Show to your groups", "Your groups can see it now."], private: ["Show to only me", "Only you can see it now."] } as const;
       choose(undefined, [
-        { label: next === "private" ? "Show to only me" : "Show to friends", onPress: () => show.mutate({ id: p.id, visibility: next }, { onSuccess: () => toast(next === "private" ? "Only you can see it now." : "Friends can see it now."), onError: failed }) },
+        ...POST_VISIBILITIES.filter((v) => v.id !== p.visibility).map((v) => ({ label: SHOW[v.id][0], onPress: () => show.mutate({ id: p.id, visibility: v.id }, { onSuccess: () => toast(SHOW[v.id][1]), onError: failed }) })),
         {
           label: "Delete post",
           destructive: true,
@@ -133,7 +133,7 @@ export function PostCard({ post, onOpen, onGone }: { post: SquadPost; onOpen?: (
           <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{post.userId === me ? "You" : post.firstName}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             {post.visibility === "private" ? <Lock size={13} color={c.textMuted} /> : null}
-            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{post.visibility === "private" ? `Only you · ${ago}` : ago}</Text>
+            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{post.visibility === "private" ? `Only you · ${ago}` : post.visibility === "groups" ? `Groups · ${ago}` : ago}</Text>
           </View>
         </View>
         <IconButton icon={<Ellipsis size={20} color={c.textMuted} />} label="Post options" variant="plain" onPress={() => menu(post, onGone)} />
