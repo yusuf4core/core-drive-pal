@@ -341,15 +341,6 @@ export function setsText(done: number, target: number): string {
   return `${about}${n} of ${to} ${to === 1 ? "set" : "sets"}`;
 }
 
-/** "How this is worked out", one idea a line. */
-export const SETS_EXPLAINED: ReadonlyArray<{ title: string; body: string }> = [
-  { title: "Main muscles count as 1 set", body: "A set of bench press is 1 set for your chest." },
-  { title: "Helping muscles count as half a set", body: "The same set is half a set for your triceps and front shoulders." },
-  { title: "Shown as whole numbers", body: "Half sets are rounded, so you may see “about”." },
-  { title: "Warm-ups are not counted", body: "Only working sets you tick, from Monday to today." },
-  { title: "Behind means a missed session", body: "Sessions still ahead this week show as “Still to come”." },
-];
-
 const listLabels = (rows: readonly WeekRegion[], n = 3) => {
   const named = rows.slice(0, n).map((r) => r.label.toLowerCase());
   const more = rows.length - named.length;

@@ -3,6 +3,7 @@ import { Flame, Snowflake } from "lucide-react-native";
 import { View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { Bar } from "@/components/fuel/Visuals";
+import { HowLink } from "@/components/HowLink";
 import { useGameState } from "@/data/queries";
 import { Card, space, Text, useColours } from "@/ui";
 
@@ -38,6 +39,7 @@ export default function StreakSheet() {
         <Snowflake size={22} color={c.core.hydration} />
         <Text variant="body" style={{ flex: 1 }}>{s.freezes}</Text>
       </Card>
+      <HowLink topic="streak" />
     </SheetScreen>
   );
 }

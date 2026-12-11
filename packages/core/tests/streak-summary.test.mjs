@@ -8,7 +8,7 @@ describe("streak summary", () => {
     const s = streakSummary(base);
     expect(s.title).toBe("15 days in a row");
     expect(s.securedToday).toBe(false);
-    expect(s.status).toBe("Log a meal, water or a workout today to keep it going.");
+    expect(s.status).toBe("Log a meal, hit your water target or finish a workout today to keep it going.");
     expect(s.best).toBe("Best: 20 days");
     expect(s.freezes).toBe(`1 of ${MAX_FREEZES} freezes. A freeze covers one missed day.`);
   });
@@ -27,7 +27,7 @@ describe("streak summary", () => {
   it("starts from nothing", () => {
     const s = streakSummary({ streakDays: 0, bestStreak: 0, freezes: 0, securedOn: null, today: "2026-12-10" });
     expect(s.title).toBe("No streak yet");
-    expect(s.status).toBe("Log a meal, water or a workout today to start one.");
+    expect(s.status).toBe("Log a meal, hit your water target or finish a workout today to start one.");
     expect(s.best).toBe("Best: 0 days");
   });
 

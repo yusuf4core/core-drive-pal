@@ -534,6 +534,10 @@ export type LiveCoresInput = {
   fallbackRecovery?: number;
 };
 
+/** Readiness from how well the member slept, 1 to 5, and what it is when they do not say. */
+export const READINESS_PER_QUALITY = 20;
+export const READINESS_UNRATED = 60;
+
 export type LiveCores = {
   energy: number;
   performance: number;
@@ -566,7 +570,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     restDayLogged: false,
     sessionTime: null,
     sleepHours: input.sleep?.hours ?? 0,
-    readinessScore: quality ? Math.min(100, Math.max(0, quality * 20)) : 60,
+    readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : READINESS_UNRATED,
   });
   const value = (id: string) => cores.find((c) => c.id === id)?.value ?? 0;
   const detail = (id: CoreId) => cores.find((c) => c.id === id)?.detail ?? "";

@@ -158,9 +158,14 @@ export type GameState = {
 
 export const DAILY_EVERYDAY_XP_CAP = 300;
 export const MAX_FREEZES = 2;
+/** Streak days that earn a freeze. */
+export const FREEZE_EVERY_DAYS = 7;
 export const FREEZE_COST_XP = 200;
 export const REPAIR_WINDOW_MS = 24 * 3_600_000;
 
+/** Each week the top of a league moves up a tier and the bottom moves down. */
+export const LEAGUE_PROMOTED = 7;
+export const LEAGUE_RELEGATED = 5;
 export const LEAGUE_TIERS: LeagueTier[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"];
 
 export const XP_RULES: Record<
@@ -302,12 +307,17 @@ export function xpForLevel(level: number): number {
   return 50 * level * (level - 1);
 }
 
+/** Level titles and the level each starts at. */
+export const LEVEL_TITLES = [
+  { from: 1, title: "Rookie" },
+  { from: 10, title: "Contender" },
+  { from: 20, title: "Athlete" },
+  { from: 35, title: "Elite" },
+  { from: 50, title: "Core" },
+] as const;
+
 export function levelTitle(level: number): string {
-  if (level >= 50) return "Core";
-  if (level >= 35) return "Elite";
-  if (level >= 20) return "Athlete";
-  if (level >= 10) return "Contender";
-  return "Rookie";
+  return LEVEL_TITLES.findLast((t) => level >= t.from)?.title ?? LEVEL_TITLES[0].title;
 }
 
 export function levelFromXp(xp: number): {
@@ -507,8 +517,8 @@ export function secureStreakDay(
     nextMilestoneDays = state.milestoneDays + 1;
     nextActiveDays = state.activeDays + 1;
     nextFreezeProgress = state.freezeEarnProgress + 1;
-    if (nextFreezeProgress >= 7) {
-      nextFreezeProgress -= 7;
+    if (nextFreezeProgress >= FREEZE_EVERY_DAYS) {
+      nextFreezeProgress -= FREEZE_EVERY_DAYS;
       nextFreezes = Math.min(MAX_FREEZES, nextFreezes + 1);
     }
   } else if (opts.perfect && prevStatus !== "perfect") {
@@ -686,7 +696,7 @@ export function rankedLeague(members: LeagueMember[]): Array<LeagueMember & { ra
   const sorted = [...members].sort((a, b) => b.weeklyXp - a.weeklyXp || a.name.localeCompare(b.name));
   return sorted.map((m, idx) => {
     const rank = idx + 1;
-    const zone = rank <= 7 ? "promote" : rank > sorted.length - 5 ? "demote" : "safe";
+    const zone = rank <= LEAGUE_PROMOTED ? "promote" : rank > sorted.length - LEAGUE_RELEGATED ? "demote" : "safe";
     return { ...m, rank, zone };
   });
 }
@@ -699,10 +709,10 @@ export function resolveSundayLeague(state: GameState, nowMs = Date.now()): { sta
 
   let outcome: SundayResult["outcome"] = "stayed";
   let toTier = state.leagueTier;
-  if (rank <= 7 && tierIdx < LEAGUE_TIERS.length - 1) {
+  if (rank <= LEAGUE_PROMOTED && tierIdx < LEAGUE_TIERS.length - 1) {
     outcome = "promoted";
     toTier = LEAGUE_TIERS[tierIdx + 1]!;
-  } else if (rank > ranked.length - 5 && tierIdx > 0) {
+  } else if (rank > ranked.length - LEAGUE_RELEGATED && tierIdx > 0) {
     outcome = "demoted";
     toTier = LEAGUE_TIERS[tierIdx - 1]!;
   }
@@ -1076,8 +1086,8 @@ export function streakSummary(input: { streakDays: number; bestStreak: number; f
   const status = securedToday
     ? "Today is secured. Log again tomorrow to keep it going."
     : days > 0
-      ? "Log a meal, water or a workout today to keep it going."
-      : "Log a meal, water or a workout today to start one.";
+      ? "Log a meal, hit your water target or finish a workout today to keep it going."
+      : "Log a meal, hit your water target or finish a workout today to start one.";
   const last = STREAK_MILESTONES[STREAK_MILESTONES.length - 1]!;
   const milestone = days >= last.days ? null : nextStreakMilestone(days, 0);
   const best = Math.max(input.bestStreak, days);

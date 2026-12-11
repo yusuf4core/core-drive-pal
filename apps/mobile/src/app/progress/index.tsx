@@ -7,11 +7,12 @@ import { photoDays, photoStreakText, POSES, POSE_LABELS } from "@4core/core/prog
 import { LEVEL_LABELS, STRENGTH_LEVELS } from "@4core/core/strength-standards";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, CircleHelp, Columns2, Lock } from "lucide-react-native";
+import { Camera, ChevronRight, Columns2, Lock } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { HowLink } from "@/components/HowLink";
 import { MuscleBody, type Shade } from "@/components/progress/MuscleBody";
 import { useBodyMap, useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { Button, Card, radius, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
@@ -87,6 +88,7 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
             ))}
           </View>
         )}
+        <HowLink topic="muscles" centred />
       </Card>
       <Card onPress={() => router.push("/progress/best-lifts")} accessibilityLabel="Know your best lifts? Add them to fill the map" style={{ padding: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -180,10 +182,7 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
         <Text tone="muted" align="center">{weekSummary(week ?? [])}</Text>
       </Card>
       <SectionLabel>Sets this week</SectionLabel>
-      <Pressable onPress={() => router.push("/progress/sets-explained")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: -space.sm, opacity: pressed ? 0.6 : 1 })}>
-        <CircleHelp size={16} color={c.accentText} />
-        <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>How this is worked out</Text>
-      </Pressable>
+      <View style={{ marginTop: -space.md, marginBottom: -space.sm }}><HowLink topic="week" /></View>
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
         {rows.length === 0 ? <Text tone="muted">Your plan’s sets show here once you have a plan.</Text> : null}
         {rows.map((r) => (

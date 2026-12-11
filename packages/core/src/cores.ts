@@ -3,6 +3,10 @@ import { recoveryStatus } from "./simple.ts";
 
 export const SLEEP_GOAL_HOURS = 8;
 export const CAN_FLUID_ML = 330;
+/** Recovery closes with enough sleep and at least this readiness. */
+export const RECOVERY_READY = 60;
+/** How the Recovery ring fills before it closes: sleep against its goal, and readiness. */
+export const RECOVERY_SHARE = { sleep: 0.65, readiness: 0.35 } as const;
 
 export type CoreId = "energy" | "performance" | "hydration" | "recovery";
 
@@ -69,12 +73,12 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
   const energyClosed = input.forceClosed || (kcalPct >= 100 && proteinPct >= 100);
   const performanceClosed = input.forceClosed || input.workoutLoggedToday || (!input.trainingDay && input.restDayLogged);
   const hydrationClosed = input.forceClosed || ratio(hydrationMl, input.waterTargetMl) >= 100;
-  const recoveryClosed = input.forceClosed || (input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= 60);
+  const recoveryClosed = input.forceClosed || (input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= RECOVERY_READY);
 
   const energy = energyClosed ? 100 : Math.min(99, clampCorePct((kcalPct + proteinPct) / 2));
   const performance = performanceClosed ? 100 : 0;
   const hydration = hydrationClosed ? 100 : Math.min(99, clampCorePct(ratio(hydrationMl, input.waterTargetMl)));
-  const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * 0.65 + cap(input.readinessScore) * 0.35));
+  const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * RECOVERY_SHARE.sleep + cap(input.readinessScore) * RECOVERY_SHARE.readiness));
 
   const performanceDetail = input.forceClosed
     ? "Session done"

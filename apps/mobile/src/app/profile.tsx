@@ -1,7 +1,9 @@
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
+import { levelFromXp } from "@4core/core/game";
+import { HOW_TITLE } from "@4core/core/how-worked-out";
 import { LOG_BUTTON_SIDE_LABEL } from "@4core/core/display";
-import { useProfile } from "@/data/queries";
+import { useGameState, useProfile } from "@/data/queries";
 import { useDisplay } from "@/lib/display";
 import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, useColours, useToast } from "@/ui";
@@ -10,6 +12,8 @@ export default function ProfileScreen() {
   const c = useColours();
   const toast = useToast();
   const { data: profile } = useProfile();
+  const game = useGameState().data;
+  const level = levelFromXp(game?.xp ?? 0).title;
   const { logButtonSide } = useDisplay();
 
   const signOut = async () => {
@@ -23,6 +27,12 @@ export default function ProfileScreen() {
         <ListRow label="Name" value={profile?.first_name ?? ""} />
         <ListRow label="Username" value={profile?.username ? `@${profile.username}` : "Not set"} />
       </ListGroup>
+      {game ? (
+        <ListGroup title="Level and league">
+          <ListRow label={`Level ${game.level}, ${level}`} detail={HOW_TITLE} value={`${game.xp.toLocaleString("en-GB")} XP`} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} />
+          <ListRow label={`${game.league_tier} league`} detail={HOW_TITLE} value={`${game.weekly_xp.toLocaleString("en-GB")} XP this week`} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} />
+        </ListGroup>
+      ) : null}
       <ListGroup title="Progress">
         <ListRow label="Muscle map" detail="Your level for each muscle" onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label="Progress photos" detail="Private to you" onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
