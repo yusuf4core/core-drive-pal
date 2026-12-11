@@ -4,6 +4,7 @@ import { isCardioDay } from "../src/cardio-entry.ts";
 import { exerciseById } from "../src/exercises.ts";
 import { exerciseStats } from "../src/exercise-library.ts";
 import { goalPlanId, goalWeek, KIT } from "../src/goal-plans.ts";
+import { targetRirOf } from "../src/workout-session.ts";
 import { exerciseMuscleWeights } from "../src/muscle-regions.ts";
 import { cardioLogExercise, EXTRA_DAY_ID, isOwnDay, matchOwnSession, matchText, OWN_KINDS, ownMinutesError, ownSessionEntry } from "../src/own-sessions.ts";
 import { weekSchedule } from "../src/week-schedule.ts";
@@ -110,4 +111,9 @@ describe("benchmarks", () => {
     for (const b of BENCHMARKS) expect(isCardioDay(benchmarkDay(b.id, null))).toBe(false);
     expect(benchmarkDay("bench-rounds-12", 9).exercises[0].reps).toBe("9");
   });
+});
+
+it("reps in reserve only apply to reps", () => {
+  expect(targetRirOf({ id: "run-distance", name: "Run for Distance", targetRpe: 7 })).toBeNull();
+  expect(targetRirOf({ id: "bench-press", name: "Barbell Bench Press", targetRpe: 8 })).toBe(2);
 });

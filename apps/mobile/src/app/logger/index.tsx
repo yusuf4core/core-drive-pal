@@ -26,6 +26,7 @@ import {
   setsLeft,
   skipRest,
   startSet,
+  targetText,
   tickSet,
   toggleWarmup,
   updateSet,
@@ -245,7 +246,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
               <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"} done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {e.targetReps} reps</Text>
+                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {targetText(e.targetReps, e.exerciseId, e.name)}</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>
@@ -265,7 +266,7 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading">{e.name}</Text>
           <Text variant="caption" tone="muted">
-            {e.targetReps} reps{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""} · {restText(e.restSec)}
+            {targetText(e.targetReps, e.exerciseId, e.name)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""} · {restText(e.restSec)}
           </Text>
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={`Options for ${e.name}`} size={36} onPress={() => exerciseOptions(w, e)} />
@@ -437,7 +438,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
     >
       <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${s.reps} reps · pick a weight` : setText(s, e.exerciseId, e.name)}</Text>
+        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${targetText(String(s.reps), e.exerciseId, e.name)} · pick a weight` : setText(s, e.exerciseId, e.name)}</Text>
         {warm ? <Text variant="caption" tone="muted">Warm-up. Not counted.</Text> : null}
         {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)} set{s.restSeconds !== undefined ? ` · ${formatClock(s.restSeconds)} rest` : ""}</Text> : null}
         {active ? <Text variant="caption" tone="accent">In progress · {formatClock(activeSetElapsedSec(w, now))}</Text> : null}

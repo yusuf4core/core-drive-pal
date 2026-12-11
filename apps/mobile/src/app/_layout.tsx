@@ -3,7 +3,7 @@ import { router, Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { ErrorScreen } from "@/components/ErrorScreen";
@@ -29,6 +29,10 @@ const STEP_ROUTES = {
   join: { href: "/join", segment: "(onboarding)" },
   home: { href: "/", segment: "(tabs)" },
 } as const;
+// React Native warns when a screen goes away as one of its native animations ends. Nothing is wrong and nothing is
+// lost, but its banner sits over the tab bar in development builds.
+LogBox.ignoreLogs(["Sending `onAnimatedValueUpdate` with no listeners registered"]);
+
 function sheet(c: Colours, detents: number[]) {
   return {
     presentation: "formSheet" as const,

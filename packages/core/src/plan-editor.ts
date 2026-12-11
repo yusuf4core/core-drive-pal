@@ -4,7 +4,7 @@
 import { exerciseById, type Exercise } from "./exercises.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
-import { repRange, rirFor, targetText } from "./workout-session.ts";
+import { repRange, targetRirOf, targetText } from "./workout-session.ts";
 import { sessionFocus, WEEKDAY_NAMES } from "./week-schedule.ts";
 
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -180,7 +180,7 @@ export function planWarnings(p: Programme): string[] {
 
 /** "3 sets · 8-12 reps · 90 s rest · 2 RIR". */
 export function exerciseTargetText(e: ExerciseTemplate): string {
-  const rir = rirFor(e.targetRpe);
+  const rir = targetRirOf(e);
   return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${targetText(e.reps, e.id, e.name)} · ${e.restSec} s rest${rir !== null ? ` · ${rir} RIR` : ""}`;
 }
 

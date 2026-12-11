@@ -165,6 +165,11 @@ export function rirFor(targetRpe: number): number | null {
   return targetRpe >= 1 && targetRpe <= 10 ? Math.max(0, Math.round(10 - targetRpe)) : null;
 }
 
+/** Reps in reserve for a planned exercise. Distance, time, rounds and calories have none. */
+export function targetRirOf(t: { id: string; name: string; targetRpe: number }): number | null {
+  return exerciseById(t.id)?.unit ? null : rirFor(t.targetRpe);
+}
+
 // ---------------------------------------------------------------- History and progression
 
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
@@ -304,7 +309,7 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
       sets: t.sets,
       reps: t.reps,
       restSec: t.restSec,
-      targetRir: rirFor(t.targetRpe),
+      targetRir: targetRirOf(t),
       plannedSets: p.sets,
       suggestion: p.suggestion,
       pickWeight: p.pickWeight,
@@ -348,7 +353,7 @@ function exerciseFrom(seq: number, t: ExerciseTemplate, ctx: PrefillContext, slo
       isLower: p.replacement?.isLower ?? t.isLower,
       restSec: Math.max(0, t.restSec),
       targetReps: t.reps,
-      targetRir: rirFor(t.targetRpe),
+      targetRir: targetRirOf(t),
       hasHistory: p.hasHistory,
       ...(p.suggestion ? { suggestion: p.suggestion } : {}),
       ...(pickWeight ? { pickWeight: true } : {}),
