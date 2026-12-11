@@ -77,7 +77,8 @@ bunx expo install <package>
 - Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
 - Share cards: the words are `packages/core/src/share-cards.ts`, the drawing is `src/components/share/scene.ts`
   (snapshot-tested), and `lib/share-image.ts` saves the SVG at exactly 1080 x 1920 or 1080 x 1350. After changing a
-  card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set.
+  card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set
+  and Instagram is on the phone, and always gets the Story size. Never use or store the Meta app secret.
 - Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
   `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
   `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`, `not-invited`).

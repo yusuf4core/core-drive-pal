@@ -130,7 +130,7 @@ export function useSavePhotos() {
           const id = randomUUID();
           const source = new File(shot.uri);
           let jpeg: ArrayBuffer | null = null;
-          if (phoneOnly) source.copy(localPhotoFile(id));
+          if (phoneOnly) await source.copy(localPhotoFile(id));
           else jpeg = await source.arrayBuffer();
           return addProgressPhoto(db, { id, takenOn, pose: shot.pose, bodyweightKg, jpeg });
         }),
