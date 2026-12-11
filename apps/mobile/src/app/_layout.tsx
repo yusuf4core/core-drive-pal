@@ -7,6 +7,7 @@ import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { Celebrations } from "@/components/celebrate/Celebrations";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
@@ -216,6 +217,7 @@ function RootStack() {
       {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {step === "home" && uid ? <CalorieSync /> : null}
+      {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>
   );

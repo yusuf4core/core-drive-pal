@@ -49,7 +49,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CoreIcon } from "@/components/CoreIcon";
+import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
@@ -527,6 +527,8 @@ function FinishSummary({ f }: { f: Finished }) {
   // Summaries saved before credit existed work it out from the entry.
   const credit = summary.credit ?? workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
   const line = performanceLine(credit);
+  const xp = useCountUp(f.xpEarned);
+  useSummaryPlays(f.xpEarned !== null);
   const leave = (to: "/" | "/train") => {
     router.dismissAll();
     router.navigate(to);
@@ -534,8 +536,8 @@ function FinishSummary({ f }: { f: Finished }) {
     setTimeout(clearFinished, 400);
   };
   const share = () => router.push({ pathname: "/share/[id]", params: { id: entry.id } });
-  const stat = (label: string, value: string, accent = false) => (
-    <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
+  const stat = (label: string, value: string, accent = false, spoken?: string) => (
+    <View accessible={Boolean(spoken)} accessibilityLabel={spoken} style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
       <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
     </View>
@@ -543,9 +545,7 @@ function FinishSummary({ f }: { f: Finished }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: DARK.bg }} contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <View accessible accessibilityLabel={line.title} style={{ opacity: credit.closes ? 1 : 0.45 }}>
-          <CoreIcon core="performance" size={56} colour={credit.closes ? c.core.performance : DARK.muted} />
-        </View>
+        <PerformanceRing closes={credit.closes} share={credit.share} label={line.title} />
         <View style={{ flex: 1 }}>
           <Text variant="label" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
           <Text variant="caption" style={{ color: DARK.muted }}>{credit.closes ? (summary.autoFinished ? "Finished at your last set." : line.detail) : line.detail}</Text>
@@ -556,7 +556,7 @@ function FinishSummary({ f }: { f: Finished }) {
         {stat("Duration", `${summary.durationMin} min`)}
         {stat("Sets", credit.planned ? `${summary.sets} of ${credit.planned}` : String(summary.sets))}
         {summary.volumeKg > 0 && stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
-        {stat("XP earned", f.xpEarned === null ? "Syncing" : `+${f.xpEarned} XP`, true)}
+        {stat("XP earned", xp === null ? "Syncing" : `+${xp} XP`, true, f.xpEarned === null ? undefined : `${f.xpEarned} XP earned`)}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{summary.warmups === 1 ? "1 warm-up set" : `${summary.warmups} warm-up sets`} not counted.</Text> : null}
 
