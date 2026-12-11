@@ -134,7 +134,7 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
       style={({ pressed }) => ({ backgroundColor: ground ?? c.surface, borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, borderWidth: 2, borderColor: m.isMe ? c.accentText : "transparent", backgroundColor: m.isMe ? c.surface : "transparent" }}>
-        <Text variant="data" align="center" numberOfLines={1} style={{ minWidth: 34, color: colour ?? c.textMuted }}>{placeText(place)}</Text>
+        <Text variant="data" align="center" numberOfLines={1} style={{ minWidth: large ? 52 : 34, color: colour ?? c.textMuted }}>{placeText(place)}</Text>
         <Avatar name={known} username={m.username} path={m.avatarPath} size={36} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong" tone={known || m.isMe ? "default" : "muted"} numberOfLines={large ? 2 : 1}>{name}</Text>

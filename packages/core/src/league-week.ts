@@ -119,7 +119,7 @@ export const finishedText = (r: Pick<LeagueResult, "rank" | "size">) => (r.size 
 export function leagueResultText(r: Omit<LeagueResult, "weekKey">): { title: string; body: string } {
   const to = resultTier(r);
   if (r.outcome === "promoted") return { title: `You’re up to ${to}`, body: `${finishedText(r)} in ${r.tier}.` };
-  if (r.outcome === "stayed") return { title: `You held ${to}, ${finishedText(r)}`, body: "A new week starts now." };
+  if (r.outcome === "stayed") return { title: `You held ${to}, ${finishedText(r)}`, body: "A new week has started." };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
   return { title: `Back to ${to}`, body: `${up > 1 ? `Top ${up}` : "First place"} next week moves you up.` };
 }

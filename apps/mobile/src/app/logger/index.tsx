@@ -43,7 +43,7 @@ import { useKeepAwake } from "expo-keep-awake";
 import { sessionTypeForWorkout } from "@4core/core/music";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { useMusic } from "@/lib/music";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
@@ -51,6 +51,7 @@ import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimen
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
+import { useCelebrations } from "@/lib/celebrations";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, IconButton, radius, space, Text, touch, useColours } from "@/ui";
@@ -60,6 +61,7 @@ const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4
 /** The workout logger, and the summary once it is finished. Every change is saved on the phone at once. */
 export default function LoggerScreen() {
   const { ready, live, finished } = useLiveState();
+  const { up } = useCelebrations();
   // Opened with nothing to show (a stale link): close. Once it has shown a workout, the buttons that end it
   // also close it, so closing here as well would go back twice.
   const shown = useRef(false);
@@ -70,6 +72,8 @@ export default function LoggerScreen() {
   return (
     <>
       <StatusBar style="light" />
+      {/* A celebration over the summary is in the phone’s own colours, so its status bar is too. */}
+      <Stack.Screen options={{ statusBarStyle: up ? "auto" : "light" }} />
       {live ? <Logger w={live} /> : finished ? <FinishSummary f={finished} /> : <View style={{ flex: 1, backgroundColor: DARK.bg }} />}
     </>
   );

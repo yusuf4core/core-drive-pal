@@ -11,7 +11,7 @@ import { FullWindowOverlay } from "react-native-screens";
 import { useSettings } from "@/data/progress";
 import { useGameState } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
-import { celebrated, loadCelebrations, notice, useCelebrations } from "@/lib/celebrations";
+import { celebrated, loadCelebrations, notice, setUp, useCelebrations } from "@/lib/celebrations";
 import { getFinished, useLiveState } from "@/lib/live-workout";
 import { db } from "@/lib/supabase";
 import { CelebrationScreen } from "./CelebrationScreen";
@@ -94,6 +94,11 @@ function Show() {
     const t = setTimeout(() => setShown(id), PAUSE_MS);
     return () => clearTimeout(t);
   }, [allowed, id]);
+
+  const full = next !== null && allowed && shown === next.id && !isPop(next);
+  useEffect(() => {
+    setUp(full);
+  }, [full]);
 
   if (!next || !allowed || shown !== next.id) return null;
   const done = () => celebrated(next.id);

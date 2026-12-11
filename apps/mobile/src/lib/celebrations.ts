@@ -5,10 +5,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
 type Summary = "none" | "playing" | "done";
-type State = { uid: string | null; ready: boolean; mark: CelebrationMark; queue: Celebration[]; pops: CorePop[]; summary: Summary };
+type State = { uid: string | null; ready: boolean; mark: CelebrationMark; queue: Celebration[]; pops: CorePop[]; summary: Summary; /** A full screen is up. */ up: boolean };
 
 const KEY = (uid: string) => `fourcore-celebrations:${uid}`;
-const EMPTY = { mark: NEW_MARK, queue: [], pops: [], summary: "none" as Summary };
+const EMPTY = { mark: NEW_MARK, queue: [], pops: [], summary: "none" as Summary, up: false };
 let state: State = { uid: null, ready: false, ...EMPTY };
 const listeners = new Set<() => void>();
 
@@ -49,6 +49,10 @@ export function celebrated(id: string): void {
 /** The finish summary is on screen: anything waiting holds until it has played. */
 export function setSummary(summary: Summary): void {
   if (summary !== state.summary) emit({ ...state, summary });
+}
+
+export function setUp(up: boolean): void {
+  if (up !== state.up) emit({ ...state, up });
 }
 
 const subscribe = (l: () => void) => {

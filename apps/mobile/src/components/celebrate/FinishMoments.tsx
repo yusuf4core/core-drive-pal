@@ -8,14 +8,16 @@ import { HexRing } from "@/components/HexRing";
 import { setSummary } from "@/lib/celebrations";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
-import { useColours } from "@/ui";
+import { palette } from "@/ui/tokens";
+
+// The summary is black in light mode too.
+const RING = { closed: palette.dark.core.performance, open: "#8a8a8a" };
 
 const COUNT_MS = 1100;
 const RING_MS = 900;
 
 /** The Performance ring closing, with a small bounce as it does. Open and grey when it did not close. */
 export function PerformanceRing({ closes, share, label }: { closes: boolean; share: number; label: string }) {
-  const c = useColours();
   const still = useReduceMotion();
   const pop = useSharedValue(1);
   useEffect(() => {
@@ -28,8 +30,8 @@ export function PerformanceRing({ closes, share, label }: { closes: boolean; sha
   return (
     <Animated.View style={style}>
       <View accessible accessibilityRole="image" accessibilityLabel={label}>
-        <HexRing colour={closes ? c.core.performance : "#8a8a8a"} value={closes ? 100 : share * 100} size={84} stroke={6}>
-          <CoreIcon core="performance" size={38} colour={closes ? c.core.performance : "#8a8a8a"} />
+        <HexRing colour={closes ? RING.closed : RING.open} value={closes ? 100 : share * 100} size={84} stroke={6}>
+          <CoreIcon core="performance" size={38} colour={closes ? RING.closed : RING.open} />
         </HexRing>
       </View>
     </Animated.View>
