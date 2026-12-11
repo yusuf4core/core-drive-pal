@@ -1,3 +1,4 @@
+import { UNIT_LABELS, unitStep } from "@4core/core/tracking";
 // Pieces shared by the plan editor and the template editor: a session's exercises, reordered by dragging the handle,
 // each opening to steppers for sets, rep range, rest and RIR. The rules live in packages/core/src/plan-editor.ts.
 import { exerciseById } from "@4core/core/exercises";
@@ -118,8 +119,10 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
   const c = useColours();
   const [lo, hi] = repRange(e.reps);
   const rir = rirFor(e.targetRpe) ?? 2;
-  const metres = exerciseById(e.id)?.unit === "metres";
-  const repStep = metres ? 50 : 1;
+  const unit = exerciseById(e.id)?.unit;
+  const metres = unit === "metres";
+  const amount = unit ? UNIT_LABELS[unit] : "Reps";
+  const repStep = unit ? unitStep(unit) : 1;
   const repMax = metres ? 10000 : LIMITS.reps[1];
   const actions = [
     ...(index > 0 ? [{ name: "moveUp", label: "Move up" }] : []),
@@ -169,8 +172,8 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
       {open ? (
         <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
           <MiniStepper label="Sets" value={e.sets} step={1} min={LIMITS.sets[0]} max={LIMITS.sets[1]} onChange={(v) => onPatch({ sets: v })} />
-          <MiniStepper label={metres ? "Metres, from" : "Reps, from"} value={lo} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
-          <MiniStepper label={metres ? "Metres, to" : "Reps, to"} value={hi} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
+          <MiniStepper label={`${amount}, from`} value={lo} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
+          <MiniStepper label={`${amount}, to`} value={hi} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
           <MiniStepper label="Rest" value={e.restSec} step={15} min={LIMITS.restSec[0]} max={LIMITS.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
           <MiniStepper label="Reps in reserve" value={rir} step={1} min={LIMITS.rir[0]} max={LIMITS.rir[1]} onChange={(v) => onPatch({ rir: v })} />
           <Pressable

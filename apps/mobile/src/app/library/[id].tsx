@@ -10,7 +10,7 @@ import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
 import { Button, Card, EmptyState, space, Text, useColours, useToast } from "@/ui";
 
-const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? id;
+const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? "Other";
 
 /** One exercise: the muscles it works, how to do it, and your history with it. */
 export default function ExerciseScreen() {
@@ -36,7 +36,7 @@ export default function ExerciseScreen() {
   }
   const muscles = musclesWorked(ex);
   const how = howTo(ex);
-  const kind = ex.unit === "metres" ? "Distance" : ex.assisted ? "Assisted" : ex.trackingType === "bodyweight" ? "Bodyweight" : ex.trackingType === "time" ? "Time" : ex.type === "cardio" ? "Cardio" : "Weight and reps";
+  const kind = ex.unit ? { metres: "Distance", minutes: "Minutes", rounds: "Rounds", calories: "Calories" }[ex.unit] : ex.assisted ? "Assisted" : ex.trackingType === "bodyweight" ? "Bodyweight" : ex.trackingType === "time" ? "Time" : ex.type === "cardio" ? "Cardio" : "Weight and reps";
 
   const confirmDelete = () =>
     Alert.alert(`Delete ${ex.name}?`, "Past workouts keep their sets. Plans and templates that use it show its name.", [

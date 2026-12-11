@@ -2,9 +2,10 @@
 // packages/api, update the cache first so Today moves at once, and wait offline: paused writes are saved with the
 // cache and replay in order when the phone is back online. Live saves and the finish share one queue, so a finish
 // never lands before the sets it follows.
-import { discardLiveWorkout, finishWorkout, listSessionFeedback, listWorkoutHistory, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type SavedPlan } from "@4core/api";
+import { discardLiveWorkout, finishWorkout, goalConfigOf, listSessionFeedback, listWorkoutHistory, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type SavedPlan } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
+import { goalPlanState } from "@4core/core/goal-plans";
 import type { ProgrammeDay, WorkoutEntry } from "@4core/core/programmes";
 import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedback";
 import { equipmentForPreference, planWeek } from "@4core/core/train";
@@ -46,14 +47,17 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
   const history = useWorkoutHistory();
   const feedback = useSessionFeedback();
   const ctx = useMemo<PrefillContext>(() => {
+    const config = plan.data ? goalConfigOf(plan.data.plan) : null;
+    const goal = config ? goalPlanState(config, history.data ?? [], localDateKey()).week : null;
     const prefs = plan.data?.plan.preferences as { equipment?: string } | null | undefined;
     return {
       history: history.data ?? [],
       feedback: (feedback.data ?? []).filter((f) => f.dayId === dayId),
       age: ageOn(profile.data?.date_of_birth, Date.now()),
       equipment: equipmentForPreference(prefs?.equipment),
-      week: plan.data ? planWeek(plan.data.plan.created_at) : 1,
-      deloadEvery: plan.data?.programme.deloadEvery ?? 0,
+      // An event plan decides its own lighter weeks.
+      week: goal ? 1 : plan.data ? planWeek(plan.data.plan.created_at) : 1,
+      deloadEvery: goal ? (goal.light ? 1 : 0) : (plan.data?.programme.deloadEvery ?? 0),
     };
   }, [plan.data, profile.data?.date_of_birth, history.data, feedback.data, dayId]);
   return { ctx, plan: plan.data, ready: !plan.isPending && !profile.isPending && !history.isPending };

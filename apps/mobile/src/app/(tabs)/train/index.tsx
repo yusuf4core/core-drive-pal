@@ -3,13 +3,16 @@ import { nextUpSession } from "@4core/core/next-up";
 import { loadLabel } from "@4core/core/simple";
 import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
 import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
-import { doneSets, formatSetsDone } from "@4core/core/workout-session";
+import { doneSets, formatSetsDone, targetText } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
+import { exerciseById } from "@4core/core/exercises";
 import { router } from "expo-router";
-import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Footprints, History as HistoryIcon, LayoutTemplate, Play, Trophy } from "lucide-react-native";
+import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
+import { EventPlanCard } from "@/components/train/EventPlanCard";
+import { useGoalPlan } from "@/data/goal-plan";
 import { useTemplates } from "@/data/library";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -39,6 +42,7 @@ export default function TrainScreen() {
   const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
+  const goal = useGoalPlan();
   const templates = useTemplates();
   const begin = useBeginWorkout();
   const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0 }) : null;
@@ -81,11 +85,13 @@ export default function TrainScreen() {
                   <Text variant="heading">This week</Text>
                   <Text variant="label" tone="muted">{thisWeek.label}</Text>
                 </View>
+                {goal ? <Text variant="bodyStrong" tone="accent" style={{ paddingHorizontal: space.xs }}>{goal.state.line}</Text> : null}
                 {thisWeek.items.map((item) => <WeekRow key={item.day.id} item={item} onPress={() => openDay(item)} />)}
               </Card>
             ) : null}
 
-            {plan.data && why ? (
+            {goal ? <EventPlanCard state={goal.state} /> : null}
+            {plan.data && why && !goal ? (
               <Card style={{ gap: space.sm }}>
                 <SectionLabel right={<Text variant="caption" tone="muted">Week {weekNo}</Text>}>Your plan</SectionLabel>
                 <Text variant="heading">{custom ? plan.data.programme.name : why.splitName}</Text>
@@ -96,9 +102,23 @@ export default function TrainScreen() {
               </Card>
             ) : null}
 
+            {goal ? null : (
+              <Card onPress={() => router.push("/plan/event")} accessibilityLabel="Train for an event. Pick a goal and a date">
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                  <Flag size={22} color={c.accentText} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text variant="heading">Train for an event</Text>
+                    <Text tone="muted">Pick a goal and a date. We plan back from it.</Text>
+                  </View>
+                  <ChevronRight size={18} color={c.textMuted} />
+                </View>
+              </Card>
+            )}
+
             <Card style={{ gap: space.xs, padding: space.lg }}>
               <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>Workouts</Text>
               <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
+              <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log a session" detail="Class or club run" onPress={() => router.push("/log/session")} />
               <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
               <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
               <LinkRow icon={<Activity size={16} color={c.accentText} />} label="Progress" detail="Muscle map and photos" onPress={() => router.push("/progress")} />
@@ -166,10 +186,10 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
         <Text style={{ color: "#e8e8e8" }}>{weekItemDetail(day)}</Text>
       ) : (
         <View style={{ gap: space.xs }}>
-          {day.exercises.slice(0, 3).map((e) => (
-            <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
+          {day.exercises.slice(0, 3).map((e, i) => (
+            <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
               <Text style={{ color: "#e8e8e8", flexShrink: 1 }}>{e.name}</Text>
-              <Text variant="data" style={{ color: "#d8d8d8", fontSize: 14 }}>{e.sets} × {e.reps}</Text>
+              <Text variant="data" style={{ color: "#d8d8d8", fontSize: 14 }}>{e.sets} × {exerciseById(e.id)?.unit ? targetText(e.reps, e.id, e.name) : e.reps}</Text>
             </View>
           ))}
           {day.exercises.length > 3 ? <Text variant="caption" style={{ color: "#c4c4c4" }}>+ {day.exercises.length - 3} more</Text> : null}

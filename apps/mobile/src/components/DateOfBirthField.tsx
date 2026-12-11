@@ -2,7 +2,7 @@ import { TextInput, View } from "react-native";
 import { fonts, radius, space, Text, useColours } from "@/ui";
 
 type Value = { day: string; month: string; year: string };
-type Props = { value: Value; onChange: (update: (prev: Value) => Value) => void; error?: string | null };
+type Props = { value: Value; onChange: (update: (prev: Value) => Value) => void; error?: string | null; label?: string; hint?: string };
 
 const parts = [
   { key: "day", label: "Day", placeholder: "DD", maxLength: 2, flex: 1 },
@@ -10,17 +10,17 @@ const parts = [
   { key: "year", label: "Year", placeholder: "YYYY", maxLength: 4, flex: 1.5 },
 ] as const;
 
-/** Day, month and year as three number fields, in UK order. */
-export function DateOfBirthField({ value, onChange, error }: Props) {
+/** A date as three number fields, in UK order. */
+export function DateOfBirthField({ value, onChange, error, label = "Date of birth", hint = "4Core is for ages 16 and up." }: Props) {
   const c = useColours();
   return (
     <View style={{ gap: space.xs }}>
-      <Text variant="label">Date of birth</Text>
+      <Text variant="label">{label}</Text>
       <View style={{ flexDirection: "row", gap: space.sm }}>
         {parts.map((p) => (
           <TextInput
             key={p.key}
-            accessibilityLabel={`Date of birth, ${p.label.toLowerCase()}`}
+            accessibilityLabel={`${label}, ${p.label.toLowerCase()}`}
             value={value[p.key]}
             onChangeText={(t) => onChange((prev) => ({ ...prev, [p.key]: t.replace(/\D/g, "") }))}
             placeholder={p.placeholder}
@@ -31,7 +31,7 @@ export function DateOfBirthField({ value, onChange, error }: Props) {
           />
         ))}
       </View>
-      {error ? <Text variant="caption" tone="danger">{error}</Text> : <Text variant="caption" tone="muted">4Core is for ages 16 and up.</Text>}
+      {error ? <Text variant="caption" tone="danger">{error}</Text> : <Text variant="caption" tone="muted">{hint}</Text>}
     </View>
   );
 }

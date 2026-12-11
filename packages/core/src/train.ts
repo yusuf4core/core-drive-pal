@@ -1,6 +1,7 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
+import { isOwnDay } from "./own-sessions.ts";
 import { weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { fmtInt } from "./simple.ts";
@@ -29,6 +30,7 @@ export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<
 
 /** One line under a session in the week: "8 exercises · 58 min", or "Outdoor · 35 min" for cardio. */
 export function weekItemDetail(day: ProgrammeDay): string {
+  if (isOwnDay(day)) return `Your session · ${day.estMinutes} min`;
   if (isCardioDay(day)) return `Outdoor · ${day.estMinutes} min`;
   const n = day.exercises.length;
   return [n ? `${n} ${n === 1 ? "exercise" : "exercises"}` : null, day.estMinutes > 0 ? `${day.estMinutes} min` : null].filter(Boolean).join(" · ");
