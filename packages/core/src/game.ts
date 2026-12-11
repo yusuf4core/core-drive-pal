@@ -307,14 +307,31 @@ export function xpForLevel(level: number): number {
   return 50 * level * (level - 1);
 }
 
-/** Level titles and the level each starts at. */
+/**
+ * Level titles and the level each starts at. Rookie is only the first few days: a new title comes every few levels
+ * early on, then less often as levels take longer.
+ */
 export const LEVEL_TITLES = [
   { from: 1, title: "Rookie" },
+  { from: 4, title: "Regular" },
+  { from: 7, title: "Grinder" },
   { from: 10, title: "Contender" },
+  { from: 15, title: "Competitor" },
   { from: 20, title: "Athlete" },
+  { from: 25, title: "Pro" },
   { from: 35, title: "Elite" },
   { from: 50, title: "Core" },
+  { from: 75, title: "Legend" },
 ] as const;
+
+/** "Levels 4 to 6" for each title, and "Level 75 and up" for the last. */
+export function levelTitleRanges(): Array<{ title: string; from: number; to: number | null; label: string }> {
+  return LEVEL_TITLES.map((t, i) => {
+    const next = LEVEL_TITLES[i + 1];
+    const to = next ? next.from - 1 : null;
+    return { title: t.title, from: t.from, to, label: to === null ? `Level ${t.from} and up` : `Levels ${t.from} to ${to}` };
+  });
+}
 
 export function levelTitle(level: number): string {
   return [...LEVEL_TITLES].reverse().find((t) => level >= t.from)?.title ?? LEVEL_TITLES[0].title;

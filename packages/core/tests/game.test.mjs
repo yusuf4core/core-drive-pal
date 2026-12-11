@@ -6,6 +6,7 @@ import {
   buyFreeze,
   freshUserGameState,
   levelFromXp,
+  levelTitleRanges,
   rankedLeague,
   repairStreak,
   resolveSundayLeague,
@@ -86,11 +87,25 @@ describe("4Core game layer rules", () => {
     expect(fRes.awarded).toBe(100);
   });
 
+  test("level titles cover every level once, Rookie only the first three", () => {
+    const ranges = levelTitleRanges();
+    expect(ranges[0]).toMatchObject({ title: "Rookie", from: 1, to: 3, label: "Levels 1 to 3" });
+    expect(ranges.at(-1)).toMatchObject({ title: "Legend", from: 75, to: null, label: "Level 75 and up" });
+    for (let i = 1; i < ranges.length; i++) expect(ranges[i].from).toBe(ranges[i - 1].to + 1);
+    expect(new Set(ranges.map((r) => r.title)).size).toBe(ranges.length);
+  });
+
   test("levels follow 50 * L * (L - 1) and Jake seed matches spec", () => {
     expect(xpForLevel(1)).toBe(0);
     expect(xpForLevel(12)).toBe(6600);
     expect(xpForLevel(13)).toBe(7800);
     expect(levelFromXp(0).title).toBe("Rookie");
+    expect(levelFromXp(xpForLevel(3)).title).toBe("Rookie");
+    expect(levelFromXp(xpForLevel(4)).title).toBe("Regular");
+    expect(levelFromXp(xpForLevel(7)).title).toBe("Grinder");
+    expect(levelFromXp(xpForLevel(15)).title).toBe("Competitor");
+    expect(levelFromXp(xpForLevel(25)).title).toBe("Pro");
+    expect(levelFromXp(xpForLevel(75)).title).toBe("Legend");
     expect(levelFromXp(7040)).toMatchObject({ level: 12, title: "Contender" });
     expect(levelFromXp(xpForLevel(20)).title).toBe("Athlete");
     expect(levelFromXp(xpForLevel(35)).title).toBe("Elite");

@@ -46,7 +46,7 @@ export default function SquadScreen() {
   };
 
   return (
-    <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
       {on === null ? null : !on ? <SquadOff /> : (
         <>
           <SegmentedControl options={[{ value: "feed", label: "Feed" }, { value: "league", label: "League" }, { value: "friends", label: requests ? `Friends (${requests})` : "Friends" }]} value={segment} onChange={setSegment} />

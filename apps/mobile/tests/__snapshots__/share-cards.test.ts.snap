@@ -5478,7 +5478,7 @@ exports[`the league card promoted, dark, story 1`] = `
       "y": 0,
     },
     {
-      "colour": "#a9d6e2",
+      "colour": "#a6d2f5",
       "from": 0.3,
       "h": 1344,
       "kind": "fade",
@@ -5514,7 +5514,7 @@ exports[`the league card promoted, dark, story 1`] = `
     },
     {
       "anchor": "middle",
-      "fill": "#a9d6e2",
+      "fill": "#a6d2f5",
       "font": "Geist_600SemiBold",
       "kind": "text",
       "size": 40,
@@ -5578,7 +5578,7 @@ exports[`the league card promoted, dark, post 1`] = `
       "y": 0,
     },
     {
-      "colour": "#a9d6e2",
+      "colour": "#a6d2f5",
       "from": 0.3,
       "h": 944.9999999999999,
       "kind": "fade",
@@ -5614,7 +5614,7 @@ exports[`the league card promoted, dark, post 1`] = `
     },
     {
       "anchor": "middle",
-      "fill": "#a9d6e2",
+      "fill": "#a6d2f5",
       "font": "Geist_600SemiBold",
       "kind": "text",
       "size": 40,
@@ -5678,7 +5678,7 @@ exports[`the league card promoted, light, story 1`] = `
       "y": 0,
     },
     {
-      "colour": "#2a6270",
+      "colour": "#2d5f8c",
       "from": 0.2,
       "h": 1344,
       "kind": "fade",
@@ -5714,7 +5714,7 @@ exports[`the league card promoted, light, story 1`] = `
     },
     {
       "anchor": "middle",
-      "fill": "#2a6270",
+      "fill": "#2d5f8c",
       "font": "Geist_600SemiBold",
       "kind": "text",
       "size": 40,
@@ -5778,7 +5778,7 @@ exports[`the league card promoted, light, post 1`] = `
       "y": 0,
     },
     {
-      "colour": "#2a6270",
+      "colour": "#2d5f8c",
       "from": 0.2,
       "h": 944.9999999999999,
       "kind": "fade",
@@ -5814,7 +5814,7 @@ exports[`the league card promoted, light, post 1`] = `
     },
     {
       "anchor": "middle",
-      "fill": "#2a6270",
+      "fill": "#2d5f8c",
       "font": "Geist_600SemiBold",
       "kind": "text",
       "size": 40,

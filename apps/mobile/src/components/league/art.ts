@@ -14,7 +14,7 @@ const RAMPS: Record<LeagueTier, Ramp> = {
   Bronze: ["#4a2410", "#86491f", "#b5713a", "#dfa16a", "#ffe1c4"],
   Silver: ["#4d555e", "#7f8993", "#aab3bc", "#d6dce2", "#ffffff"],
   Gold: ["#6b4703", "#a87412", "#d9a521", "#f5cf57", "#fff6cf"],
-  Platinum: ["#27474f", "#4f7f8a", "#86b4be", "#bfe0e6", "#f6ffff"],
+  Platinum: ["#1d3552", "#3f6a94", "#82b2dc", "#c9e6fb", "#f7fcff"],
   Diamond: ["#12306f", "#2360c4", "#3f9bf0", "#8fd6ff", "#effbff"],
   Core: ["#08050f", "#140b24", "#22123d", "#3a1d66", "#6a36b8"],
 };
@@ -24,7 +24,7 @@ export const LEAGUE_COLOURS: Record<LeagueTier, Record<Scheme, { text: string; s
   Bronze: { light: { text: "#8a4b1c", soft: "#f7ebe0" }, dark: { text: "#e0a06a", soft: "#2b1f16" } },
   Silver: { light: { text: "#56616d", soft: "#eceff2" }, dark: { text: "#c3ccd6", soft: "#23272b" } },
   Gold: { light: { text: "#7d5a00", soft: "#fbf3da" }, dark: { text: "#f0c64a", soft: "#2a2412" } },
-  Platinum: { light: { text: "#2a6270", soft: "#e2f2f5" }, dark: { text: "#a9d6e2", soft: "#16272b" } },
+  Platinum: { light: { text: "#2d5f8c", soft: "#e6f2fc" }, dark: { text: "#a6d2f5", soft: "#152331" } },
   Diamond: { light: { text: "#1d58b5", soft: "#e2f0ff" }, dark: { text: "#7cc8ff", soft: "#122338" } },
   Core: { light: { text: "#5802ae", soft: "#f0e6fb" }, dark: { text: "#b98bff", soft: "#22163a" } },
 };
@@ -35,7 +35,7 @@ export const CONFETTI: Record<LeagueTier, readonly string[]> = {
   Bronze: ["#b5713a", "#dfa16a", "#ffe1c4", "#86491f"],
   Silver: ["#aab3bc", "#d6dce2", "#7f8993", "#ffffff"],
   Gold: ["#d9a521", "#f5cf57", "#fff0b0", "#a87412"],
-  Platinum: ["#86b4be", "#bfe0e6", "#4f7f8a", "#e8fbff"],
+  Platinum: ["#82b2dc", "#c9e6fb", "#3f6a94", "#eef8ff"],
   Diamond: ["#3f9bf0", "#8fd6ff", "#7b6bff", "#d9f4ff"],
   Core: ["#ff9f43", "#a86eff", "#4cc3ff", "#3dd6b5"],
 };
@@ -90,12 +90,15 @@ const cut = (d: string, ramp: Ramp): Shape[] => [
   { d, paint: "cut" },
 ];
 
+// Platinum is icier than Silver: a cool blue metal with a frosted, glassy band of light across its face.
+const ICE_FACE: Gradient["stops"] = [[0, "#d6eeff"], [0.18, "#ffffff"], [0.3, "#bfe3ff"], [0.48, "#7fb0dc"], [0.6, "#d9f0ff"], [0.68, "#ffffff"], [0.82, "#8ab9e2"], [1, "#4f7ca8"]];
+
 /** The hexagon itself: a dark edge, a bevelled rim and a brushed face. */
-function plate(ramp: Ramp): Art {
+function plate(ramp: Ramp, face?: Gradient["stops"]): Art {
   return {
     gradients: [
       // Bands of light across the face are what make it look like metal.
-      { id: "face", x1: 24, y1: 18, x2: 78, y2: 84, stops: [[0, ramp[3]], [0.24, ramp[4]], [0.46, ramp[2]], [0.62, ramp[3]], [0.8, ramp[2]], [1, ramp[1]]] },
+      { id: "face", x1: 24, y1: 18, x2: 78, y2: 84, stops: face ?? [[0, ramp[3]], [0.24, ramp[4]], [0.46, ramp[2]], [0.62, ramp[3]], [0.8, ramp[2]], [1, ramp[1]]] },
       { id: "cut", x1: 35, y1: 32, x2: 64, y2: 68, stops: [[0, ramp[0]], [1, ramp[1]]] },
     ],
     shapes: [
@@ -157,7 +160,7 @@ function core(four: string): Art {
 export function leagueArt(tier: LeagueTier, four: string): Art {
   if (tier === "Diamond") return diamond();
   if (tier === "Core") return core(four);
-  const art = plate(RAMPS[tier]);
+  const art = plate(RAMPS[tier], tier === "Platinum" ? ICE_FACE : undefined);
   return { ...art, shapes: [...art.shapes, ...EMBLEM[tier].flatMap((d) => cut(d, RAMPS[tier]))] };
 }
 

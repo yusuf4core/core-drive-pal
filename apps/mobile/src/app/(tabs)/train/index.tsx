@@ -61,7 +61,7 @@ export default function TrainScreen() {
   };
 
   return (
-    <Screen nativeHeader refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
       <SegmentedControl options={[{ value: "plan", label: "Plan" }, { value: "history", label: "History" }]} value={segment} onChange={setSegment} />
 
       {segment === "plan" ? (
