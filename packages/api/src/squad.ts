@@ -89,7 +89,7 @@ export async function listBlocked(db: Db): Promise<Array<{ id: string; firstName
   return unwrap(await db.rpc("blocked_members")).map((r) => ({ id: r.id, firstName: r.first_name, username: r.username }));
 }
 
-export async function reportItem(db: Db, kind: "member" | "post" | "comment", id: string, reason: ReportReason, details = ""): Promise<void> {
+export async function reportItem(db: Db, kind: "member" | "post" | "comment" | "message" | "group", id: string, reason: ReportReason, details = ""): Promise<void> {
   unwrapMaybe(await db.rpc("report_item", { what: kind, subject: id, why: reason, details }));
 }
 

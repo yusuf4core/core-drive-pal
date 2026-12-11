@@ -12,7 +12,7 @@ import {
 import { aiImageVerdict, aiTextVerdict, HELD_COPY, KEEP_FRIENDLY, moderateText, queueOrder } from "../src/moderation.ts";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
-import { AVATAR_COLOURS } from "../src/squad.ts";
+import { AVATAR_COLOURS, DEFAULT_POST_VISIBILITY, POST_VISIBILITIES } from "../src/squad.ts";
 import { placeText } from "../src/league-week.ts";
 
 const NO_EMOJI = /\p{Extended_Pictographic}/u;
@@ -276,5 +276,13 @@ describe("Squad XP in the replay", () => {
     expect(snap.days["2026-12-14"].workouts).toBe(1);
     expect(snap.days["2026-12-14"].cores).toContain("hydration");
     expect(snap.days["2026-12-14"].cores).toContain("performance");
+  });
+});
+
+describe("post visibility", () => {
+  test("posts can go to friends, groups or only me, and start with friends", () => {
+    expect(POST_VISIBILITIES.map((v) => v.id)).toEqual(["friends", "groups", "private"]);
+    expect(POST_VISIBILITIES.find((v) => v.id === "groups")?.label).toBe("Groups");
+    expect(DEFAULT_POST_VISIBILITY).toBe("friends");
   });
 });

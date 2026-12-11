@@ -1,0 +1,69 @@
+// What every Squad action shares: who the member is, and the check every word goes through before anyone sees it.
+import { HELD_COPY, moderateText, type AiVerdict, type HeldKind } from "../../../packages/core/src/moderation.ts";
+import { ageOn } from "../../../packages/core/src/signup.ts";
+import { checkTextWithAi } from "../_shared/ai-moderation.ts";
+import { alertTeam } from "../_shared/alerts.ts";
+import { adminClient, json } from "../_shared/http.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const PAUSED = "Your Squad account is paused for now. You can still log and train as usual.";
+
+export type Admin = ReturnType<typeof adminClient>;
+export type Body = Record<string, unknown>;
+export type Me = { id: string; token: string };
+
+export const no = (reason: string, extra: Record<string, unknown> = {}) => json({ ok: false, reason, ...extra });
+export const text = (x: unknown) => (typeof x === "string" ? x : "");
+export const isUuid = (x: unknown): x is string => typeof x === "string" && UUID.test(x);
+
+export type Who = { age: number; squadOn: boolean; postsOn: boolean; messagesOn: boolean; suspended: boolean };
+export async function member(admin: Admin, id: string): Promise<Who> {
+  const [profile, settings, pause] = await Promise.all([
+    admin.from("profiles").select("date_of_birth").eq("id", id).single(),
+    admin.from("settings").select("squad_on, posts_on, messages_on").eq("user_id", id).single(),
+    admin.from("squad_suspensions").select("until").eq("user_id", id).gt("until", new Date().toISOString()).maybeSingle(),
+  ]);
+  if (profile.error || settings.error) throw new Error("Could not read the member.");
+  return {
+    age: ageOn(profile.data.date_of_birth, new Date()),
+    squadOn: settings.data.squad_on as boolean,
+    postsOn: settings.data.posts_on as boolean,
+    messagesOn: (settings.data.messages_on as boolean | undefined) ?? true,
+    suspended: Boolean(pause.data),
+  };
+}
+
+export type Checked = { ok: true; text: string; mark: string; support: boolean } | { ok: false; reason: string; support?: boolean; held?: AiVerdict };
+
+/**
+ * The words, as others would see them: the word filter (mild words starred, strong ones and under-18 contact details
+ * stopped), then AI moderation. Held words are not saved anywhere others can see them.
+ */
+export async function checkWords(raw: string, max: number, age: number, kind: HeldKind): Promise<Checked> {
+  const basic = moderateText(raw.slice(0, max * 2), age);
+  if (!basic.ok) return basic;
+  if (basic.text.length > max) return { ok: false, reason: `Keep it under ${max} characters.` };
+  const ai = await checkTextWithAi(basic.text);
+  if (ai.held) return { ok: false, reason: HELD_COPY[kind], support: ai.support, held: ai };
+  return { ...basic, mark: ai.mark };
+}
+
+/** Keeps a copy of what was held for the moderation queue, and tells the team at once when it is urgent. */
+export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: AiVerdict }): Promise<void> {
+  const { data, error } = await admin
+    .from("held_items")
+    .insert({ kind: item.kind, user_id: item.userId, target_id: item.targetId ?? null, content: item.content, reasons: item.verdict.reasons, urgent: item.verdict.urgent, support: item.verdict.support })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  const what = item.kind === "group" ? "group name" : item.kind;
+  if (item.verdict.urgent) await alertTeam({ kind: "minors", itemId: data.id, what });
+  else if (item.verdict.support) await alertTeam({ kind: "self-harm", itemId: data.id, what });
+}
+
+/** Refuses held words: holds them, and answers the sender kindly, with help if they may need it. */
+export async function refuseWords(admin: Admin, me: { id: string }, checked: Extract<Checked, { ok: false }>, kind: HeldKind, targetId: string | null, content: Record<string, unknown>) {
+  if (checked.held) await hold(admin, { kind, userId: me.id, targetId, content, verdict: checked.held });
+  return no(checked.reason, checked.support ? { support: true } : {});
+}
+

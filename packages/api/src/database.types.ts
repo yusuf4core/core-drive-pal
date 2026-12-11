@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           code: string
@@ -169,6 +185,124 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
         ]
+      }
+      challenge_members: {
+        Row: {
+          challenge_id: string
+          finished_at: string | null
+          joined_at: string
+          progress: number
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge_id: string
+          finished_at?: string | null
+          joined_at?: string
+          progress?: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          finished_at?: string | null
+          joined_at?: string
+          progress?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      challenges: {
+        Row: {
+          challenge: string
+          created_at: string
+          created_by: string | null
+          ends_on: string
+          group_id: string | null
+          id: string
+          starts_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge: string
+          created_at?: string
+          created_by?: string | null
+          ends_on: string
+          group_id?: string | null
+          id?: string
+          starts_on: string
+        }
+        Update: {
+          challenge?: string
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string
+          group_id?: string | null
+          id?: string
+          starts_on?: string
+        }
+        Relationships: []
+      }
+      chat_members: {
+        Row: {
+          chat_id: string
+          hidden_at: string | null
+          joined_at: string
+          last_read_at: string | null
+          muted: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: string
+          hidden_at?: string | null
+          joined_at?: string
+          last_read_at?: string | null
+          muted?: boolean
+          user_id: string
+        }
+        Update: {
+          chat_id?: string
+          hidden_at?: string | null
+          joined_at?: string
+          last_read_at?: string | null
+          muted?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chats: {
+        Row: {
+          created_at: string
+          group_id: string | null
+          high_id: string | null
+          id: string
+          kind: string
+          last_message_at: string | null
+          low_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id?: string | null
+          high_id?: string | null
+          id?: string
+          kind: string
+          last_message_at?: string | null
+          low_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          group_id?: string | null
+          high_id?: string | null
+          id?: string
+          kind?: string
+          last_message_at?: string | null
+          low_id?: string | null
+        }
+        Relationships: []
       }
       consents: {
         Row: {
@@ -657,11 +791,173 @@ export type Database = {
         }
         Relationships: []
       }
+      group_invites: {
+        Row: {
+          created_at: string
+          from_id: string
+          group_id: string
+          id: string
+          to_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_id: string
+          group_id: string
+          id?: string
+          to_id: string
+        }
+        Update: {
+          created_at?: string
+          from_id?: string
+          group_id?: string
+          id?: string
+          to_id?: string
+        }
+        Relationships: []
+      }
+      group_leader_awards: {
+        Row: {
+          created_at: string
+          group_id: string
+          group_name: string
+          id: string
+          user_id: string | null
+          window_end: string
+          window_start: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          group_name?: string
+          id?: string
+          user_id?: string | null
+          window_end: string
+          window_start: string
+          xp?: number
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          group_name?: string
+          id?: string
+          user_id?: string | null
+          window_end?: string
+          window_start?: string
+          xp?: number
+        }
+        Relationships: []
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      groups: {
+        Row: {
+          colour: string
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          invite_code: string
+          moderation: string
+          name: string
+          removed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          colour?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          invite_code?: string
+          moderation?: string
+          name: string
+          removed_at?: string | null
+        }
+        Update: {
+          colour?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          invite_code?: string
+          moderation?: string
+          name?: string
+          removed_at?: string | null
+        }
+        Relationships: []
+      }
+      held_items: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          kind: string
+          reasons: string[]
+          status: string
+          support: boolean
+          target_id: string | null
+          urgent: boolean
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: Json
+          created_at?: string
+          id?: string
+          kind: string
+          reasons?: string[]
+          status?: string
+          support?: boolean
+          target_id?: string | null
+          urgent?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          kind?: string
+          reasons?: string[]
+          status?: string
+          support?: boolean
+          target_id?: string | null
+          urgent?: boolean
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       hidden_items: {
         Row: {
           comment_id: string | null
           created_at: string
           id: string
+          message_id: string | null
           post_id: string | null
           user_id: string
         }
@@ -670,6 +966,7 @@ export type Database = {
           comment_id?: string | null
           created_at?: string
           id?: string
+          message_id?: string | null
           post_id?: string | null
           user_id?: string
         }
@@ -677,6 +974,7 @@ export type Database = {
           comment_id?: string | null
           created_at?: string
           id?: string
+          message_id?: string | null
           post_id?: string | null
           user_id?: string
         }
@@ -807,6 +1105,121 @@ export type Database = {
           tier?: Database["public"]["Enums"]["league_tier"]
           updated_at?: string
           week_key?: string
+        }
+        Relationships: []
+      }
+      member_warnings: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          seen_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reason?: string
+          seen_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          seen_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      message_reactions: {
+        Row: {
+          created_at: string
+          message_id: string
+          reaction: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          reaction: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          reaction?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          chat_id: string
+          created_at: string
+          id: string
+          kind: string
+          moderation: string
+          removed_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          chat_id: string
+          created_at?: string
+          id?: string
+          kind?: string
+          moderation?: string
+          removed_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          chat_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          moderation?: string
+          removed_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      moderation_actions: {
+        Row: {
+          action: string
+          admin_id: string | null
+          created_at: string
+          id: string
+          item_id: string
+          member_id: string | null
+          note: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id?: string | null
+          created_at?: string
+          id?: string
+          item_id: string
+          member_id?: string | null
+          note?: string
+          source: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string | null
+          created_at?: string
+          id?: string
+          item_id?: string
+          member_id?: string | null
+          note?: string
+          source?: string
         }
         Relationships: []
       }
@@ -1669,6 +2082,7 @@ export type Database = {
           hide_in_leagues: boolean
           leagues: boolean
           log_button_side: string
+          messages_on: boolean
           photo_reminders: boolean
           photos_on_phone_only: boolean
           posts_on: boolean
@@ -1693,6 +2107,7 @@ export type Database = {
           hide_in_leagues?: boolean
           leagues?: boolean
           log_button_side?: string
+          messages_on?: boolean
           photo_reminders?: boolean
           photos_on_phone_only?: boolean
           posts_on?: boolean
@@ -1716,6 +2131,7 @@ export type Database = {
           hide_in_leagues?: boolean
           leagues?: boolean
           log_button_side?: string
+          messages_on?: boolean
           photo_reminders?: boolean
           photos_on_phone_only?: boolean
           posts_on?: boolean
@@ -1777,6 +2193,28 @@ export type Database = {
           updated_at?: string
           user_id?: string
           wake_time?: string | null
+        }
+        Relationships: []
+      }
+      squad_suspensions: {
+        Row: {
+          created_at: string
+          reason: string
+          until: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          reason?: string
+          until: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          reason?: string
+          until?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -2180,6 +2618,14 @@ export type Database = {
     }
     Functions: {
       accept_friend_request: { Args: { requester: string }; Returns: boolean }
+      accept_group_invite: {
+        Args: { g: string }
+        Returns: boolean
+      }
+      am_i_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       apply_game_sync: {
         Args: { snapshot: Json; target: string }
         Returns: {
@@ -2225,6 +2671,89 @@ export type Database = {
           username: string
         }[]
       }
+      chat_info: {
+        Args: { chat: string }
+        Returns: {
+          can_send: boolean
+          colour: string | null
+          group_id: string | null
+          id: string
+          kind: string
+          members: Json
+          muted: boolean
+          other_id: string | null
+          title: string
+        }[]
+      }
+      chat_messages: {
+        Args: { chat: string; before?: string; max_messages?: number }
+        Returns: {
+          avatar_path: string | null
+          body: string
+          created_at: string
+          first_name: string
+          id: string
+          kind: string
+          reactions: Json
+          user_id: string | null
+        }[]
+      }
+      group_by_code: {
+        Args: { code: string }
+        Returns: {
+          colour: string
+          description: string
+          id: string
+          is_member: boolean
+          members: number
+          name: string
+        }[]
+      }
+      group_detail: {
+        Args: { g: string }
+        Returns: {
+          avatar_path: string | null
+          first_name: string
+          is_friend: boolean
+          is_leader: boolean
+          is_me: boolean
+          joined_at: string
+          level: number
+          role: string
+          streak: number
+          user_id: string
+          username: string | null
+          weekly_xp: number
+        }[]
+      }
+      invite_to_group: {
+        Args: { friend: string; g: string }
+        Returns: boolean
+      }
+      join_challenge: {
+        Args: { c: string }
+        Returns: boolean
+      }
+      join_group_by_code: {
+        Args: { code: string }
+        Returns: string
+      }
+      leave_challenge: {
+        Args: { c: string }
+        Returns: undefined
+      }
+      leave_chat: {
+        Args: { chat: string }
+        Returns: undefined
+      }
+      leave_group: {
+        Args: { g: string }
+        Returns: undefined
+      }
+      mark_chat_read: {
+        Args: { chat: string }
+        Returns: undefined
+      }
       member_by_code: {
         Args: { code: string }
         Returns: {
@@ -2233,6 +2762,98 @@ export type Database = {
           id: string
           relation: string
           username: string
+        }[]
+      }
+      moderate: {
+        Args: { source: string; item: string; action: string; note?: string }
+        Returns: undefined
+      }
+      moderation_log: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action: string
+          admin_name: string | null
+          created_at: string
+          id: string
+          item_id: string
+          member_id: string | null
+          member_name: string | null
+          note: string
+          source: string
+        }[]
+      }
+      moderation_queue: {
+        Args: { include_closed?: boolean }
+        Returns: {
+          content: Json
+          created_at: string
+          id: string
+          kind: string
+          member_id: string | null
+          member_name: string | null
+          member_username: string | null
+          reasons: string[]
+          reports: number
+          source: string
+          status: string
+          support: boolean
+          suspended_until: string | null
+          urgent: boolean
+          warnings: number
+        }[]
+      }
+      mute_chat: {
+        Args: { chat: string; mute: boolean }
+        Returns: undefined
+      }
+      my_challenges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          challenge: string
+          ends_on: string
+          finished_at: string | null
+          group_id: string | null
+          group_name: string | null
+          id: string
+          people: Json
+          progress: number
+          starts_on: string
+          status: string
+        }[]
+      }
+      my_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_path: string | null
+          colour: string | null
+          group_id: string | null
+          id: string
+          kind: string
+          last_at: string
+          last_body: string | null
+          last_first_name: string | null
+          last_kind: string | null
+          last_user_id: string | null
+          muted: boolean
+          other_id: string | null
+          title: string
+          unread: number
+        }[]
+      }
+      my_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          colour: string
+          description: string
+          id: string
+          invite_code: string | null
+          invited_by: string | null
+          joined_at: string
+          leader_id: string | null
+          leader_name: string | null
+          members: number
+          name: string
+          role: string
         }[]
       }
       my_last_league: {
@@ -2265,7 +2886,27 @@ export type Database = {
           weekly_xp: number
         }[]
       }
+      my_squad_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          suspended_until: string | null
+          warning: string | null
+          warning_id: string | null
+        }[]
+      }
       nudge: { Args: { target: string }; Returns: boolean }
+      open_direct_chat: {
+        Args: { friend: string }
+        Returns: string
+      }
+      react_to_message: {
+        Args: { message: string; reaction: string; give?: boolean }
+        Returns: undefined
+      }
+      remove_group_member: {
+        Args: { g: string; member: string }
+        Returns: boolean
+      }
       report_item: {
         Args: { details?: string; subject: string; what: string; why: string }
         Returns: undefined
@@ -2282,6 +2923,10 @@ export type Database = {
         }[]
       }
       send_friend_request: { Args: { target: string }; Returns: string }
+      settle_group_leaders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       squad_comments: {
         Args: { post: string }
         Returns: {
@@ -2330,6 +2975,10 @@ export type Database = {
           username: string
           weekly_xp: number
         }[]
+      }
+      start_challenge: {
+        Args: { what: string; g?: string; friends?: string[] }
+        Returns: string
       }
       username_available: {
         Args: { candidate: string; for_user?: string }

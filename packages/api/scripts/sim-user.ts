@@ -4,6 +4,7 @@
 //
 // Usage: bun run test:sim-user            creates a new member and replaces the previous one
 //        bun run test:sim-user -- --two    creates two, Jake and Sam, for Squad
+//        bun run test:sim-user -- --three  creates three, Jake, Sam and Alex, all friends, for groups and chats
 //        bun run test:sim-user -- --delete removes every member this script made
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
@@ -60,7 +61,7 @@ async function missLastSession(userId: string) {
   if (gone.error) throw gone.error;
 }
 
-async function createOne(firstName: string): Promise<{ email: string; password: string }> {
+async function createOne(firstName: string): Promise<{ email: string; password: string; id: string }> {
   const tag = crypto.randomUUID().slice(0, 8);
   const name = firstName.toLowerCase();
   const email = `sim.${name}.${tag}@example.com`;
@@ -85,18 +86,29 @@ async function createOne(firstName: string): Promise<{ email: string; password: 
   if (named.error) throw named.error;
   await missLastSession(created.user.id);
   console.log(`Seeded ${firstName}, ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
-  return { email, password };
+  return { email, password, id: created.user.id };
 }
 
-/** One member, or with --two a second to be friends with. */
+/** One member, or with --two or --three more to be friends with. With --three, all three are friends already. */
 async function create() {
   const removed = await removeSimUsers();
   if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
   const lines: string[] = [];
-  for (const [i, name] of (process.argv.includes("--two") ? ["Jake", "Sam"] : ["Jake"]).entries()) {
-    const { email, password } = await createOne(name);
-    const prefix = i ? "SIM_USER_2" : "SIM_USER";
+  const three = process.argv.includes("--three");
+  const names = three ? ["Jake", "Sam", "Alex"] : process.argv.includes("--two") ? ["Jake", "Sam"] : ["Jake"];
+  const ids: string[] = [];
+  for (const [i, name] of names.entries()) {
+    const { email, password, id } = await createOne(name);
+    ids.push(id);
+    const prefix = i ? `SIM_USER_${i + 1}` : "SIM_USER";
     lines.push(`${prefix}_EMAIL=${email}`, `${prefix}_PASSWORD=${password}`);
+  }
+  if (three) {
+    const now = new Date().toISOString();
+    const pairs = ([[0, 1], [0, 2], [1, 2]] as const).map(([x, y]) => ({ requester_id: ids[x]!, addressee_id: ids[y]!, status: "accepted", accepted_at: now }));
+    const { error } = await admin.from("friendships").insert(pairs);
+    if (error) throw error;
+    console.log("Jake, Sam and Alex are friends.");
   }
   writeFileSync(CREDENTIALS, `${lines.join("\n")}\n`, { mode: 0o600 });
   console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove with --delete when done.`);

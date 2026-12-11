@@ -8,10 +8,11 @@ import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 
-export type PostVisibility = "friends" | "private";
-export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: string }> = [
-  { id: "friends", label: "Friends" },
-  { id: "private", label: "Only me" },
+export type PostVisibility = "friends" | "groups" | "private";
+export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: string; done: string }> = [
+  { id: "friends", label: "Friends", done: "Posted to your friends." },
+  { id: "groups", label: "Groups", done: "Posted to your groups." },
+  { id: "private", label: "Only me", done: "Posted. Only you can see it." },
 ];
 /** A new post starts here, and the database's default is the same. */
 export const DEFAULT_POST_VISIBILITY: PostVisibility = "friends";
