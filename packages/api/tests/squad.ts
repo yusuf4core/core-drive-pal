@@ -200,6 +200,10 @@ async function partTwo(a: Member, b: Member, postId: string) {
   check("a message is sent and read by the group", hello.ok && (await getMessages(b.db, chat.id))[0]?.body === "Morning all, 6am tomorrow?", hello);
   const rude = await sendMessage(b.db, chat.id, "you're so ugly");
   check("a message that should be blocked is not sent", !rude.ok && rude.reason === KEEP_FRIENDLY && (await getMessages(a.db, chat.id)).length === 1, rude);
+  // The same held words sent again soon after are one queue item with a count.
+  for (const words of ["Selling tren e, DM for prices", "selling tren e,  DM for prices!"]) await sendMessage(b.db, chat.id, words);
+  const { data: repeated } = await admin.from("held_items").select("repeats").eq("user_id", b.id).eq("kind", "message").eq("target_id", chat.id);
+  check("the same held message twice is one item, sent 2 times", repeated?.length === 1 && repeated[0]?.repeats === 2, repeated);
   const nudge = await sendMessage(b.db, chat.id, "anything", "nudge");
   check("a quick action sends its own words", nudge.ok && nudge.body === "Nudge. Time to get moving.", nudge);
   check("unread counts", (await listChats(a.db)).find((x) => x.id === chat.id)?.unread === 1);

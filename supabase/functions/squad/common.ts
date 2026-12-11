@@ -1,5 +1,5 @@
 // What every Squad action shares: who the member is, and the check every word goes through before anyone sees it.
-import { HELD_COPY, moderateText, topicVerdict, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
+import { HELD_COPY, isHeldRepeat, itemWords, moderateText, topicVerdict, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
 import { ageOn } from "../../../packages/core/src/signup.ts";
 import { checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
@@ -52,6 +52,21 @@ export async function checkWords(raw: string, max: number, age: number, kind: He
 
 /** Keeps a copy of what was held for the moderation queue, and tells the team at once when it is urgent. */
 export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: AiVerdict }): Promise<void> {
+  // The same words again from the same member, soon after: one item with a count, and no second alert.
+  if (item.kind !== "photo") {
+    let open = admin.from("held_items").select("id, user_id, kind, target_id, content, last_at, status, repeats").eq("user_id", item.userId).eq("kind", item.kind).eq("status", "open");
+    open = item.targetId ? open.eq("target_id", item.targetId) : open.is("target_id", null);
+    const recent = await open.order("last_at", { ascending: false }).limit(5);
+    if (recent.error) throw new Error(recent.error.message);
+    const now = Date.now();
+    const next = { userId: item.userId, kind: item.kind, targetId: item.targetId ?? null, text: itemWords(item.content), at: now };
+    const same = (recent.data ?? []).find((h) => isHeldRepeat({ userId: h.user_id, kind: h.kind, targetId: h.target_id, text: itemWords(h.content as Record<string, unknown>), lastAt: Date.parse(h.last_at), status: h.status }, next));
+    if (same) {
+      const { error } = await admin.from("held_items").update({ repeats: same.repeats + 1, last_at: new Date(now).toISOString() }).eq("id", same.id);
+      if (error) throw new Error(error.message);
+      return;
+    }
+  }
   const { data, error } = await admin
     .from("held_items")
     .insert({ kind: item.kind, user_id: item.userId, target_id: item.targetId ?? null, content: item.content, reasons: item.verdict.reasons, urgent: item.verdict.urgent, support: item.verdict.support !== null })

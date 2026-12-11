@@ -9,7 +9,7 @@ import {
 import {
   availableChallenges, challengeById, challengeDates, challengeEndsOn, challengeProgress, challengeStatus, challengeTable, challengeTimeLeft, CHALLENGES, progressLabel,
 } from "../src/challenges.ts";
-import { aiImageVerdict, aiTextVerdict, confirmAction, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
+import { aiImageVerdict, aiTextVerdict, confirmAction, HELD_REPEAT_WINDOW_MS, heldRepeatLabel, heldTextKey, isHeldRepeat, itemWords, HELD_COPY, KEEP_FRIENDLY, logLine, moderateText, QUEUE_ACTIONS, queueOrder } from "../src/moderation.ts";
 import { replayGame, socialAwardsFromRows } from "../src/game-replay.ts";
 import { JAKE_PROFILE } from "../src/goals.ts";
 import { AVATAR_COLOURS, DEFAULT_POST_VISIBILITY, POST_VISIBILITIES } from "../src/squad.ts";
@@ -316,3 +316,41 @@ describe("moderation queue actions", () => {
     expect(logLine({ action: "dismiss", source: "report", kind: "mystery", memberName: null })).toBe("Report dismissed (item by A deleted account)");
   });
 });
+
+describe("repeated held words", () => {
+  const open = { userId: "jake", kind: "message", targetId: "chat-1", text: "Selling tren, DM me", lastAt: 1_000_000, status: "open" };
+  const next = (over = {}) => ({ userId: "jake", kind: "message", targetId: "chat-1", text: "Selling tren, DM me", at: 1_000_000 + 60_000, ...over });
+
+  test("the same words from the same member in the same place within 10 minutes are one item", () => {
+    expect(isHeldRepeat(open, next())).toBe(true);
+    expect(isHeldRepeat(open, next({ text: "  selling TREN,   dm me!! " }))).toBe(true);
+    expect(isHeldRepeat(open, next({ at: open.lastAt + HELD_REPEAT_WINDOW_MS }))).toBe(true);
+  });
+
+  test("anything different is a new item", () => {
+    expect(isHeldRepeat(open, next({ at: open.lastAt + HELD_REPEAT_WINDOW_MS + 1 }))).toBe(false);
+    expect(isHeldRepeat(open, next({ userId: "sam" }))).toBe(false);
+    expect(isHeldRepeat(open, next({ targetId: "chat-2" }))).toBe(false);
+    expect(isHeldRepeat(open, next({ kind: "comment" }))).toBe(false);
+    expect(isHeldRepeat(open, next({ text: "Selling anavar, DM me" }))).toBe(false);
+    expect(isHeldRepeat({ ...open, status: "actioned" }, next())).toBe(false);
+    expect(isHeldRepeat({ ...open, kind: "photo", text: "" }, next({ kind: "photo", text: "" }))).toBe(false);
+    expect(isHeldRepeat({ ...open, text: "" }, next({ text: "" }))).toBe(false);
+  });
+
+  test("an item's words come from its saved content, in a fixed order", () => {
+    expect(itemWords({ chat: "x", body: "Hi" })).toBe("Hi");
+    expect(itemWords({ description: "Tuesdays", name: "Run club", colour: "#000" })).toBe("Run club\nTuesdays");
+    expect(itemWords({ path: "held/1.jpg" })).toBe("");
+  });
+
+  test("words compare without case, spacing or end punctuation", () => {
+    expect(heldTextKey("  Hello   THERE!! ")).toBe("hello there");
+  });
+
+  test("the queue says how many times", () => {
+    expect(heldRepeatLabel(1)).toBeNull();
+    expect(heldRepeatLabel(3)).toBe("Sent 3 times");
+  });
+});
+

@@ -229,6 +229,41 @@ export const WARNING_NOTE = {
 };
 export const SUSPENDED_NOTE = (until: string) => `Your Squad account is paused until ${until}. You can still log and train as usual.`;
 
+/** The words in a held or reported item's saved content, as the queue shows them and repeats are compared. */
+export function itemWords(content: Record<string, unknown>): string {
+  return ["name", "description", "title", "caption", "body", "firstName", "username"]
+    .map((k) => content[k])
+    .filter((v): v is string => typeof v === "string" && v.length > 0)
+    .join("\n");
+}
+
+/** The same held words sent again this soon add to the open item's count instead of a new one. */
+export const HELD_REPEAT_WINDOW_MS = 10 * 60 * 1000;
+
+/** Held words as compared for repeats: case, spacing and surrounding punctuation don't make them different. */
+export function heldTextKey(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "");
+}
+
+/**
+ * Whether newly held words repeat an open item: same member, same kind of thing, same place (chat, post or group),
+ * same words, within the window of the item's last repeat. Photos are never merged.
+ */
+export function isHeldRepeat(
+  open: { userId: string; kind: string; targetId: string | null; text: string; lastAt: number; status: string },
+  next: { userId: string; kind: string; targetId: string | null; text: string; at: number },
+): boolean {
+  if (open.status !== "open" || next.kind === "photo") return false;
+  const key = heldTextKey(next.text);
+  return (
+    key.length > 0 && open.userId === next.userId && open.kind === next.kind && (open.targetId ?? null) === (next.targetId ?? null) &&
+    heldTextKey(open.text) === key && next.at >= open.lastAt && next.at - open.lastAt <= HELD_REPEAT_WINDOW_MS
+  );
+}
+
+/** A held item's label in the queue: "Sent 3 times" once repeated. */
+export const heldRepeatLabel = (count: number) => (count > 1 ? `Sent ${count} times` : null);
+
 /** Held items first (the most serious at the top), then reports, oldest first within each. */
 export function queueOrder<T extends { urgent: boolean; source: "held" | "report"; createdAt: number }>(items: readonly T[]): T[] {
   const rank = (x: T) => (x.urgent ? 0 : x.source === "held" ? 1 : 2);

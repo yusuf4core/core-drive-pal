@@ -1,7 +1,7 @@
 // The moderation queue, for admins only (the database refuses anyone else): what AI moderation held back and what
 // members reported, with dismiss, delete, warn and suspend, and a log of every action.
 import type { QueueItem } from "@4core/api";
-import { confirmAction, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
+import { confirmAction, heldRepeatLabel, itemWords, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
 import { router } from "expo-router";
 import { ChevronLeft, ShieldAlert } from "lucide-react-native";
@@ -54,11 +54,6 @@ export default function Moderation() {
   );
 }
 
-function words(content: Record<string, unknown>): string {
-  const parts = ["name", "description", "title", "caption", "body", "firstName", "username"].map((k) => content[k]).filter((v): v is string => typeof v === "string" && v.length > 0);
-  return parts.join("\n");
-}
-
 function Item({ x }: { x: QueueItem }) {
   const c = useColours();
   const toast = useToast();
@@ -74,13 +69,14 @@ function Item({ x }: { x: QueueItem }) {
       { text: ask.button, style: "destructive", onPress: go },
     ]);
   };
-  const text = words(x.content);
+  const text = itemWords(x.content);
   const canDelete = x.source === "report" && x.kind !== "member";
   return (
     <Card style={{ padding: space.lg, gap: space.md, borderWidth: x.urgent ? 2 : 0, borderColor: c.danger }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         {x.urgent ? <ShieldAlert size={18} color={c.danger} /> : null}
         <Text variant="label">{x.source === "held" ? "Held" : x.reports > 1 ? `${x.reports} reports` : "Reported"} · {KIND[x.kind] ?? x.kind}</Text>
+        {x.source === "held" && heldRepeatLabel(x.repeats) ? <Text variant="label" tone="danger">{heldRepeatLabel(x.repeats)}</Text> : null}
         <Text variant="caption" tone="muted">{postedAgo(x.at, Date.now())}</Text>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>

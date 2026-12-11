@@ -974,7 +974,9 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          last_at: string
           reasons: string[]
+          repeats: number
           status: string
           support: boolean
           target_id: string | null
@@ -987,7 +989,9 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          last_at?: string
           reasons?: string[]
+          repeats?: number
           status?: string
           support?: boolean
           target_id?: string | null
@@ -999,7 +1003,9 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          last_at?: string
           reasons?: string[]
+          repeats?: number
           status?: string
           support?: boolean
           target_id?: string | null
@@ -2847,6 +2853,7 @@ export type Database = {
           member_username: string
           reasons: string[]
           reports: number
+          repeats: number
           source: string
           status: string
           support: boolean
