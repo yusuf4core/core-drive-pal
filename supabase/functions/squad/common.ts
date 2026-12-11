@@ -1,5 +1,5 @@
 // What every Squad action shares: who the member is, and the check every word goes through before anyone sees it.
-import { HELD_COPY, moderateText, type AiVerdict, type HeldKind } from "../../../packages/core/src/moderation.ts";
+import { HELD_COPY, moderateText, topicVerdict, type AiVerdict, type HeldKind, type SupportKind } from "../../../packages/core/src/moderation.ts";
 import { ageOn } from "../../../packages/core/src/signup.ts";
 import { checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
@@ -33,7 +33,8 @@ export async function member(admin: Admin, id: string): Promise<Who> {
   };
 }
 
-export type Checked = { ok: true; text: string; mark: string; support: boolean } | { ok: false; reason: string; support?: boolean; held?: AiVerdict };
+/** support: which help the writer should see, if any. held: what goes to the moderation queue. */
+export type Checked = { ok: true; text: string; mark: string; support: SupportKind | null } | { ok: false; reason: string; support?: SupportKind | null; held?: AiVerdict };
 
 /**
  * The words, as others would see them: the word filter (mild words starred, strong ones and under-18 contact details
@@ -41,29 +42,37 @@ export type Checked = { ok: true; text: string; mark: string; support: boolean }
  */
 export async function checkWords(raw: string, max: number, age: number, kind: HeldKind): Promise<Checked> {
   const basic = moderateText(raw.slice(0, max * 2), age);
-  if (!basic.ok) return basic;
+  // A topic Squad never carries (eating disorders, weight cuts, steroids) is held for the queue, not just refused.
+  if (!basic.ok) return basic.hold ? { ok: false, reason: basic.reason, support: basic.support ?? null, held: topicVerdict(basic.hold, basic.support) } : basic;
   if (basic.text.length > max) return { ok: false, reason: `Keep it under ${max} characters.` };
   const ai = await checkTextWithAi(basic.text);
   if (ai.held) return { ok: false, reason: HELD_COPY[kind], support: ai.support, held: ai };
-  return { ...basic, mark: ai.mark };
+  return { ok: true, text: basic.text, mark: ai.mark, support: basic.support };
 }
 
 /** Keeps a copy of what was held for the moderation queue, and tells the team at once when it is urgent. */
 export async function hold(admin: Admin, item: { kind: HeldKind | "photo"; userId: string; targetId?: string | null; content: Record<string, unknown>; verdict: AiVerdict }): Promise<void> {
   const { data, error } = await admin
     .from("held_items")
-    .insert({ kind: item.kind, user_id: item.userId, target_id: item.targetId ?? null, content: item.content, reasons: item.verdict.reasons, urgent: item.verdict.urgent, support: item.verdict.support })
+    .insert({ kind: item.kind, user_id: item.userId, target_id: item.targetId ?? null, content: item.content, reasons: item.verdict.reasons, urgent: item.verdict.urgent, support: item.verdict.support !== null })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
   const what = item.kind === "group" ? "group name" : item.kind;
   if (item.verdict.urgent) await alertTeam({ kind: "minors", itemId: data.id, what });
-  else if (item.verdict.support) await alertTeam({ kind: "self-harm", itemId: data.id, what });
+  else if (item.verdict.support) await alertTeam({ kind: item.verdict.support, itemId: data.id, what });
 }
 
 /** Refuses held words: holds them, and answers the sender kindly, with help if they may need it. */
 export async function refuseWords(admin: Admin, me: { id: string }, checked: Extract<Checked, { ok: false }>, kind: HeldKind, targetId: string | null, content: Record<string, unknown>) {
   if (checked.held) await hold(admin, { kind, userId: me.id, targetId, content, verdict: checked.held });
-  return no(checked.reason, checked.support ? { support: true } : {});
+  return no(checked.reason, checked.support ? { support: checked.support } : {});
 }
 
+
+/** Someone may need help: they see where to find it, and the team is told. */
+export async function raiseSupport(admin: Admin, kind: "post" | "comment" | "message", id: string, userId: string, content: Record<string, string>, support: SupportKind) {
+  const note = support === "eating" ? "Raised automatically: may be struggling with eating" : "Raised automatically: may hurt themself";
+  const { error } = await admin.from("reports").insert({ kind, subject_id: id, reported_id: userId, reason: "self-harm", note, content });
+  if (error) console.error("Could not raise a support report", error.message);
+}

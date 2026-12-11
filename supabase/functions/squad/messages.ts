@@ -2,7 +2,8 @@
 // posts (the word filter, then AI moderation). Held messages are never saved where the chat can see them.
 import { canSend, MESSAGE_MAX, MESSAGES_AN_HOUR, quickAction, TOO_MANY_MESSAGES, type MessageKind } from "../../../packages/core/src/messages.ts";
 import { json } from "../_shared/http.ts";
-import { checkWords, isUuid, member, no, refuseWords, text, type Admin, type Body, type Me } from "./common.ts";
+import { checkWords, isUuid, member, no, raiseSupport, refuseWords, text, type Admin, type Body, type Me } from "./common.ts";
+import type { SupportKind } from "../../../packages/core/src/moderation.ts";
 
 const KINDS: ReadonlyArray<MessageKind> = ["text", "nudge", "cheer", "train"];
 
@@ -52,6 +53,7 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
 
   let words: string;
   let mark: string;
+  let support: SupportKind | null = null;
   if (kind === "text") {
     const raw = text(body.body).trim();
     if (!raw) return no("Write a message first.");
@@ -59,6 +61,7 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
     if (!checked.ok) return await refuseWords(admin, me, checked, "message", chatId, { body: raw.slice(0, MESSAGE_MAX * 2), chat: chatId });
     words = checked.text;
     mark = checked.mark;
+    support = checked.support;
   } else {
     // Quick actions are fixed words, so they need no checks.
     words = quickAction(kind)!.body;
@@ -71,5 +74,7 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
     .select("id, created_at")
     .single();
   if (error) throw new Error(error.message);
-  return json({ ok: true, id: data.id, createdAt: data.created_at, body: words, kind });
+  // The words went through, but the sender may need help: they see where to find it, and the team is told.
+  if (support) await raiseSupport(admin, "message", data.id, me.id, { body: words }, support);
+  return json({ ok: true, id: data.id, createdAt: data.created_at, body: words, kind, ...(support ? { support } : {}) });
 }

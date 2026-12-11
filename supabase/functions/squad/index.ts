@@ -9,18 +9,12 @@ import { MAX_POST_PHOTOS, sharedWorkoutFromRows, type SharedWorkoutRows } from "
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUPS_A_DAY, GROUPS_PER_MEMBER, isGroupColour, tidyGroupDescription, tidyGroupName } from "../../../packages/core/src/groups.ts";
 import { checkImageWithAi } from "../_shared/ai-moderation.ts";
 import { adminClient, caller, corsHeaders, json, userClient } from "../_shared/http.ts";
-import { checkWords, hold, isUuid, member, no, PAUSED, refuseWords, text, type Admin, type Body, type Checked, type Me, type Who } from "./common.ts";
+import { checkWords, hold, isUuid, member, no, PAUSED, raiseSupport, refuseWords, text, type Admin, type Body, type Checked, type Me, type Who } from "./common.ts";
 import { sendMessage } from "./messages.ts";
 
 const BUCKET = "post-photos";
 const POSTS_A_DAY = 20;
 const COMMENTS_A_MINUTE = 10;
-
-/** Someone may need help: they see where to find it, and the team is told. */
-async function raiseSupport(admin: Admin, kind: "post" | "comment", id: string, userId: string, content: Record<string, string>) {
-  const { error } = await admin.from("reports").insert({ kind, subject_id: id, reported_id: userId, reason: "self-harm", note: "Raised automatically", content });
-  if (error) console.error("Could not raise a support report", error.message);
-}
 
 // ---------------------------------------------------------------- Posts and comments
 
@@ -71,7 +65,7 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   if (!named.ok) {
     await clearUploads();
     if (named.held) await hold(admin, { kind: "post", userId: me.id, targetId: workoutId, content: { names: row.title }, verdict: named.held });
-    return no("This workout has a name that can’t be shared. Rename it and try again.", named.support ? { support: true } : {});
+    return no("This workout has a name that can’t be shared. Rename it and try again.", named.support ? { support: named.support } : {});
   }
 
   // Photos, before the post: a post never shows with one that did not pass.
@@ -87,7 +81,7 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
       const kept = ai.urgent ? null : `held/${crypto.randomUUID()}.jpg`;
       if (kept) await admin.storage.from(BUCKET).upload(kept, stripped.bytes, { contentType: "image/jpeg" });
       await hold(admin, { kind: "photo", userId: me.id, targetId: workoutId, content: { path: kept, caption: caption.text }, verdict: ai });
-      return refuse(HELD_COPY.photo, ai.support ? { support: true } : {});
+      return refuse(HELD_COPY.photo, ai.support ? { support: ai.support } : {});
     }
     clean.push({ path: `${me.id}/${crypto.randomUUID()}.jpg`, bytes: stripped.bytes, width: stripped.width, height: stripped.height, mark: ai.mark });
   }
@@ -121,8 +115,8 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
     }
   }
   await clearUploads();
-  const support = title.support || caption.support;
-  if (support) await raiseSupport(admin, "post", post.data.id, me.id, { title: title.text, caption: caption.text });
+  const support = title.support ?? caption.support ?? null;
+  if (support) await raiseSupport(admin, "post", post.data.id, me.id, { title: title.text, caption: caption.text }, support);
   return json({ ok: true, id: post.data.id, support });
 }
 
@@ -146,7 +140,7 @@ async function addComment(admin: Admin, me: Me, body: Body): Promise<Response> {
   const { data, error } = await admin.from("post_comments").insert({ user_id: me.id, post_id: postId, body: words.text, moderation: words.mark }).select("id").single();
   if (error) throw new Error(error.message);
   if (post.data.user_id !== me.id) await admin.from("notification_queue").insert({ user_id: post.data.user_id, kind: "comment", payload: { from: me.id, post: postId } });
-  if (words.support) await raiseSupport(admin, "comment", data.id, me.id, { body: words.text });
+  if (words.support) await raiseSupport(admin, "comment", data.id, me.id, { body: words.text }, words.support);
   return json({ ok: true, id: data.id, support: words.support });
 }
 
@@ -169,7 +163,7 @@ async function groupWords(admin: Admin, me: Me, who: Who, body: Body, groupId: s
   if (!name) return { refusal: no("Give the group a name.") };
   const description = tidyGroupDescription(text(body["description"]));
   const n = await checkWords(name, GROUP_NAME_MAX, who.age, "group");
-  const d: Checked = !n.ok ? n : description ? await checkWords(description, GROUP_DESCRIPTION_MAX, who.age, "group") : { ok: true, text: "", mark: n.mark, support: false };
+  const d: Checked = !n.ok ? n : description ? await checkWords(description, GROUP_DESCRIPTION_MAX, who.age, "group") : { ok: true, text: "", mark: n.mark, support: null };
   if (!n.ok || !d.ok) return { refusal: await refuseWords(admin, me, (!n.ok ? n : d) as Extract<Checked, { ok: false }>, "group", groupId, { name, description }) };
   const colour = isGroupColour(body["colour"]) ? body["colour"] : "#5802ae";
   return { name: n.text, description: d.text, colour, mark: d.mark === "ai" && n.mark === "ai" ? "ai" : n.mark };

@@ -203,12 +203,12 @@ describe("challenges", () => {
 
 describe("AI moderation verdicts", () => {
   test("text: hate, sexual, threats, harassment and self-harm are held", () => {
-    expect(aiTextVerdict({})).toEqual({ held: false, reasons: [], support: false, urgent: false });
+    expect(aiTextVerdict({})).toEqual({ held: false, reasons: [], support: null, urgent: false });
     expect(aiTextVerdict(null).held).toBe(false);
     expect(aiTextVerdict({ hate: true }).reasons).toEqual(["hate"]);
     expect(aiTextVerdict({ "harassment/threatening": true, harassment: true }).reasons).toEqual(["threats", "harassment"]);
     expect(aiTextVerdict({ sexual: true })).toMatchObject({ held: true, urgent: false });
-    expect(aiTextVerdict({ "self-harm/intent": true })).toMatchObject({ held: true, support: true, reasons: ["self-harm"] });
+    expect(aiTextVerdict({ "self-harm/intent": true })).toMatchObject({ held: true, support: "self-harm", reasons: ["self-harm"] });
     // Not on the list: held for nothing else.
     expect(aiTextVerdict({ illicit: true }).held).toBe(false);
   });
@@ -221,7 +221,7 @@ describe("AI moderation verdicts", () => {
   test("photos: sexual, violence and self-harm are held", () => {
     expect(aiImageVerdict({ sexual: true }).reasons).toEqual(["sexual"]);
     expect(aiImageVerdict({ "violence/graphic": true }).reasons).toEqual(["violence"]);
-    expect(aiImageVerdict({ "self-harm": true })).toMatchObject({ held: true, support: true });
+    expect(aiImageVerdict({ "self-harm": true })).toMatchObject({ held: true, support: "self-harm" });
     expect(aiImageVerdict({ harassment: true }).held).toBe(false);
   });
 

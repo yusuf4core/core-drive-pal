@@ -90,7 +90,8 @@ bunx expo install <package>
 - Squad part 2: groups (`groups.ts`), chats (`messages.ts`) and challenges (`challenges.ts`) in core; calls in
   `packages/api/src/groups.ts`, `chats.ts`, `challenges.ts` and `moderation.ts`. Posts, comments, messages and group names
   go through the `squad` edge function: the word filter, then OpenAI `omni-moderation-latest` (secret `OPENAI_API_KEY`).
-  Flagged items are held in `held_items`, never posted. Suspected child abuse material is never sent to OpenAI or shown;
+  The word filter also holds pro-eating-disorder content, extreme weight-cut methods and selling or promoting steroids
+  (`safety-words.ts`); eating flags show Beat and Samaritans. Flagged items are held in `held_items`, never posted. Suspected child abuse material is never sent to OpenAI or shown;
   it alerts the team by email (`RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`). Chats are live through Supabase Realtime.
   Challenge progress is written by game-sync. Admins (`bun run admin -- --add <email>`) see Settings, Squad, Moderation.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.

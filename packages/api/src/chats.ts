@@ -2,6 +2,7 @@
 // Supabase Realtime. Who reads what is the database's (supabase/migrations/20261219110000_chats.sql); every message is
 // sent through the squad edge function, which checks it first.
 import type { ChatKind, MessageKind, Reaction } from "@4core/core/messages";
+import type { SupportKind } from "@4core/core/moderation";
 import { unwrap, unwrapMaybe, type Db } from "./client";
 import { callSquad, said } from "./squad-call";
 
@@ -13,7 +14,7 @@ export type ChatMember = { id: string; firstName: string; avatarPath: string | n
 export type ChatInfo = { id: string; kind: ChatKind; groupId: string | null; otherId: string | null; title: string; colour: string | null; muted: boolean; canSend: boolean; members: ChatMember[] };
 export type ChatMessage = { id: string; userId: string | null; firstName: string; avatarPath: string | null; kind: MessageKind; body: string; at: number; reactions: Array<{ userId: string; reaction: Reaction }> };
 /** A refusal the member should read is { ok: false, reason }, with support: true when they should see where to find help. */
-export type MessageSent = { ok: true; id: string; createdAt: string; body: string; kind: MessageKind } | { ok: false; reason: string; support?: boolean };
+export type MessageSent = { ok: true; id: string; createdAt: string; body: string; kind: MessageKind; support?: SupportKind } | { ok: false; reason: string; support?: SupportKind };
 
 const at = (iso: string) => Date.parse(iso);
 

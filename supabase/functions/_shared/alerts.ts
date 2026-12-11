@@ -1,11 +1,11 @@
 // Tells the 4Core team at once when something urgent is held: suspected sexual content involving a child, or someone
-// who may hurt themself. The email never carries the content itself, only that it is waiting in the moderation queue.
+// who may hurt themself or be struggling with eating. The email never carries the content itself, only that it is waiting in the moderation queue.
 //
 // Secrets: RESEND_API_KEY, and MODERATION_ALERT_EMAIL for where it goes. MODERATION_ALERT_FROM is the sender; until
 // app.4corefuel.com is verified in Resend, its default only delivers to the Resend account's own address.
 // With no key or address, the item is still held and marked urgent at the top of the queue.
 
-export type Alert = { kind: "minors" | "self-harm"; itemId: string; what: string };
+export type Alert = { kind: "minors" | "self-harm" | "eating"; itemId: string; what: string };
 
 export async function alertTeam(alert: Alert): Promise<boolean> {
   const key = Deno.env.get("RESEND_API_KEY");
@@ -19,7 +19,9 @@ export async function alertTeam(alert: Alert): Promise<boolean> {
   const text = [
     alert.kind === "minors"
       ? `A ${alert.what} was held because it may involve sexual content and a child. It was not shown to anyone and was not sent to any other service.`
-      : `A ${alert.what} suggested someone may hurt themself. They were shown UK helplines.`,
+      : alert.kind === "eating"
+        ? `A ${alert.what} suggested someone may be struggling with eating. They were shown Beat and Samaritans.`
+        : `A ${alert.what} suggested someone may hurt themself. They were shown UK helplines.`,
     "",
     `Open the moderation queue in the app to review item ${alert.itemId}.`,
     alert.kind === "minors" ? "Do not download or forward it. In the UK, report suspected child sexual abuse material to the IWF (report.iwf.org.uk) or CEOP." : "",

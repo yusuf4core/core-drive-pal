@@ -12,7 +12,7 @@ export type AiCheck = AiVerdict & { mark: "ai" | "basic" | "unchecked" | "ai-una
 
 const URL = "https://api.openai.com/v1/moderations";
 const MODEL = "omni-moderation-latest";
-const PASS = { held: false, reasons: [], support: false, urgent: false } as const;
+const PASS = { held: false, reasons: [], support: null, urgent: false } as const;
 
 async function moderate(input: unknown): Promise<AiCategories | null> {
   const key = Deno.env.get("OPENAI_API_KEY");
@@ -65,6 +65,6 @@ export async function checkImageWithAi(jpeg: Uint8Array): Promise<AiCheck> {
     return { ...aiImageVerdict(categories), mark: "ai", categories };
   } catch (error) {
     console.error("Image moderation unavailable", error);
-    return { held: true, reasons: [], support: false, urgent: false, mark: "ai-unavailable", categories: null, unavailable: true };
+    return { held: true, reasons: [], support: null, urgent: false, mark: "ai-unavailable", categories: null, unavailable: true };
   }
 }

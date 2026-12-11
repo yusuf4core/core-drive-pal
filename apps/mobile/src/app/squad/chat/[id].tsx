@@ -177,10 +177,11 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
       onSuccess: (r) => {
         if (!r.ok) {
           toast(r.reason, "error");
-          if (r.support) showSupport();
+          if (r.support) showSupport(r.support);
           return;
         }
         if (kind === "text") setBody("");
+        if (r.support) showSupport(r.support);
       },
       onError: (e) => toast(e.message, "error"),
     });

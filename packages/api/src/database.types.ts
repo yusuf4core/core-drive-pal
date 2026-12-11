@@ -212,7 +212,15 @@ export type Database = {
           status?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "challenge_members_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       challenges: {
         Row: {
@@ -243,7 +251,15 @@ export type Database = {
           id?: string
           starts_on?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "challenges_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_members: {
         Row: {
@@ -271,7 +287,15 @@ export type Database = {
           muted?: boolean
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chat_members_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chats: {
         Row: {
@@ -302,7 +326,15 @@ export type Database = {
           last_message_at?: string | null
           low_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "chats_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       consents: {
         Row: {
@@ -814,7 +846,15 @@ export type Database = {
           id?: string
           to_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "group_invites_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       group_leader_awards: {
         Row: {
@@ -848,7 +888,15 @@ export type Database = {
           window_start?: string
           xp?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "group_leader_awards_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       group_members: {
         Row: {
@@ -873,7 +921,15 @@ export type Database = {
           role?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       groups: {
         Row: {
@@ -894,7 +950,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
-          invite_code?: string
+          invite_code: string
           moderation?: string
           name: string
           removed_at?: string | null
@@ -914,7 +970,7 @@ export type Database = {
       }
       held_items: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           kind: string
@@ -927,7 +983,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           kind: string
@@ -939,7 +995,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -984,6 +1040,13 @@ export type Database = {
             columns: ["comment_id"]
             isOneToOne: false
             referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hidden_items_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
             referencedColumns: ["id"]
           },
           {
@@ -1153,7 +1216,15 @@ export type Database = {
           reaction?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       messages: {
         Row: {
@@ -1187,7 +1258,15 @@ export type Database = {
           removed_at?: string | null
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       moderation_actions: {
         Row: {
@@ -2078,8 +2157,8 @@ export type Database = {
         Row: {
           body_map: string | null
           created_at: string
-          id: string
           hide_in_leagues: boolean
+          id: string
           leagues: boolean
           log_button_side: string
           messages_on: boolean
@@ -2103,8 +2182,8 @@ export type Database = {
         Insert: {
           body_map?: string | null
           created_at?: string
-          id?: string
           hide_in_leagues?: boolean
+          id?: string
           leagues?: boolean
           log_button_side?: string
           messages_on?: boolean
@@ -2127,8 +2206,8 @@ export type Database = {
         Update: {
           body_map?: string | null
           created_at?: string
-          id?: string
           hide_in_leagues?: boolean
+          id?: string
           leagues?: boolean
           log_button_side?: string
           messages_on?: boolean
@@ -2618,14 +2697,8 @@ export type Database = {
     }
     Functions: {
       accept_friend_request: { Args: { requester: string }; Returns: boolean }
-      accept_group_invite: {
-        Args: { g: string }
-        Returns: boolean
-      }
-      am_i_admin: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      accept_group_invite: { Args: { g: string }; Returns: boolean }
+      am_i_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       apply_game_sync: {
         Args: { snapshot: Json; target: string }
         Returns: {
@@ -2675,27 +2748,27 @@ export type Database = {
         Args: { chat: string }
         Returns: {
           can_send: boolean
-          colour: string | null
-          group_id: string | null
+          colour: string
+          group_id: string
           id: string
           kind: string
           members: Json
           muted: boolean
-          other_id: string | null
+          other_id: string
           title: string
         }[]
       }
       chat_messages: {
-        Args: { chat: string; before?: string; max_messages?: number }
+        Args: { before?: string; chat: string; max_messages?: number }
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           body: string
           created_at: string
           first_name: string
           id: string
           kind: string
           reactions: Json
-          user_id: string | null
+          user_id: string
         }[]
       }
       group_by_code: {
@@ -2712,7 +2785,7 @@ export type Database = {
       group_detail: {
         Args: { g: string }
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           first_name: string
           is_friend: boolean
           is_leader: boolean
@@ -2722,38 +2795,17 @@ export type Database = {
           role: string
           streak: number
           user_id: string
-          username: string | null
+          username: string
           weekly_xp: number
         }[]
       }
-      invite_to_group: {
-        Args: { friend: string; g: string }
-        Returns: boolean
-      }
-      join_challenge: {
-        Args: { c: string }
-        Returns: boolean
-      }
-      join_group_by_code: {
-        Args: { code: string }
-        Returns: string
-      }
-      leave_challenge: {
-        Args: { c: string }
-        Returns: undefined
-      }
-      leave_chat: {
-        Args: { chat: string }
-        Returns: undefined
-      }
-      leave_group: {
-        Args: { g: string }
-        Returns: undefined
-      }
-      mark_chat_read: {
-        Args: { chat: string }
-        Returns: undefined
-      }
+      invite_to_group: { Args: { friend: string; g: string }; Returns: boolean }
+      join_challenge: { Args: { c: string }; Returns: boolean }
+      join_group_by_code: { Args: { code: string }; Returns: string }
+      leave_challenge: { Args: { c: string }; Returns: undefined }
+      leave_chat: { Args: { chat: string }; Returns: undefined }
+      leave_group: { Args: { g: string }; Returns: undefined }
+      mark_chat_read: { Args: { chat: string }; Returns: undefined }
       member_by_code: {
         Args: { code: string }
         Returns: {
@@ -2765,19 +2817,19 @@ export type Database = {
         }[]
       }
       moderate: {
-        Args: { source: string; item: string; action: string; note?: string }
+        Args: { action: string; item: string; note?: string; source: string }
         Returns: undefined
       }
       moderation_log: {
         Args: Record<PropertyKey, never>
         Returns: {
           action: string
-          admin_name: string | null
+          admin_name: string
           created_at: string
           id: string
           item_id: string
-          member_id: string | null
-          member_name: string | null
+          member_id: string
+          member_name: string
           note: string
           source: string
         }[]
@@ -2789,31 +2841,28 @@ export type Database = {
           created_at: string
           id: string
           kind: string
-          member_id: string | null
-          member_name: string | null
-          member_username: string | null
+          member_id: string
+          member_name: string
+          member_username: string
           reasons: string[]
           reports: number
           source: string
           status: string
           support: boolean
-          suspended_until: string | null
+          suspended_until: string
           urgent: boolean
           warnings: number
         }[]
       }
-      mute_chat: {
-        Args: { chat: string; mute: boolean }
-        Returns: undefined
-      }
+      mute_chat: { Args: { chat: string; mute: boolean }; Returns: undefined }
       my_challenges: {
         Args: Record<PropertyKey, never>
         Returns: {
           challenge: string
           ends_on: string
-          finished_at: string | null
-          group_id: string | null
-          group_name: string | null
+          finished_at: string
+          group_id: string
+          group_name: string
           id: string
           people: Json
           progress: number
@@ -2824,18 +2873,18 @@ export type Database = {
       my_chats: {
         Args: Record<PropertyKey, never>
         Returns: {
-          avatar_path: string | null
-          colour: string | null
-          group_id: string | null
+          avatar_path: string
+          colour: string
+          group_id: string
           id: string
           kind: string
           last_at: string
-          last_body: string | null
-          last_first_name: string | null
-          last_kind: string | null
-          last_user_id: string | null
+          last_body: string
+          last_first_name: string
+          last_kind: string
+          last_user_id: string
           muted: boolean
-          other_id: string | null
+          other_id: string
           title: string
           unread: number
         }[]
@@ -2846,11 +2895,11 @@ export type Database = {
           colour: string
           description: string
           id: string
-          invite_code: string | null
-          invited_by: string | null
+          invite_code: string
+          invited_by: string
           joined_at: string
-          leader_id: string | null
-          leader_name: string | null
+          leader_id: string
+          leader_name: string
           members: number
           name: string
           role: string
@@ -2889,18 +2938,15 @@ export type Database = {
       my_squad_notices: {
         Args: Record<PropertyKey, never>
         Returns: {
-          suspended_until: string | null
-          warning: string | null
-          warning_id: string | null
+          suspended_until: string
+          warning: string
+          warning_id: string
         }[]
       }
       nudge: { Args: { target: string }; Returns: boolean }
-      open_direct_chat: {
-        Args: { friend: string }
-        Returns: string
-      }
+      open_direct_chat: { Args: { friend: string }; Returns: string }
       react_to_message: {
-        Args: { message: string; reaction: string; give?: boolean }
+        Args: { give?: boolean; message: string; reaction: string }
         Returns: undefined
       }
       remove_group_member: {
@@ -2977,7 +3023,7 @@ export type Database = {
         }[]
       }
       start_challenge: {
-        Args: { what: string; g?: string; friends?: string[] }
+        Args: { friends?: string[]; g?: string; what: string }
         Returns: string
       }
       username_available: {

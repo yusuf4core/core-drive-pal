@@ -1,5 +1,6 @@
 // Squad: friends, the weekly league, posts, likes, comments, reports and blocks. Who may see what is decided by the
 // database (supabase/migrations/20261217100000_squad.sql); words and photos are checked by the squad edge function.
+import type { SupportKind } from "@4core/core/moderation";
 import type { LeagueTier } from "@4core/core/game";
 import type { ReportReason } from "@4core/core/moderation";
 import type { PostVisibility, SharedWorkout } from "@4core/core/squad";
@@ -21,8 +22,8 @@ export type SquadPost = {
 };
 export type SquadComment = { id: string; userId: string; firstName: string; avatarPath: string | null; body: string; createdAt: number; canDelete: boolean };
 
-/** support: the words suggest the member may need help, so show them where to find it. */
-export type SquadSaved = { ok: true; id: string; support: boolean } | { ok: false; reason: string };
+/** support: the words suggest the member may need help, so show them where to find it (which help). */
+export type SquadSaved = { ok: true; id: string; support: SupportKind | null } | { ok: false; reason: string; support?: SupportKind };
 
 const POST_PHOTOS = "post-photos";
 const SIGNED_FOR = 3600;

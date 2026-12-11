@@ -1,6 +1,7 @@
 // Squad groups: make, join, invite, leave, and each group's page. Who may see and do what is the database's
 // (supabase/migrations/20261219100000_groups.sql); names and descriptions are checked by the squad edge function.
 import type { GroupColour } from "@4core/core/groups";
+import type { SupportKind } from "@4core/core/moderation";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 import { callSquad, said } from "./squad-call";
 
@@ -17,7 +18,7 @@ export type GroupPerson = {
 };
 export type GroupPreview = { id: string; name: string; description: string; colour: GroupColour; members: number; isMember: boolean };
 /** A refusal the member should read is { ok: false, reason }. */
-export type GroupSaved = { ok: true; id: string } | { ok: false; reason: string };
+export type GroupSaved = { ok: true; id: string } | { ok: false; reason: string; support?: SupportKind };
 
 const at = (iso: string) => Date.parse(iso);
 

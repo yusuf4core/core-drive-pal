@@ -1,4 +1,5 @@
 import { DEFAULT_GROUP_COLOUR, GROUP_COLOURS, GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, type GroupColour } from "@4core/core/groups";
+import type { GroupSaved } from "@4core/api";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
@@ -23,10 +24,10 @@ export default function NewGroup() {
   const save = () => {
     if (!name.trim()) return toast("Give it a name.", "error");
     const fields = { name, description, colour };
-    const done = (r: { ok: true; id: string } | { ok: false; reason: string; support?: boolean }) => {
+    const done = (r: GroupSaved) => {
       if (!r.ok) {
         toast(r.reason, "error");
-        if ("support" in r && r.support) showSupport();
+        if (r.support) showSupport(r.support);
         return;
       }
       router.back();
