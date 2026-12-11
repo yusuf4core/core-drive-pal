@@ -396,6 +396,9 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   const jpeg = () => new Blob([new Uint8Array([255, 216, 255, 224])], { type: "image/jpeg" });
   const bucket = (who: Member) => who.client.storage.from("post-photos");
   await admin.storage.from("post-photos").upload(photoPath, jpeg());
+  const unopened = `${b.id}/${crypto.randomUUID()}.jpg`;
+  await admin.storage.from("post-photos").upload(unopened, jpeg());
+  await admin.from("post_photos").insert({ user_id: b.id, post_id: post, position: 1, path: unopened, width: 80, height: 60 });
   await admin.storage.from("post-photos").upload(`${b.id}/in-${crypto.randomUUID()}.jpg`, jpeg());
   const hidden = (await admin.from("posts").insert({ user_id: b.id, title: "Only me", workout: {}, visibility: "private" }).select().single()).data as Row;
   // The seeded hidden item was on B's own post, for B. It would hide it from nobody else.
@@ -467,7 +470,8 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
     record("blocks", `${side} sees no post, photo, comment, like or card`, !(await seen(who, "posts", theirs)) && (await rpc(who, "squad_comments", { post: theirs }))?.length === 0 && ((await who.client.from("post_likes").select("id").eq("post_id", theirs)).data ?? []).length === 0 && ((await who.client.from("public_profiles").select("id").eq("id", other.id)).data ?? []).length === 0);
     record("blocks", `${side} cannot find or ask the other`, (await rpc(who, "squad_people"))?.length === 0 && (await who.client.rpc("send_friend_request", { target: other.id })).error !== null);
   }
-  record("blocks", "the one blocked cannot read the photo", (await bucket(a).download(photoPath)).error !== null);
+  // By a new link, as the app does, and for a photo they never opened: storage may still have a copy of one they did.
+  record("blocks", "the one blocked cannot open a photo", Boolean((await bucket(a).createSignedUrl(photoPath, 60)).error) && (await bucket(a).download(unopened)).error !== null && !(await bucket(b).download(unopened)).error);
   record("blocks", "the one blocked cannot see the block", ((await a.client.from("blocks").select("id").eq("user_id", b.id)).data ?? []).length === 0);
   await b.client.from("blocks").delete().eq("blocked_id", a.id);
   record("blocks", "unblocking does not make them friends again", !(await seen(a, "posts", post)) && (await rpc(a, "squad_people"))?.length === 0);

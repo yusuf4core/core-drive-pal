@@ -680,7 +680,22 @@ export type Database = {
           post_id?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hidden_items_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hidden_items_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       known_lifts: {
         Row: {
@@ -862,7 +877,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
-          payload: Json
+          payload: NonNullable<Json>
           user_id: string
         }
         ComputedFields: never
@@ -870,14 +885,14 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
-          payload?: Json
+          payload?: NonNullable<Json>
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
           kind?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -1226,7 +1241,15 @@ export type Database = {
           removed_at?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       post_likes: {
         Row: {
@@ -1248,7 +1271,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       post_photos: {
         Row: {
@@ -1285,7 +1316,15 @@ export type Database = {
           user_id?: string
           width?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "post_photos_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -1297,7 +1336,7 @@ export type Database = {
           title: string
           user_id: string
           visibility: string
-          workout: Json
+          workout: NonNullable<Json>
           workout_id: string | null
         }
         ComputedFields: never
@@ -1310,7 +1349,7 @@ export type Database = {
           title: string
           user_id: string
           visibility?: string
-          workout: Json
+          workout: NonNullable<Json>
           workout_id?: string | null
         }
         Update: {
@@ -1322,10 +1361,18 @@ export type Database = {
           title?: string
           user_id?: string
           visibility?: string
-          workout?: Json
+          workout?: NonNullable<Json>
           workout_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "posts_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1348,7 +1395,7 @@ export type Database = {
           kcal_adjust: number
           sex: Database["public"]["Enums"]["sex"] | null
           time_zone: string
-          time_zones: Json
+          time_zones: NonNullable<Json>
           training_days: number | null
           units: Database["public"]["Enums"]["unit_system"]
           updated_at: string
@@ -1370,14 +1417,14 @@ export type Database = {
           equipment?: Database["public"]["Enums"]["equipment_access"] | null
           experience?: Database["public"]["Enums"]["experience_level"] | null
           first_name?: string
-          friend_code?: string
+          friend_code: string
           goal?: Database["public"]["Enums"]["goal_type"] | null
           height_cm?: number | null
           id: string
           kcal_adjust?: number
           sex?: Database["public"]["Enums"]["sex"] | null
           time_zone?: string
-          time_zones?: Json
+          time_zones?: NonNullable<Json>
           training_days?: number | null
           units?: Database["public"]["Enums"]["unit_system"]
           updated_at?: string
@@ -1405,7 +1452,7 @@ export type Database = {
           kcal_adjust?: number
           sex?: Database["public"]["Enums"]["sex"] | null
           time_zone?: string
-          time_zones?: Json
+          time_zones?: NonNullable<Json>
           training_days?: number | null
           units?: Database["public"]["Enums"]["unit_system"]
           updated_at?: string
@@ -1454,7 +1501,7 @@ export type Database = {
       }
       reports: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           kind: string
@@ -1467,7 +1514,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           kind: string
@@ -1479,7 +1526,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -2132,6 +2179,7 @@ export type Database = {
       }
     }
     Functions: {
+      accept_friend_request: { Args: { requester: string }; Returns: boolean }
       apply_game_sync: {
         Args: { snapshot: Json; target: string }
         Returns: {
@@ -2148,6 +2196,7 @@ export type Database = {
           streak_last_secured_on: string | null
           updated_at: string
           user_id: string
+          week_key: string | null
           weekly_xp: number
           xp: number
         }
@@ -2168,30 +2217,26 @@ export type Database = {
         }
         Returns: undefined
       }
-      accept_friend_request: {
-        Args: { requester: string }
-        Returns: boolean
-      }
       blocked_members: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           first_name: string
           id: string
-          username: string | null
+          username: string
         }[]
       }
       member_by_code: {
         Args: { code: string }
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           first_name: string
           id: string
           relation: string
-          username: string | null
+          username: string
         }[]
       }
       my_last_league: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           outcome: Database["public"]["Enums"]["league_outcome"]
           rank: number
@@ -2200,11 +2245,11 @@ export type Database = {
         }[]
       }
       my_league: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           ends_at: string
-          first_name: string | null
+          first_name: string
           is_friend: boolean
           is_me: boolean
           joined_at: string
@@ -2214,40 +2259,31 @@ export type Database = {
           size: number
           starts_at: string
           tier: Database["public"]["Enums"]["league_tier"]
-          user_id: string | null
+          user_id: string
           weekly_xp: number
         }[]
       }
-      nudge: {
-        Args: { target: string }
-        Returns: boolean
-      }
+      nudge: { Args: { target: string }; Returns: boolean }
       report_item: {
         Args: { details?: string; subject: string; what: string; why: string }
         Returns: undefined
       }
-      run_league_week: {
-        Args: never
-        Returns: number
-      }
+      run_league_week: { Args: Record<PropertyKey, never>; Returns: number }
       search_members: {
         Args: { term: string }
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           first_name: string
           id: string
           relation: string
-          username: string | null
+          username: string
         }[]
       }
-      send_friend_request: {
-        Args: { target: string }
-        Returns: string
-      }
+      send_friend_request: { Args: { target: string }; Returns: string }
       squad_comments: {
         Args: { post: string }
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           body: string
           can_delete: boolean
           created_at: string
@@ -2259,7 +2295,7 @@ export type Database = {
       squad_feed: {
         Args: { before?: string; max_posts?: number; only_post?: string }
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           caption: string
           comments: number
           created_at: string
@@ -2271,25 +2307,25 @@ export type Database = {
           photos: Json
           title: string
           user_id: string
-          username: string | null
+          username: string
           visibility: string
           workout: Json
         }[]
       }
       squad_people: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
-          avatar_path: string | null
+          avatar_path: string
           first_name: string
           id: string
-          level: number | null
+          level: number
           nudged: boolean
-          nudged_me_at: string | null
+          nudged_me_at: string
           relation: string
           since: string
-          streak: number | null
-          username: string | null
-          weekly_xp: number | null
+          streak: number
+          username: string
+          weekly_xp: number
         }[]
       }
       username_available: {
