@@ -158,33 +158,40 @@ function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
 // ---------------------------------------------------------------- Cards
 
 function summary(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
-  const cell = size === "story" ? 206 : 188;
+  const base = size === "story" ? 206 : 188;
   // Personal bests have their own box, and the streak its own card.
   const stats = c.stats.filter((s) => s.id !== "prs" && s.id !== "streak").slice(0, 4);
-  const head = [...header("Workout complete", c.title, t, { size: size === "story" ? 112 : 96 }), gap(20), textBlock(c.date, { font: "Geist_500Medium", size: 38, fill: t.muted }), gap(size === "story" ? 56 : 40), statGrid(stats, t, cell)];
+  const rows = Math.ceil(stats.length / 2);
+  const build = (cell: number) => [...header("Workout complete", c.title, t, { size: size === "story" ? 112 : 96 }), gap(20), textBlock(c.date, { font: "Geist_500Medium", size: 38, fill: t.muted }), gap(size === "story" ? 56 : 40), statGrid(stats, t, cell)];
+  // The boxes grow into any room left, so a short card fills the frame.
+  const grown = (rest: Block[]) => build(Math.min(base + 90, base + Math.max(0, room - heightOf([...build(base), ...rest])) / Math.max(1, rows)));
   for (const n of [3, 2, 1]) {
     const pr = prBlock(c.prs, t, n);
-    if (heightOf([...head, ...pr]) <= room) return [...head, ...pr];
+    if (heightOf([...build(base), ...pr]) <= room) return [...grown(pr), ...pr];
   }
-  return head;
+  return grown([]);
 }
 
 function exercises(c: ShareCards, t: Theme, room: number): Block[] {
   const head = [...header("Exercises", c.title, t, { size: 76 }), gap(36)];
-  const rowH = 116;
+  // Few exercises: taller rows and larger text, so the card fills the frame.
+  const k = Math.min(1.5, Math.max(1, (room - heightOf(head)) / Math.max(1, c.exercises.length) / 116));
+  const rowH = 116 * k;
+  const big = Math.round(42 * Math.min(k, 1.25));
+  const small = Math.round(32 * Math.min(k, 1.25));
   const fits = Math.max(1, Math.floor((room - heightOf(head)) / rowH));
   const shown = c.exercises.length > fits ? c.exercises.slice(0, Math.floor((room - heightOf(head) - 70) / rowH)) : c.exercises;
   const rows = shown.map((e, i): Block => {
-    const best = clip(e.best, "Geist_600SemiBold", 42, INNER * 0.5);
-    const nameMax = INNER - textWidth(best, "Geist_600SemiBold", 42) - 36;
+    const best = clip(e.best, "Geist_600SemiBold", big, INNER * 0.5);
+    const nameMax = INNER - textWidth(best, "Geist_600SemiBold", big) - 36;
     return {
       h: rowH,
       draw: (y) => [
         ...(i ? [{ kind: "rect", x: MARGIN, y, w: INNER, h: 2, fill: t.line, opacity: 0.6 } as Node] : []),
-        { kind: "text", x: MARGIN, y: y + 56, text: clip(e.name, "Geist_600SemiBold", 42, nameMax), font: "Geist_600SemiBold", size: 42, fill: t.text },
-        { kind: "text", x: MARGIN, y: y + 98, text: e.sets, font: "Geist_500Medium", size: 32, fill: t.muted },
-        { kind: "text", x: W - MARGIN, y: y + 56, text: best, font: "Geist_600SemiBold", size: 42, fill: t.accent, anchor: "end" },
-        { kind: "text", x: W - MARGIN, y: y + 98, text: "Best set", font: "Geist_500Medium", size: 32, fill: t.muted, anchor: "end" },
+        { kind: "text", x: MARGIN, y: y + 56 * k, text: clip(e.name, "Geist_600SemiBold", big, nameMax), font: "Geist_600SemiBold", size: big, fill: t.text },
+        { kind: "text", x: MARGIN, y: y + 98 * k, text: e.sets, font: "Geist_500Medium", size: small, fill: t.muted },
+        { kind: "text", x: W - MARGIN, y: y + 56 * k, text: best, font: "Geist_600SemiBold", size: big, fill: t.accent, anchor: "end" },
+        { kind: "text", x: W - MARGIN, y: y + 98 * k, text: "Best set", font: "Geist_500Medium", size: small, fill: t.muted, anchor: "end" },
       ],
     };
   });
@@ -217,7 +224,7 @@ function muscles(c: ShareCards, t: Theme, room: number): Block[] {
 }
 
 function perspective(c: ShareCards, t: Theme, size: ShareSize): Block[] {
-  const panelH = size === "story" ? 560 : 460;
+  const panelH = size === "story" ? 640 : 460;
   // Artwork is drawn on a 320 x 150 canvas.
   const scale = 2.5;
   const panel: Block = {
@@ -232,15 +239,15 @@ function perspective(c: ShareCards, t: Theme, size: ShareSize): Block[] {
 
 const CORE_NAMES = [["energy", "Energy"], ["performance", "Performance"], ["hydration", "Hydration"], ["recovery", "Recovery"]] as const;
 
-function cores(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
-  const head = [...header("4 Cores today", c.cores.line, t, { size: 84, lines: 1 }), gap(40)];
+function cores(c: ShareCards, rings4: NonNullable<ShareCards["cores"]>, t: Theme, room: number, size: ShareSize): Block[] {
+  const head = [...header(rings4.heading, rings4.line, t, { size: 84, lines: 1 }), gap(40)];
   const list: Block = {
     h: 2 * 92,
     draw: (y) =>
       CORE_NAMES.flatMap(([key, name], i): Node[] => {
         const x = MARGIN + (i % 2) * (INNER / 2 + 20);
         const cy = y + Math.floor(i / 2) * 92;
-        const pct = `${Math.round(Math.max(0, Math.min(100, c.cores.values[key])))}%`;
+        const pct = `${Math.round(Math.max(0, Math.min(100, rings4.values[key])))}%`;
         return [
           { kind: "ellipse", cx: x + 16, cy: cy + 36, rx: 16, ry: 16, fill: t.core[key] },
           { kind: "text", x: x + 52, y: cy + 50, text: name, font: "Geist_500Medium", size: 40, fill: t.text },
@@ -248,11 +255,11 @@ function cores(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] 
         ];
       }),
   };
-  const streak: Block[] = c.streakDays > 0 ? [gap(36), {
+  const streak: Block[] = c.coresStreakDays > 0 ? [gap(36), {
     h: 130,
     draw: (y) => {
       // The number first, then the flame.
-      const label = streakText(c.streakDays);
+      const label = streakText(c.coresStreakDays);
       const w = textWidth(label, "Saira_700Bold", 64) + 84;
       const x = (W - w) / 2;
       return [
@@ -262,7 +269,7 @@ function cores(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] 
       ];
     },
   }] : [];
-  const ringH = Math.min(size === "story" ? 600 : 480, room - heightOf([...head, list, ...streak]) - 40);
+  const ringH = Math.min(size === "story" ? 660 : 480, room - heightOf([...head, list, ...streak]) - 40);
   const rings: Block = {
     h: ringH,
     draw: (y) => {
@@ -271,7 +278,7 @@ function cores(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] 
       return CORE_NAMES.flatMap(([key], i): Node[] => {
         const r = ringH / 2 - stroke / 2 - i * step;
         const d = hexPath(r, W / 2, y + ringH / 2);
-        const value = c.cores.values[key];
+        const value = rings4.values[key];
         return [
           { kind: "path", d, stroke: t.core[key], strokeWidth: stroke, opacity: 0.2, round: true },
           ...(value > 0 ? [{ kind: "path", d, stroke: t.core[key], strokeWidth: stroke, round: true, dash: hexPerimeter(r), dashOffset: hexDashOffset(r, value) } as Node] : []),
@@ -346,14 +353,15 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
   }
 
   const top = safe.top + LOGO_H + (o.size === "story" ? 64 : 52);
-  const end = bottom - 32 - (o.size === "story" ? 56 : 40);
+  const signOff = o.size === "story" ? 68 : 54;
+  const end = bottom - 56 - signOff - (o.size === "story" ? 48 : 36);
   const room = end - top;
   const blocks =
     id === "summary" ? summary(c, t, room, o.size)
     : id === "exercises" ? exercises(c, t, room)
     : id === "muscles" ? muscles(c, t, room)
     : id === "perspective" ? perspective(c, t, o.size)
-    : cores(c, t, room, o.size);
+    : c.cores ? cores(c, c.cores, t, room, o.size) : [];
   const start = top + Math.max(0, (room - heightOf(blocks)) / 2);
   return {
     width,
@@ -363,6 +371,8 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 },
       ...topRow(c, t, safe.top),
       ...stack(blocks, start),
+      // Anchors the foot of the card, so the bottom third is never empty.
+      { kind: "text", x: MARGIN, y: bottom - 56, text: "Train with 4Core", font: "Saira_700Bold", size: signOff, fill: t.text },
       { kind: "text", x: MARGIN, y: bottom, text: "Fuel, train and recover.", font: "Geist_500Medium", size: 34, fill: t.muted },
     ],
   };

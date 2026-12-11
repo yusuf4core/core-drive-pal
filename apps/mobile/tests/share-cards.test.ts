@@ -19,7 +19,7 @@ const busy: WorkoutEntry = {
   prs: Array.from({ length: 6 }, (_, i) => `Alternating Incline Dumbbell Hammer Curl number ${i} 112.5 kg × 12`),
   exercises: ["bench-press", "lat-pulldown", "barbell-row", "ohp", "back-squat", "rdl", "leg-curl", "calf-raise", "hip-thrust", "face-pull", "leg-press", "db-bicep-curl", "front-plank", "push-up"].map((id, i) => ex(id, `Alternating Incline Dumbbell Exercise With A Long Name ${i}`)),
 };
-const cardsFor = (w: WorkoutEntry, streakDays = 12) => shareCards({ workout: w, firstName: "Jake Smith", age: 30, cores, streakDays });
+const cardsFor = (w: WorkoutEntry, streakDays = 12) => shareCards({ workout: w, firstName: "Jake Smith", age: 30, cores, today: w.date, streakDays });
 
 const flat = (nodes: readonly Node[]): Node[] => nodes.flatMap((n) => (n.kind === "group" ? [n, ...flat(n.nodes)] : [n]));
 const texts = (s: Scene) => flat(s.nodes).filter((n): n is Extract<Node, { kind: "text" }> => n.kind === "text");

@@ -13,9 +13,10 @@ import type Svg from "react-native-svg";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { ShareCardView, imagesIn } from "@/components/share/ShareCardView";
 import { shareScene } from "@/components/share/scene";
+import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
-import { useGameState, useProfile } from "@/data/queries";
+import { useDailyProgress, useGameState, useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
@@ -39,6 +40,15 @@ export default function ShareScreen() {
   const body = useBodyMap();
 
   const workout = history.data?.find((w) => w.id === id) ?? (finished?.entry.id === id ? finished.entry : null);
+  // The rings are the workout's day: live for today, else the row saved that day.
+  const isToday = workout?.date === localDateKey();
+  const saved = useDailyProgress(workout?.date ?? localDateKey()).data;
+  const ringValues = isToday
+    ? cores && { energy: cores.energy, performance: cores.performance, hydration: cores.hydration, recovery: cores.recovery }
+    : saved
+      ? { energy: Number(saved.energy_pct), performance: Number(saved.performance_pct), hydration: Number(saved.hydration_pct), recovery: Number(saved.recovery_pct) }
+      : null;
+  const ringKey = JSON.stringify(ringValues);
   const cards = useMemo(
     () =>
       workout
@@ -46,11 +56,12 @@ export default function ShareScreen() {
             workout,
             firstName: profile.data?.first_name,
             age: ageOn(profile.data?.date_of_birth, Date.now()),
-            cores: { energy: cores?.energy ?? 0, performance: cores?.performance ?? 0, hydration: cores?.hydration ?? 0, recovery: cores?.recovery ?? 0 },
+            cores: ringValues,
+            today: localDateKey(),
             streakDays: game.data?.streak_days ?? 0,
           })
         : null,
-    [workout, profile.data, cores?.energy, cores?.performance, cores?.hydration, cores?.recovery, game.data?.streak_days],
+    [workout, profile.data, ringKey, game.data?.streak_days],
   );
 
   const [size, setSize] = useState<ShareSize>("story");

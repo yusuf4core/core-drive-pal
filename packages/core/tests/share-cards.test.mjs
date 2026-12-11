@@ -7,7 +7,7 @@ import { DEMO_CARDIO_WORKOUT, DEMO_STRENGTH_WORKOUT } from "../src/share.ts";
 const cores = { energy: 100, performance: 100, hydration: 60, recovery: 40 };
 const set = (weightKg, reps, extra = {}) => ({ weightKg, reps, rpe: 8, done: true, ...extra });
 const ex = (exerciseId, name, sets) => ({ exerciseId, name, isLower: false, sets });
-const make = (over = {}, input = {}) => shareCards({ workout: { ...DEMO_STRENGTH_WORKOUT, ...over }, firstName: "Jake Smith", age: 30, cores, streakDays: 12, ...input });
+const make = (over = {}, input = {}) => shareCards({ workout: { ...DEMO_STRENGTH_WORKOUT, ...over }, firstName: "Jake Smith", age: 30, cores, streakDays: 12, today: DEMO_STRENGTH_WORKOUT.date, ...input });
 
 describe("share cards", () => {
   it("has every card for a lifting workout, in order", () => {
@@ -16,9 +16,21 @@ describe("share cards", () => {
 
   it("leaves out cards with nothing to show", () => {
     expect(make({ volumeKg: 0 }).ids).not.toContain("perspective");
-    const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores, streakDays: 0 });
+    const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores, today: DEMO_CARDIO_WORKOUT.date, streakDays: 0 });
     expect(run.ids).toEqual(["summary", "perspective", "cores", "photo", "sticker"]);
     expect(run.stats.map((s) => s.id)).toEqual(["duration", "distance", "pace", "prs"]);
+  });
+
+  it("shows the 4 Cores for the workout's day, and leaves the card out when none closed", () => {
+    expect(make().cores).toMatchObject({ heading: "4 Cores today", line: "2 of 4 closed", values: cores });
+    const past = make({ date: "2026-12-07" }, { today: "2026-12-09" });
+    expect(past.cores.heading).toBe("4 Cores, 7 December");
+    expect(past.coresStreakDays).toBe(0);
+    for (const none of [null, { energy: 99, performance: 0, hydration: 50, recovery: 20 }]) {
+      const cards = make({}, { cores: none });
+      expect(cards.ids).not.toContain("cores");
+      expect(cards.cores).toBeNull();
+    }
   });
 
   it("shows the first name only, and none under 16", () => {
