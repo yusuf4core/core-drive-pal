@@ -11,7 +11,11 @@ import {
   createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, listSessionFeedback, listWorkoutHistory,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
   deleteCustomExercise, deleteTemplate, listCustomExercises, listExerciseMuscles, listTemplates, saveCustomExercise, saveTemplate,
+  getActivePlan, goalConfigOf, goalStampOf, refreshGoalPlan, saveGoalPlan,
 } from "../src/index";
+import { addDays } from "@4core/core/goal-phases";
+import { goalPlanState } from "@4core/core/goal-plans";
+import { ownSessionEntry } from "@4core/core/own-sessions";
 import { exerciseById } from "@4core/core/exercises";
 import { builtInMuscleRows, exerciseMuscleWeights } from "@4core/core/muscle-regions";
 import { strengthStandardRows } from "@4core/core/strength-standards";
@@ -136,6 +140,21 @@ try {
   await saveSessionFeedback(db, { workoutId: id, dayId: "tailored-upper-lower-0", date: today, feeling: "easy" });
   const feedback = await listSessionFeedback(db);
   check("feedback is one answer per workout, the latest", feedback.length === 1 && feedback[0]?.feeling === "easy" && feedback[0]?.workoutId === id, feedback);
+
+  // An event plan: saved with its goal, date and phase, rebuilt after a missed week, and an own boxing class counted.
+  const back = (n: number) => addDays(today, -n);
+  const config = { goal: "boxing-camp" as const, eventDate: addDays(today, 56), startDate: back(14), days: 2, kit: [], ownDays: [2, 4], preferences: { experience: "intermediate" as const, equipment: "gym" as const, minutes: 60, injuries: [] }, age: 30 };
+  const plan = await saveGoalPlan(db, { ...config, startDate: today }, { today, workouts: [], preferences: { equipment: "gym" } });
+  const active = await getActivePlan(db);
+  check("an event plan saves with its goal, date and phase", active?.plan.id === plan.plan.id && active.plan.goal_type === "boxing-camp" && active.plan.event_date === config.eventDate && active.plan.phase === "base", active?.plan);
+  check("its sessions read back", JSON.stringify(active?.programme.days) === JSON.stringify(plan.programme.days), active?.programme.days.map((x) => x.title));
+  check("its setup reads back", goalConfigOf(active!.plan)?.ownDays.join() === "2,4" && goalStampOf(active!.plan) !== null);
+  const moved = goalPlanState(config, [], today);
+  const refreshed = await refreshGoalPlan(db, active!, moved);
+  check("a missed week rebuilds the same plan", moved.week.missedBefore >= 1 && refreshed.plan.id === plan.plan.id && goalStampOf(refreshed.plan) === moved.stamp && refreshed.programme.days.length === moved.programme.days.length, { missed: moved.week.missedBefore, days: refreshed.programme.days.length });
+  const boxing = ownSessionEntry({ id: crypto.randomUUID(), exerciseId: "sport-boxing", title: "Boxing class", minutes: 60, effort: "hard", date: today, now: Date.now(), programme: refreshed.programme, day: refreshed.programme.days.find((x) => x.id === "own-2") ?? null, week: 1 });
+  const logged = await finishWorkout(db, boxing);
+  check("a boxing class counts for the plan", logged.programmeId === refreshed.programme.id && logged.dayId === "own-2" && logged.durationMin === 60 && logged.exercises[0]?.sets[0]?.reps === 60, logged);
 } catch (error) {
   check("ran without errors", false, String(error));
 } finally {

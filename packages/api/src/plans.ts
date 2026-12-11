@@ -1,4 +1,5 @@
-import type { Programme } from "@4core/core/programmes";
+import { goalPlanState, readGoalConfig, type GoalPlanConfig, type GoalPlanState } from "@4core/core/goal-plans";
+import type { Programme, WorkoutEntry } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
 import { currentUserId, unwrap, unwrapMaybe, type Db, type Enums, type Tables } from "./client";
 import type { Json } from "./database.types";
@@ -11,18 +12,47 @@ export type SavedPlan = { plan: Tables<"plans">; programme: Programme };
  * (the database allows one active plan per user).
  */
 /** `preferences` carries the member's setup (equipment and so on) over to a custom plan, which has none of its own. */
-export async function savePlan(db: Db, programme: Programme | TailoredPlan, opts: { source: Enums<"plan_source">; active?: boolean; preferences?: Json | null } = { source: "generated" }): Promise<SavedPlan> {
+export async function savePlan(db: Db, programme: Programme | TailoredPlan, opts: { source: Enums<"plan_source">; active?: boolean; preferences?: Json | null; event?: GoalPlanState } = { source: "generated" }): Promise<SavedPlan> {
   const userId = await currentUserId(db);
   const active = opts.active ?? true;
   const previous = unwrap(await db.from("plans").select("version").eq("programme_id", programme.id).order("version", { ascending: false }).limit(1));
   const rows = programmeToRows(programme, userId, { source: opts.source, version: (previous[0]?.version ?? 0) + 1, active });
   if (opts.preferences !== undefined && rows.plan.preferences === null) rows.plan.preferences = opts.preferences;
+  if (opts.event) Object.assign(rows.plan, { goal_type: opts.event.config.goal, event_date: opts.event.config.eventDate, phase: opts.event.phase, details: goalDetails(opts.event) });
   if (active) unwrapMaybe(await db.from("plans").update({ is_active: false }).eq("user_id", userId).eq("is_active", true));
   const plan = unwrap(await db.from("plans").insert(rows.plan).select("*").single());
   if (rows.sessions.length) unwrapMaybe(await db.from("plan_sessions").insert(rows.sessions.map((s) => s.row)));
   const exercises = rows.sessions.flatMap((s) => s.exercises);
   if (exercises.length) unwrapMaybe(await db.from("plan_exercises").insert(exercises));
   return { plan, programme: { ...programme } };
+}
+
+// ---------------------------------------------------------------- Event plans
+
+const goalDetails = (state: GoalPlanState): Json => ({ goal: state.config, stamp: state.stamp }) as unknown as Json;
+
+/** An event plan's setup, or null for any other plan. */
+export function goalConfigOf(plan: Tables<"plans">): GoalPlanConfig | null {
+  return plan.goal_type ? readGoalConfig((plan.details as { goal?: unknown } | null)?.goal) : null;
+}
+
+/** Which week the saved sessions were built for. */
+export function goalStampOf(plan: Tables<"plans">): string | null {
+  return (plan.details as { stamp?: string } | null)?.stamp ?? null;
+}
+
+type Logged = Array<Pick<WorkoutEntry, "programmeId" | "date">>;
+
+/** Saves an event plan and makes it the active one. The plan it replaces stays, to switch back to. */
+export async function saveGoalPlan(db: Db, config: GoalPlanConfig, opts: { today: string; workouts: Logged; preferences: Json | null }): Promise<SavedPlan> {
+  const state = goalPlanState(config, opts.workouts, opts.today);
+  return savePlan(db, state.programme, { source: "generated", active: true, preferences: opts.preferences, event: state });
+}
+
+/** Brings an event plan's sessions up to this week: a new phase, a step on, or a change after a missed week. */
+export async function refreshGoalPlan(db: Db, saved: SavedPlan, state: GoalPlanState): Promise<SavedPlan> {
+  unwrapMaybe(await db.rpc("apply_goal_week", { target_plan: saved.plan.id, new_phase: state.phase, new_summary: state.programme.summary, new_details: goalDetails(state)!, new_sessions: state.programme.days as unknown as NonNullable<Json> }));
+  return getPlan(db, saved.plan.id);
 }
 
 export async function getActivePlan(db: Db): Promise<SavedPlan | null> {

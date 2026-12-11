@@ -14,7 +14,7 @@
     "test": "bun test",
     "format": "prettier --write .",
     "db:push": "bun packages/api/scripts/db-push.ts",
-    "db:types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_REF --schema public > packages/api/src/database.types.ts",
+    "db:types": "sh -c 'set -a; . ./.env; set +a; supabase gen types --lang=typescript --remote=$SUPABASE_PROJECT_REF --schema public > packages/api/src/database.types.ts'",
     "test:rls": "bun packages/api/tests/rls.ts",
     "test:functions": "bun packages/api/tests/functions.ts",
     "test:game-sync": "bun packages/api/tests/game-sync.ts",

@@ -39,7 +39,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "saved_meals", make: (u) => ({ user_id: u.user, name: "Breakfast", items: [] }) },
   { table: "sleep_logs", make: (u) => ({ user_id: u.user, slept_on: today, duration_min: 450 }) },
   { table: "daily_progress", make: (u) => ({ user_id: u.user, day: today, energy_pct: 50 }) },
-  { table: "plans", make: (u) => ({ id: u.plan, user_id: u.user, source: "generated", programme_id: "tailored-upper-lower", name: "Upper/Lower", goal: "build", days_per_week: 4, is_active: true }) },
+  { table: "plans", make: (u) => ({ id: u.plan, user_id: u.user, source: "generated", programme_id: "tailored-upper-lower", name: "Upper/Lower", goal: "build", days_per_week: 4, is_active: true, goal_type: "hybrid-race", event_date: "2027-02-27", phase: "base" }) },
   { table: "plan_sessions", make: (u) => ({ id: u.session, user_id: u.user, plan_id: u.plan, position: 0, day_id: "tailored-upper-lower-0", day_label: "Mon", title: "Upper A" }) },
   { table: "plan_exercises", make: (u) => ({ user_id: u.user, session_id: u.session, position: 0, exercise_id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", target_rpe: 8, rest_sec: 150 }) },
   { table: "workouts", make: (u) => ({ id: u.workout, user_id: u.user, plan_id: u.plan, programme_id: "tailored-upper-lower", day_id: "tailored-upper-lower-0", title: "Upper A", performed_on: today }) },
@@ -194,6 +194,21 @@ async function main() {
   record("workout_sets", "cannot attach to B's workout", crossSet.error !== null);
   const crossSession = await a.client.from("plan_sessions").insert({ user_id: a.id, plan_id: idsB.plan, position: 5, day_id: "x", day_label: "Mon", title: "X" }).select("id");
   record("plan_sessions", "cannot attach to B's plan", crossSession.error !== null);
+
+  // Event plans: the weekly rebuild runs as the member, so it reaches only their own plan.
+  const week = [{ id: "easy-run", dayLabel: "Mon", title: "Easy run", estMinutes: 30, load: "low", exercises: [{ id: "run-minutes", name: "Run for Time", sets: 1, reps: "30", targetRpe: 5, restSec: 0, isLower: false }] }];
+  const goalWeek = (target_plan: string) => ({ target_plan, new_phase: "build", new_summary: "Forged", new_details: {}, new_sessions: week });
+  const planB = () => admin.from("plans").select("phase, summary, plan_sessions(id)").eq("id", idsB.plan).single();
+  const beforeGoal = JSON.stringify((await planB()).data);
+  const crossGoal = await a.client.rpc("apply_goal_week", goalWeek(idsB.plan));
+  record("apply_goal_week", "cannot rebuild B's plan", crossGoal.error !== null && JSON.stringify((await planB()).data) === beforeGoal, crossGoal.error?.message ?? "call allowed");
+  const signedOut = await createClient(url, publishable, { auth: { persistSession: false } }).rpc("apply_goal_week", goalWeek(idsB.plan));
+  record("apply_goal_week", "signed out cannot call it", signedOut.error !== null && JSON.stringify((await planB()).data) === beforeGoal, signedOut.error?.message ?? "call allowed");
+  const ownGoal = await a.client.rpc("apply_goal_week", goalWeek(rowsA["plans"]!.id));
+  const ownWeek = await a.client.from("plans").select("phase, plan_sessions(title, plan_exercises(exercise_id))").eq("id", rowsA["plans"]!.id).single();
+  record("apply_goal_week", "rebuilds own plan", ownGoal.error === null && ownWeek.data?.phase === "build" && JSON.stringify(ownWeek.data?.plan_sessions) === JSON.stringify([{ title: "Easy run", plan_exercises: [{ exercise_id: "run-minutes" }] }]), ownGoal.error?.message ?? JSON.stringify(ownWeek.data));
+  const half = await a.client.from("plans").update({ event_date: null }).eq("id", rowsA["plans"]!.id).select("id");
+  record("plans", "an event plan needs its date", half.error?.code === "23514", half.error?.message ?? "update allowed");
 
   // Catalogues: readable, never writable by users.
   for (const [table, id] of [["badges", catalogue.badge], ["leagues", catalogue.league], ["foods", "uk-banana"]] as const) {

@@ -977,10 +977,13 @@ export type Database = {
           days_per_week: number
           deload_every: number
           details: Json | null
+          event_date: string | null
           goal: Database["public"]["Enums"]["goal_type"]
+          goal_type: Database["public"]["Enums"]["event_goal"] | null
           id: string
           is_active: boolean
           name: string
+          phase: Database["public"]["Enums"]["plan_phase"] | null
           preferences: Json | null
           programme_id: string
           source: Database["public"]["Enums"]["plan_source"]
@@ -996,10 +999,13 @@ export type Database = {
           days_per_week: number
           deload_every?: number
           details?: Json | null
+          event_date?: string | null
           goal: Database["public"]["Enums"]["goal_type"]
+          goal_type?: Database["public"]["Enums"]["event_goal"] | null
           id?: string
           is_active?: boolean
           name: string
+          phase?: Database["public"]["Enums"]["plan_phase"] | null
           preferences?: Json | null
           programme_id: string
           source: Database["public"]["Enums"]["plan_source"]
@@ -1014,10 +1020,13 @@ export type Database = {
           days_per_week?: number
           deload_every?: number
           details?: Json | null
+          event_date?: string | null
           goal?: Database["public"]["Enums"]["goal_type"]
+          goal_type?: Database["public"]["Enums"]["event_goal"] | null
           id?: string
           is_active?: boolean
           name?: string
+          phase?: Database["public"]["Enums"]["plan_phase"] | null
           preferences?: Json | null
           programme_id?: string
           source?: Database["public"]["Enums"]["plan_source"]
@@ -1765,6 +1774,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      apply_goal_week: {
+        Args: {
+          new_details: Json
+          new_phase: Database["public"]["Enums"]["plan_phase"]
+          new_sessions: Json
+          new_summary: string
+          target_plan: string
+        }
+        Returns: undefined
+      }
       username_available: {
         Args: { candidate: string; for_user?: string }
         Returns: boolean
@@ -1787,6 +1806,7 @@ export type Database = {
       device_platform: "ios" | "android" | "web"
       diet_type: "omnivore" | "pescatarian" | "vegetarian" | "vegan" | "halal"
       equipment_access: "gym" | "dumbbells" | "bodyweight"
+      event_goal: "hybrid-race" | "functional-fitness" | "boxing-camp"
       experience_level: "beginner" | "intermediate" | "advanced"
       feedback_kind: "recommendation" | "food" | "general"
       food_kind: "4core" | "food"
@@ -1837,6 +1857,7 @@ export type Database = {
         | "adductor"
         | "abductors"
         | "calves"
+      plan_phase: "base" | "build" | "peak" | "taper"
       plan_source: "generated" | "edited" | "custom"
       plan_split:
         | "auto"
@@ -2020,6 +2041,7 @@ export const Constants = {
       device_platform: ["ios", "android", "web"],
       diet_type: ["omnivore", "pescatarian", "vegetarian", "vegan", "halal"],
       equipment_access: ["gym", "dumbbells", "bodyweight"],
+      event_goal: ["hybrid-race", "functional-fitness", "boxing-camp"],
       experience_level: ["beginner", "intermediate", "advanced"],
       feedback_kind: ["recommendation", "food", "general"],
       food_kind: ["4core", "food"],
@@ -2067,6 +2089,7 @@ export const Constants = {
         "abductors",
         "calves",
       ],
+      plan_phase: ["base", "build", "peak", "taper"],
       plan_source: ["generated", "edited", "custom"],
       plan_split: [
         "auto",

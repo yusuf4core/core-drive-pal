@@ -184,8 +184,8 @@ export function exerciseTargetText(e: ExerciseTemplate): string {
   return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${targetText(e.reps, e.id, e.name)} · ${e.restSec} s rest${rir !== null ? ` · ${rir} RIR` : ""}`;
 }
 
-export type PlanRow = { id: string; programme_id: string; name: string; source: "generated" | "edited" | "custom"; version: number; is_active: boolean; created_at: string; days_per_week: number };
-export type PlanChoice = { planId: string; programmeId: string; name: string; custom: boolean; active: boolean; daysPerWeek: number; label: string };
+export type PlanRow = { id: string; programme_id: string; name: string; source: "generated" | "edited" | "custom"; version: number; is_active: boolean; created_at: string; days_per_week: number; goal_type?: string | null };
+export type PlanChoice = { planId: string; programmeId: string; name: string; custom: boolean; active: boolean; daysPerWeek: number; label: string; event: boolean };
 
 /** The plans to switch between: the latest version of each, active first, then generated, then custom by date. */
 export function planChoices(rows: PlanRow[]): PlanChoice[] {
@@ -197,7 +197,12 @@ export function planChoices(rows: PlanRow[]): PlanChoice[] {
   // A version that is active wins over a newer inactive one of the same plan.
   for (const r of rows) if (r.is_active) latest.set(r.programme_id, r);
   return [...latest.values()]
-    .map((r) => ({ planId: r.id, programmeId: r.programme_id, name: r.name, custom: r.source !== "generated", active: r.is_active, daysPerWeek: r.days_per_week, label: r.source === "generated" ? "Made for you" : "Your plan", at: r.created_at }))
+    .map((r) => ({ planId: r.id, programmeId: r.programme_id, name: r.name, custom: r.source !== "generated", active: r.is_active, daysPerWeek: r.days_per_week, label: r.goal_type ? "Event plan" : r.source === "generated" ? "Made for you" : "Your plan", event: Boolean(r.goal_type), at: r.created_at }))
     .sort((a, b) => Number(b.active) - Number(a.active) || Number(a.custom) - Number(b.custom) || b.at.localeCompare(a.at))
     .map(({ at: _at, ...c }) => c);
+}
+
+/** The plan "Back to recommended plan" returns to: the newest one made for the member, not for an event. */
+export function recommendedPlan(choices: readonly PlanChoice[]): PlanChoice | null {
+  return choices.find((p) => !p.custom && !p.event && !p.active) ?? null;
 }
