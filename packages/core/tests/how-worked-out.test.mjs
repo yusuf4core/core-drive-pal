@@ -90,7 +90,7 @@ describe("how this is worked out", () => {
     const zones = rankedLeague(Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, name: `${i}`, initials: "", weeklyXp: 100 - i }))).map((m) => m.zone);
     expect(all("leagues")).toContain(`The top ${zones.filter((z) => z === "promote").length} move up a league and the bottom ${zones.filter((z) => z === "demote").length} move down.`);
     const [counts, tiers] = howWorkedOut("leagues").tables;
-    expect(counts.rows.map(([x, y]) => `${x}: ${y}`)).toEqual(["Meals and targets: Yes", "Workouts finished: Yes", "Your personal bests: Yes", "Streak milestones: Yes", "Muscle levels: No"]);
+    expect(counts.rows.map(([x, y]) => `${x}: ${y}`)).toEqual(["Meals and targets: Yes", "Cores closed: Yes", "Workouts finished: Yes", "Your personal bests: Yes", "Streak milestones: Yes", "Muscle levels: No"]);
     expect(tiers.rows.flat()).toEqual(LEAGUE_TIERS);
   });
 

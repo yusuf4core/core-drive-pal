@@ -13,8 +13,6 @@
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
 import {
   awardXp,
-  dateKeyFrom,
-  effectiveStreakDate,
   freshUserGameState,
   isoWeekKey,
   levelFromXp,
@@ -27,7 +25,11 @@ import {
   type XpLedgerEntry,
 } from "./game.ts";
 import { computeTargets, FRESH_PROFILE, type UserProfile } from "./goals.ts";
-import { CAN_FLUID_ML } from "./cores.ts";
+import { buildCores, CAN_FLUID_ML, type CoreId } from "./cores.ts";
+import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
+import { isTrainingDay as isPlanDay } from "./next-up.ts";
+import type { Programme } from "./programmes.ts";
+import { streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
 import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
 import { LEVEL_LABELS, STANDARD_LIFTS } from "./strength-standards.ts";
@@ -43,7 +45,12 @@ export type ReplayFood = {
   protein: number;
   qty: number;
   recordedAt: number;
+  /** The entry's calories, for closing Energy. Missing: none. */
+  kcal?: number | undefined;
 };
+
+/** A night's sleep, dated the day the member woke. quality is 1 to 5. */
+export type ReplaySleep = { date: string; hours: number; quality: number | null; recordedAt: number };
 
 export type ReplayWater = { id: string; date: string; ml: number; recordedAt: number };
 
@@ -56,6 +63,9 @@ export type ReplayWorkout = {
   /** Planned working sets, and working sets done. XP scales with the share done. Missing: full credit. */
   plannedSets?: number | null;
   workingSets?: number | null;
+  /** Which plan day it was, to know whether a day was a training day. */
+  programmeId?: string | undefined;
+  dayId?: string | undefined;
   /** The workout's sets, for muscle levels. Missing: the workout counts for nothing on the muscle map. */
   sets?: Array<Omit<MapSet, "date">> | undefined;
 };
@@ -70,6 +80,11 @@ export type ReplayInput = {
   foods: ReplayFood[];
   water: ReplayWater[];
   workouts: ReplayWorkout[];
+  sleep?: ReplaySleep[] | undefined;
+  /** The member's active plan, for which days are training days. */
+  plan?: Pick<Programme, "id" | "days"> | null | undefined;
+  /** The time zones the member has been in, oldest first. Missing: this device's. */
+  zones?: readonly ZoneChange[] | undefined;
   /** The time of the sync. Missed days up to this moment are applied. */
   nowMs: number;
   /** League tier is decided by the weekly league job, not the replay. It is carried through unchanged. */
@@ -143,13 +158,18 @@ export function activityBadges(input: { workouts: number; prs: number; volumeKg:
 type Step =
   | { kind: "food"; at: number; order: 0; item: ReplayFood }
   | { kind: "water"; at: number; order: 1; item: ReplayWater }
-  | { kind: "workout"; at: number; order: 2; item: ReplayWorkout };
+  | { kind: "workout"; at: number; order: 2; item: ReplayWorkout }
+  | { kind: "sleep"; at: number; order: 3; item: ReplaySleep & { id: string } };
+
+/** What the 4 Cores for a day are worked out from. */
+const CORE_NAMES: Record<CoreId, string> = { energy: "Energy", performance: "Performance", hydration: "Hydration", recovery: "Recovery" };
 
 export function replayGame(input: ReplayInput): GameSnapshot {
   const steps: Step[] = [
     ...input.foods.map((item): Step => ({ kind: "food", at: item.recordedAt, order: 0, item })),
     ...input.water.map((item): Step => ({ kind: "water", at: item.recordedAt, order: 1, item })),
     ...input.workouts.map((item): Step => ({ kind: "workout", at: item.recordedAt, order: 2, item })),
+    ...(input.sleep ?? []).map((item): Step => ({ kind: "sleep", at: item.recordedAt, order: 3, item: { ...item, id: item.date } })),
   ]
     .filter((s) => s.at <= input.nowMs)
     .sort((a, b) => a.at - b.at || a.order - b.order || (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0));
@@ -176,6 +196,8 @@ export function replayGame(input: ReplayInput): GameSnapshot {
   const foodsSoFar: ReplayFood[] = [];
   const waterSoFar: ReplayWater[] = [];
   const workoutsSoFar: ReplayWorkout[] = [];
+  const sleepSoFar = new Map<string, ReplaySleep>();
+  const zones = input.zones ?? [];
   const proteinDays = new Set<string>();
   const waterDays = new Set<string>();
   // Muscle levels: every set so far, and the best level each region has reached from logged sets.
@@ -199,24 +221,73 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     collect(rules.version);
     return ledger.has(event.id);
   };
-  // The app secures the day the member logs on. A backfill for an earlier day does not secure today.
+  /**
+   * The app secures the day the member logs on. A backfill for an earlier day does not secure today. Until 3am a log
+   * still counts for the day before, whichever of the two it is dated, or for the new day once that one is safe.
+   * Just after a journey the phone's date may be the old zone's, so a day from either counts.
+   */
   const secure = (date: string, at: number) => {
-    if (date !== effectiveStreakDate(at, state.dayOffset)) return;
+    const near = zonesOver(at, zones);
+    const here: Array<string | undefined> = near.length ? near : [undefined];
+    const zone = here.find((z) => date === streakDay(at, z) || date === wallClock(at, z).date);
+    if (zone === undefined && !(here.length === 1 && here[0] === undefined && (date === streakDay(at) || date === wallClock(at).date))) return;
+    const late = streakDay(at, zone);
+    const safe = state.streakLastSecuredDate !== null && state.streakLastSecuredDate >= late;
+    const day = late < date && !safe ? late : date;
     const rules = scoringRulesAt(at, versions);
-    given(date);
-    state = secureStreakDay(state, { under16, nowMs: at, rules }).state;
+    given(day);
+    state = secureStreakDay(state, { under16, nowMs: at, rules, date: day }).state;
     collect(rules.version);
+  };
+  /** Missed days up to a moment. For a day after a change of zone, a day is missed only once it is over in both. */
+  const settleDays = (at: number) => {
+    const near = zonesOver(at, zones);
+    const today = near.map((z) => streakDay(at, z)).sort()[0];
+    state = reconcileStreak({ ...state, timeZone: zoneAt(at, zones) }, at, today);
+  };
+  /** The 4 Cores for a day, by the app's own rules: each one closed for the first time that day earns XP. */
+  const closeCores = (date: string, at: number) => {
+    const rules = scoringRulesAt(at, versions);
+    if (rules.xp.core_closed.xp <= 0) return;
+    const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
+    const training = input.plan ? isPlanDay(input.plan, new Date(y, m - 1, d, 12), workoutsSoFar.filter((w) => w.programmeId && w.dayId).map((w) => ({ id: w.id, programmeId: w.programmeId!, dayId: w.dayId!, date: w.date }))) : false;
+    const t = computeTargets(input.profile, input.age, training);
+    const eaten = foodsSoFar.filter((f) => f.date === date);
+    const night = sleepSoFar.get(date);
+    const cores = buildCores({
+      kcal: eaten.reduce((n, f) => n + (f.kcal ?? 0), 0),
+      kcalTarget: t.kcal,
+      protein: eaten.reduce((n, f) => n + f.protein, 0),
+      proteinTarget: t.protein,
+      waterMl: waterSoFar.filter((w) => w.date === date).reduce((n, w) => n + w.ml, 0),
+      waterTargetMl: t.waterMl,
+      canCount: eaten.filter((f) => f.kind === "4core").reduce((n, f) => n + f.qty, 0),
+      trainingDay: training,
+      workoutLoggedToday: workoutsSoFar.some((w) => w.date === date && (w.workingSets === null || w.workingSets === undefined || workoutCredit(w.plannedSets, w.workingSets).closes)),
+      restDayLogged: false,
+      sessionTime: null,
+      sleepHours: night?.hours ?? 0,
+      readinessScore: night?.quality ? night.quality * READINESS_PER_QUALITY : READINESS_UNRATED,
+    });
+    for (const core of cores) if (core.closed) award({ id: `core-${core.id}-${date}`, type: "core_closed", label: `${CORE_NAMES[core.id]} closed`, date }, at);
+    if (cores.every((core) => core.closed)) award({ id: `cores-all-${date}`, type: "perfect_day", label: "All 4 Cores closed", date }, at);
   };
   const isTrainingDay = (date: string) => workoutsSoFar.some((w) => w.date === date);
 
   for (const step of steps) {
-    state = reconcileStreak(state, step.at);
+    settleDays(step.at);
 
-    if (step.kind === "food") {
+    if (step.kind === "sleep") {
+      sleepSoFar.set(step.item.date, step.item);
+      closeCores(step.item.date, step.at);
+    } else if (step.kind === "food") {
       const f = step.item;
       foodsSoFar.push(f);
       // Cans never earn XP, but count towards protein and fluid.
-      if (f.kind === "4core") continue;
+      if (f.kind === "4core") {
+        closeCores(f.date, step.at);
+        continue;
+      }
       award({ id: `meal-${f.id}`, type: "meal_logged", label: "Meal logged", date: f.date }, step.at);
       const today = foodsSoFar.filter((l) => l.date === f.date);
       const protein = today.reduce((sum, l) => sum + l.protein, 0);
@@ -226,6 +297,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       }
       const mealSlots = new Set(today.filter((l) => l.kind === "food").map((l) => l.meal));
       if (mealSlots.size >= 3) award({ id: `foodlog-${f.date}`, type: "food_log_complete", label: "Full day logged", date: f.date }, step.at);
+      closeCores(f.date, step.at);
       secure(f.date, step.at);
     } else if (step.kind === "water") {
       const w = step.item;
@@ -237,6 +309,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
         if (award({ id: `water-${w.date}`, type: "water_target_hit", label: "Water target hit", date: w.date }, step.at)) waterDays.add(w.date);
         secure(w.date, step.at);
       }
+      closeCores(w.date, step.at);
     } else {
       const wk = step.item;
       workoutsSoFar.push(wk);
@@ -264,11 +337,12 @@ export function replayGame(input: ReplayInput): GameSnapshot {
           }
         }
       }
+      closeCores(wk.date, step.at);
       secure(wk.date, step.at);
     }
   }
 
-  state = reconcileStreak(state, input.nowMs);
+  settleDays(input.nowMs);
 
   const earned = activityBadges({
     workouts: workoutsSoFar.length,
@@ -282,14 +356,16 @@ export function replayGame(input: ReplayInput): GameSnapshot {
   const badges = [...new Set([...state.badges, ...earned, ...muscleBadges, ...(input.heldBadges ?? [])])].filter((b) => (REPLAY_BADGES as readonly string[]).includes(b)).sort();
 
   const entries = [...ledger.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-  const weekKey = isoWeekKey(dateKeyFrom(input.nowMs, 0));
+  // The league week turns over on Monday at midnight in the UK, wherever the member is, so its XP is what was earned since.
+  const weekKey = isoWeekKey(ukDate(input.nowMs));
+  const weekStart = ukWeekStart(input.nowMs);
   const xp = entries.reduce((sum, e) => sum + e.xp, 0);
   // A level is kept too, less any the member lost by deleting logs.
   const lost = levelFromXp(xp + droppedXp).level - levelFromXp(xp).level;
   return {
     xp,
     level: Math.max(levelFromXp(xp).level, (input.heldLevel ?? 1) - lost),
-    weeklyXp: entries.filter((e) => e.weekKey === weekKey && countsInLeague(e, versions)).reduce((sum, e) => sum + e.xp, 0),
+    weeklyXp: entries.filter((e) => e.at >= weekStart && countsInLeague(e, versions)).reduce((sum, e) => sum + e.xp, 0),
     weekKey,
     activeDays: state.activeDays,
     streakDays: state.streakDays,
@@ -301,7 +377,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     leagueTier: input.leagueTier ?? state.leagueTier,
     badges,
     ledger: entries,
-    muscleLevels: muscleMap({ ...mapBase, standards: currentScoring(versions).standards, today: dateKeyFrom(input.nowMs, 0), sets: setsSoFar, trainingSince, knownLifts: input.knownLifts }).map((r) => ({
+    muscleLevels: muscleMap({ ...mapBase, standards: currentScoring(versions).standards, today: wallClock(input.nowMs, zoneAt(input.nowMs, zones)).date, sets: setsSoFar, trainingSince, knownLifts: input.knownLifts }).map((r) => ({
       region: r.region,
       level: r.level,
       score: Math.round(r.score * 100) / 100,
@@ -320,8 +396,18 @@ function settledSources(input: ReplayInput): (e: ScoredEntry) => boolean {
   const workouts = new Set(input.workouts.map((w) => w.id));
   const foodDays = new Set(input.foods.filter((f) => f.kind !== "4core").map((f) => f.date));
   const waterDays = new Set(input.water.map((w) => w.date));
+  const coreDays: Record<CoreId, Set<string>> = {
+    energy: new Set(input.foods.map((f) => f.date)),
+    hydration: new Set([...waterDays, ...input.foods.filter((f) => f.kind === "4core").map((f) => f.date)]),
+    performance: new Set(input.workouts.map((w) => w.date)),
+    recovery: new Set((input.sleep ?? []).map((n) => n.date)),
+  };
   return (e) => {
     switch (e.type) {
+      case "core_closed":
+        return coreDays[e.id.split("-")[1] as CoreId]?.has(e.date) ?? false;
+      case "perfect_day":
+        return Object.values(coreDays).every((days) => days.has(e.date));
       case "meal_logged":
         return meals.has(e.id.slice("meal-".length));
       case "protein_target_hit":
@@ -350,9 +436,16 @@ export type ReplayRows = {
     goal?: string | null;
     training_days?: number | null;
     date_of_birth?: string | null;
+    /** IANA zone now, and every zone so far with when it began. */
+    time_zone?: string | null;
+    time_zones?: unknown;
   } | null;
   leagueTier?: LeagueTier | null;
-  foods: Array<{ id: string; logged_on: string; meal: string; kind: string; protein: number | string; qty: number | string; created_at: string }>;
+  foods: Array<{ id: string; logged_on: string; meal: string; kind: string; protein: number | string; qty: number | string; created_at: string; kcal?: number | string | null }>;
+  /** updated_at: when this night was last said to be what it is. */
+  sleep?: Array<{ slept_on: string; duration_min: number; quality: number | null; updated_at: string }> | null;
+  /** The active plan's days, as plan_sessions rows. */
+  plan?: { programme_id: string; plan_sessions: Array<{ day_id: string; day_label: string; plan_exercises: Array<{ exercise_id: string; is_lower: boolean }> }> } | null;
   water: Array<{ id: string; logged_on: string; amount_ml: number; created_at: string }>;
   /** finished_at is null while a workout is live. Live workouts count for nothing until they are finished. */
   workouts: Array<{
@@ -363,6 +456,8 @@ export type ReplayRows = {
     created_at: string;
     finished_at?: string | null;
     planned_sets?: number | null;
+    programme_id?: string | null;
+    day_id?: string | null;
     /** The workout's sets, when read with it. Working sets done are counted from these. */
     workout_sets?: Array<{ done: boolean; set_type: string; exercise_id?: string; exercise_name?: string; weight_kg?: number | string; reps?: number }> | null;
   }>;
@@ -482,8 +577,11 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     age,
     under16: age > 0 && age < 16,
     nowMs,
+    zones: zoneChanges(p.time_zone, p.time_zones),
+    ...(rows.plan ? { plan: planFromRow(rows.plan) } : {}),
+    sleep: (rows.sleep ?? []).map((n) => ({ date: n.slept_on, hours: n.duration_min / 60, quality: n.quality, recordedAt: Date.parse(n.updated_at) })),
     ...(rows.leagueTier ? { leagueTier: rows.leagueTier } : {}),
-    foods: rows.foods.map((f) => ({ id: f.id, date: f.logged_on, meal: f.meal, kind: f.kind, protein: Number(f.protein), qty: Number(f.qty), recordedAt: Date.parse(f.created_at) })),
+    foods: rows.foods.map((f) => ({ id: f.id, date: f.logged_on, meal: f.meal, kind: f.kind, protein: Number(f.protein), qty: Number(f.qty), recordedAt: Date.parse(f.created_at), ...(f.kcal === undefined || f.kcal === null ? {} : { kcal: Number(f.kcal) }) })),
     water: rows.water.map((w) => ({ id: w.id, date: w.logged_on, ml: w.amount_ml, recordedAt: Date.parse(w.created_at) })),
     workouts: rows.workouts
       .filter((w) => w.finished_at !== null)
@@ -494,6 +592,7 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
         volumeKg: Number(w.volume_kg),
         recordedAt: Date.parse(w.created_at),
         plannedSets: w.planned_sets ?? null,
+        ...(w.programme_id && w.day_id ? { programmeId: w.programme_id, dayId: w.day_id } : {}),
         workingSets: w.workout_sets ? workingSetsDone([{ sets: w.workout_sets.map((s) => ({ done: s.done, setType: s.set_type })) }]) : null,
         sets: w.workout_sets?.filter((s) => s.exercise_id).map((s) => ({ exerciseId: s.exercise_id!, name: s.exercise_name, weightKg: Number(s.weight_kg ?? 0), reps: s.reps ?? 0, done: s.done, setType: s.set_type })),
       })),
@@ -502,6 +601,17 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     settled: settledFromRows(rows.xpEvents ?? [], rows.foods),
     heldBadges: rows.badges ?? [],
     ...(rows.level ? { heldLevel: rows.level } : {}),
+  };
+}
+
+/** A plan row with just what the week schedule needs. */
+function planFromRow(plan: NonNullable<ReplayRows["plan"]>): Pick<Programme, "id" | "days"> {
+  return {
+    id: plan.programme_id,
+    days: plan.plan_sessions.map((s) => ({
+      id: s.day_id, dayLabel: s.day_label, title: "", estMinutes: 0, load: "moderate" as const,
+      exercises: s.plan_exercises.map((e) => ({ id: e.exercise_id, name: "", sets: 0, reps: "", targetRpe: 0, restSec: 0, isLower: e.is_lower, alternatives: [] })),
+    })),
   };
 }
 

@@ -9,7 +9,7 @@ export async function listFoodLogs(db: Db, from: string, to: string = from): Pro
   return rows.map(rowToFoodLog);
 }
 
-// Food, water and workout writes feed the game rules, so each one asks the server to recalculate (see game.ts).
+// Food, water, sleep and workout writes feed the game rules, so each one asks the server to recalculate (see game.ts).
 
 export async function addFoodLog(db: Db, entry: LogEntry, opts: GameWriteOptions = {}): Promise<LogEntry> {
   const userId = await currentUserId(db);
@@ -77,9 +77,11 @@ export async function waterByDay(db: Db, from: string, to: string = from): Promi
   return totals;
 }
 
-export async function saveSleep(db: Db, sleep: Omit<TablesInsert<"sleep_logs">, "user_id">) {
+export async function saveSleep(db: Db, sleep: Omit<TablesInsert<"sleep_logs">, "user_id">, opts: GameWriteOptions = {}) {
   const userId = await currentUserId(db);
-  return unwrap(await db.from("sleep_logs").upsert({ ...sleep, user_id: userId }, { onConflict: "user_id,slept_on" }).select("*").single());
+  const saved = unwrap(await db.from("sleep_logs").upsert({ ...sleep, user_id: userId }, { onConflict: "user_id,slept_on" }).select("*").single());
+  await afterGameWrite(db, opts);
+  return saved;
 }
 
 export async function listSleep(db: Db, from: string, to: string) {

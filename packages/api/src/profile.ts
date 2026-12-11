@@ -3,7 +3,7 @@ import { currentUserId, unwrap, type Db, type Tables, type TablesUpdate } from "
 export type Profile = Tables<"profiles">;
 export type PublicProfile = { id: string; firstName: string; username: string | null; avatarPath: string | null; level: number; streak: number };
 /** Fields a user may change. Age band, avatar status and timestamps are set by the database. */
-export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "username_changed_at" | "created_at" | "updated_at">;
+export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "time_zones" | "username_changed_at" | "created_at" | "updated_at">;
 
 export async function getProfile(db: Db): Promise<Profile> {
   const id = await currentUserId(db);

@@ -38,15 +38,18 @@ async function rowsFor(userId: string): Promise<ReplayRows> {
       if (data.length < 1000) return out;
     }
   };
-  const { data: profile } = await admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth").eq("id", userId).single();
+  const { data: profile } = await admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, time_zone, time_zones").eq("id", userId).single();
   const { data: game } = await admin.from("game_state").select("league_tier").eq("user_id", userId).single();
+  const { data: plan } = await admin.from("plans").select("programme_id, plan_sessions(day_id, day_label, plan_exercises(exercise_id, is_lower))").eq("user_id", userId).eq("is_active", true).maybeSingle();
   return {
     profile,
+    plan: (plan ?? null) as NonNullable<ReplayRows["plan"]> | null,
+    sleep: await all("sleep_logs", "slept_on, duration_min, quality, updated_at"),
     leagueTier: game?.league_tier ?? null,
-    foods: await all("food_logs", "id, logged_on, meal, kind, protein, qty, created_at"),
+    foods: await all("food_logs", "id, logged_on, meal, kind, protein, kcal, qty, created_at"),
     water: await all("water_logs", "id, logged_on, amount_ml, created_at"),
     // The same columns game-sync reads, so the comparison covers muscle levels too.
-    workouts: await all("workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, workout_sets(done, set_type, exercise_id, exercise_name, weight_kg, reps)"),
+    workouts: await all("workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, programme_id, day_id, workout_sets(done, set_type, exercise_id, exercise_name, weight_kg, reps)"),
     exerciseMuscles: await all("exercise_muscles", "exercise_id, region, weight"),
     knownLifts: await all("known_lifts", "lift, weight_kg, reps, entered_on"),
   };

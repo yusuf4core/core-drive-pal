@@ -1055,6 +1055,8 @@ export type Database = {
           height_cm: number | null
           id: string
           sex: Database["public"]["Enums"]["sex"] | null
+          time_zone: string
+          time_zones: Json
           training_days: number | null
           units: Database["public"]["Enums"]["unit_system"]
           updated_at: string
@@ -1079,6 +1081,8 @@ export type Database = {
           height_cm?: number | null
           id: string
           sex?: Database["public"]["Enums"]["sex"] | null
+          time_zone?: string
+          time_zones?: Json
           training_days?: number | null
           units?: Database["public"]["Enums"]["unit_system"]
           updated_at?: string
@@ -1102,6 +1106,8 @@ export type Database = {
           height_cm?: number | null
           id?: string
           sex?: Database["public"]["Enums"]["sex"] | null
+          time_zone?: string
+          time_zones?: Json
           training_days?: number | null
           units?: Database["public"]["Enums"]["unit_system"]
           updated_at?: string
@@ -1893,6 +1899,7 @@ export type Database = {
         | "coach_action"
         | "daily_quest"
         | "weekly_quest"
+        | "core_closed"
         | "perfect_day"
         | "friend_joined"
         | "streak_milestone"
@@ -2126,6 +2133,7 @@ export const Constants = {
         "coach_action",
         "daily_quest",
         "weekly_quest",
+        "core_closed",
         "perfect_day",
         "friend_joined",
         "streak_milestone",

@@ -10,6 +10,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
+import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -202,6 +203,7 @@ function RootStack() {
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
       {step === "home" && uid ? <GoalPlanSync /> : null}
+      {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>

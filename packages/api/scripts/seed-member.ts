@@ -122,7 +122,7 @@ export async function seedMember(admin: SupabaseClient, db: Db, userId: string, 
 
     const sleepMin = 420 + ((offset * 37) % 75);
     const wake = new Date(`${day}T06:45:00Z`);
-    await saveSleep(db, { slept_on: day, bedtime: new Date(wake.getTime() - sleepMin * 60_000).toISOString(), wake_time: wake.toISOString(), duration_min: sleepMin, quality: 3 + (offset % 3), resting_hr: 52 + (offset % 5), hrv_ms: 60 + (offset % 12), source: "Apple Health" });
+    await saveSleep(db, { slept_on: day, bedtime: new Date(wake.getTime() - sleepMin * 60_000).toISOString(), wake_time: wake.toISOString(), duration_min: sleepMin, quality: 3 + (offset % 3), resting_hr: 52 + (offset % 5), hrv_ms: 60 + (offset % 12), source: "Apple Health" }, { sync: false });
 
     const cores = buildCores({
       kcal, kcalTarget: targets.kcal, protein, proteinTarget: targets.protein, waterMl, waterTargetMl: targets.waterMl, canCount: 1,
