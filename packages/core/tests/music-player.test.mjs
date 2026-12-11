@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { PLAYLISTS } from "../src/music.ts";
 import {
-  AUDIO_APPS, SPOTIFY_REDIRECT, audioApp, base64Url, capabilityLine, capabilityOf, isAudioAppId, playableId, playlistProvider, playlistRows, problemText,
-  spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
+  AUDIO_APPS, SPOTIFY_REDIRECT, SPOTIFY_SCOPES, audioApp, base64Url, capabilityLine, capabilityOf, isAudioAppId, playableId, playlistProvider, playlistRows, problemText,
+  spotifyAccount, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
 } from "../src/music-player.ts";
 
 describe("audio apps", () => {
@@ -52,7 +52,14 @@ describe("show list", () => {
 describe("Spotify sign-in", () => {
   test("the authorise link", () => {
     const u = new URL(spotifyAuthorizeUrl({ clientId: "cid", challenge: "ch", state: "st" }));
-    expect(Object.fromEntries(u.searchParams)).toEqual({ client_id: "cid", response_type: "code", redirect_uri: "fourcore://spotify-callback", state: "st", scope: "user-read-playback-state user-modify-playback-state playlist-read-private", code_challenge_method: "S256", code_challenge: "ch" });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ client_id: "cid", response_type: "code", redirect_uri: "fourcore://spotify-callback", state: "st", scope: "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private user-read-private", code_challenge_method: "S256", code_challenge: "ch" });
+  });
+  test("asks for exactly these scopes, and nothing else", () => {
+    // What 4Core told Spotify it would ask for. Changing the list needs the owner's say, not just a new test.
+    const agreed = ["playlist-read-private", "user-modify-playback-state", "user-read-currently-playing", "user-read-playback-state", "user-read-private"];
+    expect([...SPOTIFY_SCOPES].sort()).toEqual(agreed);
+    const asked = new URL(spotifyAuthorizeUrl({ clientId: "c", challenge: "h", state: "s" })).searchParams.get("scope");
+    expect(asked.split(" ").sort()).toEqual(agreed);
   });
   test("takes the code only from its own answer", () => {
     expect(spotifyCallbackCode(`${SPOTIFY_REDIRECT}?code=a%20b&state=s`, "s")).toBe("a b");
@@ -93,6 +100,23 @@ describe("Spotify player", () => {
     expect(spotifyNowPlaying({ item: { name: "Ep", show: { name: "Show" }, images: [{ url: "i", width: 64 }] } })).toEqual({ title: "Ep", artist: "Show", artworkUrl: "i", isPlaying: false });
     expect(spotifyNowPlaying({ is_playing: true, item: null })).toBe(null);
     expect(spotifyNowPlaying(null)).toBe(null);
+  });
+  test("Premium, free, or not said", () => {
+    expect(spotifyAccount({ product: "premium" })).toBe("premium");
+    expect(spotifyAccount({ product: "free" })).toBe("free");
+    expect(spotifyAccount({ product: "open" })).toBe("free");
+    // Personal tier apps are not told. That must not lock a Premium member out.
+    expect(spotifyAccount({ id: "x" })).toBe("unknown");
+    expect(spotifyAccount(null)).toBe("unknown");
+  });
+  test("an account that is not on the allowlist", () => {
+    const said = "Check settings on https://developer.spotify.com/dashboard, the user may not be registered.";
+    expect(spotifyProblem(403, said)).toBe("not-invited");
+    expect(spotifyProblem(403, { error: { status: 403, message: said } })).toBe("not-invited");
+    expect(spotifyProblem(403, { error: { message: "Insufficient client scope" } })).toBe("refused");
+    expect(spotifyProblem(403, null)).toBe("refused");
+    expect(problemText("not-invited", "Spotify")).toBe("Spotify isn’t available for your account yet");
+    expect(capabilityLine("spotify", { capability: "control", installed: true, unavailable: true })).toBe("Spotify isn’t available for your account yet");
   });
   test("what went wrong", () => {
     expect(spotifyProblem(403, { error: { reason: "PREMIUM_REQUIRED" } })).toBe("premium");

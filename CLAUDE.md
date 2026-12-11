@@ -80,7 +80,9 @@ bunx expo install <package>
   card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set.
 - Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
   `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
-  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`).
+  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`, `not-invited`).
+- Spotify is a Personal tier app until Business access is approved: only testers on its dashboard allowlist connect.
+  Sign-in is PKCE, with no client secret anywhere. `SPOTIFY_SCOPES` is fixed by a test.
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.

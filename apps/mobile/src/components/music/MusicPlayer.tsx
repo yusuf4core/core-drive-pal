@@ -1,7 +1,7 @@
 // The round music button and what it opens, for the logger and the run screen: a slim bar, which a tap expands into
 // the full panel.
 import type { SessionType } from "@4core/core/music";
-import { audioApp, problemText, type MusicProblemKind } from "@4core/core/music-player";
+import { audioApp, problemText, unavailableText, type MusicProblemKind } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { ChevronDown, ChevronUp, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
@@ -21,7 +21,8 @@ export function useMusicProblem() {
   const toast = useToast();
   const { active } = useMusic();
   return (kind: MusicProblemKind | null, app = active) => {
-    if (kind) toast(problemText(kind, app ? audioApp(app).label : "The app"), kind === "no-device" ? "default" : "error");
+    // Not an error: the panel and the chooser say it, and the app still opens.
+    if (kind && kind !== "not-invited") toast(problemText(kind, app ? audioApp(app).label : "The app"), kind === "no-device" ? "default" : "error");
   };
 }
 
@@ -173,7 +174,7 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
           <AppIcon id={app.id} size={36} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="subheading" style={{ color: D.text }}>{app.label}</Text>
-            <Text variant="caption" style={{ color: D.muted }}>{music.free ? `Controls need ${app.label} Premium.` : canConnect(music) ? "Connect it to play, pause and skip here." : `Play, pause and skip in ${app.label}.`}</Text>
+            <Text variant="caption" style={{ color: D.muted }}>{music.unavailable ? unavailableText(app.label) : music.free ? `Controls need ${app.label} Premium.` : canConnect(music) ? "Connect it to play, pause and skip here." : `Play, pause and skip in ${app.label}.`}</Text>
           </View>
         </View>
       )}
