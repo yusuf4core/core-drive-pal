@@ -27,9 +27,18 @@ export function logButtonClearance(side: LogButtonSide, base: number, gap = 8): 
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 
 /**
- * Where a scrolling list on a tab must stop so the button never covers it: the button's top, measured from the
- * bottom of the screen, plus a gap. Lists end here and fade out, so rows never pass behind the button on either side.
+ * The + button's top, measured from the bottom of the screen, plus a gap: the height a tab's last item must clear.
  */
 export function logButtonListBottom(safeBottom: number, os: "ios" | "android", gap = 8): number {
   return Math.ceil(safeBottom + LOG_BUTTON_LIFT[os] + LOG_BUTTON.height + gap);
+}
+
+/**
+ * Empty space after the last item on a tab, so it can scroll clear of the + button. The list itself runs the full
+ * height of the screen, behind the tab bar, where the system fades it. The scroll view already insets its content by
+ * the tab's own safe area (which counts the tab bar), so this is only the rest of the way up to the button's top.
+ * Never less than `min`, so the last item never sits flush against the bar.
+ */
+export function logButtonContentPadding(listBottom: number, tabSafeBottom: number, min = 24): number {
+  return Math.max(min, Math.ceil(listBottom - tabSafeBottom));
 }
