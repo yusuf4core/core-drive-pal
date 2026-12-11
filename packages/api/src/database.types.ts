@@ -45,6 +45,34 @@ export type Database = {
         }
         Relationships: []
       }
+      calorie_adjustments: {
+        Row: {
+          adjusted_on: string
+          created_at: string
+          id: string
+          kcal: number
+          message: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjusted_on: string
+          created_at?: string
+          id?: string
+          kcal: number
+          message: string
+          user_id: string
+        }
+        Update: {
+          adjusted_on?: string
+          created_at?: string
+          id?: string
+          kcal?: number
+          message?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       cardio_sessions: {
         Row: {
           activity: string
@@ -1045,6 +1073,7 @@ export type Database = {
           avatar_path: string | null
           avatar_status: Database["public"]["Enums"]["avatar_status"]
           bio: string | null
+          body_response: string | null
           created_at: string
           date_of_birth: string
           diet: Database["public"]["Enums"]["diet_type"] | null
@@ -1054,6 +1083,7 @@ export type Database = {
           goal: Database["public"]["Enums"]["goal_type"] | null
           height_cm: number | null
           id: string
+          kcal_adjust: number
           sex: Database["public"]["Enums"]["sex"] | null
           time_zone: string
           time_zones: Json
@@ -1071,6 +1101,7 @@ export type Database = {
           avatar_path?: string | null
           avatar_status?: Database["public"]["Enums"]["avatar_status"]
           bio?: string | null
+          body_response?: string | null
           created_at?: string
           date_of_birth: string
           diet?: Database["public"]["Enums"]["diet_type"] | null
@@ -1080,6 +1111,7 @@ export type Database = {
           goal?: Database["public"]["Enums"]["goal_type"] | null
           height_cm?: number | null
           id: string
+          kcal_adjust?: number
           sex?: Database["public"]["Enums"]["sex"] | null
           time_zone?: string
           time_zones?: Json
@@ -1096,6 +1128,7 @@ export type Database = {
           avatar_path?: string | null
           avatar_status?: Database["public"]["Enums"]["avatar_status"]
           bio?: string | null
+          body_response?: string | null
           created_at?: string
           date_of_birth?: string
           diet?: Database["public"]["Enums"]["diet_type"] | null
@@ -1105,6 +1138,7 @@ export type Database = {
           goal?: Database["public"]["Enums"]["goal_type"] | null
           height_cm?: number | null
           id?: string
+          kcal_adjust?: number
           sex?: Database["public"]["Enums"]["sex"] | null
           time_zone?: string
           time_zones?: Json
@@ -1490,6 +1524,31 @@ export type Database = {
           logged_on?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      weigh_ins: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+          weighed_on: string
+          weight_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+          weighed_on: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+          weighed_on?: string
+          weight_kg?: number
         }
         Relationships: []
       }

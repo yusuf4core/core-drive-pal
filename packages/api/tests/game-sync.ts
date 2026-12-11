@@ -38,7 +38,7 @@ async function rowsFor(userId: string): Promise<ReplayRows> {
       if (data.length < 1000) return out;
     }
   };
-  const { data: profile } = await admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, time_zone, time_zones").eq("id", userId).single();
+  const { data: profile } = await admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, body_response, kcal_adjust, time_zone, time_zones").eq("id", userId).single();
   const { data: game } = await admin.from("game_state").select("league_tier").eq("user_id", userId).single();
   const { data: plan } = await admin.from("plans").select("programme_id, plan_sessions(day_id, day_label, plan_exercises(exercise_id, is_lower))").eq("user_id", userId).eq("is_active", true).maybeSingle();
   return {

@@ -46,7 +46,7 @@ describe("checkBodyStats", () => {
 
 describe("restoreOnboardingAnswers", () => {
   it("round-trips saved answers", () => {
-    const a = answers({ trainingDays: 4, split: "upper-lower", step: 5, inviteCode: "sam", healthConsent: true });
+    const a = answers({ trainingDays: 4, split: "upper-lower", step: 5, inviteCode: "sam", healthConsent: true, bodyResponse: "hard-gain" });
     expect(restoreOnboardingAnswers(JSON.parse(JSON.stringify(a)))).toEqual(a);
   });
   it("falls back to defaults for junk", () => {

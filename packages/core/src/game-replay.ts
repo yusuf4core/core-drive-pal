@@ -29,6 +29,7 @@ import { buildCores, CAN_FLUID_ML, type CoreId } from "./cores.ts";
 import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { isTrainingDay as isPlanDay } from "./next-up.ts";
 import type { Programme } from "./programmes.ts";
+import { isBodyResponse } from "./body-response.ts";
 import { streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
 import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
@@ -436,6 +437,8 @@ export type ReplayRows = {
     goal?: string | null;
     training_days?: number | null;
     date_of_birth?: string | null;
+    body_response?: string | null;
+    kcal_adjust?: number | null;
     /** IANA zone now, and every zone so far with when it began. */
     time_zone?: string | null;
     time_zones?: unknown;
@@ -564,6 +567,8 @@ export function userProfileFromRow(row: ReplayRows["profile"]): UserProfile {
     trainingDays: p.training_days ?? FRESH_PROFILE.trainingDays,
     diet: (p.diet ?? FRESH_PROFILE.diet) as UserProfile["diet"],
     goal: (p.goal ?? FRESH_PROFILE.goal) as UserProfile["goal"],
+    ...(isBodyResponse(p.body_response) ? { bodyResponse: p.body_response } : {}),
+    ...(p.kcal_adjust ? { kcalAdjust: p.kcal_adjust } : {}),
   };
 }
 

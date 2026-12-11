@@ -1,3 +1,5 @@
+import { bodyResponseShare, SAFE_MIN_KCAL, type BodyResponse } from "./body-response.ts";
+
 export type Sex = "male" | "female";
 export type ActivityLevel = "sedentary" | "light" | "moderate" | "active" | "athlete";
 export type DietType = "omnivore" | "pescatarian" | "vegetarian" | "vegan" | "halal";
@@ -11,6 +13,10 @@ export type UserProfile = {
   trainingDays: number;
   diet: DietType;
   goal: GoalType;
+  /** How they say their body responds. Moves starting calories a little. */
+  bodyResponse?: BodyResponse | null | undefined;
+  /** What weigh-ins have added to or taken off their calories so far. */
+  kcalAdjust?: number | undefined;
 };
 
 export type DailyTargets = {
@@ -103,7 +109,14 @@ export function computeTargets(profile: UserProfile, age: number, isTrainingDay:
   else if (profile.goal === "perform") kcalAdj = isTrainingDay ? 150 : 0;
   else kcalAdj = isTrainingDay ? 75 : -75;
 
-  const kcal = Math.max(1200, Math.round((tdee + kcalAdj) / 10) * 10);
+  // Under 18s never have a deficit.
+  if (safeAge < 18) kcalAdj = Math.max(0, kcalAdj);
+
+  const base = Math.max(1200, Math.round((tdee + kcalAdj) / 10) * 10);
+  let adjust = base * bodyResponseShare(profile.bodyResponse, profile.goal, safeAge) + (profile.kcalAdjust ?? 0);
+  if (safeAge < 18) adjust = Math.max(0, adjust);
+  // An adjustment never takes calories below the safe minimum.
+  const kcal = Math.max(Math.min(base, SAFE_MIN_KCAL[profile.sex]), Math.round((base + adjust) / 10) * 10);
   const protein = Math.round(safeWeight * PROTEIN_PER_KG[profile.goal]);
   const fatShare = isTrainingDay ? 0.24 : 0.27;
   const fat = Math.round((kcal * fatShare) / 9);

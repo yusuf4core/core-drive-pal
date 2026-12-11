@@ -12,6 +12,7 @@ import { FoodRow } from "@/components/fuel/FoodRow";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, MacroBar } from "@/components/fuel/Visuals";
 import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
+import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, radius, Screen, space, Text, useColours, useToast } from "@/ui";
@@ -32,6 +33,7 @@ export default function FuelScreen() {
   const log = food.data ?? [];
   const day = useMemo(() => fuelDay(log, today), [log, today]);
   const todayEntries = useMemo(() => log.filter((e) => e.date === today), [log, today]);
+  const change = useCalorieChanges().data?.findLast((x) => x.date >= previousDay(today, 3));
   const waterMl = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0);
   const canMl = canFluidMl(todayEntries);
   const targets = cores?.targets;
@@ -87,6 +89,7 @@ export default function FuelScreen() {
             </View>
           </View>
         ) : null}
+        {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}
       </Card>
 
       <SectionLabel right={<Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text>}>Today’s meals</SectionLabel>

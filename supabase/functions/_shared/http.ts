@@ -50,7 +50,7 @@ export function userClient(token: string): SupabaseClient {
 /** Every table holding a member's rows: [table, owner column, column to order an export by]. */
 export const USER_TABLES: Array<[table: string, owner: string, order?: string]> = [
   ["profiles", "id"], ["settings", "user_id"], ["notification_settings", "user_id"], ["consents", "user_id"], ["devices", "user_id"],
-  ["food_logs", "user_id"], ["water_logs", "user_id"], ["saved_foods", "user_id"], ["saved_meals", "user_id"], ["sleep_logs", "user_id"], ["daily_progress", "user_id"],
+  ["food_logs", "user_id"], ["water_logs", "user_id"], ["saved_foods", "user_id"], ["saved_meals", "user_id"], ["sleep_logs", "user_id"], ["daily_progress", "user_id"], ["weigh_ins", "user_id"], ["calorie_adjustments", "user_id"],
   ["plans", "user_id"], ["plan_sessions", "user_id"], ["plan_exercises", "user_id"], ["workouts", "user_id"], ["workout_sets", "user_id"], ["cardio_sessions", "user_id"],
   ["personal_records", "user_id"], ["session_feedback", "user_id"],
   ["custom_exercises", "user_id"], ["exercise_muscles", "user_id"], ["workout_templates", "user_id"],

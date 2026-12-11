@@ -23,6 +23,7 @@ export async function saveOnboarding(db: Db, answers: OnboardingAnswers, opts: {
     training_days: answers.trainingDays,
     ...(answers.sex ? { sex: answers.sex } : {}),
     ...(answers.activity ? { activity: answers.activity } : {}),
+    ...(answers.bodyResponse ? { body_response: answers.bodyResponse } : {}),
     ...(height !== null ? { height_cm: height } : {}),
     ...(weight !== null ? { weight_kg: weight } : {}),
   });

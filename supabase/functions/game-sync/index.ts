@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   try {
     const nowMs = Date.now();
     const [profile, game, held, foods, water, workouts, exerciseMuscles, knownLifts, xpEvents, sleep, plan] = await Promise.all([
-      admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, time_zone, time_zones").eq("id", me.id).maybeSingle(),
+      admin.from("profiles").select("sex, height_cm, weight_kg, activity, diet, goal, training_days, date_of_birth, body_response, kcal_adjust, time_zone, time_zones").eq("id", me.id).maybeSingle(),
       admin.from("game_state").select("league_tier, level").eq("user_id", me.id).maybeSingle(),
       admin.from("user_badges").select("badges(code)").eq("user_id", me.id),
       allRows<ReplayRows["foods"][number]>(admin, "food_logs", "id, logged_on, meal, kind, protein, kcal, qty, created_at", me.id),

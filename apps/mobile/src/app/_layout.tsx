@@ -10,6 +10,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
+import { CalorieSync } from "@/components/CalorieSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
@@ -159,6 +160,7 @@ function RootStack() {
           <Stack.Screen name="log/copy" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
+          <Stack.Screen name="log/weight" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
@@ -192,6 +194,7 @@ function RootStack() {
           <Stack.Screen name="progress/photos/add" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="progress/photos/compare" options={pushed(c, "Progress")} />
           <Stack.Screen name="settings/progress" />
+          <Stack.Screen name="settings/body" />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -205,6 +208,7 @@ function RootStack() {
       {step === "home" && uid ? <GoalPlanSync /> : null}
       {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
+      {step === "home" && uid ? <CalorieSync /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>
   );
