@@ -1,0 +1,188 @@
+// What goes on each share card: the words and numbers, worked out from a workout. How a card is drawn lives in the app
+// (apps/mobile/src/components/share). Two privacy rules hold everywhere: a first name only (none under 16), and
+// never the member's bodyweight. Progress photos are never offered as a default. Pure.
+import { exerciseById, canonicalExerciseId } from "./exercises.ts";
+import { weightsForExercise } from "./muscle-map.ts";
+import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
+import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
+import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
+import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise } from "./tracking.ts";
+import type { CoreId } from "./cores.ts";
+
+export const SHARE_CARD_IDS = ["summary", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
+export type ShareCardId = (typeof SHARE_CARD_IDS)[number];
+export const SHARE_CARD_LABELS: Record<ShareCardId, string> = {
+  summary: "Summary",
+  exercises: "Exercises",
+  muscles: "Muscle map",
+  perspective: "Perspective",
+  cores: "4 Cores",
+  photo: "Photo",
+  sticker: "Sticker",
+};
+
+/** Brand is dark. A sticker uses it for white ink, light for black ink. */
+export type ShareStyle = "dark" | "light";
+export type ShareSize = "story" | "post";
+export const SHARE_SIZES: Record<ShareSize, { width: number; height: number; label: string }> = {
+  story: { width: 1080, height: 1920, label: "Story" },
+  post: { width: 1080, height: 1350, label: "Post" },
+};
+export const STICKER_SIZE = { width: 1080, height: 720 };
+
+export type ShareStatId = "duration" | "volume" | "distance" | "pace" | "sets" | "exercises" | "prs" | "streak";
+export type ShareStat = { id: ShareStatId; label: string; value: string };
+/** How many stats fit over a photo or on a sticker. */
+export const MAX_PICKED_STATS = 4;
+
+export type ShareExercise = { name: string; sets: string; best: string };
+
+export type ShareCards = {
+  /** The cards this workout has, in order. */
+  ids: ShareCardId[];
+  firstName: string | null;
+  title: string;
+  date: string;
+  /** Every stat the workout has, best first. Summary shows them; the photo and sticker let the member pick. */
+  stats: ShareStat[];
+  prs: string[];
+  exercises: ShareExercise[];
+  muscles: { primary: MuscleRegion[]; secondary: MuscleRegion[]; line: string };
+  comparison: WorkoutComparison;
+  cores: { values: Record<CoreId, number>; closed: number; line: string };
+  streakDays: number;
+};
+
+/** The name on a card: the first word of the first name, and nothing under 16. */
+export function shareName(firstName: string | null | undefined, age: number): string | null {
+  if (age > 0 && age < 16) return null;
+  const first = (firstName ?? "").trim().split(/\s+/)[0] ?? "";
+  return first ? first.slice(0, 20) : null;
+}
+
+const working = (e: LoggedExercise) => e.sets.filter((s) => s.done && s.setType !== "warmup");
+
+/** An exercise's best working set: the strongest, or the longest or most reps where there is no load. */
+export function bestSet(e: LoggedExercise): LoggedSet | null {
+  const meta = exerciseById(canonicalExerciseId(e.exerciseId, e.name));
+  const assisted = isAssistedExercise(meta);
+  const score = (s: LoggedSet) => (assisted ? -s.weightKg * 1000 + s.reps : s.weightKg > 0 ? 1000 + est1RM(s.weightKg, s.reps) : s.reps / 1000);
+  return working(e).reduce<LoggedSet | null>((best, s) => (!best || score(s) > score(best) ? s : best), null);
+}
+
+/** A set on a card: "80 kg × 8", "+10 kg × 6", "12 reps", "45 sec". */
+export function bestSetText(e: LoggedExercise): string {
+  const s = bestSet(e);
+  if (!s) return "";
+  const meta = exerciseById(canonicalExerciseId(e.exerciseId, e.name));
+  const type = meta?.trackingType ?? "strength";
+  if (meta?.unit === "metres") return `${s.reps.toLocaleString("en-GB")} m`;
+  if (type === "time" || type === "cardio" || type === "intervals") return `${s.reps} sec`;
+  if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return `${s.reps} ${s.reps === 1 ? "rep" : "reps"}`;
+  const load = isAssistedExercise(meta) ? `${s.weightKg} kg assist` : formatTrackedWeight(s.weightKg, type);
+  return `${load} × ${s.reps}${type === "loaded-time" ? " sec" : ""}`;
+}
+
+/** The same exercise logged twice counts once. */
+function merged(list: readonly LoggedExercise[]): LoggedExercise[] {
+  const out = new Map<string, LoggedExercise>();
+  for (const e of list) {
+    const id = canonicalExerciseId(e.exerciseId, e.name);
+    const prev = out.get(id);
+    out.set(id, prev ? { ...prev, sets: [...prev.sets, ...e.sets] } : e);
+  }
+  return [...out.values()].filter((e) => working(e).length > 0);
+}
+
+/** The muscles a workout trained: worked as a main muscle, or only helping. */
+export function musclesTrained(w: Pick<WorkoutEntry, "exercises">, extra?: Record<string, MuscleWeight[]>): { primary: MuscleRegion[]; secondary: MuscleRegion[] } {
+  const top = new Map<MuscleRegion, number>();
+  for (const e of merged(w.exercises)) for (const m of weightsForExercise(e.exerciseId, e.name, extra)) top.set(m.region, Math.max(top.get(m.region) ?? 0, m.weight));
+  return { primary: MUSCLE_REGIONS.filter((r) => (top.get(r) ?? 0) >= 1), secondary: MUSCLE_REGIONS.filter((r) => (top.get(r) ?? 0) > 0 && (top.get(r) ?? 0) < 1) };
+}
+
+/** "Chest, triceps and 2 more". */
+export function muscleLine(regions: readonly MuscleRegion[], n = 3): string {
+  const names = regions.map((r, i) => (i ? REGION_LABELS[r].toLowerCase() : REGION_LABELS[r]));
+  if (names.length > n) return `${names.slice(0, n).join(", ")} and ${names.length - n} more`;
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
+}
+
+/** Older records were saved as "80kg x 8". */
+const tidyPr = (p: string) => p.replace(/(\d)\s*kg\s*[x×]\s*(\d)/g, "$1 kg × $2");
+
+export const streakText = (days: number) => `${days}-day streak`;
+
+export type ShareInput = {
+  workout: WorkoutEntry;
+  firstName: string | null | undefined;
+  age: number;
+  cores: Record<CoreId, number>;
+  streakDays: number;
+  weights?: Record<string, MuscleWeight[]> | undefined;
+};
+
+/** Every card for a workout. Cards with nothing to show are left out. */
+export function shareCards({ workout: w, firstName, age, cores, streakDays, weights }: ShareInput): ShareCards {
+  const list = merged(w.exercises);
+  const sets = list.reduce((n, e) => n + working(e).length, 0);
+  const muscles = musclesTrained(w, weights);
+  const stats: ShareStat[] = [];
+  const add = (id: ShareStatId, label: string, value: string | null) => {
+    if (value) stats.push({ id, label, value });
+  };
+  add("duration", "Duration", w.cardio ? formatDuration(w.cardio.durationSec) : w.durationMin > 0 ? `${w.durationMin} min` : null);
+  if (w.cardio) {
+    add("distance", "Distance", `${formatDistance(w.cardio.distanceKm)} km`);
+    add("pace", "Pace", w.cardio.avgPaceSecKm > 0 ? formatPace(w.cardio.avgPaceSecKm) : null);
+  } else {
+    add("volume", "Volume", w.volumeKg > 0 ? `${Math.round(w.volumeKg).toLocaleString("en-GB")} kg` : null);
+    add("sets", "Sets", sets ? String(sets) : null);
+    add("exercises", "Exercises", list.length ? String(list.length) : null);
+  }
+  add("prs", w.prs.length === 1 ? "Personal best" : "Personal bests", w.prs.length ? String(w.prs.length) : null);
+  add("streak", "Streak", streakDays > 0 ? `${streakDays} ${streakDays === 1 ? "day" : "days"}` : null);
+  const closed = Object.values(cores).filter((v) => v >= 100).length;
+  const ids = SHARE_CARD_IDS.filter((id) => {
+    if (id === "exercises") return list.length > 0;
+    if (id === "muscles") return muscles.primary.length + muscles.secondary.length > 0;
+    if (id === "perspective") return w.cardio ? w.cardio.distanceKm > 0 : w.volumeKg > 0;
+    return true;
+  });
+  return {
+    ids,
+    firstName: shareName(firstName, age),
+    title: w.title,
+    date: new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+    stats,
+    prs: w.prs.map(tidyPr),
+    exercises: list.map((e) => ({ name: e.name, sets: `${working(e).length} ${working(e).length === 1 ? "set" : "sets"}`, best: bestSetText(e) })),
+    muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
+    comparison: describeComparison(w),
+    cores: { values: cores, closed, line: closed === 4 ? "All 4 closed today" : `${closed} of 4 closed today` },
+    streakDays,
+  };
+}
+
+/** The stats picked for a photo or sticker: the first three to begin with. */
+export function defaultPickedStats(cards: Pick<ShareCards, "stats">): ShareStatId[] {
+  return cards.stats.slice(0, 3).map((s) => s.id);
+}
+
+/** Turns a stat on or off. At least one stays on, and no more than fit. */
+export function toggleStat(picked: readonly ShareStatId[], id: ShareStatId): ShareStatId[] {
+  if (picked.includes(id)) return picked.length > 1 ? picked.filter((x) => x !== id) : [...picked];
+  return picked.length >= MAX_PICKED_STATS ? [...picked] : [...picked, id];
+}
+
+/** "4core-upper-a-summary.png". */
+export function shareFileName(title: string, id: ShareCardId): string {
+  const slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return `4core-${slug || "workout"}-${id}.png`;
+}
+
+/** Instagram needs the Meta App ID in the link. Null when there is none, so the app hides the button. */
+export function instagramStoriesUrl(metaAppId: string | null | undefined): string | null {
+  const id = (metaAppId ?? "").trim();
+  return /^\d{5,}$/.test(id) ? `instagram-stories://share?source_application=${id}` : null;
+}

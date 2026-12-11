@@ -52,11 +52,11 @@ const COMPARE_LIFTS: StandardLift[] = ["squat", "bench", "deadlift"];
 
 export type CompareRow = { label: string; before: string; after: string; change: string; line: string };
 
-/** One line for a row: both values, or the one there is and when it was logged. */
+/** One line for a row: both values, or the one there is and which side has none. */
 function compareLine(before: number | null, after: number | null): string {
   if (before !== null && after !== null) return `${kg(before)} to ${kg(after)}`;
-  if (after !== null) return `${kg(after)}, first logged since`;
-  return before !== null ? `${kg(before)}, none logged since` : "Not logged";
+  if (after !== null) return `${kg(after)}. No earlier entry`;
+  return before !== null ? `${kg(before)}. No later entry` : "Not logged";
 }
 
 const kg = (n: number) => `${Math.round(n * 10) / 10} kg`;

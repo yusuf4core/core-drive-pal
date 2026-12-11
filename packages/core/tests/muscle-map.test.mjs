@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
   bestLifts, earnedLevels, LEVEL_BADGES, muscleMap, NOT_ENOUGH_DATA, REGION_KEY_LIFTS, suggestedExercises, trainingSpan, VOLUME_BASIS_NOTE,
-  VOLUME_REGIONS, weekByRegion, weekStart,
+  SETS_EXPLAINED, setsText, VOLUME_REGIONS, weekByRegion, weekStart,
 } from "../src/muscle-map.ts";
+import { contrast, MUSCLE_SHADES, simulateColourBlind } from "../src/muscle-colours.ts";
 import { MUSCLE_REGIONS } from "../src/muscle-regions.ts";
 import {
   ageBandFor, AGE_BANDS, BODYWEIGHT_BANDS, bodyweightBandFor, levelForRatio, STANDARD_LIFTS, standardFor, strengthStandardRows, thresholdsFor,
@@ -153,38 +154,91 @@ describe("muscle map", () => {
 });
 
 describe("this week", () => {
-  const plan = [
-    { dayLabel: "Mon", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 4 }] },
-    { dayLabel: "Fri", exercises: [{ id: "back-squat", name: "Back Squat", sets: 4 }] },
-  ];
+  const session = (status, ...ids) => ({ status, day: { exercises: ids.map((id) => ({ id, name: id, sets: 4 })) } });
+  const chest = (week) => week.find((w) => w.region === "chest");
+  const bench = (n) => Array.from({ length: n }, () => set("2026-12-14", "bench-press", 60, 8));
 
   it("counts sets from Monday, primary muscles 1 and secondary 0.5, against the plan", () => {
     expect(weekStart(TODAY)).toBe("2026-12-14");
-    const week = weekByRegion([set("2026-12-14", "bench-press", 60, 8), set("2026-12-13", "bench-press", 60, 8)], plan, TODAY);
-    const chest = week.find((w) => w.region === "chest");
-    expect(chest).toMatchObject({ done: 1, target: 4, dueSoFar: 4, undertrained: true });
+    const week = weekByRegion([...bench(1), set("2026-12-13", "bench-press", 60, 8)], [session("missed", "bench-press")], TODAY);
+    expect(chest(week)).toMatchObject({ done: 1, target: 4, status: "behind" });
     expect(week.find((w) => w.region === "triceps").done).toBe(0.5);
   });
 
-  it("marks only muscles behind the plan so far", () => {
-    const sets = [1, 2, 3, 4].map(() => set("2026-12-14", "bench-press", 60, 8));
-    const week = weekByRegion(sets, plan, TODAY);
-    expect(week.find((w) => w.region === "chest").undertrained).toBe(false);
-    // Friday's squats are not due yet on Wednesday.
-    expect(week.find((w) => w.region === "quadriceps")).toMatchObject({ target: 4, dueSoFar: 0, undertrained: false });
+  it("is behind only when a session for that muscle was missed", () => {
+    const week = weekByRegion([], [session("missed", "bench-press"), session("upcoming", "back-squat"), session("today", "calf-raise")], TODAY);
+    expect(chest(week).status).toBe("behind");
+    expect(week.find((w) => w.region === "quadriceps").status).toBe("to-come");
+    expect(week.find((w) => w.region === "calves").status).toBe("to-come");
+    expect(week.find((w) => w.region === "biceps").status).toBe("none");
   });
 
-  it("does not count today's session as due until the day is over", () => {
-    const wednesday = [{ dayLabel: "Wed", exercises: [{ id: "back-squat", name: "Back Squat", sets: 4 }] }];
-    const quads = weekByRegion([], wednesday, TODAY).find((w) => w.region === "quadriceps");
-    expect(quads).toMatchObject({ target: 4, dueSoFar: 0, undertrained: false });
+  it("is not behind for skipped sets in a done session, or once other workouts cover the missed one", () => {
+    expect(chest(weekByRegion(bench(2), [session("done", "bench-press")], TODAY)).status).toBe("trained");
+    expect(chest(weekByRegion(bench(4), [session("missed", "bench-press")], TODAY)).status).toBe("trained");
+  });
+
+  it("is trained once one of its sessions is done, with another still ahead", () => {
+    expect(chest(weekByRegion(bench(4), [session("done", "bench-press"), session("upcoming", "bench-press")], TODAY))).toMatchObject({ target: 8, status: "trained" });
+  });
+
+  it("ignores sessions from before the plan began", () => {
+    expect(chest(weekByRegion([], [session("before", "bench-press")], TODAY))).toMatchObject({ target: 0, status: "none" });
+  });
+
+  it("shows sets as whole numbers, with about when half sets were rounded", () => {
+    expect(setsText(2, 11)).toBe("2 of 11 sets");
+    expect(setsText(1.5, 10.5)).toBe("about 2 of 11 sets");
+    expect(setsText(0.5, 11)).toBe("about 1 of 11 sets");
+    expect(setsText(10.5, 11)).toBe("about 10 of 11 sets");
+    expect(setsText(0, 11)).toBe("0 of 11 sets");
+    expect(setsText(0, 1)).toBe("0 of 1 set");
+    expect(setsText(12.5, 11)).toBe("about 13 of 11 sets");
+    expect(setsText(1, 0)).toBe("1 set");
+    for (let d = 0; d < 30; d += 0.5) for (let t = 0; t < 30; t += 0.5) expect(setsText(d, t)).not.toContain(".");
+  });
+
+  it("explains that helping muscles count as half a set", () => {
+    expect(SETS_EXPLAINED.map((x) => x.title).join(" ")).toContain("half a set");
   });
 
   it("sums up the week in one short line", () => {
-    expect(weekSummary(weekByRegion([], null, TODAY))).toBe("No sets this week yet.");
-    expect(weekSummary(weekByRegion([1, 2, 3, 4].map(() => set("2026-12-14", "bench-press", 60, 8)), plan, TODAY))).toBe("On track with the plan so far.");
-    const many = [{ dayLabel: "Mon", exercises: ["bench-press", "back-squat", "barbell-row", "ohp", "conv-deadlift"].map((id) => ({ id, name: id, sets: 4 })) }];
-    expect(weekSummary(weekByRegion([], many, TODAY))).toMatch(/^Behind the plan so far: [a-z ,]+ and \d+ more\.$/);
+    const line = (sets, sessions) => weekSummary(weekByRegion(sets, sessions, TODAY));
+    expect(line([], null)).toBe("No sets this week yet.");
+    expect(line(bench(4), [session("done", "bench-press")])).toBe("On track. Every planned muscle trained.");
+    expect(line([], [session("upcoming", "calf-raise")])).toBe("1 muscle still to come.");
+    expect(line(bench(4), [session("done", "bench-press"), session("upcoming", "calf-raise")])).toBe("On track. 1 muscle still to come.");
+    expect(line([], [session("missed", "bench-press", "back-squat", "barbell-row", "conv-deadlift"), session("today", "calf-raise")])).toMatch(/^Behind after a missed session: [a-z ,]+ and \d+ more\. 1 muscle still to come\.$/);
+  });
+});
+
+describe("level colours", () => {
+  it("steps clearly from dark to light, at 3:1 or more on the card and 1.5:1 or more between neighbours", () => {
+    for (const scheme of ["light", "dark"]) {
+      const { surface, empty, levels } = MUSCLE_SHADES[scheme];
+      expect(levels).toHaveLength(4);
+      for (const l of levels) expect(contrast(l, surface)).toBeGreaterThanOrEqual(3);
+      for (let i = 1; i < 4; i++) expect(contrast(levels[i], levels[i - 1])).toBeGreaterThanOrEqual(1.5);
+      expect(contrast(levels[0], empty)).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("keeps the four levels apart with colour blindness", () => {
+    for (const scheme of ["light", "dark"]) {
+      const levels = MUSCLE_SHADES[scheme].levels;
+      for (const kind of ["protanopia", "deuteranopia", "tritanopia"])
+        for (let i = 1; i < 4; i++) expect(contrast(simulateColourBlind(levels[i], kind), simulateColourBlind(levels[i - 1], kind))).toBeGreaterThanOrEqual(1.4);
+    }
+  });
+
+  it("keeps Trained, Behind and Still to come apart, with and without colour blindness", () => {
+    for (const scheme of ["light", "dark"]) {
+      const { trained, behind, toCome } = MUSCLE_SHADES[scheme].week;
+      for (const kind of [null, "protanopia", "deuteranopia", "tritanopia"]) {
+        const see = (x) => (kind ? simulateColourBlind(x, kind) : x);
+        for (const [a, b] of [[trained, behind], [behind, toCome], [trained, toCome]]) expect(contrast(see(a), see(b))).toBeGreaterThanOrEqual(1.35);
+      }
+    }
   });
 });
 

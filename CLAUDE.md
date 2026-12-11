@@ -75,6 +75,13 @@ bunx expo install <package>
   (`nextSignedInStep` in core): new password, plan, username, invite, then Today. A missing plan is
   saved from the answers on the phone, or rebuilt from the profile (`regeneratePlanFromProfile`).
 - Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
+- Share cards: the words are `packages/core/src/share-cards.ts`, the drawing is `src/components/share/scene.ts`
+  (snapshot-tested), and `lib/share-image.ts` saves the SVG at exactly 1080 x 1920 or 1080 x 1350. After changing a
+  card on purpose: `bun test tests/share-cards.test.ts -u`. Instagram shows once `EXPO_PUBLIC_META_APP_ID` is set.
+- Music: each app that can be controlled is a `MusicPlayer` (`src/lib/music/types.ts`). Spotify needs
+  `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, Apple Music needs `FEATURES.appleMusicKit`. In the simulator, start Metro with
+  `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`).
+- Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
   Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.
 
@@ -197,6 +204,8 @@ bun run auth:smtp -- --domain-verified
 
 ## TODO
 
+- Music on the run screen: the button is on the planned cardio session until the run tracker is built.
+- Share: add Copy link once public share links exist.
 - Split recap, notifications and group-share into pure core logic and app code. (Workout-session rules now
   live in `packages/core/src/workout-session.ts`.)
 - Mobile: Fuel, Train, Squad and the + Log entries are placeholders.

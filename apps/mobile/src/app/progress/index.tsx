@@ -1,16 +1,18 @@
 // Progress: the muscle map, this week's sets per muscle, and progress photos. Everything shown is worked out in
 // packages/core. Photos are private: they never appear on Squad, leagues or share cards.
-import { LEVEL_INDEX, NOT_ENOUGH_DATA, VOLUME_BASIS_NOTE, weekSummary, type RegionResult, type WeekRegion } from "@4core/core/muscle-map";
+import { MUSCLE_SHADES } from "@4core/core/muscle-colours";
+import { LEVEL_INDEX, NOT_ENOUGH_DATA, setsText, VOLUME_BASIS_NOTE, weekSummary, WEEK_STATUS_LABELS, type RegionResult, type WeekRegion, type WeekStatus } from "@4core/core/muscle-map";
+import { REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { photoDays, photoStreakText, POSES, POSE_LABELS } from "@4core/core/progress-photos";
 import { LEVEL_LABELS, STRENGTH_LEVELS } from "@4core/core/strength-standards";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, Columns2, Lock } from "lucide-react-native";
+import { Camera, ChevronRight, CircleHelp, Columns2, Lock } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
-import { levelShades, MuscleBody, type Shade } from "@/components/progress/MuscleBody";
+import { MuscleBody, type Shade } from "@/components/progress/MuscleBody";
 import { useBodyMap, useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { Button, Card, radius, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
 
@@ -55,9 +57,11 @@ function SideSwitch({ side, onChange }: { side: "front" | "back"; onChange: (s: 
 
 function MapView({ regions, loading }: { regions: RegionResult[] | null; loading: boolean }) {
   const c = useColours();
-  const shadesFor = levelShades(useScheme());
+  const shadesFor = MUSCLE_SHADES[useScheme()].levels;
   const gender = useBodyMap();
   const [side, setSide] = useState<"front" | "back">("front");
+  const [picked, setPicked] = useState<MuscleRegion | null>(null);
+  const pickedRow = regions?.find((r) => r.region === picked);
   const list = regions ?? [];
   const empty = !loading && list.every((r) => r.status === "not-enough");
   const shades: Shade[] = list.flatMap((r) => (r.level ? [{ region: r.region, color: shadesFor[LEVEL_INDEX[r.level] - 1]! }] : []));
@@ -69,7 +73,8 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
     <>
       <Card style={{ gap: space.md, padding: space.lg }}>
         <SideSwitch side={side} onChange={setSide} />
-        <MuscleBody side={side} gender={gender} shades={shades} muted={empty} onPress={open} />
+        <MuscleBody side={side} gender={gender} shades={shades} muted={empty} selected={picked} onPress={setPicked} />
+        <Callout region={picked} colour={pickedRow?.level ? shadesFor[LEVEL_INDEX[pickedRow.level] - 1]! : null} text={pickedRow ? levelName(pickedRow) : ""} />
         {empty ? (
           <Text tone="muted" align="center">{NOT_ENOUGH_DATA}</Text>
         ) : (
@@ -98,6 +103,31 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
   );
 }
 
+const levelName = (r: RegionResult) => (r.level ? LEVEL_LABELS[r.level] : r.status === "needs-lift" ? "Log a key lift" : "Not yet");
+
+/** The muscle just tapped: its name and what it shows, and the way to its details. */
+function Callout({ region, colour, text }: { region: MuscleRegion | null; colour: string | null; text: string }) {
+  const c = useColours();
+  if (!region) return <Text variant="caption" tone="muted" align="center">Tap a muscle to see it.</Text>;
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${REGION_LABELS[region]}, ${text}`}
+      accessibilityHint="Opens the details"
+      accessibilityLiveRegion="polite"
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
+    >
+      {colour ? <View style={{ width: 20, height: 20, borderRadius: 6, backgroundColor: colour }} /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="bodyStrong">{REGION_LABELS[region]}</Text>
+        <Text tone="muted">{text}</Text>
+      </View>
+      <ChevronRight size={18} color={c.textMuted} />
+    </Pressable>
+  );
+}
+
 function RegionList({ title, note, rows, onOpen }: { title: string; note?: string; rows: RegionResult[]; onOpen: (r: string) => void }) {
   const c = useColours();
   if (!rows.length) return null;
@@ -115,7 +145,7 @@ function RegionList({ title, note, rows, onOpen }: { title: string; note?: strin
             style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }, pressed && { backgroundColor: c.pressed }]}
           >
             <Text variant="bodyStrong" style={{ flex: 1, minWidth: 0 }}>{r.label}</Text>
-            <Text tone={r.level ? "accent" : "muted"} style={{ flexShrink: 1, textAlign: "right" }}>{r.level ? LEVEL_LABELS[r.level] : r.status === "needs-lift" ? "Log a key lift" : "Not yet"}</Text>
+            <Text tone={r.level ? "accent" : "muted"} style={{ flexShrink: 1, textAlign: "right" }}>{levelName(r)}</Text>
             <ChevronRight size={18} color={c.textMuted} />
           </Pressable>
         ))}
@@ -130,31 +160,41 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
   const c = useColours();
   const gender = useBodyMap();
   const [side, setSide] = useState<"front" | "back">("front");
+  const [picked, setPicked] = useState<MuscleRegion | null>(null);
+  const shadesFor = MUSCLE_SHADES[useScheme()].week;
+  const colour: Record<WeekStatus, string> = { behind: shadesFor.behind, trained: shadesFor.trained, "to-come": shadesFor.toCome, none: c.track };
   const rows = (week ?? []).filter((r) => r.target > 0 || r.done > 0);
-  const shades: Shade[] = rows.map((r) => ({ region: r.region, color: r.undertrained ? c.core.energy : r.done > 0 ? c.accentText : c.track }));
+  const shades: Shade[] = rows.map((r) => ({ region: r.region, color: colour[r.status] }));
+  const status = (r: WeekRegion) => (r.status === "none" ? "" : WEEK_STATUS_LABELS[r.status]);
+  const pickedRow = rows.find((r) => r.region === picked);
   if (loading) return null;
   return (
     <>
       <Card style={{ gap: space.md, padding: space.lg }}>
         <SideSwitch side={side} onChange={setSide} />
-        <MuscleBody side={side} gender={gender} shades={shades} onPress={(region) => router.push({ pathname: "/progress/muscle/[region]", params: { region } })} />
+        <MuscleBody side={side} gender={gender} shades={shades} selected={picked} onPress={setPicked} />
+        <Callout region={picked} colour={pickedRow ? colour[pickedRow.status] : null} text={pickedRow ? [status(pickedRow), setsText(pickedRow.done, pickedRow.target)].filter(Boolean).join(", ") : "Not in this week’s plan"} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.md, rowGap: space.xs }}>
-          <Legend colour={c.accentText} label="Trained" />
-          <Legend colour={c.core.energy} label="Behind the plan" />
+          {(["trained", "behind", "to-come"] as const).map((s) => <Legend key={s} colour={colour[s]} label={WEEK_STATUS_LABELS[s]} />)}
         </View>
         <Text tone="muted" align="center">{weekSummary(week ?? [])}</Text>
       </Card>
       <SectionLabel>Sets this week</SectionLabel>
+      <Pressable onPress={() => router.push("/progress/sets-explained")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: -space.sm, opacity: pressed ? 0.6 : 1 })}>
+        <CircleHelp size={16} color={c.accentText} />
+        <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>How this is worked out</Text>
+      </Pressable>
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
         {rows.length === 0 ? <Text tone="muted">Your plan’s sets show here once you have a plan.</Text> : null}
         {rows.map((r) => (
-          <Pressable key={r.region} onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region: r.region } })} accessibilityRole="button" accessibilityLabel={`${r.label}: ${r.done} of ${r.target} sets${r.undertrained ? ", behind the plan" : ""}`} style={{ gap: space.xs }}>
-            <View style={{ flexDirection: "row", gap: space.sm }}>
-              <Text variant="bodyStrong" style={{ flex: 1 }}>{r.label}</Text>
-              <Text variant="data" style={{ color: r.undertrained ? c.warn : c.text }}>{r.done} / {r.target}</Text>
+          <Pressable key={r.region} onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region: r.region } })} accessibilityRole="button" accessibilityLabel={`${r.label}: ${setsText(r.done, r.target)}${status(r) ? `, ${status(r)}` : ""}`} style={{ gap: space.xs }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, rowGap: 2 }}>
+              <Text variant="bodyStrong" style={{ flexGrow: 1 }}>{r.label}</Text>
+              <Text variant="caption" style={{ color: r.status === "behind" ? c.warn : c.textMuted }}>{status(r)}</Text>
             </View>
+            <Text variant="caption" tone="muted">{capital(setsText(r.done, r.target))}</Text>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track, overflow: "hidden" }}>
-              <View style={{ width: `${Math.min(100, r.target ? (r.done / r.target) * 100 : 100)}%`, height: 6, backgroundColor: r.undertrained ? c.core.energy : c.accentText }} />
+              <View style={{ width: `${Math.min(100, r.target ? (r.done / r.target) * 100 : 100)}%`, height: 6, backgroundColor: colour[r.status] }} />
             </View>
           </Pressable>
         ))}
@@ -162,6 +202,8 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
     </>
   );
 }
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Legend({ colour, label }: { colour: string; label: string }) {
   return (

@@ -2,4 +2,6 @@
 export const FEATURES = {
   /** "Describe a meal" on the + Log sheet: type what you ate and get an estimate. Built in Step 13. */
   describeMeal: false,
+  /** Apple Music controls. On once MusicKit is switched on for the App ID in the Apple developer account. */
+  appleMusicKit: false,
 } as const;

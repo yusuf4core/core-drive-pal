@@ -13,6 +13,7 @@ import { canonicalExerciseId, EXERCISES, exerciseById, type Exercise } from "./e
 import type { Sex } from "./goals.ts";
 import { exerciseMuscleWeights, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import { est1RM, type WorkoutEntry } from "./programmes.ts";
+import type { ScheduledSession } from "./week-schedule.ts";
 import { LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
@@ -271,55 +272,93 @@ export const levelFromIndex = (i: number): StrengthLevel | null => STRENGTH_LEVE
 
 // ---------------------------------------------------------------- This week
 
-export type PlanDay = { dayLabel: string; exercises: Array<{ id: string; name: string; sets: number }> };
+/** A planned session this week and where it stands, from weekSchedule. */
+export type WeekSession = Pick<ScheduledSession, "status"> & { day: { exercises: ReadonlyArray<{ id: string; name: string; sets: number }> } };
+
+/**
+ * "behind": a planned session that trains it was missed. "to-come": its sessions are still ahead this week.
+ * "trained": it has sets this week and no missed session.
+ */
+export type WeekStatus = "behind" | "trained" | "to-come" | "none";
+
+export const WEEK_STATUS_LABELS: Record<Exclude<WeekStatus, "none">, string> = { behind: "Behind", trained: "Trained", "to-come": "Still to come" };
 
 export type WeekRegion = {
   region: MuscleRegion;
   label: string;
+  /** Sets done, counting secondary muscles as half. Show it with setsText. */
   done: number;
-  /** The plan's sets for the whole week. */
+  /** The plan's sets for the whole week, counted the same way. */
   target: number;
-  /** The plan's sets for the sessions before today. Today's session is not due until the day is over. */
-  dueSoFar: number;
-  /** Behind the plan so far this week. */
-  undertrained: boolean;
+  status: WeekStatus;
 };
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const weekdayIndex = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
 
 /** Monday of the week a date is in. */
 export function weekStart(date: string): string {
-  return addDays(date, -weekdayIndex(date));
+  const weekday = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return addDays(date, -weekday);
 }
 
-/** Sets per region this week (Monday to today) against the plan, with regions behind the plan marked. */
-export function weekByRegion(sets: MapSet[], plan: PlanDay[] | null, today: string, extra?: Record<string, MuscleWeight[]>): WeekRegion[] {
+/** Sets per region this week (Monday to today) against the plan's sessions, and where each region stands. */
+export function weekByRegion(sets: MapSet[], sessions: readonly WeekSession[] | null, today: string, extra?: Record<string, MuscleWeight[]>): WeekRegion[] {
   const done = setsByRegion(sets, weekStart(today), today, extra);
-  const target = Object.fromEntries(MUSCLE_REGIONS.map((r) => [r, 0])) as Record<MuscleRegion, number>;
-  const due = { ...target };
-  const todayIdx = weekdayIndex(today);
-  for (const day of plan ?? []) {
-    const idx = WEEKDAYS.indexOf(day.dayLabel);
-    for (const ex of day.exercises)
-      for (const w of weightsForExercise(ex.id, ex.name, extra)) {
-        target[w.region] += w.weight * ex.sets;
-        if (idx >= 0 && idx < todayIdx) due[w.region] += w.weight * ex.sets;
-      }
+  const zero = () => Object.fromEntries(MUSCLE_REGIONS.map((r) => [r, 0])) as Record<MuscleRegion, number>;
+  const planned = { done: zero(), missed: zero(), ahead: zero() };
+  for (const s of sessions ?? []) {
+    // A session from before the plan began was never part of this week.
+    if (s.status === "before") continue;
+    const bucket = s.status === "done" ? planned.done : s.status === "missed" ? planned.missed : planned.ahead;
+    for (const ex of s.day.exercises) for (const w of weightsForExercise(ex.id, ex.name, extra)) bucket[w.region] += w.weight * ex.sets;
   }
-  const round = (x: number) => Math.round(x * 2) / 2;
-  return MUSCLE_REGIONS.map((r) => ({ region: r, label: REGION_LABELS[r], done: round(done[r]), target: round(target[r]), dueSoFar: round(due[r]), undertrained: due[r] > 0 && done[r] + 0.25 < due[r] }));
+  return MUSCLE_REGIONS.map((r) => {
+    const due = planned.done[r] + planned.missed[r];
+    // Sets from other workouts can make up for a missed session.
+    const behind = planned.missed[r] > 0 && done[r] + 0.25 < due;
+    const status: WeekStatus = behind ? "behind" : planned.ahead[r] > 0 && planned.done[r] === 0 ? "to-come" : done[r] > 0 ? "trained" : "none";
+    return { region: r, label: REGION_LABELS[r], done: done[r], target: due + planned.ahead[r], status };
+  });
 }
 
-/** One line for the This week view: the muscles furthest behind the plan, at most three named. */
+/**
+ * Sets in whole numbers: "2 of 11 sets", "about 2 of 11 sets" when half sets were rounded. A muscle that has
+ * started never shows 0, and one short of its target never shows the target.
+ */
+export function setsText(done: number, target: number): string {
+  const whole = (x: number) => Math.abs(x - Math.round(x)) < 1e-9;
+  const about = whole(done) && whole(target) ? "" : "about ";
+  const to = Math.round(target);
+  let n = Math.round(done);
+  if (done > 0) n = Math.max(1, n);
+  if (target > 0 && done < target && to > 1) n = Math.min(n, to - 1);
+  if (target <= 0) return `${about}${n} ${n === 1 ? "set" : "sets"}`;
+  return `${about}${n} of ${to} ${to === 1 ? "set" : "sets"}`;
+}
+
+/** "How this is worked out", one idea a line. */
+export const SETS_EXPLAINED: ReadonlyArray<{ title: string; body: string }> = [
+  { title: "Main muscles count as 1 set", body: "A set of bench press is 1 set for your chest." },
+  { title: "Helping muscles count as half a set", body: "The same set is half a set for your triceps and front shoulders." },
+  { title: "Shown as whole numbers", body: "Half sets are rounded, so you may see “about”." },
+  { title: "Warm-ups are not counted", body: "Only working sets you tick, from Monday to today." },
+  { title: "Behind means a missed session", body: "Sessions still ahead this week show as “Still to come”." },
+];
+
+const listLabels = (rows: readonly WeekRegion[], n = 3) => {
+  const named = rows.slice(0, n).map((r) => r.label.toLowerCase());
+  const more = rows.length - named.length;
+  if (more > 0) return `${named.join(", ")} and ${more} more`;
+  return named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}` : (named[0] ?? "");
+};
+
+/** One line for the This week view: what a missed session left behind, else how many muscles are still to come. */
 export function weekSummary(week: readonly WeekRegion[]): string {
-  const planned = week.filter((r) => r.target > 0 || r.done > 0);
-  if (!planned.length) return "No sets this week yet.";
-  const behind = week.filter((r) => r.undertrained).sort((a, b) => b.dueSoFar - b.done - (a.dueSoFar - a.done));
-  if (!behind.length) return "On track with the plan so far.";
-  const named = behind.slice(0, 3).map((r) => r.label.toLowerCase());
-  const more = behind.length - named.length;
-  return `Behind the plan so far: ${named.join(", ")}${more ? ` and ${more} more` : ""}.`;
+  if (!week.some((r) => r.target > 0 || r.done > 0)) return "No sets this week yet.";
+  const behind = week.filter((r) => r.status === "behind").sort((a, b) => b.target - b.done - (a.target - a.done));
+  const ahead = week.filter((r) => r.status === "to-come").length;
+  const ahead1 = `${ahead} ${ahead === 1 ? "muscle" : "muscles"} still to come.`;
+  if (behind.length) return `Behind after a missed session: ${listLabels(behind)}.${ahead ? ` ${ahead1}` : ""}`;
+  if (ahead) return `${week.some((r) => r.status === "trained") ? "On track. " : ""}${ahead1}`;
+  return "On track. Every planned muscle trained.";
 }
 
 // ---------------------------------------------------------------- Suggestions

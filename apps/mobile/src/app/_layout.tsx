@@ -10,6 +10,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { useActivePlan, useProfile } from "@/data/queries";
+import { loadMusic } from "@/lib/music";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { DisplayProvider, useDisplay } from "@/lib/display";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
@@ -72,6 +73,9 @@ function RootStack() {
   // The cache saved on the phone decides the first screen straight away (and offline); the server
   // then has the last word once per launch, in case a step was undone elsewhere.
   const uid = session?.user.id ?? null;
+  useEffect(() => {
+    if (!loading) void loadMusic(uid);
+  }, [loading, uid]);
   const { refetch: refetchProfile } = profile;
   const { refetch: refetchPlan } = plan;
   useEffect(() => {
@@ -160,6 +164,9 @@ function RootStack() {
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
+          <Stack.Screen name="music/apps" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="music/list" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="share/[id]" options={sheet(c, [1])} />
           <Stack.Screen name="library/index" options={pushed(c)} />
           <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
           <Stack.Screen name="library/new" options={sheet(c, [1])} />
@@ -171,6 +178,7 @@ function RootStack() {
           <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
           <Stack.Screen name="progress/index" options={pushed(c, "Back")} />
           <Stack.Screen name="progress/muscle/[region]" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="progress/sets-explained" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="progress/best-lifts" options={sheet(c, [1])} />
           <Stack.Screen name="progress/photos/add" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="progress/photos/compare" options={pushed(c, "Progress")} />

@@ -1,14 +1,16 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
+import { sessionTypeFor } from "@4core/core/music";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
 import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
 import { restText, sessionDetail, setText } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { useWeekWorkouts } from "@/data/queries";
 import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
@@ -22,6 +24,7 @@ export default function SessionScreen() {
   const { dayId } = useLocalSearchParams<{ dayId: string }>();
   const { ctx, plan, ready } = usePrefill(dayId ?? null);
   const live = useLive();
+  const [music, setMusic] = useState(false);
   const start = useStartWorkout();
   const day = plan?.programme.days.find((d) => d.id === dayId) ?? null;
   const detail = useMemo(() => (day && ready ? sessionDetail(day, ctx) : null), [day, ready, ctx]);
@@ -61,8 +64,10 @@ export default function SessionScreen() {
   const resuming = live?.dayId === day.id;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: day.title }} />
+      {/* A cardio day has no logger yet, so its music button is here. */}
+      <Stack.Screen options={{ title: day.title, ...(cardio ? { headerRight: () => <MusicButton open={music} onPress={() => setMusic((x) => !x)} size={36} /> } : {}) }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 + insets.bottom }}>
+        {cardio && music ? <MusicPanel sessionType={sessionTypeFor(day)} /> : null}
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
           <Text variant="caption" tone="muted">

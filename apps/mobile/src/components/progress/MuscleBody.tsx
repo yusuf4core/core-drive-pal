@@ -1,15 +1,11 @@
 // The body diagram, from react-native-body-highlighter (MIT, see THIRD_PARTY_NOTICES.md), in 4Core colours.
-// Levels run from a soft to a full brand purple; regions without a level stay grey. Tapping a part opens its region.
+// Colours come from packages/core/src/muscle-colours.ts; regions without a level stay grey. Tapping a part picks it.
+import { MUSCLE_SHADES } from "@4core/core/muscle-colours";
 import { partForRegion, regionForPart } from "@4core/core/muscle-map";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
 import Body, { type ExtendedBodyPart, type Slug } from "react-native-body-highlighter";
 import { View } from "react-native";
-import { useColours, useScheme, type Scheme } from "@/ui";
-
-/** Shades for Beginner, Intermediate, Advanced and Elite. */
-export function levelShades(scheme: Scheme): [string, string, string, string] {
-  return scheme === "dark" ? ["#3b2063", "#5a2f99", "#8048d6", "#b78bff"] : ["#e2d0fa", "#b48ae8", "#8040cc", "#5802ae"];
-}
+import { useColours, useScheme } from "@/ui";
 
 export type Shade = { region: MuscleRegion; color: string };
 
@@ -19,20 +15,28 @@ type Props = {
   shades: Shade[];
   /** Grey everything, for a map with not enough data yet. */
   muted?: boolean;
+  /** Outlined, to show which muscle was tapped. */
+  selected?: MuscleRegion | null;
   onPress?: (region: MuscleRegion) => void;
   scale?: number;
 };
 
-export function MuscleBody({ side, gender, shades, muted = false, onPress, scale = 1.1 }: Props) {
+const ALL_PARTS: Slug[] = ["abs", "adductors", "ankles", "biceps", "calves", "chest", "deltoids", "feet", "forearm", "gluteal", "hamstring", "hands", "head", "knees", "lower-back", "neck", "obliques", "quadriceps", "tibialis", "trapezius", "triceps", "upper-back"];
+
+export function MuscleBody({ side, gender, shades, muted = false, selected = null, onPress, scale = 1.1 }: Props) {
   const c = useColours();
-  const empty = useScheme() === "dark" ? "#2c2c2c" : "#dedede";
-  const data: ExtendedBodyPart[] = muted
-    ? []
-    : shades.flatMap(({ region, color }) => {
-        const p = partForRegion(region);
-        if (!p || (p.side !== "both" && p.side !== side)) return [];
-        return [{ slug: p.part as Slug, color }];
-      });
+  const empty = MUSCLE_SHADES[useScheme()].empty;
+  const outline = { stroke: c.text, strokeWidth: 8 };
+  const shown = muted ? [] : shades;
+  const all = selected && !shown.some((s) => s.region === selected) ? [...shown, { region: selected, color: empty }] : shown;
+  const data: ExtendedBodyPart[] = all.flatMap(({ region, color }) => {
+    const p = partForRegion(region);
+    if (!p || (p.side !== "both" && p.side !== side)) return [];
+    // `styles` wins over `color`, so a picked muscle needs both in one place.
+    return [{ slug: p.part as Slug, color, ...(region === selected ? { styles: { fill: color, ...outline } } : {}) }];
+  });
+  // The diagram has colours of its own for every part, which would read as a level. Parts with none get the empty one.
+  for (const slug of ALL_PARTS) if (!data.some((d) => d.slug === slug)) data.push({ slug, color: empty });
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: "center" }}>
       <Body

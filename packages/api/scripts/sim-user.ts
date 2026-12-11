@@ -44,6 +44,19 @@ function typeablePassword(): string {
   return [0, 4, 8].map((i) => chars.slice(i, i + 4).join("")).join("-");
 }
 
+/**
+ * The plan began before this week, and this week's last session was never done: so This week has something behind,
+ * something trained and something still to come.
+ */
+async function missLastSession(userId: string) {
+  const began = await admin.from("plans").update({ created_at: new Date(Date.now() - 28 * 864e5).toISOString() }).eq("user_id", userId);
+  if (began.error) throw began.error;
+  const last = await admin.from("workouts").select("id").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).single();
+  if (last.error) throw last.error;
+  const gone = await admin.from("workouts").delete().eq("id", last.data.id);
+  if (gone.error) throw gone.error;
+}
+
 async function create() {
   const removed = await removeSimUsers();
   if (removed) console.log(`Removed ${removed} previous simulator member${removed === 1 ? "" : "s"}.`);
@@ -65,6 +78,7 @@ async function create() {
   // Its own username: jake_demo belongs to the shared demo member.
   // About 4 weeks of workouts, so the muscle map and This week have something to show.
   const seeded = await seedMember(admin, db, created.user.id, { username: `jake_sim_${tag}`, days: 28 });
+  await missLastSession(created.user.id);
   writeFileSync(CREDENTIALS, `SIM_USER_EMAIL=${email}\nSIM_USER_PASSWORD=${password}\n`, { mode: 0o600 });
   console.log(`Seeded ${email}: ${seeded.planName}, ${seeded.foodLogs} food logs, ${seeded.workouts} workouts.`);
   console.log(`Sign-in details are in apps/mobile/.env.sim-user. Remove the member with --delete when done.`);

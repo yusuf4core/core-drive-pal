@@ -1,5 +1,6 @@
 // One muscle: its level, the lifts behind it, what the next level needs, sets this week and exercises to try.
-import { formatRatio, suggestedExercises, VOLUME_BASIS_NOTE } from "@4core/core/muscle-map";
+import { MUSCLE_SHADES } from "@4core/core/muscle-colours";
+import { formatRatio, setsText, suggestedExercises, WEEK_STATUS_LABELS, VOLUME_BASIS_NOTE } from "@4core/core/muscle-map";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { LEVEL_LABELS } from "@4core/core/strength-standards";
 import { router, useLocalSearchParams } from "expo-router";
@@ -7,15 +8,18 @@ import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useMuscleMap } from "@/data/progress";
-import { radius, space, Text, useColours } from "@/ui";
+import { radius, space, Text, useColours, useScheme } from "@/ui";
 
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function MuscleDetail() {
   const c = useColours();
   const { region: raw } = useLocalSearchParams<{ region: string }>();
   const region = (MUSCLE_REGIONS as readonly string[]).includes(raw ?? "") ? (raw as MuscleRegion) : null;
   const map = useMuscleMap();
+  const weekColours = MUSCLE_SHADES[useScheme()].week;
   if (!region) return <SheetScreen title="Muscle"><Text tone="muted">This muscle is not on the map.</Text></SheetScreen>;
   const r = map.regions?.find((x) => x.region === region);
   const week = map.week?.find((x) => x.region === region);
@@ -49,7 +53,7 @@ export default function MuscleDetail() {
       {r && r.basis === "volume" ? (
         <View style={{ gap: space.sm }}>
           <SectionLabel>Training</SectionLabel>
-          <Text>{formatRatio(r.weeklySets)} sets a week on average over the last 4 weeks.</Text>
+          <Text>{`${Number.isInteger(r.weeklySets) ? "" : "About "}${Math.round(r.weeklySets)} ${Math.round(r.weeklySets) === 1 ? "set" : "sets"}`} a week on average over the last 4 weeks.</Text>
         </View>
       ) : null}
 
@@ -57,14 +61,17 @@ export default function MuscleDetail() {
         <SectionLabel>This week</SectionLabel>
         {week && week.target > 0 ? (
           <>
-            <Text>{week.done} of {week.target} sets in your plan.{week.undertrained ? " Behind the plan so far." : ""}</Text>
+            <Text>{capital(setsText(week.done, week.target))}. {week.status === "behind" ? "Behind after a missed session." : week.status === "none" ? "" : `${WEEK_STATUS_LABELS[week.status]}.`}</Text>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track, overflow: "hidden" }}>
-              <View style={{ width: `${Math.min(100, (week.done / week.target) * 100)}%`, height: 6, backgroundColor: week.undertrained ? c.core.energy : c.accentText }} />
+              <View style={{ width: `${Math.min(100, (week.done / week.target) * 100)}%`, height: 6, backgroundColor: week.status === "behind" ? weekColours.behind : week.status === "to-come" ? weekColours.toCome : weekColours.trained }} />
             </View>
           </>
         ) : (
-          <Text tone="muted">{week?.done ? `${week.done} sets so far. Your plan has none for this muscle.` : "Your plan has no sets for this muscle this week."}</Text>
+          <Text tone="muted">{week?.done ? `${capital(setsText(week.done, 0))} so far. Your plan has none for this muscle.` : "Your plan has no sets for this muscle this week."}</Text>
         )}
+        <Pressable onPress={() => router.push("/progress/sets-explained")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}>
+          <Text variant="label" tone="accent">How this is worked out</Text>
+        </Pressable>
       </View>
 
       {suggestions.length ? (

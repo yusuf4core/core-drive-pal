@@ -1,0 +1,82 @@
+import { describe, expect, it } from "bun:test";
+import {
+  bestSetText, defaultPickedStats, instagramStoriesUrl, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
+} from "../src/share-cards.ts";
+import { DEMO_CARDIO_WORKOUT, DEMO_STRENGTH_WORKOUT } from "../src/share.ts";
+
+const cores = { energy: 100, performance: 100, hydration: 60, recovery: 40 };
+const set = (weightKg, reps, extra = {}) => ({ weightKg, reps, rpe: 8, done: true, ...extra });
+const ex = (exerciseId, name, sets) => ({ exerciseId, name, isLower: false, sets });
+const make = (over = {}, input = {}) => shareCards({ workout: { ...DEMO_STRENGTH_WORKOUT, ...over }, firstName: "Jake Smith", age: 30, cores, streakDays: 12, ...input });
+
+describe("share cards", () => {
+  it("has every card for a lifting workout, in order", () => {
+    expect(make().ids).toEqual(["summary", "exercises", "muscles", "perspective", "cores", "photo", "sticker"]);
+  });
+
+  it("leaves out cards with nothing to show", () => {
+    expect(make({ volumeKg: 0 }).ids).not.toContain("perspective");
+    const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores, streakDays: 0 });
+    expect(run.ids).toEqual(["summary", "perspective", "cores", "photo", "sticker"]);
+    expect(run.stats.map((s) => s.id)).toEqual(["duration", "distance", "pace", "prs"]);
+  });
+
+  it("shows the first name only, and none under 16", () => {
+    expect(make().firstName).toBe("Jake");
+    expect(shareName("Jake", 15)).toBeNull();
+    expect(shareName("Jake", 16)).toBe("Jake");
+    expect(shareName("  ", 30)).toBeNull();
+    expect(JSON.stringify(make())).not.toContain("Smith");
+  });
+
+  it("never mentions bodyweight", () => {
+    const cards = make({ exercises: [ex("chin-up", "Chin-up", [set(10, 8)]), ex("push-up", "Push-up", [set(0, 20)]), ex("pull-up", "Pull-up", [set(0, 9)])], prs: ["Push-up 20 reps"] });
+    expect(JSON.stringify(cards).toLowerCase()).not.toContain("bodyweight");
+  });
+
+  it("counts done working sets only, and the same exercise once", () => {
+    const cards = make({ exercises: [ex("bench-press", "Barbell Bench Press", [set(40, 8, { setType: "warmup" }), set(80, 8), set(80, 6, { done: false })]), ex("bench-press", "Barbell Bench Press", [set(82.5, 5)])] });
+    expect(cards.exercises).toEqual([{ name: "Barbell Bench Press", sets: "2 sets", best: "80 kg × 8" }]);
+    expect(cards.stats.find((s) => s.id === "sets").value).toBe("2");
+  });
+
+  it("writes each kind of best set plainly", () => {
+    expect(bestSetText(ex("bench-press", "Barbell Bench Press", [set(80, 8), set(85, 3)]))).toBe("80 kg × 8");
+    expect(bestSetText(ex("weighted-pull-up", "Weighted Pull-up", [set(10, 6)]))).toBe("+10 kg × 6");
+    expect(bestSetText(ex("push-up", "Push-up", [set(0, 12), set(0, 15)]))).toBe("15 reps");
+    expect(bestSetText(ex("front-plank", "Plank", [set(0, 45), set(0, 60)]))).toBe("60 sec");
+    expect(bestSetText(ex("assisted-pullup", "Assisted Pull-up", [set(30, 8), set(20, 6)]))).toBe("20 kg assist × 6");
+  });
+
+  it("maps main and helping muscles", () => {
+    const m = musclesTrained(DEMO_STRENGTH_WORKOUT);
+    expect(m.primary).toContain("chest");
+    expect(m.secondary).not.toContain("chest");
+    expect(muscleLine(["chest", "triceps"])).toBe("Chest and triceps");
+    expect(muscleLine(["chest", "triceps", "biceps", "abs", "calves"])).toBe("Chest, triceps, biceps and 2 more");
+  });
+
+  it("tidies old personal bests", () => {
+    expect(make({ prs: ["Back Squat 112.5kg x 8"] }).prs).toEqual(["Back Squat 112.5 kg × 8"]);
+  });
+
+  it("lets the member pick one to four stats", () => {
+    const picked = defaultPickedStats(make());
+    expect(picked).toEqual(["duration", "volume", "sets"]);
+    const four = toggleStat(picked, "streak");
+    expect(four).toHaveLength(4);
+    expect(toggleStat(four, "prs")).toEqual(four);
+    expect(toggleStat(["sets"], "sets")).toEqual(["sets"]);
+  });
+
+  it("offers Instagram only with a Meta App ID", () => {
+    expect(instagramStoriesUrl("")).toBeNull();
+    expect(instagramStoriesUrl("PLACEHOLDER")).toBeNull();
+    expect(instagramStoriesUrl("1234567890")).toBe("instagram-stories://share?source_application=1234567890");
+  });
+
+  it("names files plainly", () => {
+    expect(shareFileName("Upper A · Push Focus", "summary")).toBe("4core-upper-a-push-focus-summary.png");
+    expect(shareFileName("", "photo")).toBe("4core-workout-photo.png");
+  });
+});

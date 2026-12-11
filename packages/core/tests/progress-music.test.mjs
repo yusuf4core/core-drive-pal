@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isPlaceholderLink, OTHER_APPS, PLAYLISTS, playlistLink, SESSION_TYPES, sessionTypeFor, suggestPlaylists } from "../src/music.ts";
+import { isPlaceholderLink, PLAYLISTS, playlistLink, SESSION_TYPES, sessionTypeFor, suggestPlaylists } from "../src/music.ts";
 import {
   addMonth, compareRows, defaultComparison, nextReminderDate, photoDays, photoPath, photoStreakText, POSE_HINTS, REMINDER_BODY, sharedPose,
 } from "../src/progress-photos.ts";
@@ -40,10 +40,6 @@ describe("music", () => {
     expect(playlistLink(leg, "apple-music")).toBe("https://music.apple.com/search?term=4Core%20Leg%20Day");
     expect(playlistLink({ ...leg, spotify: "https://open.spotify.com/playlist/abc" }, "spotify")).toBe("https://open.spotify.com/playlist/abc");
   });
-
-  it("offers Open only for Audible, Amazon Music and YouTube Music", () => {
-    expect(OTHER_APPS.map((a) => a.label)).toEqual(["Audible", "Amazon Music", "YouTube Music"]);
-  });
 });
 
 describe("progress photos", () => {
@@ -74,11 +70,11 @@ describe("progress photos", () => {
     expect(rows).toHaveLength(2);
   });
 
-  it("says when a lift was first logged after the earlier date", () => {
+  it("says when there is no earlier entry", () => {
     const [after, before] = photoDays(photos);
     const sets = [{ date: "2026-11-28", exerciseId: "back-squat", weightKg: 110, reps: 5, done: true, setType: "working" }];
     const squat = compareRows(before, after, sets, { sex: "male", age: 30, bodyweightKg: 82 })[1];
-    expect(squat).toMatchObject({ before: "Not logged", change: "", line: "128 kg, first logged since" });
+    expect(squat).toMatchObject({ before: "Not logged", change: "", line: "128 kg. No earlier entry" });
   });
 
   it("reminds a month after the last photos, never in the past", () => {

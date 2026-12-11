@@ -1,12 +1,11 @@
-import { describeComparison, workoutShareText } from "@4core/core/share";
+import { describeComparison } from "@4core/core/share";
 import { workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Share2, Trophy } from "lucide-react-native";
-import { ScrollView, Share, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
-import { useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 
@@ -18,7 +17,6 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const history = useWorkoutHistory();
-  const profile = useProfile();
   const w = history.data?.find((x) => x.id === id) ?? null;
 
   if (!w) {
@@ -32,7 +30,7 @@ export default function WorkoutScreen() {
 
   const timing = timingSummary(w);
   const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
-  const share = () => void Share.share({ message: `${workoutShareText(w, profile.data?.first_name || "I")} ${describeComparison(w).text}` }).catch(() => undefined);
+  const share = () => router.push({ pathname: "/share/[id]", params: { id: w.id } });
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

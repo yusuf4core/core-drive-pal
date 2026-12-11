@@ -1,4 +1,4 @@
-import { describeComparison, workoutShareText } from "@4core/core/share";
+import { describeComparison } from "@4core/core/share";
 import {
   REST_STEP_SEC,
   activeSetElapsedSec,
@@ -37,15 +37,15 @@ import {
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { useKeepAwake } from "expo-keep-awake";
-import { MusicCard } from "@/components/train/MusicCard";
+import { sessionTypeForWorkout } from "@4core/core/music";
+import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
 import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, TextInput, View } from "react-native";
+import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CoreIcon } from "@/components/CoreIcon";
-import { useProfile } from "@/data/queries";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
@@ -103,6 +103,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   const discard = useDiscardWorkout();
   const done = doneSets(w);
   const left = setsLeft(w);
+  const [music, setMusic] = useState(false);
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -159,23 +160,29 @@ function Logger({ w }: { w: LiveWorkout }) {
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
             key={v}
             onPress={() => apply((x) => setView(x, v))}
             accessibilityRole="tab"
             accessibilityState={{ selected: w.view === v }}
-            style={{ flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
+            style={{ flexGrow: 1, flexShrink: 1, minHeight: 36, paddingHorizontal: space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
           >
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? "Focus view" : "List view"}</Text>
           </Pressable>
         ))}
+        <MusicButton open={music} onPress={() => setMusic((x) => !x)} />
       </View>
+      {/* Under the button, so it stays where it was to close it. */}
+      {music ? (
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+          <MusicPanel sessionType={sessionTypeForWorkout(w)} />
+        </View>
+      ) : null}
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
-        <MusicCard w={w} />
         <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </ScrollView>
 
@@ -498,7 +505,6 @@ const FEELINGS: Array<{ value: SessionFeeling; label: string }> = [
 function FinishSummary({ f }: { f: Finished }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
-  const profile = useProfile();
   const { feel } = useTrainActions();
   const { entry, summary } = f;
   // Summaries saved before credit existed work it out from the entry.
@@ -510,7 +516,7 @@ function FinishSummary({ f }: { f: Finished }) {
     // Cleared once the summary has gone, so it never flashes empty on the way out.
     setTimeout(clearFinished, 400);
   };
-  const share = () => void Share.share({ message: `${workoutShareText(entry, profile.data?.first_name || "I")} ${describeComparison(entry).text}` }).catch(() => undefined);
+  const share = () => router.push({ pathname: "/share/[id]", params: { id: entry.id } });
   const stat = (label: string, value: string, accent = false) => (
     <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
       <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
