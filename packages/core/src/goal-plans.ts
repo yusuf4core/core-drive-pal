@@ -423,6 +423,7 @@ export type GoalPlanState = {
   phase: Phase;
   week: PlanWeek;
   totalWeeks: number;
+  /** Weeks left counting this one, 0 once the event is done. Always the sum of the blocks’ `left`. */
   weeksToGo: number;
   daysToGo: number;
   /** "Build, 6 weeks to go". */
@@ -464,7 +465,7 @@ export function goalPlanState(config: GoalPlanConfig, workouts: readonly Done[],
   const week = weeks[Math.min(records.length, weeks.length - 1)]!;
   const daysToGo = daysFrom(today, c.eventDate);
   const finished = daysToGo < 0;
-  const weeksToGo = weeks.length - week.week;
+  const weeksToGo = finished ? 0 : weeks.length - week.week + 1;
   const programme = goalWeek(c, week);
   return {
     config: c,
@@ -475,7 +476,7 @@ export function goalPlanState(config: GoalPlanConfig, workouts: readonly Done[],
     daysToGo,
     line: finished ? "Event done" : phaseLine(week.phase, weeksToGo),
     phaseText: PHASE_WORDS[c.goal][week.phase],
-    blocks: phaseBlocks(weeks, c.eventDate),
+    blocks: phaseBlocks(weeks, c.eventDate, finished ? weeks.length + 1 : week.week),
     adjustment: finished ? null : adjustmentText(weeks, week, c.eventDate),
     light: week.light,
     finished,
