@@ -1,4 +1,4 @@
-// Ported from apps/web/src/designs/4core-styles.css (--fc-*) and apps/web/src/styles.css (radii).
+// Ported from the retired web demo's styles (apps/web, in git history).
 
 export const palette = {
   light: {

@@ -1,4 +1,4 @@
-// Hosted demo photo URLs, copied from apps/web/src/assets/*.webp.asset.json.
+// Hosted demo photo URLs, copied from the retired web demo's assets (apps/web, in git history).
 // A web test checks they still match.
 export const FEED_PHOTO_URLS = {"gym": "/__l5e/assets-v1/6dda707b-a707-453a-8188-b6cc2b1a0629/gym-bench.webp", "park": "/__l5e/assets-v1/02cbb81d-7128-4c04-90fe-66e5dc75ab54/park-run.webp", "rowing": "/__l5e/assets-v1/032b64d1-1dfa-43a6-aadf-b8f72d1f8c87/rowing-studio.webp", "recovery": "/__l5e/assets-v1/f102855a-0ee6-493c-ba2d-233e49ee1127/recovery-kit.webp"} as const;
 const { gym, park, rowing, recovery } = FEED_PHOTO_URLS;

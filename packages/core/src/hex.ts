@@ -1,4 +1,4 @@
-// Hexagon tracks for the 4 Cores, as drawn in apps/web/src/components/fc/HexCores.tsx. Pure.
+// Hexagon tracks for the 4 Cores, as drawn in apps/mobile/src/components/HexRing.tsx. Pure.
 
 /** A pointy-top hexagon, drawn clockwise from the top vertex, as an SVG path. */
 export function hexPath(radius: number, centreX: number, centreY: number = centreX): string {

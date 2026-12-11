@@ -1,4 +1,4 @@
-// Building blocks for the onboarding screens, matching apps/web/src/routes/onboarding.tsx.
+// Building blocks for the onboarding screens, matching the retired web demo (apps/web, in git history).
 import { Check, ChevronLeft, Info } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";

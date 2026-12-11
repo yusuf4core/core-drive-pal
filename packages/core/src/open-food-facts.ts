@@ -1,5 +1,5 @@
 // Open Food Facts: request URLs and the mapping from its product JSON to a FoodItem. Pure, so the fetch lives in
-// packages/api and this is tested. Ported from apps/web/src/lib/fc/foods.functions.ts.
+// packages/api and this is tested. Ported from the retired web demo (apps/web, in git history).
 import type { FoodItem, Nutrients } from "./foods.ts";
 
 const FIELDS = "code,product_name,brands,serving_size,serving_quantity,nutriments";

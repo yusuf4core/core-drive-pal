@@ -1,21 +1,20 @@
 # 4Core
 
 4Core is a performance companion for 4Core members: scan cans for points, track food, water and
-caffeine, follow a tailored training plan, log workouts and cardio, and compete with friends. This
-repository is the investor demo. It is a TanStack Start app (React 19, Zustand, Tailwind) with all
-data held locally on the device, tested with `bun test`.
+caffeine, follow a tailored training plan, log workouts and cardio, and compete with friends. Tested
+with `bun test`.
 
-It is a monorepo so the web and native apps share the same rules:
+It is a monorepo:
 
-- `apps/web`: the web app (TanStack Start).
+- `apps/site`: app.4corefuel.com, a static site (see Site below). The old web demo (`apps/web`) was
+  retired in December 2026 and is in git history only. Nothing may import from it.
 - `apps/mobile`: the native app (Expo SDK 58, Expo Router, TanStack Query). Reads and writes through
   `packages/api` and renders results from `packages/core`.
 - `packages/core`: every pure calculation and rule, with its tests.
 - `packages/api`: the typed Supabase client (supabase-js, no React), its scripts and back end tests.
 - `supabase`: config, migrations and edge functions for the 4Core back end.
 
-See `AGENTS.md` for module-level ownership rules. It is also connected to Lovable, so never
-rewrite pushed history.
+See `AGENTS.md` for module-level ownership rules. Never rewrite pushed history.
 
 ## Commands
 
@@ -107,6 +106,26 @@ bunx expo install <package>
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
   Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.
+
+## Site
+
+`apps/site` is app.4corefuel.com: plain HTML in Saira and Geist, light and dark, no framework. Cloudflare
+Pages builds it from GitHub on every merge to main (root `apps/site`, command `node build.mjs`, output `dist`).
+
+- `pages/*.html` are the pages, wrapped in the layout in `build.mjs`. `privacy`, `terms` and `delete-account`
+  are placeholders for the legal text.
+- `/invite/*`, `/group/*` and `/post/*` all show `pages/open.html` (a 200 rewrite in `public/_redirects`, noindex).
+  It shows nothing from the link: posts and groups are private.
+- `/.well-known/apple-app-site-association` and `assetlinks.json` are written from `site.config.json` (Apple
+  Team ID, Android signing fingerprints, store IDs) and served as JSON by `public/_headers`. The link paths
+  must match the Android intent filters in `apps/mobile/app.config.ts` (`apps/site/tests` checks).
+- The email logo (`/icon-192.png`) is served from here.
+
+Build and preview locally:
+
+```bash
+bun run build
+```
 
 ## Back end
 
@@ -246,5 +265,3 @@ bun run auth:smtp -- --domain-verified
   in the Online Safety Act risk assessment (photos go only to friends and groups). Revisit before public posts, or at
   10,000 members, whichever comes first.
 - Mobile onboarding: add Apple and Google sign-in, and join groups from invites.
-- The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
-  shared-code testing only.

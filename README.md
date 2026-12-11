@@ -13,15 +13,16 @@ A full performance companion for 4Core members: scan cans, track everything you 
 
 ## Repository layout
 
-- `apps/web`: the TanStack Start web app.
-- `packages/core`: pure calculations and rules, shared with the future native app.
-- `packages/api`: backend client, empty for now.
+- `apps/mobile`: the native app (Expo).
+- `apps/site`: app.4corefuel.com, a small static site (link pages, legal pages).
+- `packages/core`: pure calculations and rules.
+- `packages/api`: the typed Supabase client, its scripts and back end tests.
+
+The original web demo (`apps/web`) was retired in December 2026 and is in git history.
 
 ## Local Development
 
 ```sh
 bun install
-bun run dev
+bun test
 ```
-
-Open `/today?demo=1` to access the live demo notification triggers.

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import ts from "typescript";
 
 const repo = join(import.meta.dir, "..", "..", "..");
-const roots = ["apps/mobile/src", "apps/mobile/app.config.ts", "packages/core/src", "packages/api/src", "apps/web/src/routes/auth.confirm.tsx", "apps/web/src/routes/post.$id.tsx"];
+const roots = ["apps/mobile/src", "apps/mobile/app.config.ts", "packages/core/src", "packages/api/src"];
 
 function files(path: string): string[] {
   const full = join(repo, path);

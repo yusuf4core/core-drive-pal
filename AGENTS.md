@@ -9,8 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep 4 Cores calculations in `packages/core/src/cores.ts` and their SVG rendering in `apps/web/src/components/fc/HexCores.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
-- Use the shared 600px, 840px and 1200px layout breakpoints in `apps/web/src/designs/4core-styles.css`; they define phone tabs, side rail, dashboard grids and the full sidebar consistently across screens.
+- Keep 4 Cores calculations in `packages/core/src/cores.ts` and their SVG rendering in `apps/mobile/src/components/HexRing.tsx`; this keeps nutrition, training, hydration and recovery rules testable independently of the Today layout.
 - Keep all XP, level, streak, quest, badge and league rules pure and event-driven in `packages/core/src/game.ts`; store actions dispatch events into it so game rules can move server-side without changing UI components.
 - Keep all social rules (privacy/block feed filtering, 16+ age gate, challenges, group streak half-threshold, 1/day game-social push cap and hourly reaction batching) pure in `packages/core/src/social.ts` alongside `game.ts`.
 - Keep cardio timers, pace, tracking types and PR maths pure in `packages/core/src/tracking.ts`, chat moderation in `chat.ts`, and workout share rules in `share.ts`; routes only render and dispatch their results.
@@ -28,7 +27,7 @@
 
 - Workout feed data stays local; social.ts owns visibility, age gates and comment rules, and browser-only lazy photo checks re-encode pixels without metadata and reject unavailable or uncertain moderation.
 
-- Use the semantic corner tokens in `apps/web/src/styles.css` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.
+- Use the semantic corner tokens in `apps/mobile/src/ui/tokens.ts` for all app radii and the shared grouped-list styles for repeated navigation rows, so corner changes remain consistent without altering interaction rules.
 
 - Streak protection stays in the event-driven game module; story image export uses a shared height-aware renderer so milestones and monthly stories retain the logo and footer in both ratios.
 
