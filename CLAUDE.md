@@ -84,6 +84,11 @@ bunx expo install <package>
   `EXPO_PUBLIC_FAKE_MUSIC=1` (or `free`, `no-device`, `not-invited`).
 - Spotify is a Personal tier app until Business access is approved: only testers on its dashboard allowlist connect.
   Sign-in is PKCE, with no client secret anywhere. `SPOTIFY_SCOPES` is fixed by a test.
+- Squad: rules in `packages/core/src/squad.ts`, `league-week.ts` and `moderation.ts`, calls in `packages/api/src/squad.ts`,
+  screens in `src/app/squad` and `src/components/squad`. Posts and comments only go through the `squad` edge function,
+  which runs the word filter and strips photo metadata. Food, body and health data never appear in Squad.
+- Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
+  It must agree with `rankLeague` in core (`test:squad` checks).
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.
@@ -156,8 +161,15 @@ that only finished workouts count in game-sync (seeds and deletes its own member
 bun run test:workouts
 ```
 
+Check Squad through packages/api: friends, blocks, posts, comments, reports and a league reset for a test week (seeds
+and deletes its own members):
+
+```bash
+bun run test:squad
+```
+
 Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
-`-- --delete` removes it):
+`-- --two` makes two, Jake and Sam, for Squad; `-- --delete` removes them):
 
 ```bash
 bun run test:sim-user
@@ -218,8 +230,7 @@ bun run auth:smtp -- --domain-verified
 - Share: add Copy link once public share links exist.
 - Split recap, notifications and group-share into pure core logic and app code. (Workout-session rules now
   live in `packages/core/src/workout-session.ts`.)
-- Mobile: Fuel, Train, Squad and the + Log entries are placeholders.
-- Mobile onboarding: add Apple and Google sign-in, and join groups from invites once Squad has a
-  back end.
+- Mobile: groups and challenges in Squad, and push notifications (`notification_queue` is filled but nothing sends it).
+- Mobile onboarding: add Apple and Google sign-in, and join groups from invites.
 - The web demo is frozen: no Lovable compatibility needed. apps/web is kept for reference and
   shared-code testing only.

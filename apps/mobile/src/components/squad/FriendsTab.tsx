@@ -42,7 +42,7 @@ export function FriendsTab() {
           <Text variant="caption" tone="muted">By weekly XP</Text>
           {table.map((p) => <Row key={p.id} p={p} />)}
         </Card>
-      ) : people.isPending ? null : people.isError ? (
+      ) : people.isPending || incoming.length ? null : people.isError ? (
         <EmptyState title="Could not load your friends" body="Check your connection." action={{ label: "Try again", onPress: () => void people.refetch() }} />
       ) : (
         <EmptyState icon={<Users size={40} color={c.accentText} />} title="No friends yet" body="Add someone by their username, or send them your invite link." />

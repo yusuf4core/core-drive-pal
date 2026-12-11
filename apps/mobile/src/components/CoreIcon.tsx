@@ -1,4 +1,4 @@
-import Svg, { Circle, Defs, FeDropShadow, Filter, G, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 import { CORE_ICON_PATHS, HEX_FILLED, ICON_BOX } from "@/components/icon-paths";
 import { useColours, type CoreKey } from "@/ui";
 
@@ -33,6 +33,8 @@ export function LogHex({ size = 60, colour, lift }: { size?: number; colour: str
   const pad = room * unit;
   const width = ICON_BOX.width + 2 * pad;
   const height = ICON_BOX.height + 2 * pad;
+  // The shadow falls a little below.
+  const drop = 3 * unit;
   return (
     <Svg width={size * ASPECT + 2 * room} height={size + 2 * room} viewBox={`${-pad} ${-pad} ${width} ${height}`} accessible={false} style={room ? { margin: -room } : undefined}>
       {lift?.kind === "glow" ? (
@@ -50,16 +52,21 @@ export function LogHex({ size = 60, colour, lift }: { size?: number; colour: str
         </>
       ) : null}
       {lift?.kind === "shadow" ? (
-        <Defs>
-          {/* The filter's own frame is the whole canvas, so nothing is cut off at the hexagon's box. */}
-          <Filter id="log-shadow" filterUnits="userSpaceOnUse" x={-pad} y={-pad} width={width} height={height}>
-            <FeDropShadow dx={0} dy={4 * unit} stdDeviation={5 * unit} floodColor="#000000" floodOpacity={0.24} />
-          </Filter>
-        </Defs>
+        <>
+          <Defs>
+            {/* A gradient, not a blur filter: on iOS the filter spreads past the canvas and is cut off square. */}
+            <RadialGradient id="log-shadow" gradientUnits="userSpaceOnUse" cx={cx} cy={cy + drop} r={width / 2}>
+              <Stop offset="0.5" stopColor="#000000" stopOpacity={0.17} />
+              <Stop offset="0.65" stopColor="#000000" stopOpacity={0.09} />
+              <Stop offset="0.8" stopColor="#000000" stopOpacity={0.035} />
+              <Stop offset="0.9" stopColor="#000000" stopOpacity={0.01} />
+              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={cx} cy={cy + drop} r={width / 2} fill="url(#log-shadow)" />
+        </>
       ) : null}
-      <G filter={lift?.kind === "shadow" ? "url(#log-shadow)" : undefined}>
-        <Path d={HEX_FILLED} fill={colour} />
-      </G>
+      <Path d={HEX_FILLED} fill={colour} />
       <Path d={`M${cx - arm} ${cy}H${cx + arm}M${cx} ${cy - arm}V${cy + arm}`} stroke="#ffffff" strokeWidth={20} strokeLinecap="round" fill="none" />
     </Svg>
   );

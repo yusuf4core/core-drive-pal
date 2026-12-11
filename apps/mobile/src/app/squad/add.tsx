@@ -50,16 +50,17 @@ export default function AddFriends() {
 }
 
 function Found({ m }: { m: Member }) {
+  const c = useColours();
   const toast = useToast();
   const { ask, accept } = useFriendActions();
   const failed = (e: Error) => toast(e.message, "error");
   return (
-    <Card style={{ padding: space.lg }}>
+    <Card style={{ padding: space.lg, backgroundColor: c.surface2 }}>
       <Person p={m} />
       {m.relation === "none" ? <Button label="Add friend" loading={ask.isPending} onPress={() => ask.mutate(m.id, { onSuccess: (s) => toast(s === "accepted" ? `You and ${m.firstName} are friends.` : "Request sent."), onError: failed })} /> : null}
       {m.relation === "incoming" ? <Button label="Accept request" loading={accept.isPending} onPress={() => accept.mutate(m.id, { onSuccess: () => toast(`You and ${m.firstName} are friends.`), onError: failed })} /> : null}
       {m.relation === "outgoing" ? <Text tone="muted">Request sent</Text> : null}
-      {m.relation === "friend" ? <Button label="View friend" variant="secondary" onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: m.id } })} /> : null}
+      {m.relation === "friend" ? <Button label="View friend" onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: m.id } })} /> : null}
       {m.relation === "self" ? <Text tone="muted">That’s you.</Text> : null}
     </Card>
   );

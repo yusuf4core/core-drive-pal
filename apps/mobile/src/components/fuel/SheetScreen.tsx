@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@/lib/keyboard";
 import { onNearEnd } from "@/lib/paging";
 import { IconButton, space, Text, useColours } from "@/ui";
 
@@ -12,9 +13,11 @@ type Props = { title: string; subtitle?: string; children: ReactNode; footer?: R
 export function SheetScreen({ title, subtitle, children, footer, scroll = true, onScrollNearEnd }: Props) {
   const c = useColours();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   const body = { paddingHorizontal: space.xl, paddingBottom: space.xl, gap: space.lg };
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.surface }}>
+    // Not KeyboardAvoidingView: it takes the sheet to start at the top of the screen, so it stops short of the keyboard.
+    <View style={{ flex: 1, backgroundColor: c.surface, paddingBottom: keyboard }}>
       {/* collapsable={false}: a form sheet expects its header as one native view beside the scroll view. */}
       <View collapsable={false} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.md }}>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -34,8 +37,8 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
       ) : (
         <View style={[{ flex: 1 }, body]}>{children}</View>
       )}
-      {footer ? <View collapsable={false} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
-    </KeyboardAvoidingView>
+      {footer ? <View collapsable={false} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: keyboard ? space.md : Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
+    </View>
   );
 }
 

@@ -24,7 +24,7 @@ export default function FriendCard() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {stats.map(([label, value]) => (
           <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexBasis: "28%", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: 2, alignItems: "center" }}>
-            <Text variant="caption" tone="muted">{label}</Text>
+            <Text variant="caption" tone="muted" align="center">{label}</Text>
             <Text variant="heading" align="center">{value}</Text>
           </View>
         ))}

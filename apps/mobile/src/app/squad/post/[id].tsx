@@ -15,6 +15,7 @@ import { showSupport } from "@/components/squad/support";
 import { useSettings } from "@/data/progress";
 import { useComments, usePost, usePostActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
+import { useKeyboardHeight } from "@/lib/keyboard";
 import { choose, type Choice } from "@/lib/choose";
 import { Card, EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
 
@@ -106,7 +107,8 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
   const settings = useSettings().data;
   const { comment } = usePostActions();
   const [body, setBody] = useState("");
-  const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg };
+  const keyboard = useKeyboardHeight();
+  const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg };
   if (settings && !settings.posts_on) return <View style={frame}><Text variant="caption" tone="muted" align="center">Comments are off. Turn posting on in Settings, Squad.</Text></View>;
   const send = () => {
     const text = body.trim();
