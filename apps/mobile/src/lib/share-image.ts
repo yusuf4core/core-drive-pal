@@ -28,7 +28,8 @@ export async function renderPng(svg: Svg, size: { width: number; height: number 
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
-  file.write(base64, { encoding: "base64" });
+  // Waits for the whole picture: whatever reads it next would otherwise find an empty file.
+  await file.write(base64, { encoding: "base64" });
   return file.uri;
 }
 

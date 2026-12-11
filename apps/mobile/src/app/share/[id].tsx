@@ -74,6 +74,8 @@ export default function ShareScreen() {
   const [busy, setBusy] = useState<"save" | "share" | "instagram" | null>(null);
   const [instagram, setInstagram] = useState(false);
   const svg = useRef<Svg>(null);
+  /** The name of the picture that svg holds. */
+  const drawn = useRef("");
   const loaded = useRef(new Set<string>());
 
   useEffect(() => {
@@ -89,10 +91,12 @@ export default function ShareScreen() {
   }
 
   const stats = picked ?? defaultPickedStats(cards);
-  const sceneOf = (card: ShareCardId) => shareScene(card, cards, { style, size, picked: stats, hasPhoto: photo !== null });
+  const sceneOf = (card: ShareCardId, at = size) => shareScene(card, cards, { style, size: at, picked: stats, hasPhoto: photo !== null });
   const current = cards.ids[Math.min(index, cards.ids.length - 1)]!;
-  const scene = sceneOf(current);
-  const exportName = `export-${current}-${style}-${size}-${photo ?? ""}`;
+  const exportNameAt = (at: ShareSize) => `export-${current}-${style}-${at}-${photo ?? ""}`;
+  // A Story fills the screen, so Instagram always gets that size, whichever one is on show.
+  const exportSize = busy === "instagram" ? "story" : size;
+  const exportName = exportNameAt(exportSize);
   const needsPhoto = current === "photo" && !photo;
 
   // Each card fits the space left by the header, the controls and the buttons, whatever the phone.
@@ -102,13 +106,17 @@ export default function ShareScreen() {
   const step = cardW + space.md;
   const side = (window.width - cardW) / 2;
 
-  const makePng = async () => {
-    const node = svg.current;
-    if (!node) throw new Error("The card is not ready");
-    // The logo and photo load on their own time: wait for them, so no picture is ever missing.
-    const prefix = `${exportName}-`;
+  const makePng = async (at: ShareSize) => {
+    const name = exportNameAt(at);
+    const scene = sceneOf(current, at);
     const until = Date.now() + 4000;
-    while ([...loaded.current].filter((k) => k.startsWith(prefix)).length < imagesIn(scene) && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+    const pause = () => new Promise((r) => setTimeout(r, 50));
+    // A change of size is drawn first.
+    while (drawn.current !== name && Date.now() < until) await pause();
+    const node = svg.current;
+    if (!node || drawn.current !== name) throw new Error("The card is not ready");
+    // The logo and photo load on their own time: wait for them, so no picture is ever missing.
+    while ([...loaded.current].filter((k) => k.startsWith(`${name}-`)).length < imagesIn(scene) && Date.now() < until) await pause();
     return renderPng(node, scene, shareFileName(cards.title, current));
   };
 
@@ -116,7 +124,7 @@ export default function ShareScreen() {
     if (busy) return;
     setBusy(kind);
     try {
-      const uri = await makePng();
+      const uri = await makePng(kind === "instagram" ? "story" : size);
       if (kind === "save") {
         if (await saveToPhotos(uri)) {
           haptic.success();
@@ -208,7 +216,7 @@ export default function ShareScreen() {
 
       {/* The picture itself, off screen, at the size that comes out at exactly the card's pixels. */}
       <View pointerEvents="none" style={{ position: "absolute", left: 10000, top: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <ShareCardView key={exportName} svgRef={svg} scene={scene} width={PixelRatio.roundToNearestPixel(pointsFor(scene.width))} photo={photo} body={body} name={exportName} onImage={(k) => loaded.current.add(k)} />
+        <ShareCardView key={exportName} svgRef={(node) => { svg.current = node; if (node) drawn.current = exportName; }} scene={sceneOf(current, exportSize)} width={PixelRatio.roundToNearestPixel(pointsFor(sceneOf(current, exportSize).width))} photo={photo} body={body} name={exportName} onImage={(k) => loaded.current.add(k)} />
       </View>
     </SheetScreen>
   );
