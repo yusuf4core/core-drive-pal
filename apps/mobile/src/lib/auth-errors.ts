@@ -1,11 +1,5 @@
 // Supabase auth errors in plain words.
 
-/**
- * Where links in auth emails go: a web page that hands over to the app (a universal link once it is
- * installed). Must be in the Supabase auth redirect allow list (packages/api/scripts/auth-config.ts).
- */
-export const AUTH_REDIRECT_URL = "https://app.4corefuel.com/auth/confirm";
-
 export function authMessage(error: { message: string } | null | undefined): string {
   const m = error?.message ?? "";
   if (/invalid login credentials/i.test(m)) return "That email and password do not match.";

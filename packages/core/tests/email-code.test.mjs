@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { cleanEmailCode, codeSentLine, emailLinkType, isCompleteEmailCode, resendLabel, resendSecondsLeft, RESEND_COOLDOWN_SECONDS } from "../src/email-code.ts";
+import { cleanEmailCode, codeSentLine, isCompleteEmailCode, resendLabel, resendSecondsLeft, RESEND_COOLDOWN_SECONDS } from "../src/email-code.ts";
 
 describe("email codes", () => {
   it("keeps only the digits from typed or pasted text", () => {
@@ -30,10 +30,5 @@ describe("email codes", () => {
   });
   it("says where the code went", () => {
     expect(codeSentLine("sam@example.com")).toBe("We sent a 6-digit code to sam@example.com.");
-  });
-  it("reads the link type", () => {
-    expect(emailLinkType("recovery")).toBe("recovery");
-    expect(emailLinkType("signup")).toBe("signup");
-    expect(emailLinkType(undefined)).toBe("signup");
   });
 });

@@ -241,8 +241,6 @@ function RootStack() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
-        <Stack.Screen name="auth/callback" />
-        <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />

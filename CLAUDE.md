@@ -63,10 +63,9 @@ bunx expo install <package>
 
 - `ios/` and `android/` are generated from `app.config.ts` and git-ignored. Never edit them by hand.
 - Design tokens and base components live in `apps/mobile/src/ui`. Screens use them, not raw colours.
-- Sign-up and password reset use a 6-digit email code (`EmailCodeForm`). The email's button goes to
-  https://app.4corefuel.com/auth/confirm, a universal link into the app (`src/app/auth/confirm.tsx`),
-  and a page in apps/web otherwise. `bun run auth:config` applies the code length and branded
-  templates from `packages/api/src/email-templates.ts`.
+- Sign-up and password reset use a 6-digit email code (`EmailCodeForm`). The emails show only the code,
+  with nothing to click, and no auth redirect URLs are allowed. `bun run auth:config` applies the code
+  length, branded templates (`packages/api/src/email-templates.ts`) and redirect settings.
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
