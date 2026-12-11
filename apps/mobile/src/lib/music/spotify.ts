@@ -1,13 +1,13 @@
 // Spotify through its Web API, signed in with PKCE. The tokens stay in this phone's secure store: they never go to
 // 4Core's server, and there is no client secret. The rules are in packages/core/src/music-player.ts.
-import { SPOTIFY_REDIRECT, base64Url, playableId, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens, type SpotifyTokens } from "@4core/core/music-player";
+import { SPOTIFY_REDIRECT, base64Url, playableId, spotifyAccount, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens, type SpotifyTokens } from "@4core/core/music-player";
 import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync, getRandomBytes } from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { services } from "@/lib/env";
 import { secureStorage } from "@/lib/secure-storage";
 import { MusicProblem, type MusicPlayer } from "./types";
 
-const API = "https://api.spotify.com/v1/me/player";
+const API = "https://api.spotify.com/v1/me";
 const TOKEN = "https://accounts.spotify.com/api/token";
 const KEY = "fourcore.spotify";
 
@@ -22,6 +22,14 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 }
 
 const json = (r: Response): Promise<unknown> => r.json().catch(() => null);
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text || null;
+  }
+}
 
 const askForTokens = (body: string) => send(TOKEN, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
 
@@ -75,7 +83,8 @@ async function call(method: "GET" | "PUT" | "POST", path: string, body?: object)
   let r = await go(await accessToken());
   if (r.status === 401) r = await go(await accessToken(true));
   if (r.status === 204) return null;
-  const answer = await json(r);
+  // Not always JSON: an account that is not on the allowlist gets a line of text.
+  const answer = parsed(await r.text().catch(() => ""));
   if (r.ok) return answer;
   if (r.status === 429) quietUntil = Date.now() + Math.min(Number(r.headers.get("Retry-After") ?? 5) || 5, 120) * 1000;
   throw new MusicProblem(spotifyProblem(r.status, answer));
@@ -99,18 +108,22 @@ export const spotify: MusicPlayer = {
     return true;
   },
 
+  async checkAccount() {
+    if (spotifyAccount(await call("GET", "")) === "free") throw new MusicProblem("premium");
+  },
+
   disconnect: forget,
 
-  nowPlaying: async () => spotifyNowPlaying(await call("GET", "?additional_types=track,episode")),
-  play: async () => void (await call("PUT", "/play")),
-  pause: async () => void (await call("PUT", "/pause")),
-  next: async () => void (await call("POST", "/next")),
-  previous: async () => void (await call("POST", "/previous")),
+  nowPlaying: async () => spotifyNowPlaying(await call("GET", "/player?additional_types=track,episode")),
+  play: async () => void (await call("PUT", "/player/play")),
+  pause: async () => void (await call("PUT", "/player/pause")),
+  next: async () => void (await call("POST", "/player/next")),
+  previous: async () => void (await call("POST", "/player/previous")),
 
   async playPlaylist(playlist) {
     const uri = playableId(playlist, "spotify");
     if (!uri) return false;
-    await call("PUT", "/play", { context_uri: uri });
+    await call("PUT", "/player/play", { context_uri: uri });
     return true;
   },
 };

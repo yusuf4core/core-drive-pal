@@ -17,6 +17,8 @@ export interface MusicPlayer {
   isConnected(): Promise<boolean>;
   /** Asks the member to connect. False when they say no. */
   connect(): Promise<boolean>;
+  /** After connecting: throws "premium" or "not-invited" when this account cannot be controlled. */
+  checkAccount?(): Promise<void>;
   disconnect(): Promise<void>;
   nowPlaying(): Promise<NowPlaying | null>;
   play(): Promise<void>;
