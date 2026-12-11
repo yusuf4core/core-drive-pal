@@ -23,6 +23,8 @@ import { useLiveState } from "@/lib/live-workout";
 import { canShareToInstagram, openShareSheet, pointsFor, preparePhoto, renderPng, saveToPhotos, shareToInstagram } from "@/lib/share-image";
 import { Button, Chip, EmptyState, SegmentedControl, radius, space, Text, useColours, useToast } from "@/ui";
 
+const PREPARING = "Preparing...";
+
 /** Behind a sticker, so white or black ink can be seen. It is not part of the picture. */
 const STICKER_GROUND: Record<ShareStyle, string> = { dark: "#3d3d3d", light: "#e4e4e4" };
 
@@ -77,10 +79,31 @@ export default function ShareScreen() {
   /** The name of the picture that svg holds. */
   const drawn = useRef("");
   const loaded = useRef(new Set<string>());
+  /** The pictures (logo, photo) of each drawing that have loaded, to know when a card can be saved. */
+  const [ready, setReady] = useState("");
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     void canShareToInstagram().then(setInstagram);
   }, []);
+
+  const current = cards ? cards.ids[Math.min(index, cards.ids.length - 1)]! : "summary";
+  const exportNameAt = (at: ShareSize) => `export-${current}-${style}-${at}-${photo ?? ""}`;
+  // A Story fills the screen, so Instagram always gets that size, whichever one is on show.
+  const exportSize = busy === "instagram" ? "story" : size;
+  const exportName = exportNameAt(exportSize);
+  // Most cards are drawn at once. Only one that takes a moment shows as preparing, so a swipe never flickers, and
+  // never for longer than makePng would wait.
+  useEffect(() => {
+    setSlow(false);
+    if (ready === exportName) return;
+    const on = setTimeout(() => setSlow(true), 250);
+    const off = setTimeout(() => setSlow(false), 4000);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [ready, exportName]);
 
   if (!workout || !cards) {
     return (
@@ -92,12 +115,14 @@ export default function ShareScreen() {
 
   const stats = picked ?? defaultPickedStats(cards);
   const sceneOf = (card: ShareCardId, at = size) => shareScene(card, cards, { style, size: at, picked: stats, hasPhoto: photo !== null });
-  const current = cards.ids[Math.min(index, cards.ids.length - 1)]!;
-  const exportNameAt = (at: ShareSize) => `export-${current}-${style}-${at}-${photo ?? ""}`;
-  // A Story fills the screen, so Instagram always gets that size, whichever one is on show.
-  const exportSize = busy === "instagram" ? "story" : size;
-  const exportName = exportNameAt(exportSize);
   const needsPhoto = current === "photo" && !photo;
+  // The card is still being drawn, or its picture is being made: the buttons say so rather than fading.
+  const preparing = !needsPhoto && (busy !== null || slow);
+  const markReady = () => {
+    const name = drawn.current;
+    const want = name === exportName ? imagesIn(sceneOf(current, exportSize)) : Infinity;
+    if ([...loaded.current].filter((k) => k.startsWith(`${name}-`)).length >= want) setReady(name);
+  };
 
   // Each card fits the space left by the header, the controls and the buttons, whatever the phone.
   const frame = SHARE_SIZES[size];
@@ -156,9 +181,9 @@ export default function ShareScreen() {
           {/* Held above the buttons, not in the scroll, so choosing a photo is always in full view. */}
           {current === "photo" ? <PhotoPicker onPick={usePicture} /> : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            {instagram ? <Button label="Instagram Stories" onPress={() => void run("instagram")} loading={busy === "instagram"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
-            <Button label="Save image" variant="secondary" icon={<Download size={18} color={c.text} />} onPress={() => void run("save")} loading={busy === "save"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
-            <Button label="Share" variant={instagram ? "secondary" : "primary"} icon={<Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} loading={busy === "share"} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
+            {instagram ? <Button label={preparing ? PREPARING : "Instagram Stories"} onPress={() => void run("instagram")} waiting={preparing} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
+            <Button label={preparing ? PREPARING : "Save image"} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
+            <Button label={preparing ? PREPARING : "Share"} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={needsPhoto} style={{ flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md }} />
           </View>
         </View>
       }
@@ -219,7 +244,7 @@ export default function ShareScreen() {
 
       {/* The picture itself, off screen, at the size that comes out at exactly the card's pixels. */}
       <View pointerEvents="none" style={{ position: "absolute", left: 10000, top: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <ShareCardView key={exportName} svgRef={(node) => { svg.current = node; if (node) drawn.current = exportName; }} scene={sceneOf(current, exportSize)} width={PixelRatio.roundToNearestPixel(pointsFor(sceneOf(current, exportSize).width))} photo={photo} body={body} name={exportName} onImage={(k) => loaded.current.add(k)} />
+        <ShareCardView key={exportName} svgRef={(node) => { svg.current = node; if (node) { drawn.current = exportName; markReady(); } }} scene={sceneOf(current, exportSize)} width={PixelRatio.roundToNearestPixel(pointsFor(sceneOf(current, exportSize).width))} photo={photo} body={body} name={exportName} onImage={(k) => { loaded.current.add(k); markReady(); }} />
       </View>
     </SheetScreen>
   );

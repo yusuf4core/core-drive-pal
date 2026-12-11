@@ -86,7 +86,7 @@ function Panel({ mode }: { mode: Mode }) {
       <View style={{ flexDirection: "row", gap: 20, alignItems: "center" }}>
         <View style={{ gap: 6 }}>
           {label("+ Log")}
-          <LogHex size={60} colour={p.accent} />
+          <LogHex size={60} colour={p.accent} lift={mode === "dark" ? { kind: "glow", colour: p.accentText } : { kind: "shadow" }} />
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           {label("4 Cores")}
@@ -104,6 +104,21 @@ function Panel({ mode }: { mode: Mode }) {
   );
 }
 
+/** + Log on what it floats over: the page, a card, grey and a busy picture. Its glow or shadow must never show an edge. */
+function LogGrounds({ mode }: { mode: Mode }) {
+  const p = palette[mode];
+  const button = <LogHex size={60} colour={p.accent} lift={mode === "dark" ? { kind: "glow", colour: p.accentText } : { kind: "shadow" }} />;
+  return (
+    <View style={{ flexDirection: "row", borderRadius: 20, overflow: "hidden" }}>
+      {["#ffffff", "#8a8a8a", p.bg].map((ground) => <View key={ground} style={{ flex: 1, height: 130, backgroundColor: ground, alignItems: "center", justifyContent: "center" }}>{button}</View>)}
+      <View style={{ flex: 1, height: 130, alignItems: "center", justifyContent: "center" }}>
+        <Image source={require("../../../assets/images/icon.png")} resizeMode="cover" style={{ position: "absolute", width: 260, height: 260, opacity: 0.8 }} />
+        {button}
+      </View>
+    </View>
+  );
+}
+
 export default function IconPreview() {
   if (!__DEV__) return <Redirect href="/" />;
   return (
@@ -111,6 +126,8 @@ export default function IconPreview() {
       <Stack.Screen options={{ headerShown: false }} />
       <Panel mode="light" />
       <Panel mode="dark" />
+      <LogGrounds mode="light" />
+      <LogGrounds mode="dark" />
     </ScrollView>
   );
 }

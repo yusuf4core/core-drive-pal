@@ -11,22 +11,24 @@ type Props = {
   icon?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
+  /** Cannot be pressed yet, and its label says why ("Preparing..."). It keeps its full colour. */
+  waiting?: boolean;
   style?: ViewStyle;
 };
 
 /** A pill button, 52pt high like the web app's .fc-btn. */
-export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, style }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style }: Props) {
   const c = useColours();
   const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent" }[variant];
   const fg = variant === "primary" ? c.onAccent : c.text;
-  const inactive = disabled || loading;
+  const inactive = disabled || loading || waiting;
   return (
     <Pressable
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityState={{ disabled: inactive, busy: loading || waiting }}
       style={({ pressed }) => [
         { minHeight: 52, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
         pressed && { opacity: 0.8 },
