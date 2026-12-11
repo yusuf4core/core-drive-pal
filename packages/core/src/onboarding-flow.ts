@@ -4,6 +4,7 @@ import { computeTargets, type ActivityLevel, type DailyTargets, type GoalType, t
 import { ageBandDefaults, defaultPendingOnboarding, onboardingGoalPhrase, timeForTrainingSlot, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
 import { ACCOUNT_MIN_AGE, ageOn, parseDateOfBirth } from "./signup.ts";
 import { availableSplits, DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences, type Split, type TailoredPlan } from "./training-plan.ts";
+import { isBodyResponse, type BodyResponse } from "./body-response.ts";
 import { SLEEP_GOAL_HOURS, formatLitres, type CoreId } from "./cores.ts";
 import { ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
 
@@ -15,6 +16,8 @@ export type OnboardingAnswers = PendingOnboarding & {
   equipment: Equipment | null;
   sex: Sex | null;
   activity: ActivityLevel | null;
+  /** “How does your body usually respond?”, optional. */
+  bodyResponse: BodyResponse | null;
   /** Kept as typed, so a half-typed number survives a restart. */
   heightCm: string;
   weightKg: string;
@@ -67,6 +70,7 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     equipment: null,
     sex: null,
     activity: null,
+    bodyResponse: null,
     heightCm: "",
     weightKg: "",
     firstDrinkDay: null,
@@ -110,6 +114,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     equipment: pickOrNull(r["equipment"], EQUIPMENT_OPTIONS.map((o) => o.id)),
     sex: pickOrNull(r["sex"], SEX_OPTIONS.map((o) => o.id)),
     activity: pickOrNull(r["activity"], ["sedentary", "light", "moderate", "active", "athlete"] as const),
+    bodyResponse: isBodyResponse(r["bodyResponse"]) ? r["bodyResponse"] : null,
     heightCm: text(r["heightCm"], 5).replace(/[^\d.]/g, ""),
     weightKg: text(r["weightKg"], 5).replace(/[^\d.]/g, ""),
     bestLifts: restoreBestLifts(r["bestLifts"]),
@@ -188,7 +193,7 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   const preferences = onboardingPlanPreferences(a, age);
   const plan = generateTrainingPlan({ days: a.trainingDays, goal, age, preferences });
   const targets = computeTargets(
-    { sex: a.sex ?? "male", heightCm, weightKg, activity: a.activity ?? "moderate", trainingDays: a.trainingDays, diet: "omnivore", goal },
+    { sex: a.sex ?? "male", heightCm, weightKg, activity: a.activity ?? "moderate", trainingDays: a.trainingDays, diet: "omnivore", goal, bodyResponse: a.bodyResponse },
     age,
     true,
   );
@@ -259,6 +264,7 @@ export type ProfileForPlan = {
   activity: OnboardingAnswers["activity"];
   height_cm: number | null;
   weight_kg: number | null;
+  body_response?: string | null;
 };
 
 /**
@@ -280,6 +286,7 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
     timeSlot: timeSlot ?? base.timeSlot,
     sex: p.sex,
     activity: p.activity,
+    bodyResponse: isBodyResponse(p.body_response) ? p.body_response : null,
     heightCm: p.height_cm !== null ? String(p.height_cm) : "",
     weightKg: p.weight_kg !== null ? String(p.weight_kg) : "",
     healthConsent: true,

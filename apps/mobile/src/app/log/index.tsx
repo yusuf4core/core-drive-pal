@@ -3,7 +3,7 @@ import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { router, type Href } from "expo-router";
-import { BedDouble, ChevronRight, Copy, Droplet, Dumbbell, MessageSquareText, PenLine, ScanBarcode, Search, Timer, Utensils } from "lucide-react-native";
+import { BedDouble, ChevronRight, Copy, Droplet, Dumbbell, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -114,6 +114,7 @@ export default function LogSheet() {
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title="Start workout" detail="Today’s session" onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
             <Tile icon={<Timer size={22} color={c.core.performance} />} title="Log a session" detail="Class, club run or sport" onPress={() => go("/log/session")} />
             <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title="Log sleep" detail="Last night" onPress={() => go("/log/sleep")} />
+            <Tile icon={<Scale size={22} color={c.core.energy} />} title="Log weight" detail="Only you see it" onPress={() => go("/log/weight")} />
           </View>
 
           {/* Step 13: "Describe a meal" lands here, behind FEATURES.describeMeal. Logs with source "describe". */}

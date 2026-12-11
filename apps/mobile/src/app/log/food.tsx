@@ -1,5 +1,8 @@
 import { searchCatalogue, searchOff } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
+import { isBodyResponse } from "@4core/core/body-response";
+import { userProfileFromRow } from "@4core/core/game-replay";
+import { mealIdeas } from "@4core/core/meal-ideas";
 import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4core/core/foods";
 import { spaceUnits } from "@4core/core/portion";
 import { clockTime, draftFromEntry, entryPortion, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
@@ -13,6 +16,7 @@ import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeabl
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
+import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
 import { Button, Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours, useToast } from "@/ui";
@@ -98,6 +102,9 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
 
   const today = localDateKey();
   const open = (h: Hit) => openConfirm({ drafts: [h.entry ? draftFromEntry(h.entry, "search") : draftFromFood(h.food, "search", { shared: h.shared })], meal, date: today });
+  const { data: profile } = useProfile();
+  const response = isBodyResponse(profile?.body_response) ? profile.body_response : null;
+  const ideas = useMemo(() => (response && response !== "not-sure" && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
   const staples = UK_FOODS.slice(0, 12).map((f): Hit => ({ food: f, shared: true }));
   const results: Hit[] = q ? (remote.q === q ? remote.items.map((f) => ({ food: f, shared: !f.id.startsWith("saved:") })) : []) : staples;
 
@@ -111,6 +118,12 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
         <View style={{ gap: space.sm }}>
           <SectionLabel>{q ? "Your foods" : "Recent and saved"}</SectionLabel>
           {local.map((h) => <FoodHit key={`l-${h.food.id}-${h.entry?.id ?? ""}`} hit={h} onPress={() => open(h)} />)}
+        </View>
+      ) : null}
+      {!q && ideas ? (
+        <View style={{ gap: space.sm }}>
+          <SectionLabel>{ideas.title}</SectionLabel>
+          {ideas.foods.map((f) => <FoodHit key={`i-${f.id}`} hit={{ food: f, shared: true }} onPress={() => open({ food: f, shared: true })} />)}
         </View>
       ) : null}
       <View style={{ gap: space.sm }}>

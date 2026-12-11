@@ -147,6 +147,7 @@ exports[`scoring versions a version’s rules never change once it is out 1`] = 
     "challenge_finish": "20/5/week",
     "challenge_win": "50/5/week",
     "coach_action": "10/2/day/everyday",
+    "core_closed": "10/4/day/everyday",
     "daily_quest": "20/3/day",
     "food_log_complete": "20/1/day/everyday",
     "friend_joined": "100/10/month",

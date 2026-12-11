@@ -14,6 +14,8 @@ import {
 } from "@4core/core/onboarding-flow";
 import { validateSignUp, type SignUpField } from "@4core/core/signup";
 import { availableSplits } from "@4core/core/training-plan";
+import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
+import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { Flame, MailCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Share, View } from "react-native";
@@ -210,6 +212,15 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
           <View accessibilityRole="radiogroup" accessibilityLabel="Day to day" style={{ gap: 10 }}>
             {ACTIVITY_OPTIONS.map((o) => (
               <PillRow key={o.id} label={o.label} selected={(a.activity ?? "moderate") === o.id} onPress={() => update({ activity: o.id })} />
+            ))}
+          </View>
+        </View>
+        <View style={{ gap: 10 }}>
+          <BodyResponseHeading />
+          <Text variant="caption" tone="muted">Optional. Skip it if you like, and change it later in Profile.</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={BODY_RESPONSE_QUESTION} style={{ gap: 10 }}>
+            {BODY_RESPONSES.map((o) => (
+              <PillRow key={o.id} label={o.label} selected={a.bodyResponse === o.id} onPress={() => update({ bodyResponse: a.bodyResponse === o.id ? null : o.id })} />
             ))}
           </View>
         </View>

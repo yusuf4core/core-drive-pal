@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         action: "VIEW",
         autoVerify: true,
-        data: [{ scheme: "https", host: "app.4corefuel.com", pathPrefix: "/auth/confirm" }],
+        data: [{ scheme: "https", host: "app.4corefuel.com", pathPrefix: "/auth/confirm" }, { scheme: "https", host: "app.4corefuel.com", pathPrefix: "/invite" }],
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],

@@ -41,15 +41,17 @@ describe("scoring versions", () => {
       dailyCap, workout: WORKOUT_XP, milestones: milestones.map((m) => [m.days, m.xp]), levelUpXp, freezes: MAX_FREEZES, volume: VOLUME_STEPS,
       level10: levelFromXp(4500).level, standards, notInLeague, keyLifts: REGION_KEY_LIFTS,
     }).toMatchSnapshot();
-    expect(SCORING_VERSIONS.map((v) => [v.version, new Date(v.from).toISOString().slice(0, 10)])).toEqual([[1, "1970-01-01"], [2, "2026-12-12"]]);
-    for (const v of SCORING_VERSIONS) expect([v.xp, v.dailyCap, v.milestones, v.levelUpXp, v.standards]).toEqual([XP_RULES, DAILY_EVERYDAY_XP_CAP, STREAK_MILESTONES, LEVEL_UP_XP, STRENGTH_STANDARDS]);
+    expect(SCORING_VERSIONS.map((v) => [v.version, new Date(v.from).toISOString().slice(0, 10)])).toEqual([[1, "1970-01-01"], [2, "2026-12-12"], [3, "2026-12-13"]]);
+    // Closing a core earned nothing before version 3.
+    const noCores = { ...XP_RULES, core_closed: { ...XP_RULES.core_closed, xp: 0 }, perfect_day: { ...XP_RULES.perfect_day, xp: 0 } };
+    for (const v of SCORING_VERSIONS) expect([v.xp, v.dailyCap, v.milestones, v.levelUpXp, v.standards]).toEqual([v.version < 3 ? noCores : XP_RULES, DAILY_EVERYDAY_XP_CAP, STREAK_MILESTONES, LEVEL_UP_XP, STRENGTH_STANDARDS]);
   });
 
   test("a log is scored by the rules in force when it was recorded", () => {
-    const v2 = SCORING_VERSIONS[1].from;
-    expect([0, v2 - 1, v2, v2 + 1].map((t) => scoringRulesAt(t).version)).toEqual([1, 1, 2, 2]);
+    const [, { from: v2 }, { from: v3 }] = SCORING_VERSIONS;
+    expect([0, v2 - 1, v2, v3 - 1, v3].map((t) => scoringRulesAt(t).version)).toEqual([1, 1, 2, 2, 3]);
     const snap = replayGame({ ...base, foods: [meal("a", "2026-12-10"), meal("b", "2026-12-14")], nowMs: at("2026-12-14", "20:00") });
-    expect(snap.ledger.map((e) => [e.id, e.scoringVersion])).toEqual([["meal-a", 1], ["meal-b", 2]]);
+    expect(snap.ledger.map((e) => [e.id, e.scoringVersion])).toEqual([["meal-a", 1], ["meal-b", 3]]);
   });
 });
 
@@ -177,7 +179,7 @@ describe("muscle levels move, muscle badges stay", () => {
 });
 
 describe("league XP", () => {
-  // Monday 14 December 2026 on: version 2.
+  // Monday 14 December 2026 on: version 3, where each session also closes Performance for 10.
   const first = "2026-11-30";
   const train = (kg, prs) => [0, 3, 7, 10, 14, 15].map((n) => ({ ...squat(day(first, n), kg), prs }));
   const nowMs = at(day(first, 15), "21:00");
@@ -186,18 +188,79 @@ describe("league XP", () => {
     const s = replayGame({ ...base, workouts: train(145, 0), nowMs });
     const ups = s.ledger.filter((e) => e.type === "muscle_level_up" && e.weekKey === s.weekKey);
     expect(ups.length).toBeGreaterThan(0);
-    expect(s.weeklyXp).toBe(100);
-    expect(s.xp).toBe(6 * 50 + s.ledger.filter((e) => e.type === "muscle_level_up").reduce((n, e) => n + e.xp, 0));
+    expect(s.weeklyXp).toBe(120);
+    expect(s.xp).toBe(6 * 50 + 2 * 10 + s.ledger.filter((e) => e.type === "muscle_level_up").reduce((n, e) => n + e.xp, 0));
   });
 
   test("the same sessions and bests earn the same league XP, whatever the weight", () => {
     const league = (kg) => replayGame({ ...base, workouts: train(kg, 1), nowMs }).weeklyXp;
-    expect([league(20), league(60), league(145), league(220)]).toEqual([120, 120, 120, 120]);
+    expect([league(20), league(60), league(145), league(220)]).toEqual([140, 140, 140, 140]);
   });
 
   test("league XP already earned this week is kept", () => {
     expect(countsInLeague({ type: "muscle_level_up", scoringVersion: 1 })).toBe(true);
     expect(countsInLeague({ type: "muscle_level_up", scoringVersion: 2 })).toBe(false);
-    for (const type of ["meal_logged", "workout_finished", "new_pr", "streak_milestone"]) expect(countsInLeague({ type, scoringVersion: 2 })).toBe(true);
+    for (const type of ["meal_logged", "workout_finished", "new_pr", "streak_milestone", "core_closed"]) expect(countsInLeague({ type, scoringVersion: 3 })).toBe(true);
+  });
+});
+
+describe("closing a core", () => {
+  const D = "2026-12-15";
+  const foods = fullDay(D).map((f) => ({ ...f, kcal: 1300 }));
+  const water = [{ id: "w", date: D, ml: 4000, recordedAt: at(D, "14:00") }];
+  const workouts = [{ id: "k", date: D, prs: 0, volumeKg: 0, plannedSets: 10, workingSets: 5, recordedAt: at(D, "18:00") }];
+  const sleep = [{ date: D, hours: 8, quality: 4, recordedAt: at(D, "07:00") }];
+  const nowMs = at(D, "21:00");
+  const cores = (s) => s.ledger.filter((e) => e.type === "core_closed").map((e) => [e.id, e.xp]);
+  const all = { ...base, foods, water, workouts, sleep, nowMs };
+
+  test("earns 10 XP for each core, once, and 50 more for all 4", () => {
+    const s = replayGame(all);
+    expect(cores(s).sort()).toEqual([["core-energy-" + D, 10], ["core-hydration-" + D, 10], ["core-performance-" + D, 10], ["core-recovery-" + D, 10]]);
+    expect(s.ledger.filter((e) => e.type === "perfect_day").map((e) => [e.id, e.xp])).toEqual([["cores-all-" + D, 50]]);
+    const more = { ...all, foods: [...foods, { ...meal("extra", D, 10, "20:00"), kcal: 900 }], water: [...water, { id: "w2", date: D, ml: 1000, recordedAt: at(D, "20:00") }] };
+    expect(cores(sync(s, more))).toEqual(cores(s));
+    expect(sync(s, all)).toEqual(s);
+  });
+
+  test("a core not closed earns nothing", () => {
+    expect(cores(replayGame({ ...base, foods: foods.slice(0, 2), water: [{ ...water[0], ml: 1000 }], workouts: [{ ...workouts[0], workingSets: 4 }], sleep: [{ ...sleep[0], hours: 7.5 }], nowMs }))).toEqual([]);
+    // Poor sleep does not close Recovery, however long it was.
+    expect(cores(replayGame({ ...base, sleep: [{ ...sleep[0], quality: 2 }], nowMs }))).toEqual([]);
+  });
+
+  test("a can counts for water, and the plan’s training days need more of both", () => {
+    const rest = replayGame({ ...base, foods: [{ id: "c", date: D, meal: "snacks", kind: "4core", protein: 0, qty: 1, recordedAt: at(D, "15:00") }], water: [{ ...water[0], ml: 2650 }], nowMs });
+    expect(cores(rest).map(([id]) => id)).toEqual(["core-hydration-" + D]);
+    // Tuesday 15 December is a training day in this plan, with 500 ml more to drink.
+    const plan = { id: "p", days: [{ id: "a", dayLabel: "Tue", title: "", estMinutes: 0, load: "moderate", exercises: [] }] };
+    const thirsty = { ...base, water: [{ ...water[0], ml: 3000 }], nowMs };
+    expect(cores(replayGame(thirsty))).toHaveLength(1);
+    expect(cores(replayGame({ ...thirsty, plan }))).toEqual([]);
+  });
+
+  test("stays inside the daily cap, though the bonus for all 4 sits on top", () => {
+    const many = [0, 1].map((i) => ({ ...workouts[0], id: `k${i}`, prs: 3, workingSets: 10 }));
+    const s = replayGame({ ...all, workouts: many });
+    expect(s.ledger.filter((e) => e.everyday).reduce((n, e) => n + e.xp, 0)).toBeLessThanOrEqual(DAILY_EVERYDAY_XP_CAP);
+    const capped = SCORING_VERSIONS.map((v) => ({ ...v, dailyCap: 60 }));
+    const c = replayGame({ ...all, versions: capped });
+    expect(c.ledger.filter((e) => e.everyday).reduce((n, e) => n + e.xp, 0)).toBe(60);
+  });
+
+  test("earns nothing for a day before this began", () => {
+    const old = "2026-12-09";
+    const moved = (xs) => xs.map((x) => ({ ...x, id: x.id?.replace(D, old), date: old, recordedAt: x.recordedAt - 6 * 864e5 }));
+    const s = replayGame({ ...base, foods: moved(foods), water: moved(water), workouts: moved(workouts), sleep: moved(sleep), nowMs });
+    expect(s.ledger.filter((e) => e.type === "core_closed" || e.type === "perfect_day")).toEqual([]);
+  });
+
+  test("goes when what closed it is deleted, and only then", () => {
+    const s = replayGame(all);
+    const ids = (input) => sync(s, input).ledger.map((e) => e.id);
+    expect(ids({ ...all, sleep: [] })).not.toContain("core-recovery-" + D);
+    expect(ids({ ...all, sleep: [] })).not.toContain("cores-all-" + D);
+    expect(ids({ ...all, workouts: [] })).not.toContain("core-performance-" + D);
+    expect(ids({ ...all, profile: { ...JAKE_PROFILE, weightKg: 150 } })).toContain("core-energy-" + D);
   });
 });

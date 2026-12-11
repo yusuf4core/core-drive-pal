@@ -94,3 +94,41 @@ describe("isTrainingDay", () => {
     expect(isTrainingDay(prog, new Date(2026, 11, 10))).toBe(false);
   });
 });
+
+describe("a plan that began this week", async () => {
+  const { trainWeek } = await import("../src/train.ts");
+  const at = (d) => new Date(2026, 11, d, 9, 0).toISOString();
+
+  it("never suggests a session from before it began", () => {
+    // Began Friday 11 December: Monday and Wednesday came before it. Friday is done.
+    const sat = new Date(2026, 11, 12);
+    expect(nextUpSession(prog, [done("upper-b", "2026-12-11")], sat, at(11))).toMatchObject({ when: "Next week", doneThisWeek: 1, sessionsThisWeek: 1 });
+    // Began on Saturday, with nothing left this week.
+    expect(nextUpSession(prog, [], sat, at(12))).toMatchObject({ when: "Next week", sessionsThisWeek: 0 });
+  });
+
+  it("still suggests one missed since it began", () => {
+    const next = nextUpSession(prog, [done("upper-b", "2026-12-11")], new Date(2026, 11, 12), at(8));
+    expect(next.day.id).toBe("lower-a");
+    expect(next.when).toBe("Catch up");
+  });
+
+  it("agrees with the week view, whatever day it is, whenever the plan began and whatever is done", () => {
+    const days = ["upper-a", "lower-a", "upper-b"];
+    for (let today = 7; today <= 13; today++) {
+      for (const start of [null, undefined, "2026-11-02T09:00:00Z", ...Array.from({ length: today - 6 }, (_, i) => at(7 + i))]) {
+        for (let mask = 0; mask < 8; mask++) {
+          const workouts = days.flatMap((id, i) => (mask & (1 << i) ? [{ id: `w${i}`, ...done(id, `2026-12-${String(Math.min(today, 7 + i * 2)).padStart(2, "0")}`) }] : []));
+          const now = new Date(2026, 11, today, 9, 0);
+          const next = nextUpSession(prog, workouts, now, start);
+          const week = trainWeek(prog, workouts, now, start);
+          const tag = JSON.stringify({ today, start, mask, when: next.when });
+          expect([tag, next.doneThisWeek, next.sessionsThisWeek]).toEqual([tag, week.done, week.total]);
+          const status = week.items.find((i) => i.day.id === next.day.id).status;
+          if (next.when === "Next week") expect([tag, week.items.filter((i) => ["today", "upcoming", "missed"].includes(i.status)).length]).toEqual([tag, 0]);
+          else expect([tag, status]).toEqual([tag, next.when === "Today" ? "today" : next.when === "Catch up" ? "missed" : "upcoming"]);
+        }
+      }
+    }
+  });
+});

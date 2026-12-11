@@ -1,0 +1,133 @@
+// Squad: friends, posts and what each may show. Pure.
+// Friends only ever see a first name, username, photo, streak, level and weekly XP, and the workouts a member posts.
+// Food, body and health data never appear: sharedWorkout copies only what is listed, so nothing new can slip through.
+import { canonicalExerciseId, currentExerciseName } from "./exercises.ts";
+import { weightsForExercise } from "./muscle-map.ts";
+import { MUSCLE_REGIONS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
+import type { WorkoutEntry } from "./programmes.ts";
+
+export type PostVisibility = "friends" | "private";
+export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: string }> = [
+  { id: "friends", label: "Friends" },
+  { id: "private", label: "Only me" },
+];
+export const MAX_POST_PHOTOS = 4;
+
+export type SharedSet = { weightKg: number; reps: number };
+export type SharedExercise = { exerciseId: string; name: string; sets: SharedSet[] };
+/** The part of a workout that a post shows. */
+export type SharedWorkout = {
+  durationMin: number;
+  sets: number;
+  volumeKg: number;
+  distanceKm: number | null;
+  prs: string[];
+  exercises: SharedExercise[];
+  muscles: { primary: MuscleRegion[]; secondary: MuscleRegion[] };
+};
+
+/** What a post shows of a workout. No heart rate, calories, effort, notes or times of day. */
+export function sharedWorkout(w: WorkoutEntry, weights?: Record<string, MuscleWeight[]>): SharedWorkout {
+  const exercises = w.exercises.flatMap((e): SharedExercise[] => {
+    const sets = e.sets.filter((s) => s.done && s.setType !== "warmup").map((s) => ({ weightKg: s.weightKg, reps: s.reps }));
+    return sets.length ? [{ exerciseId: canonicalExerciseId(e.exerciseId, e.name), name: e.name, sets }] : [];
+  });
+  const top = new Map<MuscleRegion, number>();
+  for (const e of exercises) for (const m of weightsForExercise(e.exerciseId, e.name, weights)) top.set(m.region, Math.max(top.get(m.region) ?? 0, m.weight));
+  return {
+    durationMin: w.durationMin,
+    sets: exercises.reduce((n, e) => n + e.sets.length, 0),
+    volumeKg: Math.round(w.volumeKg),
+    distanceKm: w.cardio && w.cardio.distanceKm > 0 ? w.cardio.distanceKm : null,
+    prs: [...w.prs],
+    exercises,
+    muscles: { primary: MUSCLE_REGIONS.filter((r) => (top.get(r) ?? 0) >= 1), secondary: MUSCLE_REGIONS.filter((r) => (top.get(r) ?? 0) > 0 && (top.get(r) ?? 0) < 1) },
+  };
+}
+
+/** A workout as the database keeps it, for the squad edge function. */
+export type SharedWorkoutRows = {
+  title: string;
+  duration_min: number;
+  volume_kg: number | string;
+  prs: string[];
+  workout_sets: Array<{ exercise_position: number; set_position: number; exercise_id: string; exercise_name: string; weight_kg: number | string; reps: number; done: boolean; set_type: "working" | "warmup" }>;
+  cardio_sessions: Array<{ distance_km: number | string }>;
+};
+
+/** The same, from the database's rows. The server builds it, so a post cannot claim a workout that was not logged. */
+export function sharedWorkoutFromRows(row: SharedWorkoutRows, muscles: ReadonlyArray<{ exercise_id: string | null; region: MuscleRegion; weight: number | string }> = []): SharedWorkout {
+  const exercises = new Map<number, WorkoutEntry["exercises"][number]>();
+  for (const s of [...row.workout_sets].sort((a, b) => a.exercise_position - b.exercise_position || a.set_position - b.set_position)) {
+    const e = exercises.get(s.exercise_position) ?? { exerciseId: s.exercise_id, name: currentExerciseName(s.exercise_id, s.exercise_name), isLower: false, sets: [] };
+    e.sets.push({ weightKg: Number(s.weight_kg), reps: s.reps, rpe: 0, done: s.done, setType: s.set_type });
+    exercises.set(s.exercise_position, e);
+  }
+  const weights: Record<string, MuscleWeight[]> = {};
+  for (const m of muscles) if (m.exercise_id) (weights[m.exercise_id] ??= []).push({ region: m.region, weight: Number(m.weight) });
+  const distanceKm = Number(row.cardio_sessions[0]?.distance_km ?? 0);
+  const shared = sharedWorkout({ durationMin: row.duration_min, volumeKg: Number(row.volume_kg), prs: row.prs, exercises: [...exercises.values()] } as unknown as WorkoutEntry, weights);
+  return { ...shared, distanceKm: distanceKm > 0 ? distanceKm : null };
+}
+
+/** The numbers on a post: time, then distance or volume, then personal bests. */
+export function postStats(w: Pick<SharedWorkout, "durationMin" | "volumeKg" | "distanceKm" | "prs">): Array<{ label: string; value: string }> {
+  const out = [{ label: "Time", value: w.durationMin >= 60 ? `${Math.floor(w.durationMin / 60)} h ${w.durationMin % 60} min` : `${w.durationMin} min` }];
+  if (w.distanceKm) out.push({ label: "Distance", value: `${Math.round(w.distanceKm * 100) / 100} km` });
+  else if (w.volumeKg > 0) out.push({ label: "Volume", value: `${w.volumeKg.toLocaleString("en-GB")} kg` });
+  if (w.prs.length) out.push({ label: w.prs.length === 1 ? "Personal best" : "Personal bests", value: String(w.prs.length) });
+  return out;
+}
+
+/** "Liked by Sam and 12 others". names: people the viewer knows, best first. */
+export function likedBy(total: number, names: readonly string[], liked: boolean): string | null {
+  if (total <= 0) return null;
+  const first = liked ? "you" : names[0];
+  if (!first) return `${total} ${total === 1 ? "like" : "likes"}`;
+  const others = total - 1;
+  if (others <= 0) return `Liked by ${first}`;
+  const second = liked ? names[0] : names[1];
+  if (others === 1 && second) return `Liked by ${first} and ${second}`;
+  return `Liked by ${first} and ${others} ${others === 1 ? "other" : "others"}`;
+}
+
+/** "Now", "5 min", "3 h", "Yesterday", "12 Dec". */
+export function postedAgo(at: number, nowMs: number): string {
+  const min = Math.floor((nowMs - at) / 60_000);
+  if (min < 1) return "Now";
+  if (min < 60) return `${min} min`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)} h`;
+  if (min < 48 * 60) return "Yesterday";
+  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+// ---------------------------------------------------------------- Friends
+
+export const FRIEND_CODE_LENGTH = 8;
+const CODE = /^[A-HJ-NP-Z2-9]{8}$/;
+
+/** A friend code as typed or pasted, or the invite link it came in. Null when it is neither. */
+export function parseFriendCode(raw: string): string | null {
+  const last = /\/invite\/([A-Za-z0-9-]+)/.exec(raw)?.[1] ?? raw;
+  const code = last.replace(/[\s-]/g, "").toUpperCase();
+  return CODE.test(code) ? code : null;
+}
+
+/** "ABCD-2345", easier to read out. */
+export const formatFriendCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
+export const inviteLink = (code: string) => `https://app.4corefuel.com/invite/${code}`;
+export const inviteMessage = (code: string) => `Train with me on 4Core. Add me with this link: ${inviteLink(code)} or my friend code, ${formatFriendCode(code)}.`;
+
+/** Members can search once they have typed this much of a username. */
+export const SEARCH_MIN = 3;
+export const searchTerm = (raw: string) => raw.trim().replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 20);
+
+/** First initial, for a member with no photo. */
+export const initialOf = (name: string | null | undefined) => (name?.trim()[0] ?? "4").toUpperCase();
+
+/** Everyone's weekly XP, best first. A tie shares the order of their names. */
+export function friendsTable<T extends { firstName: string; weeklyXp: number }>(people: readonly T[]): Array<T & { rank: number }> {
+  const sorted = [...people].sort((a, b) => b.weeklyXp - a.weeklyXp || a.firstName.localeCompare(b.firstName));
+  // Equal XP, equal place.
+  return sorted.map((p) => ({ ...p, rank: sorted.findIndex((x) => x.weeklyXp === p.weeklyXp) + 1 }));
+}

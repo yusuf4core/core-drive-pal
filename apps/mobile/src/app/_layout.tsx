@@ -1,4 +1,4 @@
-import { inviteByCode } from "@4core/core/onboarding";
+import { parseFriendCode } from "@4core/core/squad";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -10,6 +10,8 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
+import { CalorieSync } from "@/components/CalorieSync";
+import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -65,7 +67,7 @@ function RootStack() {
   const lookupFailed = signedIn && (profile.isError || plan.isError);
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
   const booting = loading || !onboarding.ready || (signedIn && !lookupFailed && (profile.isPending || plan.isPending));
-  const invite = inviteByCode(onboarding.pendingInvite);
+  const invite = parseFriendCode(onboarding.pendingInvite ?? "");
   const step =
     signedIn && !booting && !lookupFailed
       ? nextSignedInStep({ recovering, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, pendingInvite: invite !== null })
@@ -158,6 +160,7 @@ function RootStack() {
           <Stack.Screen name="log/copy" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
+          <Stack.Screen name="log/weight" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
@@ -191,6 +194,13 @@ function RootStack() {
           <Stack.Screen name="progress/photos/add" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
           <Stack.Screen name="progress/photos/compare" options={pushed(c, "Progress")} />
           <Stack.Screen name="settings/progress" />
+          <Stack.Screen name="settings/body" />
+          <Stack.Screen name="settings/squad" />
+          <Stack.Screen name="squad/add" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="squad/member/[id]" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="squad/report" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="squad/new-post" options={sheet(c, [1])} />
+          <Stack.Screen name="squad/post/[id]" options={pushed(c, "Squad")} />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
@@ -202,7 +212,9 @@ function RootStack() {
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
       {step === "home" && uid ? <GoalPlanSync /> : null}
+      {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
+      {step === "home" && uid ? <CalorieSync /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>
   );

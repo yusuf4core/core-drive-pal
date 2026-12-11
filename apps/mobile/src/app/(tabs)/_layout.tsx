@@ -59,6 +59,7 @@ export default function TabsLayout() {
 function LogButton({ onPress }: { onPress: () => void }) {
   const insets = useSafeAreaInsets();
   const c = useColours();
+  const dark = useScheme() === "dark";
   const { logButtonSide } = useDisplay();
   const left = logButtonSide === "left";
   const bottom = insets.bottom + (Platform.OS === "ios" ? 60 : 86);
@@ -72,7 +73,7 @@ function LogButton({ onPress }: { onPress: () => void }) {
         hitSlop={8}
         style={({ pressed }) => [styles.button, { marginBottom: bottom }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }, pressed && { transform: [{ scale: 0.94 }] }]}
       >
-        <LogHex size={LOG_BUTTON.height} colour={c.accent} shadow={c.accent} />
+        <LogHex size={LOG_BUTTON.height} colour={c.accent} lift={dark ? { kind: "glow", colour: c.accentText } : { kind: "shadow" }} />
       </Pressable>
     </View>
   );

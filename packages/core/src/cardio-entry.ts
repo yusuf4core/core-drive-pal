@@ -1,6 +1,6 @@
-import { exerciseById } from "./exercises";
-import type { ProgrammeDay } from "./programmes";
-import { cardioPlanForDay, type CardioPlan } from "./tracking";
+import { exerciseById } from "./exercises.ts";
+import type { ProgrammeDay } from "./programmes.ts";
+import { cardioPlanForDay, type CardioPlan } from "./tracking.ts";
 
 export const CARDIO_ACTIVITIES = ["Run", "Walk", "Cycle", "Row", "Intervals", "Other"] as const;
 export type CardioActivity = typeof CARDIO_ACTIVITIES[number];

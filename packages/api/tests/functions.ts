@@ -60,7 +60,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 32, Object.keys(tables).length);
+  check("export-data: returns every table", Object.keys(tables).length === 43, Object.keys(tables).length);
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: contains none of B's rows", !JSON.stringify(exp.data).includes(b.id) && !JSON.stringify(exp.data).includes("B's eggs"));
@@ -89,7 +89,7 @@ async function main() {
 let crashed = false;
 try { await main(); } catch (e) { crashed = true; console.error(e); }
 for (const id of users) {
-  for (const bucket of ["avatars", "progress-photos"]) {
+  for (const bucket of ["avatars", "progress-photos", "post-photos"]) {
     const { data } = await admin.storage.from(bucket).list(id);
     if (data?.length) await admin.storage.from(bucket).remove(data.map((f) => `${id}/${f.name}`));
   }

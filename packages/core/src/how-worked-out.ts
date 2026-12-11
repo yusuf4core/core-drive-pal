@@ -96,14 +96,14 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
     case "xp": {
       const xp = rules.xp;
       const limit = (n: number, scope: string) => (n > 1 ? `, up to ${n} a ${scope}` : ` a ${scope}`);
-      const row = (label: string, key: "meal_logged" | "protein_target_hit" | "food_log_complete" | "water_target_hit" | "workout_finished" | "new_pr") => [
+      const row = (label: string, key: "meal_logged" | "protein_target_hit" | "food_log_complete" | "water_target_hit" | "workout_finished" | "new_pr" | "core_closed" | "perfect_day") => [
         label,
         `${key === "workout_finished" ? "Up to " : ""}${xp[key].xp}${limit(xp[key].limit, xp[key].scope)}`,
       ];
       const l = me.xp === undefined ? null : levelFromXp(me.xp);
       return sheet({
         lines: [
-          `You earn XP for logging, training and personal bests, up to ${rules.dailyCap} a day. Streaks and muscle levels are on top.`,
+          `You earn XP for logging, training and personal bests, up to ${rules.dailyCap} a day. Streaks, muscle levels and closing all 4 Cores are on top.`,
           "Each level needs a little more XP than the last.",
           ...(l ? [`You have ${fmtInt(me.xp!)} XP. Level ${l.level + 1} starts at ${fmtInt(l.nextLevelXp)}.`] : []),
         ],
@@ -117,6 +117,8 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
               row("Water target hit", "water_target_hit"),
               row("Workout finished", "workout_finished"),
               row("Personal best", "new_pr"),
+              row("A core closed", "core_closed"),
+              row("All 4 Cores closed", "perfect_day"),
               ...rules.milestones.filter((m) => m.xp > 0).map((m) => [`${m.days}-day streak`, String(m.xp)]),
               ...(["intermediate", "advanced", "elite"] as const).map((lv) => [`A muscle reaches ${LEVEL_LABELS[lv]}`, String(rules.levelUpXp[lv])]),
             ],
@@ -130,7 +132,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
     case "streak":
       return sheet({
         lines: [
-          "Your streak counts the days in a row you log.",
+          "Your streak counts the days in a row you log. A log before 3am can count for the day before.",
           `Miss a day and a freeze covers it. With no freeze left, your streak goes back to 0.`,
           `You earn a freeze every ${FREEZE_EVERY_DAYS} streak days and can hold ${MAX_FREEZES}.`,
         ],
@@ -145,14 +147,14 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       const counts = (type: (typeof rules.notInLeague)[number]) => (rules.notInLeague.includes(type) ? "No" : "Yes");
       return sheet({
         lines: [
-          "Your place comes from the XP you earn from Monday to Sunday. It starts again each Monday.",
+          "You’re with up to 30 members at your level, placed by the XP you earn from Monday to Sunday.",
           `The top ${LEAGUE_PROMOTED} move up a league and the bottom ${LEAGUE_RELEGATED} move down.`,
           "Turning up and beating your own bests count. How much you lift never does.",
         ],
         tables: [
           {
             head: ["XP from", "Counts"],
-            rows: [["Meals and targets", counts("meal_logged")], ["Workouts finished", counts("workout_finished")], ["Your personal bests", counts("new_pr")], ["Streak milestones", counts("streak_milestone")], ["Muscle levels", counts("muscle_level_up")]],
+            rows: [["Meals and targets", counts("meal_logged")], ["Cores closed", counts("core_closed")], ["Workouts finished", counts("workout_finished")], ["Your personal bests", counts("new_pr")], ["Streak milestones", counts("streak_milestone")], ["Muscle levels", counts("muscle_level_up")]],
           },
           { title: "Leagues, lowest first", rows: LEAGUE_TIERS.map((x) => [x]) },
         ],

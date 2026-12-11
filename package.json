@@ -21,6 +21,7 @@
     "test:onboarding": "bun packages/api/tests/onboarding.ts",
     "test:fuel": "bun packages/api/tests/fuel.ts",
     "test:workouts": "bun packages/api/tests/workouts.ts",
+    "test:squad": "bun packages/api/tests/squad.ts",
     "test:sim-user": "bun packages/api/scripts/sim-user.ts",
     "functions:deploy": "sh -c 'set -a; . ./.env; supabase functions deploy --use-api --no-verify-jwt --remote=$SUPABASE_PROJECT_REF \"$@\"' --",
     "auth:config": "bun packages/api/scripts/auth-config.ts",

@@ -1,6 +1,7 @@
 import { formatLitres } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useCalorieChanges } from "@/data/weight";
 import { useTodayCores } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { ListGroup, ListRow, Text } from "@/ui";
@@ -9,6 +10,7 @@ import { ListGroup, ListRow, Text } from "@/ui";
 export default function TargetsSheet() {
   const profile = useProfile();
   const { cores } = useTodayCores();
+  const last = useCalorieChanges().data?.at(-1);
   const t = cores?.targets;
   return (
     <SheetScreen title="Daily targets" subtitle={profile.data?.weight_kg ? "Personalised from your profile and goal" : "Starter targets until your profile is complete"}>
@@ -21,6 +23,8 @@ export default function TargetsSheet() {
           <ListRow label="Water" value={`${formatLitres(t.waterMl)} L`} />
         </ListGroup>
       ) : null}
+      {last ? <Text>{last.message}</Text> : null}
+      <Text tone="muted">Your calories adjust to how your body responds after 2 weeks of weigh-ins.</Text>
       <Text tone="muted">Editing your targets is coming soon.</Text>
     </SheetScreen>
   );

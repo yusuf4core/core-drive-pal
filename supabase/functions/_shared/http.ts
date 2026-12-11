@@ -50,13 +50,14 @@ export function userClient(token: string): SupabaseClient {
 /** Every table holding a member's rows: [table, owner column, column to order an export by]. */
 export const USER_TABLES: Array<[table: string, owner: string, order?: string]> = [
   ["profiles", "id"], ["settings", "user_id"], ["notification_settings", "user_id"], ["consents", "user_id"], ["devices", "user_id"],
-  ["food_logs", "user_id"], ["water_logs", "user_id"], ["saved_foods", "user_id"], ["saved_meals", "user_id"], ["sleep_logs", "user_id"], ["daily_progress", "user_id"],
+  ["food_logs", "user_id"], ["water_logs", "user_id"], ["saved_foods", "user_id"], ["saved_meals", "user_id"], ["sleep_logs", "user_id"], ["daily_progress", "user_id"], ["weigh_ins", "user_id"], ["calorie_adjustments", "user_id"],
   ["plans", "user_id"], ["plan_sessions", "user_id"], ["plan_exercises", "user_id"], ["workouts", "user_id"], ["workout_sets", "user_id"], ["cardio_sessions", "user_id"],
   ["personal_records", "user_id"], ["session_feedback", "user_id"],
   ["custom_exercises", "user_id"], ["exercise_muscles", "user_id"], ["workout_templates", "user_id"],
   ["progress_photos", "user_id"], ["known_lifts", "user_id"], ["music_preferences", "user_id", "updated_at"],
   ["game_state", "user_id"], ["xp_events", "user_id"], ["user_badges", "user_id"], ["league_members", "user_id"], ["muscle_levels", "user_id", "updated_at"],
+  ["friendships", "requester_id"], ["blocks", "user_id"], ["nudges", "user_id"], ["posts", "user_id"], ["post_photos", "user_id"], ["post_likes", "user_id"], ["post_comments", "user_id"], ["hidden_items", "user_id"], ["reports", "user_id"],
   ["feedback", "user_id"], ["error_logs", "user_id"],
 ];
 /** Buckets with a folder per member (<user id>/...). Progress photos are private and leave with the account. */
-export const USER_BUCKETS = ["avatars", "progress-photos"];
+export const USER_BUCKETS = ["avatars", "progress-photos", "post-photos"];

@@ -1,3 +1,5 @@
+import { addDays, dayStart, streakDay, wallClock } from "./time-zones.ts";
+
 export type XpEventType =
   | "meal_logged"
   | "food_log_complete"
@@ -18,7 +20,8 @@ export type XpEventType =
   | "can_scan"
   | "demo_grant"
   | "group_leader"
-  | "muscle_level_up";
+  | "muscle_level_up"
+  | "core_closed";
 
 export type XpEvent = {
   id: string;
@@ -128,6 +131,8 @@ export type GameState = {
   xpLedger: XpLedgerEntry[];
   activeDays: number;
   dayOffset: number; // demo day simulation offset
+  /** The member's IANA time zone, for the day boundary. Missing: this device's. */
+  timeZone?: string | undefined;
   streakDays: number;
   bestStreak: number;
   milestoneDays: number; // perfect days count double toward milestones
@@ -182,6 +187,7 @@ export const XP_RULES: Record<
   coach_action: { xp: 10, everyday: true, limit: 2, scope: "day", label: "Coach suggestion used" },
   daily_quest: { xp: 20, everyday: false, limit: 3, scope: "day", label: "Daily quest done" },
   weekly_quest: { xp: 100, everyday: false, limit: 2, scope: "week", label: "Weekly quest done" },
+  core_closed: { xp: 10, everyday: true, limit: 4, scope: "day", label: "Core closed" },
   perfect_day: { xp: 50, everyday: false, limit: 1, scope: "day", label: "Perfect day" },
   friend_joined: { xp: 100, everyday: false, limit: 10, scope: "month", label: "Friend joined" },
   challenge_win: { xp: 50, everyday: false, limit: 5, scope: "week", label: "Challenge winner" },
@@ -269,27 +275,21 @@ export const BADGES: BadgeDef[] = [
   // Social
   { id: "social-friend", name: "First friend", family: "Social", how: "Add your first friend" },
   { id: "social-challenge", name: "Challenge winner", family: "Social", how: "Finish a weekly challenge" },
+  // Given out by the Monday league reset, in the database. The same four are in its migration.
+  { id: "league-winner", name: "League winner", family: "Social", how: "Finish first in your weekly league" },
+  { id: "league-promoted", name: "Moving up", family: "Social", how: "Get promoted to a higher league" },
+  { id: "league-gold", name: "Gold league", family: "Social", how: "Reach the Gold league" },
+  { id: "league-diamond", name: "Diamond league", family: "Social", how: "Reach the Diamond league" },
   { id: "social-crew", name: "Group streak", family: "Social", how: "Reach Gold league or higher" },
 ];
 
-export function dateKeyFrom(nowMs: number, dayOffset = 0): string {
-  const d = new Date(nowMs + dayOffset * 86_400_000);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+export function dateKeyFrom(nowMs: number, dayOffset = 0, timeZone?: string): string {
+  return wallClock(nowMs + dayOffset * 86_400_000, timeZone).date;
 }
 
 /** Day boundary is local midnight with a 03:00 grace window for late logs. */
-export function effectiveStreakDate(nowMs = Date.now(), dayOffset = 0): string {
-  const shifted = new Date(nowMs + dayOffset * 86_400_000);
-  if (shifted.getHours() < 3) {
-    shifted.setDate(shifted.getDate() - 1);
-  }
-  const y = shifted.getFullYear();
-  const m = String(shifted.getMonth() + 1).padStart(2, "0");
-  const day = String(shifted.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+export function effectiveStreakDate(nowMs = Date.now(), dayOffset = 0, timeZone?: string): string {
+  return streakDay(nowMs + dayOffset * 86_400_000, timeZone);
 }
 
 export function isoWeekKey(dateStr: string): string {
@@ -371,7 +371,7 @@ export function awardXp(
   }
 
   const effectiveNow = nowMs + state.dayOffset * 86_400_000;
-  const today = dateKeyFrom(nowMs, state.dayOffset);
+  const today = dateKeyFrom(nowMs, state.dayOffset, state.timeZone);
   const eventDate = event.date ?? today;
 
   // Logs dated more than 24 hours ago earn no XP
@@ -379,7 +379,7 @@ export function awardXp(
     if (typeof event.timestamp === "number" && effectiveNow - event.timestamp > 86_400_000) {
       return { state, awarded: 0, reason: "Logged more than 24 hours ago" };
     }
-    const eventMs = Date.parse(`${eventDate}T23:59:59`);
+    const eventMs = dayStart(addDays(eventDate, 1), state.timeZone) - 1000;
     if (Number.isFinite(eventMs) && effectiveNow - eventMs > 86_400_000) {
       return { state, awarded: 0, reason: "Logged more than 24 hours ago" };
     }
@@ -492,7 +492,7 @@ export function everydayXpOnDate(state: GameState, dateStr: string): number {
 
 export function secureStreakDay(
   state: GameState,
-  opts: { perfect?: boolean; under16?: boolean; nowMs?: number; rules?: AwardRules } = {},
+  opts: { perfect?: boolean; under16?: boolean; nowMs?: number; rules?: AwardRules; /** The day to secure, when it is not the one this moment counts for. */ date?: string } = {},
 ): {
   state: GameState;
   newlySecured: boolean;
@@ -500,7 +500,7 @@ export function secureStreakDay(
   milestoneXp: number;
 } {
   const nowMs = opts.nowMs ?? Date.now();
-  const today = effectiveStreakDate(nowMs, state.dayOffset);
+  const today = opts.date ?? effectiveStreakDate(nowMs, state.dayOffset, state.timeZone);
   const prevStatus = state.streakCalendar[today];
   const alreadySecured = prevStatus === "secured" || prevStatus === "perfect";
 
@@ -558,7 +558,7 @@ export function applyStreakMilestones(
   opts: { under16?: boolean; nowMs?: number; rules?: AwardRules } = {},
 ): { state: GameState; newMilestones: StreakMilestoneId[]; milestoneXp: number } {
   const nowMs = opts.nowMs ?? Date.now();
-  const today = dateKeyFrom(nowMs, state.dayOffset);
+  const today = dateKeyFrom(nowMs, state.dayOffset, state.timeZone);
   let cur = state;
   const newMilestones: StreakMilestoneId[] = [];
   let milestoneXp = 0;
@@ -642,7 +642,7 @@ export function applyMissedDay(
       streakCalendar: { ...state.streakCalendar, [missedDate]: "missed" },
       lastFreezeNotice: null,
       repairOffer: canRepair
-        ? { missedDate, expiresAt: Math.min(effectiveNow, Date.parse(`${missedDate}T00:00:00`) + 86_400_000) + REPAIR_WINDOW_MS, previousStreak: state.streakDays }
+        ? { missedDate, expiresAt: Math.min(effectiveNow, dayStart(addDays(missedDate, 1), state.timeZone)) + REPAIR_WINDOW_MS, previousStreak: state.streakDays }
         : null,
     },
   };
@@ -657,7 +657,7 @@ export function repairStreak(state: GameState, closedCores: number, nowMs = Date
   const next = expireStreakRepair(state, nowMs);
   if (!next.repairOffer) return { ok: false, state: next, reason: "The 24-hour repair window has ended" };
   if (closedCores < 2) return { ok: false, state: next, reason: "Close 2 Cores today to repair your streak" };
-  const today = dateKeyFrom(nowMs, next.dayOffset);
+  const today = dateKeyFrom(nowMs, next.dayOffset, next.timeZone);
   const days = next.repairOffer.previousStreak + (next.streakCalendar[today] === "secured" || next.streakCalendar[today] === "perfect" ? 1 : 0);
   return { ok: true, state: { ...next, streakDays: days, bestStreak: Math.max(next.bestStreak, days), milestoneDays: days, streakCalendar: { ...next.streakCalendar, [next.repairOffer.missedDate]: "frozen" }, repairOffer: null } };
 }
@@ -668,14 +668,17 @@ export function buyFreeze(state: GameState): { ok: boolean; state: GameState; re
   return { ok: true, state: { ...state, xp: state.xp - FREEZE_COST_XP, freezes: state.freezes + 1 } };
 }
 
-export function reconcileStreak(state: GameState, nowMs = Date.now()): GameState {
+/**
+ * Marks the days missed since the last one secured, using freezes as it goes. A day is not over until 3am the next
+ * morning. `today` is the day in progress, when it is not simply the one on the member's clock.
+ */
+export function reconcileStreak(state: GameState, nowMs = Date.now(), today?: string): GameState {
   let next = expireStreakRepair(state, nowMs);
-  const today = dateKeyFrom(nowMs, next.dayOffset);
+  const now = today ?? effectiveStreakDate(nowMs, next.dayOffset, next.timeZone);
   const last = next.streakLastSecuredDate;
-  if (!last || last >= today || next.streakDays === 0) return next;
-  let cursor = Date.parse(`${last}T12:00:00`)+86_400_000;
-  for (let i = 0; i < 370 && dateKeyFrom(cursor, 0) < today; i++, cursor += 86_400_000) {
-    const key = dateKeyFrom(cursor, 0);
+  if (!last || last >= now || next.streakDays === 0) return next;
+  let key = addDays(last, 1);
+  for (let i = 0; i < 370 && key < now; i++, key = addDays(key, 1)) {
     next = applyMissedDay(next, key, nowMs).state;
     if (next.streakDays === 0) break;
   }

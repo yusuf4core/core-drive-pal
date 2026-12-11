@@ -52,7 +52,7 @@ function weekdayOf(date: string): number {
 }
 
 /** `startedAt` is when the plan began (an ISO time): sessions this week before that day are "before", not "missed". */
-export function weekSchedule(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt?: string | null): ScheduledSession[] {
+export function weekSchedule(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined): ScheduledSession[] {
   const today = weekdayNumber(now);
   const from = localKey(weekStart(now));
   const to = localKey(now);

@@ -22,7 +22,7 @@ function need(name: string): string {
 }
 
 type Row = Record<string, unknown> & { id: string };
-type Ids = { user: string; plan: string; session: string; workout: string };
+type Ids = { user: string; plan: string; session: string; workout: string; post: string };
 
 // One row per user table. Parents first. Rows created by sign-up (profile, settings, notification settings,
 // game state) already exist and are looked up instead.
@@ -39,6 +39,8 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "saved_meals", make: (u) => ({ user_id: u.user, name: "Breakfast", items: [] }) },
   { table: "sleep_logs", make: (u) => ({ user_id: u.user, slept_on: today, duration_min: 450 }) },
   { table: "daily_progress", make: (u) => ({ user_id: u.user, day: today, energy_pct: 50 }) },
+  { table: "weigh_ins", make: (u) => ({ user_id: u.user, weighed_on: today, weight_kg: 80 }) },
+  { table: "calorie_adjustments", make: (u) => ({ user_id: u.user, adjusted_on: today, kcal: 100, message: "Test" }) },
   { table: "plans", make: (u) => ({ id: u.plan, user_id: u.user, source: "generated", programme_id: "tailored-upper-lower", name: "Upper/Lower", goal: "build", days_per_week: 4, is_active: true, goal_type: "hybrid-race", event_date: "2027-02-27", phase: "base" }) },
   { table: "plan_sessions", make: (u) => ({ id: u.session, user_id: u.user, plan_id: u.plan, position: 0, day_id: "tailored-upper-lower-0", day_label: "Mon", title: "Upper A" }) },
   { table: "plan_exercises", make: (u) => ({ user_id: u.user, session_id: u.session, position: 0, exercise_id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", target_rpe: 8, rest_sec: 150 }) },
@@ -56,18 +58,28 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "known_lifts", make: (u) => ({ user_id: u.user, lift: "squat", weight_kg: 100, reps: 5 }) },
   { table: "music_preferences", make: (u) => ({ user_id: u.user, session_type: "leg-day", provider: "spotify", playlist_id: "leg-day" }) },
   { table: "muscle_levels", make: (u) => ({ user_id: u.user, region: "quadriceps", level: "intermediate", score: 2.4, basis: "strength", status: "level" }) },
+  // Squad. The two members are not friends here, so each sees only their own. Friends and blocks are checked below.
+  { table: "posts", make: (u) => ({ id: u.post, user_id: u.user, workout_id: u.workout, title: "Upper A", workout: {} }) },
+  { table: "post_photos", make: (u) => ({ user_id: u.user, post_id: u.post, position: 0, path: `${u.user}/${crypto.randomUUID()}.jpg`, width: 80, height: 60 }) },
+  { table: "post_likes", make: (u) => ({ user_id: u.user, post_id: u.post }) },
+  { table: "post_comments", make: (u) => ({ user_id: u.user, post_id: u.post, body: "Good one" }) },
+  { table: "hidden_items", make: (u) => ({ user_id: u.user, post_id: u.post }) },
+  { table: "blocks", make: (u) => ({ user_id: u.user, blocked_id: catalogue.third }) },
+  { table: "nudges", make: (u) => ({ user_id: u.user, to_id: catalogue.third }) },
+  { table: "reports", make: (u) => ({ user_id: u.user, kind: "member", subject_id: catalogue.third, reason: "spam" }) },
+  { table: "notification_queue", make: (u) => ({ user_id: u.user, kind: "nudge" }) },
   { table: "feedback", make: (u) => ({ user_id: u.user, comment: "Good plan" }) },
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
 ];
 
-const catalogue = { badge: "", league: "", extraBadge: "" };
+const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
 const results: Array<{ table: string; check: string; pass: boolean; detail?: string }> = [];
 const record = (table: string, check: string, pass: boolean, detail?: string) => results.push({ table, check, pass, ...(detail ? { detail } : {}) });
 
-async function createUser(label: string) {
+async function createUser(label: string, dateOfBirth = "1994-05-01") {
   const email = `rls-${label}-${run}@example.com`;
   const password = `Rls-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: `Rls${label}`, date_of_birth: "1994-05-01" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: `Rls${label}`, date_of_birth: dateOfBirth } });
   if (error || !data.user) throw new Error(`Could not create ${label}: ${error?.message}`);
   const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error: signInError } = await client.auth.signInWithPassword({ email, password });
@@ -97,8 +109,10 @@ async function main() {
 
   const a = await createUser("a");
   const b = await createUser("b");
-  users.push(a.id, b.id);
-  const idsFor = (user: string): Ids => ({ user, plan: crypto.randomUUID(), session: crypto.randomUUID(), workout: crypto.randomUUID() });
+  const c = await createUser("c");
+  users.push(a.id, b.id, c.id);
+  catalogue.third = c.id;
+  const idsFor = (user: string): Ids => ({ user, plan: crypto.randomUUID(), session: crypto.randomUUID(), workout: crypto.randomUUID(), post: crypto.randomUUID() });
   const idsB = idsFor(b.id);
   const rowsA = await seed(idsFor(a.id));
   const rowsB = await seed(idsB);
@@ -262,10 +276,9 @@ async function main() {
   const foreignFeedback = await b.client.from("session_feedback").upsert({ user_id: b.id, workout_id: liveA, day_id: "x", feedback_on: today, feeling: "easy" }, { onConflict: "workout_id" }).select("id");
   record("session_feedback", "B cannot answer for A's workout", foreignFeedback.error !== null);
 
-  // public_profiles shows B's card to A, with only the public columns.
-  const card = await a.client.from("public_profiles").select("*").eq("id", b.id).single();
-  record("public_profiles", "shows B's public card", !card.error && card.data !== null, card.error?.message);
-  record("public_profiles", "exposes only public columns", !card.error && JSON.stringify(Object.keys(card.data ?? {}).sort()) === JSON.stringify(["avatar_path", "first_name", "id", "level", "streak", "username"]));
+  // public_profiles is a friend's card: until they are friends, A sees only their own.
+  const card = await a.client.from("public_profiles").select("id");
+  record("public_profiles", "shows no one but friends", !card.error && card.data.length === 1 && card.data[0]?.id === a.id, card.error?.message);
 
   // Muscle weights: built-in rows for every member, a custom exercise's rows for its owner only, written only by the
   // trigger on custom_exercises. Members cannot write any row, their own included.
@@ -332,7 +345,7 @@ async function main() {
 
   // Signed-out visitors see nothing.
   const anon = createClient(url, publishable, { auth: { persistSession: false } });
-  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods", "exercise_muscles", "progress_photos", "known_lifts", "music_preferences", "muscle_levels", "strength_standards"]) {
+  for (const table of ["profiles", "food_logs", "workouts", "public_profiles", "foods", "exercise_muscles", "progress_photos", "known_lifts", "music_preferences", "muscle_levels", "strength_standards", "posts", "post_photos", "post_likes", "post_comments", "friendships", "blocks", "reports"]) {
     const res = await anon.from(table).select("*").limit(1);
     record(table, "anon sees nothing", res.error !== null || res.data?.length === 0);
   }
@@ -368,15 +381,119 @@ async function main() {
   record("storage.progress-photos", "no public link works", !(await fetch(publicUrl)).ok);
   const anonPhoto = await createClient(url, publishable, { auth: { persistSession: false } }).storage.from("progress-photos").download(`${a.id}/a.jpg`);
   record("storage.progress-photos", "signed-out visitors cannot read photos", anonPhoto.error !== null);
+
+  await squad(a, b, c, rowsB);
+}
+
+type Member = Awaited<ReturnType<typeof createUser>>;
+
+/** Squad: what friends see, what they never see, and that a block hides both people from each other. */
+async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>) {
+  const seen = async (who: Member, table: string, id: string) => ((await who.client.from(table).select("id").eq("id", id)).data ?? []).length === 1;
+  const rpc = async (who: Member, name: string, args: Record<string, unknown> = {}) => (await who.client.rpc(name, args)).data as Array<Record<string, unknown>> | null;
+  const post = rowsB["posts"]!.id;
+  const photoPath = String(rowsB["post_photos"]!["path"]);
+  const jpeg = () => new Blob([new Uint8Array([255, 216, 255, 224])], { type: "image/jpeg" });
+  const bucket = (who: Member) => who.client.storage.from("post-photos");
+  await admin.storage.from("post-photos").upload(photoPath, jpeg());
+  const unopened = `${b.id}/${crypto.randomUUID()}.jpg`;
+  await admin.storage.from("post-photos").upload(unopened, jpeg());
+  await admin.from("post_photos").insert({ user_id: b.id, post_id: post, position: 1, path: unopened, width: 80, height: 60 });
+  await admin.storage.from("post-photos").upload(`${b.id}/in-${crypto.randomUUID()}.jpg`, jpeg());
+  const hidden = (await admin.from("posts").insert({ user_id: b.id, title: "Only me", workout: {}, visibility: "private" }).select().single()).data as Row;
+  // The seeded hidden item was on B's own post, for B. It would hide it from nobody else.
+  await admin.from("hidden_items").delete().eq("user_id", b.id);
+
+  // Strangers.
+  record("squad", "a stranger cannot like", (await a.client.from("post_likes").insert({ post_id: post })).error?.code === "42501");
+  record("squad", "a stranger cannot read a photo", (await bucket(a).download(photoPath)).error !== null);
+  record("squad", "a stranger's feed is their own", (await rpc(a, "squad_feed"))?.every((p) => p["user_id"] === a.id) === true);
+  record("friendships", "cannot be made by hand", (await a.client.from("friendships").insert({ requester_id: b.id, addressee_id: a.id, status: "accepted" })).error?.code === "42501");
+
+  // A request, and what it shows.
+  const asked = await a.client.rpc("send_friend_request", { target: b.id });
+  record("friendships", "a request is sent", asked.data === "pending", asked.error?.message);
+  record("friendships", "cannot accept your own request", (await a.client.rpc("accept_friend_request", { requester: b.id })).data === false && (await a.client.rpc("accept_friend_request", { requester: a.id })).data === false);
+  record("friendships", "cannot be marked accepted by hand", (await a.client.from("friendships").update({ status: "accepted" }).eq("requester_id", a.id)).error?.code === "42501");
+  const request = (await rpc(b, "squad_people"))?.find((p) => p["id"] === a.id);
+  record("friendships", "a request shows no level, streak or XP", request?.["relation"] === "incoming" && request["level"] === null && request["streak"] === null && request["weekly_xp"] === null, JSON.stringify(request));
+  record("posts", "a request does not open a post", !(await seen(a, "posts", post)));
+  record("friendships", "others cannot see a request", ((await c.client.from("friendships").select("id")).data ?? []).length === 0);
+  record("friendships", "is accepted", (await b.client.rpc("accept_friend_request", { requester: a.id })).data === true);
+
+  // Friends.
+  record("posts", "friends see a friends post", await seen(a, "posts", post));
+  record("posts", "friends cannot see an Only me post", !(await seen(a, "posts", hidden.id)) && await seen(b, "posts", hidden.id));
+  record("posts", "nor with its id in the feed", (await rpc(a, "squad_feed", { only_post: hidden.id }))?.length === 0);
+  record("post_photos", "friends see its photos", !(await bucket(a).download(photoPath)).error);
+  const uploads = await admin.storage.from("post-photos").list(b.id);
+  const raw = uploads.data?.find((f) => f.name.startsWith("in-"))?.name;
+  record("post_photos", "never the photo as it was uploaded", raw !== undefined && (await bucket(a).download(`${b.id}/${raw}`)).error !== null && (await bucket(b).download(`${b.id}/${raw}`)).error !== null);
+  record("post_photos", "cannot upload to a friend's folder", (await bucket(a).upload(`${b.id}/in-${crypto.randomUUID()}.jpg`, jpeg())).error !== null);
+  record("post_photos", "can upload for checking, but not as if checked", !(await bucket(a).upload(`${a.id}/in-${crypto.randomUUID()}.jpg`, jpeg())).error && (await bucket(a).upload(`${a.id}/${crypto.randomUUID()}.jpg`, jpeg())).error !== null);
+  record("post_comments", "friends see comments", (await rpc(a, "squad_comments", { post }))?.length === 1);
+  record("post_likes", "friends can like, once", !(await a.client.from("post_likes").insert({ post_id: post })).error && (await a.client.from("post_likes").insert({ post_id: post })).error?.code === "23505");
+  record("post_likes", "nobody likes as someone else", (await a.client.from("post_likes").insert({ post_id: post, user_id: b.id })).error?.code === "42501");
+  record("post_comments", "cannot skip the words filter", (await a.client.from("post_comments").insert({ post_id: post, user_id: a.id, body: "hi" })).error?.code === "42501");
+  record("posts", "cannot skip the words filter", (await a.client.from("posts").insert({ user_id: a.id, title: "x", workout: {} })).error?.code === "42501" && (await a.client.from("posts").update({ caption: "x" }).eq("user_id", a.id)).error?.code === "42501");
+  const card = await a.client.from("public_profiles").select("*").eq("id", b.id).single();
+  record("public_profiles", "a friend's card has only the public columns", !card.error && JSON.stringify(Object.keys(card.data ?? {}).sort()) === JSON.stringify(["avatar_path", "first_name", "id", "level", "streak", "username"]), card.error?.message);
+  for (const table of ["profiles", "settings", "game_state", "food_logs", "water_logs", "weigh_ins", "sleep_logs", "progress_photos", "daily_progress", "workouts", "workout_sets", "muscle_levels", "calorie_adjustments"]) record(table, "a friend still cannot read it", !(await seen(a, table, rowsB[table]!.id)));
+
+  // Reports and hiding.
+  const comment = rowsB["post_comments"]!.id;
+  const reported = await a.client.rpc("report_item", { what: "comment", subject: comment, why: "bullying" });
+  record("reports", "a report is saved, and hides the comment from the reporter", !reported.error && (await rpc(a, "squad_comments", { post }))?.length === 0 && (await rpc(b, "squad_comments", { post }))?.length === 1, reported.error?.message);
+  record("reports", "the person reported cannot see it", ((await b.client.from("reports").select("id").eq("subject_id", comment)).data ?? []).length === 0);
+  record("reports", "cannot be written by hand", (await a.client.from("reports").insert({ kind: "post", subject_id: post, reason: "spam" })).error?.code === "42501");
+  await admin.from("posts").update({ removed_at: new Date().toISOString() }).eq("id", post);
+  record("posts", "a post taken down is gone for friends", !(await seen(a, "posts", post)));
+  await admin.from("posts").update({ removed_at: null }).eq("id", post);
+
+  // Switches.
+  await b.client.from("settings").update({ posts_on: false }).eq("user_id", b.id);
+  record("posts", "posts off hides them from friends", !(await seen(a, "posts", post)));
+  await b.client.from("settings").update({ posts_on: true, squad_on: false }).eq("user_id", b.id);
+  record("squad", "Squad off hides the member", !(await seen(a, "posts", post)) && (await rpc(a, "squad_people"))?.length === 0);
+  await b.client.from("settings").update({ squad_on: true }).eq("user_id", b.id);
+
+  // Blocks. C was blocked by both at the start.
+  record("blocks", "someone blocked sees no post, and finds nobody", !(await seen(c, "posts", post)) && (await rpc(c, "squad_feed"))?.length === 0 && (await rpc(c, "squad_people"))?.length === 0);
+  const toNobody = await c.client.rpc("send_friend_request", { target: crypto.randomUUID() });
+  const toBlocker = await c.client.rpc("send_friend_request", { target: a.id });
+  record("blocks", "a block cannot be told from nobody being there", toBlocker.error !== null && toBlocker.error.message === toNobody.error?.message, toBlocker.error?.message);
+  const blocked = await b.client.from("blocks").insert({ user_id: b.id, blocked_id: a.id });
+  record("blocks", "a friend can be blocked", !blocked.error, blocked.error?.message);
+  const aPost = (await admin.from("posts").select("id").eq("user_id", a.id).limit(1).single()).data!.id;
+  for (const [who, other, theirs] of [[a, b, post], [b, a, aPost]] as const) {
+    const side = who === a ? "the one blocked" : "the one who blocked";
+    record("blocks", `${side} sees no post, photo, comment, like or card`, !(await seen(who, "posts", theirs)) && (await rpc(who, "squad_comments", { post: theirs }))?.length === 0 && ((await who.client.from("post_likes").select("id").eq("post_id", theirs)).data ?? []).length === 0 && ((await who.client.from("public_profiles").select("id").eq("id", other.id)).data ?? []).length === 0);
+    record("blocks", `${side} cannot find or ask the other`, (await rpc(who, "squad_people"))?.length === 0 && (await who.client.rpc("send_friend_request", { target: other.id })).error !== null);
+  }
+  // By a new link, as the app does, and for a photo they never opened: storage may still have a copy of one they did.
+  record("blocks", "the one blocked cannot open a photo", Boolean((await bucket(a).createSignedUrl(photoPath, 60)).error) && (await bucket(a).download(unopened)).error !== null && !(await bucket(b).download(unopened)).error);
+  record("blocks", "the one blocked cannot see the block", ((await a.client.from("blocks").select("id").eq("user_id", b.id)).data ?? []).length === 0);
+  await b.client.from("blocks").delete().eq("blocked_id", a.id);
+  record("blocks", "unblocking does not make them friends again", !(await seen(a, "posts", post)) && (await rpc(a, "squad_people"))?.length === 0);
+
+  // Under 18s start private.
+  const young = await createUser("young", `${new Date().getUTCFullYear() - 17}-01-01`);
+  users.push(young.id);
+  const theirSettings = (await young.client.from("settings").select("squad_on, posts_on").single()).data;
+  record("settings", "under 18s start with Squad and posts off", theirSettings?.squad_on === false && theirSettings.posts_on === false, JSON.stringify(theirSettings));
+  record("squad", "with Squad off, nobody can ask them", (await a.client.rpc("send_friend_request", { target: young.id })).error !== null);
+  record("leagues", "members cannot run the Monday reset", (await a.client.rpc("run_league_week")).error !== null);
 }
 
 const users: string[] = [];
 async function cleanUp() {
   for (const id of users) {
-    for (const bucket of ["avatars", "progress-photos"]) {
+    for (const bucket of ["avatars", "progress-photos", "post-photos"]) {
       const { data: files } = await admin.storage.from(bucket).list(id);
       if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`));
     }
+    // Reports outlive their member, so this run's go first.
+    await admin.from("reports").delete().eq("user_id", id);
     const { error } = await admin.auth.admin.deleteUser(id);
     if (error) console.error(`Could not delete test user ${id}: ${error.message}`);
   }

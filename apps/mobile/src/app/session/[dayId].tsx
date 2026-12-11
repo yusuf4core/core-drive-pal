@@ -33,7 +33,7 @@ export default function SessionScreen() {
   // "Today", or the day it is planned for this week, after any move forward.
   const when = useMemo(() => {
     if (!plan || !day) return null;
-    const item = weekSchedule(plan.programme, week.data ?? []).find((i) => i.day.id === day.id);
+    const item = weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at).find((i) => i.day.id === day.id);
     return item ? sessionDayText(item) : null;
   }, [plan, day, week.data]);
 
@@ -62,7 +62,7 @@ export default function SessionScreen() {
   }
 
   const cardio = isCardioDay(day);
-  const doneId = plan ? (weekSchedule(plan.programme, week.data ?? []).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
+  const doneId = plan ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
   const resuming = live?.dayId === day.id;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

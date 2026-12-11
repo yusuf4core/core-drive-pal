@@ -31,7 +31,7 @@ export default function TodayScreen() {
     recovery: cores?.recovery ?? 0,
   };
   const empty = !today.loading && values.energy + values.performance + values.hydration + values.recovery === 0;
-  const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? []) : null;
+  const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? [], new Date(), plan.data.plan.created_at) : null;
 
   const refresh = async () => {
     setRefreshing(true);
