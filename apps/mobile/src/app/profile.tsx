@@ -40,6 +40,7 @@ export default function ProfileScreen() {
       <ListGroup title="Settings">
         <ListRow label="Display" detail={`Log button on the ${LOG_BUTTON_SIDE_LABEL[logButtonSide].toLowerCase()}`} onPress={() => router.push("/settings/display")} />
         <ListRow label="Your body" detail="How it usually responds" onPress={() => router.push("/settings/body")} />
+        <ListRow label="Squad" detail="Friends, posts and leagues" onPress={() => router.push("/settings/squad")} />
         <ListRow label="Progress" detail="Body diagram, photos and reminders" onPress={() => router.push("/settings/progress")} />
       </ListGroup>
       <ListGroup>

@@ -2,7 +2,7 @@ import { describeComparison } from "@4core/core/share";
 import { workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Share2, Trophy } from "lucide-react-native";
+import { Share2, Trophy, Users } from "lucide-react-native";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
@@ -76,6 +76,7 @@ export default function WorkoutScreen() {
         <SectionLabel>Share</SectionLabel>
         {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
         <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
+        <Button label="Post to Squad" variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
         <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />
       </ScrollView>
     </View>
