@@ -26,6 +26,7 @@ import {
   setsLeft,
   skipRest,
   startSet,
+  targetText,
   tickSet,
   toggleWarmup,
   updateSet,
@@ -39,11 +40,12 @@ import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } fr
 import { useKeepAwake } from "expo-keep-awake";
 import { sessionTypeForWorkout } from "@4core/core/music";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
+import { useMusic } from "@/lib/music";
 import { router } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CoreIcon } from "@/components/CoreIcon";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
@@ -103,7 +105,13 @@ function Logger({ w }: { w: LiveWorkout }) {
   const discard = useDiscardWorkout();
   const done = doneSets(w);
   const left = setsLeft(w);
-  const [music, setMusic] = useState(false);
+  // Open from the start for anyone who has picked a music app: it is only a slim bar until tapped.
+  const { active: musicApp } = useMusic();
+  const [musicOpen, setMusic] = useState<boolean | null>(null);
+  const music = musicOpen ?? musicApp !== null;
+  // Large text does not fit between the buttons, so the time and sets take their own line under them.
+  const stacked = useWindowDimensions().fontScale > 1.3;
+  const clock = `${formatClock(elapsedSec(w, now))} · ${done} ${done === 1 ? "set" : "sets"}`;
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
 
@@ -144,20 +152,27 @@ function Logger({ w }: { w: LiveWorkout }) {
       },
     );
 
+  const time = (
+    <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityLabel={`${formatClock(elapsedSec(w, now))} elapsed, ${formatSetsDone(done)}`}>
+      {clock}
+    </Text>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ backgroundColor: DARK.bg, paddingTop: insets.top + space.xs, paddingBottom: space.md, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.sm }}>
+      <View style={{ backgroundColor: DARK.bg, paddingTop: insets.top + space.xs, paddingBottom: space.md, paddingHorizontal: space.md, gap: space.xs }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         <IconButton icon={<ChevronDown size={22} color={DARK.text} />} label="Minimise workout. It keeps going." size={40} onPress={() => router.back()} style={{ backgroundColor: DARK.surface }} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="subheading" numberOfLines={1} style={{ color: DARK.text }}>{w.title}</Text>
-          <Text variant="data" style={{ color: DARK.muted, fontSize: 14 }} accessibilityLabel={`${formatClock(elapsedSec(w, now))} elapsed, ${formatSetsDone(done)}`}>
-            {formatClock(elapsedSec(w, now))} · {formatSetsDone(done)}
-          </Text>
+          <Text variant="subheading" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: DARK.text }}>{w.title}</Text>
+          {stacked ? null : time}
         </View>
         <IconButton icon={<MoreHorizontal size={22} color={DARK.text} />} label="Workout options" size={40} onPress={options} style={{ backgroundColor: DARK.surface }} />
         <Pressable onPress={confirmFinish} accessibilityRole="button" accessibilityLabel="Finish workout" style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-          <Text variant="bodyStrong" style={{ color: "#ffffff" }}>Finish</Text>
+          <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: "#ffffff" }}>Finish</Text>
         </Pressable>
+      </View>
+      {stacked ? <View style={{ paddingHorizontal: space.xs }}>{time}</View> : null}
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
@@ -172,12 +187,12 @@ function Logger({ w }: { w: LiveWorkout }) {
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? "Focus view" : "List view"}</Text>
           </Pressable>
         ))}
-        <MusicButton open={music} onPress={() => setMusic((x) => !x)} />
+        <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
       {/* Under the button, so it stays where it was to close it. */}
       {music ? (
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
-          <MusicPanel sessionType={sessionTypeForWorkout(w)} />
+          <MusicPanel sessionType={sessionTypeForWorkout(w)} collapseKey={w.activeSetId ?? null} />
         </View>
       ) : null}
 
@@ -231,7 +246,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
               <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={`${e.name}, ${d} of ${e.sets.length} ${e.sets.length === 1 ? "set" : "sets"} done. Opens it`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {e.targetReps} reps</Text>
+                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {targetText(e.targetReps, e.exerciseId, e.name)}</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>
@@ -251,7 +266,7 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading">{e.name}</Text>
           <Text variant="caption" tone="muted">
-            {e.targetReps} reps{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""} · {restText(e.restSec)}
+            {targetText(e.targetReps, e.exerciseId, e.name)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""} · {restText(e.restSec)}
           </Text>
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={`Options for ${e.name}`} size={36} onPress={() => exerciseOptions(w, e)} />
@@ -423,7 +438,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
     >
       <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${s.reps} reps · pick a weight` : setText(s, e.exerciseId, e.name)}</Text>
+        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${targetText(String(s.reps), e.exerciseId, e.name)} · pick a weight` : setText(s, e.exerciseId, e.name)}</Text>
         {warm ? <Text variant="caption" tone="muted">Warm-up. Not counted.</Text> : null}
         {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)} set{s.restSeconds !== undefined ? ` · ${formatClock(s.restSeconds)} rest` : ""}</Text> : null}
         {active ? <Text variant="caption" tone="accent">In progress · {formatClock(activeSetElapsedSec(w, now))}</Text> : null}
@@ -538,7 +553,7 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat("Duration", `${summary.durationMin} min`)}
         {stat("Sets", credit.planned ? `${summary.sets} of ${credit.planned}` : String(summary.sets))}
-        {stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
+        {summary.volumeKg > 0 && stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
         {stat("XP earned", f.xpEarned === null ? "Syncing" : `+${f.xpEarned} XP`, true)}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{summary.warmups === 1 ? "1 warm-up set" : `${summary.warmups} warm-up sets`} not counted.</Text> : null}
@@ -574,7 +589,7 @@ function FinishSummary({ f }: { f: Finished }) {
       </View>
 
       <View style={{ gap: space.md }}>
-        <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text>
+        {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text> : null}
         <Button label="Share workout" icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
         <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>Save as template</Text>

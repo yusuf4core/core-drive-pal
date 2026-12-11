@@ -32,6 +32,8 @@ export function quickCardioPlan(id: string): CardioPlan | null {
 export function isCardioDay(day: ProgrammeDay): boolean {
   return day.exercises.length > 0 && day.exercises.every((template) => {
     const exercise = exerciseById(template.id);
+    // Event work such as a sled push or a conditioning round is logged set by set, like strength.
+    if (exercise?.event) return exercise.type === "cardio";
     return exercise?.type === "cardio" || exercise?.trackingType === "cardio" || exercise?.trackingType === "intervals" || exercise?.trackingType === "time";
   });
 }

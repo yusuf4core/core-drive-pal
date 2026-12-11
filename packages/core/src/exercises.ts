@@ -1,5 +1,5 @@
 import type { MuscleWeight } from "./muscle-regions.ts";
-import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type TrackingType } from "./tracking.ts";
+import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type SetUnit, type TrackingType } from "./tracking.ts";
 
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
 export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "legs" | "glutes" | "core" | "full_body";
@@ -20,7 +20,7 @@ export type MuscleZone =
   | "glutes"
   | "hamstrings"
   | "calves";
-export type EquipmentType = "barbell" | "dumbbell" | "kettlebell" | "machine" | "cable" | "bodyweight" | "band";
+export type EquipmentType = "barbell" | "dumbbell" | "kettlebell" | "machine" | "cable" | "bodyweight" | "band" | "other";
 export type ExerciseType = "strength" | "cardio" | "mobility";
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 export type PoseKey =
@@ -69,7 +69,9 @@ export type Exercise = {
   /** Weight is assistance taken off, as on an assisted pull-up machine. */
   assisted?: boolean | undefined;
   /** What the reps input counts when it is not reps or seconds. */
-  unit?: "metres" | undefined;
+  unit?: SetUnit | undefined;
+  /** For event plans: the generated gym plan never picks it. */
+  event?: boolean | undefined;
   /** A custom exercise's own muscle weights by body region (muscle-regions.ts). Built-in ones work theirs out. */
   regions?: MuscleWeight[] | undefined;
 };
@@ -356,7 +358,61 @@ const ROWS: Row[] = [
   ["childs-pose-lat", "Child’s Pose Lat Stretch", "mobility", "back", ["lats", "upper_back"], ["lower_back"], "bodyweight", "mobility", "beginner", "stretch"],
 ];
 
-export const EXERCISES: Exercise[] = ROWS.map(
+/** How an event exercise is logged: what it tracks, and what the reps count when they are not reps. */
+type EventRow = [row: Row, tracking: TrackingType, unit?: SetUnit];
+
+const RUN_CUES = ["Run tall with a quick, light step.", "Keep your shoulders loose.", "Hold a pace you could repeat."];
+const SPORT_CUES = ["Log the minutes you trained.", "Rate how hard it felt.", "Your plan counts it as a session."];
+
+// EVENT PLANS: race stations, functional fitness, fight camp, own sport sessions and repeatable benchmarks.
+const EVENT_ROWS: EventRow[] = [
+  [["run-distance", "Run for Distance", "cardio", "full_body", ["quads", "calves", "hamstrings"], ["glutes", "abs"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "metres"],
+  [["run-minutes", "Run for Time", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "minutes"],
+  [["row-distance", "Row for Distance", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "biceps", "abs"], "machine", "cardio", "beginner", "row_erg"], "cardio", "metres"],
+  [["ski-distance", "Ski Erg for Distance", "cardio", "full_body", ["lats", "triceps", "abs"], ["glutes"], "machine", "cardio", "beginner", "row_erg"], "cardio", "metres"],
+  [["row-calories", "Row for Calories", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "biceps", "abs"], "machine", "cardio", "beginner", "row_erg"], "cardio", "calories"],
+  [["bike-calories", "Air Bike for Calories", "cardio", "full_body", ["quads", "front_delts"], ["glutes", "upper_back"], "machine", "cardio", "beginner", "bike"], "cardio", "calories"],
+  [["shuttle-run", "Shuttle Run", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", RUN_CUES], "cardio", "metres"],
+  [["sled-push-distance", "Weighted Sled Push", "carry", "full_body", ["quads", "glutes", "calves"], ["abs", "triceps"], "other", "strength", "intermediate", "carry", ["Arms long or bent, body at a low angle.", "Short, quick steps through the ball of the foot.", "Keep the sled moving."]], "loaded-time", "metres"],
+  [["sled-pull-distance", "Weighted Sled Pull", "carry", "full_body", ["upper_back", "hamstrings"], ["biceps", "forearms", "glutes"], "other", "strength", "intermediate", "row", ["Sit your hips back and brace.", "Pull hand over hand, or walk back with straight arms.", "Keep the rope tight between pulls."]], "loaded-time", "metres"],
+  [["burpee-broad-jump", "Burpee Broad Jump", "cardio", "full_body", ["quads", "glutes", "chest"], ["abs", "triceps", "calves"], "bodyweight", "strength", "intermediate", "jump", ["Chest to the floor, then step or jump up.", "Jump forward with both feet.", "Land soft and settle before the next one."]], "bodyweight", "metres"],
+  [["farmers-carry-distance", "Farmer’s Carry for Distance", "carry", "full_body", ["forearms", "upper_back", "abs"], ["glutes", "calves"], "dumbbell", "strength", "beginner", "carry"], "loaded-time", "metres"],
+  [["backpack-carry", "Loaded Backpack Carry", "carry", "full_body", ["upper_back", "abs"], ["glutes", "calves"], "other", "strength", "beginner", "carry"], "loaded-time", "metres"],
+  [["sandbag-lunge", "Sandbag Lunge", "lunge", "legs", ["quads", "glutes"], ["hamstrings", "abs"], "other", "strength", "intermediate", "lunge"], "loaded-time", "metres"],
+  [["lunge-distance", "Walking Lunge for Distance", "lunge", "legs", ["quads", "glutes"], ["hamstrings", "abs"], "bodyweight", "strength", "beginner", "lunge"], "bodyweight", "metres"],
+  [["wall-ball", "Wall Ball", "squat", "full_body", ["quads", "front_delts", "glutes"], ["triceps", "abs"], "other", "strength", "beginner", "squat", ["Squat with the ball at your chest.", "Drive up and throw in one movement.", "Catch it soft and go straight into the next squat."]], "strength"],
+  [["med-ball-slam", "Medicine Ball Slam", "core", "full_body", ["abs", "lats"], ["front_delts", "triceps"], "other", "strength", "beginner", "crunch", ["Reach tall with the ball overhead.", "Throw it down as hard as you can.", "Reset your feet before each one."]], "strength"],
+  [["med-ball-rotation", "Medicine Ball Rotational Throw", "core", "core", ["obliques", "abs"], ["glutes", "front_delts"], "other", "strength", "intermediate", "twist", ["Stand side on to a wall.", "Turn from your hips, then let the ball go.", "Do every rep on one side, then swap."]], "strength"],
+  [["jump-squat", "Jump Squat", "squat", "legs", ["quads", "glutes", "calves"], ["hamstrings"], "bodyweight", "strength", "beginner", "jump", ["Dip, then jump as high as you can.", "Land soft through your whole foot.", "Reset before each rep."]], "bodyweight"],
+  [["broad-jump", "Broad Jump", "squat", "legs", ["glutes", "quads"], ["hamstrings", "calves"], "bodyweight", "strength", "beginner", "jump", ["Swing your arms and jump forward.", "Land soft and hold it for a second.", "Walk back. Full effort every rep."]], "bodyweight"],
+  [["plyo-push-up", "Plyo Push-up", "push", "chest", ["chest", "triceps"], ["front_delts", "abs"], "bodyweight", "strength", "advanced", "pushup"], "bodyweight"],
+  [["power-clean", "Power Clean", "hinge", "full_body", ["glutes", "hamstrings", "upper_back"], ["quads", "front_delts"], "barbell", "strength", "advanced", "hinge", ["Start tight with the bar over mid-foot.", "Stand up fast, then pull yourself under.", "Catch it high with your elbows up."]], "strength"],
+  [["db-snatch", "Dumbbell Snatch", "hinge", "full_body", ["glutes", "front_delts"], ["hamstrings", "upper_back"], "dumbbell", "strength", "intermediate", "hinge", ["Start with the dumbbell between your feet.", "Drive your hips and keep it close.", "Punch it overhead and lock out."]], "strength"],
+  [["box-jump-over", "Box Jump Over", "squat", "full_body", ["quads", "glutes", "calves"], ["hamstrings"], "other", "strength", "intermediate", "jump", ["Jump or step up, then step down.", "Keep a steady rhythm.", "Lower the box before your form slips."]], "bodyweight"],
+  [["burpee-reps", "Burpee for Reps", "cardio", "full_body", ["chest", "quads", "abs"], ["front_delts", "triceps"], "bodyweight", "strength", "beginner", "jump"], "bodyweight"],
+  [["mountain-climber", "Mountain Climber", "cardio", "full_body", ["abs", "quads"], ["front_delts", "obliques"], "bodyweight", "strength", "beginner", "plank"], "time"],
+  [["wall-walk", "Wall Walk", "push", "full_body", ["front_delts", "abs"], ["triceps", "upper_back"], "bodyweight", "strength", "advanced", "pushup", ["Start face down with your feet at the wall.", "Walk your feet up and your hands in.", "Come down with the same control."]], "bodyweight"],
+  [["handstand-hold", "Wall Handstand Hold", "push", "shoulders", ["front_delts", "side_delts"], ["triceps", "abs"], "bodyweight", "strength", "advanced", "press"], "time"],
+  [["toes-to-bar", "Toes to Bar", "core", "core", ["abs"], ["lats", "forearms"], "bodyweight", "strength", "advanced", "crunch"], "bodyweight"],
+  [["conditioning-round", "Conditioning Round", "cardio", "full_body", ["quads", "front_delts"], ["abs", "calves"], "bodyweight", "strength", "beginner", "bike", ["Use a bike, rower, rope or shuttles.", "Go hard but even. The last round should match the first.", "Breathe slowly in the rest."]], "time"],
+  // A member's own sport, logged in minutes.
+  [["sport-boxing", "Boxing Class", "cardio", "full_body", ["front_delts", "abs"], ["obliques", "calves", "upper_back"], "bodyweight", "cardio", "beginner", "jump", SPORT_CUES], "cardio", "minutes"],
+  [["sport-run", "Club Run", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],
+  [["sport-class", "Fitness Class", "cardio", "full_body", ["quads", "abs"], ["glutes", "front_delts"], "bodyweight", "cardio", "beginner", "jump", SPORT_CUES], "cardio", "minutes"],
+  [["sport-ride", "Ride", "cardio", "legs", ["quads", "glutes"], ["calves", "hamstrings"], "bodyweight", "cardio", "beginner", "bike", SPORT_CUES], "cardio", "minutes"],
+  [["sport-swim", "Swim", "cardio", "full_body", ["lats", "front_delts"], ["triceps", "abs"], "bodyweight", "cardio", "beginner", "stretch", SPORT_CUES], "cardio", "minutes"],
+  [["sport-team", "Team Sport", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],
+  [["sport-other", "Other Sport", "cardio", "full_body", ["quads", "abs"], ["calves"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],
+  // Benchmarks: the same test each time, more is better (goal-plans/benchmarks.ts).
+  [["bench-rounds-12", "Benchmark: Twelve-Minute Rounds", "cardio", "full_body", ["quads", "chest", "lats"], ["abs", "triceps", "biceps"], "bodyweight", "strength", "intermediate", "squat", ["12 minutes on the clock.", "Each round: 5 pull-ups or rows, 10 push-ups, 15 squats.", "Count the full rounds."]], "bodyweight", "rounds"],
+  [["bench-row-10", "Benchmark: Ten-Minute Row", "cardio", "full_body", ["upper_back", "quads"], ["hamstrings", "abs"], "machine", "strength", "beginner", "row_erg", ["10 minutes on the rower.", "Start steady. Push in the last 3.", "Log your metres."]], "bodyweight", "metres"],
+  [["bench-bike-5", "Benchmark: Five-Minute Bike", "cardio", "full_body", ["quads", "front_delts"], ["glutes"], "machine", "strength", "beginner", "bike", ["5 minutes on an air bike.", "Pick a pace you can hold for 4.", "Log your calories."]], "bodyweight", "calories"],
+  [["bench-thruster-8", "Benchmark: Eight-Minute Thrusters", "cardio", "full_body", ["quads", "front_delts", "chest"], ["glutes", "triceps", "abs"], "dumbbell", "strength", "intermediate", "squat", ["8 minutes on the clock.", "6 dumbbell thrusters, then 6 burpees. Keep going.", "Use the same dumbbells each time. Count the full rounds."]], "bodyweight", "rounds"],
+];
+
+const eventTracking = new Map(EVENT_ROWS.map(([row, tracking, unit]) => [row[0], { tracking, unit }]));
+
+export const EXERCISES: Exercise[] = [...ROWS, ...EVENT_ROWS.map(([row]) => row)].map(
   ([id, name, movementPattern, muscleGroup, primaryMuscles, secondaryMuscles, equipment, type, difficulty, pose, cues, mistakes]) => ({
     id,
     name,
@@ -366,12 +422,14 @@ export const EXERCISES: Exercise[] = ROWS.map(
     secondaryMuscles,
     equipment,
     type,
-    trackingType: trackingTypeForExercise({ id, name, type, equipment, movementPattern }),
+    trackingType: eventTracking.get(id)?.tracking ?? trackingTypeForExercise({ id, name, type, equipment, movementPattern }),
     difficulty,
     isLower: muscleGroup === "legs" || muscleGroup === "glutes" || movementPattern === "squat" || movementPattern === "hinge" || movementPattern === "lunge",
     pose,
     cues: cues ?? DEFAULT_CUES[movementPattern],
     mistakes: mistakes ?? DEFAULT_MISTAKES[movementPattern],
+    ...(eventTracking.has(id) ? { event: true } : {}),
+    ...(eventTracking.get(id)?.unit ? { unit: eventTracking.get(id)!.unit } : {}),
   }),
 );
 

@@ -1,4 +1,4 @@
-import { blankPlan, copyPlan } from "@4core/core/plan-editor";
+import { blankPlan, copyPlan, recommendedPlan } from "@4core/core/plan-editor";
 import { randomUUID } from "expo-crypto";
 import { router, Stack } from "expo-router";
 import { Check } from "lucide-react-native";
@@ -20,6 +20,8 @@ export default function PlansScreen() {
   const active = useActivePlan();
   const plans = usePlanChoices();
   const activate = useActivatePlan();
+  const event = Boolean(active.data?.plan.goal_type);
+  const recommended = recommendedPlan(plans.choices);
   const [switching, setSwitching] = useState<string | null>(null);
 
   const editActive = () => {
@@ -82,7 +84,9 @@ export default function PlansScreen() {
         </Card>
       ))}
       <View style={{ gap: space.sm }}>
-        <Button label={active.data?.plan.source === "generated" ? "Edit as your own plan" : "Edit this plan"} disabled={!active.data} onPress={editActive} />
+        {event ? <Button label="Back to recommended plan" disabled={!recommended} onPress={() => recommended && switchTo(recommended.planId, recommended.name)} /> : null}
+        <Button label={event ? "Change your event" : "Train for an event"} variant="secondary" onPress={() => router.push("/plan/event")} />
+        {event ? null : <Button label={active.data?.plan.source === "generated" ? "Edit as your own plan" : "Edit this plan"} disabled={!active.data} onPress={editActive} />}
         <Button label="Build a new plan" variant="secondary" onPress={buildNew} />
       </View>
       <Text variant="caption" tone="muted">Your own plans still get suggested weights and progression from your history.</Text>

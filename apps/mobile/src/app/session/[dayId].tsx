@@ -1,9 +1,10 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { sessionTypeFor } from "@4core/core/music";
+import { isOwnDay } from "@4core/core/own-sessions";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
 import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
-import { restText, sessionDetail, setText } from "@4core/core/workout-session";
+import { restText, sessionDetail, setText, targetText } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -61,6 +62,7 @@ export default function SessionScreen() {
   }
 
   const cardio = isCardioDay(day);
+  const doneId = plan ? (weekSchedule(plan.programme, week.data ?? []).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
   const resuming = live?.dayId === day.id;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -71,7 +73,7 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
           <Text variant="caption" tone="muted">
-            {detail ? `About ${detail.estMinutes} min · ${detail.exercises.length} ${detail.exercises.length === 1 ? "exercise" : "exercises"} · ${detail.totalSets} ${detail.totalSets === 1 ? "set" : "sets"} · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
+            {detail && !isOwnDay(day) ? `About ${detail.estMinutes} min · ${detail.exercises.length} ${detail.exercises.length === 1 ? "exercise" : "exercises"} · ${detail.totalSets} ${detail.totalSets === 1 ? "set" : "sets"} · ${loadLabel(day.load, true)}` : weekItemDetail(day)}
           </Text>
         </View>
 
@@ -79,11 +81,13 @@ export default function SessionScreen() {
           <Card>
             <Text variant="heading">{day.title}</Text>
             <Text tone="muted">{weekItemDetail(day)}</Text>
-            <Text variant="caption" tone="muted">Log it from + Log when you are done.</Text>
+            {isOwnDay(day) ? <Text tone="muted">Train with your club or coach, then log it here.</Text> : day.exercises.map((e, i) => (
+              <Text key={i} variant="bodyStrong">{e.sets > 1 ? `${e.sets} × ` : ""}{targetText(e.reps, e.id, e.name)} · {e.name}{e.sets > 1 && e.restSec > 0 ? ` · ${restText(e.restSec)}` : ""}</Text>
+            ))}
           </Card>
         ) : (
           detail?.exercises.map((e, i) => (
-            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} ${e.sets === 1 ? "set" : "sets"} of ${e.reps} reps. ${restText(e.restSec)}.${e.targetRir !== null ? ` Keep ${e.targetRir} reps in reserve.` : ""}`}>
+            <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={`${e.name}. ${e.sets} ${e.sets === 1 ? "set" : "sets"} of ${targetText(e.reps, e.exerciseId, e.name)}. ${restText(e.restSec)}.${e.targetRir !== null ? ` Keep ${e.targetRir} reps in reserve.` : ""}`}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
                 <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
                   <Text variant="label" tone="accent">{i + 1}</Text>
@@ -91,7 +95,7 @@ export default function SessionScreen() {
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text variant="subheading">{e.name}</Text>
                   <Text variant="caption" tone="muted">
-                    {e.sets} {e.sets === 1 ? "set" : "sets"} · {e.reps} reps · {restText(e.restSec)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""}
+                    {e.sets} {e.sets === 1 ? "set" : "sets"} · {targetText(e.reps, e.exerciseId, e.name)} · {restText(e.restSec)}{e.targetRir !== null ? ` · ${e.targetRir} RIR` : ""}
                   </Text>
                 </View>
               </View>
@@ -100,7 +104,7 @@ export default function SessionScreen() {
                 {e.plannedSets.map((s, n) => (
                   <View key={n} style={{ flexDirection: "row", gap: space.md }}>
                     <Text variant="caption" tone="muted" style={{ width: 44 }}>Set {n + 1}</Text>
-                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? `${s.reps} reps` : setText(s, e.exerciseId, e.name)}</Text>
+                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name)}</Text>
                   </View>
                 ))}
               </View>
@@ -109,11 +113,9 @@ export default function SessionScreen() {
           ))
         )}
       </ScrollView>
-      {!cardio ? (
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
-          <Button label={resuming ? "Resume workout" : "Start workout"} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />
+          {cardio ? <Button label={doneId ? "View session" : "Log session"} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? "Resume workout" : "Start workout"} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
         </View>
-      ) : null}
     </View>
   );
 }

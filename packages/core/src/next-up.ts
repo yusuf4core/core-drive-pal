@@ -2,6 +2,7 @@
 // Same order as getWeekSchedule: today if not done, then the next undone day this week, then a missed day.
 // A session counts as done when a workout for that day was logged this calendar week (Monday to Sunday).
 import { isCardioDay } from "./cardio-entry.ts";
+import { exerciseById } from "./exercises.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { cardioPlanForDay } from "./tracking.ts";
 import { weekSchedule } from "./week-schedule.ts";
@@ -60,6 +61,8 @@ function titleWithout(title: string, { distance, time }: { distance: boolean; ti
 /** One line under the session name: distance and time for cardio, exercises and time for lifting. */
 export function sessionSummary(day: ProgrammeDay): SessionSummary {
   if (isCardioDay(day)) {
+    // Event plans set the work in their exercises, so the minutes are what there is to say.
+    if (day.exercises.some((e) => exerciseById(e.id)?.event)) return { kind: "cardio", title: day.title, detail: day.estMinutes > 0 ? `About ${day.estMinutes} min` : "" };
     const km = cardioPlanForDay(day).targetDistanceKm;
     const distance = `${Number.isInteger(km) ? km : km.toFixed(1)} km`;
     const title = titleWithout(day.title, { distance: true, time: day.estMinutes > 0 });

@@ -40,7 +40,7 @@ export default function WorkoutScreen() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           <Stat label="Duration" value={`${w.durationMin} min`} />
           <Stat label="Sets" value={String(sets)} />
-          <Stat label="Volume" value={`${fmt(w.volumeKg)} kg`} />
+          {w.volumeKg > 0 ? <Stat label="Volume" value={`${fmt(w.volumeKg)} kg`} /> : null}
           {timing ? <Stat label="Rest taken" value={formatClock(timing.restSec)} /> : null}
         </View>
 
@@ -74,7 +74,7 @@ export default function WorkoutScreen() {
         ))}
 
         <SectionLabel>Share</SectionLabel>
-        <Text tone="muted">{describeComparison(w).text}</Text>
+        {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
         <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
         <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />
       </ScrollView>

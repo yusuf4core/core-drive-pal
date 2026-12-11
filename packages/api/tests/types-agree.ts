@@ -8,6 +8,8 @@ import type { CardioSummary } from "@4core/core/tracking";
 import type { ProgressMetric } from "@4core/core/exercise-progress";
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import type { BadgeFamily, LeagueTier, PrivacySettings, SundayResult, XpEventType } from "@4core/core/game";
+import type { EventGoal } from "@4core/core/goal-plans";
+import type { Phase } from "@4core/core/goal-phases";
 import type { TrainingTimeSlot } from "@4core/core/onboarding";
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
@@ -34,5 +36,7 @@ export const checks = [
   agree<Same<Enums<"league_tier">, LeagueTier>>(),
   agree<Same<Enums<"league_outcome">, SundayResult["outcome"]>>(),
   agree<Same<Enums<"profile_visibility">, PrivacySettings["visibility"]>>(),
+  agree<Same<Enums<"event_goal">, EventGoal>>(),
+  agree<Same<Enums<"plan_phase">, Phase>>(),
   agree<Same<Enums<"training_time_slot">, TrainingTimeSlot>>(),
 ];

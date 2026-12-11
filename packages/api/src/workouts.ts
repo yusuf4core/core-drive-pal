@@ -48,6 +48,12 @@ export async function finishWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLi
   return saved;
 }
 
+/** The XP a workout earned: the finish itself, its records and any new muscle levels. Read after a game-sync. */
+export async function getWorkoutXp(db: Db, id: string): Promise<number> {
+  const rows = unwrap(await db.from("xp_events").select("xp").eq("workout_id", id));
+  return rows.reduce((sum, r) => sum + r.xp, 0);
+}
+
 /** Drops a live workout. A finished workout is never touched here. */
 export async function discardLiveWorkout(db: Db, id: string): Promise<void> {
   unwrapMaybe(await db.from("workouts").delete().eq("id", id).is("finished_at", null));

@@ -6,7 +6,7 @@ import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
-import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise } from "./tracking.ts";
+import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import type { CoreId } from "./cores.ts";
 
 export const SHARE_CARD_IDS = ["summary", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
@@ -49,8 +49,10 @@ export type ShareCards = {
   exercises: ShareExercise[];
   muscles: { primary: MuscleRegion[]; secondary: MuscleRegion[]; line: string };
   comparison: WorkoutComparison;
-  cores: { values: Record<CoreId, number>; closed: number; line: string };
+  /** The 4 Cores on the workout's day. Null when there is nothing to show, and the card is left out. */
+  cores: { values: Record<CoreId, number>; closed: number; heading: string; line: string } | null;
   streakDays: number;
+  coresStreakDays: number;
 };
 
 /** The name on a card: the first word of the first name, and nothing under 16. */
@@ -76,7 +78,7 @@ export function bestSetText(e: LoggedExercise): string {
   if (!s) return "";
   const meta = exerciseById(canonicalExerciseId(e.exerciseId, e.name));
   const type = meta?.trackingType ?? "strength";
-  if (meta?.unit === "metres") return `${s.reps.toLocaleString("en-GB")} m`;
+  if (meta?.unit) return unitAmount(s.reps, meta.unit);
   if (type === "time" || type === "cardio" || type === "intervals") return `${s.reps} sec`;
   if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return `${s.reps} ${s.reps === 1 ? "rep" : "reps"}`;
   const load = isAssistedExercise(meta) ? `${s.weightKg} kg assist` : formatTrackedWeight(s.weightKg, type);
@@ -117,13 +119,16 @@ export type ShareInput = {
   workout: WorkoutEntry;
   firstName: string | null | undefined;
   age: number;
-  cores: Record<CoreId, number>;
+  /** The 4 Cores on the workout's day, never today's. Null while loading, or when that day has none. */
+  cores: Record<CoreId, number> | null;
+  /** YYYY-MM-DD, the member's today, to say "today" or the date. */
+  today: string;
   streakDays: number;
   weights?: Record<string, MuscleWeight[]> | undefined;
 };
 
 /** Every card for a workout. Cards with nothing to show are left out. */
-export function shareCards({ workout: w, firstName, age, cores, streakDays, weights }: ShareInput): ShareCards {
+export function shareCards({ workout: w, firstName, age, cores, today, streakDays, weights }: ShareInput): ShareCards {
   const list = merged(w.exercises);
   const sets = list.reduce((n, e) => n + working(e).length, 0);
   const muscles = musclesTrained(w, weights);
@@ -142,10 +147,11 @@ export function shareCards({ workout: w, firstName, age, cores, streakDays, weig
   }
   add("prs", w.prs.length === 1 ? "Personal best" : "Personal bests", w.prs.length ? String(w.prs.length) : null);
   add("streak", "Streak", streakDays > 0 ? `${streakDays} ${streakDays === 1 ? "day" : "days"}` : null);
-  const closed = Object.values(cores).filter((v) => v >= 100).length;
+  const closed = Object.values(cores ?? {}).filter((v) => v >= 100).length;
   const ids = SHARE_CARD_IDS.filter((id) => {
     if (id === "exercises") return list.length > 0;
     if (id === "muscles") return muscles.primary.length + muscles.secondary.length > 0;
+    if (id === "cores") return closed > 0;
     if (id === "perspective") return w.cardio ? w.cardio.distanceKm > 0 : w.volumeKg > 0;
     return true;
   });
@@ -159,8 +165,10 @@ export function shareCards({ workout: w, firstName, age, cores, streakDays, weig
     exercises: list.map((e) => ({ name: e.name, sets: `${working(e).length} ${working(e).length === 1 ? "set" : "sets"}`, best: bestSetText(e) })),
     muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
     comparison: describeComparison(w),
-    cores: { values: cores, closed, line: closed === 4 ? "All 4 closed today" : `${closed} of 4 closed today` },
+    cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? "4 Cores today" : `4 Cores, ${new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`, line: closed === 4 ? "All 4 closed" : `${closed} of 4 closed` } : null,
     streakDays,
+    // The streak is today's, so the 4 Cores card only shows it with today's rings.
+    coresStreakDays: w.date === today ? streakDays : 0,
   };
 }
 

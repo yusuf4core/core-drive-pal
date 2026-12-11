@@ -1,6 +1,7 @@
 import { type NextUp, sessionSummary } from "@4core/core/next-up";
+import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
-import { ChevronRight, Dumbbell, Footprints } from "lucide-react-native";
+import { ChevronRight, Dumbbell, Footprints, Timer } from "lucide-react-native";
 import { View } from "react-native";
 import { Card, Chip, space, Text, useColours } from "@/ui";
 
@@ -18,7 +19,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
   }
 
   const summary = sessionSummary(next.day);
-  const Icon = summary.kind === "cardio" ? Footprints : Dumbbell;
+  const Icon = isOwnDay(next.day) ? Timer : summary.kind === "cardio" ? Footprints : Dumbbell;
   return (
     <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={`Next up, ${next.when}: ${next.day.title}`}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>

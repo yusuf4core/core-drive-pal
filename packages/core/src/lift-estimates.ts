@@ -1,6 +1,6 @@
 // First weights for a lift the member has never done, estimated from a related lift they have. Only pairs with a
 // well-known strength ratio are used; anything else is left for the member to pick. Pure.
-import { est1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
+import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 
 /** How a source lift's one-rep max relates to the target's: target 1RM is about source 1RM × ratio. */
 type Link = { from: string; ratio: number };
@@ -52,11 +52,11 @@ export function relatedLifts(exerciseId: string): string[] {
   return (LINKS[exerciseId] ?? []).map((l) => l.from);
 }
 
-/** The best estimated 1RM in the most recent finished workout that has the lift. Warm-ups do not count. */
+/** The best estimated 1RM in the most recent finished workout that has the lift. Warm-ups and sets over 10 reps do not count. */
 export function recentBest1RM(history: WorkoutEntry[], exerciseId: string): number {
   const sorted = [...history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0) || b.date.localeCompare(a.date));
   for (const w of sorted) {
-    const sets: LoggedSet[] = w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets).filter((s) => s.done && s.setType !== "warmup");
+    const sets: LoggedSet[] = w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets).filter((s) => s.done && s.setType !== "warmup" && s.reps <= MAX_REPS_FOR_1RM);
     const best = Math.max(0, ...sets.map((s) => est1RM(s.weightKg, s.reps)));
     if (best > 0) return best;
   }

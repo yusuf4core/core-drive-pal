@@ -3,10 +3,11 @@ import { router, Stack, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { useActivePlan, useProfile } from "@/data/queries";
@@ -28,6 +29,10 @@ const STEP_ROUTES = {
   join: { href: "/join", segment: "(onboarding)" },
   home: { href: "/", segment: "(tabs)" },
 } as const;
+// React Native warns when a screen goes away as one of its native animations ends. Nothing is wrong and nothing is
+// lost, but its banner sits over the tab bar in development builds.
+LogBox.ignoreLogs(["Sending `onAnimatedValueUpdate` with no listeners registered"]);
+
 function sheet(c: Colours, detents: number[]) {
   return {
     presentation: "formSheet" as const,
@@ -153,6 +158,7 @@ function RootStack() {
           <Stack.Screen name="log/copy" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/water" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
+          <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
@@ -161,7 +167,7 @@ function RootStack() {
           <Stack.Screen name="session/[dayId]" options={pushed(c)} />
           <Stack.Screen name="workout/[id]" options={pushed(c)} />
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
-          <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
+          <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
           <Stack.Screen name="music/apps" options={sheet(c, [0.75, 1])} />
@@ -175,6 +181,8 @@ function RootStack() {
           <Stack.Screen name="templates/[id]" options={pushed(c, "Templates")} />
           <Stack.Screen name="templates/save" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="plan/index" options={pushed(c)} />
+          <Stack.Screen name="plan/event" options={pushed(c, "Back")} />
+          <Stack.Screen name="plan/benchmarks" options={pushed(c)} />
           <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
           <Stack.Screen name="progress/index" options={pushed(c, "Back")} />
           <Stack.Screen name="progress/muscle/[region]" options={sheet(c, [0.75, 1])} />
@@ -193,6 +201,7 @@ function RootStack() {
         <Stack.Screen name="invite/[code]" />
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
+      {step === "home" && uid ? <GoalPlanSync /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
     </>

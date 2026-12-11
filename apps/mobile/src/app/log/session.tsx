@@ -1,0 +1,98 @@
+import { localDateKey } from "@4core/core/data";
+import { cardioLogExercise, EFFORTS, isOwnDay, matchOwnSession, matchText, OWN_KINDS, OWN_MINUTES, ownSessionEntry, type Effort, type OwnKind } from "@4core/core/own-sessions";
+import { planWeek } from "@4core/core/train";
+import { randomUUID } from "expo-crypto";
+import { router, useLocalSearchParams } from "expo-router";
+import { Minus, Plus } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
+import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { useActivePlan, useWeekWorkouts } from "@/data/queries";
+import { useTrainActions } from "@/data/train";
+import { haptic } from "@/lib/haptics";
+import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+
+const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
+
+/** Logs a session done away from the logger: a class, a club run, or a planned run. It counts like any workout. */
+export default function LogSessionSheet() {
+  const c = useColours();
+  const toast = useToast();
+  const { dayId } = useLocalSearchParams<{ dayId?: string }>();
+  const plan = useActivePlan();
+  const week = useWeekWorkouts();
+  const { finish } = useTrainActions();
+  const programme = plan.data?.programme ?? null;
+  const planned = programme?.days.find((d) => d.id === dayId) ?? null;
+  const [kind, setKind] = useState<OwnKind>(plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run");
+  const [minutes, setMinutes] = useState(planned?.estMinutes ?? 60);
+  const [effort, setEffort] = useState<Effort>("steady");
+  const [km, setKm] = useState("");
+  const [yesterday, setYesterday] = useState(false);
+
+  const date = useMemo(() => {
+    const d = new Date();
+    if (yesterday) d.setDate(d.getDate() - 1);
+    return d;
+  }, [yesterday]);
+  const day = useMemo(() => planned ?? (programme ? matchOwnSession(programme, week.data ?? [], kind, date) : null), [planned, programme, week.data, kind, date]);
+  const exerciseId = planned ? cardioLogExercise(planned) : OWN_KINDS.find((k) => k.id === kind)!.exerciseId;
+  const distance = planned ? !isOwnDay(planned) && exerciseId === "run-minutes" : WITH_DISTANCE.has(kind);
+
+  const step = (d: number) => {
+    haptic.selection();
+    setMinutes((m) => Math.max(OWN_MINUTES[0], Math.min(OWN_MINUTES[1], m + d)));
+  };
+  const save = () => {
+    const entry = ownSessionEntry({
+      id: randomUUID(),
+      exerciseId,
+      title: OWN_KINDS.find((k) => k.id === kind)!.label,
+      minutes,
+      effort,
+      distanceKm: distance ? Number(km.replace(",", ".")) || null : null,
+      date: localDateKey(date),
+      now: Date.now(),
+      programme,
+      day,
+      week: plan.data ? planWeek(plan.data.plan.created_at) : 1,
+    });
+    finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
+    haptic.success();
+    toast(`${entry.title} logged`);
+    router.back();
+  };
+
+  return (
+    <SheetScreen title={planned ? planned.title : "Log a session"} subtitle={planned ? "Done it? Log it." : "A class, a club run or any sport."} footer={<Button label="Log session" onPress={save} />}>
+      {planned ? null : (
+        <View style={{ gap: space.sm }}>
+          <Text variant="label">What was it?</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {OWN_KINDS.map((k) => <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => { haptic.selection(); setKind(k.id); }} />)}
+          </View>
+        </View>
+      )}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xl }}>
+        <IconButton icon={<Minus size={22} color={c.text} />} label="5 minutes less" onPress={() => step(-5)} />
+        <Text variant="display" accessibilityLiveRegion="polite" align="center" style={{ minWidth: 140, flexShrink: 1 }}>{minutes} min</Text>
+        <IconButton icon={<Plus size={22} color={c.text} />} label="5 minutes more" onPress={() => step(5)} />
+      </View>
+      <View style={{ gap: space.sm }}>
+        <Text variant="label">How hard was it?</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {EFFORTS.map((e) => <Chip key={e.id} label={e.label} selected={effort === e.id} onPress={() => { haptic.selection(); setEffort(e.id); }} />)}
+        </View>
+      </View>
+      {distance ? <TextField label="Distance in km" hint="Optional." value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" maxLength={6} /> : null}
+      <View style={{ gap: space.sm }}>
+        <Text variant="label">When?</Text>
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Chip label="Today" selected={!yesterday} onPress={() => { haptic.selection(); setYesterday(false); }} />
+          <Chip label="Yesterday" selected={yesterday} onPress={() => { haptic.selection(); setYesterday(true); }} />
+        </View>
+      </View>
+      <Text variant="caption" tone="muted">{matchText(programme, day)}</Text>
+    </SheetScreen>
+  );
+}

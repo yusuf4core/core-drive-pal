@@ -2,7 +2,7 @@
 // against the plan, and exercises to try. game-sync runs the same rules after each workout to write muscle_levels
 // and award level-ups (game-replay.ts), so the app and the server never disagree.
 //
-// Strength regions: estimated 1RM from the best working set (12 reps or fewer) in the last 90 days, on the region's
+// Strength regions: estimated 1RM from the best working set (10 reps or fewer) in the last 90 days, on the region's
 // key lifts, as a multiple of bodyweight, against strength-standards.ts for the member's sex, age and bodyweight.
 // A region takes its best key lift.
 // Volume regions (abs, obliques, forearms, calves) have no fair strength test. They use weekly sets (primary muscles
@@ -12,16 +12,16 @@
 import { canonicalExerciseId, EXERCISES, exerciseById, type Exercise } from "./exercises.ts";
 import type { Sex } from "./goals.ts";
 import { exerciseMuscleWeights, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
-import { est1RM, type WorkoutEntry } from "./programmes.ts";
+import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry } from "./programmes.ts";
 import type { ScheduledSession } from "./week-schedule.ts";
-import { LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type Thresholds } from "./strength-standards.ts";
+import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
 export const VOLUME_BASIS_NOTE = "Based on your training, not a strength test";
 export const NOT_ENOUGH_DATA = "Log 2 weeks of training to see this";
 export const STRENGTH_WINDOW_DAYS = 90;
 export const MIN_TRAINING_DAYS = 14;
-export const MAX_REPS_FOR_1RM = 12;
+export { MAX_REPS_FOR_1RM };
 
 /** The key lifts for each strength region, best first. */
 export const REGION_KEY_LIFTS: Record<MuscleRegion, StandardLift[]> = {
@@ -122,6 +122,8 @@ export type RegionResult = {
   next: string;
   /** Only from typed-in lifts so far: shown on the map, but never earns XP. */
   typedInOnly: boolean;
+  /** True when no lift with published norms backs the level: shown as "Estimated level". */
+  estimated: boolean;
 };
 
 const DAY_MS = 86_400_000;
@@ -179,12 +181,15 @@ export function bestLifts(input: MapInput): Map<StandardLift, LiftResult> {
     const found = LIFT_OF.get(canonicalExerciseId(s.exerciseId, s.name ?? ""));
     if (!found) continue;
     const load = found.load === "load" ? s.weightKg : found.load === "plus-bodyweight" ? input.bodyweightKg + Math.max(0, s.weightKg) : input.bodyweightKg - Math.max(0, s.weightKg);
-    consider(found.lift, est1RM(load, s.reps), s.date, false);
+    const raw = est1RM(load, s.reps);
+    // A pull-up with no help is always at least bodyweight, and one with help never is, whatever the reps suggest.
+    const e1rm = found.load === "plus-bodyweight" ? Math.max(raw, input.bodyweightKg) : found.load === "minus-assist" && s.weightKg > 0 ? Math.min(raw, input.bodyweightKg * 0.99) : raw;
+    consider(found.lift, e1rm, s.date, false);
   }
   for (const k of input.knownLifts ?? []) {
     if (k.reps < 1 || k.reps > MAX_REPS_FOR_1RM || k.date > input.today || daysBetween(k.date, input.today) >= STRENGTH_WINDOW_DAYS) continue;
     const load = k.lift === "pull-up" ? input.bodyweightKg + Math.max(0, k.weightKg) : k.weightKg;
-    consider(k.lift, est1RM(load, k.reps), k.date, true);
+    consider(k.lift, k.lift === "pull-up" ? Math.max(est1RM(load, k.reps), load) : est1RM(load, k.reps), k.date, true);
   }
   return out;
 }
@@ -223,7 +228,7 @@ function progressing(input: MapInput, region: MuscleRegion): boolean {
 export const VOLUME_STEPS = { intermediate: 3, advanced: 6, elite: 10 } as const;
 
 function volumeRegion(input: MapInput, region: MuscleRegion, span: { days: number; enough: boolean }): RegionResult {
-  const base = { region, label: REGION_LABELS[region], basis: "volume" as const, lifts: [], typedInOnly: false };
+  const base = { region, label: REGION_LABELS[region], basis: "volume" as const, lifts: [], typedInOnly: false, estimated: false };
   const weekly = setsByRegion(input.sets, addDays(input.today, -27), input.today, input.weights)[region] / 4;
   if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, weeklySets: weekly, next: NOT_ENOUGH_DATA };
   const up = progressing(input, region);
@@ -243,7 +248,7 @@ function volumeRegion(input: MapInput, region: MuscleRegion, span: { days: numbe
 }
 
 function strengthRegion(input: MapInput, region: MuscleRegion, lifts: Map<StandardLift, LiftResult>, span: { enough: boolean }): RegionResult {
-  const base = { region, label: REGION_LABELS[region], basis: "strength" as const, weeklySets: 0 };
+  const base = { region, label: REGION_LABELS[region], basis: "strength" as const, weeklySets: 0, estimated: false };
   const keys = REGION_KEY_LIFTS[region];
   const found = keys.map((k) => lifts.get(k)).filter((l): l is LiftResult => Boolean(l)).sort((a, b) => b.score - a.score);
   const typedInOnly = found.length > 0 && found.every((l) => l.typedIn);
@@ -257,7 +262,7 @@ function strengthRegion(input: MapInput, region: MuscleRegion, lifts: Map<Standa
   const best = usable[0]!;
   const up = nextLevel(best.level);
   const next = up ? `${best.label} ${formatRatio(best.thresholds[up])} x bodyweight for ${LEVEL_LABELS[up]}` : `Elite. Keep your ${best.label.toLowerCase()} above ${formatRatio(best.thresholds.elite)} x bodyweight`;
-  return { ...base, status: "level", level: best.level, score: best.score, lifts: usable, next, typedInOnly: usable.every((l) => l.typedIn) && typedInOnly };
+  return { ...base, status: "level", level: best.level, score: best.score, lifts: usable, next, typedInOnly: usable.every((l) => l.typedIn) && typedInOnly, estimated: usable.filter((l) => l.level === best.level).every((l) => isEstimatedLift(l.lift)) };
 }
 
 /** Every region's result. */
@@ -423,7 +428,7 @@ export const KNOWN_LIFT_HINT: Partial<Record<StandardLift, string>> = { "pull-up
 export type KnownLiftForm = Partial<Record<StandardLift, { weight: string; reps: string }>>;
 
 /**
- * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 12, weights up to 500 kg; a row
+ * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 10, weights up to 500 kg; a row
  * with only one of the two filled, or out of range, comes back as an error for that lift.
  */
 export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }>; errors: Partial<Record<StandardLift, string>> } {

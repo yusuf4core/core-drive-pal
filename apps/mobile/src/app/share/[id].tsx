@@ -13,9 +13,10 @@ import type Svg from "react-native-svg";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { ShareCardView, imagesIn } from "@/components/share/ShareCardView";
 import { shareScene } from "@/components/share/scene";
+import { localDateKey } from "@4core/core/data";
 import { useTodayCores } from "@/data/fuel";
 import { useBodyMap, usePhotos, usePhotoSources } from "@/data/progress";
-import { useGameState, useProfile } from "@/data/queries";
+import { useDailyProgress, useGameState, useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
@@ -39,6 +40,15 @@ export default function ShareScreen() {
   const body = useBodyMap();
 
   const workout = history.data?.find((w) => w.id === id) ?? (finished?.entry.id === id ? finished.entry : null);
+  // The rings are the workout's day: live for today, else the row saved that day.
+  const isToday = workout?.date === localDateKey();
+  const saved = useDailyProgress(workout?.date ?? localDateKey()).data;
+  const ringValues = isToday
+    ? cores && { energy: cores.energy, performance: cores.performance, hydration: cores.hydration, recovery: cores.recovery }
+    : saved
+      ? { energy: Number(saved.energy_pct), performance: Number(saved.performance_pct), hydration: Number(saved.hydration_pct), recovery: Number(saved.recovery_pct) }
+      : null;
+  const ringKey = JSON.stringify(ringValues);
   const cards = useMemo(
     () =>
       workout
@@ -46,11 +56,12 @@ export default function ShareScreen() {
             workout,
             firstName: profile.data?.first_name,
             age: ageOn(profile.data?.date_of_birth, Date.now()),
-            cores: { energy: cores?.energy ?? 0, performance: cores?.performance ?? 0, hydration: cores?.hydration ?? 0, recovery: cores?.recovery ?? 0 },
+            cores: ringValues,
+            today: localDateKey(),
             streakDays: game.data?.streak_days ?? 0,
           })
         : null,
-    [workout, profile.data, cores?.energy, cores?.performance, cores?.hydration, cores?.recovery, game.data?.streak_days],
+    [workout, profile.data, ringKey, game.data?.streak_days],
   );
 
   const [size, setSize] = useState<ShareSize>("story");
@@ -178,12 +189,14 @@ export default function ShareScreen() {
 
       <View style={{ gap: space.sm, alignItems: "center" }}>
         <Text variant="label">{SHARE_CARD_LABELS[current]}</Text>
+        {/* Right under the card, so it is never below the buttons at the foot. */}
+        {current === "photo" && photo ? <Chip label="Remove photo" onPress={() => setPhoto(null)} /> : null}
         <View style={{ flexDirection: "row", gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {cards.ids.map((card, i) => <View key={card} style={{ width: i === index ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === index ? c.accentText : c.borderStrong }} />)}
         </View>
       </View>
 
-      {current === "photo" ? <PhotoPicker has={photo !== null} onPick={usePicture} onClear={() => setPhoto(null)} /> : null}
+      {current === "photo" ? <PhotoPicker onPick={usePicture} /> : null}
       {current === "photo" || current === "sticker" ? (
         <View style={{ gap: space.sm }}>
           <Text variant="caption" tone="muted">Choose up to {MAX_PICKED_STATS} stats</Text>
@@ -202,7 +215,7 @@ export default function ShareScreen() {
 }
 
 /** Take a photo, pick one, or (only if asked) pick one of the member's progress photos. */
-function PhotoPicker({ has, onPick, onClear }: { has: boolean; onPick: (uri: string) => Promise<void>; onClear: () => void }) {
+function PhotoPicker({ onPick }: { onPick: (uri: string) => Promise<void> }) {
   const c = useColours();
   const toast = useToast();
   const [showProgress, setShowProgress] = useState(false);
@@ -236,7 +249,6 @@ function PhotoPicker({ has, onPick, onClear }: { has: boolean; onPick: (uri: str
         {option("Progress photos", <UserRound size={20} color={c.text} />, () => setShowProgress((x) => !x))}
       </View>
       {showProgress ? <ProgressPhotos onPick={onPick} /> : null}
-      {has ? <View style={{ flexDirection: "row" }}><Chip label="Remove photo" onPress={onClear} /></View> : null}
     </View>
   );
 }

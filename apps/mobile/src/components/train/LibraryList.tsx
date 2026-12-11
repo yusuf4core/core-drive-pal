@@ -9,7 +9,7 @@ import { useCustomExercises } from "@/data/library";
 import { nextPage, PAGE_SIZE } from "@/lib/paging";
 import { Chip, radius, space, Text, TextField, useColours } from "@/ui";
 
-const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? id;
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
 
 type Filter = { muscle: MuscleGroup | "all"; equipment: EquipmentType | "all"; movement: MovementPattern | "all" };
 

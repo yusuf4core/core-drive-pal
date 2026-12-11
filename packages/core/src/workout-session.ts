@@ -16,7 +16,7 @@ import { estimateFromRelated, FIRST_TIME_TEXT } from "./lift-estimates.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { estimateSessionMinutes, doubleProgression } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
-import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, type TrackingType } from "./tracking.ts";
+import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, UNIT_LABELS, UNIT_WORDS, unitAmount, unitStep, type SetUnit, type TrackingType } from "./tracking.ts";
 
 export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
 export const REST_STEP_SEC = 15;
@@ -103,19 +103,26 @@ export function setInputLabels(exerciseId: string, name: string): { weight: stri
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
   const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? "Assist kg" : type === "weighted-bodyweight" ? "+kg" : "kg") : null;
-  const bodyweight = weight ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
-  return { weight, reps: meta?.unit === "metres" ? "Metres" : showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
+  const bodyweight = weight || meta?.unit ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
+  return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
 }
 
 /** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
 export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string): string {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
-  if (meta?.unit === "metres") return `${set.reps.toLocaleString("en-GB")} m`;
+  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${set.weightKg} kg` : ""}`;
   if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
   if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
   if (type === "band") return `${set.reps} reps · band`;
   return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta))}`;
+}
+
+/** The amount in a plan: "8-12 reps", "800 m", "30 sec", "6 rounds". */
+export function targetText(reps: string, exerciseId: string, name: string): string {
+  const meta = exerciseMeta(exerciseId, name);
+  if (meta?.unit) return `${/^\d+$/.test(reps) ? unitAmount(Number(reps), meta.unit) : `${reps} ${UNIT_WORDS[meta.unit]}`}`;
+  return `${reps} ${showsRepsInput(meta?.trackingType ?? "strength") ? (reps === "1" ? "rep" : "reps") : "sec"}`;
 }
 
 /** How much one step of the weight buttons adds: 2.5 kg, or 5 kg on heavy lower-body barbell work. */
@@ -126,7 +133,8 @@ export function weightStep(exerciseId: string, name: string): number {
 
 /** The step for the reps buttons: 1 rep, or 5 seconds for timed work. */
 export function repStep(exerciseId: string, name: string): number {
-  if (exerciseMeta(exerciseId, name)?.unit === "metres") return 50;
+  const meta = exerciseMeta(exerciseId, name);
+  if (meta?.unit) return unitStep(meta.unit, showsWeightInput(meta.trackingType));
   return showsRepsInput(trackingFor(exerciseId, name)) ? 1 : 5;
 }
 
@@ -155,6 +163,11 @@ export function repRange(reps: string): [number, number] {
 /** Reps in reserve for a target RPE: RPE 8 leaves 2. */
 export function rirFor(targetRpe: number): number | null {
   return targetRpe >= 1 && targetRpe <= 10 ? Math.max(0, Math.round(10 - targetRpe)) : null;
+}
+
+/** Reps in reserve for a planned exercise. Distance, time, rounds and calories have none. */
+export function targetRirOf(t: { id: string; name: string; targetRpe: number }): number | null {
+  return exerciseById(t.id)?.unit ? null : rirFor(t.targetRpe);
 }
 
 // ---------------------------------------------------------------- History and progression
@@ -213,7 +226,7 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
   let pickWeight = false;
 
   if (!last) {
-    reps = Array.from({ length: template.sets }, () => (showsRepsInput(type) ? lo : hi));
+    reps = Array.from({ length: template.sets }, () => (showsRepsInput(type) && !meta?.unit ? lo : hi));
     const first = firstWeights(id, template.name, ctx.history, { sets: template.sets, reps: reps[0] ?? lo, rir: rirFor(template.targetRpe) });
     weights = Array.from({ length: template.sets }, () => first.weightKg);
     suggestion = first.suggestion;
@@ -223,7 +236,11 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
     const lastReps = last.map((s) => s.reps);
     weights = Array.from({ length: template.sets }, (_, i) => at(i).weightKg);
     reps = Array.from({ length: template.sets }, (_, i) => at(i).reps);
-    if (!showsRepsInput(type)) {
+    if (meta?.event && (meta.unit || !showsRepsInput(type))) {
+      // Distances, rounds and timed work follow the event plan. Weights carry over from last time.
+      reps = reps.map(() => hi);
+      suggestion = loadable ? "Same weight as last time." : null;
+    } else if (!showsRepsInput(type)) {
       suggestion = "Same as last time.";
     } else if (doubleProgression(lastReps.slice(0, template.sets), hi, rirFor(template.targetRpe) ?? 2) === "add-load") {
       if (loadable && !(assisted && weights.every((w) => w <= 0))) {
@@ -292,7 +309,7 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
       sets: t.sets,
       reps: t.reps,
       restSec: t.restSec,
-      targetRir: rirFor(t.targetRpe),
+      targetRir: targetRirOf(t),
       plannedSets: p.sets,
       suggestion: p.suggestion,
       pickWeight: p.pickWeight,
@@ -336,7 +353,7 @@ function exerciseFrom(seq: number, t: ExerciseTemplate, ctx: PrefillContext, slo
       isLower: p.replacement?.isLower ?? t.isLower,
       restSec: Math.max(0, t.restSec),
       targetReps: t.reps,
-      targetRir: rirFor(t.targetRpe),
+      targetRir: targetRirOf(t),
       hasHistory: p.hasHistory,
       ...(p.suggestion ? { suggestion: p.suggestion } : {}),
       ...(pickWeight ? { pickWeight: true } : {}),
@@ -634,9 +651,11 @@ export function removeExercise(w: LiveWorkout, key: string): LiveWorkout {
   return clampFocus(forget({ ...w, exercises: w.exercises.filter((e) => e.key !== key) }, ex.sets.map((s) => s.id)));
 }
 
+const ADDED_AMOUNT: Record<SetUnit, string> = { metres: "200", minutes: "20", rounds: "5", calories: "15" };
+
 /** Adds an exercise from the library at the end: 3 sets, prefilled from history. */
 export function addExercise(w: LiveWorkout, exercise: Exercise, ctx: PrefillContext): LiveWorkout {
-  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: DEFAULT_REST_SEC, isLower: exercise.isLower, alternatives: [] };
+  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: DEFAULT_REST_SEC, isLower: exercise.isLower, alternatives: [] };
   const made = exerciseFrom(w.seq, template, { ...ctx, feedback: [] });
   return { ...w, exercises: [...w.exercises, made.exercise], seq: made.seq, focus: { exIdx: w.exercises.length, setIdx: 0 } };
 }
@@ -716,7 +735,8 @@ export function setsVolume(exercises: Array<{ exerciseId: string; name: string; 
   let total = 0;
   for (const ex of exercises) {
     const meta = exerciseMeta(ex.exerciseId, ex.name);
-    if (isAssistedExercise(meta) || !showsWeightInput(meta?.trackingType ?? "strength")) continue;
+    // A distance carried is not reps: a 50 m sled push is not 50 lifts.
+    if (meta?.unit || isAssistedExercise(meta) || !showsWeightInput(meta?.trackingType ?? "strength")) continue;
     for (const s of ex.sets) if (s.done && s.setType !== "warmup") total += s.weightKg * s.reps;
   }
   return Math.round(total * 10) / 10;
@@ -760,7 +780,7 @@ export function workoutPrs(exercises: LoggedExercise[], history: WorkoutEntry[],
     if (!today.length || !before.length) continue;
     if (type === "bodyweight") {
       const best = Math.max(...today.map((s) => s.reps));
-      if (best > Math.max(...before.map((s) => s.reps))) prs.push(`${ex.name} ${best} reps`);
+      if (best > Math.max(...before.map((s) => s.reps))) prs.push(`${ex.name} ${meta?.unit ? unitAmount(best, meta.unit) : `${best} reps`}`);
       continue;
     }
     if (type !== "strength" && type !== "weighted-bodyweight") continue;
