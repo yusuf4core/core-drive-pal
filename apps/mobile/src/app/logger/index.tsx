@@ -160,12 +160,6 @@ function Logger({ w }: { w: LiveWorkout }) {
         </Pressable>
       </View>
 
-      {music ? (
-        <View style={{ backgroundColor: DARK.bg, paddingHorizontal: space.md, paddingBottom: space.md }}>
-          <MusicPanel sessionType={sessionTypeForWorkout(w)} />
-        </View>
-      ) : null}
-
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {(["focus", "list"] as const).map((v) => (
           <Pressable
@@ -173,13 +167,19 @@ function Logger({ w }: { w: LiveWorkout }) {
             onPress={() => apply((x) => setView(x, v))}
             accessibilityRole="tab"
             accessibilityState={{ selected: w.view === v }}
-            style={{ flex: 1, minHeight: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
+            style={{ flexGrow: 1, flexShrink: 1, minHeight: 36, paddingHorizontal: space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
           >
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? "Focus view" : "List view"}</Text>
           </Pressable>
         ))}
         <MusicButton open={music} onPress={() => setMusic((x) => !x)} />
       </View>
+      {/* Under the button, so it stays where it was to close it. */}
+      {music ? (
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+          <MusicPanel sessionType={sessionTypeForWorkout(w)} />
+        </View>
+      ) : null}
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}

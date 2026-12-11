@@ -289,7 +289,7 @@ function statRow(stats: ReadonlyArray<{ label: string; value: string }>, t: Them
   const rows = Math.ceil(stats.length / cols);
   const rowH = size * 0.74 + 78;
   // One size for all, so they read as a set.
-  const shared = Math.min(...stats.map((s) => fit(s.value, "Saira_700Bold", { max: colW - 24, size, min: 36, maxLines: 1 }).size));
+  const shared = Math.min(...stats.map((s) => fit(s.value, "Saira_700Bold", { max: colW - 44, size, min: 36, maxLines: 1 }).size));
   return {
     h: rows * rowH,
     draw: (y) =>
@@ -298,7 +298,7 @@ function statRow(stats: ReadonlyArray<{ label: string; value: string }>, t: Them
         const top = y + Math.floor(i / cols) * rowH;
         return [
           { kind: "text", x, y: top + 34, text: s.label, font: "Geist_500Medium", size: 34, fill: t.muted },
-          { kind: "text", x, y: top + 34 + shared * 0.74 + 24, text: clip(s.value, "Saira_700Bold", shared, colW - 24), font: "Saira_700Bold", size: shared, fill: t.text },
+          { kind: "text", x, y: top + 34 + shared * 0.74 + 24, text: clip(s.value, "Saira_700Bold", shared, colW - 44), font: "Saira_700Bold", size: shared, fill: t.text },
         ];
       }),
   };
@@ -336,7 +336,11 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
     if (o.hasPhoto) {
       nodes.push({ kind: "photo", w: width, h: height });
       nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: safe.top + 300, colour: t.bg, from: 0.75, to: 0 });
-      nodes.push({ kind: "fade", x: 0, y: bottom - heightOf(blocks) - 360, w: width, h: safe.bottom + heightOf(blocks) + 360, colour: t.bg, from: 0, to: 0.92 });
+      // Strong by the first line of text, so it can be read over any photo.
+      // Whole pixels, so the two fades meet without a line between them.
+      const text = Math.round(bottom - heightOf(blocks));
+      nodes.push({ kind: "fade", x: 0, y: text - 340, w: width, h: 340, colour: t.bg, from: 0, to: 0.8 });
+      nodes.push({ kind: "fade", x: 0, y: text, w: width, h: height - text, colour: t.bg, from: 0.8, to: 0.95 });
     } else nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 });
     return { width, height, nodes: [...nodes, ...topRow(c, t, safe.top), ...stack(blocks, bottom - heightOf(blocks))] };
   }

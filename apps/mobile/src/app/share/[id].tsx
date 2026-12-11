@@ -56,6 +56,8 @@ export default function ShareScreen() {
   const [size, setSize] = useState<ShareSize>("story");
   const [style, setStyle] = useState<ShareStyle>(scheme === "light" ? "light" : "dark");
   const [index, setIndex] = useState(0);
+  // Where the pager opens. Set when the size changes, so it stays on the same card, and never while it is moving.
+  const [startAt, setStartAt] = useState(0);
   const [picked, setPicked] = useState<ShareStatId[] | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "share" | "instagram" | null>(null);
@@ -84,7 +86,7 @@ export default function ShareScreen() {
 
   // Each card fits the space left by the header, the controls and the buttons, whatever the phone.
   const frame = SHARE_SIZES[size];
-  const cardH = Math.min(window.height * 0.5, (window.width - space.xl * 4) * (frame.height / frame.width));
+  const cardH = Math.min(window.height * 0.47, (window.width - space.xl * 4) * (frame.height / frame.width));
   const cardW = cardH * (frame.width / frame.height);
   const step = cardW + space.md;
   const side = (window.width - cardW) / 2;
@@ -140,7 +142,7 @@ export default function ShareScreen() {
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
+          <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={(to) => { setStartAt(index); setSize(to); }} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
           <SegmentedControl options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} value={style} onChange={setStyle} />
@@ -153,7 +155,8 @@ export default function ShareScreen() {
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         snapToInterval={step}
-        contentOffset={{ x: index * step, y: 0 }}
+        disableIntervalMomentum
+        contentOffset={{ x: startAt * step, y: 0 }}
         onScroll={(e) => {
           const at = Math.round(e.nativeEvent.contentOffset.x / step);
           setIndex(Math.max(0, Math.min(cards.ids.length - 1, at)));
@@ -233,7 +236,7 @@ function PhotoPicker({ has, onPick, onClear }: { has: boolean; onPick: (uri: str
         {option("Progress photos", <UserRound size={20} color={c.text} />, () => setShowProgress((x) => !x))}
       </View>
       {showProgress ? <ProgressPhotos onPick={onPick} /> : null}
-      {has ? <Chip label="Remove photo" onPress={onClear} /> : null}
+      {has ? <View style={{ flexDirection: "row" }}><Chip label="Remove photo" onPress={onClear} /></View> : null}
     </View>
   );
 }

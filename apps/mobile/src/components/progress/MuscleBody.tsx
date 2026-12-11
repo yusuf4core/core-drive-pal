@@ -21,6 +21,8 @@ type Props = {
   scale?: number;
 };
 
+const ALL_PARTS: Slug[] = ["abs", "adductors", "ankles", "biceps", "calves", "chest", "deltoids", "feet", "forearm", "gluteal", "hamstring", "hands", "head", "knees", "lower-back", "neck", "obliques", "quadriceps", "tibialis", "trapezius", "triceps", "upper-back"];
+
 export function MuscleBody({ side, gender, shades, muted = false, selected = null, onPress, scale = 1.1 }: Props) {
   const c = useColours();
   const empty = MUSCLE_SHADES[useScheme()].empty;
@@ -33,6 +35,8 @@ export function MuscleBody({ side, gender, shades, muted = false, selected = nul
     // `styles` wins over `color`, so a picked muscle needs both in one place.
     return [{ slug: p.part as Slug, color, ...(region === selected ? { styles: { fill: color, ...outline } } : {}) }];
   });
+  // The diagram has colours of its own for every part, which would read as a level. Parts with none get the empty one.
+  for (const slug of ALL_PARTS) if (!data.some((d) => d.slug === slug)) data.push({ slug, color: empty });
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: "center" }}>
       <Body
