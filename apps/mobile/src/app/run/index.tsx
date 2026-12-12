@@ -28,6 +28,8 @@ export default function RunScreen() {
   const { ready, run, finished } = useGpsSession();
   const shown = useRef(false);
   if (run || finished) shown.current = true;
+  // Closed by a swipe instead of the buttons: the summary goes too, so the next session starts fresh.
+  useEffect(() => () => clearRunFinished(), []);
   return (
     <>
       <StatusBar style="light" />

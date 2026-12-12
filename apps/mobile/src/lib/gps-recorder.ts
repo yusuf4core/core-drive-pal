@@ -130,6 +130,11 @@ export async function loadGpsSession(uid: string | null): Promise<void> {
     persist(true);
     return;
   }
+  // A summary left from before the app closed is not shown again: the session is already saved.
+  if (state.finished) {
+    emit({ ...state, finished: null });
+    persist(true);
+  }
   // Recording but no task running: the app was closed. Pause it where it stopped and offer Resume or Save.
   if (state.run && state.run.status !== "paused" && !state.recovered && !(await Location.hasStartedLocationUpdatesAsync(GPS_TASK).catch(() => false))) {
     crumb("gps:recovered", { distance: Math.round(state.run.distanceM) });
