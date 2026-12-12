@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, View, type ViewStyle } from "react-native";
+import { PressableScale } from "./PressableScale";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space } from "./tokens";
@@ -24,15 +25,14 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
   const fg = variant === "primary" ? c.onAccent : variant === "danger" ? c.onDanger : c.text;
   const inactive = disabled || loading || waiting;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading || waiting }}
-      style={({ pressed }) => [
+      style={[
         { minHeight: 52, paddingVertical: space.md, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xxl, alignItems: "center", justifyContent: "center" },
-        pressed && { opacity: 0.8 },
         disabled && { opacity: 0.45 },
         style,
       ]}
@@ -45,6 +45,6 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
           <Text variant="bodyStrong" align="center" style={{ color: fg, flexShrink: 1 }}>{label}</Text>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
