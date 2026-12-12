@@ -1,5 +1,6 @@
 import { signOutOfProviders } from "@/lib/social-sign-in";
 import { router } from "expo-router";
+import { useState } from "react";
 import { ChevronLeft } from "lucide-react-native";
 import { levelFromXp } from "@4core/core/game";
 import { HOW_TITLE } from "@4core/core/how-worked-out";
@@ -7,6 +8,7 @@ import { LOG_BUTTON_SIDE_LABEL } from "@4core/core/display";
 import { leagueNow } from "@4core/core/league-week";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { useGameState, useProfile } from "@/data/queries";
+import { ProfileSkeleton } from "@/components/Skeletons";
 import { useLastLeague } from "@/data/squad";
 import { useDisplay } from "@/lib/display";
 import { db } from "@/lib/supabase";
@@ -15,8 +17,17 @@ import { Header, IconButton, ListGroup, ListRow, Screen, useColours, useToast } 
 export default function ProfileScreen() {
   const c = useColours();
   const toast = useToast();
-  const { data: profile } = useProfile();
-  const game = useGameState().data;
+  const profileQuery = useProfile();
+  const gameQuery = useGameState();
+  const profile = profileQuery.data;
+  const game = gameQuery.data;
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    const results = await Promise.all([profileQuery.refetch(), gameQuery.refetch()]);
+    setRefreshing(false);
+    if (results.some((r) => r.isError)) toast("Could not refresh. Check your connection.", "error");
+  };
   const last = useLastLeague().data;
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;
   const level = levelFromXp(game?.xp ?? 0).title;
@@ -29,11 +40,12 @@ export default function ProfileScreen() {
   };
 
   return (
-    <Screen header={<Header title="Profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
-      <ListGroup title="Account">
+    <Screen header={<Header title="Profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />} refreshing={refreshing} onRefresh={refresh}>
+      {!profile ? <ProfileSkeleton /> : null}
+      {profile ? <ListGroup title="Account">
         <ListRow label="Name" value={profile?.first_name ?? ""} />
         <ListRow label="Username" value={profile?.username ? `@${profile.username}` : "Not set"} />
-      </ListGroup>
+      </ListGroup> : null}
       {game ? (
         <ListGroup title="Level and league">
           <ListRow label={`Level ${game.level}, ${level}`} detail={HOW_TITLE} value={`${game.xp.toLocaleString("en-GB")} XP`} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} />

@@ -14,7 +14,9 @@ import { useFriendActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
 import { useKeyboardHeight } from "@/lib/keyboard";
-import { EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
+import { Bone, EmptyState, fonts, IconButton, listReflow, radius, Skeleton, space, Text, useColours, useToast } from "@/ui";
+import Animated from "react-native-reanimated";
+import { useReduceMotion } from "@/lib/motion";
 
 /** A chat. "new" with a friend opens (or makes) the chat with that friend first. */
 export default function ChatScreen() {
@@ -35,6 +37,7 @@ export default function ChatScreen() {
 
 function Chat({ id }: { id: string }) {
   const c = useColours();
+  const still = useReduceMotion();
   const toast = useToast();
   const me = useAuth().session?.user.id ?? "";
   const insets = useSafeAreaInsets();
@@ -86,8 +89,10 @@ function Chat({ id }: { id: string }) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: chat.title, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label="Chat options" variant="plain" size={36} onPress={menu} /> }} />
-      <FlatList
+      <Animated.FlatList
         inverted
+        // New messages push the others up smoothly instead of jumping.
+        itemLayoutAnimation={still ? undefined : listReflow}
         data={list}
         keyExtractor={(m) => m.id}
         keyboardDismissMode="interactive"
@@ -95,7 +100,11 @@ function Chat({ id }: { id: string }) {
         contentContainerStyle={{ padding: space.lg, gap: space.sm }}
         onEndReached={() => messages.hasNextPage && !messages.isFetchingNextPage && void messages.fetchNextPage()}
         renderItem={({ item, index }) => <Bubble m={item} chat={chat} me={me} older={list[index + 1]} lastMine={item.userId === me && list.findIndex((x) => x.userId === me) === index} onReact={(reaction, give) => actions.react.mutate({ messageId: item.id, reaction, give }, { onError: failed })} />}
-        ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Text tone="muted" align="center" style={{ transform: [{ scaleY: -1 }] }}>{chat.kind === "group" ? "Say hello to the group." : `Say hello to ${chat.title}.`}</Text>}
+        ListEmptyComponent={messages.isPending ? (
+          <Skeleton>
+            {[0.55, 0.4, 0.65].map((w, i) => <Bone key={i} width={`${w * 100}%`} height={40} radius={20} style={{ alignSelf: i % 2 ? "flex-end" : "flex-start" }} />)}
+          </Skeleton>
+        ) : <Text tone="muted" align="center" style={{ transform: [{ scaleY: -1 }] }}>{chat.kind === "group" ? "Say hello to the group." : `Say hello to ${chat.title}.`}</Text>}
       />
       <Composer chat={chat} bottom={insets.bottom} send={actions.send} />
     </KeyboardAvoidingView>

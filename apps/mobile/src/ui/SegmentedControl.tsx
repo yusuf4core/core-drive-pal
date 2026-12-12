@@ -1,26 +1,96 @@
-import { Pressable, View } from "react-native";
+import { useState } from "react";
+import { Pressable, View, type ViewStyle } from "react-native";
+import Animated, { type CSSStyle } from "react-native-reanimated";
+import { haptic } from "@/lib/haptics";
+import { useReduceMotion } from "@/lib/motion";
+import { duration, EASE_OUT_CSS } from "./motion";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
 
-type Props<T extends string> = { options: Array<{ value: T; label: string }>; value: T | null; onChange: (value: T) => void };
+type Props<T extends string> = {
+  options: Array<{ value: T; label: string }>;
+  value: T | null;
+  onChange: (value: T) => void;
+};
 
+/**
+ * Segments with one selection pill that slides to the chosen segment (180 ms, on the UI thread). With Reduce Motion
+ * the pill moves at once. A selection tick on each change.
+ */
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   const c = useColours();
+  const still = useReduceMotion();
+  const [width, setWidth] = useState(0);
+  const gap = space.xs;
+  const pad = space.xs;
+  const count = options.length;
+  const index = options.findIndex((o) => o.value === value);
+  const segment = width > 0 ? (width - pad * 2 - gap * (count - 1)) / count : 0;
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: space.xs, padding: space.xs, backgroundColor: c.surface2, borderRadius: radius.inner }}>
-      {options.map((o) => {
+    <View
+      accessibilityRole="tablist"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{
+        flexDirection: "row",
+        gap,
+        padding: pad,
+        backgroundColor: c.surface2,
+        borderRadius: radius.inner,
+      }}
+    >
+      {index >= 0 && segment > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={
+            {
+              position: "absolute",
+              top: pad,
+              bottom: pad,
+              left: pad,
+              width: segment,
+              borderRadius: radius.pill,
+              backgroundColor: c.surface,
+              transform: [{ translateX: index * (segment + gap) }],
+              transitionProperty: "transform",
+              transitionDuration: still ? 0 : duration.small,
+              transitionTimingFunction: EASE_OUT_CSS,
+            } as CSSStyle<ViewStyle>
+          }
+        />
+      ) : null}
+      {options.map((o, i) => {
         const selected = o.value === value;
         return (
           <Pressable
             key={o.value}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!selected) haptic.selection();
+              onChange(o.value);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            style={{ flex: 1, minHeight: touch - space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: selected ? c.surface : "transparent" }}
+            style={{
+              flex: 1,
+              minHeight: touch - space.sm,
+              borderRadius: radius.pill,
+              alignItems: "center",
+              justifyContent: "center",
+              // Until the control is measured, the chosen segment draws its own pill.
+              backgroundColor: selected && segment === 0 && i === index ? c.surface : "transparent",
+            }}
           >
             {/* One line at every text size: a long label shrinks to fit rather than breaking mid-word. */}
-            <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.6} style={{ color: selected ? c.text : c.textMuted, paddingHorizontal: space.xxs }}>{o.label}</Text>
+            <Text
+              variant="label"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              maxFontSizeMultiplier={1.6}
+              style={{ color: selected ? c.text : c.textMuted, paddingHorizontal: space.xxs }}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}

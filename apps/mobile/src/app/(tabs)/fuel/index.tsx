@@ -15,7 +15,8 @@ import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
-import { Card, Chip, radius, Screen, space, Text, useColours, useToast } from "@/ui";
+import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, useColours, useToast } from "@/ui";
+import { MealsSkeleton } from "@/components/Skeletons";
 
 export default function FuelScreen() {
   const c = useColours();
@@ -94,7 +95,8 @@ export default function FuelScreen() {
 
       <SectionLabel right={<Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text>}>Today’s meals</SectionLabel>
       {day.count === 0 && !food.isPending ? <Text tone="muted">Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.</Text> : null}
-      {day.slots.map((s) => {
+      {food.isPending ? <MealsSkeleton /> : null}
+      {food.isPending ? null : day.slots.map((s) => {
         const hadYesterday = slotEntries(log, previousDay(today), s.slot).length > 0;
         return (
           <Card key={s.slot} style={{ gap: space.md, padding: space.lg }}>
@@ -111,7 +113,13 @@ export default function FuelScreen() {
                 <Text variant="label">Add</Text>
               </Pressable>
             </View>
-            {s.entries.map((e) => <FoodRow key={e.id} entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />)}
+            <ListItems>
+              {s.entries.map((e) => (
+                <ListItem key={e.id}>
+                  <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
+                </ListItem>
+              ))}
+            </ListItems>
             {hadYesterday ? (
               <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="accent">Copy from yesterday</Text>
@@ -140,7 +148,13 @@ export default function FuelScreen() {
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
             <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{fmtInt(caffeine)} / 400 mg caffeine</Text>}>Drinks</SectionLabel>
-            {drinks.map((e) => <FoodRow key={e.id} entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />)}
+            <ListItems>
+              {drinks.map((e) => (
+                <ListItem key={e.id}>
+                  <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
+                </ListItem>
+              ))}
+            </ListItems>
             {caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
           </View>
         ) : null}
