@@ -188,7 +188,7 @@ function Logger({ w }: { w: LiveWorkout }) {
             onPress={() => apply((x) => setView(x, v))}
             accessibilityRole="tab"
             accessibilityState={{ selected: w.view === v }}
-            style={{ flexGrow: 1, flexShrink: 1, minHeight: 36, paddingHorizontal: space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
+            style={{ flexGrow: 1, flexShrink: 1, minHeight: 44, paddingHorizontal: space.sm, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: w.view === v ? c.text : c.surface2 }}
           >
             <Text variant="label" style={{ color: w.view === v ? c.bg : c.text }}>{v === "focus" ? "Focus view" : "List view"}</Text>
           </Pressable>
@@ -450,7 +450,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         {active ? <Text variant="caption" tone="accent">In progress · {formatClock(activeSetElapsedSec(w, now))}</Text> : null}
       </View>
       {w.view === "list" && isFocus && !s.done && !active ? (
-        <Pressable onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} accessibilityRole="button" accessibilityLabel="Start set" style={{ paddingHorizontal: space.md, minHeight: 36, borderRadius: radius.pill, backgroundColor: c.accent, justifyContent: "center" }}>
+        <Pressable onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} accessibilityRole="button" accessibilityLabel="Start set" hitSlop={6} style={{ paddingHorizontal: space.md, minHeight: 36, borderRadius: radius.pill, backgroundColor: c.accent, justifyContent: "center" }}>
           <Text variant="label" style={{ color: "#ffffff" }}>Start</Text>
         </Pressable>
       ) : null}
@@ -476,7 +476,7 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
     <Card style={{ gap: space.sm }}>
       <ExerciseHeader w={w} e={e} />
       {e.sets.map((s, i) => <SetRow key={s.id} w={w} e={e} s={s} index={i} now={now} />)}
-      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 36 }}>
+      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={`Add a set to ${e.name}`} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingRight: space.md }}>
         <Plus size={16} color={c.accentText} />
         <Text variant="label" tone="accent">Add set</Text>
       </Pressable>
