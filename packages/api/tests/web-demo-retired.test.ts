@@ -30,7 +30,7 @@ describe("web demo retired", () => {
     const imports = /(?:from|import\(|require\()\s*["']([^"']+)["']/g;
     for (const file of sources) {
       for (const [, spec] of readFileSync(join(repo, file), "utf8").matchAll(imports)) {
-        expect({ file, spec, web: /@4core\/web|apps\/web|(^|\/)\.\.\/web\//.test(spec) }).toEqual({ file, spec, web: false });
+        expect({ file, spec, web: /@4core\/web|apps\/web|(^|\/)\.\.\/web\//.test(spec ?? "") }).toEqual({ file, spec, web: false });
       }
     }
   });
