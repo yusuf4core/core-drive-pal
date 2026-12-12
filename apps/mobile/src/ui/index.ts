@@ -19,3 +19,4 @@ export * from "./motion";
 export * from "./PressableScale";
 export * from "./Skeleton";
 export * from "./ListItem";
+export * from "./CountUp";
