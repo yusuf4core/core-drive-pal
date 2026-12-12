@@ -139,7 +139,7 @@ export function PostCard({ post, onOpen, onGone }: { post: SquadPost; onOpen?: (
         <IconButton icon={<Ellipsis size={20} color={c.textMuted} />} label="Post options" variant="plain" onPress={() => menu(post, onGone)} />
       </View>
       {onOpen ? (
-        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityHint="Opens the full workout" style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.7 }]}>{head}</Pressable>
+        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={post.title} accessibilityHint="Opens the full workout" style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.7 }]}>{head}</Pressable>
       ) : head}
       <Photos post={post} />
       <Muscles muscles={post.workout.muscles} />

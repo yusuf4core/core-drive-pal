@@ -1,5 +1,5 @@
 import { nextUpSession } from "@4core/core/next-up";
-import { router, Stack } from "expo-router";
+import { router, Stack, useIsFocused } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
@@ -7,7 +7,8 @@ import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
-import { Card, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
+import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
+import { NextUpSkeleton } from "@/components/Skeletons";
 
 function todayLabel(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -19,6 +20,7 @@ export default function TodayScreen() {
   const profile = useProfile();
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
   const today = useTodayCores();
+  const focused = useIsFocused();
   const game = useGameState();
   const plan = useActivePlan();
   const workouts = useWeekWorkouts();
@@ -51,28 +53,28 @@ export default function TodayScreen() {
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{todayLabel()}</Text>
       <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
         <Text variant="heading">Your 4 Cores</Text>
-        <CoreRings values={values} />
+        <CoreRings values={values} settled={!today.loading && focused} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
           {CORE_ORDER.map(({ key, name }) => (
-            <Pressable
+            <PressableScale
               key={key}
               onPress={() => router.push({ pathname: "/core/[id]", params: { id: key } })}
               accessibilityRole="button"
               accessibilityLabel={`${name}, ${Math.round(values[key])} percent`}
               accessibilityHint="Shows what fills it"
-              style={({ pressed }) => [{ width: "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }, pressed && { opacity: 0.6 }]}
+              style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }}
             >
               <CoreIcon core={key} size={30} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="data" style={{ fontSize: 20, lineHeight: 26 }}>{Math.round(values[key])}%</Text>
+                {today.loading ? <Bone width={52} height={22} style={{ marginVertical: 2 }} /> : <CountUp value={values[key]} format="percent" style={{ fontSize: 20, lineHeight: 26 }} />}
                 <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
-            </Pressable>
+            </PressableScale>
           ))}
         </View>
         {empty ? <Text variant="caption" tone="muted">Log food, water or a workout to fill your Cores.</Text> : null}
       </Card>
-      <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />
+      {plan.isPending ? <NextUpSkeleton /> : <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />}
     </Screen>
   );
 }

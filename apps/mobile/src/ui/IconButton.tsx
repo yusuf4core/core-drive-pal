@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, type ViewStyle } from "react-native";
+import type { ViewStyle } from "react-native";
+import { PressableScale } from "./PressableScale";
 import { useColours } from "./theme";
 import { radius, touch } from "./tokens";
 
@@ -10,14 +11,15 @@ export function IconButton({ icon, label, onPress, variant = "filled", size = to
   const c = useColours();
   const bg = { plain: "transparent", filled: c.surface2, accent: c.accent }[variant];
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={size < touch ? (touch - size) / 2 : undefined}
-      style={({ pressed }) => [{ width: size, height: size, borderRadius: radius.pill, backgroundColor: bg, alignItems: "center", justifyContent: "center" }, pressed && { opacity: 0.7 }, style]}
+      visualSize={size}
+      scale={0.92}
+      style={[{ width: size, height: size, borderRadius: radius.pill, backgroundColor: bg, alignItems: "center", justifyContent: "center" }, style]}
     >
       {icon}
-    </Pressable>
+    </PressableScale>
   );
 }

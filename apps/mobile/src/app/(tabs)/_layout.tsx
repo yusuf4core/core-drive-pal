@@ -1,12 +1,13 @@
 import { LOG_BUTTON, LOG_BUTTON_LIFT, logButtonListBottom } from "@4core/core/display";
 import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
-import { Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { Platform, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LogHex } from "@/components/CoreIcon";
 import { crumbTabPress } from "@/lib/breadcrumbs";
 import { useDisplay } from "@/lib/display";
-import { useColours, useScheme } from "@/ui";
+import { PressableScale, useColours, useScheme } from "@/ui";
+import { haptic } from "@/lib/haptics";
 import { LogButtonRoom } from "@/ui/log-button-room";
 import { useCustomExerciseSync } from "@/data/library";
 import { useUnreadBadge } from "@/data/chats";
@@ -73,16 +74,18 @@ function LogButton({ onPress }: { onPress: () => void }) {
   const bottom = insets.bottom + LOG_BUTTON_LIFT[Platform.OS === "android" ? "android" : "ios"];
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: left ? "flex-start" : "flex-end" }]}>
-      <Pressable
+      <PressableScale
         onPress={onPress}
+        onPressIn={haptic.tap}
         accessibilityRole="button"
         accessibilityLabel="Log"
         accessibilityHint="Log food, water, sleep or a workout"
         hitSlop={8}
-        style={({ pressed }) => [styles.button, { marginBottom: bottom }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }, pressed && { transform: [{ scale: 0.94 }] }]}
+        scale={0.92}
+        style={[styles.button, { marginBottom: bottom }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }]}
       >
         <LogHex size={LOG_BUTTON.height} colour={c.accent} lift={dark ? { kind: "glow", colour: c.accentText } : { kind: "shadow" }} />
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

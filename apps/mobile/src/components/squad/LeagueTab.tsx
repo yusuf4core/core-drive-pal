@@ -14,6 +14,7 @@ import { useLastLeague, useLeague } from "@/data/squad";
 import { useReduceMotion } from "@/lib/motion";
 import { Button, Card, EmptyState, radius, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
+import { LeagueSkeleton } from "../Skeletons";
 
 export function LeagueTab() {
   const c = useColours();
@@ -34,7 +35,7 @@ export function LeagueTab() {
     <>
       {/* No badge until the league is known, so the wrong one never flashes. */}
       {game || mine.league ? <Header tier={mine.tier} league={mine.league} now={now} /> : null}
-      {mine.league ? <Table league={mine.league} /> : league.isPending ? null : league.isError ? (
+      {mine.league ? <Table league={mine.league} /> : league.isPending ? <LeagueSkeleton /> : league.isError ? (
         <EmptyState title="Could not load your league" body="Check your connection." action={{ label: "Try again", onPress: () => void league.refetch() }} />
       ) : (
         <EmptyState title="Earn XP to join this week" body="Log a meal or finish a workout, and you’re in. It starts again every Monday." />
