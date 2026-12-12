@@ -12,6 +12,22 @@ type AuthState = {
   endRecovery: () => void;
 };
 
+// While a Google or Apple sign-in finishes (the profile is checked or made, or an empty new account removed), the
+// session it makes is kept from the app, so no screen acts on an account that is not ready. See lib/social-sign-in.
+let holds = 0;
+const released = new Set<() => void>();
+/** Keeps session changes from the app until the returned function is called. */
+export function holdAuth(): () => void {
+  holds += 1;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    holds -= 1;
+    if (holds === 0) for (const fn of released) fn();
+  };
+}
+
 const AuthContext = createContext<AuthState>({ session: null, loading: true, recovering: false, endRecovery: () => undefined });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -32,8 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setState((s) => ({ ...s, session: data.session, loading: false }));
     });
+    const publish = () => void db.auth.getSession().then(({ data: now }) => setState((s) => ({ ...s, session: now.session, loading: false })));
+    released.add(publish);
     const { data } = db.auth.onAuthStateChange((event, session) => {
-      crumb("auth", { event, signedIn: session !== null });
+      crumb("auth", { event, signedIn: session !== null, held: holds > 0 });
+      if (holds > 0) return;
       if (event === "SIGNED_OUT") void clearQueryCache();
       setState((s) => ({
         session,
@@ -41,7 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         recovering: event === "PASSWORD_RECOVERY" ? true : event === "SIGNED_OUT" ? false : s.recovering,
       }));
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      released.delete(publish);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   const value = useMemo(() => ({ ...state, endRecovery }), [state, endRecovery]);

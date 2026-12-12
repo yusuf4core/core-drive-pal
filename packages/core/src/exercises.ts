@@ -400,6 +400,7 @@ const EVENT_ROWS: EventRow[] = [
   [["sport-run", "Club Run", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],
   [["sport-class", "Fitness Class", "cardio", "full_body", ["quads", "abs"], ["glutes", "front_delts"], "bodyweight", "cardio", "beginner", "jump", SPORT_CUES], "cardio", "minutes"],
   [["sport-ride", "Ride", "cardio", "legs", ["quads", "glutes"], ["calves", "hamstrings"], "bodyweight", "cardio", "beginner", "bike", SPORT_CUES], "cardio", "minutes"],
+  [["sport-walk", "Walk", "cardio", "legs", ["quads", "calves"], ["glutes", "hamstrings"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],
   [["sport-swim", "Swim", "cardio", "full_body", ["lats", "front_delts"], ["triceps", "abs"], "bodyweight", "cardio", "beginner", "stretch", SPORT_CUES], "cardio", "minutes"],
   [["sport-team", "Team Sport", "cardio", "full_body", ["quads", "calves"], ["hamstrings", "glutes"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],
   [["sport-other", "Other Sport", "cardio", "full_body", ["quads", "abs"], ["calves"], "bodyweight", "cardio", "beginner", "run", SPORT_CUES], "cardio", "minutes"],

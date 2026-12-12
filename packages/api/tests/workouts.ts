@@ -7,6 +7,7 @@
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY.
 import { createClient } from "@supabase/supabase-js";
 import type { WorkoutEntry } from "@4core/core/programmes";
+import type { CardioSummary } from "@4core/core/tracking";
 import {
   createFourCoreClient, discardLiveWorkout, finishWorkout, getGameState, getLiveWorkout, getWorkoutXp, listSessionFeedback, listWorkoutHistory,
   listWorkouts, saveLiveWorkout, saveSessionFeedback, syncGame,
@@ -158,6 +159,14 @@ try {
   const boxing = ownSessionEntry({ id: crypto.randomUUID(), exerciseId: "sport-boxing", title: "Boxing class", minutes: 60, effort: "hard", date: today, now: Date.now(), programme: refreshed.programme, day: refreshed.programme.days.find((x) => x.id === "own-2") ?? null, week: 1 });
   const logged = await finishWorkout(db, boxing);
   check("a boxing class counts for the plan", logged.programmeId === refreshed.programme.id && logged.dayId === "own-2" && logged.durationMin === 60 && logged.exercises[0]?.sets[0]?.reps === 60, logged);
+
+  // A finish with cardio (a GPS run) saves its distance, splits and route, and a replayed finish keeps one row.
+  const runCardio: CardioSummary = { trackingType: "cardio", distanceKm: 1.02, durationSec: 260, avgPaceSecKm: 255, avgHr: 0, maxHr: 0, heartRateZones: [0, 0, 0, 0, 0], steps: 0, calories: 0, splits: [{ km: 1, timeSec: 255, paceSecKm: 255, unit: "km" }], route: [[51.5, -0.12], [51.501, -0.121]], source: "GPS", activity: "run", elevationGainM: 4 };
+  const gpsRun = { ...ownSessionEntry({ id: crypto.randomUUID(), exerciseId: "run-minutes", title: "Run", minutes: 5, effort: "steady", date: today, now: Date.now(), programme: null, day: null, week: 1 }), cardio: runCardio };
+  await finishWorkout(db, gpsRun);
+  const ranTwice = await finishWorkout(db, gpsRun);
+  const { data: cardioRows = [] } = await db.from("cardio_sessions").select("*").eq("workout_id", gpsRun.id);
+  check("a run's cardio saves with the finish, once after a replay", cardioRows?.length === 1 && cardioRows[0]?.source === "GPS" && Number(cardioRows[0]?.distance_km) === 1.02 && Array.isArray(cardioRows[0]?.route) && cardioRows[0]?.elevation_gain_m === 4 && ranTwice.cardio?.distanceKm === 1.02, cardioRows);
 } catch (error) {
   check("ran without errors", false, String(error));
 } finally {

@@ -1,3 +1,4 @@
+import { signOutOfProviders } from "@/lib/social-sign-in";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { levelFromXp } from "@4core/core/game";
@@ -22,6 +23,7 @@ export default function ProfileScreen() {
   const { logButtonSide } = useDisplay();
 
   const signOut = async () => {
+    await signOutOfProviders();
     const { error } = await db.auth.signOut();
     if (error) toast("Could not sign out. Try again.", "error");
   };

@@ -1,5 +1,6 @@
 // Lays a share card out as plain shapes on a 1080 wide canvas. Pure, so tests can check every card at both sizes
 // without a screen. ShareCardView draws a scene; the picture on screen and the saved image are the same scene.
+import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
 import { SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
@@ -227,6 +228,23 @@ function muscles(c: ShareCards, t: Theme, room: number): Block[] {
   return [...head, bodies, gap(30), legend];
 }
 
+/** A GPS session: the route's shape (its ends already hidden in core) over distance, time and pace. */
+function routeCard(c: ShareCards, route: Array<[number, number]>, t: Theme, room: number, size: ShareSize): Block[] {
+  const head = header(c.activity ? `${c.activity} complete` : "Workout complete", c.title, t, { size: size === "story" ? 96 : 80, lines: 1 });
+  const stats = statRow(c.stats.filter((s) => s.id === "distance" || s.id === "duration" || s.id === "pace").slice(0, 3), t, 64);
+  const panelH = Math.max(240, Math.min(size === "story" ? 860 : 560, room - heightOf(head) - stats.h - 90));
+  const pad = 70;
+  const pts = routeOutline(route, { w: INNER - pad * 2, h: panelH - pad * 2 });
+  const panel: Block = {
+    h: panelH,
+    draw: (y) => [
+      { kind: "rect", x: MARGIN, y, w: INNER, h: panelH, r: 60, fill: t.panel },
+      { kind: "path", d: pts.map(([x, py], i) => `${i ? "L" : "M"}${Math.round(MARGIN + pad + x)} ${Math.round(y + pad + py)}`).join(" "), stroke: t.accent, strokeWidth: 14, round: true },
+    ],
+  };
+  return [...head, gap(44), panel, gap(46), stats];
+}
+
 function perspective(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
   const eyebrow = textBlock("Perspective", { font: "Geist_600SemiBold", size: 38, fill: t.accent });
   const line = textBlock(c.comparison.text, { font: "Saira_700Bold", size: 80, min: 52, lines: 4, fill: t.text, leading: 1.12 });
@@ -380,6 +398,7 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
   const room = end - top;
   const blocks =
     id === "summary" ? summary(c, t, room, o.size)
+    : id === "route" ? (c.route ? routeCard(c, c.route, t, room, o.size) : summary(c, t, room, o.size))
     : id === "exercises" ? exercises(c, t, room)
     : id === "muscles" ? muscles(c, t, room)
     : id === "perspective" ? perspective(c, t, room, o.size)

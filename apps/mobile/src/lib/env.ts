@@ -15,6 +15,11 @@ export const env = { supabaseUrl: url, supabasePublishableKey: publishableKey };
 export const services = {
   metaAppId: process.env.EXPO_PUBLIC_META_APP_ID ?? "",
   spotifyClientId: process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID ?? "",
+  /** Google sign-in: the Web client ID (the ID token's audience on Android) and the iOS client ID. Both public. */
+  googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "",
+  googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "",
+  /** Android maps need a Google Maps API key, set at build time (app.config.ts). Without one, routes are drawn as an outline. */
+  androidMapsKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "",
   /** A pretend music player for the simulator: "1", "free", "no-device" or "not-invited" (src/lib/music/fake.ts). Never in a release build. */
   fakeMusic: __DEV__ ? (process.env.EXPO_PUBLIC_FAKE_MUSIC ?? "") : "",
 };

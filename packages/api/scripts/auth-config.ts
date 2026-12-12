@@ -17,9 +17,8 @@ await management("/config/auth", {
     external_email_enabled: true,
     mailer_autoconfirm: false,
     disable_signup: false,
-    // Apple and Google come later, once the store accounts are approved.
-    external_apple_enabled: false,
-    external_google_enabled: false,
+    // Google and Apple are switched on in the Supabase dashboard, where their secrets are entered, so this script
+    // leaves them as they are (apps/mobile/GOOGLE_SIGN_IN.md).
     site_url: APP_ORIGIN,
     uri_allow_list: APP_REDIRECT_URLS.join(","),
     // Sign-up and password reset send a 6-digit code that lasts an hour, in branded emails.
@@ -40,6 +39,7 @@ console.log({
   uri_allow_list: after["uri_allow_list"],
   external_apple_enabled: after["external_apple_enabled"],
   external_google_enabled: after["external_google_enabled"],
+  external_google_skip_nonce_check: after["external_google_skip_nonce_check"],
   mailer_otp_length: after["mailer_otp_length"],
   mailer_otp_exp: after["mailer_otp_exp"],
   mailer_subjects_confirmation: after["mailer_subjects_confirmation"],

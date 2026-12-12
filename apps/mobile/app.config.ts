@@ -1,5 +1,14 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+// Google sign-in needs the iOS client ID's reversed form as a URL scheme. Without the ID the plugin is left out and the
+// Google button is hidden (src/lib/social-sign-in.ts).
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "";
+const googleIosUrlScheme = googleIosClientId ? `com.googleusercontent.apps.${googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, "")}` : "";
+// Run maps on Android need a Google Maps key. iOS uses Apple Maps, which needs none.
+const androidMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "";
+// The same reason everywhere it is asked. Location is used only while a run, walk or ride records.
+const LOCATION_REASON = "4Core uses your location only while you record a run, walk or ride, to measure distance, pace and your route. Routes stay private.";
+
 // Icon and splash are rendered from the 4Core mark in apps/site/public/favicon.svg.
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -22,6 +31,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSAppleMusicUsageDescription: "4Core plays your Apple Music playlists while you train.",
     },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
+    // Sign in with Apple needs the capability on the App ID: on with APPLE_SIGN_IN=1 once the account is approved.
+    usesAppleSignIn: process.env.APPLE_SIGN_IN === "1",
   },
   android: {
     package: "com.fourcorenutrition.app",
@@ -32,6 +43,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    ...(androidMapsKey ? { config: { googleMaps: { apiKey: androidMapsKey } } } : {}),
     intentFilters: [
       {
         action: "VIEW",
@@ -73,6 +85,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "expo-sharing",
+    // Runs, walks and rides keep recording with the screen locked: iOS background location, and an Android foreground
+    // service with its notification. Both need only the "while using the app" permission, asked when the first session starts.
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission: LOCATION_REASON,
+        locationAlwaysAndWhenInUsePermission: LOCATION_REASON,
+        locationAlwaysPermission: LOCATION_REASON,
+        motionUsagePermission: false,
+        isIosBackgroundLocationEnabled: true,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    ...(googleIosUrlScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
     // Plays the celebration sound. It never records.
     ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
     [

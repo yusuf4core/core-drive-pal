@@ -1,6 +1,6 @@
 import { localDateKey } from "@4core/core/data";
 import { inviteByCode } from "@4core/core/onboarding";
-import { buildOnboardingResult, canContinue, checkBirthday, checkBodyStats, defaultOnboardingAnswers, ONBOARDING_STEPS } from "@4core/core/onboarding-flow";
+import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, defaultOnboardingAnswers, ONBOARDING_STEPS } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { BackHandler } from "react-native";
@@ -8,6 +8,8 @@ import type { Frame } from "@/components/onboarding/parts";
 import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
+import { continueWith } from "@/lib/social-sign-in";
+import { useToast } from "@/ui";
 import { db } from "@/lib/supabase";
 
 // New members see this first, before any account. Answers are kept on the device (lib/onboarding)
@@ -23,6 +25,7 @@ export default function OnboardingScreen() {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
+  const toast = useToast();
 
   const stepName = ONBOARDING_STEPS[Math.max(0, Math.min(ONBOARDING_STEPS.length - 1, a.step))] ?? "welcome";
   const stepIndex = ONBOARDING_STEPS.indexOf(stepName);
@@ -149,6 +152,19 @@ export default function OnboardingScreen() {
           update={update}
           busy={busy}
           serverError={serverError}
+          onSocial={async (provider) => {
+            // The date of birth was checked (16+) at its step, and the consent box is ticked to get here.
+            const dob = checkBirthday(a.dob);
+            if (!dob.ok) return;
+            setServerError(null);
+            const r = await continueWith(provider, {
+              answers: { dateOfBirth: dob.dateOfBirth, marketingConsent: showMarketingConsent(result.age) && a.marketingConsent },
+              // Before the app sees the account, so the root layout saves these answers to it.
+              onNewAccount: (email) => setAccountEmail(email),
+            });
+            if (r.kind === "error") setServerError(r.message);
+            else if (r.kind === "done" && r.step === "signed-in") toast("Signed in to your 4Core account.");
+          }}
           onSubmit={async (form) => {
             setBusy(true);
             setServerError(null);
