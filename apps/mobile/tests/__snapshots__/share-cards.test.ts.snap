@@ -3275,7 +3275,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#ff9f43",
+      "stroke": "#FF9F0A",
       "strokeWidth": 30.23328,
     },
     {
@@ -3284,7 +3284,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "dashOffset": 428.1032448000001,
       "kind": "path",
       "round": true,
-      "stroke": "#ff9f43",
+      "stroke": "#FF9F0A",
       "strokeWidth": 30.23328,
     },
     {
@@ -3292,7 +3292,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#a86eff",
+      "stroke": "#BF5AF2",
       "strokeWidth": 30.23328,
     },
     {
@@ -3301,7 +3301,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "dashOffset": 0,
       "kind": "path",
       "round": true,
-      "stroke": "#a86eff",
+      "stroke": "#BF5AF2",
       "strokeWidth": 30.23328,
     },
     {
@@ -3309,7 +3309,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#4cc3ff",
+      "stroke": "#2E9BFF",
       "strokeWidth": 30.23328,
     },
     {
@@ -3318,7 +3318,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "dashOffset": 117.0433440368004,
       "kind": "path",
       "round": true,
-      "stroke": "#4cc3ff",
+      "stroke": "#2E9BFF",
       "strokeWidth": 30.23328,
     },
     {
@@ -3326,13 +3326,13 @@ exports[`share card snapshots cores, dark, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#3dd6b5",
+      "stroke": "#4CD964",
       "strokeWidth": 30.23328,
     },
     {
       "cx": 100,
       "cy": 1151,
-      "fill": "#ff9f43",
+      "fill": "#FF9F0A",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3359,7 +3359,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
     {
       "cx": 576,
       "cy": 1151,
-      "fill": "#a86eff",
+      "fill": "#BF5AF2",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3386,7 +3386,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
     {
       "cx": 100,
       "cy": 1243,
-      "fill": "#4cc3ff",
+      "fill": "#2E9BFF",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3413,7 +3413,7 @@ exports[`share card snapshots cores, dark, story 1`] = `
     {
       "cx": 576,
       "cy": 1243,
-      "fill": "#3dd6b5",
+      "fill": "#4CD964",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3554,7 +3554,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#ff9f43",
+      "stroke": "#FF9F0A",
       "strokeWidth": 19.98528,
     },
     {
@@ -3563,7 +3563,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "dashOffset": 282.99156480000005,
       "kind": "path",
       "round": true,
-      "stroke": "#ff9f43",
+      "stroke": "#FF9F0A",
       "strokeWidth": 19.98528,
     },
     {
@@ -3571,7 +3571,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#a86eff",
+      "stroke": "#BF5AF2",
       "strokeWidth": 19.98528,
     },
     {
@@ -3580,7 +3580,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "dashOffset": 0,
       "kind": "path",
       "round": true,
-      "stroke": "#a86eff",
+      "stroke": "#BF5AF2",
       "strokeWidth": 19.98528,
     },
     {
@@ -3588,7 +3588,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#4cc3ff",
+      "stroke": "#2E9BFF",
       "strokeWidth": 19.98528,
     },
     {
@@ -3597,7 +3597,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "dashOffset": 77.36983888985205,
       "kind": "path",
       "round": true,
-      "stroke": "#4cc3ff",
+      "stroke": "#2E9BFF",
       "strokeWidth": 19.98528,
     },
     {
@@ -3605,13 +3605,13 @@ exports[`share card snapshots cores, dark, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#3dd6b5",
+      "stroke": "#4CD964",
       "strokeWidth": 19.98528,
     },
     {
       "cx": 100,
       "cy": 820,
-      "fill": "#ff9f43",
+      "fill": "#FF9F0A",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3638,7 +3638,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
     {
       "cx": 576,
       "cy": 820,
-      "fill": "#a86eff",
+      "fill": "#BF5AF2",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3665,7 +3665,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
     {
       "cx": 100,
       "cy": 912,
-      "fill": "#4cc3ff",
+      "fill": "#2E9BFF",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3692,7 +3692,7 @@ exports[`share card snapshots cores, dark, post 1`] = `
     {
       "cx": 576,
       "cy": 912,
-      "fill": "#3dd6b5",
+      "fill": "#4CD964",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3833,7 +3833,7 @@ exports[`share card snapshots cores, light, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#c25900",
+      "stroke": "#D45A00",
       "strokeWidth": 30.23328,
     },
     {
@@ -3842,7 +3842,7 @@ exports[`share card snapshots cores, light, story 1`] = `
       "dashOffset": 428.1032448000001,
       "kind": "path",
       "round": true,
-      "stroke": "#c25900",
+      "stroke": "#D45A00",
       "strokeWidth": 30.23328,
     },
     {
@@ -3850,7 +3850,7 @@ exports[`share card snapshots cores, light, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#5802ae",
+      "stroke": "#8E2DE2",
       "strokeWidth": 30.23328,
     },
     {
@@ -3859,7 +3859,7 @@ exports[`share card snapshots cores, light, story 1`] = `
       "dashOffset": 0,
       "kind": "path",
       "round": true,
-      "stroke": "#5802ae",
+      "stroke": "#8E2DE2",
       "strokeWidth": 30.23328,
     },
     {
@@ -3867,7 +3867,7 @@ exports[`share card snapshots cores, light, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#006699",
+      "stroke": "#0068D6",
       "strokeWidth": 30.23328,
     },
     {
@@ -3876,7 +3876,7 @@ exports[`share card snapshots cores, light, story 1`] = `
       "dashOffset": 117.0433440368004,
       "kind": "path",
       "round": true,
-      "stroke": "#006699",
+      "stroke": "#0068D6",
       "strokeWidth": 30.23328,
     },
     {
@@ -3884,13 +3884,13 @@ exports[`share card snapshots cores, light, story 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#0f766e",
+      "stroke": "#1A8F3C",
       "strokeWidth": 30.23328,
     },
     {
       "cx": 100,
       "cy": 1151,
-      "fill": "#c25900",
+      "fill": "#D45A00",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3917,7 +3917,7 @@ exports[`share card snapshots cores, light, story 1`] = `
     {
       "cx": 576,
       "cy": 1151,
-      "fill": "#5802ae",
+      "fill": "#8E2DE2",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3944,7 +3944,7 @@ exports[`share card snapshots cores, light, story 1`] = `
     {
       "cx": 100,
       "cy": 1243,
-      "fill": "#006699",
+      "fill": "#0068D6",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -3971,7 +3971,7 @@ exports[`share card snapshots cores, light, story 1`] = `
     {
       "cx": 576,
       "cy": 1243,
-      "fill": "#0f766e",
+      "fill": "#1A8F3C",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -4112,7 +4112,7 @@ exports[`share card snapshots cores, light, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#c25900",
+      "stroke": "#D45A00",
       "strokeWidth": 19.98528,
     },
     {
@@ -4121,7 +4121,7 @@ exports[`share card snapshots cores, light, post 1`] = `
       "dashOffset": 282.99156480000005,
       "kind": "path",
       "round": true,
-      "stroke": "#c25900",
+      "stroke": "#D45A00",
       "strokeWidth": 19.98528,
     },
     {
@@ -4129,7 +4129,7 @@ exports[`share card snapshots cores, light, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#5802ae",
+      "stroke": "#8E2DE2",
       "strokeWidth": 19.98528,
     },
     {
@@ -4138,7 +4138,7 @@ exports[`share card snapshots cores, light, post 1`] = `
       "dashOffset": 0,
       "kind": "path",
       "round": true,
-      "stroke": "#5802ae",
+      "stroke": "#8E2DE2",
       "strokeWidth": 19.98528,
     },
     {
@@ -4146,7 +4146,7 @@ exports[`share card snapshots cores, light, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#006699",
+      "stroke": "#0068D6",
       "strokeWidth": 19.98528,
     },
     {
@@ -4155,7 +4155,7 @@ exports[`share card snapshots cores, light, post 1`] = `
       "dashOffset": 77.36983888985205,
       "kind": "path",
       "round": true,
-      "stroke": "#006699",
+      "stroke": "#0068D6",
       "strokeWidth": 19.98528,
     },
     {
@@ -4163,13 +4163,13 @@ exports[`share card snapshots cores, light, post 1`] = `
       "kind": "path",
       "opacity": 0.2,
       "round": true,
-      "stroke": "#0f766e",
+      "stroke": "#1A8F3C",
       "strokeWidth": 19.98528,
     },
     {
       "cx": 100,
       "cy": 820,
-      "fill": "#c25900",
+      "fill": "#D45A00",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -4196,7 +4196,7 @@ exports[`share card snapshots cores, light, post 1`] = `
     {
       "cx": 576,
       "cy": 820,
-      "fill": "#5802ae",
+      "fill": "#8E2DE2",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -4223,7 +4223,7 @@ exports[`share card snapshots cores, light, post 1`] = `
     {
       "cx": 100,
       "cy": 912,
-      "fill": "#006699",
+      "fill": "#0068D6",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
@@ -4250,7 +4250,7 @@ exports[`share card snapshots cores, light, post 1`] = `
     {
       "cx": 576,
       "cy": 912,
-      "fill": "#0f766e",
+      "fill": "#1A8F3C",
       "kind": "ellipse",
       "rx": 16,
       "ry": 16,
