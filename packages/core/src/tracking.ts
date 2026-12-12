@@ -203,7 +203,8 @@ export function routeSlice(progress: number): Array<[number, number]> {
   return HYDE_PARK_ROUTE.slice(0, count);
 }
 
-export type CardioSplit = { km: number; timeSec: number; paceSecKm: number };
+/** km is the split's number. GPS sessions in miles mark unit "mi": then km counts miles and timeSec is per mile. */
+export type CardioSplit = { km: number; timeSec: number; paceSecKm: number; unit?: "km" | "mi" };
 
 export type CardioSummary = {
   trackingType: "cardio" | "intervals" | "time";
@@ -217,7 +218,11 @@ export type CardioSummary = {
   calories: number;
   splits: CardioSplit[];
   route: Array<[number, number]>;
-  source: "Apple Health" | "Manual";
+  source: "Apple Health" | "Manual" | "GPS";
+  /** What it was, for GPS sessions: run, walk or ride. */
+  activity?: string;
+  /** Metres climbed, when the phone measured altitude. */
+  elevationGainM?: number;
 };
 
 export function buildCardioSplits(distanceKm: number, durationSec: number): CardioSplit[] {

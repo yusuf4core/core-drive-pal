@@ -1,0 +1,209 @@
+import { describe, expect, it } from "bun:test";
+import {
+  addFix, AUTO_PAUSE_AFTER_MS, averagePace, canSaveRun, currentPace, distanceUnitFor, fixProblem, formatGpsDistance, formatGpsPace, haversineM, movingSec,
+  pathLengthM, pauseRun, recoverRun, resumeRun, routeOutline, routeSegments, runCardio, runEntry, startRun, thinRoute, tick, trimRouteEnds,
+} from "../src/gps-run.ts";
+import { workoutCredit, workingSetsDone } from "../src/workout-credit.ts";
+
+const M_PER_DEG = 111_195.08; // metres per degree of latitude on the mean Earth
+const T0 = Date.UTC(2026, 11, 12, 8, 0, 0);
+const START = { lat: 51.5, lng: -0.12 };
+
+/** Fixes heading north at `speed` m/s, one every `every` seconds, from `from` metres and `at` ms. */
+function northbound({ speed, seconds, every = 2, from = 0, at = T0, accuracy = 8, altitude }) {
+  const out = [];
+  for (let s = every; s <= seconds; s += every) {
+    const m = from + speed * s;
+    out.push({ lat: START.lat + m / M_PER_DEG, lng: START.lng, t: at + s * 1000, accuracy, altitude: altitude ? altitude(s) : null });
+  }
+  return out;
+}
+const begin = (opts = {}) => addFix(startRun({ id: "r1", kind: "run", unit: "km", now: T0, ...opts }), { ...START, t: T0, accuracy: 8 });
+const feed = (r, fixes) => fixes.reduce(addFix, r);
+
+describe("distance", () => {
+  it("measures great-circle distance", () => {
+    expect(haversineM(START, { lat: START.lat + 1 / M_PER_DEG * 1000, lng: START.lng })).toBeCloseTo(1000, 0);
+    // London to Paris is about 344 km.
+    expect(haversineM({ lat: 51.5074, lng: -0.1278 }, { lat: 48.8566, lng: 2.3522 }) / 1000).toBeCloseTo(343.6, 0);
+    expect(haversineM(START, START)).toBe(0);
+  });
+  it("adds up a run from its fixes", () => {
+    const r = feed(begin(), northbound({ speed: 3, seconds: 600 }));
+    expect(r.distanceM).toBeCloseTo(1800, -1);
+    expect(movingSec(r, T0 + 600_000)).toBe(600);
+  });
+  it("leaves out rough fixes and GPS jumps", () => {
+    const r = begin();
+    expect(fixProblem(r, { lat: 51.6, lng: -0.12, t: T0 + 2000, accuracy: 8 })).toBe("jump");
+    expect(fixProblem(r, { ...START, t: T0 + 2000, accuracy: 80 })).toBe("inaccurate");
+    expect(fixProblem(r, { ...START, t: T0 - 5000, accuracy: 5 })).toBe("old");
+    const after = feed(r, [{ lat: 51.6, lng: -0.12, t: T0 + 2000, accuracy: 8 }, { lat: 51.5001, lng: -0.12, t: T0 + 4000, accuracy: 90 }]);
+    expect(after.distanceM).toBe(0);
+  });
+  it("ignores jitter while standing", () => {
+    const jitter = Array.from({ length: 4 }, (_, i) => ({ lat: START.lat + (i % 2 ? 1 : -1) / M_PER_DEG, lng: START.lng, t: T0 + (i + 1) * 1000, accuracy: 6 }));
+    expect(feed(begin(), jitter).distanceM).toBe(0);
+  });
+});
+
+describe("pace", () => {
+  it("averages over moving time, per km or mile", () => {
+    // 5:00 /km is 3.333 m/s.
+    const r = feed(begin(), northbound({ speed: 1000 / 300, seconds: 900 }));
+    expect(averagePace(r, T0 + 900_000)).toBeCloseTo(300, -0.5);
+    expect(formatGpsPace(averagePace(r, T0 + 900_000))).toBe("5:00");
+    const mi = feed(begin({ unit: "mi" }), northbound({ speed: 1000 / 300, seconds: 900 }));
+    expect(averagePace(mi, T0 + 900_000)).toBeCloseTo(483, -0.5);
+  });
+  it("shows current pace from the last half minute", () => {
+    const easy = feed(begin(), northbound({ speed: 2.5, seconds: 120 }));
+    const fast = feed(easy, northbound({ speed: 5, seconds: 60, from: 300, at: T0 + 120_000 }));
+    expect(currentPace(fast)).toBeCloseTo(200, -0.5);
+    expect(averagePace(fast, T0 + 180_000)).toBeGreaterThan(250);
+  });
+  it("has no pace before there is any distance", () => {
+    expect(currentPace(begin())).toBe(0);
+    expect(formatGpsPace(0)).toBe("--:--");
+    expect(formatGpsDistance(1234, "km")).toBe("1.23");
+    expect(formatGpsDistance(1609.344 * 2.5, "mi")).toBe("2.50");
+    expect(distanceUnitFor("imperial")).toBe("mi");
+    expect(distanceUnitFor(null)).toBe("km");
+  });
+});
+
+describe("auto-pause", () => {
+  it("stops the clock when standing still and starts it again on the move", () => {
+    let r = feed(begin(), northbound({ speed: 3, seconds: 60 }));
+    // Standing at a crossing for 40 s: fixes keep coming, in the same spot.
+    const stop = Array.from({ length: 20 }, (_, i) => ({ lat: START.lat + 180 / M_PER_DEG, lng: START.lng, t: T0 + 60_000 + (i + 1) * 2000, accuracy: 6 }));
+    r = feed(r, stop);
+    expect(r.status).toBe("auto-paused");
+    // The clock stopped where the standing began, not 8 s later.
+    expect(movingSec(r, T0 + 100_000)).toBe(60);
+    r = feed(r, northbound({ speed: 3, seconds: 60, from: 180, at: T0 + 100_000 }));
+    expect(r.status).toBe("recording");
+    expect(movingSec(r, T0 + 160_000)).toBe(120);
+    expect(r.distanceM).toBeCloseTo(360, -1);
+  });
+  it("pauses when the phone stops sending fixes, and resumes on the next move", () => {
+    let r = feed(begin(), northbound({ speed: 3, seconds: 30 }));
+    r = tick(r, T0 + 30_000 + AUTO_PAUSE_AFTER_MS - 1);
+    expect(r.status).toBe("recording");
+    r = tick(r, T0 + 30_000 + AUTO_PAUSE_AFTER_MS);
+    expect(r.status).toBe("auto-paused");
+    expect(movingSec(r, T0 + 300_000)).toBe(30);
+    // Five minutes later they set off again. The first fixes are judged against each other, not the old stop.
+    r = feed(r, northbound({ speed: 3, seconds: 20, from: 90, at: T0 + 330_000 }));
+    expect(r.status).toBe("recording");
+    expect(movingSec(r, T0 + 350_000)).toBeGreaterThanOrEqual(48);
+    expect(movingSec(r, T0 + 350_000)).toBeLessThanOrEqual(50);
+  });
+  it("walks are slow but not stopped", () => {
+    const r = feed(begin({ kind: "walk" }), northbound({ speed: 1.2, seconds: 120 }));
+    expect(r.status).toBe("recording");
+    expect(r.distanceM).toBeCloseTo(144, -1);
+  });
+});
+
+describe("manual pause and splits", () => {
+  it("pause stops time and distance, and a new route segment starts on resume", () => {
+    let r = feed(begin(), northbound({ speed: 3, seconds: 60 }));
+    r = pauseRun(r, T0 + 60_000);
+    r = feed(r, northbound({ speed: 3, seconds: 60, from: 180, at: T0 + 60_000 }));
+    expect(r.distanceM).toBeCloseTo(180, -1);
+    r = resumeRun(r, T0 + 180_000);
+    r = feed(r, northbound({ speed: 3, seconds: 30, from: 500, at: T0 + 180_000 }));
+    expect(movingSec(r, T0 + 210_000)).toBe(90);
+    // 180 m before the pause; after it, distance counts from the first fix, so 28 s at 3 m/s.
+    expect(r.distanceM).toBeCloseTo(264, 0);
+    expect(routeSegments(r)).toHaveLength(2);
+  });
+  it("splits each km, timed where it was crossed", () => {
+    // 1 km at 5:00, then 1 km at 4:00.
+    let r = feed(begin(), northbound({ speed: 1000 / 300, seconds: 300 }));
+    r = feed(r, northbound({ speed: 1000 / 240, seconds: 300, from: 1000, at: T0 + 300_000 }));
+    expect(r.splits.map((s) => s.n)).toEqual([1, 2]);
+    expect(r.splits[0].timeSec).toBeCloseTo(300, -0.5);
+    expect(r.splits[1].timeSec).toBeCloseTo(240, -0.5);
+  });
+  it("splits each mile for imperial members", () => {
+    const r = feed(begin({ unit: "mi" }), northbound({ speed: 4, seconds: 900 }));
+    expect(r.splits).toHaveLength(2);
+    expect(r.splits[0].timeSec).toBeCloseTo(402, -0.5);
+    const c = runCardio(r, T0 + 900_000);
+    expect(c.splits[0].unit).toBe("mi");
+    expect(c.distanceKm).toBeCloseTo(3.6, 1);
+  });
+  it("counts climbing, not noise", () => {
+    const r = feed(begin(), northbound({ speed: 3, seconds: 120, altitude: (s) => 10 + s * 0.2 + (s % 4 ? 1 : -1) }));
+    expect(Math.round(r.elevation.gainM)).toBeGreaterThanOrEqual(16);
+    expect(Math.round(r.elevation.gainM)).toBeLessThanOrEqual(26);
+  });
+});
+
+describe("crash safety and finishing", () => {
+  it("a session found after the app closed is paused at its last moment", () => {
+    let r = feed(begin(), northbound({ speed: 3, seconds: 120 }));
+    r = tick(r, T0 + 121_000);
+    const back = recoverRun(r);
+    expect(back.status).toBe("paused");
+    // An hour later the clock still says two minutes.
+    expect(movingSec(back, T0 + 3_600_000)).toBe(121);
+    const resumed = resumeRun(back, T0 + 3_600_000);
+    expect(movingSec(resumed, T0 + 3_660_000)).toBe(181);
+    expect(JSON.parse(JSON.stringify(back))).toEqual(back);
+  });
+  it("too short to save under 100 m or a minute", () => {
+    expect(canSaveRun(feed(begin(), northbound({ speed: 3, seconds: 20 })), T0 + 20_000)).toBe(false);
+    expect(canSaveRun(feed(begin(), northbound({ speed: 3, seconds: 90 })), T0 + 90_000)).toBe(true);
+  });
+  it("becomes a workout that closes Performance, like any session", () => {
+    const r = feed(begin({ dayId: "ph-run-1", title: "Easy run" }), northbound({ speed: 3, seconds: 1200 }));
+    const entry = runEntry(r, { now: T0 + 1_200_000, date: "2026-12-12", programme: { id: "p" }, day: { id: "ph-run-1", title: "Easy run" }, week: 2 });
+    expect(entry.durationMin).toBe(20);
+    expect(entry.dayId).toBe("ph-run-1");
+    expect(entry.cardio.source).toBe("GPS");
+    expect(entry.cardio.activity).toBe("run");
+    expect(entry.cardio.distanceKm).toBeCloseTo(3.6, 1);
+    expect(workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises)).closes).toBe(true);
+    const free = runEntry({ ...r, kind: "ride" }, { now: T0 + 1_200_000, date: "2026-12-12", programme: null, day: null, week: 1 });
+    expect(free.exercises[0].exerciseId).toBe("sport-ride");
+    expect(free.programmeId).toBe("free");
+  });
+  it("keeps long routes small", () => {
+    const dense = Array.from({ length: 5000 }, (_, i) => [51.5 + i / M_PER_DEG, -0.12]);
+    const thin = thinRoute(dense);
+    expect(thin.length).toBeLessThanOrEqual(1500);
+    expect(thin[0]).toEqual(dense[0]);
+    expect(thin.at(-1)).toEqual(dense.at(-1));
+  });
+});
+
+describe("privacy", () => {
+  const line = (metres) => Array.from({ length: metres / 10 + 1 }, (_, i) => [51.5 + (i * 10) / M_PER_DEG, -0.12]);
+  it("hides the first and last 200 m of anything shared", () => {
+    const route = line(1000);
+    const shared = trimRouteEnds(route);
+    const len = pathLengthM(shared.map(([lat, lng]) => ({ lat, lng })));
+    expect(len).toBeCloseTo(600, 0);
+    expect(haversineM({ lat: route[0][0], lng: route[0][1] }, { lat: shared[0][0], lng: shared[0][1] })).toBeCloseTo(200, 0);
+    expect(haversineM({ lat: route.at(-1)[0], lng: route.at(-1)[1] }, { lat: shared.at(-1)[0], lng: shared.at(-1)[1] })).toBeCloseTo(200, 0);
+  });
+  it("shares no route at all when nothing would be left", () => {
+    expect(trimRouteEnds(line(400))).toEqual([]);
+    expect(trimRouteEnds([])).toEqual([]);
+  });
+  it("fits an outline into a box, north up", () => {
+    const pts = routeOutline([[51.5, -0.12], [51.51, -0.12], [51.51, -0.1]], { w: 100, h: 100 });
+    for (const [x, y] of pts) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(100);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(100);
+    }
+    // North is up: the second point is above the first.
+    expect(pts[1][1]).toBeLessThan(pts[0][1]);
+    expect(pts[2][0]).toBeGreaterThan(pts[1][0]);
+  });
+});

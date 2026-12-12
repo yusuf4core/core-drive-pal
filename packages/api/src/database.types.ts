@@ -120,6 +120,7 @@ export type Database = {
           created_at: string
           distance_km: number
           duration_sec: number
+          elevation_gain_m: number | null
           heart_rate_zones: number[]
           id: string
           max_hr: number
@@ -142,6 +143,7 @@ export type Database = {
           created_at?: string
           distance_km?: number
           duration_sec: number
+          elevation_gain_m?: number | null
           heart_rate_zones?: number[]
           id?: string
           max_hr?: number
@@ -163,6 +165,7 @@ export type Database = {
           created_at?: string
           distance_km?: number
           duration_sec?: number
+          elevation_gain_m?: number | null
           heart_rate_zones?: number[]
           id?: string
           max_hr?: number
@@ -3048,7 +3051,7 @@ export type Database = {
       age_band: "16-17" | "18+"
       avatar_status: "none" | "pending" | "approved" | "rejected"
       badge_family: "Consistency" | "Strength" | "Fuel" | "Explorer" | "Social"
-      cardio_source: "Apple Health" | "Manual"
+      cardio_source: "Apple Health" | "Manual" | "GPS"
       cardio_tracking_type: "cardio" | "intervals" | "time"
       consent_kind: "terms" | "privacy" | "health_data" | "marketing"
       custom_exercise_kind:
@@ -3283,7 +3286,7 @@ export const Constants = {
       age_band: ["16-17", "18+"],
       avatar_status: ["none", "pending", "approved", "rejected"],
       badge_family: ["Consistency", "Strength", "Fuel", "Explorer", "Social"],
-      cardio_source: ["Apple Health", "Manual"],
+      cardio_source: ["Apple Health", "Manual", "GPS"],
       cardio_tracking_type: ["cardio", "intervals", "time"],
       consent_kind: ["terms", "privacy", "health_data", "marketing"],
       custom_exercise_kind: [

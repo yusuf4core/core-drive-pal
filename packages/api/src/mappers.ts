@@ -196,7 +196,7 @@ export function cardioToRow(c: CardioSummary, userId: string, performedOn: strin
   return {
     user_id: userId,
     workout_id: workoutId,
-    activity,
+    activity: c.activity ?? activity,
     performed_on: performedOn,
     tracking_type: c.trackingType,
     distance_km: c.distanceKm,
@@ -210,6 +210,7 @@ export function cardioToRow(c: CardioSummary, userId: string, performedOn: strin
     splits: c.splits as unknown as Json[],
     route: c.route as unknown as Json[],
     source: c.source,
+    ...(c.elevationGainM !== undefined ? { elevation_gain_m: Math.round(c.elevationGainM) } : {}),
   };
 }
 
@@ -315,6 +316,8 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
             splits: cardio.splits as unknown as CardioSummary["splits"],
             route: cardio.route as unknown as CardioSummary["route"],
             source: cardio.source,
+            ...(cardio.source === "GPS" ? { activity: cardio.activity } : {}),
+            ...(cardio.elevation_gain_m !== null && cardio.elevation_gain_m !== undefined ? { elevationGainM: cardio.elevation_gain_m } : {}),
           },
         }
       : {}),
