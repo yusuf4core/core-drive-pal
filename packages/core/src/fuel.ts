@@ -534,6 +534,8 @@ export type LiveCoresInput = {
   sleep?: { hours: number; quality?: number | null } | null;
   /** Recovery from elsewhere (such as a saved daily row), used when no sleep is logged. */
   fallbackRecovery?: number;
+  /** Readiness from a connected watch, 0 to 100, used when the member has not rated their sleep. */
+  watchReadiness?: number | null;
 };
 
 /** Readiness from how well the member slept, 1 to 5, and what it is when they do not say. */
@@ -552,7 +554,8 @@ export type LiveCores = {
 
 /**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
- * Readiness comes from sleep quality (1 to 5) when given, else a neutral 60.
+ * Readiness comes from sleep quality (1 to 5) when given, else from a watch (resting heart rate and HRV, see
+ * readinessFromVitals in activity-sources.ts), else a neutral 60.
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
   const targets = computeTargets(input.profile, input.age, input.trainingDay);
@@ -573,7 +576,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     restDayLogged: false,
     sessionTime: null,
     sleepHours: input.sleep?.hours ?? 0,
-    readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : READINESS_UNRATED,
+    readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : (input.watchReadiness ?? READINESS_UNRATED),
   });
   const value = (id: string) => cores.find((c) => c.id === id)?.value ?? 0;
   const detail = (id: CoreId) => cores.find((c) => c.id === id)?.detail ?? "";

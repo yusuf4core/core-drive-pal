@@ -361,6 +361,16 @@ describe("Open Food Facts", () => {
 describe("live 4 Cores", () => {
   const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
 
+  it("takes readiness from a watch when sleep is not rated, and the member's own rating over it", () => {
+    const night = { hours: 6, quality: null };
+    const unrated = liveCores({ ...base, sleep: night });
+    const rested = liveCores({ ...base, sleep: night, watchReadiness: 95 });
+    const tired = liveCores({ ...base, sleep: night, watchReadiness: 20 });
+    expect(rested.recovery).toBeGreaterThan(unrated.recovery);
+    expect(tired.recovery).toBeLessThan(unrated.recovery);
+    expect(liveCores({ ...base, sleep: { hours: 8, quality: 3 }, watchReadiness: 95 }).recovery).toBe(liveCores({ ...base, sleep: { hours: 8, quality: 3 } }).recovery);
+  });
+
   it("moves Energy with food and Hydration with water and cans", () => {
     const empty = liveCores(base);
     expect(empty).toMatchObject({ energy: 0, hydration: 0, performance: 0, recovery: 64 });
