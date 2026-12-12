@@ -113,6 +113,44 @@ describe("store buttons", () => {
   });
 });
 
+describe("legal pages", () => {
+  const legal = ["privacy.html", "terms.html", "delete-account.html"];
+
+  test.each(legal)("%s: published text, no draft notes or [placeholders]", (file) => {
+    const html = read(file);
+    expect(html).not.toMatch(/\[[^\]]*\]/);
+    expect(html).not.toMatch(/draft|before publishing|confirm these|set up this address/i);
+    expect(html).toContain("Last updated");
+  });
+
+  test("privacy and terms name the company", () => {
+    for (const file of ["privacy.html", "terms.html"]) expect(read(file)).toContain("4Core Nutrition Ltd, a company registered in England and Wales (company number 16732284)");
+  });
+
+  test("the moderation provider matches the code", () => {
+    expect(readFileSync(join(repo, "supabase/functions/_shared/ai-moderation.ts"), "utf8")).toContain("api.openai.com");
+    expect(read("privacy.html")).toContain("<td>OpenAI</td><td>Checking messages and photo posts for harmful content</td>");
+  });
+
+  test("pages link to each other by their site paths", () => {
+    expect(read("delete-account.html")).toContain('href="/privacy"');
+    expect(read("terms.html")).toContain('href="/delete-account"');
+    expect(read("privacy.html")).toContain('href="/delete-account"');
+  });
+});
+
+describe("logo", () => {
+  test.each(pages)("%s shows the 4Core wordmark, light and dark", (file) => {
+    const html = read(file);
+    expect(html).toContain('<img src="/logo-black.png" alt="4Core"');
+    expect(html).toContain('<source srcset="/logo-white.png" media="(prefers-color-scheme: dark)">');
+  });
+
+  test("both logo files are served", () => {
+    for (const f of ["logo-black.png", "logo-white.png"]) expect(readFileSync(join(out, f)).length).toBeGreaterThan(1000);
+  });
+});
+
 describe("copy", () => {
   const text = (html: string) =>
     html
