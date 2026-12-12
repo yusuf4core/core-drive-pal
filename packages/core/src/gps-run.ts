@@ -4,6 +4,7 @@
 // after every change, so a session survives the app being closed (recoverRun). Time is moving time: it stops for a
 // manual pause and for an auto-pause (standing still), as distance does.
 import { isCardioDay } from "./cardio-entry.ts";
+import { exerciseById } from "./exercises.ts";
 import { cardioLogExercise } from "./own-sessions.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import { pauseSessionTimer, resumeSessionTimer, startSessionTimer, timerElapsedSeconds, type CardioSplit, type CardioSummary, type SessionTimer } from "./tracking.ts";
@@ -335,7 +336,62 @@ export function runCardio(r: GpsRun, now: number): CardioSummary {
 }
 
 /** The session as a finished workout: one set in minutes, with its cardio. It counts like any workout. */
-export function runEntry(r: GpsRun, input: { now: number; date: string; programme: Pick<Programme, "id"> | null; day: Pick<ProgrammeDay, "id" | "title"> | null; week: number }): WorkoutEntry {
+// ---------------------------------------------------------------- Plan matching
+
+/** A GPS session stands in for the plan's cardio session only from this share of its distance or its time. */
+export const PLAN_MATCH_SHARE = 0.8;
+
+export type CardioTarget = { distanceKm: number | null; minutes: number | null };
+
+/** What a plan's cardio day asks for: a distance when its title or an exercise names one, and a time. */
+export function plannedCardioTarget(day: Pick<ProgrammeDay, "title" | "estMinutes" | "exercises">): CardioTarget {
+  const text = [day.title, ...day.exercises.flatMap((e) => [e.name, e.reps])].join(" ").toLowerCase();
+  const km = /(\d+(?:\.\d+)?)\s*km\b/.exec(text);
+  const mi = /(\d+(?:\.\d+)?)\s*(?:mi|miles?)\b/.exec(text);
+  const distanceKm = km ? Number(km[1]) : mi ? Number(mi[1]) * (METRES_PER.mi / 1000) : null;
+  let minutes = 0;
+  for (const e of day.exercises) {
+    const named = /(\d+(?:\.\d+)?)\s*min/.exec(e.reps.toLowerCase());
+    if (named) minutes += Number(named[1]);
+    else if (exerciseById(e.id)?.unit === "minutes" && /^\d+(?:\.\d+)?$/.test(e.reps.trim())) minutes += Number(e.reps) * Math.max(1, e.sets);
+  }
+  if (minutes === 0 && day.estMinutes > 0) minutes = day.estMinutes;
+  return { distanceKm: distanceKm && distanceKm > 0 ? distanceKm : null, minutes: minutes > 0 ? minutes : null };
+}
+
+/** How much of a planned session was covered, 0 to 1: by distance or by time, whichever is further on. */
+export function planShare(done: { distanceKm: number; minutes: number }, target: CardioTarget): number {
+  if (target.distanceKm === null && target.minutes === null) return 1;
+  const byDistance = target.distanceKm ? done.distanceKm / target.distanceKm : 0;
+  const byTime = target.minutes ? done.minutes / target.minutes : 0;
+  return Math.min(1, Math.max(0, byDistance, byTime));
+}
+
+/**
+ * Whether a GPS session counts as the plan day it was started from, or the one it would stand in for. Only at 80% of
+ * the planned distance or time. Short of that it is saved as an extra session, with the share it reached: Performance
+ * gets that share as partial credit and never closes from it.
+ */
+export function matchRunToPlan<D extends Pick<ProgrammeDay, "title" | "estMinutes" | "exercises">>(candidate: D | null, done: { distanceKm: number; minutes: number }): { day: D | null; targetShare: number | null } {
+  if (!candidate) return { day: null, targetShare: null };
+  const share = planShare(done, plannedCardioTarget(candidate));
+  if (share >= PLAN_MATCH_SHARE) return { day: candidate, targetShare: null };
+  return { day: null, targetShare: Math.floor(share * 1000) / 1000 };
+}
+
+/** What a GPS session covered, for matchRunToPlan. Moving time, as everything on the screen. */
+export const runDone = (r: GpsRun, now: number) => ({ distanceKm: r.distanceM / 1000, minutes: movingSec(r, now) / 60 });
+
+/** The finish summary's heading: the plan session it counted as, or "Run done: 1.02 km". */
+export function runSummaryTitle(entry: Pick<WorkoutEntry, "title" | "dayId" | "cardio">, unit: DistanceUnit): string {
+  if (entry.dayId !== OWN_SESSION) return `${entry.title} done.`;
+  const kind = GPS_KINDS.find((k) => k.id === entry.cardio?.activity) ?? GPS_KINDS[0]!;
+  return `${kind.label} done: ${formatGpsDistance((entry.cardio?.distanceKm ?? 0) * 1000, unit)} ${unit}`;
+}
+
+const OWN_SESSION = "own-session";
+
+export function runEntry(r: GpsRun, input: { now: number; date: string; programme: Pick<Programme, "id"> | null; day: Pick<ProgrammeDay, "id" | "title"> | null; week: number; targetShare?: number | null }): WorkoutEntry {
   const kind = gpsKind(r.kind);
   const minutes = Math.max(1, Math.round(movingSec(r, input.now) / 60));
   return {
@@ -343,8 +399,9 @@ export function runEntry(r: GpsRun, input: { now: number; date: string; programm
     date: input.date,
     week: Math.max(1, input.week),
     programmeId: input.programme?.id ?? "free",
-    dayId: input.day?.id ?? "own-session",
-    title: input.day?.title ?? r.title,
+    dayId: input.day?.id ?? OWN_SESSION,
+    // Not the plan day's title it may have started from: short of the plan, it is its own session.
+    title: input.day?.title ?? gpsKind(r.kind).label,
     durationMin: minutes,
     volumeKg: 0,
     prs: [],
@@ -353,6 +410,7 @@ export function runEntry(r: GpsRun, input: { now: number; date: string; programm
     finishedAt: input.now,
     plannedSets: 1,
     cardio: runCardio(r, input.now),
+    ...(input.targetShare !== null && input.targetShare !== undefined ? { targetShare: input.targetShare } : {}),
   };
 }
 

@@ -64,6 +64,8 @@ export type ReplayWorkout = {
   /** Planned working sets, and working sets done. XP scales with the share done. Missing: full credit. */
   plannedSets?: number | null;
   workingSets?: number | null;
+  /** A GPS session short of its plan session: the share done. That share of XP, and it never closes Performance. */
+  targetShare?: number | null;
   /** Which plan day it was, to know whether a day was a training day. */
   programmeId?: string | undefined;
   dayId?: string | undefined;
@@ -281,7 +283,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       waterTargetMl: t.waterMl,
       canCount: eaten.filter((f) => f.kind === "4core").reduce((n, f) => n + f.qty, 0),
       trainingDay: training,
-      workoutLoggedToday: workoutsSoFar.some((w) => w.date === date && (w.workingSets === null || w.workingSets === undefined || workoutCredit(w.plannedSets, w.workingSets).closes)),
+      workoutLoggedToday: workoutsSoFar.some((w) => w.date === date && (w.workingSets === null || w.workingSets === undefined || workoutCredit(w.plannedSets, w.workingSets, w.targetShare).closes)),
       restDayLogged: false,
       sessionTime: null,
       sleepHours: night?.hours ?? 0,
@@ -338,7 +340,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     } else {
       const wk = step.item;
       workoutsSoFar.push(wk);
-      const credit = wk.workingSets === null || wk.workingSets === undefined ? null : workoutCredit(wk.plannedSets, wk.workingSets);
+      const credit = wk.workingSets === null || wk.workingSets === undefined ? null : workoutCredit(wk.plannedSets, wk.workingSets, wk.targetShare);
       award({ id: `workout-${wk.id}`, type: "workout_finished", label: "Workout finished", date: wk.date, workoutId: wk.id, ...(credit ? { amount: credit.xp } : {}) }, step.at);
       for (let i = 0; i < Math.min(3, wk.prs); i += 1) {
         award({ id: `pr-${wk.id}-${i}`, type: "new_pr", workoutId: wk.id, label: "New personal record", date: wk.date }, step.at);
@@ -493,6 +495,7 @@ export type ReplayRows = {
     created_at: string;
     finished_at?: string | null;
     planned_sets?: number | null;
+    target_share?: number | string | null;
     programme_id?: string | null;
     day_id?: string | null;
     /** The workout's sets, when read with it. Working sets done are counted from these. */
@@ -631,6 +634,7 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
         volumeKg: Number(w.volume_kg),
         recordedAt: Date.parse(w.created_at),
         plannedSets: w.planned_sets ?? null,
+        targetShare: w.target_share === null || w.target_share === undefined ? null : Number(w.target_share),
         ...(w.programme_id && w.day_id ? { programmeId: w.programme_id, dayId: w.day_id } : {}),
         workingSets: w.workout_sets ? workingSetsDone([{ sets: w.workout_sets.map((s) => ({ done: s.done, setType: s.set_type })) }]) : null,
         sets: w.workout_sets?.filter((s) => s.exercise_id).map((s) => ({ exerciseId: s.exercise_id!, name: s.exercise_name, weightKg: Number(s.weight_kg ?? 0), reps: s.reps ?? 0, done: s.done, setType: s.set_type })),

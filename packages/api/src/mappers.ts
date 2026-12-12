@@ -242,6 +242,7 @@ export function workoutToRows(entry: WorkoutEntry, userId: string, opts: { id?: 
       ...(opts.live ? { finished_at: null } : entry.finishedAt !== undefined ? { finished_at: iso(entry.finishedAt) } : {}),
       auto_finished: !opts.live && entry.autoFinished === true,
       planned_sets: entry.plannedSets ?? null,
+      target_share: entry.targetShare ?? null,
     },
     sets: entry.exercises.flatMap((ex, exercisePosition) =>
       ex.sets.map((s, setPosition) => ({
@@ -301,6 +302,7 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
     ...(workout.finished_at ? { finishedAt: ms(workout.finished_at) } : {}),
     ...(workout.auto_finished ? { autoFinished: true } : {}),
     ...(workout.planned_sets !== null && workout.planned_sets !== undefined ? { plannedSets: workout.planned_sets } : {}),
+    ...(workout.target_share !== null && workout.target_share !== undefined ? { targetShare: Number(workout.target_share) } : {}),
     ...(cardio
       ? {
           cardio: {

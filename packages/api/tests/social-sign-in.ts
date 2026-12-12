@@ -1,7 +1,8 @@
 // Live check of Google sign-in on the back end. Each user made here is deleted after.
 //
 // 1. A Google account starts with no profile (it has no date of birth), and start_profile makes one from onboarding
-//    answers: under-16 refused, once only.
+//    answers: under-16 refused, once only. One that tapped Sign in first is kept, signed in, until onboarding finishes
+//    it, and can delete itself with no profile (under 16, or they stop onboarding).
 // 2. With GOOGLE_ID_TOKEN set (a real Google ID token, see apps/mobile/GOOGLE_SIGN_IN.md): a password account with the
 //    token's email, then a Google sign-in, is one account with both identities. No second account is made.
 //
@@ -9,7 +10,7 @@
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, optional GOOGLE_ID_TOKEN.
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { createFourCoreClient, hasProfile, signInWithIdToken, startProfile } from "../src/index";
+import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile } from "../src/index";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -26,17 +27,20 @@ function need(name: string): string {
 }
 
 try {
-  // 1. A provider account with no date of birth: no profile until start_profile.
-  const email = `social-${run}@example.com`;
+  // 1. A provider account with no date of birth: no profile until start_profile, and it stays signed in meanwhile.
   const password = `So-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { ...TEST_DATA, provider: "google" }, user_metadata: { full_name: "Sam Test" } });
-  check("a Google account without a date of birth can be made", !error && !!data.user, error?.message);
+  const email = `social-${run}@example.com`;
+  const data = await providerAccount(email);
+  check("a Google account without a date of birth can be made", !!data.user);
   if (data.user) {
-    made.push(data.user.id);
     const db = client();
     const { error: e } = await db.auth.signInWithPassword({ email, password });
     if (e) throw e;
     check("it starts with no profile", (await hasProfile(db)) === false);
+    const { data: still } = await db.auth.getUser();
+    check("it stays signed in without one", still.user?.id === data.user.id);
+    // The app routes on this error to finish the profile in onboarding.
+    check("getProfile says it has no profile", await getProfile(db).then(() => false, (err: unknown) => err instanceof NoProfileError));
     const young = new Date();
     young.setFullYear(young.getFullYear() - 15);
     const refused = await startProfile(db, { dateOfBirth: young.toISOString().slice(0, 10), firstName: "Sam", marketingConsent: false }).then(() => false, (err: Error) => /16 or over/.test(err.message));
@@ -49,6 +53,17 @@ try {
     check("default rows made", rows.every((n) => n === 1), rows);
     const { data: n } = await admin.from("notification_settings").select("offers").eq("user_id", data.user.id).single();
     check("marketing answer kept", n?.offers === true, n);
+  }
+
+  // Under 16, or onboarding stopped: the account deletes itself, with no profile.
+  const leaving = await providerAccount(`social-stop-${run}@example.com`);
+  if (leaving.user) {
+    const db = client();
+    const { error: e } = await db.auth.signInWithPassword({ email: `social-stop-${run}@example.com`, password });
+    if (e) throw e;
+    await deleteMyAccount(db);
+    const { data: gone } = await admin.auth.admin.getUserById(leaving.user.id);
+    check("a new account with no profile can delete itself", !gone.user);
   }
 
   // An email sign-up without a date of birth still fails, as before.
@@ -73,6 +88,21 @@ try {
     check("its profile is kept", await hasProfile(db));
     const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
     check("no second account for that email", (list.users ?? []).filter((u) => u.email?.toLowerCase() === claims.email!.toLowerCase()).length === 1);
+  }
+
+  /**
+   * A profile-less account as Google sign-in makes one. GoTrue's admin API always inserts an email account as provider
+   * "email" (its app_metadata is merged after the insert, too late for the trigger), so it is made by phone, which the
+   * trigger treats like any provider, then given an email and password to sign in with. The trigger runs only on insert.
+   */
+  async function providerAccount(address: string) {
+    const phone = `4477${Date.now().toString().slice(-7)}`;
+    const { data: made1, error } = await admin.auth.admin.createUser({ phone, password, phone_confirm: true, app_metadata: TEST_DATA, user_metadata: { full_name: "Sam Test" } });
+    if (error || !made1.user) throw new Error(`Could not make a provider account: ${error?.message}`);
+    made.push(made1.user.id);
+    const { data: withEmail, error: e2 } = await admin.auth.admin.updateUserById(made1.user.id, { email: address, email_confirm: true, password });
+    if (e2) throw new Error(`Could not give it an email: ${e2.message}`);
+    return withEmail;
   }
 } catch (error) {
   check("run", false, error instanceof Error ? error.message : error);

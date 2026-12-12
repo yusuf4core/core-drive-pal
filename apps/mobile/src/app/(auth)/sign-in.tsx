@@ -19,12 +19,13 @@ export default function SignInScreen() {
   const [unconfirmed, setUnconfirmed] = useState(false);
   const { update } = useOnboarding();
 
-  // An existing account signs in, a password one with the same email included. A new one goes through onboarding.
+  // An existing account signs in, a password one with the same email included. A new one is kept and finishes onboarding.
   const social = async (provider: SocialProvider) => {
     setError(null);
     const r = await continueWith(provider);
     if (r.kind === "error") setError(r.message);
-    else if (r.kind === "done" && r.step === "needs-onboarding") {
+    else if (r.kind === "done" && r.step === "finish-profile") {
+      // Kept and signed in: onboarding, from the date of birth, finishes the profile.
       toast(socialSignInMessage(r.step, provider) ?? "");
       update({ step: 1 });
       router.replace("/");

@@ -2,8 +2,10 @@ import { describe, expect, it } from "bun:test";
 import {
   addFix, AUTO_PAUSE_AFTER_MS, averagePace, canSaveRun, currentPace, distanceUnitFor, fixProblem, formatGpsDistance, formatGpsPace, haversineM, movingSec,
   pathLengthM, pauseRun, recoverRun, resumeRun, routeOutline, routeSegments, runCardio, runEntry, startRun, thinRoute, tick, trimRouteEnds,
+  matchRunToPlan, planShare, plannedCardioTarget, PLAN_MATCH_SHARE, runDone, runSummaryTitle, MAX_SPEED_MS,
 } from "../src/gps-run.ts";
-import { workoutCredit, workingSetsDone } from "../src/workout-credit.ts";
+import { buildCores } from "../src/cores.ts";
+import { entryCredit, performanceLine, performanceShare, workoutCredit, workingSetsDone } from "../src/workout-credit.ts";
 
 const M_PER_DEG = 111_195.08; // metres per degree of latitude on the mean Earth
 const T0 = Date.UTC(2026, 11, 12, 8, 0, 0);
@@ -238,5 +240,171 @@ describe("which plan days record with GPS", async () => {
     expect(gpsKindForDay(day(["sport-ride"]))).toBe("ride");
     expect(gpsKindForDay(day(["sport-boxing"]))).toBeNull();
     expect(gpsKindForDay(day(["bench-press"]))).toBeNull();
+  });
+});
+
+describe("a GPS session and the plan's cardio session", () => {
+  const easy5k = { id: "ph-run-1", dayLabel: "Wed", title: "Easy run 5 km", estMinutes: 30, load: "low", exercises: [{ id: "run-z2", name: "Easy run", sets: 1, reps: "30 min", targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }] };
+  const minutesOnly = { id: "easy-run", dayLabel: "Sat", title: "Easy run", estMinutes: 40, load: "low", exercises: [{ id: "run-minutes", name: "Run", sets: 1, reps: "35", targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }] };
+  const now = T0 + 1_200_000;
+
+  it("reads the planned distance and time", () => {
+    expect(plannedCardioTarget(easy5k)).toEqual({ distanceKm: 5, minutes: 30 });
+    expect(plannedCardioTarget(minutesOnly)).toEqual({ distanceKm: null, minutes: 35 });
+    expect(plannedCardioTarget({ ...minutesOnly, exercises: [] })).toEqual({ distanceKm: null, minutes: 40 });
+    expect(plannedCardioTarget({ title: "Long ride 3 miles", estMinutes: 0, exercises: [] }).distanceKm).toBeCloseTo(4.83, 2);
+  });
+
+  it("counts whichever of distance or time is further on", () => {
+    expect(planShare({ distanceKm: 1.02, minutes: 4.3 }, { distanceKm: 5, minutes: 30 })).toBeCloseTo(0.204, 3);
+    expect(planShare({ distanceKm: 2, minutes: 27 }, { distanceKm: 5, minutes: 30 })).toBeCloseTo(0.9, 3);
+    expect(planShare({ distanceKm: 9, minutes: 50 }, { distanceKm: 5, minutes: 30 })).toBe(1);
+    // Nothing to measure against: it counts.
+    expect(planShare({ distanceKm: 0.5, minutes: 3 }, { distanceKm: null, minutes: null })).toBe(1);
+  });
+
+  it("matches at 80% of the planned distance", () => {
+    expect(PLAN_MATCH_SHARE).toBe(0.8);
+    expect(matchRunToPlan(easy5k, { distanceKm: 4, minutes: 20 })).toEqual({ day: easy5k, targetShare: null });
+    const short = matchRunToPlan(easy5k, { distanceKm: 3.99, minutes: 20 });
+    expect(short.day).toBeNull();
+    expect(short.targetShare).toBe(0.798);
+  });
+
+  it("matches at 80% of the planned time", () => {
+    expect(matchRunToPlan(minutesOnly, { distanceKm: 1, minutes: 28 }).day).toBe(minutesOnly);
+    const short = matchRunToPlan(minutesOnly, { distanceKm: 1, minutes: 27.9 });
+    expect(short.day).toBeNull();
+    expect(short.targetShare).toBeCloseTo(0.797, 3);
+  });
+
+  it("no plan day: an extra session, in full", () => {
+    expect(matchRunToPlan(null, { distanceKm: 1, minutes: 5 })).toEqual({ day: null, targetShare: null });
+  });
+
+  it("at 80% it is the plan session: its title, and it closes Performance", () => {
+    const r = feed(begin({ dayId: easy5k.id, title: easy5k.title }), northbound({ speed: 3.5, seconds: 1200 }));
+    const { day, targetShare } = matchRunToPlan(easy5k, runDone(r, now));
+    expect(day).toBe(easy5k);
+    const entry = runEntry(r, { now, date: "2026-12-12", programme: { id: "p" }, day, week: 1, targetShare });
+    expect(entry.dayId).toBe(easy5k.id);
+    expect(entry.targetShare).toBeUndefined();
+    expect(runSummaryTitle(entry, "km")).toBe("Easy run 5 km done.");
+    const credit = entryCredit(entry);
+    expect(credit.closes).toBe(true);
+    expect(performanceLine(credit).title).toBe("Performance core closed");
+  });
+
+  it("under 80% it is an extra session with partial credit, never core closed", () => {
+    const r = feed(begin({ dayId: easy5k.id, title: easy5k.title }), northbound({ speed: 3.9, seconds: 260 }));
+    const end = T0 + 260_000;
+    const { day, targetShare } = matchRunToPlan(easy5k, runDone(r, end));
+    expect(day).toBeNull();
+    const entry = runEntry(r, { now: end, date: "2026-12-12", programme: { id: "p" }, day, week: 1, targetShare });
+    expect(entry.dayId).toBe("own-session");
+    expect(entry.title).toBe("Run");
+    expect(runSummaryTitle(entry, "km")).toBe("Run done: 1.01 km");
+    const credit = entryCredit(entry);
+    expect(credit.closes).toBe(false);
+    expect(credit.share).toBe(0.202);
+    expect(credit.xp).toBe(10);
+    expect(performanceLine(credit)).toEqual({ title: "Performance 20%", detail: "Short of the planned session, so it counts in part." });
+    const perf = buildCores({ kcal: 0, kcalTarget: 2000, protein: 0, proteinTarget: 150, waterMl: 0, waterTargetMl: 2500, canCount: 0, trainingDay: true, workoutLoggedToday: false, performanceShare: performanceShare(credit), restDayLogged: false, sessionTime: null, sleepHours: 0, readinessScore: 0 }).find((c) => c.id === "performance");
+    expect(perf).toMatchObject({ value: 20, closed: false, shortStatus: "20%" });
+  });
+
+  it("just under 80%, still partial: it never closes Performance", () => {
+    const credit = workoutCredit(1, 1, 0.79);
+    expect(credit).toMatchObject({ closes: false, share: 0.79, xp: 40, shortOfPlan: true });
+    const perf = buildCores({ kcal: 0, kcalTarget: 2000, protein: 0, proteinTarget: 150, waterMl: 0, waterTargetMl: 2500, canCount: 0, trainingDay: true, workoutLoggedToday: false, performanceShare: performanceShare(credit), restDayLogged: false, sessionTime: null, sleepHours: 0, readinessScore: 0 }).find((c) => c.id === "performance");
+    expect(perf).toMatchObject({ value: 79, closed: false });
+  });
+
+  it("walks and rides read the same way", () => {
+    const r = feed(begin({ kind: "ride" }), northbound({ speed: 8, seconds: 300 }));
+    const entry = runEntry({ ...r, kind: "ride" }, { now: T0 + 300_000, date: "2026-12-12", programme: null, day: null, week: 1 });
+    expect(runSummaryTitle(entry, "km")).toBe("Ride done: 2.40 km");
+    expect(runSummaryTitle(runEntry({ ...r, kind: "walk" }, { now: T0 + 300_000, date: "2026-12-12", programme: null, day: null, week: 1 }), "mi")).toBe("Walk done: 1.49 mi");
+  });
+});
+
+describe("a long ride at real cycling speeds", () => {
+  // An hour on a bike, one fix a second: 25 to 45 km/h on the flat, three fast descents up to 75 km/h, two stops at
+  // lights, and a few metres of GPS wobble on every fix. Deterministic, so the numbers below never drift.
+  const kmh = (v) => v / 3.6;
+  const profile = [
+    ...Array.from({ length: 12 }, (_, i) => ({ seconds: 150, speed: kmh(25 + ((i * 7) % 21)) })), // 25 to 45 km/h
+    { seconds: 60, speed: kmh(68) }, // descent
+    { seconds: 30, speed: 0 }, // lights
+    ...Array.from({ length: 6 }, (_, i) => ({ seconds: 120, speed: kmh(30 + ((i * 5) % 16)) })),
+    { seconds: 45, speed: kmh(75) }, // fast descent
+    { seconds: 90, speed: kmh(38) },
+    { seconds: 40, speed: 0 }, // lights
+    ...Array.from({ length: 6 }, (_, i) => ({ seconds: 110, speed: kmh(27 + ((i * 3) % 18)) })),
+    { seconds: 50, speed: kmh(62) }, // descent
+    { seconds: 120, speed: kmh(33) },
+  ];
+  function ride() {
+    let seed = 7;
+    const wobble = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5) * 4; // +-2 m
+    const fixes = [];
+    let north = 0;
+    let t = T0;
+    let trueM = 0;
+    let stoppedS = 0;
+    for (const leg of profile) {
+      for (let i = 0; i < leg.seconds; i++) {
+        t += 1000;
+        north += leg.speed;
+        trueM += leg.speed;
+        if (leg.speed === 0) stoppedS += 1;
+        fixes.push({ lat: START.lat + (north + wobble()) / M_PER_DEG, lng: START.lng + wobble() / (M_PER_DEG * Math.cos((START.lat * Math.PI) / 180)), t, accuracy: 5 });
+      }
+    }
+    return { fixes, end: t, trueM, totalS: (t - T0) / 1000, stoppedS };
+  }
+
+  it("keeps the 90 km/h limit for a ride: well above descents, below a car on a motorway", () => {
+    expect(MAX_SPEED_MS.ride).toBe(25);
+    expect(MAX_SPEED_MS.ride * 3.6).toBe(90);
+  });
+
+  it("saves, with the distance, time and splits it really covered", () => {
+    const { fixes, end, trueM, totalS, stoppedS } = ride();
+    const r = feed(begin({ kind: "ride" }), fixes);
+    const jumps = fixes.reduce((acc, f) => ({ r: addFix(acc.r, f), n: acc.n + (fixProblem(acc.r, f) === "jump" ? 1 : 0) }), { r: begin({ kind: "ride" }), n: 0 }).n;
+    expect(jumps).toBe(0);
+    expect(trueM).toBeGreaterThan(30_000);
+    // Close to the true distance. Fresh +-2 m wobble on every fix adds a little sideways distance (about 1.6% here);
+    // real GPS error drifts slowly, so it adds less. Nothing is lost to the speed check.
+    expect(r.distanceM).toBeGreaterThanOrEqual(trueM * 0.995);
+    expect(r.distanceM).toBeLessThan(trueM * 1.025);
+    // The stops at lights come off the clock (auto-pause), all but the 8 s it waits at each, give or take the wobble.
+    const moving = movingSec(r, end);
+    expect(moving).toBeLessThanOrEqual(totalS - stoppedS + 2 * (AUTO_PAUSE_AFTER_MS / 1000) + 10);
+    expect(moving).toBeGreaterThanOrEqual(totalS - stoppedS);
+    expect(canSaveRun(r, end)).toBe(true);
+    const cardio = runCardio(r, end);
+    expect(cardio.activity).toBe("ride");
+    expect(cardio.splits.length).toBe(Math.floor(r.distanceM / 1000));
+    expect(cardio.route.length).toBeLessThanOrEqual(1500);
+    const entry = runEntry(r, { now: end, date: "2026-12-12", programme: null, day: null, week: 1 });
+    expect(entry.exercises[0].exerciseId).toBe("sport-ride");
+    expect(entryCredit(entry).closes).toBe(true);
+  });
+
+  it("drops a single fix that jumps far off course, and keeps the ride", () => {
+    const { fixes, end, trueM } = ride();
+    const spoilt = fixes.map((f, i) => (i === 900 ? { ...f, lat: f.lat + 400 / M_PER_DEG } : f));
+    const r = feed(begin({ kind: "ride" }), spoilt);
+    expect(r.distanceM).toBeGreaterThanOrEqual(trueM * 0.995);
+    expect(r.distanceM).toBeLessThan(trueM * 1.025);
+    expect(canSaveRun(r, end)).toBe(true);
+  });
+
+  it("a car on a motorway (Freeway Drive, about 110 km/h) is not a ride", () => {
+    const r = feed(begin({ kind: "ride" }), northbound({ speed: kmh(110), seconds: 300, every: 1 }));
+    expect(r.distanceM).toBe(0);
+    expect(canSaveRun(r, T0 + 300_000)).toBe(false);
   });
 });

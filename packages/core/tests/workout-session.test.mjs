@@ -359,7 +359,7 @@ describe("finishing early", () => {
     w = tickSet(w, setId(w, 0, 2), s(20));
     // 2 of 5 planned working sets: the warm-up does not count.
     let out = finishLiveWorkout(w, { history: [], age: 30, now: s(60) });
-    expect(out.summary.credit).toEqual({ planned: 5, done: 2, share: 0.4, closes: false, xp: 20 });
+    expect(out.summary.credit).toEqual({ planned: 5, done: 2, share: 0.4, closes: false, xp: 20, shortOfPlan: false });
     w = tickSet(w, setId(w, 0, 3), s(30));
     out = finishLiveWorkout(w, { history: [], age: 30, now: s(60) });
     expect(out.summary.credit).toMatchObject({ done: 3, closes: true, xp: 30 });

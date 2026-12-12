@@ -54,6 +54,17 @@ describe("game-sync scales workout XP", () => {
     expect(replay([row("b", 23, 23, "10:00")]).xp).toBe(50);
   });
 
+  test("a GPS session short of its plan session earns its share of XP and never closes Performance", () => {
+    const short = { ...row("e", 1, 1, "10:00"), target_share: "0.204" };
+    const out = replay([short]);
+    expect(out.xp).toBe(10);
+    expect(out.days[date].cores).not.toContain("performance");
+    // The same session without a share (it reached 80%, or had no plan day) counts in full, and closes it.
+    const full = replay([row("f", 1, 1, "10:00")]);
+    expect(full.xp).toBe(50);
+    expect(full.days[date].cores).toContain("performance");
+  });
+
   test("older workouts with no planned sets keep full credit", () => {
     expect(replay([row("c", null, 4, "10:00")]).xp).toBe(50);
     const bare = { id: "d", performed_on: date, prs: [], volume_kg: 0, created_at: `${date}T10:00:00.000Z`, finished_at: `${date}T10:00:00.000Z` };

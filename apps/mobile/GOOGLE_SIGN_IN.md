@@ -88,16 +88,48 @@ EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios client id>
 `app.config.ts` turns the iOS ID into the URL scheme Google needs. Rebuild the app (`expo run:ios`,
 `expo run:android`): the scheme is native config.
 
-## 8. Check it
+## 8. Android Maps key (run, walk and ride maps)
 
-1. Apply the migration `20261221100000_social_sign_in.sql` (Google accounts start without a profile until onboarding
-   saves one).
+The finish summary draws the route on a map: Apple Maps on iPhone, which needs nothing, and Google Maps on Android,
+which needs an API key. Without it Android draws the route as an outline. The key ships inside the app, so anyone can
+read it: the restrictions below are what stop it being used anywhere else.
+
+1. Same Google Cloud project. Menu, **APIs and services**, **Library**. Find **Maps SDK for Android** and **Enable**
+   it. Google asks for a billing account on the project the first time: link one. Check Google's Maps pricing page
+   for what native mobile maps cost now.
+2. **APIs and services**, **Credentials**, **Create credentials**, **API key**. Then **Edit API key** (or the key's
+   name) and name it `4Core Android Maps`.
+3. **Application restrictions**: **Android apps**. **Add** one row per signing key, each with package name
+   `com.fourcorenutrition.app` and a SHA-1:
+   - the debug key, from the `keytool` command in step 5;
+   - the Play **App signing key certificate** SHA-1 (Play Console, **Test and release**, **App integrity**, **App
+     signing**), once the app is in Play;
+   - the **Upload key** SHA-1 too, if you install builds signed with it.
+4. **API restrictions**: **Restrict key**, tick only **Maps SDK for Android**. Save. It can take a few minutes to
+   apply.
+5. Put it in `apps/mobile/.env` (and in EAS environment variables for store builds):
+
+   ```
+   EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY=<maps api key>
+   ```
+
+6. Rebuild (`expo run:android`): `app.config.ts` writes the key into the Android manifest, which is native config.
+7. Check: finish a short walk on an Android phone or emulator. The summary shows a Google map with the route. A grey
+   map with the Google logo and no streets means the package name or SHA-1 does not match the key's restriction.
+
+Never use a key without restrictions, and never this key for anything but the Android app.
+
+## 9. Check it
+
+1. Apply the migrations `20261221100000_social_sign_in.sql` (Google accounts start without a profile until onboarding
+   saves one) and `20261222100000_walk_muscles_and_target_share.sql`.
 2. `bun run test:social-sign-in` checks the back end. To also check linking, sign in once on a phone with a Google
    account that has no 4Core account, copy the ID token (or get one from the OAuth Playground with the Web client),
    and run `GOOGLE_ID_TOKEN=<token> bun run test:social-sign-in`. It makes a password account with that email, signs
    in with Google, checks it is the same account with both identities, then deletes it.
 3. On a phone: new Google user from the last onboarding step, existing password account from Sign in, and a new
-   Google user from Sign in (sent to onboarding, nothing kept).
+   Google user from Sign in (kept and signed in, onboarding from the date of birth finishes the account; under 16, or
+   Cancel at the first question, deletes it).
 
 ## Sign in with Apple
 

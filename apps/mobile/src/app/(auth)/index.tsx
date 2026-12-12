@@ -3,17 +3,22 @@ import { inviteByCode } from "@4core/core/onboarding";
 import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, defaultOnboardingAnswers, ONBOARDING_STEPS } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { BackHandler } from "react-native";
+import { Alert, BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FinishProfileStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
-import { continueWith } from "@/lib/social-sign-in";
+import { finishProfileError } from "@4core/core/social-sign-in";
+import { abandonNewAccount, continueWith, finishNewProfile } from "@/lib/social-sign-in";
 import { useToast } from "@/ui";
 import { db } from "@/lib/supabase";
 
 // New members see this first, before any account. Answers are kept on the device (lib/onboarding)
 // and saved to their profile once the account exists (see useSaveOnboarding in the root layout).
+// A new Google or Apple account from Sign in comes here signed in, with no profile yet (the "profile" step in the root
+// layout): the same questions from the date of birth, then Finish makes the profile. Under 16, or stopping at the
+// first question, deletes the account.
 const LAST_QUESTION = ONBOARDING_STEPS.indexOf("body");
 const PROGRESS_TOTAL = ONBOARDING_STEPS.indexOf("save") + 1;
 
@@ -26,6 +31,7 @@ export default function OnboardingScreen() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
   const toast = useToast();
+  const finishing = useAuth().session !== null;
 
   const stepName = ONBOARDING_STEPS[Math.max(0, Math.min(ONBOARDING_STEPS.length - 1, a.step))] ?? "welcome";
   const stepIndex = ONBOARDING_STEPS.indexOf(stepName);
@@ -38,7 +44,20 @@ export default function OnboardingScreen() {
     setServerError(null);
     update({ step });
   };
-  const back = stepIndex > 0 && stepName !== "check-email" ? () => go(stepIndex - 1) : null;
+  // Stopping before the profile exists deletes the new account: nothing is kept for someone who did not finish.
+  const cancel = () =>
+    Alert.alert("Stop making your account?", "Your new 4Core account is deleted. Nothing is kept.", [
+      { text: "Keep going", style: "cancel" },
+      { text: "Delete account", style: "destructive", onPress: () => void abandonNewAccount("cancelled").then(() => update({ step: 0 })) },
+    ]);
+  const back = finishing && stepIndex <= ONBOARDING_STEPS.indexOf("birthday") ? cancel : stepIndex > 0 && stepName !== "check-email" ? () => go(stepIndex - 1) : null;
+
+  // Signed in already: there is no welcome to show, and no email to check.
+  useEffect(() => {
+    if (!finishing) return;
+    if (stepName === "welcome") update({ step: ONBOARDING_STEPS.indexOf("birthday") });
+    else if (stepName === "check-email") update({ step: ONBOARDING_STEPS.indexOf("save") });
+  }, [finishing, stepName, update]);
 
   useEffect(() => {
     if (!back && !underAge) return;
@@ -90,8 +109,9 @@ export default function OnboardingScreen() {
             const verdict = checkBirthday(a.dob);
             if (verdict.ok) go(stepIndex + 1);
             else if (verdict.underAge) {
-              // Nothing about an under 16 is kept.
+              // Nothing about an under 16 is kept: a new Google or Apple account is deleted too.
               update({ dob: { d: "", m: "", y: "" } });
+              if (finishing) void abandonNewAccount("under-16");
               setUnderAge(true);
             } else setBirthdayError(verdict.error);
           }}
@@ -144,6 +164,40 @@ export default function OnboardingScreen() {
         />
       ) : null;
     case "save":
+      if (finishing && result) {
+        return (
+          <FinishProfileStep
+            frame={frame}
+            a={a}
+            age={result.age}
+            update={update}
+            busy={busy}
+            serverError={serverError}
+            onCancel={cancel}
+            onFinish={async () => {
+              // The date of birth was checked (16+) at its step, and the consent box is ticked to get here.
+              const dob = checkBirthday(a.dob);
+              if (!dob.ok) return;
+              setBusy(true);
+              setServerError(null);
+              try {
+                const email = await finishNewProfile({ dateOfBirth: dob.dateOfBirth, marketingConsent: showMarketingConsent(result.age) && a.marketingConsent });
+                // The root layout saves the answers to the account with this email, then moves on to the plan.
+                if (email) setAccountEmail(email);
+              } catch (e) {
+                const why = finishProfileError(e instanceof Error ? e.message : String(e));
+                if (why.underAge) {
+                  update({ dob: { d: "", m: "", y: "" } });
+                  await abandonNewAccount("under-16");
+                  setUnderAge(true);
+                } else setServerError(why.message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        );
+      }
       return result ? (
         <SaveStep
           frame={frame}

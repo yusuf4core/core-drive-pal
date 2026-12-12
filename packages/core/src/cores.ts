@@ -29,6 +29,8 @@ export type CoreInputs = {
   canCount: number;
   trainingDay: boolean;
   workoutLoggedToday: boolean;
+  /** The most of Performance a workout today earned without closing it, 0 to 1 (a GPS session short of the plan). */
+  performanceShare?: number;
   restDayLogged: boolean;
   sessionTime: string | null;
   sleepHours: number;
@@ -76,7 +78,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
   const recoveryClosed = input.forceClosed || (input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= RECOVERY_READY);
 
   const energy = energyClosed ? 100 : Math.min(99, clampCorePct((kcalPct + proteinPct) / 2));
-  const performance = performanceClosed ? 100 : 0;
+  const performance = performanceClosed ? 100 : Math.min(99, clampCorePct((input.performanceShare ?? 0) * 100));
   const hydration = hydrationClosed ? 100 : Math.min(99, clampCorePct(ratio(hydrationMl, input.waterTargetMl)));
   const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * RECOVERY_SHARE.sleep + cap(input.readinessScore) * RECOVERY_SHARE.readiness));
 
@@ -84,7 +86,9 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
     ? "Session done"
     : input.workoutLoggedToday
       ? "Session done"
-      : input.trainingDay
+      : performance > 0
+        ? `${performance}% of a session`
+        : input.trainingDay
         ? input.sessionTime
           ? `Session at ${input.sessionTime}`
           : "Session time not set"
@@ -116,7 +120,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: performance,
       closed: performanceClosed,
       detail: performanceDetail,
-      shortStatus: performanceClosed ? "Done" : input.trainingDay ? (input.sessionTime ?? "Planned") : "Rest",
+      shortStatus: performanceClosed ? "Done" : performance > 0 ? `${performance}%` : input.trainingDay ? (input.sessionTime ?? "Planned") : "Rest",
     },
     {
       id: "hydration",

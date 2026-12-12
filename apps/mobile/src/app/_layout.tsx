@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { NoProfileError } from "@4core/api";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
@@ -23,7 +24,6 @@ import { DisplayProvider, useDisplay } from "@/lib/display";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
-import { db } from "@/lib/supabase";
 import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
@@ -33,6 +33,8 @@ void SplashScreen.preventAutoHideAsync();
 // Where each signed-in step lives, and the first route segment that counts as being there.
 const STEP_ROUTES = {
   "reset-password": { href: "/reset-password", segment: "reset-password" },
+  // A new Google or Apple account finishes its profile in the onboarding questions, signed in.
+  profile: { href: "/", segment: "(auth)" },
   username: { href: "/username", segment: "(onboarding)" },
   join: { href: "/join", segment: "(onboarding)" },
   home: { href: "/", segment: "(tabs)" },
@@ -69,22 +71,20 @@ function RootStack() {
   const onboarding = useOnboarding();
   const segments = useSegments();
   const signedIn = session !== null;
-  // Rebuilding a plan waits for the server's answer from this launch, never the cache on the phone.
-  const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching;
+  // A Google or Apple account with no profile yet (new from Sign in, or the app closed part way) stays signed in and
+  // finishes it in onboarding: the "profile" step. Onboarding deletes it for an under 16 or if they stop.
+  const noProfile = signedIn && profile.error instanceof NoProfileError;
+  // Rebuilding a plan waits for the server's answer from this launch, never the cache on the phone. Never for an
+  // account with no profile: there is nothing to rebuild from until onboarding finishes it.
+  const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching && profile.isSuccess;
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
-  // A Google or Apple account left without a profile (the app closed part way through signing up) is signed out, so
-  // the person starts again from onboarding instead of seeing an error.
-  const noProfile = signedIn && profile.isError && /no\) rows|0 rows/i.test(profile.error.message);
-  useEffect(() => {
-    if (noProfile) void db.auth.signOut({ scope: "local" });
-  }, [noProfile]);
   const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
-  const booting = loading || !onboarding.ready || noProfile || (signedIn && !lookupFailed && (profile.isPending || plan.isPending));
+  const booting = loading || !onboarding.ready || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending));
   const invite = parseFriendCode(onboarding.pendingInvite ?? "");
   const step =
     signedIn && !booting && !lookupFailed
-      ? nextSignedInStep({ recovering, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, pendingInvite: invite !== null })
+      ? nextSignedInStep({ recovering, hasProfile: !noProfile, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, pendingInvite: invite !== null })
       : null;
 
   useEffect(() => {
@@ -174,7 +174,7 @@ function RootStack() {
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!signedIn || step === "profile"}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
         {/* Also open while the step is still being worked out or the plan saves, under the cover, so

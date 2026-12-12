@@ -301,15 +301,16 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
   };
 }
 
-export type SignedInStep = "reset-password" | "plan" | "username" | "join" | "home";
+export type SignedInStep = "reset-password" | "profile" | "plan" | "username" | "join" | "home";
 
 /**
  * Where a signed-in member belongs, checked on every launch so a sign-up that stopped part way
- * carries on from the first unfinished step: a new password after a reset code, then the plan,
- * then the username, then an invited group, then Today.
+ * carries on from the first unfinished step: a new password after a reset code, then the profile (a new Google or
+ * Apple account finishes it through onboarding), then the plan, then the username, then an invited group, then Today.
  */
-export function nextSignedInStep(s: { recovering: boolean; hasPlan: boolean; hasUsername: boolean; pendingInvite: boolean }): SignedInStep {
+export function nextSignedInStep(s: { recovering: boolean; hasProfile: boolean; hasPlan: boolean; hasUsername: boolean; pendingInvite: boolean }): SignedInStep {
   if (s.recovering) return "reset-password";
+  if (!s.hasProfile) return "profile";
   if (!s.hasPlan) return "plan";
   if (!s.hasUsername) return "username";
   if (s.pendingInvite) return "join";

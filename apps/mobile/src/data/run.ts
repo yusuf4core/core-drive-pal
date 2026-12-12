@@ -1,8 +1,7 @@
 // Finishing a GPS session: it becomes a workout (packages/core/src/gps-run.ts) and goes through the same finish as
 // the logger, which writes through packages/api and runs game-sync for its XP.
 import { localDateKey } from "@4core/core/data";
-import { canSaveRun, type GpsRun } from "@4core/core/gps-run";
-import { runEntry } from "@4core/core/gps-run";
+import { canSaveRun, matchRunToPlan, runDone, runEntry, type GpsRun } from "@4core/core/gps-run";
 import { matchOwnSession } from "@4core/core/own-sessions";
 import { planWeek } from "@4core/core/train";
 import { useCallback } from "react";
@@ -23,10 +22,12 @@ export function useFinishRun() {
       }
       const programme = plan.data?.programme ?? null;
       const date = new Date(run.startedAt);
-      // Started from a plan day: it counts for that day. Otherwise a run or ride stands in for a matching session.
+      // Started from a plan day: that day. Otherwise a run or ride may stand in for a matching session. Either way it
+      // counts as the plan session only at 80% of its distance or time; short of that it is an extra session, in part.
       const planned = programme?.days.find((d) => d.id === run.dayId) ?? null;
-      const day = planned ?? (programme && run.kind !== "walk" ? matchOwnSession(programme, week.data ?? [], run.kind === "ride" ? "ride" : "run", date, plan.data?.plan.created_at) : null);
-      const entry = runEntry(run, { now, date: localDateKey(date), programme, day, week: plan.data ? planWeek(plan.data.plan.created_at) : 1 });
+      const candidate = planned ?? (programme && run.kind !== "walk" ? matchOwnSession(programme, week.data ?? [], run.kind === "ride" ? "ride" : "run", date, plan.data?.plan.created_at) : null);
+      const { day, targetShare } = matchRunToPlan(candidate, runDone(run, now));
+      const entry = runEntry(run, { now, date: localDateKey(date), programme, day, week: plan.data ? planWeek(plan.data.plan.created_at) : 1, targetShare });
       await endGpsSession({ entry, elevation: run.elevation ? { gainM: Math.round(run.elevation.gainM) } : null });
       finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
       return "finished";

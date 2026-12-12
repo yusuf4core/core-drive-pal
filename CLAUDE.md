@@ -69,7 +69,8 @@ bunx expo install <package>
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - Google sign-in is native (`@react-native-google-signin/google-signin`), ID token to `signInWithIdToken`
   (`src/lib/social-sign-in.ts`, rules in `packages/core/src/social-sign-in.ts`). A new Google account has no profile
-  until `start_profile` makes it from the onboarding answers; from Sign in it is deleted and the person onboards first.
+  until `start_profile` makes it from the onboarding answers. From Sign in it is kept, signed in, and the root layout's
+  `profile` step sends it through onboarding to finish; it is deleted only if they are under 16 or stop onboarding.
   Same-email password accounts are linked by Supabase. Setup: `apps/mobile/GOOGLE_SIGN_IN.md`. The button shows once
   `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (and on iOS `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`) are set. Apple is behind
   `FEATURES.appleSignIn` and `APPLE_SIGN_IN=1`.

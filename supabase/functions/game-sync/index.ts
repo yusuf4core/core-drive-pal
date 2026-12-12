@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       admin.from("user_badges").select("badges(code)").eq("user_id", me.id),
       allRows<ReplayRows["foods"][number]>(admin, "food_logs", "id, logged_on, meal, kind, protein, kcal, qty, created_at", me.id),
       allRows<ReplayRows["water"][number]>(admin, "water_logs", "id, logged_on, amount_ml, created_at", me.id),
-      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, programme_id, day_id, workout_sets(done, set_type, exercise_id, exercise_name, weight_kg, reps)", me.id),
+      allRows<ReplayRows["workouts"][number]>(admin, "workouts", "id, performed_on, prs, volume_kg, created_at, finished_at, planned_sets, target_share, programme_id, day_id, workout_sets(done, set_type, exercise_id, exercise_name, weight_kg, reps)", me.id),
       // Custom exercises' muscle weights (built-in ones are in packages/core), and best lifts typed in at onboarding.
       allRows<NonNullable<ReplayRows["exerciseMuscles"]>[number]>(admin, "exercise_muscles", "exercise_id, region, weight", me.id),
       allRows<NonNullable<ReplayRows["knownLifts"]>[number]>(admin, "known_lifts", "lift, weight_kg, reps, entered_on", me.id),

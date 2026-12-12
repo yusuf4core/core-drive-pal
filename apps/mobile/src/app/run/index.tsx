@@ -1,7 +1,7 @@
-import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
+import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { formatDuration } from "@4core/core/tracking";
-import { performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
 import * as Linking from "expo-linking";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -263,7 +263,7 @@ function Summary({ f }: { f: RunFinished }) {
   const cardio = entry.cardio!;
   const unit = distanceUnitFor(profile.data?.units);
   const stats = runStats(cardio, unit);
-  const credit = workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
+  const credit = entryCredit(entry);
   const line = performanceLine(credit);
   const xp = useCountUp(f.xpEarned);
   useSummaryPlays(f.xpEarned !== null);
@@ -288,7 +288,7 @@ function Summary({ f }: { f: RunFinished }) {
           <Text variant="caption" style={{ color: DARK.muted }}>{line.detail}</Text>
         </View>
       </View>
-      <Text variant="display" style={{ color: DARK.text }}>{entry.title} done.</Text>
+      <Text variant="display" style={{ color: DARK.text }}>{runSummaryTitle(entry, unit)}</Text>
       <RouteMap route={cardio.route} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat("Distance", `${stats.distance} ${unit}`)}

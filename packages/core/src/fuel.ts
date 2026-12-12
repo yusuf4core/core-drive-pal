@@ -528,6 +528,8 @@ export type LiveCoresInput = {
   waterMl: number;
   trainingDay: boolean;
   workoutLoggedToday: boolean;
+  /** The most of Performance a workout today earned without closing it, 0 to 1. */
+  performanceShare?: number;
   /** The night's sleep, when logged. */
   sleep?: { hours: number; quality?: number | null } | null;
   /** Recovery from elsewhere (such as a saved daily row), used when no sleep is logged. */
@@ -567,6 +569,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     canCount,
     trainingDay: input.trainingDay,
     workoutLoggedToday: input.workoutLoggedToday,
+    ...(input.performanceShare !== undefined ? { performanceShare: input.performanceShare } : {}),
     restDayLogged: false,
     sessionTime: null,
     sleepHours: input.sleep?.hours ?? 0,
