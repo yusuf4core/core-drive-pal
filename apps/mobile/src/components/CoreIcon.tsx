@@ -1,6 +1,6 @@
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 import { CORE_ICON_PATHS, HEX_FILLED, ICON_BOX } from "@/components/icon-paths";
-import { useColours, type CoreKey } from "@/ui";
+import { type CoreKey, fixed, useColours } from "@/ui";
 
 const VIEW_BOX = `0 0 ${ICON_BOX.width} ${ICON_BOX.height}`;
 const ASPECT = ICON_BOX.width / ICON_BOX.height;
@@ -56,18 +56,18 @@ export function LogHex({ size = 60, colour, lift }: { size?: number; colour: str
           <Defs>
             {/* A gradient, not a blur filter: on iOS the filter spreads past the canvas and is cut off square. */}
             <RadialGradient id="log-shadow" gradientUnits="userSpaceOnUse" cx={cx} cy={cy + drop} r={width / 2}>
-              <Stop offset="0.5" stopColor="#000000" stopOpacity={0.17} />
-              <Stop offset="0.65" stopColor="#000000" stopOpacity={0.09} />
-              <Stop offset="0.8" stopColor="#000000" stopOpacity={0.035} />
-              <Stop offset="0.9" stopColor="#000000" stopOpacity={0.01} />
-              <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+              <Stop offset="0.5" stopColor={fixed.black} stopOpacity={0.17} />
+              <Stop offset="0.65" stopColor={fixed.black} stopOpacity={0.09} />
+              <Stop offset="0.8" stopColor={fixed.black} stopOpacity={0.035} />
+              <Stop offset="0.9" stopColor={fixed.black} stopOpacity={0.01} />
+              <Stop offset="1" stopColor={fixed.black} stopOpacity={0} />
             </RadialGradient>
           </Defs>
           <Circle cx={cx} cy={cy + drop} r={width / 2} fill="url(#log-shadow)" />
         </>
       ) : null}
       <Path d={HEX_FILLED} fill={colour} />
-      <Path d={`M${cx - arm} ${cy}H${cx + arm}M${cx} ${cy - arm}V${cy + arm}`} stroke="#ffffff" strokeWidth={20} strokeLinecap="round" fill="none" />
+      <Path d={`M${cx - arm} ${cy}H${cx + arm}M${cx} ${cy - arm}V${cy + arm}`} stroke={fixed.white} strokeWidth={20} strokeLinecap="round" fill="none" />
     </Svg>
   );
 }

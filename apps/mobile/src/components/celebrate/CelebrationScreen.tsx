@@ -12,7 +12,7 @@ import { Badge, LeagueBadge } from "@/components/league/LeagueBadge";
 import { playCelebration } from "@/lib/celebration-sound";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
-import { Button, space, Text, useColours, useScheme } from "@/ui";
+import { Button, fixed, space, useColours, useScheme, Text } from "@/ui";
 import { Confetti } from "./Confetti";
 import { FlipBadge } from "./FlipBadge";
 
@@ -30,7 +30,7 @@ function MedalBadge({ x, size }: { x: Celebration; size: number }) {
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <View style={StyleSheet.absoluteFill}><Badge art={medalArt(medal)} size={size} sheen name={`medal-${medal}`} /></View>
-      {number !== null ? <Text allowFontScaling={false} style={{ fontFamily: "Saira_700Bold", fontSize: size * 0.28, lineHeight: size * 0.38, color: "#ffffff" }}>{number}</Text> : Icon ? <Icon size={size * 0.32} strokeWidth={2} color="#ffffff" /> : null}
+      {number !== null ? <Text allowFontScaling={false} style={{ fontFamily: "Saira_700Bold", fontSize: size * 0.28, lineHeight: size * 0.38, color: fixed.white }}>{number}</Text> : Icon ? <Icon size={size * 0.32} strokeWidth={2} color={fixed.white} /> : null}
     </View>
   );
 }

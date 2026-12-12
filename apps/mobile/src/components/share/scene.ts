@@ -5,7 +5,7 @@ import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
 import { SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
-import { coreColours } from "../../ui/tokens";
+import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
 import { comparisonArt } from "./art";
 import { FONT_WIDTHS } from "./font-widths";
@@ -27,10 +27,10 @@ export type Node =
 
 export type Scene = { width: number; height: number; nodes: Node[] };
 
-type Theme = { bg: string; glow: string; text: string; muted: string; accent: string; panel: string; soft: string; empty: string; line: string; ink: "white" | "black"; core: Record<"energy" | "performance" | "hydration" | "recovery", string>; flame: string };
+type Theme = { art: string; bg: string; glow: string; text: string; muted: string; accent: string; panel: string; soft: string; empty: string; line: string; ink: "white" | "black"; core: Record<"energy" | "performance" | "hydration" | "recovery", string>; flame: string };
 const THEMES: Record<ShareStyle, Theme> = {
-  dark: { bg: "#0a0a0a", glow: "#4a0b8c", text: "#ffffff", muted: "#c4c4c4", accent: "#b98bff", panel: "#1c1724", soft: "#5a3a94", empty: "#34303a", line: "#4a4650", ink: "white", core: coreColours.dark, flame: "#f26b1d" },
-  light: { bg: "#ffffff", glow: "#d9bcff", text: "#000000", muted: "#4a4a4a", accent: "#5802ae", panel: "#f4effa", soft: "#b98ce8", empty: "#e0dde4", line: "#bcb8c2", ink: "black", core: coreColours.light, flame: "#f26b1d" },
+  dark: { ...shareColours.dark, ink: "white", core: coreColours.dark, flame: shareColours.flame },
+  light: { ...shareColours.light, ink: "black", core: coreColours.light, flame: shareColours.flame },
 };
 
 /** Space left clear at the sides, and at the top and bottom where Instagram puts its own buttons. */
@@ -255,7 +255,7 @@ function perspective(c: ShareCards, t: Theme, room: number, size: ShareSize): Bl
     h: panelH,
     draw: (y) => [
       { kind: "rect", x: MARGIN, y, w: INNER, h: panelH, r: 60, fill: t.panel },
-      { kind: "group", x: (W - 320 * scale) / 2, y: y + (panelH - 150 * scale) / 2, scale, nodes: comparisonArt(c.comparison.object, { main: t.accent, shade: t.soft, cut: t.panel, dark: t.ink === "white" ? "#8d8796" : "#3a3540" }) },
+      { kind: "group", x: (W - 320 * scale) / 2, y: y + (panelH - 150 * scale) / 2, scale, nodes: comparisonArt(c.comparison.object, { main: t.accent, shade: t.soft, cut: t.panel, dark: t.art }) },
     ],
   };
   return [eyebrow, gap(30), panel, gap(52), line];

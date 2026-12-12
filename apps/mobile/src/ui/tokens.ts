@@ -121,3 +121,118 @@ export const radius = { detail: 2, inner: 20, card: 28, hero: 32, sheet: 32, pil
 
 /** Smallest touch target, as the web app's 48px button floor. */
 export const touch = 48;
+
+// Colours outside the light and dark palettes. Every colour in the app is written down in this file, grouped by what
+// it is for; tests/raw-hex.test.ts fails on a colour written anywhere else.
+
+/** The same in light and dark: marks on a solid colour, a photo or the camera. */
+export const fixed = { white: "#ffffff", black: "#000000", grey: "#8a8a8a" } as const;
+
+/**
+ * The always-dark screens and cards: a live workout, a run, the music player, the camera, photo capture and the
+ * session card on Train. Dark in both modes so they read at a glance mid-set or mid-run.
+ */
+export const immersive = {
+  bg: "#000000",
+  camera: "#0a0a0a",
+  surface: "#151515",
+  ground: "#1f1f1f",
+  raised: "#2a2a2a",
+  text: "#ffffff",
+  body: "#e8e8e8",
+  dim: "#d8d8d8",
+  muted: "#c4c4c4",
+  accent: "#c9a6ff",
+  accentSoft: "#e5d4ff",
+  label: "#d8bfff",
+  frame: "#9b5cff",
+  error: "#ff8a80",
+  live: "#34c759",
+  paused: "#ffb340",
+} as const;
+
+/** Route maps: the line, start and finish pins, and the ground under an outline when there is no map. */
+export const mapColours = { line: "#b98bff", start: "#34c759", finish: "#ff3b30", ground: { light: "#f4effa", dark: "#151515" } } as const;
+
+/** Other companies' marks, in their own colours as their guidelines ask. */
+export const brandMarks = {
+  google: {
+    red: "#EA4335",
+    blue: "#4285F4",
+    yellow: "#FBBC05",
+    green: "#34A853",
+    button: { light: { border: "#747775", fill: "#ffffff", text: "#1f1f1f" }, dark: { border: "#8e918f", fill: "#131314", text: "#e3e3e3" } },
+  },
+  // Simple Icons (CC0). Amazon Music is not in the set, so it gets a plain note on this blue.
+  music: { "spotify": "#1ed760", "apple-music": "#fa243c", "audible": "#f8991c", "youtube-music": "#ff0000", "other": "#4a5cff" },
+} as const;
+
+/** Share cards: their own dark and light, drawn at 1080 wide whatever the phone's mode. */
+export const shareColours = {
+  dark: { bg: "#0a0a0a", glow: "#4a0b8c", text: "#ffffff", muted: "#c4c4c4", accent: "#b98bff", panel: "#1c1724", soft: "#5a3a94", empty: "#34303a", line: "#4a4650", art: "#8d8796" },
+  light: { bg: "#ffffff", glow: "#d9bcff", text: "#000000", muted: "#4a4a4a", accent: "#5802ae", panel: "#f4effa", soft: "#b98ce8", empty: "#e0dde4", line: "#bcb8c2", art: "#3a3540" },
+  flame: "#f26b1d",
+  // Instagram fills the rest of a Story with these, top to bottom.
+  storyGround: { dark: ["#4a0b8c", "#0a0a0a"], light: ["#efe3ff", "#ffffff"] },
+  // Behind a sticker preview, so its edge shows.
+  stickerGround: { dark: "#3d3d3d", light: "#e4e4e4" },
+} as const;
+
+/** The tab icon SVGs: line, fill and mark, and the inactive grey close to the system tab bar's. */
+export const tabIconColours = {
+  ink: "#000000",
+  paper: "#ffffff",
+  purple: { light: "#5802ae", dark: "#9b5cff" },
+  inactive: { light: "#8a8a8e", dark: "#98989f" },
+  // The /dev/icons preview's grounds.
+  grounds: { page: "#7a7a7a", plain: "#ffffff", grey: "#8a8a8a" },
+} as const;
+
+/** League badges and medals: metals and stones darkest to lightest, their text tints, and confetti. */
+export const leagueColours = {
+  ramps: {
+    Bronze: ["#4a2410", "#86491f", "#b5713a", "#dfa16a", "#ffe1c4"],
+    Silver: ["#4d555e", "#7f8993", "#aab3bc", "#d6dce2", "#ffffff"],
+    Gold: ["#6b4703", "#a87412", "#d9a521", "#f5cf57", "#fff6cf"],
+    Platinum: ["#1d3552", "#3f6a94", "#82b2dc", "#c9e6fb", "#f7fcff"],
+    Diamond: ["#12306f", "#2360c4", "#3f9bf0", "#8fd6ff", "#effbff"],
+    Core: ["#08050f", "#140b24", "#22123d", "#3a1d66", "#6a36b8"],
+  },
+  tints: {
+    Bronze: { light: { text: "#8a4b1c", soft: "#f7ebe0" }, dark: { text: "#e0a06a", soft: "#2b1f16" } },
+    Silver: { light: { text: "#56616d", soft: "#eceff2" }, dark: { text: "#c3ccd6", soft: "#23272b" } },
+    Gold: { light: { text: "#7d5a00", soft: "#fbf3da" }, dark: { text: "#f0c64a", soft: "#2a2412" } },
+    Platinum: { light: { text: "#2d5f8c", soft: "#e6f2fc" }, dark: { text: "#a6d2f5", soft: "#152331" } },
+    Diamond: { light: { text: "#1d58b5", soft: "#e2f0ff" }, dark: { text: "#7cc8ff", soft: "#122338" } },
+    Core: { light: { text: "#5802ae", soft: "#f0e6fb" }, dark: { text: "#b98bff", soft: "#22163a" } },
+  },
+  // Going down: a muted red, never an alarm.
+  down: { light: { text: "#9a3b3b", soft: "#f8eaea" }, dark: { text: "#e29a9a", soft: "#2b1a1a" } },
+  confetti: {
+    Bronze: ["#b5713a", "#dfa16a", "#ffe1c4", "#86491f"],
+    Silver: ["#aab3bc", "#d6dce2", "#7f8993", "#ffffff"],
+    Gold: ["#d9a521", "#f5cf57", "#fff0b0", "#a87412"],
+    Platinum: ["#82b2dc", "#c9e6fb", "#3f6a94", "#eef8ff"],
+    Diamond: ["#3f9bf0", "#8fd6ff", "#7b6bff", "#d9f4ff"],
+  },
+  brand: "#5802ae",
+  light: "#ffffff",
+  // Diamond's ice face and table, and its bevel from shadow to highlight.
+  ice: [[0, "#d6eeff"], [0.18, "#ffffff"], [0.3, "#bfe3ff"], [0.48, "#7fb0dc"], [0.6, "#d9f0ff"], [0.68, "#ffffff"], [0.82, "#8ab9e2"], [1, "#4f7ca8"]],
+  iceDeep: "#7b6bff",
+  iceBevel: ["#5d6f92", "#93a5c4", "#c3d0e4", "#e6eef8", "#ffffff"],
+  // Core league: a rim in every Core's colour plus pink and gold, a deep purple face and a glowing mark.
+  coreRim: { pink: "#ff6fae", gold: "#ffd166" },
+  coreFace: [[0, "#2c1650"], [0.35, "#150a28"], [0.55, "#3a1d66"], [0.7, "#150a28"], [1, "#08050f"]],
+  coreMark: [[0, "#ffffff"], [0.5, "#e3d2ff"], [1, "#b98bff"]],
+  coreShadow: "#1a0c30",
+  medals: {
+    level: ["#22004a", "#430086", "#6a1cc4", "#9b5cff", "#dcc6ff"],
+    streak: ["#5a2a00", "#a34f00", "#dd7a00", coreColours.dark.energy, "#ffe6bf"],
+    strength: ["#22004a", "#430086", "#6a1cc4", "#9b5cff", "#dcc6ff"],
+    fuel: ["#00264d", "#004a8f", "#1a74d1", coreColours.dark.hydration, "#d3e9ff"],
+    explorer: ["#0b3a17", "#146b2b", "#1f9c40", coreColours.dark.recovery, "#d4f7dc"],
+    social: ["#4a0b2b", "#851650", "#bd2f78", "#ef6fae", "#ffd5e8"],
+  },
+  blank: ["#26262a", "#3a3a40", "#4a4a52", "#5c5c66", "#74747f"],
+} as const;

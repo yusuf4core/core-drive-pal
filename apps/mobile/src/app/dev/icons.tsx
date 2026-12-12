@@ -5,9 +5,9 @@ import { Image, ScrollView, View, type ImageSourcePropType } from "react-native"
 import { SvgXml } from "react-native-svg";
 import { CoreIcon, LogHex } from "@/components/CoreIcon";
 import { CORE_ORDER } from "@/components/CoreRings";
-import { TAB_ICON_SVGS } from "@/components/tab-icon-svgs";
+import { paintTabIcon, TAB_ICON_SVGS } from "@/components/tab-icon-svgs";
 import { Text } from "@/ui";
-import { palette } from "@/ui/tokens";
+import { palette, tabIconColours } from "@/ui/tokens";
 
 type Mode = "light" | "dark";
 type TabIcon = { name: string; outline: ImageSourcePropType; selected: Record<Mode, ImageSourcePropType> };
@@ -36,7 +36,7 @@ export const TAB_ICONS: TabIcon[] = [
 ];
 
 // Close to the system tab bar's unselected grey in each mode.
-const INACTIVE = { light: "#8a8a8e", dark: "#98989f" };
+const INACTIVE = tabIconColours.inactive;
 // The icons' frame is 179.8 x 205.39.
 const wide = (h: number) => (h * 179.8) / 205.39;
 
@@ -47,7 +47,7 @@ function LargeRow({ mode, selected }: { mode: Mode; selected: boolean }) {
     <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
       {TAB_ICONS.map((icon) => {
         const svgs = TAB_ICON_SVGS[icon.name.toLowerCase() as keyof typeof TAB_ICON_SVGS];
-        const xml = selected ? svgs[mode] : svgs.outline.replaceAll("#000000", INACTIVE[mode]);
+        const xml = selected ? paintTabIcon(svgs.selected, { mode }) : paintTabIcon(svgs.outline, { ink: INACTIVE[mode] });
         return <SvgXml key={icon.name} xml={xml} width={wide(height)} height={height} />;
       })}
     </View>
@@ -110,7 +110,7 @@ function LogGrounds({ mode }: { mode: Mode }) {
   const button = <LogHex size={60} colour={p.accent} lift={mode === "dark" ? { kind: "glow", colour: p.accentText } : { kind: "shadow" }} />;
   return (
     <View style={{ flexDirection: "row", borderRadius: 20, overflow: "hidden" }}>
-      {["#ffffff", "#8a8a8a", p.bg].map((ground) => <View key={ground} style={{ flex: 1, height: 130, backgroundColor: ground, alignItems: "center", justifyContent: "center" }}>{button}</View>)}
+      {[tabIconColours.grounds.plain, tabIconColours.grounds.grey, p.bg].map((ground) => <View key={ground} style={{ flex: 1, height: 130, backgroundColor: ground, alignItems: "center", justifyContent: "center" }}>{button}</View>)}
       <View style={{ flex: 1, height: 130, alignItems: "center", justifyContent: "center" }}>
         <Image source={require("../../../assets/images/icon.png")} resizeMode="cover" style={{ position: "absolute", width: 260, height: 260, opacity: 0.8 }} />
         {button}
@@ -122,7 +122,7 @@ function LogGrounds({ mode }: { mode: Mode }) {
 export default function IconPreview() {
   if (!__DEV__) return <Redirect href="/" />;
   return (
-    <ScrollView contentContainerStyle={{ padding: 12, paddingTop: 64, paddingBottom: 40, gap: 12 }} style={{ backgroundColor: "#7a7a7a" }}>
+    <ScrollView contentContainerStyle={{ padding: 12, paddingTop: 64, paddingBottom: 40, gap: 12 }} style={{ backgroundColor: tabIconColours.grounds.page }}>
       <Stack.Screen options={{ headerShown: false }} />
       <Panel mode="light" />
       <Panel mode="dark" />

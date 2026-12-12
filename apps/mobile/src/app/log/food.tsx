@@ -19,7 +19,7 @@ import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
-import { Button, Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, Chip, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
 
 type Tab = "search" | "quick" | "saved";
 type Hit = { food: FoodItem; shared: boolean; entry?: LogEntry };
@@ -207,8 +207,8 @@ function SavedTab({ meal }: { meal: MealType }) {
         return (
           <ReanimatedSwipeable key={m.id} overshootRight={false} rightThreshold={40} renderRightActions={() => (
             <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={`Delete ${m.name}`} style={{ width: 80, marginLeft: space.sm, borderRadius: radius.inner, backgroundColor: c.danger, alignItems: "center", justifyContent: "center", gap: 2 }}>
-              <Trash2 size={18} color="#ffffff" />
-              <Text variant="caption" style={{ color: "#ffffff" }}>Delete</Text>
+              <Trash2 size={18} color={fixed.white} />
+              <Text variant="caption" style={{ color: fixed.white }}>Delete</Text>
             </Pressable>
           )}>
             <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.items.length} items, ${t.kcal} kcal`} accessibilityActions={[{ name: "delete", label: "Delete" }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>

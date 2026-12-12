@@ -12,9 +12,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import Body from "react-native-body-highlighter";
 import { useBodyMap, useSavePhotos, useSettings } from "@/data/progress";
-import { Button, IconButton, radius, space, Text, useToast } from "@/ui";
+import { Button, fixed, IconButton, immersive, radius, space, useToast, Text } from "@/ui";
 
-const WHITE = "#ffffff";
+const WHITE = immersive.text;
 const GUIDE = "rgba(255,255,255,0.8)";
 /** Keeps white text readable over a bright photo or camera feed. */
 const SCRIM = "rgba(0,0,0,0.55)";
@@ -85,7 +85,7 @@ export default function AddPhotos() {
 
   if (reviewing) {
     return (
-      <View style={{ flex: 1, backgroundColor: "#000000", paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg, gap: space.lg }}>
+      <View style={{ flex: 1, backgroundColor: immersive.bg, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg, gap: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text variant="title" style={{ color: WHITE, flex: 1 }}>Today’s set</Text>
           <IconButton icon={<X size={22} color={WHITE} />} label="Close without saving" onPress={() => router.back()} />
@@ -93,14 +93,14 @@ export default function AddPhotos() {
         <View style={{ flexDirection: "row", gap: space.sm }}>
           {POSES.map((p, i) => (
             <Pressable key={p} style={{ flex: 1, gap: space.xs }} onPress={() => { setIndex(i); setReviewing(false); }} accessibilityRole="button" accessibilityLabel={`${POSE_LABELS[p]}. ${shots[p] ? "Retake" : "Take"}`}>
-              <View style={{ aspectRatio: 3 / 4, borderRadius: radius.inner, overflow: "hidden", backgroundColor: "#1f1f1f", alignItems: "center", justifyContent: "center" }}>
-                {shots[p] ? <Image source={{ uri: shots[p] }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Text variant="caption" style={{ color: "#c4c4c4" }}>Skipped</Text>}
+              <View style={{ aspectRatio: 3 / 4, borderRadius: radius.inner, overflow: "hidden", backgroundColor: immersive.ground, alignItems: "center", justifyContent: "center" }}>
+                {shots[p] ? <Image source={{ uri: shots[p] }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Text variant="caption" style={{ color: immersive.muted }}>Skipped</Text>}
               </View>
-              <Text variant="caption" align="center" style={{ color: "#c4c4c4" }}>{POSE_LABELS[p]}</Text>
+              <Text variant="caption" align="center" style={{ color: immersive.muted }}>{POSE_LABELS[p]}</Text>
             </Pressable>
           ))}
         </View>
-        <Text variant="caption" style={{ color: "#c4c4c4" }}>{phoneOnly ? "Kept on this phone only. Change this in Settings." : "Stored privately. Only you can see them."}</Text>
+        <Text variant="caption" style={{ color: immersive.muted }}>{phoneOnly ? "Kept on this phone only. Change this in Settings." : "Stored privately. Only you can see them."}</Text>
         <View style={{ flex: 1 }} />
         <Button label={`Save ${done.length} photo${done.length === 1 ? "" : "s"}`} onPress={finish} loading={save.isPending} disabled={done.length === 0} />
       </View>
@@ -108,7 +108,7 @@ export default function AddPhotos() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }}>
+    <View style={{ flex: 1, backgroundColor: immersive.bg }}>
       {current ? (
         <Image source={{ uri: current }} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} contentFit="cover" accessibilityLabel={`${POSE_LABELS[pose]} photo`} />
       ) : permission?.granted ? (
@@ -117,7 +117,7 @@ export default function AddPhotos() {
       <View style={{ paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg, flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: SCRIM }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="heading" style={{ color: WHITE }}>{POSE_LABELS[pose]} ({index + 1} of {POSES.length})</Text>
-          <Text variant="caption" style={{ color: "#d8d8d8" }}>{POSE_HINTS[pose]}</Text>
+          <Text variant="caption" style={{ color: immersive.dim }}>{POSE_HINTS[pose]}</Text>
         </View>
         <IconButton icon={<X size={22} color={WHITE} />} label="Close" onPress={() => router.back()} />
       </View>
@@ -134,8 +134,8 @@ export default function AddPhotos() {
         {current ? (
           <View style={{ flexDirection: "row", gap: space.sm }}>
             <Pressable onPress={() => setShots((s) => ({ ...s, [pose]: undefined }))} accessibilityRole="button" style={{ flex: 1, minHeight: 52, borderRadius: radius.pill, backgroundColor: WHITE, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm }}>
-              <RefreshCw size={18} color="#000000" />
-              <Text variant="bodyStrong" style={{ color: "#000000" }}>Retake</Text>
+              <RefreshCw size={18} color={fixed.black} />
+              <Text variant="bodyStrong" style={{ color: fixed.black }}>Retake</Text>
             </Pressable>
             <Button label={index < POSES.length - 1 ? "Next pose" : "Review"} onPress={next} style={{ flex: 1 }} />
           </View>

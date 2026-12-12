@@ -27,7 +27,7 @@ import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
-import { Button, Chip, radius, SegmentedControl, Sheet, space, Text, TextField, useColours } from "@/ui";
+import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField } from "@/ui";
 import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
 type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
@@ -44,7 +44,7 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
       <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", gap: space.xl }}>
         {invite ? (
           <View style={{ width: 88, height: 88, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-            <Text variant="display" maxFontSizeMultiplier={1.2} style={{ fontSize: 38, lineHeight: 52, color: "#ffffff" }}>{invite.inviterInitials}</Text>
+            <Text variant="display" maxFontSizeMultiplier={1.2} style={{ fontSize: 38, lineHeight: 52, color: fixed.white }}>{invite.inviterInitials}</Text>
           </View>
         ) : (
           <FourMark size={88} color={c.text} />

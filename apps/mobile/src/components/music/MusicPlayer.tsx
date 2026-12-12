@@ -10,11 +10,11 @@ import { Pressable, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
 import { canConnect, canControl, chooseApp, command, openApp, useMusic, useNowPlayingPolling, type Command } from "@/lib/music";
-import { IconButton, radius, space, Text, touch, useToast } from "@/ui";
+import { fixed, IconButton, immersive, touch, radius, space, useToast, Text } from "@/ui";
 import { AppIcon } from "./AppIcon";
 
 // Always dark, like the logger's header, so it reads the same over either theme.
-const D = { panel: "#151515", raised: "#2a2a2a", text: "#ffffff", muted: "#c4c4c4", accent: "#c9a6ff" };
+const D = { panel: immersive.surface, raised: immersive.raised, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
 /** Says what went wrong, in the member's words. */
 export function useMusicProblem() {
@@ -97,7 +97,7 @@ function SlimBar({ onExpand }: { onExpand: () => void }) {
       </Pressable>
       {control ? (
         <IconButton
-          icon={now?.isPlaying ? <Pause size={18} color="#000000" fill="#000000" /> : <Play size={18} color="#000000" fill="#000000" />}
+          icon={now?.isPlaying ? <Pause size={18} color={fixed.black} fill={fixed.black} /> : <Play size={18} color={fixed.black} fill={fixed.black} />}
           label={now?.isPlaying ? "Pause" : "Play"}
           size={40}
           onPress={() => {
@@ -160,7 +160,7 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xxl }}>
             <IconButton icon={<SkipBack size={24} color={D.text} fill={D.text} />} label="Previous" onPress={() => void tell("previous")} style={{ backgroundColor: D.raised }} />
             <IconButton
-              icon={now?.isPlaying ? <Pause size={26} color="#000000" fill="#000000" /> : <Play size={26} color="#000000" fill="#000000" />}
+              icon={now?.isPlaying ? <Pause size={26} color={fixed.black} fill={fixed.black} /> : <Play size={26} color={fixed.black} fill={fixed.black} />}
               label={now?.isPlaying ? "Pause" : "Play"}
               size={touch + 8}
               onPress={() => void tell(now?.isPlaying ? "pause" : "play")}

@@ -6,7 +6,7 @@ import { Pressable, View } from "react-native";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useChallenges } from "@/data/challenges";
 import { useGroupActions, useGroups } from "@/data/groups";
-import { Button, Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, fixed, EmptyState, radius, space, useColours, useToast, Text } from "@/ui";
 import { ChallengeCard } from "./ChallengeCard";
 
 /** Groups: invites first, then challenges on now, then the member's groups. */
@@ -62,7 +62,7 @@ export function GroupsTab() {
 export function GroupDot({ colour, size = 44, name }: { colour: string; size?: number; name: string }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius.inner * (size / 56), backgroundColor: colour, alignItems: "center", justifyContent: "center" }}>
-      <Text variant="subheading" maxFontSizeMultiplier={1.2} style={{ color: "#ffffff", fontSize: size * 0.42, lineHeight: size * 0.53 }}>{name.trim().charAt(0).toUpperCase()}</Text>
+      <Text variant="subheading" maxFontSizeMultiplier={1.2} style={{ color: fixed.white, fontSize: size * 0.42, lineHeight: size * 0.53 }}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );
 }
