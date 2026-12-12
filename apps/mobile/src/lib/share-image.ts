@@ -7,6 +7,7 @@ import * as Sharing from "expo-sharing";
 import { Linking, PixelRatio } from "react-native";
 import type Svg from "react-native-svg";
 import { services } from "@/lib/env";
+import { shareColours } from "@/ui/tokens";
 import { InstagramStories } from "../../modules/instagram-stories";
 
 /** The width in points that gives exactly `px` pixels on this screen. The SVG renders at the screen's scale. */
@@ -55,7 +56,7 @@ export async function canShareToInstagram(): Promise<boolean> {
 export async function shareToInstagram(uri: string, opts: { sticker: boolean; style: ShareStyle }): Promise<void> {
   const url = instagramStoriesUrl(services.metaAppId);
   if (!url || !InstagramStories) throw new Error("Instagram is not set up");
-  const [top, bottom] = opts.style === "dark" ? ["#4a0b8c", "#0a0a0a"] : ["#efe3ff", "#ffffff"];
+  const [top, bottom] = shareColours.storyGround[opts.style];
   if (!(await InstagramStories.share(url, uri, opts.sticker, top, bottom))) throw new Error("Instagram did not open");
 }
 

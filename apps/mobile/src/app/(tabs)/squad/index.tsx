@@ -16,7 +16,7 @@ import { FeedTab } from "@/components/squad/FeedTab";
 import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
-import { Button, Card, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, fixed, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
 
 type Segment = "feed" | "league" | "friends" | "groups";
 
@@ -88,7 +88,7 @@ function ChatsButton() {
       <MessageCircle size={22} color={c.text} />
       {badge ? (
         <View style={{ position: "absolute", top: 0, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
-          <Text variant="caption" maxFontSizeMultiplier={1} style={{ color: "#ffffff", fontSize: 11, lineHeight: 14 }}>{badge}</Text>
+          <Text variant="caption" maxFontSizeMultiplier={1} style={{ color: fixed.white, fontSize: 11, lineHeight: 14 }}>{badge}</Text>
         </View>
       ) : null}
     </Pressable>

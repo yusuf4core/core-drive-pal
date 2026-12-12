@@ -1,7 +1,22 @@
 # UI and UX audit, December 2026
 
 Walked on the iPhone 17 simulator with a seeded member (meals, workouts, an imported Strava run, friends), in light
-and dark, at the default and the largest text size. Checks from the ui-ux-pro-max and emil-apple-design skills.
+and dark, at the default and the largest text size. Three passes, each item marked with the skill that flagged it.
+
+## Which skills were used, honestly
+
+- **/ui-ux-pro-max**: loaded in the first pass, but its search tool and checklists were not run then; its priority
+  table was used from the skill text alone. In the second pass its `references/quick-reference.md` and
+  `references/pro-rules.md` checklists were read and applied. Item 3 of the Low list (raw hex) is its anti-pattern
+  “Raw hex in components”, word for word.
+- **/emil-apple-design**: loaded and used. It has no tools or reference files to run, so its guidance was applied from
+  the skill text (press on touch-down, springs, reduced motion, materials, typography).
+- **/apple-design**: the third pass, below. The plugin carries only its curated `liquid-glass.md`, not Apple’s HIG
+  pages, so the other citations name the page and heading from Apple’s guidelines without being checked against the
+  page text, as the skill asks you to say.
+
+In the first two tables, “Flagged by” is as recorded at the time. In the Low list it was added afterwards, by which
+skill’s rule the item matches.
 
 ## High (fixed)
 
@@ -24,30 +39,81 @@ and dark, at the default and the largest text size. Checks from the ui-ux-pro-ma
 
 ## Low (for you to pick from)
 
-1. The floating + button sits over trailing controls when content scrolls under it (the Today chip on Next up, Done
-   pills on Train). Option: shrink it to a smaller glass button while scrolling down.
-2. Section headers mix styles: “TODAY’S MEALS” and “UP NEXT” are uppercase and tracked, every other header is
-   sentence case. Pick one.
-3. About 130 raw hex colours in screens (the Train hero’s #d8bfff, white on accent) bypass the tokens. They hold up
-   in both modes today, but a token for “text on accent” and “on dark hero” would keep them in step.
-4. Connected apps: an app with no sync yet shows no “Synced” line. “Not synced yet” would be clearer.
-5. Profile uses the custom back-button header, Settings screens too, while tabs use the native large title. Fine as
-   is, but the native header would give the glass bar and the swipe-back title for free.
+1. **Fixed** (promoted, commit 5c37a8d). ui-ux-pro-max (touch and safe areas). The floating + button covered content
+   at the largest text sizes (the Recovery tile on Today). At accessibility sizes the 4 Cores tiles go to one column
+   and every tab screen keeps a side lane clear of the button; the bottom room was already there.
+2. **Fixed** (promoted, commit 1ecead4). emil-apple-design (typography). Section headers in sentence case
+   everywhere (“Up next”, “Copy yesterday”), one `section` text style, and marked as headings for VoiceOver.
+3. **Fixed** (promoted, commit 7cdaa6a). ui-ux-pro-max (“Raw hex in components”). Every colour in screens and
+   components now comes from `src/ui/tokens.ts`. `tests/raw-hex.test.ts` fails on any raw hex outside that file.
+4. ui-ux-pro-max (feedback). Connected apps: an app with no sync yet shows no “Synced” line. “Not synced yet” would be
+   clearer.
+5. emil-apple-design (materials). Profile uses the custom back-button header, Settings screens too, while tabs use the
+   native large title. Fine as is, but the native header would give the glass bar and the swipe-back title for free.
 
 ## Brand suggestions only (not changed)
 
-- Energy orange #D45A00 on white is 3.99:1 and Recovery green 4.17:1: under 4.5:1 for small text. They pass as
-  large text and as icons. A slightly darker shade for text only (Energy #B84E00, Recovery #1A7A3A) would pass.
-- The splash shows the 4 mark alone. Part B draws a hexagon around it as it hands over to Today, using the existing
-  mark and core hexagon shapes.
+- **Accepted** (commit 7a5ee83). ui-ux-pro-max (contrast). Energy orange #D45A00 on white is 3.99:1 and Recovery
+  green 4.17:1. Text now uses `coreText`: light Energy #B84E00 (5.09 on white, 4.67 on the page) and Recovery
+  #1A7A3A (5.40, 4.95). Dark mode text already passed (4.68 to 10.76) and is unchanged. Rings and icons keep the
+  original colours. `tests/text-contrast.test.ts` checks every pair.
+- emil-apple-design. The launch now draws the 4 like a pen (see Motion below).
+
+## Third pass: /apple-design (Apple’s Human Interface Guidelines)
+
+Every tab and the screens they open, in light and dark, at the default and the largest text size, with Bold Text,
+Increase Contrast, Reduce Transparency and VoiceOver. Ranked the same way. High and Medium are fixed.
+
+### High (fixed)
+
+| Screen | Issue | Guideline | Fix |
+| --- | --- | --- | --- |
+| All | Bold Text did nothing: every weight is fixed in the font name, so iOS could not make text heavier | `accessibility.md › Vision`, `typography.md › Supporting Dynamic Type` | With Bold Text on, every Geist and Saira weight steps up one (`BOLDER_FONT` in core). Commit e648bfa |
+| All | Increase Contrast did nothing: muted text and hairlines stayed light | `accessibility.md › Vision`, `color.md › Contrast` | Darker muted text, stronger borders and tracks with Increase Contrast on (`increasedContrast` tokens). Commit e648bfa |
+| All | Toasts with an action (Undo) closed after 5 s, often before VoiceOver had read them, and were never announced | `voiceover.md`, `accessibility.md › Interactions` | Toasts are announced. With VoiceOver on, a plain toast stays 8 s and a toast with an action stays until dismissed; the escape gesture closes it (`toastDuration` in core). Commit e648bfa |
+| All | Section headers were not headings, so VoiceOver’s rotor could not jump between them | `voiceover.md`, `typography.md` | `accessibilityRole="header"` on section and heading text. Commit 1ecead4 |
+| Today | At the largest text sizes the + button covered the Recovery tile | `layout.md › Guidelines`, `liquid-glass.md › Review checklist` | One-column tiles and a clear side lane. Commit 5c37a8d |
+
+### Medium (fixed)
+
+| Screen | Issue | Guideline | Fix |
+| --- | --- | --- | --- |
+| Core detail | Energy and Recovery text under 4.5:1 in light mode | `color.md › Contrast` | Text-only core colours. Commit 7a5ee83 |
+| All | Uppercase tracked section headers read as shouting and are harder to read at large sizes | `writing.md`, `typography.md` | Sentence case. Commit 1ecead4 |
+| All | Colours hard-coded in screens can drift from light, dark and Increase Contrast | `color.md › Best practices`, `dark-mode.md` | All colours from tokens, with a test. Commit 7cdaa6a |
+
+### Checked, nothing to change
+
+- Reduce Transparency: every glass surface (tab bar, + button, headers) is native Liquid Glass, which turns frosted
+  by itself. No custom blur to adjust. `liquid-glass.md › Review checklist`.
+- Glass stays on the floating layer only (tab bar, + button, bars), never on content. `liquid-glass.md`.
+- Reduce Motion: every animation has a still or cross-fade (from the second pass). `motion.md`.
+- Tab bar: four single-word tabs, native, never hidden. `tab-bars.md`.
+
+### Low (for you to pick from)
+
+1. Icons inside text rows (tile icons, list chevrons) stay the same size at the largest text sizes. Scaling them
+   with the text would keep the balance. `typography.md › Supporting Dynamic Type`, `icons.md`.
+
+### Brand (suggestions only, not changed)
+
+- None beyond the earlier brand items: this pass found nothing brand-related to change.
 
 ## Motion and loading (Part B)
 
 All motion runs on the UI thread (Reanimated 4), uses the tokens in `apps/mobile/src/ui/motion.ts`
 (120 to 320 ms, strong ease-out) and turns into a cross-fade or a still with Reduce Motion.
 
-- Launch: the splash hands over to the 4Core mark, a hexagon draws round it (450 ms), then it fades into
-  the app. Same colours as the splash, so there is no white flash in dark mode.
+- Launch (redone, commit db51b45): the splash’s 4 dims to a guide, a pen traces the real mark’s outline
+  (`favicon.svg`) from its top tip, then the same line carries on round a hexagon and closes where it joined the 4.
+  A short glow, then a fade into Today: 1.14 s in all, and Today loads underneath. Reduce Motion fades in the
+  finished logo. The geometry is `packages/core/src/launch-mark.ts`, with tests.
+  - Centring: the hexagon’s centre is on the 4’s ink centre (the centre of its filled area), level vertically and
+    within 1.7 pt across. The 4’s outer tips touch the hexagon.
+  - Not met: the 4’s baseline level with the hexagon’s lower edge. With the ink centred, a hexagon whose lower edge
+    meets the baseline is too small to hold the 4 (its tips stick out). A hexagon big enough to hold it, with the
+    baseline on its lower edge, puts the 4 about 18 pt above the centre. The centred version ships; the baseline sits
+    22 pt above the lower edge.
 - Skeletons in the shape of Today, Fuel meals, the Squad feed, the league table, Profile and chat.
   Pull to refresh on Profile (the other live screens already had it).
 - Rings fill on load and on change. A core closing on screen sends a band of light out from its ring,
@@ -60,6 +126,9 @@ All motion runs on the UI thread (Reanimated 4), uses the tokens in `apps/mobile
 - Sheets are native form sheets, so they already spring and follow the finger. Not rebuilt.
 - Milestones keep their existing big moments (level up, league promotion, badges, PRs). Checked the league
   promotion on the simulator.
+
+Today loading was checked with the cache cleared: the tile numbers show placeholder bars and the rings bare tracks
+for about half a second. Next up is already filled, because the plan loads before the launch cover lifts.
 
 Not checked here: frame rates on a real iPhone and on Android. The simulator is not a performance
 environment and there is no Android toolchain on this Mac.

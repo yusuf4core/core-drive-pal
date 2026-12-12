@@ -4,9 +4,9 @@ import { Platform, View, type LayoutChangeEvent } from "react-native";
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from "react-native-maps";
 import Svg, { Circle, Polyline as SvgLine } from "react-native-svg";
 import { services } from "@/lib/env";
-import { radius } from "@/ui";
+import { mapColours, radius } from "@/ui";
 
-const LINE = "#b98bff";
+const LINE = mapColours.line;
 
 /**
  * The member's own route, whole: only they see it here. Apple Maps on iPhone. On Android a Google map once a Maps key
@@ -16,7 +16,7 @@ export function RouteMap({ route, height = 260, dark = true }: { route: Readonly
   const useMap = Platform.OS === "ios" || services.androidMapsKey !== "";
   if (route.length < 2) return null;
   return (
-    <View style={{ height, borderRadius: radius.inner, overflow: "hidden", backgroundColor: dark ? "#151515" : "#f4effa" }} accessible accessibilityLabel="Map of your route">
+    <View style={{ height, borderRadius: radius.inner, overflow: "hidden", backgroundColor: mapColours.ground[dark ? "dark" : "light"] }} accessible accessibilityLabel="Map of your route">
       {useMap ? <NativeMap route={route} dark={dark} /> : <RouteOutline route={route} />}
     </View>
   );
@@ -44,8 +44,8 @@ function NativeMap({ route, dark }: { route: ReadonlyArray<[number, number]>; da
       toolbarEnabled={false}
     >
       <Polyline coordinates={coords} strokeColor={LINE} strokeWidth={5} lineCap="round" lineJoin="round" />
-      <Marker coordinate={coords[0]!} pinColor="#34c759" title="Start" tracksViewChanges={false} />
-      <Marker coordinate={coords[coords.length - 1]!} pinColor="#ff3b30" title="Finish" tracksViewChanges={false} />
+      <Marker coordinate={coords[0]!} pinColor={mapColours.start} title="Start" tracksViewChanges={false} />
+      <Marker coordinate={coords[coords.length - 1]!} pinColor={mapColours.finish} title="Finish" tracksViewChanges={false} />
     </MapView>
   );
 }
@@ -60,8 +60,8 @@ export function RouteOutline({ route, colour = LINE, padding = 20 }: { route: Re
       {box && pts.length > 1 ? (
         <Svg width={box.w} height={box.h}>
           <SvgLine points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke={colour} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
-          <Circle cx={pts[0]![0]} cy={pts[0]![1]} r={7} fill="#34c759" />
-          <Circle cx={pts[pts.length - 1]![0]} cy={pts[pts.length - 1]![1]} r={7} fill="#ff3b30" />
+          <Circle cx={pts[0]![0]} cy={pts[0]![1]} r={7} fill={mapColours.start} />
+          <Circle cx={pts[pts.length - 1]![0]} cy={pts[pts.length - 1]![1]} r={7} fill={mapColours.finish} />
         </Svg>
       ) : null}
     </View>

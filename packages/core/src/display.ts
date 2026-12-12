@@ -32,6 +32,17 @@ export function logButtonRowInset(side: LogButtonSide, outerInset: number, gap =
   return { left: Math.max(0, clear.left - outerInset), right: Math.max(0, clear.right - outerInset) };
 }
 
+/**
+ * The text size (as a multiple of the default) from which iOS counts it as an accessibility size. From there, a
+ * two-up grid of tiles goes to one column, so labels are never cut off and each row can keep clear of the + button.
+ */
+export const ACCESSIBILITY_TEXT_SCALE = 1.35;
+
+/** How many tiles to a row at this text size: two, or one at accessibility sizes. */
+export function tileColumns(fontScale: number): 1 | 2 {
+  return fontScale >= ACCESSIBILITY_TEXT_SCALE ? 1 : 2;
+}
+
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 
@@ -51,3 +62,23 @@ export function logButtonListBottom(safeBottom: number, os: "ios" | "android", g
 export function logButtonContentPadding(listBottom: number, tabSafeBottom: number, min = 24): number {
   return Math.max(min, Math.ceil(listBottom - tabSafeBottom));
 }
+
+/**
+ * How long a toast stays, in milliseconds. A plain message stays 3 seconds and one with an action (such as Undo)
+ * 5. With VoiceOver or TalkBack on, reading and reaching the action takes longer, so a plain message stays 8 seconds
+ * and one with an action stays until it is used, dismissed or replaced (null: no timer).
+ */
+export function toastDuration(opts: { action: boolean; screenReader: boolean; requested?: number }): number | null {
+  if (opts.screenReader) return opts.action ? null : Math.max(opts.requested ?? 0, 8000);
+  return opts.requested ?? (opts.action ? 5000 : 3000);
+}
+
+/** A font one step heavier, for the phone's Bold Text setting. Families not listed are left as they are. */
+export const BOLDER_FONT: Readonly<Record<string, string>> = {
+  Geist_400Regular: "Geist_600SemiBold",
+  Geist_500Medium: "Geist_700Bold",
+  Geist_600SemiBold: "Geist_700Bold",
+  Geist_700Bold: "Geist_800ExtraBold",
+  Saira_600SemiBold: "Saira_700Bold",
+  Saira_700Bold: "Saira_800ExtraBold",
+};

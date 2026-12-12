@@ -21,7 +21,7 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
-import { Button, Card, Chip, EmptyState, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
+import { Button, Card, Chip, immersive, EmptyState, radius, Screen, SegmentedControl, space, useColours, useScheme, useToast, Text } from "@/ui";
 
 type Segment = "plan" | "history";
 const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -70,10 +70,10 @@ export default function TrainScreen() {
         ) : (
           <>
             {live ? (
-              <Card onPress={() => router.push("/logger")} accessibilityLabel={`Workout in progress: ${live.title}. Resume`} style={{ backgroundColor: "#000000" }}>
-                <Text variant="label" style={{ color: "#d8bfff" }}>Workout in progress</Text>
-                <Text variant="title" style={{ color: "#ffffff" }}>{live.title}</Text>
-                <Text variant="caption" style={{ color: "#d8d8d8" }}>{formatSetsDone(doneSets(live))}. Every set is saved.</Text>
+              <Card onPress={() => router.push("/logger")} accessibilityLabel={`Workout in progress: ${live.title}. Resume`} style={{ backgroundColor: immersive.bg }}>
+                <Text variant="label" style={{ color: immersive.label }}>Workout in progress</Text>
+                <Text variant="title" style={{ color: immersive.text }}>{live.title}</Text>
+                <Text variant="caption" style={{ color: immersive.dim }}>{formatSetsDone(doneSets(live))}. Every set is saved.</Text>
                 <Button label="Resume workout" onPress={() => router.push("/logger")} />
               </Card>
             ) : next ? (
@@ -177,26 +177,26 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
   }
   const cardio = isCardioDay(day);
   return (
-    <Card onPress={open} accessibilityLabel={`Today’s session: ${day.title}. Opens the session`} style={{ backgroundColor: "#000000", gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
+    <Card onPress={open} accessibilityLabel={`Today’s session: ${day.title}. Opens the session`} style={{ backgroundColor: immersive.bg, gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
       {/* Wraps at large text sizes, so the length pill never runs off the card. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
-        <Text variant="label" style={{ color: "#d8bfff" }}>Today’s session</Text>
+        <Text variant="label" style={{ color: immersive.label }}>Today’s session</Text>
         <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
-          <Text variant="caption" style={{ color: "#d8d8d8" }}>{day.estMinutes} min · {loadLabel(day.load, true)}</Text>
+          <Text variant="caption" style={{ color: immersive.dim }}>{day.estMinutes} min · {loadLabel(day.load, true)}</Text>
         </View>
       </View>
-      <Text variant="display" style={{ color: "#ffffff" }}>{day.title}</Text>
+      <Text variant="display" style={{ color: immersive.text }}>{day.title}</Text>
       {cardio ? (
-        <Text style={{ color: "#e8e8e8" }}>{weekItemDetail(day)}</Text>
+        <Text style={{ color: immersive.body }}>{weekItemDetail(day)}</Text>
       ) : (
         <View style={{ gap: space.xs }}>
           {day.exercises.slice(0, 3).map((e, i) => (
             <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: space.md }}>
-              <Text style={{ color: "#e8e8e8", flexShrink: 1 }}>{e.name}</Text>
-              <Text variant="data" style={{ color: "#d8d8d8", fontSize: 14 }}>{e.sets} × {exerciseById(e.id)?.unit ? targetText(e.reps, e.id, e.name) : e.reps}</Text>
+              <Text style={{ color: immersive.body, flexShrink: 1 }}>{e.name}</Text>
+              <Text variant="data" style={{ color: immersive.dim, fontSize: 14 }}>{e.sets} × {exerciseById(e.id)?.unit ? targetText(e.reps, e.id, e.name) : e.reps}</Text>
             </View>
           ))}
-          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: "#c4c4c4" }}>+ {day.exercises.length - 3} more</Text> : null}
+          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: immersive.muted }}>+ {day.exercises.length - 3} more</Text> : null}
         </View>
       )}
       <Button label="View session" onPress={open} />
@@ -234,8 +234,8 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
       </View>
       {item.status === "done" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>
-          <Check size={14} color="#ffffff" />
-          <Text variant="caption" style={{ color: "#ffffff", fontFamily: "Geist_600SemiBold" }}>Done</Text>
+          <Check size={14} color={c.onAccent} />
+          <Text variant="caption" style={{ color: c.onAccent, fontFamily: "Geist_600SemiBold" }}>Done</Text>
         </View>
       ) : today ? (
         <Chip label="Today" selected />

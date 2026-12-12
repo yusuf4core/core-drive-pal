@@ -6,7 +6,7 @@ import { useRef, type ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { radius, space, Text, useColours } from "@/ui";
+import { fixed, radius, space, useColours, Text } from "@/ui";
 
 type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void };
 
@@ -22,8 +22,8 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
   };
   const actions = (progress: SharedValue<number>) => (
     <HiddenAtRest progress={progress}>
-      <SwipeAction label="Edit" colour={c.accent} icon={<Pencil size={18} color="#ffffff" />} onPress={act(onEdit)} />
-      <SwipeAction label="Delete" colour={c.danger} icon={<Trash2 size={18} color="#ffffff" />} onPress={act(onDelete)} />
+      <SwipeAction label="Edit" colour={c.accent} icon={<Pencil size={18} color={fixed.white} />} onPress={act(onEdit)} />
+      <SwipeAction label="Delete" colour={c.danger} icon={<Trash2 size={18} color={fixed.white} />} onPress={act(onDelete)} />
     </HiddenAtRest>
   );
   const portion = entryPortion(entry);
@@ -76,7 +76,7 @@ function SwipeAction({ label, colour, icon, onPress }: { label: string; colour: 
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ width: 72, borderRadius: radius.inner, backgroundColor: colour, alignItems: "center", justifyContent: "center", gap: 2 }, pressed && { opacity: 0.8 }]}>
       {icon}
-      <Text variant="caption" style={{ color: "#ffffff", fontFamily: "Geist_600SemiBold" }}>{label}</Text>
+      <Text variant="caption" style={{ color: fixed.white, fontFamily: "Geist_600SemiBold" }}>{label}</Text>
     </Pressable>
   );
 }

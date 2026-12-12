@@ -8,10 +8,10 @@ import { HexRing } from "@/components/HexRing";
 import { setSummary } from "@/lib/celebrations";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
-import { palette } from "@/ui/tokens";
+import { fixed, palette } from "@/ui/tokens";
 
 // The summary is black in light mode too.
-const RING = { closed: palette.dark.core.performance, open: "#8a8a8a" };
+const RING = { closed: palette.dark.core.performance, open: fixed.grey };
 
 const COUNT_MS = 1100;
 const RING_MS = 900;
