@@ -40,3 +40,26 @@ and dark, at the default and the largest text size. Checks from the ui-ux-pro-ma
   large text and as icons. A slightly darker shade for text only (Energy #B84E00, Recovery #1A7A3A) would pass.
 - The splash shows the 4 mark alone. Part B draws a hexagon around it as it hands over to Today, using the existing
   mark and core hexagon shapes.
+
+## Motion and loading (Part B)
+
+All motion runs on the UI thread (Reanimated 4), uses the tokens in `apps/mobile/src/ui/motion.ts`
+(120 to 320 ms, strong ease-out) and turns into a cross-fade or a still with Reduce Motion.
+
+- Launch: the splash hands over to the 4Core mark, a hexagon draws round it (450 ms), then it fades into
+  the app. Same colours as the splash, so there is no white flash in dark mode.
+- Skeletons in the shape of Today, Fuel meals, the Squad feed, the league table, Profile and chat.
+  Pull to refresh on Profile (the other live screens already had it).
+- Rings fill on load and on change. A core closing on screen sends a band of light out from its ring,
+  and waits until the Log sheet has gone. All four closing adds confetti and a success haptic.
+- Press-scale on buttons, cards, icon buttons, the 4 Cores tiles and the + button.
+- Segments slide their pill with a selection tick.
+- Sets, meal items and drinks rise in when added and fade when removed; the rest close up.
+  Chat messages push the others up smoothly.
+- The 4 Cores percentages and kcal left count up; the kcal ring fills with them.
+- Sheets are native form sheets, so they already spring and follow the finger. Not rebuilt.
+- Milestones keep their existing big moments (level up, league promotion, badges, PRs). Checked the league
+  promotion on the simulator.
+
+Not checked here: frame rates on a real iPhone and on Android. The simulator is not a performance
+environment and there is no Android toolchain on this Mac.
