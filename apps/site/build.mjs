@@ -56,7 +56,8 @@ export function storeButtons(config) {
     </div>`;
 }
 
-const MARK = `<svg class="mark" aria-hidden="true" viewBox="0 0 840 820"><path fill="currentColor" d="M619 722L744 628L746 627L747 625L752 597L757 570L757 568L756 567L653 645L550 723L549 723L549 722L579 544L610 366L608 364L607 363L545 410L482 456L470 466L458 475L458 477L458 478L494 478L530 478L530 480L529 482L521 531L512 580L511 581L511 582L327 582L144 582L144 581L144 580L451 350L757 119L758 119L758 120L727 299L696 477L696 478L696 478L735 478L774 478L777 459L780 440L780 439L780 438L762 438L745 438L745 436L745 434L780 229L816 24L816 24L815 24L421 321L26 618L25 619L24 621L25 622L25 624L275 624L524 624L524 627L523 630L508 721L492 812L491 815L491 818L492 817L494 817L619 722Z"/></svg>`;
+/** The 4Core wordmark, black on light and white on dark. Same files as the app's share cards. */
+const LOGO = `<picture class="logo"><source srcset="/logo-white.png" media="(prefers-color-scheme: dark)"><img src="/logo-black.png" alt="4Core" width="800" height="222"></picture>`;
 
 /** Reads the settings at the top of a page file: <!-- key: value --> lines. */
 export function pageMeta(source) {
@@ -69,7 +70,10 @@ export function renderPage(source, config) {
   const { meta, body } = pageMeta(source);
   const noindex = meta.robots === "noindex";
   const banner = meta.banner === "app" && config.appStoreId ? `\n<meta name="apple-itunes-app" content="app-id=${config.appStoreId}">` : "";
-  const html = body.replaceAll("{{mark}}", MARK).replaceAll("{{stores}}", storeButtons(config));
+  const html = body
+    .replaceAll("{{logohome}}", `<a class="home" href="/">${LOGO}</a>`)
+    .replaceAll("{{logo}}", LOGO)
+    .replaceAll("{{stores}}", storeButtons(config));
   return `<!doctype html>
 <html lang="en-GB">
 <head>

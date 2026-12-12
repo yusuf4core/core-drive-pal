@@ -59,9 +59,25 @@ p, ul, ol { margin: 0 0 1rem; }
 .small { color: var(--muted); font-size: 0.95rem; margin: 2rem 0 0.75rem; }
 a { color: var(--accent-text); text-underline-offset: 0.15em; }
 
-.mark { display: block; width: 4.5rem; height: auto; color: var(--accent-text); margin-bottom: 1.75rem; }
-.home { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; font: 700 1.25rem/1.35 var(--display); }
-.home .mark { width: 2rem; margin: 0; }
+.logo { display: block; }
+.logo img { display: block; width: 13rem; max-width: 70vw; height: auto; }
+.hero .logo { margin-bottom: 2rem; }
+.home { display: inline-block; }
+.home .logo img { width: 7.5rem; }
+
+/* Legal pages: long reading text. */
+.page main { max-width: 46rem; }
+.updated { color: var(--muted); font-size: 0.95rem; }
+li { margin-bottom: 0.4rem; }
+ul, ol { padding-left: 1.4rem; }
+strong { font-weight: 600; }
+.table { overflow-x: auto; margin: 0 0 1.25rem; border: 1px solid var(--border); border-radius: 0.75rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--border); }
+th { font-weight: 600; color: var(--muted); background: var(--surface); }
+tbody tr:last-child td { border-bottom: 0; }
+td:first-child { min-width: 9rem; }
+@media (max-width: 40rem) { .table table { min-width: 36rem; } }
 
 .button {
   display: inline-flex; align-items: center; justify-content: center;
