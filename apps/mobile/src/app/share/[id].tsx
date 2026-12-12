@@ -39,7 +39,8 @@ export default function ShareScreen() {
   const { cores } = useTodayCores();
   const body = useBodyMap();
 
-  const workout = history.data?.find((w) => w.id === id) ?? (finished?.entry.id === id ? finished.entry : null);
+  // The finished entry on the phone first: it is complete (a GPS route included) before the server copy catches up.
+  const workout = (finished?.entry.id === id ? finished.entry : null) ?? history.data?.find((w) => w.id === id) ?? null;
   // The rings are the workout's day: live for today, else the row saved that day.
   const isToday = workout?.date === localDateKey();
   const saved = useDailyProgress(workout?.date ?? localDateKey()).data;

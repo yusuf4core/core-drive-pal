@@ -17,7 +17,7 @@ describe("share cards", () => {
   it("leaves out cards with nothing to show", () => {
     expect(make({ volumeKg: 0 }).ids).not.toContain("perspective");
     const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores, today: DEMO_CARDIO_WORKOUT.date, streakDays: 0 });
-    expect(run.ids).toEqual(["summary", "route", "perspective", "cores", "photo", "sticker"]);
+    expect(run.ids).toEqual(["route", "summary", "perspective", "cores", "photo", "sticker"]);
     expect(run.stats.map((s) => s.id)).toEqual(["duration", "distance", "pace", "prs"]);
   });
 
@@ -114,7 +114,7 @@ describe("route card", async () => {
   it("shares the route without its first and last 200 m", () => {
     const route = line(2000);
     const c = make(run(route));
-    expect(c.ids).toContain("route");
+    expect(c.ids[0]).toBe("route");
     expect(c.activity).toBe("Ride");
     const at = (p) => ({ lat: p[0], lng: p[1] });
     expect(haversineM(at(route[0]), at(c.route[0]))).toBeGreaterThanOrEqual(199);

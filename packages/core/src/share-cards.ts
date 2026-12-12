@@ -166,6 +166,8 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     if (id === "perspective") return w.cardio ? w.cardio.distanceKm > 0 : w.volumeKg > 0;
     return true;
   });
+  // A GPS session leads with its route.
+  if (route) ids.sort((a, b) => Number(b === "route") - Number(a === "route"));
   return {
     ids,
     firstName: shareName(firstName, age),

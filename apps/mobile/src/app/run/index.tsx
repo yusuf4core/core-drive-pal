@@ -312,7 +312,7 @@ function Summary({ f }: { f: RunFinished }) {
           ))}
         </View>
       ) : null}
-      <Text variant="caption" style={{ color: DARK.muted }}>Your route is private. Shared cards hide the first and last 200 m.</Text>
+      <Text variant="caption" style={{ color: DARK.muted }}>Your route is private. Shared cards hide the first and last 200{"\u00a0"}m.</Text>
       <View style={{ gap: space.md }}>
         <Pressable onPress={() => router.push({ pathname: "/share/[id]", params: { id: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, borderRadius: radius.pill, backgroundColor: c.accent, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Share2 size={18} color={c.onAccent} />
