@@ -104,16 +104,19 @@ Increase Contrast, Reduce Transparency and VoiceOver. Ranked the same way. High 
 All motion runs on the UI thread (Reanimated 4), uses the tokens in `apps/mobile/src/ui/motion.ts`
 (120 to 320 ms, strong ease-out) and turns into a cross-fade or a still with Reduce Motion.
 
-- Launch (redone, commit db51b45): the splash’s 4 dims to a guide, a pen traces the real mark’s outline
-  (`favicon.svg`) from its top tip, then the same line carries on round a hexagon and closes where it joined the 4.
-  A short glow, then a fade into Today: 1.14 s in all, and Today loads underneath. Reduce Motion fades in the
-  finished logo. The geometry is `packages/core/src/launch-mark.ts`, with tests.
-  - Centring: the hexagon’s centre is on the 4’s ink centre (the centre of its filled area), level vertically and
-    within 1.7 pt across. The 4’s outer tips touch the hexagon.
-  - Not met: the 4’s baseline level with the hexagon’s lower edge. With the ink centred, a hexagon whose lower edge
-    meets the baseline is too small to hold the 4 (its tips stick out). A hexagon big enough to hold it, with the
-    baseline on its lower edge, puts the 4 about 18 pt above the centre. The centred version ships; the baseline sits
-    22 pt above the lower edge.
+- Launch (redone twice): a new launch mark, used only here. The 4 floats in a pointy-top hexagon, the same way up as
+  the 4 Cores rings, at 57% of its height and centred on its ink (the centre of its filled area). The hexagon’s
+  line is as wide as the 4’s strokes. One line joins them: the 4’s upright carries straight on past its tip to the
+  exact middle of the hexagon’s upper-right edge (chosen from three stills; a diagonal-to-corner or stem-to-corner
+  join cannot land exactly with the 4 centred).
+  - The drawing: the splash’s 4 slides 12 pt into place and dims to a guide, a thin pen traces its outline from the
+    foot of the upright, round and back, then carries on as a full-width line up the upright, out to the hexagon and
+    round, closing at the join. The 4 fills as the line leaves it. A short glow, then a fade into Today: 1.18 s in
+    all, with Today loading underneath.
+  - Reduce Motion: the splash’s 4 fades out and the finished mark fades in. Those two fades always run: Reanimated
+    skips timing animations under Reduce Motion by default, which had made the cover vanish at once.
+  - The geometry is `launchMark` in `packages/core/src/launch-mark.ts`, with tests. The app icon and logo files are
+    unchanged.
 - Skeletons in the shape of Today, Fuel meals, the Squad feed, the league table, Profile and chat.
   Pull to refresh on Profile (the other live screens already had it).
 - Rings fill on load and on change. A core closing on screen sends a band of light out from its ring,
