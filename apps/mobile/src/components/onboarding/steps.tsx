@@ -1,5 +1,7 @@
 // The onboarding steps, ported screen by screen from the retired web demo (apps/web, in git
 // history). All maths comes from packages/core.
+import type { SocialProvider } from "@4core/core/social-sign-in";
+import { SocialSignIn } from "@/components/SocialSignIn";
 import { formatLitres } from "@4core/core/cores";
 import { firstLogDrinksRemaining, ONBOARDING_GOALS, TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
 import {
@@ -374,7 +376,7 @@ type SaveProps = {
   onSubmit: (form: { firstName: string; email: string; password: string }) => void;
 };
 
-export function SaveStep({ a, age, update, busy, serverError, onSubmit, frame }: SaveProps & { frame: Frame }) {
+export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial, frame }: SaveProps & { frame: Frame; onSocial: (provider: SocialProvider) => Promise<void> }) {
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -396,6 +398,7 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, frame }:
     <StepFrame {...frame} footer={(
       <>
         <Button label="Continue with email" onPress={submit} loading={busy} disabled={disabled} />
+        <SocialSignIn onPress={onSocial} disabled={disabled} divider="before" />
         {disabled ? <Text variant="caption" tone="muted" align="center">Tick the first box to continue.</Text> : null}
         <LinkButton label="Privacy and terms" onPress={() => setPrivacyOpen(true)} />
       </>

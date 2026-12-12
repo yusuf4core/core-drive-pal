@@ -1,8 +1,12 @@
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { socialSignInMessage, type SocialProvider } from "@4core/core/social-sign-in";
 import { AuthLayout } from "@/components/AuthLayout";
+import { SocialSignIn } from "@/components/SocialSignIn";
 import { authMessage } from "@/lib/auth-errors";
+import { useOnboarding } from "@/lib/onboarding";
+import { continueWith } from "@/lib/social-sign-in";
 import { db } from "@/lib/supabase";
 import { Button, space, Text, TextField, useToast } from "@/ui";
 
@@ -13,6 +17,19 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const { update } = useOnboarding();
+
+  // An existing account signs in, a password one with the same email included. A new one goes through onboarding.
+  const social = async (provider: SocialProvider) => {
+    setError(null);
+    const r = await continueWith(provider);
+    if (r.kind === "error") setError(r.message);
+    else if (r.kind === "done" && r.step === "needs-onboarding") {
+      toast(socialSignInMessage(r.step, provider) ?? "");
+      update({ step: 1 });
+      router.replace("/");
+    }
+  };
 
   const signIn = async () => {
     setBusy(true);
@@ -34,6 +51,7 @@ export default function SignInScreen() {
 
   return (
     <AuthLayout title="Welcome back" intro="Sign in to 4Core.">
+      <SocialSignIn onPress={social} />
       <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={signIn} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}

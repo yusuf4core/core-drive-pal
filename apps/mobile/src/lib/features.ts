@@ -4,4 +4,6 @@ export const FEATURES = {
   describeMeal: false,
   /** Apple Music controls. On once MusicKit is switched on for the App ID in the Apple developer account. */
   appleMusicKit: false,
+  /** Sign in with Apple. On once the Apple developer account is approved and the capability is on (APPLE_SIGN_IN=1 at build). */
+  appleSignIn: false,
 } as const;

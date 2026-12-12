@@ -3034,6 +3034,10 @@ export type Database = {
         Args: { friends?: string[]; g?: string; what: string }
         Returns: string
       }
+      start_profile: {
+        Args: { p_date_of_birth: string; p_first_name: string; p_marketing_consent?: boolean }
+        Returns: boolean
+      }
       username_available: {
         Args: { candidate: string; for_user?: string }
         Returns: boolean

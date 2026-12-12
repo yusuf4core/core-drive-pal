@@ -17,7 +17,7 @@ describe("test accounts are marked test data", () => {
     const calls = [...text.matchAll(/auth\.admin\.createUser\(\{([\s\S]*?)\}\);?/g)];
     if (!calls.length) continue;
     test(file, () => {
-      for (const [, args] of calls) expect(args).toContain("app_metadata: TEST_DATA");
+      for (const [, args] of calls) expect(args).toMatch(/app_metadata: (TEST_DATA|\{ \.\.\.TEST_DATA[,}])/);
     });
   }
 

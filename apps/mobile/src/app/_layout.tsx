@@ -21,6 +21,7 @@ import { DisplayProvider, useDisplay } from "@/lib/display";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
+import { db } from "@/lib/supabase";
 import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
@@ -69,9 +70,15 @@ function RootStack() {
   // Rebuilding a plan waits for the server's answer from this launch, never the cache on the phone.
   const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching;
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
-  const lookupFailed = signedIn && (profile.isError || plan.isError);
+  // A Google or Apple account left without a profile (the app closed part way through signing up) is signed out, so
+  // the person starts again from onboarding instead of seeing an error.
+  const noProfile = signedIn && profile.isError && /no\) rows|0 rows/i.test(profile.error.message);
+  useEffect(() => {
+    if (noProfile) void db.auth.signOut({ scope: "local" });
+  }, [noProfile]);
+  const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
-  const booting = loading || !onboarding.ready || (signedIn && !lookupFailed && (profile.isPending || plan.isPending));
+  const booting = loading || !onboarding.ready || noProfile || (signedIn && !lookupFailed && (profile.isPending || plan.isPending));
   const invite = parseFriendCode(onboarding.pendingInvite ?? "");
   const step =
     signedIn && !booting && !lookupFailed
