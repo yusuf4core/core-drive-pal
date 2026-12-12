@@ -102,6 +102,11 @@ Each ID ends `.apps.googleusercontent.com`. Supabase lists all four, Web first.
 
 ## 8. Android Maps key (run, walk and ride maps)
 
+Done for 4Core: **Maps SDK for Android** is on in the 4Core App project, and the key `4Core Android Maps` allows only
+that API, only from `com.fourcorenutrition.app` signed with the debug key or the Play app signing key. The key is in
+`apps/mobile/.env` and is never committed: get it from **Credentials**, **Show key**. Turning Maps on also turned on
+the other Google Maps Platform APIs; nothing uses them and the key cannot reach them.
+
 The finish summary draws the route on a map: Apple Maps on iPhone, which needs nothing, and Google Maps on Android,
 which needs an API key. Without it Android draws the route as an outline. The key ships inside the app, so anyone can
 read it: the restrictions below are what stop it being used anywhere else.
