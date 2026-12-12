@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { JAKE_PROFILE } from "../src/goals.ts";
+import { BURN_BACK_CAP_KCAL, JAKE_PROFILE } from "../src/goals.ts";
 import { UK_FOODS, ukFoodById } from "../src/foods.ts";
 import {
   BARCODE_LOOKUP_ORDER,
@@ -360,6 +360,18 @@ describe("Open Food Facts", () => {
 
 describe("live 4 Cores", () => {
   const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
+
+  it("adds a capped share of burned calories to the target only when turned on, and never under 18", () => {
+    const plain = liveCores(base).targets;
+    expect(liveCores({ ...base, burnedKcal: 600 }).targets.kcal).toBe(plain.kcal);
+    const on = liveCores({ ...base, burnedKcal: 600, burnBack: true }).targets;
+    expect(on.kcal).toBe(plain.kcal + 300);
+    expect(on.carbs).toBe(plain.carbs + 75);
+    expect(on.protein).toBe(plain.protein);
+    expect(liveCores({ ...base, burnedKcal: 3000, burnBack: true }).targets.kcal).toBe(plain.kcal + BURN_BACK_CAP_KCAL);
+    const teen = { ...base, age: 17 };
+    expect(liveCores({ ...teen, burnedKcal: 600, burnBack: true }).targets.kcal).toBe(liveCores(teen).targets.kcal);
+  });
 
   it("takes readiness from a watch when sleep is not rated, and the member's own rating over it", () => {
     const night = { hours: 6, quality: null };

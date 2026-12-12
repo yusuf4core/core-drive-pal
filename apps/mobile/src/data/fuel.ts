@@ -33,6 +33,7 @@ import { closesPerformance, entryCredit, performanceShare } from "@4core/core/wo
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useCallback } from "react";
+import { progressKeys, useSettings } from "./progress";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
@@ -104,6 +105,7 @@ type CoreSources = {
   sleep: SleepRow | null | undefined;
   daily: Tables<"daily_progress"> | null | undefined;
   watchReadiness: number | null | undefined;
+  burnBack: boolean | undefined;
 };
 
 function coresFrom(s: CoreSources, day: string): LiveCores | null {
@@ -122,6 +124,8 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     sleep: sleepHours !== null ? { hours: sleepHours, quality: s.sleep?.quality ?? null } : null,
     fallbackRecovery: Number(s.daily?.recovery_pct ?? 0),
     watchReadiness: s.watchReadiness ?? null,
+    burnBack: s.burnBack === true,
+    burnedKcal: (s.workouts ?? []).filter((w) => w.date === day).reduce((n, w) => n + (w.cardio?.calories ?? 0), 0),
   });
 }
 
@@ -136,7 +140,8 @@ export function useTodayCores() {
   const sleep = useSleep(day);
   const daily = useDailyProgress(day);
   const watch = useWatchReadiness(day);
-  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data }, day);
+  const settings = useSettings();
+  const cores = coresFrom({ profile: profile.data, food: food.data, water: water.data, plan: plan.data, workouts: workouts.data, sleep: sleep.data, daily: daily.data, watchReadiness: watch.data, burnBack: settings.data?.burn_back }, day);
   const refetch = () => Promise.allSettled([profile.refetch(), food.refetch(), water.refetch(), plan.refetch(), workouts.refetch(), sleep.refetch(), daily.refetch(), watch.refetch()]);
   return { cores, loading: profile.isPending || food.isPending || water.isPending, refetch };
 }
@@ -182,6 +187,7 @@ export async function refreshTodayProgress(client: QueryClient, uid: string) {
       sleep: client.getQueryData(fuelKeys.sleep(uid, day)),
       daily: client.getQueryData(queryKeys.dailyProgress(uid, day)),
       watchReadiness: client.getQueryData(fuelKeys.watchReadiness(uid, day)),
+      burnBack: client.getQueryData<{ burn_back?: boolean }>(progressKeys.settings(uid))?.burn_back,
     },
     day,
   );

@@ -2304,6 +2304,7 @@ export type Database = {
       settings: {
         Row: {
           body_map: string | null
+          burn_back: boolean
           created_at: string
           hide_in_leagues: boolean
           id: string
@@ -2329,6 +2330,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body_map?: string | null
+          burn_back?: boolean
           created_at?: string
           hide_in_leagues?: boolean
           id?: string
@@ -2353,6 +2355,7 @@ export type Database = {
         }
         Update: {
           body_map?: string | null
+          burn_back?: boolean
           created_at?: string
           hide_in_leagues?: boolean
           id?: string
