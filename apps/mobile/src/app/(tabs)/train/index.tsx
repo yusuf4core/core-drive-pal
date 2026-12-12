@@ -21,7 +21,7 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
-import { Button, Card, Chip, EmptyState, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, Chip, EmptyState, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
 
 type Segment = "plan" | "history";
 const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -160,6 +160,8 @@ export default function TrainScreen() {
 /** Today's session: a dark hero like the web app's, or the rest day card. */
 function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession>> }) {
   const day = next.day;
+  const c = useColours();
+  const dark = useScheme() === "dark";
   const open = () => router.push({ pathname: "/session/[dayId]", params: { dayId: day.id } });
   if (!next.isToday) {
     const when = next.when === "Catch up" ? "to catch up" : next.when === "Next week" ? "next week" : next.when === "Tomorrow" ? "tomorrow" : `on ${next.when}`;
@@ -175,8 +177,9 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
   }
   const cardio = isCardioDay(day);
   return (
-    <Card onPress={open} accessibilityLabel={`Today’s session: ${day.title}. Opens the session`} style={{ backgroundColor: "#000000", gap: space.md }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
+    <Card onPress={open} accessibilityLabel={`Today’s session: ${day.title}. Opens the session`} style={{ backgroundColor: "#000000", gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
+      {/* Wraps at large text sizes, so the length pill never runs off the card. */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
         <Text variant="label" style={{ color: "#d8bfff" }}>Today’s session</Text>
         <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
           <Text variant="caption" style={{ color: "#d8d8d8" }}>{day.estMinutes} min · {loadLabel(day.load, true)}</Text>
