@@ -78,12 +78,24 @@ key** SHA-1 if you install builds signed with the upload key.
 
 ## 7. App config
 
-Put the two public IDs in `apps/mobile/.env` (and in EAS environment variables for store builds):
+The two public IDs the app reads are in `.env.example`; copy them into `apps/mobile/.env` (and into EAS environment
+variables for store builds):
 
 ```
 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web client id>
 EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<ios client id>
 ```
+
+The 4Core clients (project number `793274450023`):
+
+| Client | Client ID | Notes |
+| --- | --- | --- |
+| Web | `793274450023-lubnu1ie99ks98anc0mjt02j293uj6rp` | `webClientId` in the app. Its secret is only in Supabase. |
+| iOS | `793274450023-5ss75m8gto1okm1iriab97tni13fof0o` | URL scheme `com.googleusercontent.apps.793274450023-5ss75m8gto1okm1iriab97tni13fof0o` |
+| Android debug | `793274450023-e139jeo4mobb26gqsgoaukol40b2ui0k` | SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` |
+| Android Play | not made yet | The Play **App signing key** SHA-1 from Play Console |
+
+Each ID ends `.apps.googleusercontent.com`.
 
 `app.config.ts` turns the iOS ID into the URL scheme Google needs. Rebuild the app (`expo run:ios`,
 `expo run:android`): the scheme is native config.
