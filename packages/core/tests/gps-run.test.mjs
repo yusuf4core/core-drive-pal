@@ -216,8 +216,11 @@ describe("words", async () => {
     expect(splitRows({ splits: [{ km: 1, timeSec: 600, paceSecKm: 373, unit: "mi" }] })[0]).toEqual({ label: "Mile 1", time: "10:00", fastest: false });
   });
   it("shows distance and pace in the member's unit", () => {
-    expect(runStats({ distanceKm: 5, durationSec: 1500 }, "km")).toEqual({ distance: "5.00", pace: "5:00 /km", unitLabel: "km" });
-    expect(runStats({ distanceKm: 5, durationSec: 1500 }, "mi").distance).toBe("3.10");
+    expect(runStats({ distanceKm: 5, durationSec: 1500, avgPaceSecKm: 0 }, "km")).toEqual({ distance: "5.00", pace: "5:00 /km", unitLabel: "km" });
+    expect(runStats({ distanceKm: 5, durationSec: 1500, avgPaceSecKm: 0 }, "mi").distance).toBe("3.10");
+    // The stored average wins over the rounded distance, so the summary and the share card agree.
+    expect(runStats({ distanceKm: 1.02, durationSec: 260, avgPaceSecKm: 256 }, "km").pace).toBe("4:16 /km");
+    expect(runStats({ distanceKm: 1.61, durationSec: 600, avgPaceSecKm: 373 }, "mi").pace).toBe("10:00 /mi");
   });
   it("picks a playlist and names the state", () => {
     expect(gpsMusicSession("walk")).toBe("recovery");

@@ -417,9 +417,11 @@ export function splitRows(c: Pick<CardioSummary, "splits">): SplitRow[] {
 }
 
 /** Distance, time and pace of a saved session in the member's unit, for its summary and share card. */
-export function runStats(c: Pick<CardioSummary, "distanceKm" | "durationSec">, unit: DistanceUnit): { distance: string; pace: string; unitLabel: string } {
+/** The summary's words. Pace is the stored average (from the exact distance), so it matches the share card. */
+export function runStats(c: Pick<CardioSummary, "distanceKm" | "durationSec" | "avgPaceSecKm">, unit: DistanceUnit): { distance: string; pace: string; unitLabel: string } {
   const m = c.distanceKm * 1000;
-  return { distance: formatGpsDistance(m, unit), pace: `${formatGpsPace(paceSecPer(m, c.durationSec, unit))} ${paceUnit(unit)}`, unitLabel: unit };
+  const pace = c.avgPaceSecKm > 0 ? Math.round(c.avgPaceSecKm * (METRES_PER[unit] / 1000)) : paceSecPer(m, c.durationSec, unit);
+  return { distance: formatGpsDistance(m, unit), pace: `${formatGpsPace(pace)} ${paceUnit(unit)}`, unitLabel: unit };
 }
 
 /** Whether a plan day can be recorded with GPS, and as what: runs and rides can, classes and gym work cannot. */
