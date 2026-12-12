@@ -86,7 +86,9 @@ export const palette = {
   },
 } as const;
 
-export type Colours = (typeof palette)["light" | "dark"];
+type Widen<T> = T extends string ? string : { readonly [K in keyof T]: Widen<T[K]> };
+/** A palette's shape, with any colour in each slot (Increase Contrast swaps some in). */
+export type Colours = Widen<(typeof palette)["light"]>;
 export type CoreKey = keyof Colours["core"];
 
 /** Font family names as registered with expo-font in fonts.ts. Saira for display, Geist for body. */
@@ -121,6 +123,15 @@ export const radius = { detail: 2, inner: 20, card: 28, hero: 32, sheet: 32, pil
 
 /** Smallest touch target, as the web app's 48px button floor. */
 export const touch = 48;
+
+/**
+ * Increase Contrast: secondary text, borders and tracks a step stronger, laid over the palette. Everything else
+ * already passes at the higher level.
+ */
+export const increasedContrast = {
+  light: { textMuted: "#2e2e2e", border: "rgba(0,0,0,0.3)", borderStrong: "rgba(0,0,0,0.5)", track: "#d0d0d0" },
+  dark: { textMuted: "#e2e2e2", border: "rgba(255,255,255,0.3)", borderStrong: "rgba(255,255,255,0.5)", track: "#3d3d3d" },
+} as const;
 
 // Colours outside the light and dark palettes. Every colour in the app is written down in this file, grouped by what
 // it is for; tests/raw-hex.test.ts fails on a colour written anywhere else.

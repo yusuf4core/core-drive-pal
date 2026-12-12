@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -78,4 +78,27 @@ describe("logButtonRowInset", () => {
     expect(logButtonRowInset("left", 40)).toEqual({ left: right.right, right: 0 });
   });
   it("adds nothing once the outer inset already clears it", () => expect(logButtonRowInset("right", 200)).toEqual({ left: 0, right: 0 }));
+});
+
+describe("toastDuration", () => {
+  it("is short without a screen reader", () => {
+    expect(toastDuration({ action: false, screenReader: false })).toBe(3000);
+    expect(toastDuration({ action: true, screenReader: false })).toBe(5000);
+    expect(toastDuration({ action: false, screenReader: false, requested: 4000 })).toBe(4000);
+  });
+  it("gives VoiceOver time, and never times out an action", () => {
+    expect(toastDuration({ action: false, screenReader: true })).toBe(8000);
+    expect(toastDuration({ action: false, screenReader: true, requested: 12000 })).toBe(12000);
+    expect(toastDuration({ action: true, screenReader: true })).toBeNull();
+  });
+});
+
+describe("BOLDER_FONT", () => {
+  it("steps every body and display weight up once, never down", () => {
+    const weight = (f) => Number(f.match(/_(\d+)/)[1]);
+    for (const [from, to] of Object.entries(BOLDER_FONT)) {
+      expect(to.split("_")[0]).toBe(from.split("_")[0]);
+      expect(weight(to)).toBeGreaterThan(weight(from));
+    }
+  });
 });
