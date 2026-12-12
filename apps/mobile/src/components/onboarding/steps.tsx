@@ -9,6 +9,7 @@ import {
   QUESTIONS_INTRO,
   SEX_OPTIONS,
   showMarketingConsent,
+  weekdayLetter,
   type OnboardingAnswers,
   type OnboardingResult,
 } from "@4core/core/onboarding-flow";
@@ -18,7 +19,7 @@ import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-respons
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { Flame, MailCheck } from "lucide-react-native";
 import { useState } from "react";
-import { Share, View } from "react-native";
+import { Share, useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
@@ -258,8 +259,15 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
   );
 }
 
+const DAY_COLUMN = 42;
+
 export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame; result: OnboardingResult; onConfirm: () => void; onChange: () => void }) {
   const c = useColours();
+  // The widest short name measured so far; reset when the text size changes, so it can switch back.
+  const scale = useWindowDimensions().fontScale;
+  const [widest, setWidest] = useState({ scale, width: 0 });
+  const fitDay = (width: number) => setWidest((w) => (w.scale !== scale ? { scale, width } : width > w.width ? { scale, width } : w));
+  const letters = widest.scale === scale && widest.width > DAY_COLUMN;
   return (
     <StepFrame {...frame} footer={(
       <>
@@ -274,9 +282,15 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
           <Text variant="subheading">Your week</Text>
+          {/* Measures the widest short name at the current text size, out of sight. Too wide for the column: letters. */}
+          <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: "absolute", opacity: 0, flexDirection: "row" }}>
+            {result.week.map((row) => (
+              <Text key={row.dayLabel} variant="data" numberOfLines={1} onLayout={(e) => fitDay(e.nativeEvent.layout.width)}>{row.dayLabel}</Text>
+            ))}
+          </View>
           {result.week.map((row) => (
             <View key={row.dayLabel} accessible accessibilityLabel={`${row.dayLabel}, ${row.title}, ${row.time}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6 }}>
-              <Text variant="data" tone="accent" style={{ width: 42 }}>{row.dayLabel}</Text>
+              <Text variant="data" tone="accent" numberOfLines={1} style={{ width: DAY_COLUMN }}>{letters ? weekdayLetter(row.dayLabel) : row.dayLabel}</Text>
               <Text variant="bodyStrong" style={{ flex: 1 }}>{row.title}</Text>
               <Text variant="data" tone="muted">{row.time}</Text>
             </View>

@@ -169,6 +169,14 @@ export type OnboardingResult = {
   cores: CoreTarget[];
 };
 
+/**
+ * A weekday as one letter (M T W T F S S), for when its short name ("Mon") would wrap at large text sizes.
+ * Anything that is not a weekday's short or full name comes back as it was.
+ */
+export function weekdayLetter(label: string): string {
+  return /^(mon|tue|wed|thu|fri|sat|sun)/i.test(label.trim()) ? label.trim()[0]!.toUpperCase() : label;
+}
+
 /** Plan preferences from the answers. Under 18s keep sessions to 60 minutes, as the plan settings do. */
 export function onboardingPlanPreferences(a: Pick<OnboardingAnswers, "split" | "experience" | "equipment">, age: number): PlanPreferences {
   return {
