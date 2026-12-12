@@ -96,6 +96,8 @@ export const type = {
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
   bodyStrong: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22 },
   label: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 18 },
+  // Section headings inside a screen or sheet: sentence case, a step above label so they hold without capitals.
+  section: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 20 },
   caption: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18 },
   data: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 21, fontVariant: ["tabular-nums" as const] },
 } as const;

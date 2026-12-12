@@ -245,7 +245,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
       </Card>
       {upNext.length > 0 ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="label" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>Up next</Text>
+          <Text variant="section" tone="muted" accessibilityRole="header">Up next</Text>
           {upNext.map((e) => {
             const d = e.sets.filter((s) => s.done).length;
             return (
