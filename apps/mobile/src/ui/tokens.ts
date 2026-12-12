@@ -9,6 +9,15 @@ export const coreColours = {
   dark: { energy: "#FF9F0A", performance: "#BF5AF2", hydration: "#2E9BFF", recovery: "#4CD964" },
 } as const;
 
+/**
+ * The 4 Cores' colours when they are words, not rings or icons. Energy and Recovery are a shade deeper in light mode
+ * so small text reaches 4.5:1 on the page and on cards; the rest read well as they are.
+ */
+export const coreTextColours = {
+  light: { energy: "#B84E00", performance: coreColours.light.performance, hydration: coreColours.light.hydration, recovery: "#1A7A3A" },
+  dark: coreColours.dark,
+} as const;
+
 export const palette = {
   light: {
     bg: "#f5f5f5",
@@ -42,6 +51,7 @@ export const palette = {
     tabBar: "#000000",
     tabBarText: "#d8d8d8",
     core: coreColours.light,
+    coreText: coreTextColours.light,
   },
   dark: {
     bg: "#0a0a0a",
@@ -72,6 +82,7 @@ export const palette = {
     tabBar: "#000000",
     tabBarText: "#d8d8d8",
     core: coreColours.dark,
+    coreText: coreTextColours.dark,
   },
 } as const;
 
