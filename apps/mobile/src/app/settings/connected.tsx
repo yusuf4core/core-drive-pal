@@ -116,7 +116,7 @@ export default function ConnectedAppsScreen() {
             Runs, walks and rides come in as sessions and count for Performance. Sleep and resting heart rate feed Recovery. If 4Core recorded the same session, we keep 4Core’s.
           </Text>
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-            Strava activities are private to you. They never appear in Squad and are never sent to an AI service.
+            Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service.
           </Text>
         </>
       )}

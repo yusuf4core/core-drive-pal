@@ -11,6 +11,7 @@
 // (scoring.ts). A settled event goes only when the member deletes the log behind it. Badges are never taken back.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { earnsXp } from "./activity-sources.ts";
 import {
   awardXp,
   freshUserGameState,
@@ -498,6 +499,8 @@ export type ReplayRows = {
     target_share?: number | string | null;
     programme_id?: string | null;
     day_id?: string | null;
+    /** Set for an imported workout: the app it came from. A Strava workout earns no XP (earnsXp). */
+    imported_from?: string | null;
     /** The workout's sets, when read with it. Working sets done are counted from these. */
     workout_sets?: Array<{ done: boolean; set_type: string; exercise_id?: string; exercise_name?: string; weight_kg?: number | string; reps?: number }> | null;
   }>;
@@ -626,7 +629,7 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
     foods: rows.foods.map((f) => ({ id: f.id, date: f.logged_on, meal: f.meal, kind: f.kind, protein: Number(f.protein), qty: Number(f.qty), recordedAt: Date.parse(f.created_at), ...(f.kcal === undefined || f.kcal === null ? {} : { kcal: Number(f.kcal) }) })),
     water: rows.water.map((w) => ({ id: w.id, date: w.logged_on, ml: w.amount_ml, recordedAt: Date.parse(w.created_at) })),
     workouts: rows.workouts
-      .filter((w) => w.finished_at !== null)
+      .filter((w) => w.finished_at !== null && earnsXp(w.imported_from))
       .map((w) => ({
         id: w.id,
         date: w.performed_on,

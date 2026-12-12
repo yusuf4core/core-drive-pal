@@ -315,6 +315,11 @@ export function activityDate(startedAt: number, utcOffsetMin: number): string {
 export const PRIVATE_SOURCES: ReadonlyArray<ActivitySource> = ["Strava"];
 export const sharedWithOthers = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
 export const mayGoToAi = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
+/**
+ * Strava activities count for the member's own Performance core, plan and history, but earn no XP: XP drives level,
+ * streak, league and challenge numbers that friends see. Other imports and 4Core's own sessions earn XP as usual.
+ */
+export const earnsXp = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
 
 // ---------------------------------------------------------------- Connecting
 
