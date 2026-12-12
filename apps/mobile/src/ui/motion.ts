@@ -1,6 +1,6 @@
 // Motion tokens. Most transitions take 150 to 350 ms. Every animation reads Reduce Motion (lib/motion.ts) and falls
 // back to a cross-fade or no movement. Values from the animate-expo skill: strong ease-out for UI, never ease-in.
-import { Easing } from "react-native-reanimated";
+import { cubicBezier, Easing } from "react-native-reanimated";
 
 export const ease = {
   /** Entering, exiting, and the default. */
@@ -9,8 +9,8 @@ export const ease = {
   inOut: Easing.bezier(0.77, 0, 0.175, 1),
 } as const;
 
-/** CSS-transition form of ease.out, for Reanimated style transitions. */
-export const EASE_OUT_CSS = "cubic-bezier(0.23, 1, 0.32, 1)";
+/** ease.out for Reanimated CSS transitions, which take their own cubicBezier, not a CSS string. */
+export const EASE_OUT_CSS = cubicBezier(0.23, 1, 0.32, 1);
 
 export const duration = {
   /** Press feedback. */

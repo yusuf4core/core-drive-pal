@@ -9,6 +9,7 @@ import { NoProfileError } from "@4core/api";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { LaunchCover } from "@/components/LaunchCover";
 import { Celebrations } from "@/components/celebrate/Celebrations";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
@@ -87,9 +88,7 @@ function RootStack() {
       ? nextSignedInStep({ recovering, hasProfile: !noProfile, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, pendingInvite: invite !== null })
       : null;
 
-  useEffect(() => {
-    if (!booting) void SplashScreen.hideAsync();
-  }, [booting]);
+  // The native splash hands over to LaunchCover, which hides it and fades out once booting is done.
 
   // The cache saved on the phone decides the first screen straight away (and offline); the server
   // then has the last word once per launch, in case a step was undone elsewhere.
@@ -162,7 +161,7 @@ function RootStack() {
     cover = <ErrorScreen error={profile.error ?? plan.error} onRetry={() => void Promise.all([profile.refetch(), plan.refetch()])} />;
   } else if (save.failed) {
     cover = <ErrorScreen title="Could not save your plan" message="Check your connection. Your answers are still on this phone." onRetry={save.retry} />;
-  } else if (booting || save.saving || step === "plan") {
+  } else if (!booting && (save.saving || step === "plan")) {
     cover = (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg, backgroundColor: c.bg }}>
         <ActivityIndicator color={c.accentText} />
@@ -265,6 +264,7 @@ function RootStack() {
       {step === "home" && uid ? <CalorieSync /> : null}
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
+      <LaunchCover ready={!booting} />
     </>
   );
 }
