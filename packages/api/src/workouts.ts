@@ -26,7 +26,13 @@ async function writeWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLinks & { 
   const workout = unwrap(await db.from("workouts").upsert(rows.workout, { onConflict: "id" }).select("*").single());
   unwrapMaybe(await db.from("workout_sets").delete().eq("workout_id", workout.id));
   const sets = rows.sets.length ? unwrap(await db.from("workout_sets").insert(rows.sets).select("*")) : [];
-  return rowsToWorkout(workout, sets, null);
+  // Cardio (a GPS run's distance, splits and route) is written with the finish, replaced so a replay stays one row.
+  let cardio = null;
+  if (!opts.live && rows.cardio) {
+    unwrapMaybe(await db.from("cardio_sessions").delete().eq("workout_id", workout.id));
+    cardio = unwrap(await db.from("cardio_sessions").insert({ ...rows.cardio, workout_id: workout.id }).select("*").single());
+  }
+  return rowsToWorkout(workout, sets, cardio);
 }
 
 /**
