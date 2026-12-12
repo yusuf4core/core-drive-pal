@@ -47,6 +47,7 @@ export default function ProfileScreen() {
       <ListGroup title="Settings">
         <ListRow label="Display and sound" detail={`Log button on the ${LOG_BUTTON_SIDE_LABEL[logButtonSide].toLowerCase()}`} onPress={() => router.push("/settings/display")} />
         <ListRow label="Your body" detail="How it usually responds" onPress={() => router.push("/settings/body")} />
+        <ListRow label="Connected apps" detail="Strava, Google Health" onPress={() => router.push("/settings/connected")} />
         <ListRow label="Squad" detail="Friends, posts and leagues" onPress={() => router.push("/settings/squad")} />
         <ListRow label="Progress" detail="Body diagram, photos and reminders" onPress={() => router.push("/settings/progress")} />
         <ListRow label="Privacy" detail="Export my data" onPress={() => router.push("/settings/privacy")} />

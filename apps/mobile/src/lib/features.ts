@@ -6,4 +6,6 @@ export const FEATURES = {
   appleMusicKit: false,
   /** Sign in with Apple. On once the Apple developer account is approved and the capability is on (APPLE_SIGN_IN=1 at build). */
   appleSignIn: false,
+  /** Health Connect on Android. On once react-native-health-connect is added and an Android build is made. */
+  healthConnect: false,
 } as const;

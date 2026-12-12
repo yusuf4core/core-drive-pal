@@ -1,4 +1,5 @@
 // Share a workout: swipe between cards, pick a size and a style, then save or send the one on screen.
+import { sharedWithOthers } from "@4core/core/activity-sources";
 import { ageOn } from "@4core/core/game-replay";
 import { POSE_LABELS } from "@4core/core/progress-photos";
 import { MAX_PICKED_STATS, SHARE_CARD_LABELS, SHARE_SIZES, defaultPickedStats, shareCards, shareFileName, toggleStat, type ShareCardId, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
@@ -90,6 +91,15 @@ export default function ShareScreen() {
       disabled: current === "photo" && !photo,
     },
   );
+
+  // Strava's terms: its activities are shown only to the member, so never on a card.
+  if (workout && !sharedWithOthers(workout.cardio?.source)) {
+    return (
+      <SheetScreen title="Share workout">
+        <EmptyState title="Private to you" body="Activities from Strava can’t be shared." />
+      </SheetScreen>
+    );
+  }
 
   if (!workout || !cards) {
     return (
