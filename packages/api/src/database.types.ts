@@ -2562,6 +2562,7 @@ export type Database = {
           programme_id: string
           prs: string[]
           started_at: string | null
+          target_share: number | null
           title: string
           updated_at: string
           user_id: string
@@ -2583,6 +2584,7 @@ export type Database = {
           programme_id: string
           prs?: string[]
           started_at?: string | null
+          target_share?: number | null
           title: string
           updated_at?: string
           user_id: string
@@ -2603,6 +2605,7 @@ export type Database = {
           programme_id?: string
           prs?: string[]
           started_at?: string | null
+          target_share?: number | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -3038,7 +3041,11 @@ export type Database = {
         Returns: string
       }
       start_profile: {
-        Args: { p_date_of_birth: string; p_first_name: string; p_marketing_consent?: boolean }
+        Args: {
+          p_date_of_birth: string
+          p_first_name: string
+          p_marketing_consent?: boolean
+        }
         Returns: boolean
       }
       username_available: {

@@ -75,6 +75,11 @@ export type WorkoutEntry = {
   autoFinished?: boolean | undefined;
   /** Working sets planned when it started. Performance closes at half of them. Missing for older entries. */
   plannedSets?: number | undefined;
+  /**
+   * For a GPS session short of the plan session it was meant as (under 80%): the share of it that was done, 0 to 1.
+   * It earns that share of Performance and workout XP, and never closes Performance. Missing everywhere else.
+   */
+  targetShare?: number | undefined;
 };
 
 export type ReadinessMetrics = {

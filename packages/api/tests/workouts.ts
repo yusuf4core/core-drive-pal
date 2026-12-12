@@ -167,6 +167,12 @@ try {
   const ranTwice = await finishWorkout(db, gpsRun);
   const { data: cardioRows = [] } = await db.from("cardio_sessions").select("*").eq("workout_id", gpsRun.id);
   check("a run's cardio saves with the finish, once after a replay", cardioRows?.length === 1 && cardioRows[0]?.source === "GPS" && Number(cardioRows[0]?.distance_km) === 1.02 && Array.isArray(cardioRows[0]?.route) && cardioRows[0]?.elevation_gain_m === 4 && ranTwice.cardio?.distanceKm === 1.02, cardioRows);
+
+  // A GPS session short of its plan session (under 80%) keeps the share it reached, for partial credit in game-sync.
+  const shortRun = { ...gpsRun, id: crypto.randomUUID(), targetShare: 0.204 };
+  const savedShort = await finishWorkout(db, shortRun);
+  const { data: shortRow } = await db.from("workouts").select("target_share").eq("id", shortRun.id).single();
+  check("a short GPS session keeps its share of the plan session", Number(shortRow?.target_share) === 0.204 && savedShort.targetShare === 0.204 && ranTwice.targetShare === undefined, shortRow);
 } catch (error) {
   check("ran without errors", false, String(error));
 } finally {
