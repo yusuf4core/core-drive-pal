@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { NoProfileError } from "@4core/api";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
@@ -72,10 +73,10 @@ function RootStack() {
   const signedIn = session !== null;
   // A Google or Apple account with no profile yet (new from Sign in, or the app closed part way) stays signed in and
   // finishes it in onboarding: the "profile" step. Onboarding deletes it for an under 16 or if they stop.
-  const noProfile = signedIn && profile.isError && /no\) rows|0 rows/i.test(profile.error.message);
+  const noProfile = signedIn && profile.error instanceof NoProfileError;
   // Rebuilding a plan waits for the server's answer from this launch, never the cache on the phone. Never for an
   // account with no profile: there is nothing to rebuild from until onboarding finishes it.
-  const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching && !noProfile;
+  const planChecked = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching && profile.isSuccess;
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
   const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.

@@ -1,13 +1,23 @@
-import { currentUserId, unwrap, type Db, type Tables, type TablesUpdate } from "./client";
+import { currentUserId, unwrap, unwrapMaybe, type Db, type Tables, type TablesUpdate } from "./client";
 
 export type Profile = Tables<"profiles">;
 export type PublicProfile = { id: string; firstName: string; username: string | null; avatarPath: string | null; level: number; streak: number };
 /** Fields a user may change. Age band, avatar status and timestamps are set by the database. */
 export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "friend_code" | "kcal_adjust" | "time_zones" | "username_changed_at" | "created_at" | "updated_at">;
 
+/** A signed-in account with no profile row: a new Google or Apple account that has not finished onboarding. */
+export class NoProfileError extends Error {
+  constructor() {
+    super("This account has no profile yet.");
+    this.name = "NoProfileError";
+  }
+}
+
 export async function getProfile(db: Db): Promise<Profile> {
   const id = await currentUserId(db);
-  return unwrap(await db.from("profiles").select("*").eq("id", id).single());
+  const profile = unwrapMaybe(await db.from("profiles").select("*").eq("id", id).maybeSingle());
+  if (!profile) throw new NoProfileError();
+  return profile;
 }
 
 export async function updateProfile(db: Db, changes: ProfileUpdate): Promise<Profile> {

@@ -10,7 +10,7 @@
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, optional GOOGLE_ID_TOKEN.
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { createFourCoreClient, deleteMyAccount, hasProfile, signInWithIdToken, startProfile } from "../src/index";
+import { createFourCoreClient, deleteMyAccount, getProfile, hasProfile, NoProfileError, signInWithIdToken, startProfile } from "../src/index";
 
 const url = need("SUPABASE_URL");
 const admin = createClient(url, need("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -39,6 +39,8 @@ try {
     check("it starts with no profile", (await hasProfile(db)) === false);
     const { data: still } = await db.auth.getUser();
     check("it stays signed in without one", still.user?.id === data.user.id);
+    // The app routes on this error to finish the profile in onboarding.
+    check("getProfile says it has no profile", await getProfile(db).then(() => false, (err: unknown) => err instanceof NoProfileError));
     const young = new Date();
     young.setFullYear(young.getFullYear() - 15);
     const refused = await startProfile(db, { dateOfBirth: young.toISOString().slice(0, 10), firstName: "Sam", marketingConsent: false }).then(() => false, (err: Error) => /16 or over/.test(err.message));
