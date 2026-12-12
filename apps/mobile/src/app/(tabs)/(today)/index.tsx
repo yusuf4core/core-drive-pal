@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
 import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
+import { useSyncConnectedAppsOnOpen } from "@/data/connections";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
 import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
@@ -20,6 +21,7 @@ export default function TodayScreen() {
   const profile = useProfile();
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
   const today = useTodayCores();
+  useSyncConnectedAppsOnOpen();
   const focused = useIsFocused();
   const game = useGameState();
   const plan = useActivePlan();

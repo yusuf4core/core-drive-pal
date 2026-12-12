@@ -2,7 +2,7 @@
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
 import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
-import { computeTargets, type DailyTargets, type UserProfile } from "./goals.ts";
+import { burnBackKcal, computeTargets, type DailyTargets, type UserProfile } from "./goals.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
@@ -534,6 +534,11 @@ export type LiveCoresInput = {
   sleep?: { hours: number; quality?: number | null } | null;
   /** Recovery from elsewhere (such as a saved daily row), used when no sleep is logged. */
   fallbackRecovery?: number;
+  /** Calories burned in the day's finished workouts, and whether the member adds a share back to the target. */
+  burnedKcal?: number;
+  burnBack?: boolean;
+  /** Readiness from a connected watch, 0 to 100, used when the member has not rated their sleep. */
+  watchReadiness?: number | null;
 };
 
 /** Readiness from how well the member slept, 1 to 5, and what it is when they do not say. */
@@ -552,10 +557,14 @@ export type LiveCores = {
 
 /**
  * The day's 4 Cores worked out from what was logged, so Today moves the moment food or water is added.
- * Readiness comes from sleep quality (1 to 5) when given, else a neutral 60.
+ * Readiness comes from sleep quality (1 to 5) when given, else from a watch (resting heart rate and HRV, see
+ * readinessFromVitals in activity-sources.ts), else a neutral 60.
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
-  const targets = computeTargets(input.profile, input.age, input.trainingDay);
+  const base = computeTargets(input.profile, input.age, input.trainingDay);
+  // Burned calories put back on the day go to carbs, the fuel for training. Protein and fat stay as set.
+  const extra = burnBackKcal({ enabled: input.burnBack === true, age: input.age, burnedKcal: input.burnedKcal ?? 0 });
+  const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
   const total = sumNutrients(input.entries.map((e) => e.nutrients));
   const canCount = input.entries.filter((e) => e.kind === "4core").reduce((n, e) => n + e.qty, 0);
   const quality = input.sleep?.quality;
@@ -573,7 +582,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     restDayLogged: false,
     sessionTime: null,
     sleepHours: input.sleep?.hours ?? 0,
-    readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : READINESS_UNRATED,
+    readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : (input.watchReadiness ?? READINESS_UNRATED),
   });
   const value = (id: string) => cores.find((c) => c.id === id)?.value ?? 0;
   const detail = (id: CoreId) => cores.find((c) => c.id === id)?.detail ?? "";

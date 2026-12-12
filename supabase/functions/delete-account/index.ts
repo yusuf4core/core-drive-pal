@@ -8,7 +8,7 @@
 import { DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, type DeletionStep } from "../../../packages/core/src/account.ts";
 import { isTestData } from "../../../packages/core/src/moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
-import { adminClient, corsHeaders, json, USER_BUCKETS, USER_TABLES } from "../_shared/http.ts";
+import { adminClient, corsHeaders, json, SERVER_ONLY_USER_TABLES, USER_BUCKETS, USER_TABLES } from "../_shared/http.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 type AuthAnswer = { status?: number; code?: string; message: string };
@@ -75,7 +75,7 @@ async function deleteAuthUser(admin: Admin, userId: string): Promise<void> {
 /** Rows still holding the member's ID after the cascade. Any found are deleted, then counted again. */
 async function clearLeftovers(admin: Admin, userId: string): Promise<string[]> {
   const left: string[] = [];
-  for (const [table, owner] of USER_TABLES) {
+  for (const [table, owner] of [...USER_TABLES, ...SERVER_ONLY_USER_TABLES]) {
     const { count, error } = await admin.from(table).select("*", { count: "exact", head: true }).eq(owner, userId);
     if (error) throw new Error(`counting ${table}: ${error.message}`);
     if (!count) continue;

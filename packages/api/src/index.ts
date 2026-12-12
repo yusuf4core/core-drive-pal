@@ -19,3 +19,4 @@ export * from "./challenges";
 export * from "./moderation";
 export * from "./account";
 export * from "./auth";
+export * from "./connections";

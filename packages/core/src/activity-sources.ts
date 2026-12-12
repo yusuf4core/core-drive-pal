@@ -1,0 +1,448 @@
+// Activities and health data from outside 4Core: Strava, Google Health (Fitbit, Pixel Watch) and Android Health
+// Connect. Pure. Edge functions (supabase/functions/connections) and the app both use these rules, so an activity that
+// arrives from more than one place is kept once, wherever it arrives first.
+//
+// The rule: one person cannot do two activities at once, so two activities whose times overlap by at least half of
+// the shorter one are the same activity. The one kept comes from the best source: 4Core's own GPS recording first,
+// then anything logged by hand in 4Core, then Strava, Google Health and Health Connect.
+import type { WorkoutEntry } from "./programmes.ts";
+import type { CardioSummary } from "./tracking.ts";
+
+export type ActivitySource = CardioSummary["source"];
+export type Provider = "strava" | "google_health" | "health_connect";
+export type ImportKind = "run" | "walk" | "ride" | "hike";
+
+/** Best first. Anything recorded in 4Core beats any import. */
+export const SOURCE_RANK: ReadonlyArray<ActivitySource> = ["GPS", "Manual", "Strava", "Google Health", "Health Connect", "Apple Health"];
+
+export const PROVIDER_SOURCE: Record<Provider, ActivitySource> = { strava: "Strava", google_health: "Google Health", health_connect: "Health Connect" };
+
+export const PROVIDERS: ReadonlyArray<{ id: Provider; name: string; what: string; platform: "all" | "android" }> = [
+  { id: "google_health", name: "Google Health", what: "Fitbit and Pixel Watch: workouts, steps, heart rate and sleep.", platform: "all" },
+  { id: "health_connect", name: "Health Connect", what: "Workouts, steps, heart rate and sleep saved on this phone.", platform: "android" },
+  { id: "strava", name: "Strava", what: "Runs, rides and walks.", platform: "all" },
+];
+
+export const isImported = (source: ActivitySource | string) => source === "Strava" || source === "Google Health" || source === "Health Connect";
+
+export function sourceRank(source: ActivitySource | string): number {
+  const i = SOURCE_RANK.indexOf(source as ActivitySource);
+  return i === -1 ? SOURCE_RANK.length : i;
+}
+
+/** Overlap needed, as a share of the shorter activity, for two activities to be one. */
+export const SAME_ACTIVITY_OVERLAP = 0.5;
+/** Activities with no length (a start time only) are the same when they start this close. */
+export const SAME_START_MS = 3 * 60_000;
+
+export type Timed = { startedAt: number; durationSec: number };
+
+export function sameActivity(a: Timed, b: Timed): boolean {
+  const aEnd = a.startedAt + Math.max(0, a.durationSec) * 1000;
+  const bEnd = b.startedAt + Math.max(0, b.durationSec) * 1000;
+  const shorter = Math.min(aEnd - a.startedAt, bEnd - b.startedAt);
+  if (shorter <= 0) return Math.abs(a.startedAt - b.startedAt) <= SAME_START_MS;
+  const overlap = Math.min(aEnd, bEnd) - Math.max(a.startedAt, b.startedAt);
+  return overlap >= shorter * SAME_ACTIVITY_OVERLAP;
+}
+
+export type HeldActivity = Timed & { id: string; source: ActivitySource | string; externalId?: string | null };
+export type IncomingActivity = Timed & { source: ActivitySource; externalId: string };
+
+export type ImportDecision =
+  | { action: "skip"; keptId: string }
+  | { action: "update"; id: string }
+  | { action: "insert"; replaceIds: string[] };
+
+/**
+ * What to do with an activity arriving from a source. Already held from the same source with the same id: update it.
+ * The same activity held from a source as good or better: skip it. Otherwise insert it and drop the worse copies.
+ */
+export function resolveImport(incoming: IncomingActivity, held: ReadonlyArray<HeldActivity>): ImportDecision {
+  const own = held.find((h) => h.source === incoming.source && h.externalId === incoming.externalId);
+  if (own) return { action: "update", id: own.id };
+  const same = held.filter((h) => sameActivity(h, incoming));
+  const better = same.filter((h) => sourceRank(h.source) <= sourceRank(incoming.source)).sort((x, y) => sourceRank(x.source) - sourceRank(y.source))[0];
+  if (better) return { action: "skip", keptId: better.id };
+  return { action: "insert", replaceIds: same.map((h) => h.id) };
+}
+
+/**
+ * For a set of activities, the ids to drop so each real activity is kept once, from its best source. Run after 4Core
+ * saves its own recording, which may arrive after an import of the same activity. Ties keep the earliest started.
+ */
+export function duplicatesToDrop(activities: ReadonlyArray<HeldActivity>): string[] {
+  const order = [...activities].sort((a, b) => sourceRank(a.source) - sourceRank(b.source) || a.startedAt - b.startedAt || a.id.localeCompare(b.id));
+  const kept: HeldActivity[] = [];
+  const drop: string[] = [];
+  for (const a of order) {
+    if (kept.some((k) => sameActivity(k, a))) {
+      // Only imports are ever dropped: two of the member's own recordings are both kept.
+      if (isImported(a.source)) drop.push(a.id);
+      else kept.push(a);
+    } else kept.push(a);
+  }
+  return drop;
+}
+
+// ---------------------------------------------------------------- Sleep and daily figures
+
+/** Sleep sources, best first. A night logged by hand in 4Core is never replaced by an import. */
+export const SLEEP_RANK = ["manual", "google_health", "health_connect"] as const;
+export type SleepSource = (typeof SLEEP_RANK)[number];
+
+const sleepRank = (s: string) => {
+  const i = (SLEEP_RANK as ReadonlyArray<string>).indexOf(s);
+  return i === -1 ? SLEEP_RANK.length : i;
+};
+
+/** Whether an imported night may be written over what is held for that night. */
+export function shouldWriteSleep(incoming: SleepSource, held: string | null | undefined): boolean {
+  if (!held) return true;
+  return sleepRank(incoming) <= sleepRank(held) && held !== "manual";
+}
+
+export type DailyFigures = { source: Provider; steps: number | null; restingHr: number | null; hrvMs: number | null; activeKcal: number | null };
+
+/** One day's figures from every source, merged: each figure from the best source that has it. */
+export function bestDaily(rows: ReadonlyArray<DailyFigures>): Omit<DailyFigures, "source"> {
+  const order = [...rows].sort((a, b) => sleepRank(a.source) - sleepRank(b.source));
+  const pick = <K extends keyof Omit<DailyFigures, "source">>(k: K) => order.find((r) => r[k] !== null && r[k] !== undefined)?.[k] ?? null;
+  return { steps: pick("steps"), restingHr: pick("restingHr"), hrvMs: pick("hrvMs"), activeKcal: pick("activeKcal") };
+}
+
+// ---------------------------------------------------------------- Recovery from a watch
+
+/** Readiness with no rating and no baseline yet: the middle, as an unrated night. */
+export const VITALS_NEUTRAL = 60;
+/** Days of history a baseline needs before it moves readiness. */
+export const BASELINE_MIN_DAYS = 4;
+
+/** The usual resting heart rate and HRV: the median of up to 28 earlier days. Null until there are enough days. */
+export function vitalsBaseline(history: ReadonlyArray<{ restingHr: number | null; hrvMs: number | null }>): { restingHr: number | null; hrvMs: number | null } {
+  const median = (xs: number[]) => {
+    if (xs.length < BASELINE_MIN_DAYS) return null;
+    const s = [...xs].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+  };
+  const recent = history.slice(-28);
+  return {
+    restingHr: median(recent.flatMap((d) => (d.restingHr && d.restingHr > 0 ? [d.restingHr] : []))),
+    hrvMs: median(recent.flatMap((d) => (d.hrvMs && d.hrvMs > 0 ? [d.hrvMs] : []))),
+  };
+}
+
+/**
+ * Readiness, 0 to 100, from last night's resting heart rate and HRV against the member's own usual. A resting heart
+ * rate below usual and an HRV above usual both raise it. Never compared with anyone else.
+ */
+export function readinessFromVitals(today: { restingHr: number | null; hrvMs: number | null }, baseline: { restingHr: number | null; hrvMs: number | null }): number | null {
+  let score = VITALS_NEUTRAL;
+  let used = false;
+  if (today.restingHr && baseline.restingHr) {
+    score += (baseline.restingHr - today.restingHr) * 3;
+    used = true;
+  }
+  if (today.hrvMs && baseline.hrvMs) {
+    score += ((today.hrvMs - baseline.hrvMs) / baseline.hrvMs) * 100;
+    used = true;
+  }
+  return used ? Math.round(Math.min(100, Math.max(0, score))) : null;
+}
+
+// ---------------------------------------------------------------- Activities into 4Core
+
+export const IMPORT_KINDS: Record<ImportKind, { label: string; exerciseId: string; gpsKind: "run" | "walk" | "ride" }> = {
+  run: { label: "Run", exerciseId: "run-minutes", gpsKind: "run" },
+  walk: { label: "Walk", exerciseId: "sport-walk", gpsKind: "walk" },
+  hike: { label: "Hike", exerciseId: "sport-walk", gpsKind: "walk" },
+  ride: { label: "Ride", exerciseId: "sport-ride", gpsKind: "ride" },
+};
+
+/** Strava's sport_type. Only runs, rides and walks come in. */
+export function stravaKind(sportType: string | null | undefined): ImportKind | null {
+  switch (sportType) {
+    case "Run":
+    case "TrailRun":
+    case "VirtualRun":
+      return "run";
+    case "Walk":
+      return "walk";
+    case "Hike":
+      return "hike";
+    case "Ride":
+    case "GravelRide":
+    case "MountainBikeRide":
+    case "EBikeRide":
+    case "EMountainBikeRide":
+    case "VirtualRide":
+      return "ride";
+    default:
+      return null;
+  }
+}
+
+/** Google Health's exerciseType. */
+export function googleHealthKind(type: string | null | undefined): ImportKind | null {
+  switch (type) {
+    case "RUNNING":
+    case "TREADMILL":
+    case "TRAIL_RUN":
+    case "INCLINE_RUN":
+      return "run";
+    case "WALKING":
+    case "TREADMILL_WALK":
+    case "INCLINE_WALK":
+    case "POWER_WALKING":
+    case "NORDIC_WALKING":
+    case "STROLLER_WALK":
+    case "WALK_WITH_WEIGHTS":
+      return "walk";
+    case "HIKING":
+      return "hike";
+    case "BIKING":
+    case "OUTDOOR_BIKE":
+    case "MOUNTAIN_BIKE":
+    case "STATIONARY_BIKE":
+    case "ELECTRIC_BIKE":
+      return "ride";
+    default:
+      return null;
+  }
+}
+
+/** Health Connect's ExerciseSessionRecord exercise types (androidx.health.connect), by number. */
+export const HEALTH_CONNECT_TYPES = { BIKING: 8, BIKING_STATIONARY: 9, HIKING: 37, RUNNING: 56, RUNNING_TREADMILL: 57, WALKING: 79 } as const;
+
+export function healthConnectKind(type: number | null | undefined): ImportKind | null {
+  switch (type) {
+    case HEALTH_CONNECT_TYPES.RUNNING:
+    case HEALTH_CONNECT_TYPES.RUNNING_TREADMILL:
+      return "run";
+    case HEALTH_CONNECT_TYPES.WALKING:
+      return "walk";
+    case HEALTH_CONNECT_TYPES.HIKING:
+      return "hike";
+    case HEALTH_CONNECT_TYPES.BIKING:
+    case HEALTH_CONNECT_TYPES.BIKING_STATIONARY:
+      return "ride";
+    default:
+      return null;
+  }
+}
+
+export type ImportedActivity = {
+  source: ActivitySource;
+  externalId: string;
+  kind: ImportKind;
+  /** Epoch ms. */
+  startedAt: number;
+  /** Moving time where the source has it, otherwise the elapsed time. */
+  durationSec: number;
+  distanceKm: number;
+  avgHr: number;
+  maxHr: number;
+  calories: number;
+  steps: number;
+  elevationGainM: number | null;
+  title: string | null;
+};
+
+/** The shortest activity worth bringing in: anything under a minute is a mis-tap on a watch. */
+export const MIN_IMPORT_SEC = 60;
+
+export const worthImporting = (a: Pick<ImportedActivity, "durationSec">) => a.durationSec >= MIN_IMPORT_SEC;
+
+/**
+ * An imported activity as a 4Core workout: one set in minutes with its cardio, the same shape as a GPS session, so it
+ * credits Performance and earns XP the same way. It is its own session (not a plan day) unless matched by the caller.
+ * The route is never imported: we keep only what the 4 Cores need.
+ */
+export function importedEntry(a: ImportedActivity, input: { id: string; date: string; week: number; day?: { id: string; title: string } | null; programmeId?: string | null; targetShare?: number | null }): WorkoutEntry {
+  const kind = IMPORT_KINDS[a.kind];
+  const sec = Math.max(1, Math.round(a.durationSec));
+  const minutes = Math.max(1, Math.round(sec / 60));
+  const km = Math.round(Math.max(0, a.distanceKm) * 100) / 100;
+  const finishedAt = a.startedAt + sec * 1000;
+  const cardio: CardioSummary = {
+    trackingType: "cardio",
+    distanceKm: km,
+    durationSec: sec,
+    avgPaceSecKm: km > 0 ? Math.round(sec / km) : 0,
+    avgHr: Math.max(0, Math.round(a.avgHr)),
+    maxHr: Math.max(0, Math.round(a.maxHr)),
+    heartRateZones: [],
+    steps: Math.max(0, Math.round(a.steps)),
+    calories: Math.max(0, Math.round(a.calories)),
+    splits: [],
+    route: [],
+    source: a.source,
+    activity: kind.gpsKind,
+    ...(a.elevationGainM !== null ? { elevationGainM: Math.max(0, Math.round(a.elevationGainM)) } : {}),
+  };
+  return {
+    id: input.id,
+    date: input.date,
+    week: Math.max(1, input.week),
+    programmeId: input.programmeId ?? "free",
+    dayId: input.day?.id ?? "own-session",
+    title: input.day?.title ?? (a.title?.trim() ? a.title.trim().slice(0, 60) : kind.label),
+    durationMin: minutes,
+    volumeKg: 0,
+    prs: [],
+    exercises: [{ exerciseId: kind.exerciseId, name: kind.label, isLower: true, note: `${km.toFixed(2)} km`, sets: [{ weightKg: 0, reps: minutes, rpe: 6, done: true, setType: "working", completedAt: finishedAt }] }],
+    startedAt: a.startedAt,
+    finishedAt,
+    plannedSets: 1,
+    cardio,
+    ...(input.targetShare !== null && input.targetShare !== undefined ? { targetShare: input.targetShare } : {}),
+  };
+}
+
+/** The local date an activity happened on, from its start and the member's time zone offset in minutes. */
+export function activityDate(startedAt: number, utcOffsetMin: number): string {
+  return new Date(startedAt + utcOffsetMin * 60_000).toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------- Privacy
+
+/**
+ * Strava's terms let us show a member's Strava data to that member only. A Strava activity is never in Squad, a
+ * league, a group or a challenge others can see, and never goes to an AI provider. The same holds for anything
+ * else marked here.
+ */
+export const PRIVATE_SOURCES: ReadonlyArray<ActivitySource> = ["Strava"];
+export const sharedWithOthers = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
+export const mayGoToAi = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
+/**
+ * Strava activities count for the member's own Performance core, plan and history, but earn no XP: XP drives level,
+ * streak, league and challenge numbers that friends see. Other imports and 4Core's own sessions earn XP as usual.
+ */
+export const earnsXp = (source: ActivitySource | string | null | undefined) => !PRIVATE_SOURCES.includes(source as ActivitySource);
+
+// ---------------------------------------------------------------- Connecting
+
+/** Google Health's answer when the Google account has never set up the Google Health app. */
+export function isAccountNotLinked(body: unknown): boolean {
+  const details = (body as { error?: { details?: Array<{ reason?: string }> } } | null)?.error?.details ?? [];
+  return details.some((d) => d?.reason === "ACCOUNT_NOT_LINKED");
+}
+
+export const GOOGLE_HEALTH_SETUP_URL = "https://fitbit.google.com/auth/signup";
+
+/**
+ * During the beta, an unverified Google project can serve at most 100 people. The cap is set a little under it, and
+ * someone already connected can always reconnect.
+ */
+export const GOOGLE_HEALTH_BETA_CAP = 90;
+
+export function canConnect(input: { provider: Provider; enabled: boolean; connectedCount: number; cap: number | null; alreadyConnected: boolean }): { ok: true } | { ok: false; reason: "off" | "full" } {
+  if (!input.enabled) return { ok: false, reason: "off" };
+  if (input.alreadyConnected || input.cap === null) return { ok: true };
+  return input.connectedCount < input.cap ? { ok: true } : { ok: false, reason: "full" };
+}
+
+/** How far back the first sync reaches, and each later one, in days. */
+export const FIRST_SYNC_DAYS = 14;
+export const RESYNC_DAYS = 3;
+
+export function syncWindow(lastSyncedAt: number | null, now: number): { from: number; to: number } {
+  const days = lastSyncedAt === null ? FIRST_SYNC_DAYS : RESYNC_DAYS;
+  return { from: now - days * 86_400_000, to: now };
+}
+
+export type ConnectionStatus = "connected" | "not_linked" | "needs_reconnect" | "off";
+
+/** The words on Connected apps for each state. Short. */
+export function connectionLine(provider: Provider, status: ConnectionStatus | null, lastSyncedAt: number | null, now: number): string {
+  if (status === "not_linked") return provider === "google_health" ? "Set up the Google Health app first, then connect." : "Not linked yet.";
+  if (status === "needs_reconnect") return "Connection lost. Connect again.";
+  if (status !== "connected") return "Not connected";
+  if (lastSyncedAt === null) return "Connected. First sync soon.";
+  const mins = Math.max(0, Math.round((now - lastSyncedAt) / 60_000));
+  if (mins < 2) return "Synced just now";
+  if (mins < 60) return `Synced ${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  return hours < 24 ? `Synced ${hours} h ago` : `Synced ${Math.round(hours / 24)} d ago`;
+}
+
+// ---------------------------------------------------------------- Health Connect records
+
+/** What the phone reads from Health Connect, already summed per session and per day where the platform does it. */
+export type HealthConnectRecords = {
+  sessions: ReadonlyArray<{ id: string; exerciseType: number; startTime: string; endTime: string; distanceM?: number | null; kcal?: number | null; avgHr?: number | null; maxHr?: number | null; steps?: number | null }>;
+  sleeps: ReadonlyArray<{ startTime: string; endTime: string; awakeMin?: number | null }>;
+  steps: ReadonlyArray<{ day: string; count: number }>;
+  restingHr: ReadonlyArray<{ time: string; bpm: number }>;
+  hrv: ReadonlyArray<{ time: string; ms: number }>;
+};
+
+export type ImportBatch = {
+  activities: Array<{ activity: ImportedActivity; date: string }>;
+  nights: Array<{ sleptOn: string; minutes: number; bedtime: string | null; wakeTime: string | null }>;
+  days: Array<{ day: string; steps?: number | null; restingHr?: number | null; hrvMs?: number | null }>;
+};
+
+/** A night needs at least this long asleep: anything shorter is a nap and is left out. */
+export const MIN_NIGHT_MIN = 180;
+
+const num = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
+
+/** Health Connect records as 4Core imports, dated in the member's time zone. Pure. */
+export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number): ImportBatch {
+  const activities = r.sessions.flatMap((s) => {
+    const kind = healthConnectKind(s.exerciseType);
+    const start = Date.parse(s.startTime);
+    const end = Date.parse(s.endTime);
+    if (!kind || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+    const activity: ImportedActivity = {
+      source: "Health Connect",
+      externalId: s.id,
+      kind,
+      startedAt: start,
+      durationSec: Math.round((end - start) / 1000),
+      distanceKm: num(s.distanceM) / 1000,
+      avgHr: num(s.avgHr),
+      maxHr: num(s.maxHr),
+      calories: num(s.kcal),
+      steps: num(s.steps),
+      elevationGainM: null,
+      title: null,
+    };
+    return worthImporting(activity) ? [{ activity, date: activityDate(start, utcOffsetMin) }] : [];
+  });
+
+  const nights = new Map<string, ImportBatch["nights"][number]>();
+  for (const s of r.sleeps) {
+    const start = Date.parse(s.startTime);
+    const end = Date.parse(s.endTime);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    const minutes = Math.round((end - start) / 60_000 - num(s.awakeMin));
+    if (minutes < MIN_NIGHT_MIN) continue;
+    const sleptOn = activityDate(end, utcOffsetMin);
+    const held = nights.get(sleptOn);
+    if (!held || minutes > held.minutes) nights.set(sleptOn, { sleptOn, minutes, bedtime: new Date(start).toISOString(), wakeTime: new Date(end).toISOString() });
+  }
+
+  const days = new Map<string, ImportBatch["days"][number]>();
+  const at = (day: string) => days.get(day) ?? (days.set(day, { day }), days.get(day)!);
+  for (const s of r.steps) if (s.count > 0) at(s.day).steps = Math.round(s.count);
+  // Resting heart rate: the day's lowest reading. HRV: the day's average.
+  for (const h of r.restingHr) {
+    const t = Date.parse(h.time);
+    if (!Number.isFinite(t) || !(h.bpm > 0)) continue;
+    const d = at(activityDate(t, utcOffsetMin));
+    d.restingHr = d.restingHr == null ? h.bpm : Math.min(d.restingHr, h.bpm);
+  }
+  const hrv = new Map<string, number[]>();
+  for (const h of r.hrv) {
+    const t = Date.parse(h.time);
+    if (!Number.isFinite(t) || !(h.ms > 0)) continue;
+    const day = activityDate(t, utcOffsetMin);
+    hrv.set(day, [...(hrv.get(day) ?? []), h.ms]);
+  }
+  for (const [day, list] of hrv) at(day).hrvMs = Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
+
+  return { activities, nights: [...nights.values()], days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)) };
+}

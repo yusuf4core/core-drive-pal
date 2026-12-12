@@ -155,6 +155,15 @@ describe("replay rows", () => {
     // Rows read before finished_at existed still count.
     expect(replayInputFromRows({ ...base, workouts: [{ ...row(null), finished_at: undefined }] }, now).workouts.length).toBe(1);
   });
+
+  test("a Strava activity earns no XP; Google Health, Health Connect and 4Core's own sessions do", async () => {
+    const { replayInputFromRows, replayGame } = await import("../src/game-replay.ts");
+    const now = at("2026-12-03", "10:00");
+    const row = (imported_from) => ({ id: "k", performed_on: "2026-12-03", prs: [], volume_kg: 0, created_at: "2026-12-03T08:00:00Z", finished_at: "2026-12-03T09:00:00Z", imported_from });
+    const xp = (from) => replayGame(replayInputFromRows({ profile: null, foods: [], water: [], workouts: [row(from)] }, now)).xp;
+    expect(xp("Strava")).toBe(0);
+    for (const from of [null, "Google Health", "Health Connect"]) expect(xp(from)).toBeGreaterThan(0);
+  });
 });
 
 describe("muscle levels in the replay", () => {

@@ -61,6 +61,9 @@ export const USER_TABLES: Array<[table: string, owner: string, order?: string, t
   ["chat_members", "user_id", "joined_at", "chat_id"], ["messages", "user_id"], ["message_reactions", "user_id", "created_at", "message_id"],
   ["challenge_members", "user_id", "joined_at", "challenge_id"], ["member_warnings", "user_id"], ["squad_suspensions", "user_id", "created_at", "user_id"],
   ["feedback", "user_id"], ["error_logs", "user_id"],
+  ["health_connections", "user_id"], ["daily_health", "user_id"],
 ];
+/** Server-only rows a member owns: deleted with the account, never exported (they hold tokens). */
+export const SERVER_ONLY_USER_TABLES: Array<[table: string, owner: string]> = [["health_tokens", "user_id"], ["oauth_states", "user_id"]];
 /** Buckets with a folder per member (<user id>/...). Progress photos are private and leave with the account. */
 export const USER_BUCKETS = ["avatars", "progress-photos", "post-photos"];

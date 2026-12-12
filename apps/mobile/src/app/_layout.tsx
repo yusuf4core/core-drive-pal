@@ -186,6 +186,7 @@ function RootStack() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="settings/display" />
+          <Stack.Screen name="settings/connected" />
           {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
           <Stack.Screen name="log/index" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/food" options={sheet(c, [1])} />

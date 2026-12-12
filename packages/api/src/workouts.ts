@@ -4,6 +4,7 @@ import type { SessionFeedback, SessionFeeling } from "@4core/core/session-feedba
 import { currentUserId, unwrap, unwrapMaybe, type Db, type Enums } from "./client";
 import { cardioToRow, rowsToWorkout, workoutToRows } from "./mappers";
 import { afterGameWrite, type GameWriteOptions } from "./game";
+import { dropImportedDuplicates } from "./connections";
 
 type WorkoutLinks = { planId?: string | null; planSessionId?: string | null };
 
@@ -14,6 +15,7 @@ export async function saveWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLink
   const workout = unwrap(await db.from("workouts").insert(rows.workout).select("*").single());
   const sets = rows.sets.length ? unwrap(await db.from("workout_sets").insert(rows.sets).select("*")) : [];
   const cardio = rows.cardio ? unwrap(await db.from("cardio_sessions").insert(rows.cardio).select("*").single()) : null;
+  if (cardio) await dropImportedDuplicates(db, entry.date).catch(() => 0);
   await afterGameWrite(db, opts);
   return rowsToWorkout(workout, sets, cardio);
 }
@@ -50,6 +52,8 @@ export async function saveLiveWorkout(db: Db, entry: WorkoutEntry, opts: Workout
  */
 export async function finishWorkout(db: Db, entry: WorkoutEntry, opts: WorkoutLinks & GameWriteOptions = {}): Promise<WorkoutEntry> {
   const saved = await writeWorkout(db, entry, { ...opts, live: false });
+  // 4Core's own recording wins: an imported copy of the same run (from a watch or Strava) is removed.
+  if (saved.cardio) await dropImportedDuplicates(db, entry.date).catch(() => 0);
   await afterGameWrite(db, opts);
   return saved;
 }

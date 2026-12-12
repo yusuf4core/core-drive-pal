@@ -5,6 +5,7 @@
 // A refusal the member should read is { ok: false, reason, support? }. support: show them where to find help.
 import { CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
+import { sharedWithOthers } from "../../../packages/core/src/activity-sources.ts";
 import { MAX_POST_PHOTOS, sharedWorkoutFromRows, type SharedWorkoutRows } from "../../../packages/core/src/squad.ts";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX, GROUPS_A_DAY, GROUPS_PER_MEMBER, isGroupColour, tidyGroupDescription, tidyGroupName } from "../../../packages/core/src/groups.ts";
 import { aiConfigured, checkImageWithAi } from "../_shared/ai-moderation.ts";
@@ -55,11 +56,16 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   }
 
   const [workout, muscles] = await Promise.all([
-    admin.from("workouts").select("title, duration_min, volume_kg, prs, workout_sets(exercise_position, set_position, exercise_id, exercise_name, weight_kg, reps, done, set_type), cardio_sessions(distance_km)").eq("id", workoutId).eq("user_id", me.id).not("finished_at", "is", null).maybeSingle(),
+    admin.from("workouts").select("title, imported_from, duration_min, volume_kg, prs, workout_sets(exercise_position, set_position, exercise_id, exercise_name, weight_kg, reps, done, set_type), cardio_sessions(distance_km)").eq("id", workoutId).eq("user_id", me.id).not("finished_at", "is", null).maybeSingle(),
     admin.from("exercise_muscles").select("exercise_id, region, weight").eq("user_id", me.id),
   ]);
   if (workout.error || muscles.error) throw new Error(workout.error?.message ?? muscles.error?.message);
   if (!workout.data) return refuse("That workout hasn’t saved yet. Try again in a moment.");
+  // Strava's terms: its data is shown only to the member it belongs to.
+  if (!sharedWithOthers((workout.data as { imported_from: string | null }).imported_from)) {
+    await clearUploads();
+    return no("Activities from Strava stay private to you, so they can’t be posted.");
+  }
   const row = workout.data as unknown as SharedWorkoutRows;
   // A workout or exercise name is the member's own words too, and friends would see it.
   const named = await checkWords([row.title, ...new Set(row.workout_sets.map((s) => s.exercise_name))].join("\n"), 4000, who.age, "post");

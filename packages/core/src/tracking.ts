@@ -218,7 +218,7 @@ export type CardioSummary = {
   calories: number;
   splits: CardioSplit[];
   route: Array<[number, number]>;
-  source: "Apple Health" | "Manual" | "GPS";
+  source: "Apple Health" | "Manual" | "GPS" | "Strava" | "Google Health" | "Health Connect";
   /** What it was, for GPS sessions: run, walk or ride. */
   activity?: string;
   /** Metres climbed, when the phone measured altitude. */
