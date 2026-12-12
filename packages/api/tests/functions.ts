@@ -86,6 +86,18 @@ async function main() {
   const { count: bCount } = await admin.from("food_logs").select("*", { count: "exact", head: true }).eq("user_id", b.id);
   check("delete-account: B is untouched", bCount === 1);
 
+  // A second call finishes the job: with the account already gone, the same token still clears what is left.
+  const again = await a.client.functions.invoke("delete-account", { body: {} });
+  check("delete-account: a repeat call after deletion reports it deleted", again.data?.deleted === true && again.data?.filesDeleted === 0, again.data ?? again.error?.message);
+  const c = await user("c");
+  await c.client.storage.from("avatars").upload(`${c.id}/avatar.png`, new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }));
+  await admin.auth.admin.deleteUser(c.id); // Half done: the auth user went, the file stayed.
+  const finish = await c.client.functions.invoke("delete-account", { body: {} });
+  const { data: cFiles } = await admin.storage.from("avatars").list(c.id);
+  check("delete-account: finishes a half-done deletion (auth user gone, file left)", finish.data?.deleted === true && finish.data?.filesDeleted === 1 && (cFiles ?? []).length === 0, finish.data ?? finish.error?.message);
+  const forged = await createClient(url, publishable, { global: { headers: { Authorization: "Bearer not.a.token" } } }).functions.invoke("delete-account", { body: {} });
+  check("delete-account: refuses a token Auth does not accept", forged.error !== null && forged.data?.deleted !== true);
+
   // squad: moderation secrets are seen by the function (only whether each is set; nothing is sent).
   const notAdmin = await b.client.functions.invoke("squad", { body: { action: "moderation-setup" } });
   check("squad: only an admin sees the moderation setup", Boolean(notAdmin.error));

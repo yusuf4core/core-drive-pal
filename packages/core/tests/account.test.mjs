@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { accountDeleted, currentConsents, exportFileName, exportSummary } from "../src/account.ts";
+import { accountDeleted, currentConsents, DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, exportFileName, exportSummary } from "../src/account.ts";
 
 describe("export my data", () => {
   it("names the file by the member's day", () => {
@@ -39,5 +39,33 @@ describe("consents", () => {
   });
   it("leaves out kinds never asked", () => {
     expect(currentConsents([])).toEqual({});
+  });
+});
+
+describe("delete account, step by step", () => {
+  it("reads Auth's answer about the caller", () => {
+    expect(deletionCaller({ user: true })).toBe("signed-in");
+    // Auth checked the token, then found no user: a repeat call after the account went.
+    expect(deletionCaller({ user: false, status: 403, code: "user_not_found" })).toBe("already-deleted");
+    // A stalled Auth is not the member signing out.
+    expect(deletionCaller({ user: false, status: 504, code: "request_timeout" })).toBe("unreachable");
+    expect(deletionCaller({ user: false, status: 500 })).toBe("unreachable");
+    expect(deletionCaller({ user: false })).toBe("unreachable");
+    expect(deletionCaller({ user: false, status: 401, code: "bad_jwt" })).toBe("signed-out");
+    expect(deletionCaller({ user: false, status: 403, code: "session_not_found" })).toBe("signed-out");
+  });
+
+  it("tries each step three times, waiting a little longer each time", () => {
+    expect(DELETE_ATTEMPTS).toBe(3);
+    expect([1, 2, 3].map(deleteRetryDelayMs)).toEqual([0, 500, 2000]);
+  });
+
+  it("tells the member to try again, and the team what was done", () => {
+    expect(deletionIncompleteMessage("auth-user")).toContain("Try again to finish");
+    expect(deletionIncompleteMessage("caller")).toContain("Check your connection");
+    const text = deletionAlertText({ userId: "u-1", step: "auth-user", error: "context deadline exceeded", filesDeleted: 1, authUserGone: false });
+    expect(text).toContain("account u-1 stopped at the auth-user step after 3 tries");
+    expect(text).toContain("1 file deleted; auth user not deleted yet");
+    expect(text).not.toMatch(/@/);
   });
 });
