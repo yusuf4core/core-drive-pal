@@ -121,6 +121,7 @@ export type Database = {
           distance_km: number
           duration_sec: number
           elevation_gain_m: number | null
+          external_id: string | null
           heart_rate_zones: number[]
           id: string
           max_hr: number
@@ -128,6 +129,7 @@ export type Database = {
           route: NonNullable<Json>
           source: Database["public"]["Enums"]["cardio_source"]
           splits: NonNullable<Json>
+          started_at: string | null
           steps: number
           tracking_type: Database["public"]["Enums"]["cardio_tracking_type"]
           updated_at: string
@@ -144,6 +146,7 @@ export type Database = {
           distance_km?: number
           duration_sec: number
           elevation_gain_m?: number | null
+          external_id?: string | null
           heart_rate_zones?: number[]
           id?: string
           max_hr?: number
@@ -151,6 +154,7 @@ export type Database = {
           route?: NonNullable<Json>
           source?: Database["public"]["Enums"]["cardio_source"]
           splits?: NonNullable<Json>
+          started_at?: string | null
           steps?: number
           tracking_type: Database["public"]["Enums"]["cardio_tracking_type"]
           updated_at?: string
@@ -166,6 +170,7 @@ export type Database = {
           distance_km?: number
           duration_sec?: number
           elevation_gain_m?: number | null
+          external_id?: string | null
           heart_rate_zones?: number[]
           id?: string
           max_hr?: number
@@ -173,6 +178,7 @@ export type Database = {
           route?: NonNullable<Json>
           source?: Database["public"]["Enums"]["cardio_source"]
           splits?: NonNullable<Json>
+          started_at?: string | null
           steps?: number
           tracking_type?: Database["public"]["Enums"]["cardio_tracking_type"]
           updated_at?: string
@@ -405,6 +411,46 @@ export type Database = {
           name?: string
           primary_muscles?: string[]
           secondary_muscles?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_health: {
+        Row: {
+          active_kcal: number | null
+          created_at: string
+          day: string
+          hrv_ms: number | null
+          id: string
+          resting_hr: number | null
+          source: string
+          steps: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_kcal?: number | null
+          created_at?: string
+          day: string
+          hrv_ms?: number | null
+          id?: string
+          resting_hr?: number | null
+          source: string
+          steps?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_kcal?: number | null
+          created_at?: string
+          day?: string
+          hrv_ms?: number | null
+          id?: string
+          resting_hr?: number | null
+          source?: string
+          steps?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -971,6 +1017,77 @@ export type Database = {
         }
         Relationships: []
       }
+      health_connections: {
+        Row: {
+          connected_at: string
+          created_at: string
+          external_user_id: string | null
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          provider: string
+          scopes: string[]
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connected_at?: string
+          created_at?: string
+          external_user_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          provider: string
+          scopes?: string[]
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connected_at?: string
+          created_at?: string
+          external_user_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          provider?: string
+          scopes?: string[]
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      health_tokens: {
+        Row: {
+          access_token: string
+          expires_at: string | null
+          provider: string
+          refresh_token: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          expires_at?: string | null
+          provider: string
+          refresh_token?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          expires_at?: string | null
+          provider?: string
+          refresh_token?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       held_items: {
         Row: {
           content: NonNullable<Json>
@@ -1483,6 +1600,28 @@ export type Database = {
           created_at?: string
           id?: string
           to_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      oauth_states: {
+        Row: {
+          created_at: string
+          provider: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          provider: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          provider?: string
+          state?: string
           user_id?: string
         }
         Relationships: []
@@ -2555,6 +2694,7 @@ export type Database = {
           duration_min: number
           finished_at: string | null
           id: string
+          imported_from: string | null
           performed_on: string
           plan_id: string | null
           plan_session_id: string | null
@@ -2577,6 +2717,7 @@ export type Database = {
           duration_min?: number
           finished_at?: string | null
           id?: string
+          imported_from?: string | null
           performed_on: string
           plan_id?: string | null
           plan_session_id?: string | null
@@ -2598,6 +2739,7 @@ export type Database = {
           duration_min?: number
           finished_at?: string | null
           id?: string
+          imported_from?: string | null
           performed_on?: string
           plan_id?: string | null
           plan_session_id?: string | null
@@ -3058,7 +3200,13 @@ export type Database = {
       age_band: "16-17" | "18+"
       avatar_status: "none" | "pending" | "approved" | "rejected"
       badge_family: "Consistency" | "Strength" | "Fuel" | "Explorer" | "Social"
-      cardio_source: "Apple Health" | "Manual" | "GPS"
+      cardio_source:
+        | "Apple Health"
+        | "Manual"
+        | "GPS"
+        | "Strava"
+        | "Google Health"
+        | "Health Connect"
       cardio_tracking_type: "cardio" | "intervals" | "time"
       consent_kind: "terms" | "privacy" | "health_data" | "marketing"
       custom_exercise_kind:
@@ -3293,7 +3441,14 @@ export const Constants = {
       age_band: ["16-17", "18+"],
       avatar_status: ["none", "pending", "approved", "rejected"],
       badge_family: ["Consistency", "Strength", "Fuel", "Explorer", "Social"],
-      cardio_source: ["Apple Health", "Manual", "GPS"],
+      cardio_source: [
+        "Apple Health",
+        "Manual",
+        "GPS",
+        "Strava",
+        "Google Health",
+        "Health Connect",
+      ],
       cardio_tracking_type: ["cardio", "intervals", "time"],
       consent_kind: ["terms", "privacy", "health_data", "marketing"],
       custom_exercise_kind: [
