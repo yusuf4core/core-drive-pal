@@ -3,6 +3,9 @@
 import type { LeagueTier } from "@4core/core/game";
 import { hexPath } from "@4core/core/hex";
 import type { Scheme } from "@/ui/theme";
+import { coreColours } from "../../ui/tokens";
+
+const CORE = coreColours.dark;
 
 export type Gradient = { id: string; x1: number; y1: number; x2: number; y2: number; stops: ReadonlyArray<readonly [number, string]> };
 export type Shape = { d: string; fill?: string; /** A gradient's id. */ paint?: string; stroke?: string; width?: number; opacity?: number; transform?: string };
@@ -37,9 +40,9 @@ export const CONFETTI: Record<LeagueTier, readonly string[]> = {
   Gold: ["#d9a521", "#f5cf57", "#fff0b0", "#a87412"],
   Platinum: ["#82b2dc", "#c9e6fb", "#3f6a94", "#eef8ff"],
   Diamond: ["#3f9bf0", "#8fd6ff", "#7b6bff", "#d9f4ff"],
-  Core: ["#ff9f43", "#a86eff", "#4cc3ff", "#3dd6b5"],
+  Core: [CORE.energy, CORE.performance, CORE.hydration, CORE.recovery],
 };
-export const BRAND_CONFETTI = ["#5802ae", "#a86eff", "#ff9f43", "#4cc3ff", "#3dd6b5"] as const;
+export const BRAND_CONFETTI = ["#5802ae", CORE.performance, CORE.energy, CORE.hydration, CORE.recovery] as const;
 
 const RAD = Math.PI / 180;
 const C = 50;
@@ -140,7 +143,7 @@ function diamond(): Art {
 /** The top league: black stone, with a rim in the colours of the 4 Cores. */
 function core(four: string): Art {
   const ramp = RAMPS.Core;
-  const rim = ["#ff9f43", "#ff6fae", "#a86eff", "#4cc3ff", "#3dd6b5", "#ffd166"];
+  const rim = [CORE.energy, "#ff6fae", CORE.performance, CORE.hydration, CORE.recovery, "#ffd166"];
   return {
     gradients: [
       { id: "face", x1: 28, y1: 20, x2: 74, y2: 82, stops: [[0, "#2c1650"], [0.35, "#150a28"], [0.55, "#3a1d66"], [0.7, "#150a28"], [1, "#08050f"]] },
@@ -167,10 +170,10 @@ export function leagueArt(tier: LeagueTier, four: string): Art {
 export type Medal = "level" | "streak" | "strength" | "fuel" | "explorer" | "social";
 const MEDALS: Record<Medal, Ramp> = {
   level: ["#22004a", "#430086", "#6a1cc4", "#9b5cff", "#dcc6ff"],
-  streak: ["#5a1f00", "#a33d00", "#dd6614", "#ff9f43", "#ffe0b8"],
+  streak: ["#5a2a00", "#a34f00", "#dd7a00", CORE.energy, "#ffe6bf"],
   strength: ["#22004a", "#430086", "#6a1cc4", "#9b5cff", "#dcc6ff"],
-  fuel: ["#00304a", "#005580", "#1782b8", "#4cc3ff", "#cdefff"],
-  explorer: ["#053a35", "#0b5c55", "#1c8f82", "#3dd6b5", "#cbfff2"],
+  fuel: ["#00264d", "#004a8f", "#1a74d1", CORE.hydration, "#d3e9ff"],
+  explorer: ["#0b3a17", "#146b2b", "#1f9c40", CORE.recovery, "#d4f7dc"],
   social: ["#4a0b2b", "#851650", "#bd2f78", "#ef6fae", "#ffd5e8"],
 };
 /** A plain hexagon in a colour of its own, for levels, streaks and badges. The number or icon goes on top. */

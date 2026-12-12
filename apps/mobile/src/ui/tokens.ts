@@ -1,5 +1,14 @@
 // Ported from the retired web demo's styles (apps/web, in git history).
 
+/**
+ * The 4 Cores' colours. The only place they are written down: everything else reads them from here
+ * (tests/core-colours.test.ts fails otherwise). Ring tracks are the same colour at low opacity.
+ */
+export const coreColours = {
+  light: { energy: "#D45A00", performance: "#8E2DE2", hydration: "#0068D6", recovery: "#1A8F3C" },
+  dark: { energy: "#FF9F0A", performance: "#BF5AF2", hydration: "#2E9BFF", recovery: "#4CD964" },
+} as const;
+
 export const palette = {
   light: {
     bg: "#f5f5f5",
@@ -31,7 +40,7 @@ export const palette = {
     backdrop: "rgba(0,0,0,0.4)",
     tabBar: "#000000",
     tabBarText: "#d8d8d8",
-    core: { energy: "#c25900", performance: "#5802ae", hydration: "#006699", recovery: "#0f766e" },
+    core: coreColours.light,
   },
   dark: {
     bg: "#0a0a0a",
@@ -61,7 +70,7 @@ export const palette = {
     backdrop: "rgba(0,0,0,0.6)",
     tabBar: "#000000",
     tabBarText: "#d8d8d8",
-    core: { energy: "#ff9f43", performance: "#a86eff", hydration: "#4cc3ff", recovery: "#3dd6b5" },
+    core: coreColours.dark,
   },
 } as const;
 

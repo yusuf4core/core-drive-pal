@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   buildOnboardingResult,
+  weekdayLetter,
   checkBirthday,
   checkBodyStats,
   defaultOnboardingAnswers,
@@ -145,5 +146,24 @@ describe("resuming after sign-in", () => {
   it("falls back to defaults and refuses an unreadable birthday", () => {
     expect(answersFromProfile({ ...profile, training_days: null }, null)?.trainingDays).toBe(4);
     expect(answersFromProfile({ ...profile, date_of_birth: "14/03/2000" }, null)).toBe(null);
+  });
+});
+
+describe("weekdayLetter", () => {
+  it("gives the week as M T W T F S S", () => {
+    expect(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(weekdayLetter).join(" ")).toBe("M T W T F S S");
+  });
+  it("takes full names and any case", () => {
+    expect(weekdayLetter("Wednesday")).toBe("W");
+    expect(weekdayLetter("sat")).toBe("S");
+  });
+  it("leaves anything else alone", () => {
+    expect(weekdayLetter("Day 1")).toBe("Day 1");
+    expect(weekdayLetter("")).toBe("");
+  });
+  it("covers every label the onboarding week shows", () => {
+    const r = buildOnboardingResult(answers({ trainingDays: 6 }), today);
+    expect(r?.week.length).toBeGreaterThan(0);
+    for (const row of r.week) expect(weekdayLetter(row.dayLabel)).toMatch(/^[MTWFS]$/);
   });
 });
