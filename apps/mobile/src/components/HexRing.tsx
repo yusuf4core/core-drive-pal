@@ -9,7 +9,6 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { ease } from "@/ui/motion";
 import { useReduceMotion } from "@/lib/motion";
 import Svg, { Path } from "react-native-svg";
 
@@ -47,12 +46,14 @@ export function HexTrack({
   const d = hexPath(radius, centreX, centreY);
   const perimeter = hexPerimeter(radius);
   const progress = useSharedValue(start / 100);
-  const pulse = useSharedValue(0);
+  // 0 when a pulse starts, 1 at rest (nothing drawn).
+  const pulse = useSharedValue(1);
   const wasClosed = useRef<boolean | null>(null);
   const still = useReduceMotion();
 
   useEffect(() => {
     const target = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)) / 100;
+    const landed = progress.get() >= target;
     // From wherever the ring is now, so a change mid-fill carries on instead of jumping.
     progress.set(
       still
@@ -62,16 +63,17 @@ export function HexTrack({
             withTiming(target, { duration: FILL_MS, easing: Easing.out(Easing.cubic) }),
           ),
     );
+    // Not settled (still loading, or covered by a sheet): wait, and pulse once the ring is back in view.
     if (!settled) return;
     const closed = target >= 1;
     // Closing while on screen: once the fill lands, a ring of light goes out from it and fades.
     if (wasClosed.current === false && closed && !still) {
       pulse.set(
         withDelay(
-          delay + FILL_MS,
+          landed ? delay + 150 : delay + FILL_MS,
           withSequence(
-            withTiming(1, { duration: 0 }),
-            withTiming(0, { duration: PULSE_MS * 2, easing: ease.out }),
+            withTiming(0, { duration: 0 }),
+            withTiming(1, { duration: PULSE_MS * 2, easing: Easing.linear }),
           ),
         ),
       );
@@ -84,8 +86,10 @@ export function HexTrack({
     strokeOpacity: progress.get() > 0.002 ? 1 : 0,
   }));
   const pulseProps = useAnimatedProps(() => ({
-    strokeOpacity: pulse.get() * 0.5,
-    strokeWidth: stroke + (1 - pulse.get()) * stroke,
+    // A band of the ring's colour that swells to nearly three times the stroke as it fades.
+    // The swell eases out while the fade stays even, so the band is still there to see as it grows.
+    strokeOpacity: (1 - pulse.get()) * 0.55,
+    strokeWidth: stroke * (1 + (1 - (1 - pulse.get()) ** 3) * 1.8),
   }));
 
   return (

@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import type { ViewStyle } from "react-native";
-import Animated, { FadeIn, FadeOut, Keyframe, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  Keyframe,
+  LayoutAnimationConfig,
+  LinearTransition,
+} from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 import { duration, ease } from "./motion";
 
@@ -19,7 +25,12 @@ const exitStill = FadeOut.duration(duration.small);
 export function ListItem({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const still = useReduceMotion();
   return (
-    <Animated.View entering={still ? enterStill : enter} exiting={still ? exitStill : exit} layout={still ? undefined : reflow} style={style}>
+    <Animated.View
+      entering={still ? enterStill : enter}
+      exiting={still ? exitStill : exit}
+      layout={still ? undefined : reflow}
+      style={style}
+    >
       {children}
     </Animated.View>
   );

@@ -1,5 +1,5 @@
 import { nextUpSession } from "@4core/core/next-up";
-import { router, Stack } from "expo-router";
+import { router, Stack, useIsFocused } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
@@ -20,6 +20,7 @@ export default function TodayScreen() {
   const profile = useProfile();
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
   const today = useTodayCores();
+  const focused = useIsFocused();
   const game = useGameState();
   const plan = useActivePlan();
   const workouts = useWeekWorkouts();
@@ -52,7 +53,7 @@ export default function TodayScreen() {
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{todayLabel()}</Text>
       <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
         <Text variant="heading">Your 4 Cores</Text>
-        <CoreRings values={values} settled={!today.loading} />
+        <CoreRings values={values} settled={!today.loading && focused} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
           {CORE_ORDER.map(({ key, name }) => (
             <PressableScale

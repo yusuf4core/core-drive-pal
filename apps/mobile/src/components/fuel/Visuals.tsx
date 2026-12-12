@@ -1,6 +1,11 @@
 import { fmtInt } from "@4core/core/simple";
 import { useEffect, type ReactNode } from "react";
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
@@ -9,7 +14,15 @@ import { CountUp, radius, space, Text, useColours } from "@/ui";
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** Calories left (or over) inside a ring, as the web Fuel tab. The ring fills as the 4 Cores do. */
-export function CalorieRing({ eaten, target, size = 156 }: { eaten: number; target: number; size?: number }) {
+export function CalorieRing({
+  eaten,
+  target,
+  size = 156,
+}: {
+  eaten: number;
+  target: number;
+  size?: number;
+}) {
   const c = useColours();
   const remaining = target - eaten;
   const over = remaining < 0;
@@ -25,37 +38,110 @@ export function CalorieRing({ eaten, target, size = 156 }: { eaten: number; targ
   }, [pct, still, fill]);
   const arc = useAnimatedProps(() => ({ strokeDashoffset: circumference * (1 - fill.get()) }));
   return (
-    <View accessible accessibilityLabel={`${fmtInt(Math.abs(Math.round(remaining)))} ${over ? "kcal over" : "kcal left"} of ${fmtInt(target)}`} style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
+    <View
+      accessible
+      accessibilityLabel={`${fmtInt(Math.abs(Math.round(remaining)))} ${over ? "kcal over" : "kcal left"} of ${fmtInt(target)}`}
+      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+    >
+      <Svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}
+      >
         <Circle cx={mid} cy={mid} r={r} fill="none" stroke={c.track} strokeWidth={stroke} />
-        <AnimatedCircle cx={mid} cy={mid} r={r} fill="none" stroke={over ? c.danger : c.accentText} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={circumference} animatedProps={arc} />
+        <AnimatedCircle
+          cx={mid}
+          cy={mid}
+          r={r}
+          fill="none"
+          stroke={over ? c.danger : c.accentText}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          animatedProps={arc}
+        />
       </Svg>
       {/* Counts to the figure. Five digits or more drop a size so they stay inside the ring. */}
-      <CountUp value={Math.abs(Math.round(remaining))} format="grouped" variant="display" maxFontSizeMultiplier={1} style={{ color: over ? c.danger : c.text, ...(Math.abs(remaining) >= 10000 ? { fontSize: 24 } : null) }} />
+      <CountUp
+        value={Math.abs(Math.round(remaining))}
+        format="grouped"
+        variant="display"
+        maxFontSizeMultiplier={1}
+        style={{
+          color: over ? c.danger : c.text,
+          ...(Math.abs(remaining) >= 10000 ? { fontSize: 24 } : null),
+        }}
+      />
       {/* The ring is a fixed size, so its label stays inside it at any text size; the full figure is in the accessibility label. */}
-      <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>{over ? "kcal over" : "kcal left"}</Text>
+      <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>
+        {over ? "kcal over" : "kcal left"}
+      </Text>
     </View>
   );
 }
 
-export function Bar({ pct, colour, height = 10 }: { pct: number; colour?: string; height?: number }) {
+export function Bar({
+  pct,
+  colour,
+  height = 10,
+}: {
+  pct: number;
+  colour?: string;
+  height?: number;
+}) {
   const c = useColours();
   return (
-    <View style={{ height, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}>
-      <View style={{ height: "100%", width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: colour ?? c.accentText, borderRadius: radius.pill }} />
+    <View
+      style={{ height, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}
+    >
+      <View
+        style={{
+          height: "100%",
+          width: `${Math.max(0, Math.min(100, pct))}%`,
+          backgroundColor: colour ?? c.accentText,
+          borderRadius: radius.pill,
+        }}
+      />
     </View>
   );
 }
 
-export function MacroBar({ label, value, target, colour, icon }: { label: string; value: number; target: number; colour?: string; icon?: ReactNode }) {
+export function MacroBar({
+  label,
+  value,
+  target,
+  colour,
+  icon,
+}: {
+  label: string;
+  value: number;
+  target: number;
+  colour?: string;
+  icon?: ReactNode;
+}) {
   return (
-    <View style={{ gap: space.sm }} accessible accessibilityLabel={`${label} ${Math.round(value)} of ${target} grams`}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space.sm, flexWrap: "wrap" }}>
+    <View
+      style={{ gap: space.sm }}
+      accessible
+      accessibilityLabel={`${label} ${Math.round(value)} of ${target} grams`}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: space.sm,
+          flexWrap: "wrap",
+        }}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           {icon}
           <Text variant="label">{label}</Text>
         </View>
-        <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(Math.round(value))} g / {fmtInt(target)} g</Text>
+        <Text variant="data" style={{ fontSize: 14 }}>
+          {fmtInt(Math.round(value))} g / {fmtInt(target)} g
+        </Text>
       </View>
       <Bar pct={target > 0 ? (value / target) * 100 : 0} {...(colour ? { colour } : {})} />
     </View>

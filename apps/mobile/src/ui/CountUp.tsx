@@ -42,7 +42,15 @@ type Props = {
  * A number that counts to its value on the UI thread: from zero when it first shows, then from the old value on
  * each change. Screen readers hear only the final value. With Reduce Motion it just shows the value.
  */
-export function CountUp({ value, format = "integer", variant = "data", tone = "default", style, firstMs = 900, maxFontSizeMultiplier = 2 }: Props) {
+export function CountUp({
+  value,
+  format = "integer",
+  variant = "data",
+  tone = "default",
+  style,
+  firstMs = 900,
+  maxFontSizeMultiplier = 2,
+}: Props) {
   const c = useColours();
   const still = useReduceMotion();
   const shown = useSharedValue(still ? value : 0);

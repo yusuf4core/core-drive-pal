@@ -8,7 +8,11 @@ import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
 
-type Props<T extends string> = { options: Array<{ value: T; label: string }>; value: T | null; onChange: (value: T) => void };
+type Props<T extends string> = {
+  options: Array<{ value: T; label: string }>;
+  value: T | null;
+  onChange: (value: T) => void;
+};
 
 /**
  * Segments with one selection pill that slides to the chosen segment (180 ms, on the UI thread). With Reduce Motion
@@ -27,7 +31,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
     <View
       accessibilityRole="tablist"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ flexDirection: "row", gap, padding: pad, backgroundColor: c.surface2, borderRadius: radius.inner }}
+      style={{
+        flexDirection: "row",
+        gap,
+        padding: pad,
+        backgroundColor: c.surface2,
+        borderRadius: radius.inner,
+      }}
     >
       {index >= 0 && segment > 0 ? (
         <Animated.View
@@ -71,7 +81,14 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             }}
           >
             {/* One line at every text size: a long label shrinks to fit rather than breaking mid-word. */}
-            <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.6} style={{ color: selected ? c.text : c.textMuted, paddingHorizontal: space.xxs }}>
+            <Text
+              variant="label"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              maxFontSizeMultiplier={1.6}
+              style={{ color: selected ? c.text : c.textMuted, paddingHorizontal: space.xxs }}
+            >
               {o.label}
             </Text>
           </Pressable>
