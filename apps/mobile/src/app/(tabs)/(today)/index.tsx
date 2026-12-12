@@ -7,7 +7,8 @@ import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
 import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
-import { Card, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
+import { Bone, Card, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
+import { NextUpSkeleton } from "@/components/Skeletons";
 
 function todayLabel(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -64,7 +65,7 @@ export default function TodayScreen() {
             >
               <CoreIcon core={key} size={30} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="data" style={{ fontSize: 20, lineHeight: 26 }}>{Math.round(values[key])}%</Text>
+                {today.loading ? <Bone width={52} height={22} style={{ marginVertical: 2 }} /> : <Text variant="data" style={{ fontSize: 20, lineHeight: 26 }}>{Math.round(values[key])}%</Text>}
                 <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{name}</Text>
               </View>
             </PressableScale>
@@ -72,7 +73,7 @@ export default function TodayScreen() {
         </View>
         {empty ? <Text variant="caption" tone="muted">Log food, water or a workout to fill your Cores.</Text> : null}
       </Card>
-      <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />
+      {plan.isPending ? <NextUpSkeleton /> : <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />}
     </Screen>
   );
 }

@@ -16,6 +16,7 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, radius, Screen, space, Text, useColours, useToast } from "@/ui";
+import { MealsSkeleton } from "@/components/Skeletons";
 
 export default function FuelScreen() {
   const c = useColours();
@@ -94,7 +95,8 @@ export default function FuelScreen() {
 
       <SectionLabel right={<Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text>}>Today’s meals</SectionLabel>
       {day.count === 0 && !food.isPending ? <Text tone="muted">Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.</Text> : null}
-      {day.slots.map((s) => {
+      {food.isPending ? <MealsSkeleton /> : null}
+      {food.isPending ? null : day.slots.map((s) => {
         const hadYesterday = slotEntries(log, previousDay(today), s.slot).length > 0;
         return (
           <Card key={s.slot} style={{ gap: space.md, padding: space.lg }}>
