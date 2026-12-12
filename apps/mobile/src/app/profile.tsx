@@ -47,6 +47,8 @@ export default function ProfileScreen() {
         <ListRow label="Your body" detail="How it usually responds" onPress={() => router.push("/settings/body")} />
         <ListRow label="Squad" detail="Friends, posts and leagues" onPress={() => router.push("/settings/squad")} />
         <ListRow label="Progress" detail="Body diagram, photos and reminders" onPress={() => router.push("/settings/progress")} />
+        <ListRow label="Privacy" detail="Export my data" onPress={() => router.push("/settings/privacy")} />
+        <ListRow label="Account" detail="Delete account" onPress={() => router.push("/settings/account")} />
       </ListGroup>
       <ListGroup>
         <ListRow label="Sign out" destructive onPress={signOut} />

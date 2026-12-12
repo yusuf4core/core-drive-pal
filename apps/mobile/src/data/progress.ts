@@ -73,6 +73,12 @@ const photoFolder = () => {
   return dir;
 };
 
+/** Removes every progress photo kept on this phone. Used when the account is deleted. */
+export function deleteLocalPhotos(): void {
+  const dir = new Directory(Paths.document, "progress-photos");
+  if (dir.exists) dir.delete();
+}
+
 /** The file of a photo kept on this phone. */
 export const localPhotoFile = (id: string) => new File(photoFolder(), `${id}.jpg`);
 

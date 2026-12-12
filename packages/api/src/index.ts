@@ -17,3 +17,4 @@ export * from "./groups";
 export * from "./chats";
 export * from "./challenges";
 export * from "./moderation";
+export * from "./account";
