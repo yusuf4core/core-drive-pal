@@ -14,14 +14,23 @@ export function Bone({ width = "100%", height, radius = 8, style }: BoneProps) {
   const still = useReduceMotion();
   return (
     <Animated.View
-      style={{
-        width,
-        height,
-        borderRadius: radius,
-        backgroundColor: c.surface2,
-        ...(still ? {} : { animationName: pulse, animationDuration: "1400ms", animationIterationCount: "infinite", animationTimingFunction: "ease-in-out" }),
-        ...style,
-      } as CSSStyle<ViewStyle>}
+      style={
+        {
+          width,
+          height,
+          borderRadius: radius,
+          backgroundColor: c.surface2,
+          ...(still
+            ? {}
+            : {
+                animationName: pulse,
+                animationDuration: "1400ms",
+                animationIterationCount: "infinite",
+                animationTimingFunction: "ease-in-out",
+              }),
+          ...style,
+        } as CSSStyle<ViewStyle>
+      }
     />
   );
 }
@@ -29,8 +38,17 @@ export function Bone({ width = "100%", height, radius = 8, style }: BoneProps) {
 /** A group of placeholders, hidden from screen readers, which hear “Loading” once instead. */
 export function Skeleton({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return (
-    <View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={[{ gap: space.md }, style]}>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ gap: space.md }}>
+    <View
+      accessible
+      accessibilityLabel="Loading"
+      accessibilityRole="progressbar"
+      style={[{ gap: space.md }, style]}
+    >
+      <View
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={{ gap: space.md }}
+      >
         {children}
       </View>
     </View>
@@ -38,7 +56,22 @@ export function Skeleton({ children, style }: { children: React.ReactNode; style
 }
 
 /** A card-shaped placeholder: a surface with the card radius, for content that arrives in cards. */
-export function SkeletonCard({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function SkeletonCard({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}) {
   const c = useColours();
-  return <View style={[{ backgroundColor: c.surface, borderRadius: radii.card, padding: space.xl, gap: space.md }, style]}>{children}</View>;
+  return (
+    <View
+      style={[
+        { backgroundColor: c.surface, borderRadius: radii.card, padding: space.xl, gap: space.md },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }

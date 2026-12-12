@@ -70,7 +70,17 @@ export function LeagueSkeleton({ rows = 6 }: { rows?: number }) {
     <Skeleton>
       <SkeletonCard style={{ gap: 0, paddingVertical: space.sm }}>
         {Array.from({ length: rows }, (_, i) => (
-          <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+          <View
+            key={i}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space.md,
+              paddingVertical: space.md,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: c.border,
+            }}
+          >
             <Bone width={20} height={16} />
             <Bone width={36} height={36} radius={18} />
             <Bone width="40%" height={16} style={{ flexGrow: 1 }} />

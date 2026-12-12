@@ -1,5 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import Animated, { type CSSStyle } from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 import { duration, EASE_OUT_CSS } from "./motion";
@@ -19,7 +25,29 @@ type Props = Omit<PressableProps, "style" | "children"> & {
  * on the UI thread, so it never waits on JavaScript. With Reduce Motion it dims a little instead of moving.
  */
 /** Style keys that place the button among its siblings: they go on the touch area, the rest on what scales. */
-const OUTER = new Set(["flex", "flexGrow", "flexShrink", "flexBasis", "alignSelf", "width", "minWidth", "maxWidth", "margin", "marginTop", "marginBottom", "marginLeft", "marginRight", "marginHorizontal", "marginVertical", "position", "top", "left", "right", "bottom", "zIndex"]);
+const OUTER = new Set([
+  "flex",
+  "flexGrow",
+  "flexShrink",
+  "flexBasis",
+  "alignSelf",
+  "width",
+  "minWidth",
+  "maxWidth",
+  "margin",
+  "marginTop",
+  "marginBottom",
+  "marginLeft",
+  "marginRight",
+  "marginHorizontal",
+  "marginVertical",
+  "position",
+  "top",
+  "left",
+  "right",
+  "bottom",
+  "zIndex",
+]);
 
 function split(style: StyleProp<ViewStyle>): { outer: ViewStyle; inner: ViewStyle } {
   const flat = (StyleSheet.flatten(style) ?? {}) as Record<string, unknown>;
@@ -31,7 +59,14 @@ function split(style: StyleProp<ViewStyle>): { outer: ViewStyle; inner: ViewStyl
   return { outer: outer as ViewStyle, inner: inner as ViewStyle };
 }
 
-export function PressableScale({ children, style, scale = 0.97, visualSize, disabled, ...rest }: Props) {
+export function PressableScale({
+  children,
+  style,
+  scale = 0.97,
+  visualSize,
+  disabled,
+  ...rest
+}: Props) {
   const [pressed, setPressed] = useState(false);
   const still = useReduceMotion();
   const { outer, inner } = split(style);
@@ -53,14 +88,17 @@ export function PressableScale({ children, style, scale = 0.97, visualSize, disa
       }}
     >
       <Animated.View
-        style={{
-          ...inner,
-          transform: [{ scale: pressed && !still && !disabled ? scale : 1 }],
-          opacity: pressed && still && !disabled ? 0.75 : ((inner.opacity as number | undefined) ?? 1),
-          transitionProperty: ["transform", "opacity"],
-          transitionDuration: duration.press,
-          transitionTimingFunction: EASE_OUT_CSS,
-        } as CSSStyle<ViewStyle>}
+        style={
+          {
+            ...inner,
+            transform: [{ scale: pressed && !still && !disabled ? scale : 1 }],
+            opacity:
+              pressed && still && !disabled ? 0.75 : ((inner.opacity as number | undefined) ?? 1),
+            transitionProperty: ["transform", "opacity"],
+            transitionDuration: duration.press,
+            transitionTimingFunction: EASE_OUT_CSS,
+          } as CSSStyle<ViewStyle>
+        }
       >
         {children}
       </Animated.View>

@@ -2,7 +2,12 @@ import { hexPath, hexPerimeter } from "@4core/core/hex";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { useReduceMotion } from "@/lib/motion";
@@ -60,7 +65,9 @@ export function LaunchCover({ ready }: { ready: boolean }) {
   const hexProps = useAnimatedProps(() => ({ strokeDashoffset: perimeter * (1 - draw.get()) }));
   // The mark settles a touch larger as it fades, so the cover reads as opening onto the app, not just vanishing.
   const coverStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
-  const markStyle = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1 + (1 - fade.get()) * 0.06 }] }));
+  const markStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: still ? 1 : 1 + (1 - fade.get()) * 0.06 }],
+  }));
 
   if (gone) return null;
   return (
@@ -69,9 +76,18 @@ export function LaunchCover({ ready }: { ready: boolean }) {
       pointerEvents={ready && drawn ? "none" : "auto"}
       accessible
       accessibilityLabel="4Core, loading"
-      style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }, coverStyle]}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: c.bg, alignItems: "center", justifyContent: "center" },
+        coverStyle,
+      ]}
     >
-      <Animated.View style={[{ width: BOX, height: BOX, alignItems: "center", justifyContent: "center" }, markStyle]}>
+      <Animated.View
+        style={[
+          { width: BOX, height: BOX, alignItems: "center", justifyContent: "center" },
+          markStyle,
+        ]}
+      >
         <Svg width={BOX} height={BOX} style={StyleSheet.absoluteFill}>
           <AnimatedPath
             d={hexPath(HEX_RADIUS, BOX / 2, BOX / 2)}
