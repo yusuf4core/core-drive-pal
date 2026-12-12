@@ -14,6 +14,8 @@ export function GpsSessionSync({ uid }: { uid: string }) {
   const finishRun = useFinishRun();
   const segments = useSegments();
   const onRunScreen = segments[0] === "run";
+  // Until the sign-in guard has moved off (auth), a push here would be replaced by its redirect.
+  const settled = segments.length > 0 && segments[0] !== "(auth)";
   const asked = useRef<string | null>(null);
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export function GpsSessionSync({ uid }: { uid: string }) {
   }, [uid]);
 
   useEffect(() => {
-    if (!ready || !run || onRunScreen || asked.current === run.id) return;
+    if (!ready || !settled || !run || onRunScreen || asked.current === run.id) return;
     asked.current = run.id;
     if (!recovered) {
       router.push("/run");
@@ -40,7 +42,7 @@ export function GpsSessionSync({ uid }: { uid: string }) {
       { text: "Save", onPress: () => void finishRun(run).then((r) => (r === "finished" ? router.push("/run") : Alert.alert("Too short to save", "Sessions under a minute or 100 m are not kept."))) },
       { text: "Resume", style: "cancel", onPress: () => router.push("/run") },
     ]);
-  }, [ready, run, recovered, onRunScreen, finishRun]);
+  }, [ready, settled, run, recovered, onRunScreen, finishRun]);
 
   return null;
 }

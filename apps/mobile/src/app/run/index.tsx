@@ -26,8 +26,10 @@ const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4
 /** Record a run, walk or ride with GPS: the start, the live screen and the finish summary. */
 export default function RunScreen() {
   const { ready, run, finished } = useGpsSession();
-  const shown = useRef(false);
-  if (run || finished) shown.current = true;
+  // Set once the session is ending (Finish, or the summary): the start screen must not flash while this one closes.
+  // A start that fails leaves it unset, so Start comes back with its message.
+  const leaving = useRef(false);
+  if (finished) leaving.current = true;
   // Closed by a swipe instead of the buttons: the summary goes too, so the next session starts fresh.
   useEffect(() => () => clearRunFinished(), []);
   return (
@@ -35,7 +37,7 @@ export default function RunScreen() {
       <StatusBar style="light" />
       <Stack.Screen options={{ statusBarStyle: "light" }} />
       <View style={{ flex: 1, backgroundColor: DARK.bg }}>
-        {!ready ? null : run ? <Live run={run} /> : finished ? <Summary f={finished} /> : shown.current ? null : <Start />}
+        {!ready ? null : run ? <Live run={run} onLeave={() => { leaving.current = true; }} /> : finished ? <Summary f={finished} /> : leaving.current ? null : <Start />}
       </View>
     </>
   );
@@ -158,7 +160,7 @@ function Start() {
 
 // ---------------------------------------------------------------- Live
 
-function Live({ run }: { run: GpsRun }) {
+function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const insets = useSafeAreaInsets();
   const now = useNow();
   const finishRun = useFinishRun();
@@ -185,6 +187,7 @@ function Live({ run }: { run: GpsRun }) {
       {
         text: "Finish",
         onPress: () => {
+          onLeave();
           void finishRun(run).then((r) => {
             if (r === "discarded") {
               haptic.warning();
