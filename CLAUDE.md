@@ -67,6 +67,17 @@ bunx expo install <package>
   length, branded templates (`packages/api/src/email-templates.ts`) and redirect settings.
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
+- Google sign-in is native (`@react-native-google-signin/google-signin`), ID token to `signInWithIdToken`
+  (`src/lib/social-sign-in.ts`, rules in `packages/core/src/social-sign-in.ts`). A new Google account has no profile
+  until `start_profile` makes it from the onboarding answers; from Sign in it is deleted and the person onboards first.
+  Same-email password accounts are linked by Supabase. Setup: `apps/mobile/GOOGLE_SIGN_IN.md`. The button shows once
+  `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (and on iOS `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`) are set. Apple is behind
+  `FEATURES.appleSignIn` and `APPLE_SIGN_IN=1`.
+- GPS runs, walks and rides: maths in `packages/core/src/gps-run.ts`, recording in `src/lib/gps-recorder.ts` (a
+  background location task, saved on the phone after every change), screens in `src/app/run`. Location is asked for
+  only when the first session starts, while-using only. Routes are private; anything shared hides the first and last
+  200 m (`trimRouteEnds`). In the simulator use Features > Location > City Run or Freeway Drive. Android maps need
+  `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`; without it the route is drawn as an outline.
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
 - After sign-in, the root layout sends the member to the first unfinished step on every launch
@@ -198,6 +209,14 @@ and deletes its own members):
 bun run test:squad
 ```
 
+Check Google sign-in on the back end: a Google account starts with no profile and `start_profile` makes one (16+
+only); with `GOOGLE_ID_TOKEN` set, also that Google links to a password account with the same email (makes and
+deletes its own users):
+
+```bash
+bun run test:social-sign-in
+```
+
 Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
 `-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex, all friends; `-- --delete` removes them):
 
@@ -264,4 +283,4 @@ bun run auth:smtp -- --domain-verified
 - Moderation: hash-matching for known child abuse images (IWF or PhotoDNA) before any photo is stored. Rated low risk
   in the Online Safety Act risk assessment (photos go only to friends and groups). Revisit before public posts, or at
   10,000 members, whichever comes first.
-- Mobile onboarding: add Apple and Google sign-in, and join groups from invites.
+- Mobile onboarding: switch on Sign in with Apple once the Apple account is approved, and join groups from invites.
