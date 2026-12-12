@@ -1,7 +1,8 @@
 import { nextUpSession } from "@4core/core/next-up";
 import { router, Stack, useIsFocused } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { tileColumns } from "@4core/core/display";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
 import { CORE_ORDER, CoreRings } from "@/components/CoreRings";
 import { NextUpCard } from "@/components/NextUpCard";
@@ -21,6 +22,7 @@ export default function TodayScreen() {
   // Worked out from today's logs, so the Cores move the moment food, water or sleep is logged.
   const today = useTodayCores();
   const focused = useIsFocused();
+  const { fontScale } = useWindowDimensions();
   const game = useGameState();
   const plan = useActivePlan();
   const workouts = useWeekWorkouts();
@@ -43,6 +45,8 @@ export default function TodayScreen() {
   };
 
   const firstName = profile.data?.first_name;
+  // At accessibility text sizes the tiles go one to a row, so no label is cut off. Screen keeps the button's lane clear.
+  const columns = tileColumns(fontScale);
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
       <Stack.Screen
@@ -62,7 +66,7 @@ export default function TodayScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${name}, ${Math.round(values[key])} percent`}
               accessibilityHint="Shows what fills it"
-              style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }}
+              style={{ width: columns === 1 ? "100%" : "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }}
             >
               <CoreIcon core={key} size={30} />
               <View style={{ flex: 1, minWidth: 0 }}>

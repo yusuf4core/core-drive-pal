@@ -32,6 +32,17 @@ export function logButtonRowInset(side: LogButtonSide, outerInset: number, gap =
   return { left: Math.max(0, clear.left - outerInset), right: Math.max(0, clear.right - outerInset) };
 }
 
+/**
+ * The text size (as a multiple of the default) from which iOS counts it as an accessibility size. From there, a
+ * two-up grid of tiles goes to one column, so labels are never cut off and each row can keep clear of the + button.
+ */
+export const ACCESSIBILITY_TEXT_SCALE = 1.35;
+
+/** How many tiles to a row at this text size: two, or one at accessibility sizes. */
+export function tileColumns(fontScale: number): 1 | 2 {
+  return fontScale >= ACCESSIBILITY_TEXT_SCALE ? 1 : 2;
+}
+
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 
