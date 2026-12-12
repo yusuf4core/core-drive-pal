@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   addFix, AUTO_PAUSE_AFTER_MS, averagePace, canSaveRun, currentPace, distanceUnitFor, fixProblem, formatGpsDistance, formatGpsPace, haversineM, movingSec,
   pathLengthM, pauseRun, recoverRun, resumeRun, routeOutline, routeSegments, runCardio, runEntry, startRun, thinRoute, tick, trimRouteEnds,
-  matchRunToPlan, planShare, plannedCardioTarget, PLAN_MATCH_SHARE, runDone, runSummaryTitle,
+  matchRunToPlan, planShare, plannedCardioTarget, PLAN_MATCH_SHARE, runDone, runSummaryTitle, MAX_SPEED_MS,
 } from "../src/gps-run.ts";
 import { buildCores } from "../src/cores.ts";
 import { entryCredit, performanceLine, performanceShare, workoutCredit, workingSetsDone } from "../src/workout-credit.ts";
@@ -325,5 +325,86 @@ describe("a GPS session and the plan's cardio session", () => {
     const entry = runEntry({ ...r, kind: "ride" }, { now: T0 + 300_000, date: "2026-12-12", programme: null, day: null, week: 1 });
     expect(runSummaryTitle(entry, "km")).toBe("Ride done: 2.40 km");
     expect(runSummaryTitle(runEntry({ ...r, kind: "walk" }, { now: T0 + 300_000, date: "2026-12-12", programme: null, day: null, week: 1 }), "mi")).toBe("Walk done: 1.49 mi");
+  });
+});
+
+describe("a long ride at real cycling speeds", () => {
+  // An hour on a bike, one fix a second: 25 to 45 km/h on the flat, three fast descents up to 75 km/h, two stops at
+  // lights, and a few metres of GPS wobble on every fix. Deterministic, so the numbers below never drift.
+  const kmh = (v) => v / 3.6;
+  const profile = [
+    ...Array.from({ length: 12 }, (_, i) => ({ seconds: 150, speed: kmh(25 + ((i * 7) % 21)) })), // 25 to 45 km/h
+    { seconds: 60, speed: kmh(68) }, // descent
+    { seconds: 30, speed: 0 }, // lights
+    ...Array.from({ length: 6 }, (_, i) => ({ seconds: 120, speed: kmh(30 + ((i * 5) % 16)) })),
+    { seconds: 45, speed: kmh(75) }, // fast descent
+    { seconds: 90, speed: kmh(38) },
+    { seconds: 40, speed: 0 }, // lights
+    ...Array.from({ length: 6 }, (_, i) => ({ seconds: 110, speed: kmh(27 + ((i * 3) % 18)) })),
+    { seconds: 50, speed: kmh(62) }, // descent
+    { seconds: 120, speed: kmh(33) },
+  ];
+  function ride() {
+    let seed = 7;
+    const wobble = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5) * 4; // +-2 m
+    const fixes = [];
+    let north = 0;
+    let t = T0;
+    let trueM = 0;
+    let stoppedS = 0;
+    for (const leg of profile) {
+      for (let i = 0; i < leg.seconds; i++) {
+        t += 1000;
+        north += leg.speed;
+        trueM += leg.speed;
+        if (leg.speed === 0) stoppedS += 1;
+        fixes.push({ lat: START.lat + (north + wobble()) / M_PER_DEG, lng: START.lng + wobble() / (M_PER_DEG * Math.cos((START.lat * Math.PI) / 180)), t, accuracy: 5 });
+      }
+    }
+    return { fixes, end: t, trueM, totalS: (t - T0) / 1000, stoppedS };
+  }
+
+  it("keeps the 90 km/h limit for a ride: well above descents, below a car on a motorway", () => {
+    expect(MAX_SPEED_MS.ride).toBe(25);
+    expect(MAX_SPEED_MS.ride * 3.6).toBe(90);
+  });
+
+  it("saves, with the distance, time and splits it really covered", () => {
+    const { fixes, end, trueM, totalS, stoppedS } = ride();
+    const r = feed(begin({ kind: "ride" }), fixes);
+    const jumps = fixes.reduce((acc, f) => ({ r: addFix(acc.r, f), n: acc.n + (fixProblem(acc.r, f) === "jump" ? 1 : 0) }), { r: begin({ kind: "ride" }), n: 0 }).n;
+    expect(jumps).toBe(0);
+    expect(trueM).toBeGreaterThan(30_000);
+    // Close to the true distance. Fresh +-2 m wobble on every fix adds a little sideways distance (about 1.6% here);
+    // real GPS error drifts slowly, so it adds less. Nothing is lost to the speed check.
+    expect(r.distanceM).toBeGreaterThanOrEqual(trueM * 0.995);
+    expect(r.distanceM).toBeLessThan(trueM * 1.025);
+    // The stops at lights come off the clock (auto-pause), all but the 8 s it waits at each, give or take the wobble.
+    const moving = movingSec(r, end);
+    expect(moving).toBeLessThanOrEqual(totalS - stoppedS + 2 * (AUTO_PAUSE_AFTER_MS / 1000) + 10);
+    expect(moving).toBeGreaterThanOrEqual(totalS - stoppedS);
+    expect(canSaveRun(r, end)).toBe(true);
+    const cardio = runCardio(r, end);
+    expect(cardio.activity).toBe("ride");
+    expect(cardio.splits.length).toBe(Math.floor(r.distanceM / 1000));
+    expect(cardio.route.length).toBeLessThanOrEqual(1500);
+    const entry = runEntry(r, { now: end, date: "2026-12-12", programme: null, day: null, week: 1 });
+    expect(entry.exercises[0].exerciseId).toBe("sport-ride");
+    expect(entryCredit(entry).closes).toBe(true);
+  });
+
+  it("drops a single fix that jumps far off course, and keeps the ride", () => {
+    const { fixes, end, trueM } = ride();
+    const spoilt = fixes.map((f, i) => (i === 900 ? { ...f, lat: f.lat + 400 / M_PER_DEG } : f));
+    const r = feed(begin({ kind: "ride" }), spoilt);
+    expect(r.distanceM).toBeGreaterThanOrEqual(trueM * 0.995);
+    expect(r.distanceM).toBeLessThan(trueM * 1.025);
+    expect(canSaveRun(r, end)).toBe(true);
+  });
+
+  it("a car on a motorway (Freeway Drive, about 110 km/h) is not a ride", () => {
+    const r = feed(begin({ kind: "ride" }), northbound({ speed: kmh(110), seconds: 300, every: 1 }));
+    expect(r.distanceM).toBe(0);
+    expect(canSaveRun(r, T0 + 300_000)).toBe(false);
   });
 });
