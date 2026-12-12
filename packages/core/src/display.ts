@@ -23,6 +23,15 @@ export function logButtonClearance(side: LogButtonSide, base: number, gap = 8): 
   return side === "left" ? { left: clear, right: base } : { left: base, right: clear };
 }
 
+/**
+ * Extra side padding for a row whose ends sit `outerInset` from the screen's edges (screen plus card padding), so the
+ * + button never covers its end: the button's side gets whatever the outer inset does not already clear.
+ */
+export function logButtonRowInset(side: LogButtonSide, outerInset: number, gap = 8): { left: number; right: number } {
+  const clear = logButtonClearance(side, 0, gap);
+  return { left: Math.max(0, clear.left - outerInset), right: Math.max(0, clear.right - outerInset) };
+}
+
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 

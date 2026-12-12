@@ -43,3 +43,18 @@ describe("log button side", () => {
     expect(logButtonContentPadding(100.2, 0, 8)).toBe(101);
   });
 });
+
+describe("rows the + button must not cover", async () => {
+  const { logButtonRowInset, logButtonClearance: clearance, LOG_BUTTON: B } = await import("../src/display.ts");
+  it("pads the button's side of a card row just enough", () => {
+    // A card row on Today sits 16 (screen) + 20 (card) from the edge.
+    const right = logButtonRowInset("right", 36);
+    expect(right.left).toBe(0);
+    expect(36 + right.right).toBe(clearance("right", 0).right);
+    expect(36 + right.right).toBeGreaterThanOrEqual(B.edge + B.width + 8);
+    expect(logButtonRowInset("left", 36)).toEqual({ left: right.right, right: 0 });
+  });
+  it("adds nothing when the row is already clear", () => {
+    expect(logButtonRowInset("right", 200)).toEqual({ left: 0, right: 0 });
+  });
+});

@@ -1,12 +1,15 @@
+import { logButtonRowInset } from "@4core/core/display";
 import { type NextUp, sessionSummary } from "@4core/core/next-up";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
 import { ChevronRight, Dumbbell, Footprints, Timer } from "lucide-react-native";
 import { View } from "react-native";
+import { useDisplay } from "@/lib/display";
 import { Card, Chip, space, Text, useColours } from "@/ui";
 
 export function NextUpCard({ next, planName }: { next: NextUp | null; planName: string | null }) {
   const c = useColours();
+  const { logButtonSide } = useDisplay();
 
   if (!planName || !next) {
     return (
@@ -19,10 +22,13 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
   }
 
   const summary = sessionSummary(next.day);
+  // Screen and card padding already keep the row this far from the edge.
+  const rowInset = logButtonRowInset(logButtonSide, space.lg + space.xl);
   const Icon = isOwnDay(next.day) ? Timer : summary.kind === "cardio" ? Footprints : Dumbbell;
   return (
     <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={`Next up, ${next.when}: ${next.day.title}`}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      {/* The + button floats over the card's corner, so this row keeps clear of it on the button's side. */}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: rowInset.left, paddingRight: rowInset.right }}>
         <Text variant="label" tone="muted">Next up</Text>
         <Chip label={next.when} selected={next.isToday} />
       </View>
