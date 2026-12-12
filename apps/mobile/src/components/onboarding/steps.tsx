@@ -1,5 +1,5 @@
-// The onboarding steps, ported screen by screen from apps/web/src/routes/onboarding.tsx and
-// apps/web/src/components/fc/OnboardingSteps.tsx. All maths comes from packages/core.
+// The onboarding steps, ported screen by screen from the retired web demo (apps/web, in git
+// history). All maths comes from packages/core.
 import { formatLitres } from "@4core/core/cores";
 import { firstLogDrinksRemaining, ONBOARDING_GOALS, TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
 import {

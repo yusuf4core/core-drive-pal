@@ -2,7 +2,7 @@ import { Link, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { AuthLayout } from "@/components/AuthLayout";
-import { AUTH_REDIRECT_URL, authMessage } from "@/lib/auth-errors";
+import { authMessage } from "@/lib/auth-errors";
 import { db } from "@/lib/supabase";
 import { Button, space, Text, TextField, useToast } from "@/ui";
 
@@ -27,7 +27,7 @@ export default function SignInScreen() {
 
   const resend = async () => {
     const address = email.trim().toLowerCase();
-    const { error } = await db.auth.resend({ type: "signup", email: address, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+    const { error } = await db.auth.resend({ type: "signup", email: address });
     if (error) toast(authMessage(error), "error");
     else router.push({ pathname: "/confirm-email", params: { email: address } });
   };

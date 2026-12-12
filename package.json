@@ -7,10 +7,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun run --filter @4core/web dev",
-    "build": "bun run --filter @4core/web build",
-    "preview": "bun run --filter @4core/web preview",
-    "lint": "bun run --filter @4core/web lint",
+    "build": "bun run --filter @4core/site build",
     "test": "bun test",
     "format": "prettier --write .",
     "db:push": "bun packages/api/scripts/db-push.ts",

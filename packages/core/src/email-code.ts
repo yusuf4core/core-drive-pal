@@ -37,10 +37,3 @@ export function resendLabel(secondsLeft: number): string {
 export function codeSentLine(email: string): string {
   return `We sent a ${EMAIL_CODE_LENGTH}-digit code to ${email}.`;
 }
-
-export type EmailLinkType = "signup" | "recovery";
-
-/** Reads the type from an /auth/confirm link. Anything else is treated as sign-up. */
-export function emailLinkType(raw: string | null | undefined): EmailLinkType {
-  return raw === "recovery" ? "recovery" : "signup";
-}

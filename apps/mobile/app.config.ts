@@ -1,6 +1,6 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-// Icon and splash are rendered from the 4Core mark in apps/web/public/favicon.svg.
+// Icon and splash are rendered from the 4Core mark in apps/site/public/favicon.svg.
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "4Core",
@@ -13,8 +13,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: "com.fourcorenutrition.app",
     supportsTablet: false,
-    // Email links to app.4corefuel.com/auth/confirm open the app (universal links). The site serves
-    // apps/web/public/.well-known/apple-app-site-association, which names this team and bundle.
+    // Invite, group and post links on app.4corefuel.com open the app (universal links). The site
+    // (apps/site) serves /.well-known/apple-app-site-association, which names this team and bundle.
     associatedDomains: ["applinks:app.4corefuel.com"],
     // The app asks iOS whether each of these is installed: the listening apps, and Instagram for sharing to Stories.
     infoPlist: {
@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         action: "VIEW",
         autoVerify: true,
-        data: [{ scheme: "https", host: "app.4corefuel.com", pathPrefix: "/auth/confirm" }, { scheme: "https", host: "app.4corefuel.com", pathPrefix: "/invite" }, { scheme: "https", host: "app.4corefuel.com", pathPrefix: "/group" }, { scheme: "https", host: "app.4corefuel.com", pathPrefix: "/post" }],
+        data: [{ scheme: "https", host: "app.4corefuel.com", pathPrefix: "/invite" }, { scheme: "https", host: "app.4corefuel.com", pathPrefix: "/group" }, { scheme: "https", host: "app.4corefuel.com", pathPrefix: "/post" }],
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],

@@ -3,14 +3,12 @@
 //
 // Usage: bun packages/api/scripts/auth-config.ts
 import { EMAIL_CODE_LENGTH } from "@4core/core/email-code";
-import { authEmailHtml, authEmailSubject } from "../src/email-templates";
+import { APP_ORIGIN, authEmailHtml, authEmailSubject } from "../src/email-templates";
 import { management } from "./management";
 
-// The web confirm page is where email links go now. The scheme stays for links in older emails.
-export const APP_REDIRECT_URLS = ["https://app.4corefuel.com/auth/confirm", "fourcore://auth/callback"];
-
-const current = await management<{ uri_allow_list: string | null }>("/config/auth");
-const allowList = [...new Set([...(current.uri_allow_list ?? "").split(",").map((s) => s.trim()).filter(Boolean), ...APP_REDIRECT_URLS])];
+// Auth emails carry only the code, so nothing redirects back to the app: the allow list is empty.
+// The site URL is the website, for any Supabase email this repo does not template.
+export const APP_REDIRECT_URLS: string[] = [];
 
 await management("/config/auth", {
   method: "PATCH",
@@ -22,7 +20,8 @@ await management("/config/auth", {
     // Apple and Google come later, once the store accounts are approved.
     external_apple_enabled: false,
     external_google_enabled: false,
-    uri_allow_list: allowList.join(","),
+    site_url: APP_ORIGIN,
+    uri_allow_list: APP_REDIRECT_URLS.join(","),
     // Sign-up and password reset send a 6-digit code that lasts an hour, in branded emails.
     mailer_otp_length: EMAIL_CODE_LENGTH,
     mailer_otp_exp: 3600,
@@ -37,6 +36,7 @@ const after = await management<Record<string, unknown>>("/config/auth");
 console.log({
   external_email_enabled: after["external_email_enabled"],
   mailer_autoconfirm: after["mailer_autoconfirm"],
+  site_url: after["site_url"],
   uri_allow_list: after["uri_allow_list"],
   external_apple_enabled: after["external_apple_enabled"],
   external_google_enabled: after["external_google_enabled"],

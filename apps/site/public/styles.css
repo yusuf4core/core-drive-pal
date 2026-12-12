@@ -1,0 +1,90 @@
+@font-face { font-family: "Saira"; font-weight: 700; font-display: swap; src: url("/fonts/Saira_700Bold.ttf") format("truetype"); }
+@font-face { font-family: "Geist"; font-weight: 400; font-display: swap; src: url("/fonts/Geist_400Regular.ttf") format("truetype"); }
+@font-face { font-family: "Geist"; font-weight: 600; font-display: swap; src: url("/fonts/Geist_600SemiBold.ttf") format("truetype"); }
+
+/* Colours match apps/mobile/src/ui/tokens.ts. */
+:root {
+  color-scheme: light dark;
+  --bg: #f5f5f5;
+  --surface: #ffffff;
+  --text: #000000;
+  --muted: #4a4a4a;
+  --border: rgba(0, 0, 0, 0.12);
+  --accent: #5802ae;
+  --accent-text: #5802ae;
+  --on-accent: #ffffff;
+  --store-bg: #000000;
+  --store-text: #ffffff;
+  --display: "Saira", "Helvetica Neue", Arial, sans-serif;
+  --body: "Geist", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a0a0a;
+    --surface: #151515;
+    --text: #ffffff;
+    --muted: #c4c4c4;
+    --border: rgba(255, 255, 255, 0.12);
+    --accent-text: #9b5cff;
+    --store-bg: #ffffff;
+    --store-text: #000000;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1.0625rem/1.55 var(--body);
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+main { flex: 1; width: 100%; max-width: 40rem; margin: 0 auto; padding: 3rem 1.5rem 2rem; }
+.hero main { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+/* Saira's tall glyphs need a generous line height (see apps/mobile/src/ui/line-height.ts). */
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; margin: 0 0 0.75rem; }
+h1 { font-size: clamp(2rem, 7vw, 2.75rem); }
+.page h1 { margin-top: 1.5rem; }
+h2 { font-size: 1.5rem; margin-top: 2rem; }
+h3 { font-size: 1.2rem; margin-top: 1.5rem; }
+p, ul, ol { margin: 0 0 1rem; }
+.lede { color: var(--muted); font-size: 1.125rem; }
+.small { color: var(--muted); font-size: 0.95rem; margin: 2rem 0 0.75rem; }
+a { color: var(--accent-text); text-underline-offset: 0.15em; }
+
+.mark { display: block; width: 4.5rem; height: auto; color: var(--accent-text); margin-bottom: 1.75rem; }
+.home { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; font: 700 1.25rem/1.35 var(--display); }
+.home .mark { width: 2rem; margin: 0; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 3.25rem; padding: 0 1.75rem; margin-top: 1.5rem; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600;
+}
+.button[hidden] { display: none; }
+
+.stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
+.small + .stores { margin-top: 0; }
+.store {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  width: 12.5rem; min-height: 3.5rem; padding: 0.5rem 1.25rem; border-radius: 0.9rem;
+  background: var(--store-bg); color: var(--store-text); text-decoration: none; text-align: left;
+  font-weight: 600; font-size: 1.15rem; line-height: 1.2;
+}
+.store small { display: block; font-weight: 400; font-size: 0.72rem; letter-spacing: 0.01em; }
+.store-soon { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+footer { padding: 1.5rem; text-align: center; font-size: 0.9rem; }
+footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
+footer a { color: var(--muted); }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+@media (hover: hover) { .button:hover, .store:not(.store-soon):hover { filter: brightness(1.15); } }

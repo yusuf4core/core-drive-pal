@@ -1,12 +1,10 @@
-// Branded Supabase Auth emails. The 6-digit code is the main way to confirm, so it works whichever
-// device the email is opened on. The button is a second option: it opens /auth/confirm on
-// app.4corefuel.com, which hands over to the app (a universal link once it is installed).
+// Branded Supabase Auth emails. They show the 6-digit code and nothing to click, so they work
+// whichever device the email is opened on.
 //
-// {{ .Token }}, {{ .TokenHash }} and {{ .Email }} are Supabase template variables, filled in when
-// the email is sent. Applied by packages/api/scripts/auth-config.ts.
+// {{ .Token }} and {{ .Email }} are Supabase template variables, filled in when the email is sent.
+// Applied by packages/api/scripts/auth-config.ts.
 
 export const APP_ORIGIN = "https://app.4corefuel.com";
-export const CONFIRM_PATH = "/auth/confirm";
 const LOGO_URL = `${APP_ORIGIN}/icon-192.png`;
 
 const BRAND = "#5802ae";
@@ -18,7 +16,7 @@ const BODY_FONT = "Geist, Helvetica Neue, Helvetica, Arial, sans-serif";
 
 export type AuthEmailKind = "signup" | "recovery";
 
-type Copy = { subject: string; preheader: string; heading: string; intro: string; button: string; ignore: string };
+type Copy = { subject: string; preheader: string; heading: string; intro: string; ignore: string };
 
 const COPY: Record<AuthEmailKind, Copy> = {
   signup: {
@@ -26,7 +24,6 @@ const COPY: Record<AuthEmailKind, Copy> = {
     preheader: "Enter this code in 4Core to confirm your email.",
     heading: "Confirm your email",
     intro: "Enter this code in 4Core to finish setting up your account.",
-    button: "Confirm on this phone",
     ignore: "Didn’t sign up for 4Core? You can ignore this email.",
   },
   recovery: {
@@ -34,18 +31,12 @@ const COPY: Record<AuthEmailKind, Copy> = {
     preheader: "Enter this code in 4Core to choose a new password.",
     heading: "Reset your password",
     intro: "Enter this code in 4Core to choose a new password.",
-    button: "Reset on this phone",
     ignore: "Didn’t ask to reset your password? You can ignore this email. Your password stays the same.",
   },
 };
 
 export function authEmailSubject(kind: AuthEmailKind): string {
   return COPY[kind].subject;
-}
-
-/** The link in the email. Points at the web page, never the fourcore:// scheme. */
-export function confirmLink(kind: AuthEmailKind): string {
-  return `${APP_ORIGIN}${CONFIRM_PATH}?token_hash={{ .TokenHash }}&type=${kind}`;
 }
 
 export function authEmailHtml(kind: AuthEmailKind): string {
@@ -72,10 +63,6 @@ export function authEmailHtml(kind: AuthEmailKind): string {
         <div style="background:#f3ecfb;border-radius:16px;padding:20px 12px;text-align:center;font-family:${FONT};font-size:40px;line-height:44px;font-weight:700;letter-spacing:10px;color:${BRAND};">{{ .Token }}</div>
       </td></tr>
       <tr><td style="padding:8px 32px 28px;font-family:${BODY_FONT};font-size:14px;line-height:20px;color:${MUTED};text-align:center;">The code works for one hour.</td></tr>
-      <tr><td style="padding:0 32px 8px;font-family:${BODY_FONT};font-size:14px;line-height:20px;color:${MUTED};">Reading this on your phone with 4Core installed?</td></tr>
-      <tr><td style="padding:0 32px 32px;">
-        <a href="${confirmLink(kind)}" style="display:inline-block;padding:12px 20px;border:2px solid ${BRAND};border-radius:999px;font-family:${BODY_FONT};font-size:15px;font-weight:600;color:${BRAND};text-decoration:none;">${copy.button}</a>
-      </td></tr>
       <tr><td style="padding:20px 32px 28px;border-top:1px solid #ececec;font-family:${BODY_FONT};font-size:13px;line-height:19px;color:${MUTED};">${copy.ignore}<br>Sent to {{ .Email }}.</td></tr>
     </table>
   </td></tr>

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
 import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
-import { AUTH_REDIRECT_URL, authMessage } from "@/lib/auth-errors";
+import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
 import { db } from "@/lib/supabase";
 
@@ -156,7 +156,7 @@ export default function OnboardingScreen() {
             const { error } = await db.auth.signUp({
               email: form.email,
               password: form.password,
-              options: { emailRedirectTo: AUTH_REDIRECT_URL, data: { first_name: form.firstName, date_of_birth: dateOfBirth.ok ? dateOfBirth.dateOfBirth : null } },
+              options: { data: { first_name: form.firstName, date_of_birth: dateOfBirth.ok ? dateOfBirth.dateOfBirth : null } },
             });
             setBusy(false);
             if (error) {
@@ -188,7 +188,7 @@ export default function OnboardingScreen() {
           }}
           onResend={async () => {
             if (!accountEmail) return "Go back and enter your email again.";
-            const { error } = await db.auth.resend({ type: "signup", email: accountEmail, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+            const { error } = await db.auth.resend({ type: "signup", email: accountEmail });
             return error ? authMessage(error) : null;
           }}
         />

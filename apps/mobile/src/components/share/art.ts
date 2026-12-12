@@ -1,4 +1,4 @@
-// The Perspective card's artwork, from apps/web's share screen, on a 320 x 150 canvas. One drawing per comparison
+// The Perspective card's artwork, from the retired web demo's share screen, on a 320 x 150 canvas. One drawing per comparison
 // object: the Record makes a missing one a type error, so a card can never show a bus beside elephant text.
 import type { ComparisonObject } from "@4core/core/share";
 import type { Node } from "./scene";

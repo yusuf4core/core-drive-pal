@@ -1,8 +1,0 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { FourMark } from "@/components/fc/Brand";
-import { LeaderHex, awardDates } from "@/components/fc/GroupLeaderBadge";
-import { leaderShareText, publicLeaderAward } from "@/lib/fc/group-share";
-import "../designs/4core-styles.css";
-export const Route=createFileRoute("/badge/$id")({head:({params})=>{const award=publicLeaderAward(params.id);const title=award?leaderShareText(award):"Group leader badge · 4Core";const description=award?`${award.groupName} · ${award.xp} XP · ${awardDates(award)}. Join ${award.name} on 4Core.`:"Earn XP and train together in 4Core Groups.";return {meta:[{title},{name:"description",content:description},{property:"og:title",content:title},{property:"og:description",content:description},{property:"og:type",content:"article"},{name:"twitter:card",content:"summary_large_image"}],links:[{rel:"canonical",href:`https://app.4corefuel.com/badge/${encodeURIComponent(params.id)}`}]};},component:PublicLeader});
-function PublicLeader(){const {id}=Route.useParams();const award=publicLeaderAward(id);return <div className="fourcore-design" style={{minHeight:"100dvh",background:"var(--fc-bg)",color:"var(--fc-text)"}}><main className="fc-leader-content"><FourMark size={22}/><LeaderHex/><h1>{award?leaderShareText(award):"Badge not found"}</h1>{award && <><p>{award.groupName}</p><div className="fc-leader-number">{award.xp} XP</div><p>{awardDates(award)}</p><Button asChild className="fc-btn"><Link to="/invite/$code" params={{code:award.inviteCode}}>Join 4Core</Link></Button><p style={{fontSize:14}}>Demo badge. Food and body data stay private.</p></>}</main></div>;}

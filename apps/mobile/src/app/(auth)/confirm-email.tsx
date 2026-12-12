@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { AuthLayout } from "@/components/AuthLayout";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
-import { AUTH_REDIRECT_URL, authMessage } from "@/lib/auth-errors";
+import { authMessage } from "@/lib/auth-errors";
 import { db } from "@/lib/supabase";
 import { Button } from "@/ui";
 
@@ -14,7 +14,7 @@ export default function ConfirmEmailScreen() {
         email={email}
         sentAt={Date.now()}
         onResend={async () => {
-          const { error } = await db.auth.resend({ type: "signup", email, options: { emailRedirectTo: AUTH_REDIRECT_URL } });
+          const { error } = await db.auth.resend({ type: "signup", email });
           return error ? authMessage(error) : null;
         }}
         onVerify={async (token) => {

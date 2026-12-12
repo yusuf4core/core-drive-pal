@@ -1,0 +1,12 @@
+{
+  "origin": "https://app.4corefuel.com",
+  "appName": "4Core",
+  "scheme": "fourcore",
+  "iosBundleId": "com.fourcorenutrition.app",
+  "appleTeamId": null,
+  "appStoreId": null,
+  "androidPackage": "com.fourcorenutrition.app",
+  "androidSha256CertFingerprints": [],
+  "playStoreLive": false,
+  "linkPaths": ["/invite", "/group", "/post"]
+}

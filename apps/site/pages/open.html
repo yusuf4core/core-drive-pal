@@ -1,0 +1,22 @@
+<!-- title: Open in 4Core -->
+<!-- description: This link opens in the 4Core app. -->
+<!-- robots: noindex -->
+<!-- layout: hero -->
+<!-- banner: app -->
+{{mark}}
+<h1>Open in 4Core</h1>
+<p class="lede">This link opens in the 4Core app.</p>
+<a class="button" id="open" href="/" hidden>Open in 4Core</a>
+<p class="small">Don’t have 4Core yet?</p>
+{{stores}}
+<script>
+  // Phones only: hand the same path to the app. The page shows nothing from the link itself.
+  (function () {
+    var match = /^\/(invite|group|post)\/([A-Za-z0-9-]{1,64})\/?$/.exec(location.pathname);
+    var phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (!match || !phone) return;
+    var open = document.getElementById("open");
+    open.href = "fourcore://" + match[1] + "/" + match[2];
+    open.hidden = false;
+  })();
+</script>
