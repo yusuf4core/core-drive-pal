@@ -2,7 +2,7 @@
 // Health Connect is read on the phone and written here, with the member's own rights and the same rules from core.
 import {
   bestDaily, duplicatesToDrop, importedEntry, readinessFromVitals, resolveImport, shouldWriteSleep, vitalsBaseline,
-  type ConnectionStatus, type DailyFigures, type HeldActivity, type ImportedActivity, type Provider,
+  type ConnectionStatus, type DailyFigures, type HeldActivity, type ImportBatch, type Provider,
 } from "@4core/core/activity-sources";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 import { afterGameWrite } from "./game";
@@ -84,11 +84,7 @@ export async function dropImportedDuplicates(db: Db, date: string): Promise<numb
 
 // ---------------------------------------------------------------- Health Connect, from the phone
 
-export type HealthConnectBatch = {
-  activities: Array<{ activity: ImportedActivity; date: string }>;
-  nights: Array<{ sleptOn: string; minutes: number; bedtime: string | null; wakeTime: string | null }>;
-  days: Array<{ day: string; steps?: number | null; restingHr?: number | null; hrvMs?: number | null; activeKcal?: number | null }>;
-};
+export type HealthConnectBatch = ImportBatch & { days: Array<ImportBatch["days"][number] & { activeKcal?: number | null }> };
 
 /** Writes what the phone read from Health Connect, with the core dedupe rules, then updates XP and the 4 Cores. */
 export async function importHealthConnect(db: Db, batch: HealthConnectBatch): Promise<{ inserted: number; updated: number; skipped: number; nights: number }> {

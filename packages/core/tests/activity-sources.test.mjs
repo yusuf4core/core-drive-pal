@@ -1,6 +1,6 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import {
-  activityDate, bestDaily, canConnect, connectionLine, duplicatesToDrop, googleHealthKind, healthConnectKind, HEALTH_CONNECT_TYPES, importedEntry,
+  activityDate, bestDaily, canConnect, healthConnectBatch, connectionLine, duplicatesToDrop, googleHealthKind, healthConnectKind, HEALTH_CONNECT_TYPES, importedEntry,
   isAccountNotLinked, mayGoToAi, readinessFromVitals, resolveImport, sameActivity, sharedWithOthers, shouldWriteSleep, sourceRank, stravaKind,
   syncWindow, vitalsBaseline, worthImporting, FIRST_SYNC_DAYS, RESYNC_DAYS,
 } from "../src/activity-sources.ts";
@@ -206,5 +206,44 @@ describe("privacy and connecting", () => {
     expect(connectionLine("strava", "connected", T0 - min(14), T0)).toBe("Synced 14 min ago");
     expect(connectionLine("strava", "connected", T0 - min(180), T0)).toBe("Synced 3 h ago");
     expect(connectionLine("strava", "needs_reconnect", T0, T0)).toBe("Connection lost. Connect again.");
+  });
+});
+
+describe("healthConnectBatch", () => {
+  const empty = { sessions: [], sleeps: [], steps: [], restingHr: [], hrv: [] };
+
+  test("runs, walks and rides come in, dated in the member's time zone; other types and mis-taps do not", () => {
+    const b = healthConnectBatch({
+      ...empty,
+      sessions: [
+        { id: "a", exerciseType: 56, startTime: "2026-12-10T23:30:00Z", endTime: "2026-12-11T00:10:00Z", distanceM: 6200, kcal: 410, avgHr: 152 },
+        { id: "b", exerciseType: 79, startTime: "2026-12-10T08:00:00Z", endTime: "2026-12-10T08:00:30Z" },
+        { id: "c", exerciseType: 74, startTime: "2026-12-10T09:00:00Z", endTime: "2026-12-10T10:00:00Z" },
+      ],
+    }, 60);
+    expect(b.activities.length).toBe(1);
+    expect(b.activities[0].date).toBe("2026-12-11");
+    expect(b.activities[0].activity).toMatchObject({ source: "Health Connect", externalId: "a", kind: "run", durationSec: 2400, distanceKm: 6.2, calories: 410, avgHr: 152 });
+  });
+
+  test("the longest night per date, less time awake; naps left out", () => {
+    const b = healthConnectBatch({
+      ...empty,
+      sleeps: [
+        { startTime: "2026-12-10T22:30:00Z", endTime: "2026-12-11T06:30:00Z", awakeMin: 30 },
+        { startTime: "2026-12-11T13:00:00Z", endTime: "2026-12-11T14:00:00Z" },
+      ],
+    }, 0);
+    expect(b.nights).toEqual([{ sleptOn: "2026-12-11", minutes: 450, bedtime: "2026-12-10T22:30:00.000Z", wakeTime: "2026-12-11T06:30:00.000Z" }]);
+  });
+
+  test("daily figures: steps, the lowest resting heart rate and the average HRV", () => {
+    const b = healthConnectBatch({
+      ...empty,
+      steps: [{ day: "2026-12-11", count: 8123.4 }],
+      restingHr: [{ time: "2026-12-11T07:00:00Z", bpm: 58 }, { time: "2026-12-11T15:00:00Z", bpm: 55 }],
+      hrv: [{ time: "2026-12-11T03:00:00Z", ms: 40 }, { time: "2026-12-11T04:00:00Z", ms: 50 }],
+    }, 0);
+    expect(b.days).toEqual([{ day: "2026-12-11", steps: 8123, restingHr: 55, hrvMs: 45 }]);
   });
 });

@@ -361,3 +361,83 @@ export function connectionLine(provider: Provider, status: ConnectionStatus | nu
   const hours = Math.round(mins / 60);
   return hours < 24 ? `Synced ${hours} h ago` : `Synced ${Math.round(hours / 24)} d ago`;
 }
+
+// ---------------------------------------------------------------- Health Connect records
+
+/** What the phone reads from Health Connect, already summed per session and per day where the platform does it. */
+export type HealthConnectRecords = {
+  sessions: ReadonlyArray<{ id: string; exerciseType: number; startTime: string; endTime: string; distanceM?: number | null; kcal?: number | null; avgHr?: number | null; maxHr?: number | null; steps?: number | null }>;
+  sleeps: ReadonlyArray<{ startTime: string; endTime: string; awakeMin?: number | null }>;
+  steps: ReadonlyArray<{ day: string; count: number }>;
+  restingHr: ReadonlyArray<{ time: string; bpm: number }>;
+  hrv: ReadonlyArray<{ time: string; ms: number }>;
+};
+
+export type ImportBatch = {
+  activities: Array<{ activity: ImportedActivity; date: string }>;
+  nights: Array<{ sleptOn: string; minutes: number; bedtime: string | null; wakeTime: string | null }>;
+  days: Array<{ day: string; steps?: number | null; restingHr?: number | null; hrvMs?: number | null }>;
+};
+
+/** A night needs at least this long asleep: anything shorter is a nap and is left out. */
+export const MIN_NIGHT_MIN = 180;
+
+const num = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : 0);
+
+/** Health Connect records as 4Core imports, dated in the member's time zone. Pure. */
+export function healthConnectBatch(r: HealthConnectRecords, utcOffsetMin: number): ImportBatch {
+  const activities = r.sessions.flatMap((s) => {
+    const kind = healthConnectKind(s.exerciseType);
+    const start = Date.parse(s.startTime);
+    const end = Date.parse(s.endTime);
+    if (!kind || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+    const activity: ImportedActivity = {
+      source: "Health Connect",
+      externalId: s.id,
+      kind,
+      startedAt: start,
+      durationSec: Math.round((end - start) / 1000),
+      distanceKm: num(s.distanceM) / 1000,
+      avgHr: num(s.avgHr),
+      maxHr: num(s.maxHr),
+      calories: num(s.kcal),
+      steps: num(s.steps),
+      elevationGainM: null,
+      title: null,
+    };
+    return worthImporting(activity) ? [{ activity, date: activityDate(start, utcOffsetMin) }] : [];
+  });
+
+  const nights = new Map<string, ImportBatch["nights"][number]>();
+  for (const s of r.sleeps) {
+    const start = Date.parse(s.startTime);
+    const end = Date.parse(s.endTime);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    const minutes = Math.round((end - start) / 60_000 - num(s.awakeMin));
+    if (minutes < MIN_NIGHT_MIN) continue;
+    const sleptOn = activityDate(end, utcOffsetMin);
+    const held = nights.get(sleptOn);
+    if (!held || minutes > held.minutes) nights.set(sleptOn, { sleptOn, minutes, bedtime: new Date(start).toISOString(), wakeTime: new Date(end).toISOString() });
+  }
+
+  const days = new Map<string, ImportBatch["days"][number]>();
+  const at = (day: string) => days.get(day) ?? (days.set(day, { day }), days.get(day)!);
+  for (const s of r.steps) if (s.count > 0) at(s.day).steps = Math.round(s.count);
+  // Resting heart rate: the day's lowest reading. HRV: the day's average.
+  for (const h of r.restingHr) {
+    const t = Date.parse(h.time);
+    if (!Number.isFinite(t) || !(h.bpm > 0)) continue;
+    const d = at(activityDate(t, utcOffsetMin));
+    d.restingHr = d.restingHr == null ? h.bpm : Math.min(d.restingHr, h.bpm);
+  }
+  const hrv = new Map<string, number[]>();
+  for (const h of r.hrv) {
+    const t = Date.parse(h.time);
+    if (!Number.isFinite(t) || !(h.ms > 0)) continue;
+    const day = activityDate(t, utcOffsetMin);
+    hrv.set(day, [...(hrv.get(day) ?? []), h.ms]);
+  }
+  for (const [day, list] of hrv) at(day).hrvMs = Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10;
+
+  return { activities, nights: [...nights.values()], days: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)) };
+}
