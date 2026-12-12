@@ -93,9 +93,9 @@ The 4Core clients (project number `793274450023`):
 | Web | `793274450023-lubnu1ie99ks98anc0mjt02j293uj6rp` | `webClientId` in the app. Its secret is only in Supabase. |
 | iOS | `793274450023-5ss75m8gto1okm1iriab97tni13fof0o` | URL scheme `com.googleusercontent.apps.793274450023-5ss75m8gto1okm1iriab97tni13fof0o` |
 | Android debug | `793274450023-e139jeo4mobb26gqsgoaukol40b2ui0k` | SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` |
-| Android Play | not made yet | Play app signing key SHA-1 `0C:53:54:58:0C:FF:D2:0D:F3:B1:CF:9D:10:34:D1:30:45:A9:52:F2` |
+| Android Play | `793274450023-kk7iatrnav607rfljkv1datn8njj54aq` | Play app signing key SHA-1 `0C:53:54:58:0C:FF:D2:0D:F3:B1:CF:9D:10:34:D1:30:45:A9:52:F2` |
 
-Each ID ends `.apps.googleusercontent.com`.
+Each ID ends `.apps.googleusercontent.com`. Supabase lists all four, Web first.
 
 `app.config.ts` turns the iOS ID into the URL scheme Google needs. Rebuild the app (`expo run:ios`,
 `expo run:android`): the scheme is native config.
