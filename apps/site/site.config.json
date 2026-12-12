@@ -6,7 +6,15 @@
   "appleTeamId": null,
   "appStoreId": null,
   "androidPackage": "com.fourcorenutrition.app",
-  "androidSha256CertFingerprints": [],
+  "androidSha256CertFingerprints": [
+    "C8:02:49:3B:7F:3C:07:CD:F1:1A:57:02:A4:67:16:0F:B0:02:90:8D:A6:6B:E6:2F:27:62:74:34:FB:32:A7:2E",
+    "03:49:05:1F:85:57:9D:3E:ED:20:1B:1D:2E:A7:39:2E:CF:2C:31:EC:93:9A:4A:9D:EF:7B:58:8D:56:56:FC:95",
+    "30:C7:7C:1D:FB:FF:1E:04:EA:AD:6F:6D:9C:40:7A:CC:3A:B3:46:D8:C4:85:7F:BC:93:2A:BF:2A:16:C9:E1:A1"
+  ],
   "playStoreLive": false,
-  "linkPaths": ["/invite", "/group", "/post"]
+  "linkPaths": [
+    "/invite",
+    "/group",
+    "/post"
+  ]
 }
