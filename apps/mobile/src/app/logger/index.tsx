@@ -54,7 +54,7 @@ import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/tra
 import { useCelebrations } from "@/lib/celebrations";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, IconButton, radius, space, Text, touch, useColours } from "@/ui";
+import { Button, Card, IconButton, ListItem, ListItems, radius, space, Text, touch, useColours } from "@/ui";
 
 const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4c4", accent: "#c9a6ff" };
 
@@ -475,7 +475,13 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
   return (
     <Card style={{ gap: space.sm }}>
       <ExerciseHeader w={w} e={e} />
-      {e.sets.map((s, i) => <SetRow key={s.id} w={w} e={e} s={s} index={i} now={now} />)}
+      <ListItems>
+        {e.sets.map((s, i) => (
+          <ListItem key={s.id}>
+            <SetRow w={w} e={e} s={s} index={i} now={now} />
+          </ListItem>
+        ))}
+      </ListItems>
       <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={`Add a set to ${e.name}`} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingRight: space.md }}>
         <Plus size={16} color={c.accentText} />
         <Text variant="label" tone="accent">Add set</Text>
