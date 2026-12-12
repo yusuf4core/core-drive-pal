@@ -14,6 +14,51 @@ export function accountDeleted(result: DeleteAccountResult | null | undefined): 
   return result?.deleted === true && (result.leftovers ?? []).length === 0;
 }
 
+/**
+ * Deleting an account runs in steps, each safe to run again: files, then the auth user (which cascades to every row),
+ * then a check for rows left behind. A second call finishes whatever the first did not.
+ */
+export type DeletionStep = "caller" | "files" | "auth-user" | "leftovers";
+
+/** Tries per step before the deletion is reported as not finished. */
+export const DELETE_ATTEMPTS = 3;
+
+/** Wait before try number `attempt` (2 or 3): long enough for a stalled database to recover, short for the person waiting. */
+export function deleteRetryDelayMs(attempt: number): number {
+  return attempt <= 1 ? 0 : attempt === 2 ? 500 : 2000;
+}
+
+/**
+ * What Supabase Auth's answer about the caller's token means for Delete account. Auth checks the token's signature
+ * before it looks the user up, so "user not found" means a real token for an account that is already gone: a
+ * repeat call that should finish the job. A timeout or server error is not the caller's fault and is worth retrying.
+ */
+export type DeletionCaller = "signed-in" | "already-deleted" | "unreachable" | "signed-out";
+export function deletionCaller(answer: { user: boolean; status?: number; code?: string }): DeletionCaller {
+  if (answer.user) return "signed-in";
+  if (answer.code === "user_not_found") return "already-deleted";
+  if (answer.status === undefined || answer.status >= 500 || answer.status === 0 || answer.code === "request_timeout") return "unreachable";
+  return "signed-out";
+}
+
+/** What the member sees when a step could not be finished. The team has been alerted and the button can be pressed again. */
+export function deletionIncompleteMessage(step: DeletionStep): string {
+  if (step === "caller") return "Could not reach 4Core to delete your account. Check your connection and try again.";
+  return "Your account is not fully deleted yet. Try again to finish. We have been told and will finish it if it keeps failing.";
+}
+
+/** The alert email for a deletion that stopped part way. Holds the account ID only: no name, email or content. */
+export function deletionAlertText(x: { userId: string; step: DeletionStep; error: string; filesDeleted: number; authUserGone: boolean }): string {
+  return [
+    `Deleting account ${x.userId} stopped at the ${x.step} step after ${DELETE_ATTEMPTS} tries.`,
+    `Error: ${x.error}`,
+    `Done so far: ${x.filesDeleted} ${x.filesDeleted === 1 ? "file" : "files"} deleted; auth user ${x.authUserGone ? "deleted" : "not deleted yet"}.`,
+    "",
+    "The member was told to try again, which finishes the job. If it keeps failing, finish it by hand:",
+    "delete their folders in the avatars, progress-photos and post-photos buckets, then the auth user, then any rows left.",
+  ].join("\n");
+}
+
 /** How many rows and files an export holds, for the line under the button. */
 export function exportSummary(data: { tables: Record<string, readonly unknown[]>; files: readonly unknown[] }): string {
   const rows = Object.values(data.tables).reduce((n, t) => n + t.length, 0);

@@ -9,7 +9,8 @@
 
 import { alertDelivery } from "../../../packages/core/src/moderation.ts";
 
-export type Alert = { kind: "minors" | "self-harm" | "eating" | "test"; itemId: string; what: string };
+// Also: an account deletion that stopped part way (kind "deletion"), so none is left half done without anyone knowing.
+export type Alert = { kind: "minors" | "self-harm" | "eating" | "test" | "deletion"; itemId: string; what: string };
 
 /** Which alert secrets this function can see. Only whether each is set, never its value. */
 export const alertSetup = () => ({ resendKey: Boolean(Deno.env.get("RESEND_API_KEY")), alertEmail: Boolean(Deno.env.get("MODERATION_ALERT_EMAIL")) });
@@ -17,18 +18,18 @@ export const alertSetup = () => ({ resendKey: Boolean(Deno.env.get("RESEND_API_K
 /** Emails the team, or logs the alert for test data and local runs. True only when an email was sent. */
 export async function alertTeam(alert: Alert, opts: { testData: boolean }): Promise<boolean> {
   if (alertDelivery({ backEndUrl: Deno.env.get("SUPABASE_URL"), testData: opts.testData }) === "log") {
-    console.log(`Moderation alert not emailed (${opts.testData ? "test data" : "not the live back end"}): ${alert.kind} ${alert.what}, item ${alert.itemId}.`);
+    console.log(`Team alert not emailed (${opts.testData ? "test data" : "not the live back end"}): ${alert.kind} ${alert.what}, item ${alert.itemId}.`);
     return false;
   }
   const key = Deno.env.get("RESEND_API_KEY");
   const to = Deno.env.get("MODERATION_ALERT_EMAIL");
   if (!key || !to) {
-    console.error(`Urgent moderation item ${alert.itemId} (${alert.kind}): no alert email set up.`);
+    console.error(`Team alert for ${alert.itemId} (${alert.kind}): no alert email set up.`);
     return false;
   }
   const from = Deno.env.get("MODERATION_ALERT_FROM") ?? "4Core moderation <onboarding@resend.dev>";
-  const subject = alert.kind === "test" ? "Squad: test alert" : alert.kind === "minors" ? "Urgent: content held for possible child safety concern" : "Squad: a member may need support";
-  const text = [
+  const subject = alert.kind === "deletion" ? "Account deletion not finished" : alert.kind === "test" ? "Squad: test alert" : alert.kind === "minors" ? "Urgent: content held for possible child safety concern" : "Squad: a member may need support";
+  const text = alert.kind === "deletion" ? alert.what : [
     alert.kind === "test"
       ? `A test alert, sent by ${alert.what} from Settings. Nothing is waiting in the queue.`
       : alert.kind === "minors"
