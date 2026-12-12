@@ -3,6 +3,8 @@
 // The app feeds each fix into addFix and calls tick about once a second. The state is plain data, saved on the phone
 // after every change, so a session survives the app being closed (recoverRun). Time is moving time: it stops for a
 // manual pause and for an auto-pause (standing still), as distance does.
+import { isCardioDay } from "./cardio-entry.ts";
+import { cardioLogExercise } from "./own-sessions.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import { pauseSessionTimer, resumeSessionTimer, startSessionTimer, timerElapsedSeconds, type CardioSplit, type CardioSummary, type SessionTimer } from "./tracking.ts";
 
@@ -397,4 +399,32 @@ export function routeOutline(route: ReadonlyArray<[number, number]>, box: { w: n
   const offX = (box.w - spanX * scale) / 2;
   const offY = (box.h - spanY * scale) / 2;
   return xs.map((x, i) => [Math.round((offX + (x - minX) * scale) * 10) / 10, Math.round((offY + (ys[i]! - minY) * scale) * 10) / 10]);
+}
+
+// ---------------------------------------------------------------- Words
+
+export const GPS_STATUS_TEXT: Record<GpsStatus, string> = { recording: "Recording", paused: "Paused", "auto-paused": "Auto-paused" };
+
+/** The playlist a session suits, when it was not started from a plan day. */
+export const gpsMusicSession = (kind: GpsKind): "zone-2" | "recovery" => (kind === "walk" ? "recovery" : "zone-2");
+
+export type SplitRow = { label: string; time: string; fastest: boolean };
+
+/** The splits of a saved session, for the summary: "Km 3, 5:02". The fastest is marked when there are two or more. */
+export function splitRows(c: Pick<CardioSummary, "splits">): SplitRow[] {
+  const best = c.splits.length > 1 ? Math.min(...c.splits.map((s) => s.timeSec)) : -1;
+  return c.splits.map((s) => ({ label: `${s.unit === "mi" ? "Mile" : "Km"} ${s.km}`, time: formatGpsPace(s.timeSec), fastest: s.timeSec === best }));
+}
+
+/** Distance, time and pace of a saved session in the member's unit, for its summary and share card. */
+export function runStats(c: Pick<CardioSummary, "distanceKm" | "durationSec">, unit: DistanceUnit): { distance: string; pace: string; unitLabel: string } {
+  const m = c.distanceKm * 1000;
+  return { distance: formatGpsDistance(m, unit), pace: `${formatGpsPace(paceSecPer(m, c.durationSec, unit))} ${paceUnit(unit)}`, unitLabel: unit };
+}
+
+/** Whether a plan day can be recorded with GPS, and as what: runs and rides can, classes and gym work cannot. */
+export function gpsKindForDay(day: ProgrammeDay): GpsKind | null {
+  if (!isCardioDay(day)) return null;
+  const id = cardioLogExercise(day);
+  return id === "run-minutes" || id === "sport-run" ? "run" : id === "sport-ride" ? "ride" : null;
 }

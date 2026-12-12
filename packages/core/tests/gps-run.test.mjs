@@ -207,3 +207,33 @@ describe("privacy", () => {
     expect(pts[2][0]).toBeGreaterThan(pts[1][0]);
   });
 });
+
+describe("words", async () => {
+  const { splitRows, runStats, gpsMusicSession, GPS_STATUS_TEXT } = await import("../src/gps-run.ts");
+  it("lists splits and marks the fastest", () => {
+    const rows = splitRows({ splits: [{ km: 1, timeSec: 310, paceSecKm: 310 }, { km: 2, timeSec: 295, paceSecKm: 295 }] });
+    expect(rows).toEqual([{ label: "Km 1", time: "5:10", fastest: false }, { label: "Km 2", time: "4:55", fastest: true }]);
+    expect(splitRows({ splits: [{ km: 1, timeSec: 600, paceSecKm: 373, unit: "mi" }] })[0]).toEqual({ label: "Mile 1", time: "10:00", fastest: false });
+  });
+  it("shows distance and pace in the member's unit", () => {
+    expect(runStats({ distanceKm: 5, durationSec: 1500 }, "km")).toEqual({ distance: "5.00", pace: "5:00 /km", unitLabel: "km" });
+    expect(runStats({ distanceKm: 5, durationSec: 1500 }, "mi").distance).toBe("3.10");
+  });
+  it("picks a playlist and names the state", () => {
+    expect(gpsMusicSession("walk")).toBe("recovery");
+    expect(gpsMusicSession("run")).toBe("zone-2");
+    expect(GPS_STATUS_TEXT["auto-paused"]).toBe("Auto-paused");
+  });
+});
+
+describe("which plan days record with GPS", async () => {
+  const { gpsKindForDay } = await import("../src/gps-run.ts");
+  const day = (ids) => ({ id: "d", dayLabel: "Mon", title: "Session", estMinutes: 40, load: "moderate", exercises: ids.map((id) => ({ id, name: id, sets: 1, reps: "30", targetRpe: 6, restSec: 0, isLower: true, alternatives: [] })) });
+  it("runs and rides do, classes and gym work do not", () => {
+    expect(gpsKindForDay(day(["run-minutes"]))).toBe("run");
+    expect(gpsKindForDay(day(["sport-run"]))).toBe("run");
+    expect(gpsKindForDay(day(["sport-ride"]))).toBe("ride");
+    expect(gpsKindForDay(day(["sport-boxing"]))).toBeNull();
+    expect(gpsKindForDay(day(["bench-press"]))).toBeNull();
+  });
+});

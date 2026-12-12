@@ -1,4 +1,5 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
+import { gpsKindForDay } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { loadLabel } from "@4core/core/simple";
@@ -62,6 +63,7 @@ export default function SessionScreen() {
   }
 
   const cardio = isCardioDay(day);
+  const gps = gpsKindForDay(day);
   const doneId = plan ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
   const resuming = live?.dayId === day.id;
   return (
@@ -112,7 +114,12 @@ export default function SessionScreen() {
         )}
       </ScrollView>
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
-          {cardio ? <Button label={doneId ? "View session" : "Log session"} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? "Resume workout" : "Start workout"} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
+          {cardio && gps && !doneId ? (
+            <View style={{ gap: space.sm }}>
+              <Button label={gps === "ride" ? "Record ride" : "Record run"} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/run", params: { dayId: day.id, kind: gps } })} />
+              <Button label="Log it instead" variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
+            </View>
+          ) : cardio ? <Button label={doneId ? "View session" : "Log session"} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? "Resume workout" : "Start workout"} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
         </View>
     </View>
   );

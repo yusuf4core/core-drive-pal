@@ -7,6 +7,7 @@ import { AppState, Platform } from "react-native";
 import { registerFuelMutations } from "@/data/fuel";
 import { registerTrainMutations } from "@/data/train";
 import { watchWorkoutWrites } from "@/lib/breadcrumbs";
+import { getRunFinished, updateRunFinished } from "@/lib/gps-recorder";
 import { getFinished, updateFinished } from "@/lib/live-workout";
 import { DAY, persister, queryClient } from "./query-client";
 
@@ -16,6 +17,7 @@ registerFuelMutations(queryClient);
 // When a finish lands, the summary on screen learns the XP it earned.
 registerTrainMutations(queryClient, (id, xpEarned) => {
   if (getFinished()?.entry.id === id) updateFinished((f) => ({ ...f, xpEarned }));
+  if (getRunFinished()?.entry.id === id) updateRunFinished((f) => ({ ...f, xpEarned }));
 });
 
 // Writes made offline wait, are saved with the cache, and replay when the phone is back online, even after a restart.

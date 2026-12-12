@@ -1,0 +1,327 @@
+import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
+import { sessionTypeFor } from "@4core/core/music";
+import { formatDuration } from "@4core/core/tracking";
+import { performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { randomUUID } from "expo-crypto";
+import * as Linking from "expo-linking";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { MapPin, Pause, Play, Share2, Square, Trophy } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
+import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
+import { RouteMap } from "@/components/run/RouteMap";
+import { useActivePlan, useProfile } from "@/data/queries";
+import { useFinishRun } from "@/data/run";
+import { useAuth } from "@/lib/auth";
+import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGpsSession, resumeGpsSession, tickRun, useGpsSession, type LocationAccess, type RunFinished } from "@/lib/gps-recorder";
+import { haptic } from "@/lib/haptics";
+import { useMusic } from "@/lib/music";
+import { radius, space, Text, touch, useColours } from "@/ui";
+
+const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4c4", accent: "#c9a6ff", line: "rgba(255,255,255,0.24)" };
+
+/** Record a run, walk or ride with GPS: the start, the live screen and the finish summary. */
+export default function RunScreen() {
+  const { ready, run, finished } = useGpsSession();
+  const shown = useRef(false);
+  if (run || finished) shown.current = true;
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack.Screen options={{ statusBarStyle: "light" }} />
+      <View style={{ flex: 1, backgroundColor: DARK.bg }}>
+        {!ready ? null : run ? <Live run={run} /> : finished ? <Summary f={finished} /> : shown.current ? null : <Start />}
+      </View>
+    </>
+  );
+}
+
+function useNow(): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+function Pill({ label, onPress, solid = false, icon, wide = false }: { label: string; onPress: () => void; solid?: boolean; icon?: React.ReactNode; wide?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ minHeight: touch + 8, flexGrow: wide ? 1 : 0, paddingHorizontal: space.xl, borderRadius: radius.pill, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", backgroundColor: solid ? "#ffffff" : "transparent", borderWidth: solid ? 0 : 1, borderColor: DARK.line, opacity: pressed ? 0.8 : 1 })}
+    >
+      {icon}
+      <Text variant="bodyStrong" style={{ color: solid ? "#000000" : DARK.text }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// ---------------------------------------------------------------- Start
+
+function Start() {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const uid = useAuth().session?.user.id ?? null;
+  const params = useLocalSearchParams<{ dayId?: string; kind?: GpsKind }>();
+  const plan = useActivePlan();
+  const profile = useProfile();
+  const day = plan.data?.programme.days.find((d) => d.id === params.dayId) ?? null;
+  const [kind, setKind] = useState<GpsKind>(params.kind && GPS_KINDS.some((k) => k.id === params.kind) ? params.kind : /ride|bike|cycle/i.test(day?.title ?? "") ? "ride" : "run");
+  const [access, setAccess] = useState<LocationAccess | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void locationAccess().then(setAccess);
+  }, []);
+
+  const start = async () => {
+    if (!uid) return;
+    setError(null);
+    setBusy(true);
+    try {
+      // Asked here, when the first session starts, after the reason on screen.
+      const granted = access === "granted" || (access === "ask" && (await askLocation()));
+      if (!granted) {
+        setAccess(await locationAccess());
+        return;
+      }
+      haptic.success();
+      await beginGpsSession({ uid, id: randomUUID(), kind, unit: distanceUnitFor(profile.data?.units), dayId: day?.id ?? null, title: day?.title ?? null });
+    } catch {
+      setError("Couldn’t start recording. Check Location is on for 4Core in Settings.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const blocked = access === "denied" || access === "off";
+  return (
+    <View style={{ flex: 1, padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Text variant="label" style={{ color: DARK.muted }}>{day ? day.title : "Record a session"}</Text>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
+          <Text variant="bodyStrong" style={{ color: DARK.accent }}>Close</Text>
+        </Pressable>
+      </View>
+      <Text variant="display" style={{ color: DARK.text }}>{gpsKind(kind).label}</Text>
+      <View style={{ flexDirection: "row", gap: space.sm }}>
+        {GPS_KINDS.map((k) => (
+          <Pressable
+            key={k.id}
+            onPress={() => { haptic.selection(); setKind(k.id); }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: kind === k.id }}
+            style={{ flex: 1, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? "#ffffff" : DARK.surface }}
+          >
+            <Text variant="bodyStrong" style={{ color: kind === k.id ? "#000000" : DARK.text }}>{k.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flex: 1 }} />
+      <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <MapPin size={18} color={DARK.accent} />
+          <Text variant="label" style={{ color: DARK.text }}>{blocked ? (access === "off" ? "Location Services are off" : "Location is off for 4Core") : "Your location, only while you record"}</Text>
+        </View>
+        <Text style={{ color: DARK.muted }}>
+          {blocked
+            ? "Turn it on in Settings to measure distance, pace and your route."
+            : "4Core uses it to measure distance, pace and your route, and stops when you finish. It keeps recording with the screen locked. Routes stay private."}
+        </Text>
+      </View>
+      {error ? <Text style={{ color: "#ff8a80" }} accessibilityRole="alert">{error}</Text> : null}
+      {blocked ? (
+        <Pill label="Open Settings" solid onPress={() => void Linking.openSettings()} />
+      ) : (
+        <Pressable
+          onPress={() => void start()}
+          disabled={busy || access === null}
+          accessibilityRole="button"
+          accessibilityLabel={`Start ${gpsKind(kind).label.toLowerCase()}`}
+          style={({ pressed }) => ({ alignSelf: "center", width: 112, height: 112, borderRadius: 56, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.8 : 1 })}
+        >
+          <Text variant="heading" style={{ color: "#ffffff" }}>Start</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Live
+
+function Live({ run }: { run: GpsRun }) {
+  const insets = useSafeAreaInsets();
+  const now = useNow();
+  const finishRun = useFinishRun();
+  const plan = useActivePlan();
+  const { recovered } = useGpsSession();
+  const { active: musicApp } = useMusic();
+  const [musicOpen, setMusic] = useState<boolean | null>(null);
+  const music = musicOpen ?? musicApp !== null;
+  const day = plan.data?.programme.days.find((d) => d.id === run.dayId) ?? null;
+
+  // The clock notices a stop when the phone sends no fixes (it sends none while still).
+  useEffect(() => {
+    tickRun();
+  }, [now]);
+
+  const paused = run.status === "paused";
+  const pace = currentPace(run);
+  const avg = averagePace(run, now);
+  const sec = movingSec(run, now);
+
+  const finish = () => {
+    Alert.alert(`Finish ${gpsKind(run.kind).label.toLowerCase()}?`, undefined, [
+      { text: "Keep going", style: "cancel" },
+      {
+        text: "Finish",
+        onPress: () => {
+          void finishRun(run).then((r) => {
+            if (r === "discarded") {
+              haptic.warning();
+              Alert.alert("Too short to save", "Sessions under a minute or 100 m are not kept.");
+              router.back();
+            } else haptic.success();
+          });
+        },
+      },
+    ]);
+  };
+
+  const big = (value: string, label: string, size: number) => (
+    <View style={{ alignItems: "center" }} accessible accessibilityLabel={`${label}: ${value}`}>
+      <Text style={{ color: DARK.text, fontFamily: "Saira_700Bold", fontSize: size, lineHeight: size * 1.05, fontVariant: ["tabular-nums"] }} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+      <Text variant="label" style={{ color: DARK.muted }}>{label}</Text>
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.xl, gap: space.lg }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="label" style={{ color: DARK.muted }} numberOfLines={1}>{run.title}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? "#34c759" : "#ffb340" }} />
+            <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{recovered ? "Unfinished session" : GPS_STATUS_TEXT[run.status]}</Text>
+          </View>
+        </View>
+        <MusicButton open={music} onPress={() => setMusic(!music)} />
+      </View>
+      {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} /> : null}
+
+      <View style={{ flex: 1, justifyContent: "center", gap: space.xxl }}>
+        {big(formatDuration(sec), "Time", 96)}
+        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? "Miles" : "Kilometres", 80)}
+        <View style={{ flexDirection: "row" }}>
+          <View style={{ flex: 1 }}>{big(formatGpsPace(pace), `Pace ${paceUnit(run.unit)}`, 44)}</View>
+          <View style={{ flex: 1 }}>{big(formatGpsPace(avg), `Average ${paceUnit(run.unit)}`, 44)}</View>
+        </View>
+        {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>Paused while you’re still. It restarts when you move.</Text> : null}
+        {recovered ? <Text align="center" style={{ color: DARK.muted }}>4Core was closed during this session. Resume it, or finish to save what was recorded.</Text> : null}
+      </View>
+
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
+        {paused ? (
+          <>
+            <Pill label="Finish" icon={<Square size={18} color={DARK.text} fill={DARK.text} />} onPress={finish} wide />
+            <Pill label="Resume" solid icon={<Play size={18} color="#000000" fill="#000000" />} onPress={() => { haptic.tap(); void resumeGpsSession(); }} wide />
+          </>
+        ) : (
+          <Pressable
+            onPress={() => { haptic.tap(); void pauseGpsSession(); }}
+            accessibilityRole="button"
+            accessibilityLabel="Pause"
+            style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
+          >
+            <Pause size={36} color="#000000" fill="#000000" />
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Summary
+
+function Summary({ f }: { f: RunFinished }) {
+  const c = useColours();
+  const insets = useSafeAreaInsets();
+  const profile = useProfile();
+  const { entry } = f;
+  const cardio = entry.cardio!;
+  const unit = distanceUnitFor(profile.data?.units);
+  const stats = runStats(cardio, unit);
+  const credit = workoutCredit(entry.plannedSets, workingSetsDone(entry.exercises));
+  const line = performanceLine(credit);
+  const xp = useCountUp(f.xpEarned);
+  useSummaryPlays(f.xpEarned !== null);
+  const splits = splitRows(cardio);
+  const leave = (to: "/" | "/train") => {
+    router.dismissAll();
+    router.navigate(to);
+    setTimeout(clearRunFinished, 400);
+  };
+  const stat = (label: string, value: string, accent = false) => (
+    <View style={{ flexGrow: 1, flexBasis: "40%", backgroundColor: DARK.surface, borderRadius: radius.inner, padding: space.md, gap: 2 }}>
+      <Text variant="caption" style={{ color: DARK.muted }}>{label}</Text>
+      <Text variant="title" style={{ color: accent ? DARK.accent : DARK.text }}>{value}</Text>
+    </View>
+  );
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <PerformanceRing closes={credit.closes} share={credit.share} label={line.title} />
+        <View style={{ flex: 1 }}>
+          <Text variant="label" style={{ color: credit.closes ? DARK.accent : DARK.text }}>{line.title}</Text>
+          <Text variant="caption" style={{ color: DARK.muted }}>{line.detail}</Text>
+        </View>
+      </View>
+      <Text variant="display" style={{ color: DARK.text }}>{entry.title} done.</Text>
+      <RouteMap route={cardio.route} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
+        {stat("Distance", `${stats.distance} ${unit}`)}
+        {stat("Time", formatDuration(cardio.durationSec))}
+        {stat("Average pace", stats.pace)}
+        {f.elevation ? stat("Climb", `${f.elevation.gainM} m`) : null}
+        {stat("XP earned", xp === null ? "Syncing" : `+${xp} XP`, true)}
+      </View>
+      {entry.prs.length > 0 ? (
+        <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+            <Trophy size={18} color="#e5d4ff" />
+            <Text variant="label" style={{ color: "#e5d4ff" }}>New personal best</Text>
+          </View>
+          {entry.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
+        </View>
+      ) : null}
+      {splits.length ? (
+        <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
+          <Text variant="heading" style={{ color: DARK.text }}>Splits</Text>
+          {splits.map((s) => (
+            <View key={s.label} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Text style={{ color: DARK.muted }}>{s.label}</Text>
+              <Text variant="bodyStrong" style={{ color: s.fastest ? DARK.accent : DARK.text, fontVariant: ["tabular-nums"] }}>{s.time}{s.fastest ? "  Fastest" : ""}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <Text variant="caption" style={{ color: DARK.muted }}>Your route is private. Shared cards hide the first and last 200 m.</Text>
+      <View style={{ gap: space.md }}>
+        <Pressable onPress={() => router.push({ pathname: "/share/[id]", params: { id: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, borderRadius: radius.pill, backgroundColor: c.accent, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Share2 size={18} color={c.onAccent} />
+          <Text variant="bodyStrong" style={{ color: c.onAccent }}>Share {gpsKind((cardio.activity as GpsKind | undefined) ?? "run").label.toLowerCase()}</Text>
+        </Pressable>
+        <Pill label="Post to Squad" onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} />
+        <Pill label="Back to Today" solid onPress={() => leave("/")} />
+        <Pill label="View Training" onPress={() => leave("/train")} />
+      </View>
+    </ScrollView>
+  );
+}

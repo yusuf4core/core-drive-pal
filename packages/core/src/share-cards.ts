@@ -9,12 +9,14 @@ import { describeComparison, formatDistance, type WorkoutComparison } from "./sh
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import type { CoreId } from "./cores.ts";
 import type { LeagueTier } from "./game.ts";
+import { gpsKind, trimRouteEnds, type GpsKind } from "./gps-run.ts";
 import { finishedText, LEAGUE_SIZE, leagueCuts, resultTier, type LeagueResult } from "./league-week.ts";
 
-export const SHARE_CARD_IDS = ["summary", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
+export const SHARE_CARD_IDS = ["summary", "route", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
 export type ShareCardId = (typeof SHARE_CARD_IDS)[number];
 export const SHARE_CARD_LABELS: Record<ShareCardId, string> = {
   summary: "Summary",
+  route: "Route",
   exercises: "Exercises",
   muscles: "Muscle map",
   perspective: "Perspective",
@@ -55,6 +57,10 @@ export type ShareCards = {
   cores: { values: Record<CoreId, number>; closed: number; heading: string; line: string } | null;
   streakDays: number;
   coresStreakDays: number;
+  /** A GPS session's route with its first and last 200 m hidden, so no start or finish point is shared. Null when none. */
+  route: Array<[number, number]> | null;
+  /** "Run", "Walk" or "Ride" for a GPS session. */
+  activity: string | null;
 };
 
 /** The name on a card: the first word of the first name, and nothing under 16. */
@@ -150,7 +156,10 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
   add("prs", w.prs.length === 1 ? "Personal best" : "Personal bests", w.prs.length ? String(w.prs.length) : null);
   add("streak", "Streak", streakDays > 0 ? `${streakDays} ${streakDays === 1 ? "day" : "days"}` : null);
   const closed = Object.values(cores ?? {}).filter((v) => v >= 100).length;
+  const shared = w.cardio?.route.length ? trimRouteEnds(w.cardio.route) : [];
+  const route = shared.length >= 2 ? shared : null;
   const ids = SHARE_CARD_IDS.filter((id) => {
+    if (id === "route") return route !== null;
     if (id === "exercises") return list.length > 0;
     if (id === "muscles") return muscles.primary.length + muscles.secondary.length > 0;
     if (id === "cores") return closed > 0;
@@ -171,6 +180,8 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     streakDays,
     // The streak is today's, so the 4 Cores card only shows it with today's rings.
     coresStreakDays: w.date === today ? streakDays : 0,
+    route,
+    activity: w.cardio?.activity && ["run", "walk", "ride"].includes(w.cardio.activity) ? gpsKind(w.cardio.activity as GpsKind).label : w.cardio ? "Run" : null,
   };
 }
 

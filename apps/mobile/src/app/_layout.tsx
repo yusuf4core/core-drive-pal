@@ -11,6 +11,8 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { Celebrations } from "@/components/celebrate/Celebrations";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
+// Also defines the background location task, which must exist before the OS delivers any fix.
+import { GpsSessionSync } from "@/components/GpsSessionSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { CalorieSync } from "@/components/CalorieSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
@@ -205,6 +207,7 @@ function RootStack() {
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="run/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
           <Stack.Screen name="music/apps" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="music/list" options={sheet(c, [0.6, 1])} />
@@ -256,6 +259,7 @@ function RootStack() {
       </Stack>
       {step === "home" && uid ? <LiveWorkoutSync uid={uid} /> : null}
       {step === "home" && uid ? <GoalPlanSync /> : null}
+      {step === "home" && uid ? <GpsSessionSync uid={uid} /> : null}
       {step === "home" && uid ? <TimeZoneSync uid={uid} /> : null}
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {step === "home" && uid ? <CalorieSync /> : null}

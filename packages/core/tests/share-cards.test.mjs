@@ -17,7 +17,7 @@ describe("share cards", () => {
   it("leaves out cards with nothing to show", () => {
     expect(make({ volumeKg: 0 }).ids).not.toContain("perspective");
     const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores, today: DEMO_CARDIO_WORKOUT.date, streakDays: 0 });
-    expect(run.ids).toEqual(["summary", "perspective", "cores", "photo", "sticker"]);
+    expect(run.ids).toEqual(["summary", "route", "perspective", "cores", "photo", "sticker"]);
     expect(run.stats.map((s) => s.id)).toEqual(["duration", "distance", "pace", "prs"]);
   });
 
@@ -102,4 +102,27 @@ describe("the league card", () => {
     expect(leagueShare({ ...r, rank: 26, outcome: "demoted" }, jake)).toMatchObject({ title: "Back to Silver", body: "Top 7 next week moves me up.", tier: "Silver" });
   });
   it("no name under 16", () => expect(leagueShare({ ...r, outcome: "stayed" }, { firstName: "Jake", age: 15 }).firstName).toBeNull());
+});
+
+describe("route card", async () => {
+  const { shareCards: cards } = await import("../src/share-cards.ts");
+  const { haversineM } = await import("../src/gps-run.ts");
+  const { DEMO_CARDIO_WORKOUT } = await import("../src/share.ts");
+  const line = (metres) => Array.from({ length: metres / 10 + 1 }, (_, i) => [51.5 + (i * 10) / 111_195.08, -0.12]);
+  const run = (route) => ({ ...DEMO_CARDIO_WORKOUT, cardio: { ...DEMO_CARDIO_WORKOUT.cardio, route, source: "GPS", activity: "ride" } });
+  const make = (w) => cards({ workout: w, firstName: "Sam", age: 30, cores: null, today: w.date, streakDays: 0 });
+  it("shares the route without its first and last 200 m", () => {
+    const route = line(2000);
+    const c = make(run(route));
+    expect(c.ids).toContain("route");
+    expect(c.activity).toBe("Ride");
+    const at = (p) => ({ lat: p[0], lng: p[1] });
+    expect(haversineM(at(route[0]), at(c.route[0]))).toBeGreaterThanOrEqual(199);
+    expect(haversineM(at(route.at(-1)), at(c.route.at(-1)))).toBeGreaterThanOrEqual(199);
+  });
+  it("has no route card when the route is too short to hide its ends", () => {
+    const c = make(run(line(300)));
+    expect(c.ids).not.toContain("route");
+    expect(c.route).toBeNull();
+  });
 });
