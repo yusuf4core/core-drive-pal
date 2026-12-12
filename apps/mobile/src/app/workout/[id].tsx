@@ -61,7 +61,8 @@ export default function WorkoutScreen() {
           </Card>
         ) : null}
 
-        {w.exercises.map((e, i) => (
+        {/* An imported activity is one block of time: the stats above say it all, with no sets to list. */}
+        {imported ? null : w.exercises.map((e, i) => (
           <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }}>
             <Text variant="subheading">{e.name}</Text>
             {e.note ? <Text variant="caption" tone="muted">{e.note}</Text> : null}
