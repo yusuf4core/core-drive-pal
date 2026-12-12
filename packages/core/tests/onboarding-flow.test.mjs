@@ -125,9 +125,12 @@ describe("small rules", () => {
 });
 
 describe("resuming after sign-in", () => {
-  const steps = { recovering: false, hasPlan: true, hasUsername: true, pendingInvite: false };
+  const steps = { recovering: false, hasProfile: true, hasPlan: true, hasUsername: true, pendingInvite: false };
   it("goes to the first unfinished step", () => {
     expect(nextSignedInStep({ ...steps, recovering: true, hasPlan: false })).toBe("reset-password");
+    // A new Google or Apple account finishes its profile in onboarding before anything else.
+    expect(nextSignedInStep({ ...steps, hasProfile: false, hasPlan: false, hasUsername: false })).toBe("profile");
+    expect(nextSignedInStep({ ...steps, recovering: true, hasProfile: false })).toBe("reset-password");
     expect(nextSignedInStep({ ...steps, hasPlan: false, hasUsername: false })).toBe("plan");
     expect(nextSignedInStep({ ...steps, hasUsername: false, pendingInvite: true })).toBe("username");
     expect(nextSignedInStep({ ...steps, pendingInvite: true })).toBe("join");

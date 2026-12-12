@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { providerFirstName, socialSignInError, socialSignInMessage, socialSignInStep } from "../src/social-sign-in.ts";
+import { finishProfileError, keepNewAccount, providerFirstName, socialSignInError, socialSignInMessage, socialSignInStep } from "../src/social-sign-in.ts";
 
 describe("after a Google sign-in", () => {
   it("an existing account (a linked password account too) just signs in", () => {
@@ -10,10 +10,24 @@ describe("after a Google sign-in", () => {
   it("a new account with onboarding answers gets its profile from them", () => {
     expect(socialSignInStep({ hasProfile: false, hasAnswers: true })).toBe("create-profile");
   });
-  it("a new account without answers goes through onboarding first", () => {
-    expect(socialSignInStep({ hasProfile: false, hasAnswers: false })).toBe("needs-onboarding");
-    expect(socialSignInMessage("needs-onboarding", "google")).toContain("Answer a few questions");
+  it("a new account from Sign in is kept, and onboarding finishes its profile", () => {
+    expect(socialSignInStep({ hasProfile: false, hasAnswers: false })).toBe("finish-profile");
+    expect(socialSignInMessage("finish-profile", "google")).toBe("Your Google account is new to 4Core. Answer a few questions to finish.");
     expect(socialSignInMessage("signed-in", "google")).toBeNull();
+    expect(socialSignInMessage("create-profile", "google")).toBeNull();
+  });
+  it("says why finishing the profile failed, and spots the server's 16+ check", () => {
+    expect(finishProfileError("You must be 16 or over to use 4Core.")).toEqual({ message: "You must be 16 or over to use 4Core.", underAge: true });
+    expect(finishProfileError("Network request failed").underAge).toBe(false);
+    expect(finishProfileError("Network request failed").message).toContain("connection");
+    expect(finishProfileError("boom")).toEqual({ message: "Couldn’t finish your account. Try again.", underAge: false });
+    // Never mistaken for the age check: that deletes the account.
+    expect(finishProfileError("Could not parse the message").underAge).toBe(false);
+  });
+  it("is deleted only if they are under 16 or stop onboarding", () => {
+    expect(keepNewAccount("finished")).toBe(true);
+    expect(keepNewAccount("under-16")).toBe(false);
+    expect(keepNewAccount("cancelled")).toBe(false);
   });
 });
 

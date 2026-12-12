@@ -1,7 +1,7 @@
 // Google sign-in on the phone (and Apple, behind FEATURES.appleSignIn). The native sheet hands back an ID token, which
 // signs in to Supabase directly: no web pop-up. What happens next is decided in core (socialSignInStep).
 import { deleteMyAccount, hasProfile, signInWithIdToken, startProfile } from "@4core/api";
-import { providerFirstName, socialSignInError, socialSignInStep, type SocialProvider, type SocialSignInStep } from "@4core/core/social-sign-in";
+import { keepNewAccount, providerFirstName, socialSignInError, socialSignInStep, type NewAccountExit, type SocialProvider, type SocialSignInStep } from "@4core/core/social-sign-in";
 import { GoogleSignin, isErrorWithCode, statusCodes } from "@react-native-google-signin/google-signin";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from "expo-crypto";
@@ -58,9 +58,10 @@ async function appleToken(): Promise<Token | null> {
 
 /**
  * Signs in with Google or Apple. An existing account (a password account with the same email included) signs in.
- * A new account gets its profile from `answers` (signing up from onboarding); without answers it is deleted again and
- * the caller sends the person through onboarding. `onNewAccount` runs before the app sees the session, so the answers
- * on the phone are saved to it (useSaveOnboarding).
+ * A new account gets its profile from `answers` (signing up from onboarding). Without answers (Sign in tapped first) it
+ * is kept and stays signed in: the root layout sends it through onboarding, which ends in finishNewProfile, or in
+ * abandonNewAccount for an under 16 or someone who stops. `onNewAccount` runs before the app sees the session, so the
+ * answers on the phone are saved to it (useSaveOnboarding).
  */
 export async function continueWith(provider: SocialProvider, opts: { answers?: SignUpAnswers; onNewAccount?: (email: string) => void } = {}): Promise<SocialResult> {
   let token: Token | null;
@@ -81,12 +82,8 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
     if (step === "create-profile" && opts.answers) {
       await startProfile(db, { dateOfBirth: opts.answers.dateOfBirth, firstName: providerFirstName(token.givenName, token.fullName), marketingConsent: opts.answers.marketingConsent });
       if (user.email) opts.onNewAccount?.(user.email);
-    } else if (step === "needs-onboarding") {
-      // Nothing is kept for someone who has not been through onboarding: not even their email.
-      await deleteMyAccount(db).catch(() => undefined);
-      await db.auth.signOut({ scope: "local" });
-      if (provider === "google") await GoogleSignin.signOut().catch(() => null);
     }
+    // "finish-profile": kept, signed in and without a profile. The root layout sends it to onboarding.
     return { kind: "done", step, email: user.email };
   } catch (e) {
     await db.auth.signOut({ scope: "local" }).catch(() => undefined);
@@ -94,6 +91,31 @@ export async function continueWith(provider: SocialProvider, opts: { answers?: S
   } finally {
     release();
   }
+}
+
+/**
+ * Finishes a new Google or Apple account's profile from onboarding: the date of birth checked there (16+) and the
+ * consent. Returns the account's email, so the root layout saves the rest of the answers to it.
+ */
+export async function finishNewProfile(input: { dateOfBirth: string; marketingConsent: boolean }): Promise<string | null> {
+  const { data } = await db.auth.getUser();
+  const meta = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  await startProfile(db, { dateOfBirth: input.dateOfBirth, firstName: providerFirstName(text(meta["given_name"]), text(meta["full_name"]) ?? text(meta["name"])), marketingConsent: input.marketingConsent });
+  crumb("social:profile-finished");
+  return data.user?.email ?? null;
+}
+
+/**
+ * Deletes a new Google or Apple account that has no profile yet, and signs out: they are under 16, or stopped
+ * onboarding (keepNewAccount in core). Nothing is kept, not even the email.
+ */
+export async function abandonNewAccount(exit: Exclude<NewAccountExit, "finished">): Promise<void> {
+  if (keepNewAccount(exit)) return;
+  crumb("social:abandoned", { exit });
+  await deleteMyAccount(db).catch(() => undefined);
+  await db.auth.signOut({ scope: "local" }).catch(() => undefined);
+  await signOutOfProviders();
 }
 
 /** Forgets the Google account on the phone too, so the next sign-in can choose another. */

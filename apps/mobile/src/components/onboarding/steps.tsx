@@ -428,6 +428,51 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
   );
 }
 
+/**
+ * The last step for a new Google or Apple account (Sign in tapped first): it is already signed in, so there is no email
+ * or password. The consent, then Finish makes the profile.
+ */
+export function FinishProfileStep({ a, age, update, busy, serverError, onFinish, onCancel, frame }: {
+  a: OnboardingAnswers;
+  age: number;
+  update: Update;
+  busy: boolean;
+  serverError: string | null;
+  onFinish: () => void;
+  onCancel: () => void;
+  frame: Frame;
+}) {
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const disabled = !a.healthConsent;
+  return (
+    <StepFrame {...frame} footer={(
+      <>
+        <Button label="Finish" onPress={onFinish} loading={busy} disabled={disabled} />
+        {disabled ? <Text variant="caption" tone="muted" align="center">Tick the first box to continue.</Text> : null}
+        <LinkButton label="Privacy and terms" onPress={() => setPrivacyOpen(true)} />
+        <LinkButton label="Cancel and delete this account" onPress={onCancel} />
+      </>
+    )}>
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>Finish your account</Title>
+          <Sub>Keep your plan, streak and points.</Sub>
+        </View>
+        <View style={{ gap: 14 }}>
+          <CheckRow label="I agree 4Core uses my health and training data to build my plan." checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
+          {showMarketingConsent(age) ? <CheckRow label="Send me offers and news" checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
+        </View>
+        {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
+        <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy and terms">
+          <Text>
+            4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or groups. You can export or delete your data any time in Profile.
+          </Text>
+        </Sheet>
+      </>
+    </StepFrame>
+  );
+}
+
 export function CheckEmailStep({ frame, email, sentAt, onVerify, onResend, onChangeEmail, onSignIn }: {
   frame: Frame;
   email: string;
