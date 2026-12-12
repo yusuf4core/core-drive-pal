@@ -1,8 +1,9 @@
 // Building blocks for the onboarding screens, matching the retired web demo (apps/web, in git history).
 import { Check, ChevronLeft, Info } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { fonts, radius, space, Text, useColours } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
@@ -20,9 +21,12 @@ export function Sub({ children, center = false }: { children: ReactNode; center?
 
 export type Frame = { progress: { value: number; total: number } | null; onBack?: (() => void) | null; top?: ReactNode };
 
+const FADE = 28;
+
 /** The frame every step sits in: progress bar, back button, scrolling content and actions pinned below. */
 export function StepFrame({ progress, onBack, top, children, footer }: Frame & { children: ReactNode; footer: ReactNode }) {
   const c = useColours();
+  const [footerHeight, setFooterHeight] = useState(0);
   return (
     <SafeAreaView edges={["top", "bottom", "left", "right"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
@@ -39,10 +43,28 @@ export function StepFrame({ progress, onBack, top, children, footer }: Frame & {
             {top}
           </View>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.xxl, justifyContent: "space-between" }}>
-          <View style={{ gap: space.xl }}>{children}</View>
-          <View style={{ gap: space.sm }}>{footer}</View>
-        </ScrollView>
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space.xl, paddingBottom: footerHeight + space.xl, gap: space.xl }}
+            scrollIndicatorInsets={{ bottom: footerHeight }}
+          >
+            {children}
+          </ScrollView>
+          {/* Pinned above the safe area at every text size. Content scrolls behind it, fading out above it. */}
+          <View pointerEvents="box-none" onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+            <Svg pointerEvents="none" width="100%" height={FADE} style={{ position: "absolute", top: -FADE, left: 0, right: 0 }}>
+              <Defs>
+                <LinearGradient id="footer-fade" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={c.bg} stopOpacity={0} />
+                  <Stop offset="1" stopColor={c.bg} stopOpacity={1} />
+                </LinearGradient>
+              </Defs>
+              <Rect x="0" y="0" width="100%" height={FADE} fill="url(#footer-fade)" />
+            </Svg>
+            <View style={{ gap: space.sm, paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: c.bg }}>{footer}</View>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
