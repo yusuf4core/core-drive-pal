@@ -113,7 +113,7 @@ export default function LogSheet() {
             <Tile icon={<Utensils size={22} color={c.accentText} />} title="Search food" detail="UK foods and barcodes" onPress={() => go({ pathname: "/log/food", params: { meal } })} />
             <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title="Start workout" detail="Today’s session" onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
             <Tile icon={<Footprints size={22} color={c.core.performance} />} title="Record a run" detail="Run, walk or ride with GPS" onPress={() => { router.dismissAll(); router.push("/run"); }} />
-            <Tile icon={<Timer size={22} color={c.core.performance} />} title="Log a session" detail="Class, club run or sport" onPress={() => go("/log/session")} />
+            <Tile icon={<Timer size={22} color={c.core.performance} />} title="Log activity" detail="Swim, padel, yoga and more" onPress={() => go("/log/activity")} />
             <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title="Log sleep" detail="Last night" onPress={() => go("/log/sleep")} />
             <Tile icon={<Scale size={22} color={c.core.energy} />} title="Log weight" detail="Only you see it" onPress={() => go("/log/weight")} />
           </View>

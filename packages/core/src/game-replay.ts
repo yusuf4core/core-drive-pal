@@ -34,13 +34,20 @@ import type { Programme } from "./programmes.ts";
 import { isBodyResponse } from "./body-response.ts";
 import { streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
+import { activityById, extraActivityKcal } from "./activities.ts";
 import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
 import { LEVEL_LABELS, STANDARD_LIFTS } from "./strength-standards.ts";
 import { countsInLeague, currentScoring, scoringRulesAt, SCORING_VERSIONS, type ScoringRules } from "./scoring.ts";
 
-/** The day's targets by the scoring version in force: versions before 4 keep the first formula. */
-export function targetsBy(rules: Pick<ScoringRules, "targets">, profile: UserProfile, age: number, trainingDay: boolean): DailyTargets {
-  return rules.targets === "engine" ? profileDayTargets(profile, age, trainingDay) : computeTargets(profile, age, trainingDay);
+/**
+ * The day's targets by the scoring version in force: versions before 4 keep the first formula. From version 4 the
+ * energy of extra activities logged that day (Log activity, capped) is added to calories, as carbohydrate.
+ */
+export function targetsBy(rules: Pick<ScoringRules, "targets">, profile: UserProfile, age: number, trainingDay: boolean, activityKcal = 0): DailyTargets {
+  if (rules.targets !== "engine") return computeTargets(profile, age, trainingDay);
+  const t = profileDayTargets(profile, age, trainingDay);
+  const extra = Math.max(0, Math.round(activityKcal));
+  return extra > 0 ? { ...t, kcal: t.kcal + extra, carbs: t.carbs + Math.round(extra / 4) } : t;
 }
 import { isMuscleRegion, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 
@@ -78,6 +85,8 @@ export type ReplayWorkout = {
   dayId?: string | undefined;
   /** The workout's sets, for muscle levels. Missing: the workout counts for nothing on the muscle map. */
   sets?: Array<Omit<MapSet, "date">> | undefined;
+  /** Net energy of a Log activity entry (its manual cardio summary). Missing: none. */
+  activityKcal?: number | null | undefined;
 };
 
 /** An XP award and the scoring version that made it. */
@@ -278,7 +287,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     const rules = scoringRulesAt(at, versions);
     const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
     const training = input.plan ? isPlanDay(input.plan, new Date(y, m - 1, d, 12), workoutsSoFar.filter((w) => w.programmeId && w.dayId).map((w) => ({ id: w.id, programmeId: w.programmeId!, dayId: w.dayId!, date: w.date }))) : false;
-    const t = targetsBy(rules, input.profile, input.age, training);
+    const t = targetsBy(rules, input.profile, input.age, training, extraActivityKcal(workoutsSoFar.filter((w) => w.date === date)));
     const eaten = foodsSoFar.filter((f) => f.date === date);
     const night = sleepSoFar.get(date);
     const cores = buildCores({
@@ -509,6 +518,8 @@ export type ReplayRows = {
     imported_from?: string | null;
     /** The workout's sets, when read with it. Working sets done are counted from these. */
     workout_sets?: Array<{ done: boolean; set_type: string; exercise_id?: string; exercise_name?: string; weight_kg?: number | string; reps?: number }> | null;
+    /** Its cardio summary, when read with it. A manual one from Log activity carries the activity's energy. */
+    cardio_sessions?: Array<{ source: string; activity: string; calories: number | string }> | null;
   }>;
   /** Muscle weights for custom exercises (exercise_muscles rows with a user). */
   exerciseMuscles?: Array<{ exercise_id: string; region: string; weight: number | string }> | null;
@@ -647,6 +658,7 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
         ...(w.programme_id && w.day_id ? { programmeId: w.programme_id, dayId: w.day_id } : {}),
         workingSets: w.workout_sets ? workingSetsDone([{ sets: w.workout_sets.map((s) => ({ done: s.done, setType: s.set_type })) }]) : null,
         sets: w.workout_sets?.filter((s) => s.exercise_id).map((s) => ({ exerciseId: s.exercise_id!, name: s.exercise_name, weightKg: Number(s.weight_kg ?? 0), reps: s.reps ?? 0, done: s.done, setType: s.set_type })),
+        activityKcal: activityKcalOf(w.cardio_sessions),
       })),
     muscleWeights: muscleWeightsFromRows(rows.exerciseMuscles ?? []),
     knownLifts: (rows.knownLifts ?? []).filter((k) => isStandardLift(k.lift)).map((k) => ({ lift: k.lift as KnownLift["lift"], weightKg: Number(k.weight_kg), reps: k.reps, date: k.entered_on, exerciseId: k.exercise_id ?? null })),
@@ -687,6 +699,12 @@ function isStandardLift(x: string): boolean {
 }
 
 /** exercise_muscles rows as a map from exercise id to its weights. */
+/** A Log activity entry's energy: a manual cardio summary for a known activity. Anything else adds none. */
+function activityKcalOf(cardio: ReadonlyArray<{ source: string; activity: string; calories: number | string }> | null | undefined): number | null {
+  const c = cardio?.find((x) => x.source === "Manual" && activityById(x.activity));
+  return c ? Math.max(0, Number(c.calories) || 0) : null;
+}
+
 export function muscleWeightsFromRows(rows: Array<{ exercise_id: string; region: string; weight: number | string }>): Record<string, MuscleWeight[]> {
   const out: Record<string, MuscleWeight[]> = {};
   for (const r of rows) if (isMuscleRegion(r.region)) (out[r.exercise_id] ??= []).push({ region: r.region, weight: Number(r.weight) });

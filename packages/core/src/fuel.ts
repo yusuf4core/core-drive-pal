@@ -538,6 +538,8 @@ export type LiveCoresInput = {
   /** Calories burned in the day's finished workouts, and whether the member adds a share back to the target. */
   burnedKcal?: number;
   burnBack?: boolean;
+  /** Energy of the day's extra Log activity sessions (dayActivityKcal), added to the target as game-sync does. */
+  activityKcal?: number;
   /** Readiness from a connected watch, 0 to 100, used when the member has not rated their sleep. */
   watchReadiness?: number | null;
 };
@@ -564,7 +566,7 @@ export type LiveCores = {
 export function liveCores(input: LiveCoresInput): LiveCores {
   const base = profileDayTargets(input.profile, input.age, input.trainingDay);
   // Burned calories put back on the day go to carbs, the fuel for training. Protein and fat stay as set.
-  const extra = burnBackKcal({ enabled: input.burnBack === true, age: input.age, burnedKcal: input.burnedKcal ?? 0 });
+  const extra = burnBackKcal({ enabled: input.burnBack === true, age: input.age, burnedKcal: input.burnedKcal ?? 0 }) + Math.max(0, Math.round(input.activityKcal ?? 0));
   const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
   const total = sumNutrients(input.entries.map((e) => e.nutrients));
   const canCount = input.entries.filter((e) => e.kind === "4core").reduce((n, e) => n + e.qty, 0);

@@ -304,6 +304,52 @@ two lifts, the swap uses the same ratio (a test checks).
 What was typed and which alternative it was are kept (`known_lifts.exercise_id`), so the estimate can be redone if a
 rule changes.
 
+## Log activity
+
+From the + button, for anything done away from the logger. Pick it from a searchable list (generic words only, a
+test checks), then how long, how hard (Easy, Moderate or Hard; in Advanced mode an RPE, where 4 and under is easy, 5
+and 6 moderate, 7 and up hard), and optionally how far and a note.
+
+- **Energy:** `(MET - 1) x kg x hours`, the same net formula as the plan’s training energy, rounded to 5 kcal. METs
+  are rounded from the 2024 Adult Compendium (Herrmann et al. 2024) and grouped by effort. With no weight saved, 65 kg
+  (women) or 80 kg (men).
+- **Energy core:** from scoring version 4, an extra activity’s energy is added to that day’s calorie target, as
+  carbohydrate, at most 1,000 kcal a day. An activity that counts as the planned session adds nothing more: the
+  training-day target already has it. The phone and game-sync use the same rule.
+- **Performance and XP:** it is saved as a finished workout, so it goes through the workout rules: 50 XP, at most 2
+  workouts a day, inside the daily XP cap.
+- **Planned sessions:** it counts as the matching session in the plan at 80% of the planned time, as GPS sessions do.
+  Short of that it is an extra session with the share it reached: that share of XP and of Performance, which it
+  never closes. With nothing to stand in for, a session under 20 minutes earns its share (10 minutes is half).
+- **Limits:** 5 minutes to 5 hours a log; a distance only for activities that have one, and never faster than is
+  believable for the time (below); notes up to 280 characters.
+
+| Activity | Easy | Moderate | Hard | Distance |
+| --- | --- | --- | --- | --- |
+| Swim | 6 | 8.3 | 10 | up to 6 km/h |
+| Cycle | 4 | 6.8 | 10 | up to 60 km/h |
+| Row | 4.8 | 7 | 8.5 | up to 20 km/h |
+| Walk | 3 | 3.8 | 5 | up to 8 km/h |
+| Hike | 5.3 | 6 | 7.8 | up to 8 km/h |
+| Yoga | 2.5 | 3 | 4 | no |
+| Pilates | 2.8 | 3 | 3.8 | no |
+| Climbing | 5 | 5.8 | 8 | no |
+| Football | 5 | 7 | 10 | no |
+| Rugby | 6.3 | 8.3 | 10 | no |
+| Basketball | 4.5 | 6.5 | 8 | no |
+| Tennis | 5 | 7.3 | 8 | no |
+| Padel | 4.5 | 6 | 7.3 | no |
+| Squash | 5.8 | 7.3 | 10 | no |
+| Boxing | 5.5 | 7.8 | 9 | no |
+| Martial arts | 5.3 | 7.5 | 10.3 | no |
+| Dance | 4 | 5.5 | 7.8 | no |
+| HIIT class | 5 | 8 | 10 | no |
+| Spin class | 5.5 | 8.5 | 10 | no |
+| Ski | 4.3 | 5.3 | 8 | no |
+| Snowboard | 4.3 | 5.3 | 8 | no |
+| Surf | 3 | 4 | 5 | no |
+| Other | 3.5 | 5 | 7 | no |
+
 ## Existing members
 
 The engine runs on saved answers. On the first launch after release, a member whose plan was never edited gets the new

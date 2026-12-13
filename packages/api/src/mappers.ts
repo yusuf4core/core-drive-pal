@@ -319,7 +319,7 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
             splits: cardio.splits as unknown as CardioSummary["splits"],
             route: cardio.route as unknown as CardioSummary["route"],
             source: cardio.source,
-            ...(cardio.source === "GPS" ? { activity: cardio.activity } : {}),
+            ...(cardio.source === "GPS" || cardio.source === "Manual" ? { activity: cardio.activity } : {}),
             ...(cardio.elevation_gain_m !== null && cardio.elevation_gain_m !== undefined ? { elevationGainM: cardio.elevation_gain_m } : {}),
           },
         }

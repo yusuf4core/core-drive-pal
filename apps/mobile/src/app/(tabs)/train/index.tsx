@@ -129,7 +129,7 @@ export default function TrainScreen() {
             <Card style={{ gap: space.xs, padding: space.lg }}>
               <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>Workouts</Text>
               <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
-              <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log a session" detail="Class or club run" onPress={() => router.push("/log/session")} />
+              <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log activity" detail="Swim, padel, yoga and more" onPress={() => router.push("/log/activity")} />
               <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
               <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
               <LinkRow icon={<Activity size={16} color={c.accentText} />} label="Progress" detail="Muscle map and photos" onPress={() => router.push("/progress")} />
