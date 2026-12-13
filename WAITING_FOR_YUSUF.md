@@ -85,10 +85,8 @@ Things only you can do. Everything else is built around them, behind a flag or p
 2. Done 13 December: migration `20261228090000_who_can_find_me.sql` applied (test:rls 477/477) and `game-sync`
    redeployed (test:functions 29/29, test:game-sync 15/15).
 
-3. **The support email address.** The app shows and emails `support@4corenutrition.com` (`apps/mobile/src/lib/support.ts`).
-   Tell me the real one. Then in Supabase > Edge Functions > Secrets add `SUPPORT_EMAIL` (where reports go) and, once
-   app.4corefuel.com is verified in Resend, `SUPPORT_FROM` (for example `4Core <support@app.4corefuel.com>`). Until
-   `SUPPORT_EMAIL` is set, reports are saved in `bug_reports` but not emailed.
+3. Done 13 December: `support@4corenutrition.com` is the real support address (Yusuf is setting up the inbox).
+   `SUPPORT_EMAIL`, `SUPPORT_FROM` and `RESEND_API_KEY` are set.
 
 4. Done 13 December: the help page has Yusuf’s text, with menu paths and facts matched to the app.
 
@@ -101,3 +99,6 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 7. **4Core Plus.** Subscription shows a placeholder and Restore purchases (Apple requires it). It does the work once
    RevenueCat is added (`apps/mobile/src/lib/purchases.ts`).
+
+8. **After Apple approval.** Restore the Apple Health wording in Nutrition, Privacy and safety and the steps
+   challenge (they say Google Health and Health Connect until Apple Health is built). Listed under TODO in CLAUDE.md.

@@ -285,3 +285,5 @@ bun run auth:smtp -- --domain-verified
   in the Online Safety Act risk assessment (photos go only to friends and groups). Revisit before public posts, or at
   10,000 members, whichever comes first.
 - Mobile onboarding: switch on Sign in with Apple once the Apple account is approved, and join groups from invites.
+- Once the Apple developer account is approved and Apple Health is built: restore the Apple Health wording in Nutrition
+  (`settings/nutrition.tsx`), Privacy and safety (`settings/privacy.tsx`) and the steps challenge (`squad/challenge/new.tsx`).
