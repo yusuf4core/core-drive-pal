@@ -7,6 +7,7 @@ import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } f
 import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
+import { formatDistance as formatDistanceIn, formatTonnage, METRIC, weightValue, type Units, type WeightUnit } from "./units.ts";
 import type { CoreId } from "./cores.ts";
 import type { LeagueTier } from "./game.ts";
 import { gpsKind, trimRouteEnds, type GpsKind } from "./gps-run.ts";
@@ -81,7 +82,7 @@ export function bestSet(e: LoggedExercise): LoggedSet | null {
 }
 
 /** A set on a card: "80 kg × 8", "+10 kg × 6", "12 reps", "45 sec". */
-export function bestSetText(e: LoggedExercise): string {
+export function bestSetText(e: LoggedExercise, unit: WeightUnit = "kg"): string {
   const s = bestSet(e);
   if (!s) return "";
   const meta = exerciseById(canonicalExerciseId(e.exerciseId, e.name));
@@ -89,7 +90,7 @@ export function bestSetText(e: LoggedExercise): string {
   if (meta?.unit) return unitAmount(s.reps, meta.unit);
   if (type === "time" || type === "cardio" || type === "intervals") return `${s.reps} sec`;
   if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return `${s.reps} ${s.reps === 1 ? "rep" : "reps"}`;
-  const load = isAssistedExercise(meta) ? `${s.weightKg} kg assist` : formatTrackedWeight(s.weightKg, type);
+  const load = isAssistedExercise(meta) ? `${weightValue(s.weightKg, unit, unit === "lb" ? 1 : 2)} ${unit} assist` : formatTrackedWeight(s.weightKg, type, false, unit);
   return `${load} × ${s.reps}${type === "loaded-time" ? " sec" : ""}`;
 }
 
@@ -120,6 +121,9 @@ export function muscleLine(regions: readonly MuscleRegion[], n = 3): string {
 
 /** Older records were saved as "80kg x 8". */
 const tidyPr = (p: string) => p.replace(/(\d)\s*kg\s*[x×]\s*(\d)/g, "$1 kg × $2");
+/** A saved personal best ("80 kg × 8") in the member's weight unit. */
+export const prInUnit = (p: string, unit: WeightUnit) =>
+  unit === "kg" ? tidyPr(p) : tidyPr(p).replace(/(\d+(?:\.\d+)?) kg/g, (_m, kg: string) => `${weightValue(Number(kg), "lb", 1)} lb`);
 
 export const streakText = (days: number) => `${days}-day streak`;
 
@@ -133,10 +137,12 @@ export type ShareInput = {
   today: string;
   streakDays: number;
   weights?: Record<string, MuscleWeight[]> | undefined;
+  /** The member's units. Metric when left out. */
+  units?: Units | undefined;
 };
 
 /** Every card for a workout. Cards with nothing to show are left out. */
-export function shareCards({ workout: w, firstName, age, cores, today, streakDays, weights }: ShareInput): ShareCards {
+export function shareCards({ workout: w, firstName, age, cores, today, streakDays, weights, units = METRIC }: ShareInput): ShareCards {
   const list = merged(w.exercises);
   const sets = list.reduce((n, e) => n + working(e).length, 0);
   const muscles = musclesTrained(w, weights);
@@ -146,10 +152,10 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
   };
   add("duration", "Duration", w.cardio ? formatDuration(w.cardio.durationSec) : w.durationMin > 0 ? `${w.durationMin} min` : null);
   if (w.cardio) {
-    add("distance", "Distance", `${formatDistance(w.cardio.distanceKm)} km`);
-    add("pace", "Pace", w.cardio.avgPaceSecKm > 0 ? formatPace(w.cardio.avgPaceSecKm) : null);
+    add("distance", "Distance", units.distance === "mi" ? formatDistanceIn(w.cardio.distanceKm, "mi") : `${formatDistance(w.cardio.distanceKm)} km`);
+    add("pace", "Pace", w.cardio.avgPaceSecKm > 0 ? formatPace(w.cardio.avgPaceSecKm, units.distance) : null);
   } else {
-    add("volume", "Volume", w.volumeKg > 0 ? `${Math.round(w.volumeKg).toLocaleString("en-GB")} kg` : null);
+    add("volume", "Volume", w.volumeKg > 0 ? formatTonnage(w.volumeKg, units.weight) : null);
     add("sets", "Sets", sets ? String(sets) : null);
     add("exercises", "Exercises", list.length ? String(list.length) : null);
   }
@@ -174,8 +180,8 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     title: w.title,
     date: new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
     stats,
-    prs: w.prs.map(tidyPr),
-    exercises: list.map((e) => ({ name: e.name, sets: `${working(e).length} ${working(e).length === 1 ? "set" : "sets"}`, best: bestSetText(e) })),
+    prs: w.prs.map((p) => prInUnit(p, units.weight)),
+    exercises: list.map((e) => ({ name: e.name, sets: `${working(e).length} ${working(e).length === 1 ? "set" : "sets"}`, best: bestSetText(e, units.weight) })),
     muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
     comparison: describeComparison(w),
     cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? "4 Cores today" : `4 Cores, ${new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`, line: closed === 4 ? "All 4 closed" : `${closed} of 4 closed` } : null,

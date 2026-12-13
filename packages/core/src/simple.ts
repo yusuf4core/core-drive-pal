@@ -9,8 +9,8 @@ export function fmtGrams(n: number): string {
   return `${fmtInt(n)} g`;
 }
 
-export function fmtKcal(n: number): string {
-  return `${fmtInt(n)} kcal`;
+export function fmtKcal(n: number, unit: "kcal" | "kj" = "kcal"): string {
+  return unit === "kj" ? `${fmtInt(n * 4.184)} kJ` : `${fmtInt(n)} kcal`;
 }
 
 const PLAIN_DAY_TITLES: Record<string, string> = {

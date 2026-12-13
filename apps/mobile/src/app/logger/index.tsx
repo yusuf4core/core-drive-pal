@@ -1,5 +1,6 @@
 import { describeComparison } from "@4core/core/share";
 import {
+  exerciseMeta,
   REST_STEP_SEC,
   activeSetElapsedSec,
   addSet,
@@ -55,6 +56,8 @@ import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/tra
 import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
+import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
+import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text } from "@/ui";
 
@@ -101,7 +104,7 @@ function tick(w: LiveWorkout, setId: string) {
     return;
   }
   haptic.success();
-  apply((x) => tickSet(x, setId, Date.now()));
+  apply((x) => tickSet(x, setId, Date.now(), { autoRest: currentPrefs().autoStartRest }));
 }
 
 function Logger({ w }: { w: LiveWorkout }) {
@@ -337,8 +340,15 @@ function setLabel(e: LiveExercise, index: number): string {
 
 function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: LiveSet; now: number }) {
   const c = useColours();
-  const labels = setInputLabels(e.exerciseId, e.name);
-  const wStep = weightStep(e.exerciseId, e.name);
+  const prefs = usePrefs();
+  const unit = prefs.units.weight;
+  const labels = setInputLabels(e.exerciseId, e.name, unit);
+  const kgStep = weightStep(e.exerciseId, e.name);
+  // Pounds go up in 5s (2.5 for small steps); kilos keep the exercise's own step.
+  const wStep = unit === "lb" ? (kgStep >= 2.5 ? 5 : 2.5) : kgStep;
+  const barbell = exerciseMeta(e.exerciseId, e.name)?.equipment === "barbell";
+  const shownWeight = weightValue(s.weightKg, unit, 2);
+  const plates = barbell && s.weightKg > 0 && s.setType !== "warmup" ? platesPerSide(weightValue(s.weightKg, unit, 2), prefs.barWeight, unit) : null;
   const rStep = repStep(e.exerciseId, e.name);
   const active = w.activeSetId === s.id;
   const index = e.sets.findIndex((x) => x.id === s.id);
@@ -352,7 +362,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View style={{ flexDirection: "row", gap: space.md }}>
         {labels.weight ? (
-          <Stepper label={labels.weight} value={s.weightKg} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? "Pick" : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: v }))} />
+          <Stepper label={labels.weight} value={shownWeight} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? "Pick" : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">Load</Text>
@@ -361,6 +371,12 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
         ) : null}
         <Stepper label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} />
       </View>
+      {plates ? (
+        <Text variant="caption" tone="muted" align="center">
+          {plates.plates.length ? `Each side: ${plates.plates.join(" + ")} ${unit}` : `Just the ${prefs.barWeight} ${unit} bar`}
+          {plates.leftover > 0 ? `, ${plates.leftover} ${unit} short` : ""}
+        </Text>
+      ) : null}
       {active ? (
         <View style={{ gap: space.sm }}>
           <Text variant="display" align="center" accessibilityLabel={`Set time ${formatClock(activeSetElapsedSec(w, now))}`}>{formatClock(activeSetElapsedSec(w, now))}</Text>
@@ -430,6 +446,7 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange }
 }
 
 function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: LiveSet; index: number; now: number }) {
+  const unit = useUnits().weight;
   const c = useColours();
   const isFocus = focused(w).set?.id === s.id;
   const active = w.activeSetId === s.id;
@@ -441,13 +458,13 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
       onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
       onLongPress={() => setOptions(e, s)}
       accessibilityRole="button"
-      accessibilityLabel={`${warm ? "Warm-up set" : `Set ${label}`}: ${setText(s, e.exerciseId, e.name)}${s.done ? ", done" : ""}`}
+      accessibilityLabel={`${warm ? "Warm-up set" : `Set ${label}`}: ${setText(s, e.exerciseId, e.name, unit)}${s.done ? ", done" : ""}`}
       accessibilityHint="Opens the set. Long press for options"
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border, opacity: pressed ? 0.75 : 1 })}
     >
       <Text variant="label" style={{ width: 22, textAlign: "center", color: warm ? c.warn : c.textMuted }}>{label}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${targetText(String(s.reps), e.exerciseId, e.name)} · pick a weight` : setText(s, e.exerciseId, e.name)}</Text>
+        <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? `${targetText(String(s.reps), e.exerciseId, e.name)} · pick a weight` : setText(s, e.exerciseId, e.name, unit)}</Text>
         {warm ? <Text variant="caption" tone="muted">Warm-up. Not counted.</Text> : null}
         {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)} set{s.restSeconds !== undefined ? ` · ${formatClock(s.restSeconds)} rest` : ""}</Text> : null}
         {active ? <Text variant="caption" tone="accent">In progress · {formatClock(activeSetElapsedSec(w, now))}</Text> : null}
@@ -533,6 +550,7 @@ const FEELINGS: Array<{ value: SessionFeeling; label: string }> = [
 ];
 
 function FinishSummary({ f }: { f: Finished }) {
+  const units = useUnits();
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { feel } = useTrainActions();
@@ -568,7 +586,7 @@ function FinishSummary({ f }: { f: Finished }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat("Duration", `${summary.durationMin} min`)}
         {stat("Sets", credit.planned ? `${summary.sets} of ${credit.planned}` : String(summary.sets))}
-        {summary.volumeKg > 0 && stat("Volume", `${Math.round(summary.volumeKg).toLocaleString("en-GB")} kg`)}
+        {summary.volumeKg > 0 && stat("Volume", formatTonnage(summary.volumeKg, units.weight))}
         {stat("XP earned", xp === null ? "Syncing" : `+${xp} XP`, true, f.xpEarned === null ? undefined : `${f.xpEarned} XP earned`)}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{summary.warmups === 1 ? "1 warm-up set" : `${summary.warmups} warm-up sets`} not counted.</Text> : null}

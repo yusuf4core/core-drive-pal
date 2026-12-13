@@ -1,4 +1,5 @@
 import type { Exercise } from "./exercises.ts";
+import { formatPace as formatPaceIn, METRIC, weightValue, type DistanceUnit, type WeightUnit } from "./units.ts";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 
 export type TrackingType = "strength" | "weighted-bodyweight" | "bodyweight" | "band" | "loaded-time" | "time" | "cardio" | "intervals";
@@ -52,9 +53,10 @@ export function showsWeightInput(type: TrackingType): boolean {
   return type === "strength" || type === "weighted-bodyweight" || type === "loaded-time";
 }
 
-export function formatTrackedWeight(weightKg: number, type: TrackingType, assistance = false): string {
-  if (assistance) return `${weightKg} kg assistance`;
-  return `${type === "weighted-bodyweight" ? "+" : ""}${weightKg} kg`;
+export function formatTrackedWeight(weightKg: number, type: TrackingType, assistance = false, unit: WeightUnit = METRIC.weight): string {
+  const w = `${weightValue(weightKg, unit, unit === "lb" ? 1 : 2)} ${unit}`;
+  if (assistance) return `${w} assistance`;
+  return `${type === "weighted-bodyweight" ? "+" : ""}${w}`;
 }
 
 export function isAssistedExercise(exercise: (Pick<Exercise, "id" | "name" | "equipment"> & { assisted?: boolean | undefined }) | undefined): boolean {
@@ -115,8 +117,9 @@ export function formatDuration(totalSeconds: number): string {
     : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function formatPace(secondsPerKm: number): string {
+export function formatPace(secondsPerKm: number, unit: DistanceUnit = "km"): string {
   if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return "--:--";
+  if (unit === "mi") return formatPaceIn(secondsPerKm, "mi");
   const rounded = Math.round(secondsPerKm);
   return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, "0")} /km`;
 }
