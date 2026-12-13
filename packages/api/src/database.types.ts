@@ -3326,7 +3326,12 @@ export type Database = {
         | "Google Health"
         | "Health Connect"
       cardio_tracking_type: "cardio" | "intervals" | "time"
-      consent_kind: "terms" | "privacy" | "health_data" | "marketing" | "analytics"
+      consent_kind:
+        | "terms"
+        | "privacy"
+        | "health_data"
+        | "marketing"
+        | "analytics"
       custom_exercise_kind:
         | "weight_reps"
         | "bodyweight"
@@ -3568,7 +3573,13 @@ export const Constants = {
         "Health Connect",
       ],
       cardio_tracking_type: ["cardio", "intervals", "time"],
-      consent_kind: ["terms", "privacy", "health_data", "marketing", "analytics"],
+      consent_kind: [
+        "terms",
+        "privacy",
+        "health_data",
+        "marketing",
+        "analytics",
+      ],
       custom_exercise_kind: [
         "weight_reps",
         "bodyweight",
