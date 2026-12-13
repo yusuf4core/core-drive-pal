@@ -1,3 +1,4 @@
+import { energyOverNote, energyParts } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -6,7 +7,10 @@ import { useFormat } from "@/lib/units";
 import { energyValue } from "@4core/core/units";
 import { radius, space, Text, useColours } from "@/ui";
 
-/** Calories left (or over) inside a hexagon, as the 4 Cores rings. It fills as food is logged. */
+/**
+ * Calories left inside a hexagon, as the 4 Cores rings. It fills as food is logged and stays closed past the target,
+ * where it shows what was eaten instead. Going well over is a plain note under the card (EnergyOverNote), never red.
+ */
 export function CalorieRing({
   eaten,
   target,
@@ -17,28 +21,37 @@ export function CalorieRing({
   size?: number;
 }) {
   const c = useColours();
-  const remaining = target - eaten;
-  const over = remaining < 0;
+  const reached = target > 0 && eaten >= target;
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
   const fmt = useFormat();
+  const shown = energyValue(reached ? eaten : target - eaten, fmt.units.energy);
+  const word = reached ? "eaten" : "left";
   return (
     <HexRing
       colour={c.core.energy}
       value={pct * 100}
       size={size}
       stroke={6}
-      label={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
+      label={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(shown)} ${fmt.energyUnit} ${word} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
       lines={
         fmt.hidden
           ? [{ text: "Today", variant: "subheading", tone: "muted" }]
           : [
               // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
-              { text: "", variant: "display", count: { value: energyValue(Math.abs(remaining), fmt.units.energy), format: "grouped" }, maxScale: 1.2 },
-              { text: `${fmt.energyUnit} ${over ? "over" : "left"}`, variant: "caption", tone: "muted" },
+              { text: "", variant: "display", count: { value: shown, format: "grouped" }, maxScale: 1.2 },
+              { text: `${fmt.energyUnit} ${word}`, variant: "caption", tone: "muted" },
             ]
       }
     />
   );
+}
+
+/** “Over by 450 kcal” once calories are more than 10% over target: neutral, and nothing for Hide numbers. */
+export function EnergyOverNote({ kcal, kcalTarget }: { kcal: number; kcalTarget: number }) {
+  const fmt = useFormat();
+  const note = energyOverNote(energyParts({ kcal, kcalTarget, protein: 0, proteinTarget: 0 }).overKcal, fmt.units.energy);
+  if (fmt.hidden || !note) return null;
+  return <Text variant="caption" tone="muted">{note}</Text>;
 }
 
 export function Bar({

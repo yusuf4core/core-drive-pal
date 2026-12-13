@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
-import { Bar, CalorieRing, MacroBar } from "@/components/fuel/Visuals";
+import { Bar, CalorieRing, EnergyOverNote, MacroBar } from "@/components/fuel/Visuals";
 import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
@@ -94,7 +94,12 @@ export default function FuelScreen() {
             </View>
           </View>
         ) : null}
-        {targets ? <Text variant="caption" tone="muted">{ENERGY_FILLS}</Text> : null}
+        {targets ? (
+          <View style={{ gap: space.xs }}>
+            <EnergyOverNote kcal={day.total.kcal} kcalTarget={targets.kcal} />
+            <Text variant="caption" tone="muted">{ENERGY_FILLS}</Text>
+          </View>
+        ) : null}
         {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}
       </Card>
 

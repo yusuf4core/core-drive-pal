@@ -13,7 +13,6 @@ const fuel = (size: number): Ring => ({
   name: `Fuel at ${size}`,
   ...hexRingTrack(size, 6),
   values: [
-    [{ text: "12,000", variant: "display", maxScale: 1.2 }, { text: "kJ over", variant: "caption" }],
     [{ text: "12,000", variant: "display", maxScale: 1.2 }, { text: "kJ eaten", variant: "caption" }],
     [{ text: "3,370", variant: "display", maxScale: 1.2 }, { text: "kcal left", variant: "caption" }],
     [{ text: "Today", variant: "subheading" }],
@@ -71,7 +70,7 @@ describe("ring labels", () => {
 
   test("the whole block shrinks together, so the figure stays the larger line", () => {
     const { radius, stroke } = hexRingTrack(156, 6);
-    const [figure, unit] = ringLabelSizes(radius, stroke, [{ text: "12,000", variant: "display", maxScale: 1.2 }, { text: "kJ over", variant: "caption" }], 3.12);
+    const [figure, unit] = ringLabelSizes(radius, stroke, [{ text: "12,000", variant: "display", maxScale: 1.2 }, { text: "kJ eaten", variant: "caption" }], 3.12);
     expect(figure!.fontSize).toBeGreaterThan(unit!.fontSize);
   });
 });

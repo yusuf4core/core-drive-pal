@@ -2,7 +2,7 @@ import { energyParts } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
 import { energyValue } from "@4core/core/units";
 import { View } from "react-native";
-import { Bar } from "@/components/fuel/Visuals";
+import { Bar, EnergyOverNote } from "@/components/fuel/Visuals";
 import { useFormat } from "@/lib/units";
 import { space, Text, useColours } from "@/ui";
 
@@ -32,6 +32,7 @@ export function EnergyParts({ kcal, kcalTarget, protein, proteinTarget }: { kcal
           <Bar pct={r.pct} colour={c.core.energy} />
         </View>
       ))}
+      <EnergyOverNote kcal={kcal} kcalTarget={kcalTarget} />
     </View>
   );
 }
