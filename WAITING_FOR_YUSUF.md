@@ -19,8 +19,17 @@ Things only you can do. Everything else is built around them, behind a flag or p
    the version 3 score, which is fine; or I move the date on.
    game-sync on this branch also reads `known_lifts.exercise_id`, so deploy it only after the migration.
 
+   game-sync on this branch also reads Log activity energy (`cardio_sessions` with the workout): from version 4 an
+   extra activity adds its energy to that day’s Energy target. No migration needed for that part.
+
 3. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
    `app.config.ts` changed, so the store app only shows it after the next EAS build.
+
+4. **Screenshots of the Sport and Marathon members’ weeks in the app.** I would have to type their passwords into a
+   build that talks to the live Supabase project, which I don’t do. Their saved weeks are in
+   `docs/screenshots/plan-engine/members-weeks.md` (read from the database). To see them in the app: sign in on the
+   simulator with the details in `apps/mobile/.env.sim-user`. Delete the test members after with
+   `bun run test:sim-user -- --delete`.
 
 ## Health imports (branch `health-imports`)
 
