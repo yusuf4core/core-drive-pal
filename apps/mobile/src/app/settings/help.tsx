@@ -25,7 +25,7 @@ export default function HelpScreen() {
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Never during a run or a live workout.</Text>
       <ListGroup>
         <ListRow label="Help" detail="Answers to common questions" onPress={() => void Linking.openURL(HELP_URL)} />
-        <ListRow label="Contact support" value={SUPPORT_EMAIL} onPress={mail} accessibilityHint="Opens an email to the 4Core team" />
+        <ListRow label="Contact support" detail={SUPPORT_EMAIL} onPress={mail} accessibilityHint="Opens an email to the 4Core team" />
       </ListGroup>
       <ListGroup>
         <ListRow label="Rate 4Core" detail="It helps other people find us" onPress={() => void rateApp()} />
