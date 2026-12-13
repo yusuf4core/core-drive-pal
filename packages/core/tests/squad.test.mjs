@@ -240,3 +240,21 @@ describe("how members show", () => {
   });
   test("friends on the same XP share a place", () => expect(friendsTable([{ firstName: "Sam", weeklyXp: 10 }, { firstName: "Al", weeklyXp: 10 }, { firstName: "Bo", weeklyXp: 5 }]).map((p) => [p.firstName, p.rank, p.tied])).toEqual([["Al", 1, true], ["Sam", 1, true], ["Bo", 3, false]]));
 });
+
+describe("social defaults by age", async () => {
+  const { socialDefaults, SOCIAL_DEFAULTS_ADULT, SOCIAL_DEFAULTS_UNDER_18, FIND_ME_OPTIONS } = await import("../src/squad.ts");
+  test("starts under 18s with everything social and messaging off, not findable and hidden in leagues", () => {
+    for (const age of [13, 16, 17]) expect(socialDefaults(age)).toEqual({ squad_on: false, posts_on: false, messages_on: false, findable: false, hide_in_leagues: true });
+  });
+  test("treats a missing age as under 18", () => {
+    expect(socialDefaults(null)).toEqual(SOCIAL_DEFAULTS_UNDER_18);
+    expect(socialDefaults(undefined)).toEqual(SOCIAL_DEFAULTS_UNDER_18);
+  });
+  test("starts adults findable, with Squad, posts and messages on", () => {
+    expect(socialDefaults(18)).toEqual(SOCIAL_DEFAULTS_ADULT);
+    expect(socialDefaults(40)).toEqual({ squad_on: true, posts_on: true, messages_on: true, findable: true, hide_in_leagues: false });
+  });
+  test("offers two answers to who can find me", () => {
+    expect(FIND_ME_OPTIONS.map((o) => o.label)).toEqual(["Anyone with my username", "Nobody"]);
+  });
+});

@@ -1,5 +1,6 @@
 // Privacy and safety: who can find and message you, leagues, blocked members, connected apps, consent and the policy.
 import { getConsents, setConsent } from "@4core/api";
+import { FIND_ME_OPTIONS } from "@4core/core/squad";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
@@ -50,12 +51,20 @@ export default function PrivacyScreen() {
     <Screen header={<Header title="Privacy and safety" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
       {s ? (
         <>
-          <ListGroup title="Who can find me">
-            <ListRow label="Friends" detail="Friends can find you, add you and see what you share" selected={s.squad_on} onPress={() => !s.squad_on && change({ squad_on: true })} />
-            <ListRow label="Only me" detail="Squad is off. Nobody can find or add you" selected={!s.squad_on} onPress={() => s.squad_on && change({ squad_on: false })} />
+          <ListGroup title="Squad">
+            <ListRow
+              label="Squad"
+              detail="Friends, groups, chats and leagues"
+              toggle={{ value: s.squad_on, onChange: (v) => change({ squad_on: v }) }}
+            />
           </ListGroup>
           {s.squad_on ? (
             <>
+              <ListGroup title="Who can find me">
+                {FIND_ME_OPTIONS.map((o) => (
+                  <ListRow key={o.label} label={o.label} detail={o.detail} selected={(s.findable ?? true) === o.findable} onPress={() => (s.findable ?? true) !== o.findable && change({ findable: o.findable })} />
+                ))}
+              </ListGroup>
               <ListGroup title="Who can message me">
                 <ListRow label="Friends and my groups" selected={s.messages_on ?? true} onPress={() => !(s.messages_on ?? true) && change({ messages_on: true })} />
                 <ListRow label="No one" selected={!(s.messages_on ?? true)} onPress={() => (s.messages_on ?? true) && change({ messages_on: false })} />

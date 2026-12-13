@@ -9,6 +9,7 @@
 // Usage: bun packages/api/tests/rls.ts
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
+import { socialDefaults } from "@4core/core/squad";
 
 const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
@@ -517,10 +518,12 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   // Under 18s start private.
   const young = await createUser("young", `${new Date().getUTCFullYear() - 17}-01-01`);
   users.push(young.id);
-  const theirSettings = (await young.client.from("settings").select("squad_on, posts_on, hide_in_leagues").single()).data;
-  record("settings", "under 18s start with Squad and posts off, hidden in leagues", theirSettings?.squad_on === false && theirSettings.posts_on === false && theirSettings.hide_in_leagues === true, JSON.stringify(theirSettings));
-  const adult = (await admin.from("settings").select("squad_on, posts_on, hide_in_leagues").eq("user_id", c.id).single()).data;
-  record("settings", "adults start with Squad and posts on, shown in leagues", adult?.squad_on === true && adult.posts_on === true && adult.hide_in_leagues === false, JSON.stringify(adult));
+  // The Online Safety Act defaults, as core has them (socialDefaults).
+  const SOCIAL = "squad_on, posts_on, messages_on, findable, hide_in_leagues";
+  const theirSettings = (await young.client.from("settings").select(SOCIAL).single()).data;
+  record("settings", "under 18s start with Squad, posts and messages off, not findable, hidden in leagues", JSON.stringify(theirSettings) === JSON.stringify(socialDefaults(17)), JSON.stringify(theirSettings));
+  const adult = (await admin.from("settings").select(SOCIAL).eq("user_id", c.id).single()).data;
+  record("settings", "adults start as core says", JSON.stringify(adult) === JSON.stringify(socialDefaults(30)), JSON.stringify(adult));
   record("squad", "with Squad off, nobody can ask them", (await a.client.rpc("send_friend_request", { target: young.id })).error !== null);
   record("leagues", "members cannot run the Monday reset", (await a.client.rpc("run_league_week")).error !== null);
 }
