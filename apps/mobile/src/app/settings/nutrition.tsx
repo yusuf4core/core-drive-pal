@@ -1,4 +1,6 @@
-// Nutrition: today's targets and how they're worked out, Hide numbers, calories from workouts (18 and over) and water reminders.
+// Nutrition: targets on training and rest days and how they're worked out, Hide numbers, how sessions add calories
+// (the switch for connected apps and watches is 18 and over only) and water reminders.
+import { ACTIVITY_DAY_KCAL_CAP } from "@4core/core/activities";
 import { BURN_BACK_CAP_KCAL, BURN_BACK_MIN_AGE } from "@4core/core/goals";
 import { ageOn } from "@4core/core/game-replay";
 import { WATER_EVERY } from "@4core/core/preferences";
@@ -56,17 +58,18 @@ export default function NutritionSettingsScreen() {
       </ListGroup>
 
       {adult ? (
-        <>
-          <ListGroup title="Workouts">
-            <ListRow
-              label="Add calories from workouts"
-              detail="Half of what a workout burns goes on today’s target"
-              toggle={{ value: settings.data?.burn_back ?? false, onChange: (on) => update.mutate({ burn_back: on }, { onError: () => toast("Could not save. Check your connection.", "error") }) }}
-            />
-          </ListGroup>
-          <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{`Off unless you turn it on. Up to ${fmt.energy(BURN_BACK_CAP_KCAL)} a day.`}</Text>
-        </>
+        <ListGroup title="Connected apps and watches">
+          <ListRow
+            label="Add their calories"
+            detail="Half of an extra session goes on today’s target"
+            toggle={{ value: settings.data?.burn_back ?? false, onChange: (on) => update.mutate({ burn_back: on }, { onError: () => toast("Could not save. Check your connection.", "error") }) }}
+          />
+        </ListGroup>
       ) : null}
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+        {`Sessions you log in 4Core always add their calories when they’re extra to your plan. Half if your goal is Lose fat. Up to ${fmt.energy(ACTIVITY_DAY_KCAL_CAP)} a day.`}
+        {adult ? `\n\nSessions from Strava, Apple Health or Health Connect add nothing unless you turn this on. Up to ${fmt.energy(BURN_BACK_CAP_KCAL)} a day.` : ""}
+      </Text>
 
       <ListGroup title="Water reminders">
         <ListRow label="Remind me to drink" detail="When you’re behind on water" toggle={{ value: prefs.notifications.water, onChange: (v) => setPrefs({ notifications: { water: v } }) }} />

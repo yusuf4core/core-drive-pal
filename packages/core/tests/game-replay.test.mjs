@@ -154,7 +154,7 @@ describe("replay rows", () => {
     ]);
   });
 
-  test("Log activity energy: read from its manual cardio summary, added to the Energy target from version 4 only", async () => {
+  test("Energy of sessions logged in 4Core (Log activity and GPS), never imported ones, added to the target from version 4 only", async () => {
     const { replayInputFromRows, targetsBy } = await import("../src/game-replay.ts");
     const { SCORING_VERSIONS } = await import("../src/scoring.ts");
     const now = at("2026-12-20", "10:00");
@@ -162,9 +162,10 @@ describe("replay rows", () => {
     const input = replayInputFromRows({ profile: null, foods: [], water: [], workouts: [
       row("swim", [{ source: "Manual", activity: "swim", calories: "440" }]),
       row("gps", [{ source: "GPS", activity: "run", calories: 600 }]),
+      row("strava", [{ source: "Strava", activity: "run", calories: 700 }]),
       row("lift", null),
     ] }, now);
-    expect(input.workouts.map((w) => w.activityKcal)).toEqual([440, null, null]);
+    expect(input.workouts.map((w) => w.activityKcal)).toEqual([440, 600, null, null]);
     const v3 = SCORING_VERSIONS.find((v) => v.version === 3);
     const v4 = SCORING_VERSIONS.find((v) => v.version === 4);
     const plain = targetsBy(v4, input.profile, 30, false);
@@ -174,8 +175,10 @@ describe("replay rows", () => {
     expect(withSwim.protein).toBe(plain.protein);
     expect(targetsBy(v3, input.profile, 30, false, 440)).toEqual(targetsBy(v3, input.profile, 30, false));
     const { extraActivityKcal } = await import("../src/activities.ts");
-    expect(extraActivityKcal(input.workouts, "lose")).toBe(220);
-    expect(extraActivityKcal(input.workouts, "build")).toBe(440);
+    // Swim and GPS run, halved for Lose fat. The Strava run adds nothing here.
+    expect(extraActivityKcal(input.workouts, "lose")).toBe(520);
+    // 1,040 in full, held at the 1,000 kcal cap.
+    expect(extraActivityKcal(input.workouts, "build")).toBe(1000);
   });
 
   test("a live workout counts for nothing until it is finished", async () => {

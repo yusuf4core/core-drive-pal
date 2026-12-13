@@ -164,20 +164,23 @@ export function validBodyMeasurements(height: number, weight: number): boolean {
   return Number.isFinite(height) && height >= 120 && height <= 240 && Number.isFinite(weight) && weight >= 30 && weight <= 250;
 }
 
-// ---------------------------------------------------------------- Calories burned in workouts
+// ---------------------------------------------------------------- Calories from connected apps and watches
+//
+// Two rules, and only two:
+// 1. Sessions logged in 4Core (Log activity, 4Core GPS) always add their estimate when extra to the plan: half for
+//    Lose fat, at most 1,000 kcal a day (extraActivityKcal in activities.ts). No switch, any age.
+// 2. Sessions from connected apps and watches add a share of their calories only when the member turns on the
+//    Nutrition switch (settings.burn_back). Off by default, never shown and never applied under 18.
 
-/** Share of the calories burned in the day's workouts that goes back on the kcal target. */
+/** Share of an imported session's calories that goes on the day's target. */
 export const BURN_BACK_SHARE = 0.5;
-/** The most a day's target can rise from workouts, however much was burned. */
+/** The most a day's target can rise from imported sessions, however much they burned. */
 export const BURN_BACK_CAP_KCAL = 500;
-/** Members under this age never get burned calories added: their targets stay as set. */
+/** Members under this age never get imported calories added, and never see the switch. */
 export const BURN_BACK_MIN_AGE = 18;
 
-/**
- * Extra kcal for the day from workouts burned, when the member has turned it on in Settings. Off by default and never
- * for under 18s. Every finished workout counts the same, whether 4Core recorded it or it was imported.
- */
-export function burnBackKcal(input: { enabled: boolean; age: number; burnedKcal: number }): number {
-  if (!input.enabled || !(input.age >= BURN_BACK_MIN_AGE) || !(input.burnedKcal > 0)) return 0;
-  return Math.min(BURN_BACK_CAP_KCAL, Math.round((input.burnedKcal * BURN_BACK_SHARE) / 10) * 10);
+/** Extra kcal for the day from connected apps and watches (dayImportedKcal), when the switch is on and 18 or over. */
+export function importedKcalAdded(input: { enabled: boolean; age: number; importedKcal: number }): number {
+  if (!input.enabled || !(input.age >= BURN_BACK_MIN_AGE) || !(input.importedKcal > 0)) return 0;
+  return Math.min(BURN_BACK_CAP_KCAL, Math.round((input.importedKcal * BURN_BACK_SHARE) / 10) * 10);
 }
