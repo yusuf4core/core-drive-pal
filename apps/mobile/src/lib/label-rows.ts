@@ -27,3 +27,21 @@ export function labelRowsStack(rows: LabelRow[], width: number, fontScale: numbe
     ROW_GAP,
   );
 }
+
+/** The meal card's buttons beside its title: options (44) and + Add (padding, icon, gap, the word), with a gap. */
+export function mealButtonsWidth(fontScale: number, bold = false): number {
+  const add = lineWidth("Add", ringFont("label", bold), typeScale.label.fontSize * Math.min(fontScale, MAX_SCALE));
+  return 44 + 8 + 12 + 16 + 4 + add + 12;
+}
+
+/**
+ * Whether a meal card's options and + Add go on a row of their own under the title: when the title (a heading, which
+ * grows to one and a half times) or the summary under it (a caption) would not fit beside the buttons. So the title
+ * never breaks inside a word, and the summary is not squeezed into a narrow column.
+ */
+export function mealHeaderStacks(title: string, summary: string, width: number, fontScale: number, bold = false): boolean {
+  const titleWidth = lineWidth(title, ringFont("heading", bold), typeScale.heading.fontSize * Math.min(fontScale, 1.5));
+  const summaryWidth = lineWidth(summary, ringFont("caption", bold), typeScale.caption.fontSize * Math.min(fontScale, MAX_SCALE));
+  const buttons = mealButtonsWidth(fontScale, bold);
+  return stackLabelRows([{ label: titleWidth, value: buttons }, { label: summaryWidth, value: buttons }], width, ROW_GAP);
+}
