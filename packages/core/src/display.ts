@@ -98,3 +98,13 @@ export function fitSheetDetents(content: number, max: number): number[] {
   // Rounded up to a hundredth, so the content is never a sliver short.
   return [Math.min(1, Math.ceil(share * 100) / 100)];
 }
+
+/**
+ * Label and value rows in one group (macros, the Energy core's parts) share a layout: if any row's label and value do
+ * not fit side by side in the width, with the gap between them, every row in the group puts its value on a line of
+ * its own. Widths are in points; a row with no value (numbers hidden) never needs to stack.
+ */
+export function stackLabelRows(rows: ReadonlyArray<{ label: number; value: number }>, width: number, gap: number): boolean {
+  if (width <= 0) return false;
+  return rows.some((r) => r.value > 0 && r.label + gap + r.value > width);
+}
