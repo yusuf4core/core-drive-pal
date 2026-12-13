@@ -8,6 +8,9 @@ export const RECOVERY_READY = 60;
 /** How the Recovery ring fills before it closes: sleep against its goal, and readiness. */
 export const RECOVERY_SHARE = { sleep: 0.65, readiness: 0.35 } as const;
 
+/** What fills the Energy core, as the Fuel card and the Energy sheet both say it. */
+export const ENERGY_FILLS = "Calories and protein fill your Energy core.";
+
 export type CoreId = "energy" | "performance" | "hydration" | "recovery";
 
 export type CoreDatum = {

@@ -23,7 +23,7 @@ export function CalorieRing({
   const fmt = useFormat();
   return (
     <HexRing
-      colour={over ? c.danger : c.accentText}
+      colour={c.core.energy}
       value={pct * 100}
       size={size}
       stroke={6}
