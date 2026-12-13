@@ -2402,7 +2402,6 @@ export type Database = {
           warmup_sets: boolean
           hide_numbers: boolean
           water_every_hours: number
-          water_reminders: boolean
         }
         ComputedFields: never
         Insert: {
@@ -2442,7 +2441,6 @@ export type Database = {
           warmup_sets?: boolean
           hide_numbers?: boolean
           water_every_hours?: number
-          water_reminders?: boolean
         }
         Update: {
           advanced_mode?: boolean
@@ -2481,7 +2479,6 @@ export type Database = {
           warmup_sets?: boolean
           hide_numbers?: boolean
           water_every_hours?: number
-          water_reminders?: boolean
         }
         Relationships: []
       }

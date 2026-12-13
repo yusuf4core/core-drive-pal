@@ -170,7 +170,6 @@ test("rest lengths", async () => {
 test("nutrition prefs: hide numbers and water reminders default off, odd values fall back", () => {
   const d = defaultPrefs("GB");
   expect(d.hideNumbers).toBe(false);
-  expect(d.waterReminders).toBe(false);
   expect(readPrefs({ waterEveryHours: 9, hideNumbers: "yes" }, d)).toMatchObject({ waterEveryHours: 2, hideNumbers: false });
   expect(readPrefs({ waterEveryHours: 3, hideNumbers: true }, d)).toMatchObject({ waterEveryHours: 3, hideNumbers: true });
 });

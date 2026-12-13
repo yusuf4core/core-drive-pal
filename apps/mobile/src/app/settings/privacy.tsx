@@ -1,11 +1,13 @@
+// Privacy and safety: who can find and message you, leagues, blocked members, connected apps, consent and the policy.
 import { getConsents, setConsent } from "@4core/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import { useState } from "react";
 import { Alert, Linking } from "react-native";
+import { useIsAdmin } from "@/data/moderation";
+import { useSettings, useUpdateSettings } from "@/data/progress";
+import { useBlocked, useFriendActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
-import { shareExport } from "@/lib/export-data";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
@@ -15,10 +17,17 @@ const PRIVACY_URL = "https://app.4corefuel.com/privacy";
 export default function PrivacyScreen() {
   const c = useColours();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const [last, setLast] = useState<string | null>(null);
   const uid = useAuth().session?.user.id ?? "-";
   const qc = useQueryClient();
+  const s = useSettings().data;
+  const update = useUpdateSettings();
+  const blocked = useBlocked();
+  const admin = useIsAdmin();
+  const { unblock } = useFriendActions();
+  const change = (patch: Parameters<typeof update.mutate>[0]) => {
+    haptic.selection();
+    update.mutate(patch, { onError: () => toast("Could not save. Check your connection.", "error") });
+  };
   const consentsKey = ["consents", uid];
   const consents = useQuery({ queryKey: consentsKey, queryFn: () => getConsents(db) }).data;
   const marketing = useMutation({
@@ -37,42 +46,73 @@ export default function PrivacyScreen() {
       ],
     );
 
-  const exportData = async () => {
-    setBusy(true);
-    try {
-      const summary = await shareExport();
-      haptic.success();
-      setLast(summary);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "That didn’t work. Try again.", "error");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <Screen header={<Header title="Privacy" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
-      <ListGroup title="Your data">
-        <ListRow label="Export my data" detail={busy ? "Getting your data" : last ? `Last export: ${last}` : "A file with everything in your account"} onPress={busy ? undefined : exportData} />
+    <Screen header={<Header title="Privacy and safety" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+      {s ? (
+        <>
+          <ListGroup title="Who can find me">
+            <ListRow label="Friends" detail="Friends can find you, add you and see what you share" selected={s.squad_on} onPress={() => !s.squad_on && change({ squad_on: true })} />
+            <ListRow label="Only me" detail="Squad is off. Nobody can find or add you" selected={!s.squad_on} onPress={() => s.squad_on && change({ squad_on: false })} />
+          </ListGroup>
+          {s.squad_on ? (
+            <>
+              <ListGroup title="Who can message me">
+                <ListRow label="Friends and my groups" selected={s.messages_on ?? true} onPress={() => !(s.messages_on ?? true) && change({ messages_on: true })} />
+                <ListRow label="No one" selected={!(s.messages_on ?? true)} onPress={() => (s.messages_on ?? true) && change({ messages_on: false })} />
+              </ListGroup>
+              <ListGroup title="Sharing">
+                <ListRow label="Posts and comments" detail="Friends see the workouts you post" toggle={{ value: s.posts_on, onChange: (v) => change({ posts_on: v }) }} />
+                <ListRow label="Weekly leagues" detail="With members at your level" toggle={{ value: s.leagues, onChange: (v) => change({ leagues: v }) }} />
+                {s.leagues ? <ListRow label="Hide me in leagues" detail="You show as Member, to friends too" toggle={{ value: s.hide_in_leagues ?? false, onChange: (v) => change({ hide_in_leagues: v }) }} /> : null}
+              </ListGroup>
+            </>
+          ) : null}
+        </>
+      ) : null}
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Friends see your first name, username, photo, streak, level, league and weekly XP, and the workouts you post. Others in your league see your username and weekly XP. Your food, body and health are never shown.</Text>
+
+      <ListGroup title="Blocked members">
+        {blocked.data?.length ? (
+          blocked.data.map((p) => (
+            <ListRow
+              key={p.id}
+              label={p.firstName}
+              {...(p.username ? { detail: `@${p.username}` } : {})}
+              value="Unblock"
+              accessibilityHint={`Unblocks ${p.firstName}`}
+              onPress={() => Alert.alert(`Unblock ${p.firstName}?`, "You can find each other again. You won’t be friends until one of you asks.", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Unblock", onPress: () => unblock.mutate(p.id, { onSuccess: () => toast(`${p.firstName} is unblocked.`), onError: () => toast("Could not unblock. Check your connection.", "error") }) },
+              ])}
+            />
+          ))
+        ) : (
+          <ListRow label="Nobody blocked" />
+        )}
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-        The file is JSON, which most apps and spreadsheets can open. Links to your photos in it work for one hour.
-      </Text>
+
+      <ListGroup title="Apps and photos">
+        <ListRow label="Connected apps" detail="Apple Health, Strava and others" onPress={() => router.push("/settings/connected")} />
+        <ListRow label="Progress photos and body diagram" onPress={() => router.push("/settings/progress")} />
+      </ListGroup>
+
       {consents ? (
         <ListGroup title="Your consent">
           {consents.health_data !== undefined ? <ListRow label="Health data" detail="Given at sign-up. Needed for 4Core to work." onPress={withdrawHealth} /> : null}
           {consents.marketing !== undefined ? (
-            <ListRow
-              label="News and offers"
-              detail="By email, now and then"
-              toggle={{ value: marketing.isPending ? (marketing.variables ?? false) : consents.marketing, onChange: (v: boolean) => marketing.mutate(v) }}
-            />
+            <ListRow label="News and offers" detail="By email, now and then" toggle={{ value: marketing.isPending ? (marketing.variables ?? false) : consents.marketing, onChange: (v: boolean) => marketing.mutate(v) }} />
           ) : null}
         </ListGroup>
       ) : null}
       <ListGroup>
         <ListRow label="Privacy policy" detail="What we collect and why" onPress={() => void Linking.openURL(PRIVACY_URL)} />
       </ListGroup>
+
+      {admin ? (
+        <ListGroup title="Team">
+          <ListRow label="Moderation" detail="Held and reported items" onPress={() => router.push("/settings/moderation")} />
+        </ListGroup>
+      ) : null}
     </Screen>
   );
 }

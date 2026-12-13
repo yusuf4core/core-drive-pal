@@ -69,8 +69,8 @@ export default function NutritionSettingsScreen() {
       ) : null}
 
       <ListGroup title="Water reminders">
-        <ListRow label="Remind me to drink" toggle={{ value: prefs.waterReminders, onChange: (v) => setPrefs({ waterReminders: v }) }} />
-        {prefs.waterReminders ? <ListRow label="How often" value={every(prefs.waterEveryHours)} onPress={() => pickFrom("How often", WATER_EVERY, every, (h) => setPrefs({ waterEveryHours: h }))} /> : null}
+        <ListRow label="Remind me to drink" detail="When you’re behind on water" toggle={{ value: prefs.notifications.water, onChange: (v) => setPrefs({ notifications: { water: v } }) }} />
+        {prefs.notifications.water ? <ListRow label="How often" value={every(prefs.waterEveryHours)} onPress={() => pickFrom("How often", WATER_EVERY, every, (h) => setPrefs({ waterEveryHours: h }))} /> : null}
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Never in quiet hours. Reminders start once notifications arrive in an update.</Text>
     </Screen>
