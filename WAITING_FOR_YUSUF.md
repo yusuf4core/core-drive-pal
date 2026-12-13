@@ -102,3 +102,7 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 8. **After Apple approval.** Restore the Apple Health wording in Nutrition, Privacy and safety and the steps
    challenge (they say Google Health and Health Connect until Apple Health is built). Listed under TODO in CLAUDE.md.
+
+9. **Go-ahead for migration `20261229090000_analytics_consent.sql`.** It adds `analytics` to the `consent_kind`
+   enum, nothing else. Until it is applied, turning on Usage analytics fails with “That didn’t save”. Merge the
+   analytics-consent PR only after it is applied. Then PostHog can be added, started only from `src/lib/analytics.ts`.

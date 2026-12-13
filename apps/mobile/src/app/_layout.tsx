@@ -20,6 +20,7 @@ import { CalorieSync } from "@/components/CalorieSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
+import { useAnalyticsConsentSync } from "@/lib/analytics";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
 import { DisplayProvider, useDisplay } from "@/lib/display";
@@ -72,6 +73,7 @@ function RootStack() {
   const scheme = useScheme();
   const c = useColours();
   const { session, loading, recovering } = useAuth();
+  useAnalyticsConsentSync();
   const profile = useProfile();
   const plan = useActivePlan();
   const onboarding = useOnboarding();
