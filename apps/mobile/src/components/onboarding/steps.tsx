@@ -443,6 +443,7 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
           <Text variant="subheading">Your week</Text>
+          {result.engine.lengthNote ? <Text variant="caption" tone="muted">{result.engine.lengthNote}</Text> : null}
           {/* Measures the widest short name at the current text size, out of sight. Too wide for the column: letters. */}
           <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: "absolute", opacity: 0, flexDirection: "row" }}>
             {result.week.map((row) => (

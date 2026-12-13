@@ -134,6 +134,14 @@ fitter for sport” and “More energy” instead.
 - **Taper:** 7 to 14 days for endurance events (2 weeks for marathon, 70.3, full triathlon and ultra; 1 week for
   the rest), volume down 40 to 60%, intensity kept (Bosquet et al. 2007; Mujika and Padilla 2003). Powerlifting and
   combat: 1 week, volume down, a final heavy single or sharp pads only.
+- **Staying in the band:** sets are counted with half a set for a muscle that only helps (a press for the
+  shoulders, a squat for the glutes). After scaling, the engine takes sets off, isolation work first, until no main
+  muscle is over the top of its band, as long as no other main muscle drops under the bottom. A lift that feeds two
+  muscles can still leave one over (836 of 1,800 tested plans, mostly home dumbbells and 5 to 6 days, down from
+  1,215). A test holds that number and it should only go down: exercise selection has to fix the rest.
+- **Session length:** sessions are never padded past the band. When they average 10 or more minutes under the
+  chosen length, the plan says so: “Your plan needs about 40 min a session, not the 60 you chose.” and why. It shows
+  on the plan step in onboarding, on Train and in Why this plan.
 - **Deloads:** every 4th week (3 up, 1 down) for Some experience and Experienced, every 6th for New to it. Sets x 0.6,
   RIR +1, cardio time x 0.7 (Bell et al. 2023 Delphi consensus; evidence on timing is mostly expert opinion). Event
   plans use their step-back weeks instead.
@@ -239,21 +247,21 @@ of energy.
 
 | Member | Answers | Week | kcal training / rest | P / C / F training | P / C / F rest | Water |
 | --- | --- | --- | --- | --- | --- | --- |
-| Aisha, 24 F, 165 cm 60 kg | Build muscle, New to it, 4 x 60 min, Full gym, On my feet a bit | Mon Upper, Tue Lower, Wed rest, Thu Upper, Fri rest, Sat Lower, Sun rest | 2,140 / 1,900 | 120 / 240 / 78 (33%) | 120 / 189 / 74 (35%) | 2.5 L |
-| Tom, 31 M, 180 cm 82 kg | Build muscle, Experienced, 6 x 75 min, Full gym, Mostly sitting | Mon Push, Tue Pull, Wed Legs, Thu Push, Fri Pull, Sat Legs, Sun rest | 2,580 / 2,250 | 164 / 328 / 68 (24%) | 164 / 246 / 68 (27%) | 3.3 L |
-| Leah, 17 F, 163 cm 55 kg | Get fitter for sport, Some experience, 4 x 60 min (asked 75, capped under 18), Home dumbbells, On my feet a bit | Mon Full body, Tue Intervals, Wed rest, Thu Full body, Fri rest, Sat Easy run, Sun rest | 2,000 / 1,790 | 99 / 275 / 56 (25%) | 99 / 192 / 70 (35%) | 2.3 L |
+| Aisha, 24 F, 165 cm 60 kg | Build muscle, New to it, 4 x 60 min, Full gym, On my feet a bit | Mon Upper, Tue Lower, Wed rest, Thu Upper, Fri rest, Sat Lower, Sun rest | 2,130 / 1,900 | 120 / 240 / 77 (33%) | 120 / 189 / 74 (35%) | 2.4 L |
+| Tom, 31 M, 180 cm 82 kg | Build muscle, Experienced, 6 x 75 min, Full gym, Mostly sitting | Mon Push, Tue Pull, Wed Legs, Thu Push, Fri Pull, Sat Legs, Sun rest | 2,560 / 2,250 | 164 / 328 / 66 (23%) | 164 / 246 / 68 (27%) | 3.2 L |
+| Leah, 17 F, 163 cm 55 kg | Get fitter for sport, Some experience, 4 x 60 min (asked 75, capped under 18), Home dumbbells, On my feet a bit | Mon Full body, Tue Intervals, Wed rest, Thu Full body, Fri rest, Sat Easy run, Sun rest | 1,990 / 1,790 | 99 / 275 / 55 (25%) | 99 / 192 / 70 (35%) | 2.3 L |
 | Marcus, 28 M, 185 cm 90 kg | Get fitter for sport, Experienced, 5 x 60 min, Full gym, Physical job, runs 10 to 25 km | Mon Lower, Tue Upper, Wed Intervals, Thu rest, Fri Easy run, Sat Conditioning, Sun rest | 3,560 / 3,180 | 162 / 450 / 124 (31%) | 162 / 355 / 124 (35%) | 3.5 L |
 | Priya, 45 F, 160 cm 70 kg | More energy, New to it, 3 x 45 min, Bodyweight, Mostly sitting, likes walk | Mon Full body, Tue rest, Wed Easy cardio, Thu rest, Fri rest, Sat Full body, Sun rest | 1,880 / 1,610 | 112 / 257 / 45 (22%) | 112 / 210 / 36 (20%) | 2.8 L |
 | Chloe, 33 F, 168 cm 82 kg | Lose fat, New to it, 3 x 45 min, Full gym, Mostly sitting, likes walk | Mon Full body, Tue rest, Wed Easy cardio, Thu rest, Fri rest, Sat Full body, Sun rest | 1,780 / 1,720 | 180 / 164 / 44 (22%) | 180 / 164 / 38 (20%) | 3.3 L |
-| Raj, 41 M, 176 cm 98 kg | Lose fat, Some experience, 4 x 60 min, Full gym, On my feet a bit, lower-back injury, likes cycle | Mon Full body, Tue Easy cardio, Wed rest, Thu Full body, Fri rest, Sat Full body, Sun rest | 2,390 / 2,100 | 216 / 233 / 66 (25%) | 216 / 196 / 50 (21%) | 3.9 L |
-| Dev, 52 M, 175 cm 88 kg | Recover better, Some experience, 4 x 45 min, Full gym, On my feet a lot, knee injury, likes cycle | Mon Full body, Tue Easy cardio, Wed rest, Thu Full body, Fri rest, Sat Mobility, Sun rest | 2,760 / 2,580 | 158 / 332 / 89 (29%) | 158 / 264 / 99 (35%) | 3.4 L |
+| Raj, 41 M, 176 cm 98 kg | Lose fat, Some experience, 4 x 60 min, Full gym, On my feet a bit, lower-back injury, likes cycle | Mon Full body, Tue Easy cardio, Wed rest, Thu Full body, Fri rest, Sat Full body, Sun rest | 2,380 / 2,100 | 216 / 231 / 66 (25%) | 216 / 196 / 50 (21%) | 3.8 L |
+| Dev, 52 M, 175 cm 88 kg | Recover better, Some experience, 4 x 45 min, Full gym, On my feet a lot, knee injury, likes cycle | Mon Full body, Tue Easy cardio, Wed rest, Thu Full body, Fri rest, Sat Mobility, Sun rest | 2,750 / 2,580 | 158 / 332 / 88 (29%) | 158 / 264 / 99 (35%) | 3.4 L |
 | Sophie, 34 F, 168 cm 64 kg | 5K on 2027-02-20, New to it, 3 x 45 min, Full gym, On my feet a bit, recent 5K in 27:30, runs 10 to 25 km (base phase) | Mon Easy run, Tue rest, Wed Easy run with strides, Thu rest, Fri rest, Sat Long run, Sun rest | 2,150 / 1,840 | 102 / 320 / 52 (22%) | 102 / 197 / 72 (35%) | 2.6 L |
 | James, 39 M, 178 cm 76 kg | Marathon on 2027-04-18, Some experience, 5 x 75 min, Full gym, Mostly sitting, recent 10K in 48:00, runs 25 to 40 km (base phase) | Mon Easy run, Tue Easy run with strides, Wed Easy run + Full body, Thu rest, Fri Easy run, Sat Long run, Sun rest | 2,600 / 2,020 | 122 / 395 / 59 (20%) | 122 / 228 / 69 (31%) | 3.1 L |
 | Nina, 36 F, 170 cm 62 kg | Triathlon, 70.3 on 2027-05-01, Some experience, 6 x 75 min, Full gym, On my feet a bit, runs 10 to 25 km (base phase) | Mon Swim technique, Tue Easy run, Wed Swim endurance + Full body, Thu Easy ride, Fri Long ride, Sat Long run, Sun rest | 2,230 / 1,820 | 99 / 320 / 61 (25%) | 99 / 197 / 71 (35%) | 2.7 L |
 | Kwame, 29 M, 183 cm 86 kg | Hybrid fitness race on 2027-03-06, Some experience, 5 x 60 min, Full gym, On my feet a lot, runs 10 to 25 km (base phase) | Mon Strength, Tue Run intervals, Wed rest, Thu Easy run, Fri Strength, Sat Run and stations, Sun rest | 3,060 / 2,800 | 155 / 430 / 80 (24%) | 155 / 300 / 109 (35%) | 3.3 L |
 | Sam, 22 M, 176 cm 72 kg | Boxing or combat sport bout on 2027-02-06, Some experience, 5 x 60 min, Full gym, On my feet a bit (base phase) | Mon Strength, Tue Power, Wed rest, Thu Conditioning rounds, Fri rest, Sat Easy run, Sun Easy run | 2,570 / 2,320 | 130 / 360 / 68 (24%) | 130 / 247 / 90 (35%) | 2.8 L |
 | Ella, 27 F, 166 cm 68 kg | Powerlifting meet on 2027-03-20, Experienced, 4 x 90 min, Full gym, On my feet a bit (base phase) | Mon Squat day, Tue Bench day, Wed rest, Thu Deadlift day, Fri rest, Sat Accessory day, Sun rest | 2,100 / 1,920 | 136 / 272 / 52 (22%) | 136 / 204 / 62 (29%) | 2.7 L |
-| Ravi, 61 M, 172 cm 80 kg | Hiking trek on 2027-04-03, New to it, 3 x 60 min, Home dumbbells, On my feet a bit (base phase) | Mon Legs and core, Tue rest, Wed Stairs or incline walk, Thu rest, Fri rest, Sat Hike, Sun rest | 2,800 / 2,130 | 128 / 427 / 65 (21%) | 128 / 240 / 73 (31%) | 3.5 L |
+| Ravi, 61 M, 172 cm 80 kg | Hiking trek on 2027-04-03, New to it, 3 x 60 min, Home dumbbells, On my feet a bit (base phase) | Mon Legs and core, Tue rest, Wed Stairs or incline walk, Thu rest, Fri rest, Sat Hike, Sun rest | 2,800 / 2,130 | 128 / 427 / 65 (21%) | 128 / 240 / 73 (31%) | 3.4 L |
 | Grace, 48 F, 167 cm 66 kg | Cycling sportive on 2027-03-06, New to it, 4 x 75 min, Full gym, Mostly sitting (base phase) | Mon Easy ride, Tue Full body, Wed rest, Thu Tempo ride, Fri rest, Sat Long ride, Sun rest | 2,260 / 1,570 | 106 / 347 / 50 (20%) | 106 / 198 / 39 (22%) | 2.9 L |
 
 ## 6. Session names

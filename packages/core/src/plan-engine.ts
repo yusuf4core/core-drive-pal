@@ -1,5 +1,6 @@
 // The plan engine: onboarding answers in, a training week and daily targets out. Pure. The rules and their sources are
 // in docs/PLAN_ENGINE.md; this file is that document as code.
+import { sessionLengthNote } from "./session-length.ts";
 import { EXERCISES, exerciseById } from "./exercises.ts";
 import { addDays, layOutWeeks, mondayOf, type Phase, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
 import { goalWeek, KIT, type EventGoal, type Kit } from "./goal-plans.ts";
@@ -269,6 +270,8 @@ export type EnginePlan = {
   volume: { band: readonly [number, number]; sets: Record<string, number> };
   /** Starting weights from best lifts, by exercise id. */
   startLoads: Record<string, number>;
+  /** Said when sessions come out well under the chosen length, with why (session-length.ts). */
+  lengthNote: string | null;
   notes: string[];
 };
 
@@ -358,6 +361,7 @@ function shapeStrength(days: ProgrammeDay[], band: readonly [number, number] | n
       if (total > 0) e.sets = Math.max(1, Math.min(5, Math.round(e.sets * (mid / total))));
     }
   }
+  if (band) trimToBand(days, band);
   days.forEach((d, i) => {
     const max = room[i] ?? 60;
     const tier = (t: ExerciseTemplate) => {
@@ -371,6 +375,44 @@ function shapeStrength(days: ProgrammeDay[], band: readonly [number, number] | n
       else break;
     }
   });
+}
+
+/**
+ * No main muscle over the top of its band, counting the half sets it gets from helping in other lifts. Takes a set
+ * from the exercise doing most for that muscle, isolation work first, and never takes one that would drop another
+ * main muscle under the bottom of the band.
+ */
+function trimToBand(days: ProgrammeDay[], band: readonly [number, number]): void {
+  const tierOf = (id: string) => {
+    const ex = exerciseById(id);
+    return ex ? exerciseTier(ex) : 5;
+  };
+  for (let safety = 0; safety < 200; safety++) {
+    const all = days.flatMap((d) => d.exercises);
+    const totals = weightedSets(all);
+    const over = PRIMARY_GROUPS.filter((m) => totals[m] > band[1]).sort((x, y) => totals[y] - totals[x])[0];
+    if (!over) return;
+    const share = (e: ExerciseTemplate) => {
+      const one = weightedSets([{ id: e.id, sets: 1 }]);
+      return one[over];
+    };
+    const keepsFloor = (e: ExerciseTemplate) => {
+      const one = weightedSets([{ id: e.id, sets: 1 }]);
+      return PRIMARY_GROUPS.every((m) => m === over || totals[m] === 0 || one[m] === 0 || totals[m] - one[m] >= band[0]);
+    };
+    // Two sets an exercise at least where possible: one set is the last resort.
+    const can = (min: number) => all.filter((e) => e.sets > min && share(e) > 0 && keepsFloor(e)).sort((x, y) => share(y) - share(x) || tierOf(y.id) - tierOf(x.id) || y.sets - x.sets)[0];
+    const pick = can(2) ?? can(1);
+    if (pick) {
+      pick.sets--;
+      continue;
+    }
+    // Last resort: drop a one-set exercise, never the first of a day, when every other main muscle stays in band.
+    const drop = all.filter((e) => e.sets === 1 && share(e) > 0 && keepsFloor(e)).sort((x, y) => tierOf(y.id) - tierOf(x.id) || share(y) - share(x))[0];
+    const day = drop ? days.find((d) => d.exercises.indexOf(drop) > 0 && d.exercises.length > 3) : null;
+    if (!drop || !day) return;
+    day.exercises.splice(day.exercises.indexOf(drop), 1);
+  }
 }
 
 /** Lower RPE for new lifters, Recover better, deloads and youth: never more than the cap on compounds. */
@@ -935,6 +977,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     deload,
     volume: { band, sets: Object.fromEntries(PRIMARY_GROUPS.map((m) => [m, sets[m]])) },
     startLoads: startLoads(sessions, a.bestLifts),
+    lengthNote: sessionLengthNote(sessions, a.sessionMinutes, volume < 1),
     notes,
   };
 }
