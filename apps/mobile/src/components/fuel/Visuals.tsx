@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { HexRing } from "@/components/HexRing";
 import { useFormat } from "@/lib/units";
 import { energyValue } from "@4core/core/units";
-import { CountUp, radius, space, Text, useColours } from "@/ui";
+import { radius, space, Text, useColours } from "@/ui";
 
 /** Calories left (or over) inside a hexagon, as the 4 Cores rings. It fills as food is logged. */
 export function CalorieRing({
@@ -28,28 +28,16 @@ export function CalorieRing({
       size={size}
       stroke={6}
       label={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
-    >
-      {fmt.hidden ? (
-        <Text variant="subheading" tone="muted" maxFontSizeMultiplier={1.3}>Today</Text>
-      ) : (
-      <>
-      {/* Counts to the figure. Five digits or more drop a size so they stay inside the ring. */}
-      <CountUp
-        value={energyValue(Math.abs(remaining), fmt.units.energy)}
-        format="grouped"
-        variant="display"
-        maxFontSizeMultiplier={1}
-        style={{
-          color: over ? c.danger : c.text,
-          ...(energyValue(Math.abs(remaining), fmt.units.energy) >= 10000 ? { fontSize: 24 } : null),
-        }}
-      />
-      <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>
-        {`${fmt.energyUnit} ${over ? "over" : "left"}`}
-      </Text>
-      </>
-      )}
-    </HexRing>
+      lines={
+        fmt.hidden
+          ? [{ text: "Today", variant: "subheading", tone: "muted" }]
+          : [
+              // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
+              { text: "", variant: "display", count: { value: energyValue(Math.abs(remaining), fmt.units.energy), format: "grouped" }, maxScale: 1.2 },
+              { text: `${fmt.energyUnit} ${over ? "over" : "left"}`, variant: "caption", tone: "muted" },
+            ]
+      }
+    />
   );
 }
 

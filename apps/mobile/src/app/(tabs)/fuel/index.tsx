@@ -86,7 +86,7 @@ export default function FuelScreen() {
         </View>
         {targets ? (
           <View style={stackTargets ? { alignItems: "center", gap: space.xl } : { flexDirection: "row", alignItems: "center", gap: space.lg }}>
-            <CalorieRing eaten={day.total.kcal} target={targets.kcal} size={stackTargets ? 176 : 148} />
+            <CalorieRing eaten={day.total.kcal} target={targets.kcal} size={stackTargets ? 184 : 156} />
             <View style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
               <MacroBar label="Protein" value={day.total.protein} target={targets.protein} colour={c.accentText} />
               <MacroBar label="Carbs" value={day.total.carbs} target={targets.carbs} colour={c.macroCarbs} />

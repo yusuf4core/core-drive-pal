@@ -108,7 +108,7 @@ describe("clipped numbers: every text style at every text size", () => {
   });
 });
 
-// Every place that sets its own font size and line height: the Hydration started ring, stat tiles,
+// Every place that sets its own font size and line height: stat tiles,
 // celebration medals, level and league numbers, the finish summary and the rest.
 function files(path: string): string[] {
   const full = join(root, path);
@@ -135,7 +135,8 @@ describe("clipped numbers: line heights set in screens", () => {
     }
   }
 
-  test("finds the large number styles", () => expect(overrides.length).toBeGreaterThanOrEqual(10));
+  // Ring labels are sized in src/lib/ring-label.ts, never below the safe line height, so they are not counted here.
+  test("finds the large number styles", () => expect(overrides.length).toBeGreaterThanOrEqual(9));
   for (const o of overrides) {
     test(o.where, () => {
       const ratio = o.family.startsWith("Saira") ? MIN_LINE_RATIO.Saira : MIN_LINE_RATIO.Geist;

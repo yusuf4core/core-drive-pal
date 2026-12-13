@@ -12,7 +12,7 @@ const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 export type CountFormat = "integer" | "percent" | "grouped";
 
 /** Runs on the UI thread every frame, so no toLocaleString: thousands get a comma by hand, as en-GB does. */
-function formatCount(n: number, format: CountFormat): string {
+export function formatCount(n: number, format: CountFormat): string {
   "worklet";
   const whole = Math.round(n);
   if (format === "percent") return `${whole}%`;
@@ -36,6 +36,8 @@ type Props = {
   /** How long the first count from zero takes: match it to whatever fills alongside, such as a ring. */
   firstMs?: number;
   maxFontSizeMultiplier?: number;
+  /** False when the caller has already sized it for the text size, as inside a ring. */
+  allowFontScaling?: boolean;
 };
 
 /**
@@ -50,6 +52,7 @@ export function CountUp({
   style,
   firstMs = 900,
   maxFontSizeMultiplier = 2,
+  allowFontScaling = true,
 }: Props) {
   const c = useColours();
   const still = useReduceMotion();
@@ -80,6 +83,7 @@ export function CountUp({
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
         maxFontSizeMultiplier={maxFontSizeMultiplier}
+        allowFontScaling={allowFontScaling}
         defaultValue={final}
         animatedProps={animatedProps}
         style={{ ...flat, lineHeight, padding: 0, margin: 0, includeFontPadding: false }}
