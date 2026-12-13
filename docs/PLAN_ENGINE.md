@@ -143,20 +143,106 @@ fitter for sport” and “More energy” instead.
   at or under the top. A cut never pushes a muscle that is in band under the bottom unless nothing else is left; then
   the engine takes the cut that does least harm. Then it tops up muscles under the bottom, one set at a time, only
   where the session still fits its minutes and nothing goes over the top.
-- **Where the bottom of the band is out of reach** (1,216 of 1,800 tested plans have a main muscle under it, nearly
-  all for these reasons). The engine keeps the plan to the time and kit, and never pads past the top to make up:
+- **Where the bottom of the band is out of reach** (791 of 1,800 tested plans have a main muscle under it, down from
+  1,216, nearly all for these reasons). The engine keeps the plan to the time and kit, and never pads past the top to
+  make up. When no set fits on the exercises already there, it adds a new exercise for the short muscle (isolation
+  first, 2 sets), or moves a set from a muscle at the top of its band to one under it:
 
   | Cause | Plans | Muscles most often short | Most sets short |
   | --- | --- | --- | --- |
-  | 30 min sessions: not enough time for the sets | 450 | hamstrings, back, quads | 10 |
-  | Bodyweight only: little to load back and hamstrings | 450 | back, hamstrings, quads | 10 |
-  | Under 18: 60 min cap and a band as narrow as 12 to 12 | 183 | quads, chest, back | 9 |
-  | Two strength days or fewer (cardio takes the others) | 109 | chest, quads, back | 10 |
-  | Sessions already full at the chosen length | 19 | chest, back, shoulders | 4 |
+  | 30 min sessions: not enough time for the sets | 402 | chest, quads, hamstrings | 10 |
+  | Under 18: 60 min cap and a band as narrow as 12 to 12 | 179 | quads, chest, back | 9 |
+  | Two strength days or fewer (cardio takes the others) | 109 | quads, chest, back | 10 |
+  | Bodyweight only (was 450 before the at-home options) | 79 | back, shoulders, hamstrings | 6 |
+  | Sessions already full at the chosen length | 17 | back, chest, shoulders | 4 |
   | Topping up one muscle would push another over the top | 5 | chest, shoulders, back | 3 |
 
-  For adults with a gym or dumbbells, 45 min or more and 3 or more days, 66 plans miss a floor; a test holds that
-  number and it should only go down. The plan says when sessions are short of the chosen length (below).
+- **At-home options for bodyweight plans:** table inverted rows, towel door rows, door frame rows, bodyweight single-leg
+  RDLs, sliding leg curls, Nordic curl negatives, hamstring walkouts, split squats, reverse lunges, rear-foot-elevated
+  split squats and assisted sissy squats, each with a short safety note (`HOME_SAFETY` in `exercises.ts`). Only
+  bodyweight plans pick them: with dumbbells or a gym there is a better choice. Pull-up bars, dips, hanging raises,
+  the ab wheel and partner Nordics stay out.
+- **Telling the member:** when a main muscle is under its band, Why this plan says so (`band-shortfall.ts`), for
+  example “Chest gets 8 sets a week. Research suggests 10 or more for your goal.”, with the simplest fix: 15 more
+  minutes a session, one more day, or both. Each fix is checked by building the plan again with it, and only fixes
+  that work are offered, as one-tap buttons (`applyPlanFix` saves the change and makes the plan again). Under 18 it
+  never offers more than 60 minutes. Bodyweight plans also suggest a resistance band as the cheapest upgrade.
+- **Adults with a gym or dumbbells, 45 min or more and 3 or more days:** 64 plans miss a floor (was 66). A test holds
+  that number and it should only go down. Every one is limited by session length or the goal's week:
+
+  **Two strength days, both full at the chosen length (the goal puts cardio on the other days) (47):**
+
+  - perform beginner 3d gym 45min: chest 4, back 4.5, quads 4.5, hamstrings 5, glutes 5.5 (band 6 to 8)
+  - perform beginner 3d gym 60min: quads 5 (band 6 to 8)
+  - perform beginner 3d dumbbells 45min: chest 4, back 4.5, quads 4.5, hamstrings 5 (band 6 to 8)
+  - perform beginner 4d gym 45min: chest 5, back 5.5 (band 6 to 8)
+  - perform beginner 4d dumbbells 45min: back 4.5 (band 6 to 8)
+  - perform beginner 5d gym 45min: chest 4, shoulders 5 (band 6 to 8)
+  - perform intermediate 3d gym 45min: chest 5, back 5.5, quads 4, hamstrings 4.5, glutes 5 (band 6 to 10)
+  - perform intermediate 3d dumbbells 45min: chest 5, back 5.5, quads 4.5, hamstrings 5 (band 6 to 10)
+  - perform intermediate 3d dumbbells 60min: quads 5.5 (band 6 to 10)
+  - perform intermediate 4d gym 45min: quads 5.5, hamstrings 5.5 (band 6 to 10)
+  - perform intermediate 5d gym 45min: chest 5, back 5.5, shoulders 5.5 (band 6 to 10)
+  - perform advanced 3d gym 45min: chest 4, back 6.5, shoulders 7, quads 4, hamstrings 4.5, glutes 5 (band 8 to 12)
+  - perform advanced 3d gym 60min: chest 6, quads 6.5 (band 8 to 12)
+  - perform advanced 3d dumbbells 45min: chest 3, back 4.5, shoulders 5.5, quads 5.5, hamstrings 5.5, glutes 7.5 (band 8 to 12)
+  - perform advanced 3d dumbbells 60min: chest 6, back 7, quads 7.5, hamstrings 7.5 (band 8 to 12)
+  - perform advanced 4d gym 45min: chest 4, shoulders 7, quads 6, hamstrings 6.5, glutes 6.5 (band 8 to 12)
+  - perform advanced 4d dumbbells 45min: chest 3, back 4.5, shoulders 7, hamstrings 7.5 (band 8 to 12)
+  - perform advanced 5d gym 45min: chest 5, back 6, shoulders 5.5, quads 6.5 (band 8 to 12)
+  - perform advanced 5d gym 60min: chest 6, shoulders 7 (band 8 to 12)
+  - perform advanced 5d dumbbells 45min: chest 5.5, back 5.5, shoulders 6.5, quads 6, hamstrings 6, glutes 6.5 (band 8 to 12)
+  - maintain beginner 3d gym 45min: chest 5, back 5.5 (band 6 to 8)
+  - maintain beginner 3d dumbbells 45min: back 4.5 (band 6 to 8)
+  - maintain beginner 4d gym 45min: chest 5, back 5.5 (band 6 to 8)
+  - maintain beginner 4d dumbbells 45min: back 4.5 (band 6 to 8)
+  - maintain intermediate 3d gym 45min: quads 5.5, hamstrings 5.5 (band 6 to 10)
+  - maintain intermediate 4d gym 45min: quads 5.5, hamstrings 5.5 (band 6 to 10)
+  - maintain advanced 3d gym 45min: chest 4, back 7.5, shoulders 7, quads 7, hamstrings 7.5, glutes 7.5 (band 8 to 10)
+  - maintain advanced 3d dumbbells 45min: chest 4, back 6.5, shoulders 7.5, quads 7 (band 8 to 10)
+  - maintain advanced 3d dumbbells 60min: hamstrings 7.5 (band 8 to 10)
+  - maintain advanced 4d gym 45min: chest 4, back 7.5, shoulders 7, quads 7, hamstrings 7.5, glutes 7.5 (band 8 to 10)
+  - maintain advanced 4d dumbbells 45min: chest 4, back 6.5, shoulders 7.5, quads 7 (band 8 to 10)
+  - maintain advanced 4d dumbbells 60min: hamstrings 7.5 (band 8 to 10)
+  - lean advanced 3d dumbbells 45min: back 4.5 (band 6 to 8)
+  - lean advanced 4d dumbbells 45min: back 4.5 (band 6 to 8)
+  - lean advanced 5d dumbbells 45min: back 4.5 (band 6 to 8)
+  - lean advanced 6d dumbbells 45min: back 4.5 (band 6 to 8)
+  - lose beginner 3d gym 45min: chest 4, shoulders 7, quads 4.5, hamstrings 6.5, glutes 6.5 (band 8 to 10)
+  - lose beginner 3d gym 60min: quads 7.5 (band 8 to 10)
+  - lose beginner 3d dumbbells 45min: chest 4, back 6.5, shoulders 7.5, quads 7 (band 8 to 10)
+  - lose beginner 3d dumbbells 60min: quads 7 (band 8 to 10)
+  - lose intermediate 3d gym 45min: chest 4, shoulders 7, quads 6, hamstrings 6.5, glutes 6.5 (band 8 to 12)
+  - lose intermediate 3d gym 60min: chest 7 (band 8 to 12)
+  - lose intermediate 3d dumbbells 45min: chest 3, back 4.5, shoulders 7, hamstrings 7.5 (band 8 to 12)
+  - lose advanced 3d gym 45min: chest 4, back 9, shoulders 8, quads 5.5, hamstrings 5.5, glutes 6 (band 10 to 12)
+  - lose advanced 3d gym 60min: chest 7, back 9.5, shoulders 9.5, hamstrings 9.5, glutes 9.5 (band 10 to 12)
+  - lose advanced 3d dumbbells 45min: chest 2, back 4.5, shoulders 6.5, quads 8.5, hamstrings 8.5 (band 10 to 12)
+  - lose advanced 3d dumbbells 60min: chest 9, back 8.5, quads 9 (band 10 to 12)
+
+  **Three or more strength days, all full at 45 min (13):**
+
+  - build intermediate 3d gym 45min: chest 8, shoulders 9, hamstrings 9 (band 10 to 14)
+  - build intermediate 3d dumbbells 45min: back 9.5, quads 9 (band 10 to 14)
+  - build advanced 3d gym 45min: chest 8, back 11, shoulders 10, quads 11.5, hamstrings 11, glutes 10.5 (band 12 to 18)
+  - build advanced 3d dumbbells 45min: chest 10.5, back 9 (band 12 to 18)
+  - build advanced 4d gym 45min: chest 10 (band 12 to 18)
+  - perform advanced 6d gym 45min: back 7.5 (band 8 to 12)
+  - perform advanced 6d dumbbells 45min: back 7.5 (band 8 to 12)
+  - lose advanced 4d gym 45min: chest 9, back 8.5, shoulders 9.5, hamstrings 9 (band 10 to 12)
+  - lose advanced 4d dumbbells 45min: chest 9.5, quads 9 (band 10 to 12)
+  - lose advanced 5d gym 45min: chest 9, back 8.5, shoulders 9.5, hamstrings 9 (band 10 to 12)
+  - lose advanced 5d dumbbells 45min: chest 9.5, quads 9 (band 10 to 12)
+  - lose advanced 6d gym 45min: chest 9, back 8.5, shoulders 9.5, hamstrings 9 (band 10 to 12)
+  - lose advanced 6d dumbbells 45min: chest 9.5, quads 9 (band 10 to 12)
+
+  **Glutes already at the top: every dumbbell quad lift adds glute sets, and there is no quad-only dumbbell lift (4):**
+
+  - maintain advanced 3d dumbbells 90min: quads 7 (band 8 to 10)
+  - maintain advanced 4d dumbbells 90min: quads 7 (band 8 to 10)
+  - lose beginner 3d dumbbells 90min: quads 7 (band 8 to 10)
+  - lose advanced 3d dumbbells 90min: quads 9 (band 10 to 12)
+
 - **Session length:** sessions are never padded past the band. When they average 10 or more minutes under the
   chosen length, the plan says so: “Your plan needs about 40 min a session, not the 60 you chose.” and why. It shows
   on the plan step in onboarding, on Train and in Why this plan.

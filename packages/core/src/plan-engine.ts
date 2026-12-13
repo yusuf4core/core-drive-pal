@@ -15,6 +15,9 @@ import {
   muscleForZone,
   exerciseTier,
   generateTrainingPlan,
+  allowedPlanExercise,
+  planTemplate,
+  setShares,
   PRIMARY_GROUPS,
   weightedSets,
   type PlanPreferences,
@@ -353,7 +356,9 @@ function strengthDays(kinds: readonly StrengthKind[], a: PlanAnswers, goal: Plan
  * Scales sets so each main muscle lands near the middle of the band (exercises scale by their first muscle), then
  * fits each day into its minutes. Null band: keep the sets as written (powerlifting).
  */
-function shapeStrength(days: ProgrammeDay[], band: readonly [number, number] | null, room: readonly number[], position = 0.5): void {
+/** Exercises the fill step may add, for this member's kit, experience, injuries and age. */
+type AddPool = { candidates: readonly (typeof EXERCISES)[number][]; age: number };
+function shapeStrength(days: ProgrammeDay[], band: readonly [number, number] | null, room: readonly number[], position = 0.5, pool?: AddPool): void {
   const all = days.flatMap((d) => d.exercises);
   if (!all.length) return;
   const mid = band ? band[0] + (band[1] - band[0]) * position : 0;
@@ -383,14 +388,14 @@ function shapeStrength(days: ProgrammeDay[], band: readonly [number, number] | n
       else break;
     }
   });
-  if (band) fillToFloor(days, band, room);
+  if (band) fillToFloor(days, band, room, pool);
 }
 
 /**
  * Tops up main muscles left under the bottom of the band, one set at a time, only where the session still fits its
  * minutes and no main muscle goes over the top. Up to 5 sets an exercise.
  */
-function fillToFloor(days: ProgrammeDay[], band: readonly [number, number], room: readonly number[]): void {
+function fillToFloor(days: ProgrammeDay[], band: readonly [number, number], room: readonly number[], pool?: AddPool): void {
   const oneSet = (id: string) => weightedSets([{ id, sets: 1 }]);
   for (let safety = 0; safety < 200; safety++) {
     const totals = weightedSets(days.flatMap((d) => d.exercises));
@@ -416,6 +421,61 @@ function fillToFloor(days: ProgrammeDay[], band: readonly [number, number], room
         added = true;
         break;
       }
+      // A muscle at the top blocks the set: move a set from an exercise led by that muscle, if it stays at its floor.
+      let traded = false;
+      for (const [i, d] of days.entries()) {
+        for (const e of d.exercises) {
+          if (traded || e.sets >= 5) continue;
+          const one = oneSet(e.id);
+          if (one[m] <= 0) continue;
+          const blockers = PRIMARY_GROUPS.filter((k) => totals[k] + one[k] > band[1]);
+          if (!blockers.length) continue;
+          const donor = days.flatMap((dd) => dd.exercises).find((x) => {
+            if (x === e || x.sets < 2 || (exerciseTier(exerciseById(x.id)!) <= 2 && x.sets <= 2)) return false;
+            const lead = setShares(exerciseById(x.id)!)[0]?.[0];
+            if (!lead || !blockers.includes(lead)) return false;
+            const off = oneSet(x.id);
+            if (off[m] > 0) return false;
+            return PRIMARY_GROUPS.every((k) => {
+              const after = totals[k] - off[k] + one[k];
+              return after <= band[1] && (totals[k] <= 0 || after >= Math.min(band[0], totals[k]));
+            });
+          });
+          if (!donor) continue;
+          donor.sets--;
+          e.sets++;
+          if (estimateSessionMinutes(d.exercises) <= (room[i] ?? 60) && days.every((dd, j) => estimateSessionMinutes(dd.exercises) <= (room[j] ?? 60) + (j === i ? 0 : 99))) traded = true;
+          else {
+            donor.sets++;
+            e.sets--;
+          }
+        }
+      }
+      if (traded) {
+        added = true;
+        break;
+      }
+      // No set fits on what is there: add a new exercise for this muscle, isolation first, on the day with most room.
+      const fresh = (pool?.candidates ?? [])
+        .filter((x) => setShares(x)[0]?.[0] === m && !days.some((d) => d.exercises.some((e) => e.id === x.id)))
+        .filter((x) => {
+          const one = oneSet(x.id);
+          return PRIMARY_GROUPS.every((k) => totals[k] + one[k] * 2 <= band[1]);
+        })
+        .sort((x, y) => setShares(x).length - setShares(y).length || exerciseTier(y) - exerciseTier(x));
+      const spare = days
+        .map((d, i) => ({ d, left: (room[i] ?? 60) - estimateSessionMinutes(d.exercises) }))
+        .filter((x) => x.d.exercises.some((e) => exerciseById(e.id)?.type === "strength"))
+        .sort((x, y) => y.left - x.left);
+      for (const x of fresh) {
+        const t = { ...planTemplate(x, pool!.age), sets: 2 };
+        const day = spare.find((s) => estimateSessionMinutes([...s.d.exercises, t]) <= (room[days.indexOf(s.d)] ?? 60));
+        if (!day) break;
+        day.d.exercises.push(t);
+        added = true;
+        break;
+      }
+      if (added) break;
     }
     if (!added) return;
   }
@@ -952,7 +1012,9 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     // Room for lifting: the session length, less any cardio sharing the day.
     const room = slots.flatMap((s, i) => (s.strength ? [Math.max(15, a.sessionMinutes - (cardio[i]?.minutes ?? 0) - (second[i]?.minutes ?? 0))] : []));
     // Session length sets where in the band the week lands: 30 min the bottom, 90 min the top.
-    shapeStrength(strength, band, room, Math.max(0, Math.min(1, (a.sessionMinutes - 30) / 60)));
+    const prefs: PlanPreferences = { split: "auto", experience: a.experience, equipment: a.equipment, minutes: a.sessionMinutes, injuries: planInjuries(a.injuries) };
+    const addPool = { candidates: EXERCISES.filter((x) => allowedPlanExercise(x, prefs, a.age) && !blockedByInjury(x.id, a.injuries)), age: a.age };
+    shapeStrength(strength, band, room, Math.max(0, Math.min(1, (a.sessionMinutes - 30) / 60)), addPool);
     const rpeCap = goal === "lean" || deload ? 7 : a.experience === "beginner" ? 8 : 9;
     // Isolation work: new lifters stop 2 short, others 1; experienced lifters may take the last set to failure.
     const isolation = goal === "lean" || deload ? 7 : a.age < 18 || a.experience === "beginner" ? 8 : a.experience === "advanced" ? 10 : 9;

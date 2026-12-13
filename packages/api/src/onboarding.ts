@@ -1,7 +1,9 @@
+import { bandShortfall, type BandShortfall, type PlanFix } from "@4core/core/band-shortfall";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import {
   answersFromProfile,
   buildOnboardingResult,
+  engineAnswers,
   enginePreferences,
   engineStampOf,
   engineWeekStamp,
@@ -59,9 +61,10 @@ async function savedAnswers(db: Db, preferences: unknown): Promise<OnboardingAns
  * Makes the plan again from the saved answers, when the member has none (another phone, or an earlier save stopped
  * part way), or when they ask for one. Consents are not touched. Workouts, XP and levels are history, so they stay.
  */
-export async function regeneratePlanFromProfile(db: Db, opts: { today?: Date } = {}): Promise<SavedPlan> {
+export async function regeneratePlanFromProfile(db: Db, opts: { today?: Date; change?: Partial<OnboardingAnswers> } = {}): Promise<SavedPlan> {
   const active = await getActivePlan(db);
-  const answers = await savedAnswers(db, active?.plan.preferences ?? null);
+  const saved = await savedAnswers(db, active?.plan.preferences ?? null);
+  const answers = saved ? { ...saved, ...opts.change } : null;
   const today = opts.today ?? new Date();
   const result = answers ? buildOnboardingResult(answers, today) : null;
   if (!result || !answers) throw new Error("The profile is missing what a plan needs.");
@@ -74,11 +77,35 @@ export type RegenerateOutcome = { kind: "saved"; plan: SavedPlan } | { kind: "as
  * A new plan from the saved answers for an existing member. A plan they built or edited is never replaced without a
  * yes: without `replaceOwn` this says so and changes nothing.
  */
-export async function regenerateEnginePlan(db: Db, opts: { today?: Date; replaceOwn?: boolean } = {}): Promise<RegenerateOutcome> {
+export async function regenerateEnginePlan(db: Db, opts: { today?: Date; replaceOwn?: boolean; change?: Partial<OnboardingAnswers> } = {}): Promise<RegenerateOutcome> {
   const active = await getActivePlan(db);
   const source = active?.plan.source;
   if (!opts.replaceOwn && (source === "edited" || source === "custom") && replacingNeedsAsk(source)) return { kind: "ask", source };
   return { kind: "saved", plan: await regeneratePlanFromProfile(db, opts) };
+}
+
+/**
+ * Main muscles the member's engine plan leaves under their band, with the changes that fix it. Null for a plan the
+ * engine did not make, or one the member built or edited (its sets are theirs).
+ */
+export async function planShortfall(db: Db, saved: SavedPlan, opts: { today?: Date } = {}): Promise<BandShortfall | null> {
+  const setup = readEngineSetup(saved.plan.preferences);
+  if (!setup || saved.plan.source !== "generated" || saved.plan.goal_type) return null;
+  const today = opts.today ?? new Date();
+  const answers = await savedAnswers(db, saved.plan.preferences);
+  const plan = answers ? engineAnswers(answers, today) : null;
+  return plan ? bandShortfall(plan, { today: dayKey(today), ...(setup.startDate ? { startDate: setup.startDate } : {}) }) : null;
+}
+
+/** Applies a one-tap fix: more days are saved on the profile, a longer session with the plan, then the plan is made again. */
+export async function applyPlanFix(db: Db, fix: PlanFix, opts: { today?: Date; replaceOwn?: boolean } = {}): Promise<RegenerateOutcome> {
+  const change: Partial<OnboardingAnswers> = {
+    ...(fix.days ? { trainingDays: fix.days } : {}),
+    ...(fix.sessionMinutes ? { sessionMinutes: fix.sessionMinutes as OnboardingAnswers["sessionMinutes"] } : {}),
+  };
+  const outcome = await regenerateEnginePlan(db, { ...opts, change });
+  if (outcome.kind === "saved" && fix.days) await updateProfile(db, { training_days: fix.days });
+  return outcome;
 }
 
 /**

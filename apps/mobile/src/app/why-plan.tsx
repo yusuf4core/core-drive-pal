@@ -2,16 +2,35 @@ import { ageOn } from "@4core/core/game-replay";
 import { engineSetsBand, readEngineSetup } from "@4core/core/onboarding-flow";
 import { planReasoning, type PlanDetails } from "@4core/core/train";
 import type { Split } from "@4core/core/training-plan";
-import { Linking, View } from "react-native";
+import type { PlanFix } from "@4core/core/band-shortfall";
+import { Alert, Linking, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useApplyPlanFix, usePlanShortfall } from "@/data/goal-plan";
 import { useActivePlan, useProfile } from "@/data/queries";
-import { radius, space, Text, useColours } from "@/ui";
+import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
 
 /** Why this plan: the training engine's reasoning, in plain words. */
 export default function WhyPlanSheet() {
   const c = useColours();
   const plan = useActivePlan();
   const profile = useProfile();
+  const short = usePlanShortfall(plan.data);
+  const fix = useApplyPlanFix();
+  const toast = useToast();
+  const apply = (f: PlanFix, replaceOwn = false) =>
+    fix.mutate({ fix: f, replaceOwn }, {
+      onSuccess: (r) => {
+        if (r.kind === "ask") {
+          Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays here to switch back to, and your workouts, XP and levels stay.", [
+            { text: "Cancel", style: "cancel" },
+            { text: "Replace", onPress: () => apply(f, true) },
+          ]);
+          return;
+        }
+        toast("Your plan is updated.");
+      },
+      onError: () => toast("Could not update your plan. Check your connection.", "error"),
+    });
   if (!plan.data) return <SheetScreen title="Why this plan"><Text tone="muted">Your plan appears here once it is built.</Text></SheetScreen>;
   const age = ageOn(profile.data?.date_of_birth, Date.now());
   const why = planReasoning(plan.data.programme, {
@@ -46,6 +65,18 @@ export default function WhyPlanSheet() {
             );
           })}
         </View>
+      ) : null}
+
+      {short.data ? (
+        <Card style={{ gap: space.sm }}>
+          <Text variant="bodyStrong">Under the research range</Text>
+          {short.data.muscles.map((m) => <Text key={m.muscle}>{m.text}</Text>)}
+          <Text tone="muted">{short.data.fixText}</Text>
+          {short.data.upgrade ? <Text tone="muted">{short.data.upgrade}</Text> : null}
+          {short.data.fixes.map((f, i) => (
+            <Button key={f.label} label={f.label} variant={i === 0 ? "primary" : "secondary"} loading={fix.isPending && fix.variables?.fix.label === f.label} disabled={fix.isPending} onPress={() => apply(f)} />
+          ))}
+        </Card>
       ) : null}
 
       <View style={{ gap: space.sm }}>

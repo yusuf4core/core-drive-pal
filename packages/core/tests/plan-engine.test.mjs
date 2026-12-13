@@ -406,7 +406,7 @@ describe("weekly sets stay inside the band", () => {
   it("the floor is soft, and misses come almost only from time, kit, age or days (PLAN_ENGINE.md lists them)", () => {
     // Adults with a gym or dumbbells, 45 min or more and 3 or more days: lower this number, never raise it.
     const misses = ALL_PLANS().filter(({ key, p }) => !/ 2d | 30min|bodyweight| 17 /.test(key) && Object.values(p.volume.sets).some((n) => n > 0 && n < p.volume.band[0]));
-    expect(misses.length).toBeLessThanOrEqual(66);
+    expect(misses.length).toBeLessThanOrEqual(64);
   });
   it("the Build muscle test member (Some experience, 4 x 60, gym) sits in 10 to 14", () => {
     const p = plan({ goal: "build", experience: "intermediate", days: 4, equipment: "gym", age: 32, sessionMinutes: 60 });

@@ -1,10 +1,11 @@
 // Event plans on the phone: where the plan is now, saving one, and the weekly rebuild. The rules are in
 // packages/core/src/goal-plans.ts.
-import { goalConfigOf, goalStampOf, refreshEnginePlan, refreshGoalPlan, regenerateEnginePlan, saveGoalPlan, type RegenerateOutcome, type SavedPlan } from "@4core/api";
+import { applyPlanFix, goalConfigOf, goalStampOf, planShortfall, refreshEnginePlan, refreshGoalPlan, regenerateEnginePlan, saveGoalPlan, type RegenerateOutcome, type SavedPlan } from "@4core/api";
+import type { PlanFix } from "@4core/core/band-shortfall";
 import { engineStampOf, engineWeekStamp, readEngineSetup } from "@4core/core/onboarding-flow";
 import { localDateKey } from "@4core/core/data";
 import { goalPlanState, type GoalPlanConfig, type GoalPlanState } from "@4core/core/goal-plans";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLive } from "@/lib/live-workout";
@@ -105,6 +106,32 @@ export function useRebuildPlan() {
       if (r.kind !== "saved") return;
       client.setQueryData(queryKeys.activePlan(uid), r.plan);
       void client.invalidateQueries({ queryKey: libraryKeys.plans(uid) });
+    },
+  });
+}
+
+/** Main muscles the active engine plan leaves under their band, and the changes that would fix it. */
+export function usePlanShortfall(saved: SavedPlan | null | undefined) {
+  const uid = useUid() ?? "-";
+  return useQuery({
+    queryKey: ["plan-shortfall", uid, saved?.plan.id ?? "-", saved?.plan.updated_at ?? "-"],
+    queryFn: () => (saved ? planShortfall(db, saved) : null),
+    enabled: !!saved,
+    staleTime: Infinity,
+  });
+}
+
+/** One tap: more days or longer sessions, saved, and the plan made again. Asks first for a plan the member edited. */
+export function useApplyPlanFix() {
+  const uid = useUid() ?? "-";
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ fix, replaceOwn }: { fix: PlanFix; replaceOwn: boolean }): Promise<RegenerateOutcome> => applyPlanFix(db, fix, { replaceOwn }),
+    onSuccess: (r) => {
+      if (r.kind !== "saved") return;
+      client.setQueryData(queryKeys.activePlan(uid), r.plan);
+      void client.invalidateQueries({ queryKey: libraryKeys.plans(uid) });
+      void client.invalidateQueries({ queryKey: queryKeys.profile(uid) });
     },
   });
 }

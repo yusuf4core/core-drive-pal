@@ -100,11 +100,15 @@ export function targetRir(ex:Exercise,age:number):number{return (exerciseTier(ex
 function restForTier(tier:ExerciseTier):number{return tier===1?150:tier===2?90:tier===3?75:60;}
 function isVerticalPull(ex:Exercise):boolean{return ex.pose==='pulldown'||ex.pose==='pullup';}
 function isHorizontalPull(ex:Exercise):boolean{return ex.pose==='row';}
+/** An exercise as the plan writes it: 3 sets (4 for calves), reps, effort and rest by tier. */
+export function planTemplate(e:Exercise,age:number):ExerciseTemplate{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:primaryMuscle(e)==='calves'?CALF_SETS:3,reps:REP_OVERRIDES[e.id]??(e.trackingType==='time'?'30':tier===1?'6-10':'8-12'),targetRpe:10-targetRir(e,age),restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};}
 export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):boolean{
  if(ex.type!=='strength'||ex.event)return false;
  if(p.equipment==='dumbbells'&&!['dumbbell','bodyweight'].includes(ex.equipment))return false;
- if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||/weighted|pull.?up|chin.?up|inverted|dip|nordic/i.test(ex.name)))return false;
+ // Bodyweight: no bar, rings or partner, so no pull-ups, dips or Nordics with a partner. At-home options (a table, a door, a towel) are in.
+ if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||(!ex.home&&/weighted|pull.?up|chin.?up|inverted|dip|nordic|hanging|ab.?wheel/i.test(ex.name))))return false;
  if((age<18||p.experience==='beginner')&&ex.difficulty==='advanced')return false;
+ if(p.equipment!=='bodyweight'&&ex.home)return false;
  if(p.equipment==='dumbbells'&&/weighted|pull.?up|chin.?up|inverted|nordic/i.test(ex.name))return false;
  if(p.injuries.includes('shoulder')&&(ex.primaryMuscles.some(m=>m.endsWith('delts'))||/dip|fly|overhead|upright/i.test(ex.name)))return false;
  if(p.injuries.includes('knee')&&['squat','lunge'].includes(ex.movementPattern))return false;
@@ -113,24 +117,24 @@ export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):bo
 }
 const preferredA:Record<PlanMuscle,string[]> = {
  chest:['bench-press','cable-chest-fly','db-bench-press','db-chest-fly','push-up','incline-push-up'],
- back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row'],
+ back:['barbell-row','lat-pulldown','cable-seated-row','single-arm-db-row','chest-supported-row','inverted-row','table-row','door-frame-row'],
  shoulders:['seated-db-press','lateral-raise','pike-push-up','front-raise-db'],
  biceps:['db-bicep-curl','hammer-curl','cable-bicep-curl','bb-bicep-curl'],
  triceps:['overhead-cable-ext','cable-tricep-pushdown','db-overhead-tricep','bench-dip','diamond-push-up'],
- quads:['back-squat','leg-extension','goblet-squat','reverse-lunge','bodyweight-squat'],
- hamstrings:['rdl','leg-curl','db-rdl','single-leg-rdl'],
+ quads:['back-squat','leg-extension','goblet-squat','reverse-lunge','bodyweight-squat','bw-reverse-lunge'],
+ hamstrings:['rdl','leg-curl','db-rdl','single-leg-rdl','sliding-leg-curl','bw-single-leg-rdl','hamstring-walkout'],
  glutes:['hip-thrust','cable-glute-kickback','glute-bridge','single-leg-bridge','curtsy-lunge','hip-abduction'],
  calves:['calf-raise','single-leg-db-calf-raise','seated-calf-raise','leg-press-calf-raise'],
  core:['cable-crunch','dead-bug','bicycle-crunch','front-plank']
 };
 const preferredB:Record<PlanMuscle,string[]> = {
  chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
- back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown'],
+ back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','towel-door-row','table-row'],
  shoulders:['ohp','lateral-raise','face-pull','rear-delt-fly','machine-shoulder-press','arnold-press','pike-push-up','front-raise-db'],
  biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
  triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],
- quads:['hack-squat','split-squat','leg-press','walking-lunge','goblet-squat','reverse-lunge','leg-extension','bodyweight-squat'],
- hamstrings:['conv-deadlift','lying-leg-curl','db-rdl','single-leg-rdl','leg-curl','rdl'],
+ quads:['hack-squat','split-squat','leg-press','walking-lunge','goblet-squat','reverse-lunge','leg-extension','bodyweight-squat','chair-split-squat','bw-split-squat'],
+ hamstrings:['conv-deadlift','lying-leg-curl','db-rdl','single-leg-rdl','leg-curl','rdl','nordic-negative','bw-single-leg-rdl','sliding-leg-curl'],
  glutes:['hip-abduction','cable-pull-through','glute-bridge','curtsy-lunge','single-leg-bridge','hip-thrust'],
  calves:['seated-calf-raise','leg-press-calf-raise','calf-raise','single-leg-db-calf-raise'],
  core:['hanging-knee-raise','pallof-press','side-plank','front-plank','dead-bug','bicycle-crunch']
@@ -180,7 +184,7 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
  const seenCount=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,0])) as Record<PlanMuscle,number>;
  // Exercises picked for each muscle in variant A (0) and B (1), so B can avoid repeating A.
  const usedByVariant=Object.fromEntries(PLAN_MUSCLES.map(m=>[m,[new Set<string>(),new Set<string>()]])) as Record<PlanMuscle,[Set<string>,Set<string>]>;
- const template=(e:Exercise):ExerciseTemplate=>{const tier=exerciseTier(e);return {id:e.id,name:e.name,sets:primaryMuscle(e)==='calves'?CALF_SETS:3,reps:REP_OVERRIDES[e.id]??(e.trackingType==='time'?'30':tier===1?'6-10':'8-12'),targetRpe:10-targetRir(e,input.age),restSec:restForTier(tier),isLower:e.isLower,alternatives:[]};};
+ const template=(e:Exercise):ExerciseTemplate=>planTemplate(e,input.age);
  const built=focus.map((groups,i)=>{
   const chosen=new Map<string,Exercise>();
   const lowerDay=isLowerSession(groups);

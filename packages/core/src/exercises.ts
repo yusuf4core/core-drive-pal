@@ -64,6 +64,10 @@ export type Exercise = {
   pose: PoseKey;
   cues: string[];
   mistakes: string[];
+  /** A short safety note, shown with the cues. */
+  safety?: string | undefined;
+  /** An at-home option (a sturdy table, a door, a towel). Only bodyweight plans pick it: with kit there is a better choice. */
+  home?: boolean | undefined;
   /** A member's own exercise (custom-exercises.ts). Private to them. */
   custom?: boolean | undefined;
   /** Weight is assistance taken off, as on an assisted pull-up machine. */
@@ -204,13 +208,16 @@ const ROWS: Row[] = [
   ["band-chest-press", "Band Chest Press", "push", "chest", ["chest"], ["triceps", "front_delts"], "band", "strength", "beginner", "pushup"],
   ["kb-floor-press", "Kettlebell Floor Press", "push", "chest", ["chest", "triceps"], ["front_delts"], "kettlebell", "strength", "beginner", "bench"],
 
-  // BACK (23)
+  // BACK (26)
   ["barbell-row", "Barbell Row", "pull", "back", ["upper_back", "lats"], ["biceps", "lower_back"], "barbell", "strength", "intermediate", "row", ["Hinge to roughly 45 degrees with a flat back.", "Pull the bar to your lower ribs.", "Lower smoothly without losing your brace."], ["Jerking the bar with your lower back.", "Standing too upright so the range shrinks."]],
   ["lat-pulldown", "Lat Pulldown", "pull", "back", ["lats"], ["biceps", "upper_back"], "cable", "strength", "beginner", "pulldown"],
   ["weighted-pull-up", "Weighted Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps", "forearms"], "bodyweight", "strength", "advanced", "pullup", ["Start from a controlled dead hang.", "Drive elbows down toward your hips.", "Lower all the way down with control."], ["Kipping or swinging legs for momentum.", "Stopping halfway down."]],
   ["neutral-pullup", "Neutral-Grip Pull-up", "pull", "back", ["lats", "upper_back"], ["biceps"], "bodyweight", "strength", "intermediate", "pullup"],
   ["chin-up", "Chin-up", "pull", "back", ["lats", "biceps"], ["upper_back"], "bodyweight", "strength", "intermediate", "pullup"],
   ["assisted-pullup", "Machine Assisted Pull-up", "pull", "back", ["lats"], ["biceps", "upper_back"], "machine", "strength", "beginner", "pullup"],
+  ["table-row", "Table Inverted Row", "pull", "back", ["upper_back", "lats"], ["biceps", "abs"], "bodyweight", "strength", "beginner", "row", ["Lie under a sturdy table, hands on the edge, shoulder-width.", "Body straight from heels to head.", "Pull your chest to the table, then lower slowly."], ["Hips sagging.", "Shrugging up to your ears."]],
+  ["towel-door-row", "Towel Door Row", "pull", "back", ["upper_back", "lats"], ["biceps"], "bodyweight", "strength", "beginner", "row", ["Loop a towel round both handles of a closed door.", "Hold the ends, feet near the door, lean back with straight arms.", "Pull your chest to the door, then lower slowly."], ["Bending at the hips instead of staying straight.", "Letting go at the bottom."]],
+  ["door-frame-row", "Door Frame Row", "pull", "back", ["lats", "upper_back"], ["biceps"], "bodyweight", "strength", "beginner", "row", ["Grip a door frame with one hand at chest height.", "Feet close to the frame, lean back until your arm is straight.", "Pull yourself in, then lower slowly. Swap sides."], ["Twisting to pull with the body.", "Leaning back too far on the first set."]],
   ["chest-supported-row", "Chest-Supported DB Row", "pull", "back", ["upper_back", "lats"], ["biceps", "rear_delts"], "dumbbell", "strength", "beginner", "row"],
   ["single-arm-db-row", "Single-Arm Dumbbell Row", "pull", "back", ["lats", "upper_back"], ["biceps"], "dumbbell", "strength", "beginner", "row"],
   ["db-bent-over-row", "Dumbbell Bent-Over Row", "pull", "back", ["upper_back", "lats"], ["biceps", "rear_delts", "lower_back"], "dumbbell", "strength", "beginner", "row"],
@@ -271,7 +278,7 @@ const ROWS: Row[] = [
   ["reverse-curl", "Barbell Reverse Curl", "pull", "arms", ["forearms", "biceps"], [], "barbell", "strength", "beginner", "curl"],
   ["wrist-curl", "Dumbbell Wrist Curl", "pull", "arms", ["forearms"], [], "dumbbell", "strength", "beginner", "curl"],
 
-  // LEGS (26)
+  // LEGS (34)
   ["back-squat", "Back Squat", "squat", "legs", ["quads", "glutes"], ["hamstrings", "lower_back", "abs"], "barbell", "strength", "intermediate", "squat", ["Set the bar snugly on your upper back and brace.", "Sit down between your hips while keeping knees tracking over toes.", "Drive up smoothly through the whole foot."], ["Heels lifting off the floor.", "Knees caving inward out of the bottom."]],
   ["front-squat", "Front Squat", "squat", "legs", ["quads"], ["glutes", "abs", "upper_back"], "barbell", "strength", "advanced", "squat"],
   ["goblet-squat", "Goblet Squat", "squat", "legs", ["quads", "glutes"], ["abs"], "dumbbell", "strength", "beginner", "squat"],
@@ -293,6 +300,14 @@ const ROWS: Row[] = [
   ["leg-extension", "Seated Leg Extension", "squat", "legs", ["quads"], [], "machine", "strength", "beginner", "leg_ext"],
   ["leg-curl", "Seated Leg Curl", "hinge", "legs", ["hamstrings"], ["calves"], "machine", "strength", "beginner", "leg_ext"],
   ["lying-leg-curl", "Lying Leg Curl", "hinge", "legs", ["hamstrings"], ["calves"], "machine", "strength", "beginner", "leg_ext"],
+  ["bw-split-squat", "Bodyweight Split Squat", "lunge", "legs", ["quads", "glutes"], ["hamstrings"], "bodyweight", "strength", "beginner", "lunge", ["Long stance, back heel up.", "Lower straight down until both knees are near 90 degrees.", "Push through the front foot to stand. Do all reps, then swap."], ["Front knee caving in.", "Leaning far forward."]],
+  ["bw-reverse-lunge", "Bodyweight Reverse Lunge", "lunge", "legs", ["quads", "glutes"], ["hamstrings"], "bodyweight", "strength", "beginner", "lunge", ["Step back and lower the back knee towards the floor.", "Keep your weight in the front foot.", "Drive back up to standing."], ["Short steps that push the knee far past the toes.", "Dropping the back knee hard."]],
+  ["chair-split-squat", "Rear-Foot-Elevated Split Squat", "lunge", "legs", ["quads", "glutes"], ["hamstrings"], "bodyweight", "strength", "intermediate", "lunge", ["Back foot on a chair or sofa behind you.", "Lower until your front thigh is near level.", "Push through the front foot to stand. Swap sides."], ["Standing too close to the chair.", "Bouncing at the bottom."]],
+  ["sissy-squat", "Assisted Sissy Squat", "squat", "legs", ["quads"], ["abs"], "bodyweight", "strength", "intermediate", "squat", ["Hold a door frame with one hand, feet hip-width.", "Rise onto your toes and let your knees travel forward as you lean back.", "Go only as low as feels good, then drive back up."], ["Bending at the hips.", "Dropping too low too soon."]],
+  ["bw-single-leg-rdl", "Bodyweight Single-Leg RDL", "hinge", "legs", ["hamstrings", "glutes"], ["abs"], "bodyweight", "strength", "beginner", "hinge", ["Stand on one leg, slight bend in the knee.", "Hinge at the hip, back leg reaching behind you.", "Feel the stretch, then stand tall by squeezing your glute."], ["Rounding the back.", "Twisting the hips open."]],
+  ["sliding-leg-curl", "Sliding Leg Curl", "hinge", "legs", ["hamstrings"], ["glutes", "abs"], "bodyweight", "strength", "beginner", "leg_ext", ["Lie on your back, heels on a towel or in socks on a smooth floor.", "Lift your hips, then slide your heels out until your legs are nearly straight.", "Pull your heels back in, hips up the whole time."], ["Hips dropping as you slide out.", "Going too far too soon."]],
+  ["nordic-negative", "Nordic Curl Negative", "hinge", "legs", ["hamstrings"], ["glutes"], "bodyweight", "strength", "intermediate", "leg_ext", ["Kneel on a cushion, heels anchored under a heavy sofa or held by someone.", "Body straight, lower forward as slowly as you can.", "Catch yourself with your hands, push back up. Lowering only."], ["Bending at the hips.", "Dropping fast at the end."]],
+  ["hamstring-walkout", "Hamstring Walkout", "hinge", "legs", ["hamstrings"], ["glutes", "abs"], "bodyweight", "strength", "beginner", "hinge", ["Start in a glute bridge.", "Walk your heels out in small steps, hips up.", "Walk back in and lower. That is one rep."], ["Hips dropping as you walk out.", "Big steps."]],
   ["nordic-curl", "Nordic Hamstring Curl", "hinge", "legs", ["hamstrings"], ["glutes", "abs"], "bodyweight", "strength", "advanced", "leg_ext"],
   ["calf-raise", "Standing Calf Raise", "squat", "legs", ["calves"], [], "machine", "strength", "beginner", "calf"],
   ["seated-calf-raise", "Seated Calf Raise", "squat", "legs", ["calves"], [], "machine", "strength", "beginner", "calf"],
@@ -418,6 +433,22 @@ const EVENT_ROWS: EventRow[] = [
   [["bench-thruster-8", "Benchmark: Eight-Minute Thrusters", "cardio", "full_body", ["quads", "front_delts", "chest"], ["glutes", "triceps", "abs"], "dumbbell", "strength", "intermediate", "squat", ["8 minutes on the clock.", "6 dumbbell thrusters, then 6 burpees. Keep going.", "Use the same dumbbells each time. Count the full rounds."]], "bodyweight", "rounds"],
 ];
 
+/** Safety notes for the at-home options. Bodyweight plans use these for back and hamstrings. */
+export const HOME_SAFETY: Record<string, string> = {
+  "table-row": "Only under a heavy, sturdy table that can’t tip or slide. Test it with your weight first.",
+  "towel-door-row": "Use a door that opens away from you, so pulling keeps it shut. Lock it, and tell others in the house.",
+  "door-frame-row": "Grip the frame, never the door edge. Start with a small lean and keep your feet close.",
+  "bw-single-leg-rdl": "Hold a wall or chair for balance until you feel steady.",
+  "sliding-leg-curl": "Use a smooth floor and a towel or socks. Stop if your hamstring cramps.",
+  "nordic-negative": "Anchor your heels under something heavy that can’t move. Start with 3 to 5 slow reps and catch yourself with your hands.",
+  "hamstring-walkout": "Walk out only as far as you can keep your hips up. Stop if your hamstring cramps.",
+  "glute-bridge": "Push through your heels and stop if your lower back aches.",
+  "bw-split-squat": "Hold a wall or chair for balance until you feel steady.",
+  "sissy-squat": "Hold the door frame the whole time. Start shallow and stop if your knees hurt.",
+  "bw-reverse-lunge": "Clear space behind you and hold a wall if you wobble.",
+  "chair-split-squat": "Put the chair against a wall so it can’t slide. Hold a wall for balance.",
+};
+
 const eventTracking = new Map(EVENT_ROWS.map(([row, tracking, unit]) => [row[0], { tracking, unit }]));
 
 export const EXERCISES: Exercise[] = [...ROWS, ...EVENT_ROWS.map(([row]) => row)].map(
@@ -437,6 +468,8 @@ export const EXERCISES: Exercise[] = [...ROWS, ...EVENT_ROWS.map(([row]) => row)
     cues: cues ?? DEFAULT_CUES[movementPattern],
     mistakes: mistakes ?? DEFAULT_MISTAKES[movementPattern],
     ...(eventTracking.has(id) ? { event: true } : {}),
+    ...(HOME_SAFETY[id] ? { safety: HOME_SAFETY[id] } : {}),
+    ...(id !== "glute-bridge" && HOME_SAFETY[id] ? { home: true } : {}),
     ...(eventTracking.get(id)?.unit ? { unit: eventTracking.get(id)!.unit } : {}),
   }),
 );
