@@ -69,6 +69,7 @@ function pushed(c: Colours, back = "Train") {
 const PASS_THROUGH = new Set(["auth", "invite", "group"]);
 
 function RootStack() {
+  const scheme = useScheme();
   const c = useColours();
   const { session, loading, recovering } = useAuth();
   const profile = useProfile();
@@ -178,7 +179,7 @@ function RootStack() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, statusBarStyle: scheme === "dark" ? "light" : "dark" }}>
         <Stack.Protected guard={!signedIn || step === "profile"}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -315,6 +316,8 @@ function NavigationTheme({ children }: { children: ReactNode }) {
 export default function RootLayout() {
   const fontsReady = useAppFonts();
   const c = useColours();
+  // Follows the app's theme (Settings > Appearance), not only the phone's: light text on dark, dark on light.
+  const scheme = useScheme();
   if (!fontsReady) return null;
 
   return (
@@ -325,7 +328,7 @@ export default function RootLayout() {
             <DisplayProvider>
               <AdvancedModeSync />
               <SideAwareToasts>
-                <StatusBar style="auto" />
+                <StatusBar style={scheme === "dark" ? "light" : "dark"} />
                 <NavigationTheme>
                   <RootStack />
                 </NavigationTheme>
