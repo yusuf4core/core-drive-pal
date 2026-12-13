@@ -100,7 +100,7 @@ export default function AddPhotos() {
             </Pressable>
           ))}
         </View>
-        <Text variant="caption" style={{ color: immersive.muted }}>{phoneOnly ? "Kept on this phone only. Change this in Settings." : "Stored privately. Only you can see them."}</Text>
+        <Text variant="caption" style={{ color: immersive.muted }}>{phoneOnly ? "Kept on this phone only. Change this in Privacy and safety." : "Stored privately. Only you can see them."}</Text>
         <View style={{ flex: 1 }} />
         <Button label={`Save ${done.length} photo${done.length === 1 ? "" : "s"}`} onPress={finish} loading={save.isPending} disabled={done.length === 0} />
       </View>

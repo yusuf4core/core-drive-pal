@@ -470,7 +470,7 @@ stands in. Other is a generic guess. The form shows the MET and weight used, suc
 
 ## Advanced mode
 
-Settings > Training > Advanced mode. Off by default, and kept on the phone (like celebration sounds), so it needs no
+Profile > Training > Advanced mode. Off by default, and kept on the phone (like celebration sounds), so it needs no
 migration.
 
 | | Off (plain words) | On |

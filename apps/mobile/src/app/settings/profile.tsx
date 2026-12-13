@@ -1,38 +1,22 @@
-// Profile: photo, name, username, bio. The photo and bio are checked before friends see them.
-import { checkUsername, removeProfilePhoto, setProfilePhoto, updateProfile } from "@4core/api";
+// Edit profile: photo, name, username, bio. The photo and bio are checked before friends see them.
+import { checkUsername, updateProfile } from "@4core/api";
 import { FIRST_NAME_MAX_LENGTH } from "@4core/core/signup";
-import { BIO_MAX, PHOTOS_MIN_AGE } from "@4core/core/moderation";
-import { ageOn } from "@4core/core/game-replay";
+import { BIO_MAX } from "@4core/core/moderation";
 import { checkUsernameRules } from "@4core/core/username";
 import { useQueryClient } from "@tanstack/react-query";
-import { randomUUID } from "expo-crypto";
-import { File } from "expo-file-system";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { ActionSheetIOS, Alert, Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Avatar } from "@/components/squad/Avatar";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
+import { useProfilePhoto } from "@/lib/profile-photo";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
 import { Button, Header, IconButton, ListGroup, Screen, Text, TextField, space, useColours, useToast } from "@/ui";
 
 type Check = { state: "idle" | "checking" | "available" | "failed" } | { state: "unavailable"; reason: string };
-
-/** Square, 640 px, saved again as a plain JPEG: no place or camera details. The server strips it too. */
-async function squarePhoto(uri: string): Promise<ArrayBuffer> {
-  const image = await ImageManipulator.manipulate(uri).renderAsync();
-  const side = Math.min(image.width, image.height);
-  const cropped = await ImageManipulator.manipulate(image).crop({ originX: (image.width - side) / 2, originY: (image.height - side) / 2, width: side, height: side }).resize({ width: Math.min(640, side) }).renderAsync();
-  const saved = await cropped.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
-  const file = new File(saved.uri);
-  const bytes = await file.arrayBuffer();
-  file.delete();
-  return bytes;
-}
 
 export default function ProfileSettingsScreen() {
   const c = useColours();
@@ -45,8 +29,9 @@ export default function ProfileSettingsScreen() {
   const [bio, setBio] = useState<string | null>(null);
   const [check, setCheck] = useState<Check>({ state: "idle" });
   const [busy, setBusy] = useState(false);
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const canPhoto = profile ? ageOn(profile.date_of_birth, Date.now()) >= PHOTOS_MIN_AGE : false;
+  const photo = useProfilePhoto();
+  const photoBusy = photo.busy;
+  const photoOptions = photo.options;
 
   const shownName = name ?? profile?.first_name ?? "";
   const shownUsername = username ?? profile?.username ?? "";
@@ -73,54 +58,6 @@ export default function ProfileSettingsScreen() {
   }, [username, usernameChanged]);
 
   const refresh = () => client.invalidateQueries({ queryKey: queryKeys.profile(uid) });
-
-  const usePhoto = async (uri: string) => {
-    setPhotoBusy(true);
-    try {
-      const r = await setProfilePhoto(db, randomUUID(), await squarePhoto(uri));
-      if (!r.ok) return toast(r.reason, "error");
-      haptic.success();
-      toast("Photo saved.");
-      await refresh();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "That didn’t work. Try again.", "error");
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
-  const take = async () => {
-    const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) return toast("Allow the camera in Settings to take a photo.", "error");
-    const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9, cameraType: ImagePicker.CameraType.front });
-    if (!shot.canceled && shot.assets[0]) await usePhoto(shot.assets[0].uri);
-  };
-  const choose = async () => {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9, exif: false });
-    if (!picked.canceled && picked.assets[0]) await usePhoto(picked.assets[0].uri);
-  };
-  const remove = async () => {
-    setPhotoBusy(true);
-    try {
-      client.setQueryData(queryKeys.profile(uid), await removeProfilePhoto(db));
-      toast("Photo removed.");
-    } catch {
-      toast("Could not remove it. Check your connection.", "error");
-    } finally {
-      setPhotoBusy(false);
-    }
-  };
-  const photoOptions = () => {
-    if (!canPhoto) return Alert.alert("Profile photos", `Photos can be added from ${PHOTOS_MIN_AGE}.`);
-    const has = !!profile?.avatar_path;
-    const options = ["Take photo", "Choose from library", ...(has ? ["Remove photo"] : []), "Cancel"];
-    const run = (i: number) => {
-      if (i === 0) void take();
-      if (i === 1) void choose();
-      if (has && i === 2) void remove();
-    };
-    if (Platform.OS === "ios") return ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: options.length - 1, ...(has ? { destructiveButtonIndex: 2 } : {}) }, run);
-    Alert.alert("Profile photo", undefined, options.slice(0, -1).map((text, i) => ({ text, onPress: () => run(i) })).concat({ text: "Cancel", onPress: () => undefined }));
-  };
 
   const save = async () => {
     if (!profile) return;
@@ -159,7 +96,7 @@ export default function ProfileSettingsScreen() {
   const usernameError = check.state === "unavailable" ? check.reason : check.state === "failed" ? "Could not check that. Try again." : null;
 
   return (
-    <Screen header={<Header title="Profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title="Edit profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
       <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }}>
         <Pressable onPress={photoOptions} disabled={photoBusy} accessibilityRole="button" accessibilityLabel={profile?.avatar_path ? "Profile photo. Change or remove it" : "Add a profile photo"} style={({ pressed }) => ({ opacity: pressed || photoBusy ? 0.6 : 1 })}>
           <Avatar name={profile?.first_name ?? null} username={profile?.username} path={profile?.avatar_status === "approved" ? (profile.avatar_path ?? null) : null} size={104} />
