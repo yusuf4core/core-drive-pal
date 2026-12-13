@@ -27,4 +27,4 @@ jobs:
         run: bun run --filter @4core/api typecheck
 
       - name: Type-check the mobile app
-        run: bun run --filter mobile typecheck
+        run: bun run --filter @4core/mobile typecheck
