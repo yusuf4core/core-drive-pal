@@ -34,7 +34,7 @@ import { dayActivityKcal, dayImportedKcal } from "@4core/core/activities";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useCallback } from "react";
-import { progressKeys, useSettings } from "./progress";
+import { settingsKey, useSettings } from "./settings";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
@@ -190,7 +190,7 @@ export async function refreshTodayProgress(client: QueryClient, uid: string) {
       sleep: client.getQueryData(fuelKeys.sleep(uid, day)),
       daily: client.getQueryData(queryKeys.dailyProgress(uid, day)),
       watchReadiness: client.getQueryData(fuelKeys.watchReadiness(uid, day)),
-      burnBack: client.getQueryData<{ burn_back?: boolean }>(progressKeys.settings(uid))?.burn_back,
+      burnBack: client.getQueryData<{ burn_back?: boolean }>(settingsKey(uid))?.burn_back,
     },
     day,
   );

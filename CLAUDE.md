@@ -60,6 +60,7 @@ patch, pin the previous patch instead of adding an exclusion):
 bunx expo install <package>
 ```
 
+- Before every store build, work through `docs/RELEASE_CHECKLIST.md` (the app starts and runs with no warnings).
 - `ios/` and `android/` are generated from `app.config.ts` and git-ignored. Never edit them by hand.
 - Design tokens and base components live in `apps/mobile/src/ui`. Screens use them, not raw colours.
 - Sign-up and password reset use a 6-digit email code (`EmailCodeForm`). The emails show only the code,
