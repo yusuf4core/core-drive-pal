@@ -83,6 +83,51 @@ export type Database = {
         }
         Relationships: []
       }
+      bug_reports: {
+        Row: {
+          app_version: string | null
+          body: string
+          build: string | null
+          created_at: string
+          device: string | null
+          emailed_at: string | null
+          id: string
+          kind: string
+          os: string | null
+          screen: string | null
+          screenshot_path: string | null
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          body: string
+          build?: string | null
+          created_at?: string
+          device?: string | null
+          emailed_at?: string | null
+          id?: string
+          kind: string
+          os?: string | null
+          screen?: string | null
+          screenshot_path?: string | null
+          user_id?: string
+        }
+        Update: {
+          app_version?: string | null
+          body?: string
+          build?: string | null
+          created_at?: string
+          device?: string | null
+          emailed_at?: string | null
+          id?: string
+          kind?: string
+          os?: string | null
+          screen?: string | null
+          screenshot_path?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       calorie_adjustments: {
         Row: {
           adjusted_on: string
@@ -1539,6 +1584,11 @@ export type Database = {
           updated_at: string
           user_id: string
           weekly_checkin: boolean
+          challenges: boolean
+          friend_requests: boolean
+          league_results: boolean
+          likes_comments: boolean
+          squad_messages: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1561,6 +1611,11 @@ export type Database = {
           updated_at?: string
           user_id: string
           weekly_checkin?: boolean
+          challenges?: boolean
+          friend_requests?: boolean
+          league_results?: boolean
+          likes_comments?: boolean
+          squad_messages?: boolean
         }
         Update: {
           coach?: boolean
@@ -1582,6 +1637,11 @@ export type Database = {
           updated_at?: string
           user_id?: string
           weekly_checkin?: boolean
+          challenges?: boolean
+          friend_requests?: boolean
+          league_results?: boolean
+          likes_comments?: boolean
+          squad_messages?: boolean
         }
         Relationships: []
       }
@@ -2330,6 +2390,18 @@ export type Database = {
           updated_at: string
           user_id: string
           visibility: Database["public"]["Enums"]["profile_visibility"]
+          auto_start_rest: boolean
+          bar_weight: number | null
+          haptics: boolean
+          reduce_animations: boolean
+          rest_compound_sec: number
+          rest_isolation_sec: number
+          shake_to_report: boolean
+          theme: string
+          units: Json | null
+          warmup_sets: boolean
+          hide_numbers: boolean
+          water_every_hours: number
         }
         ComputedFields: never
         Insert: {
@@ -2357,6 +2429,18 @@ export type Database = {
           updated_at?: string
           user_id: string
           visibility?: Database["public"]["Enums"]["profile_visibility"]
+          auto_start_rest?: boolean
+          bar_weight?: number | null
+          haptics?: boolean
+          reduce_animations?: boolean
+          rest_compound_sec?: number
+          rest_isolation_sec?: number
+          shake_to_report?: boolean
+          theme?: string
+          units?: Json | null
+          warmup_sets?: boolean
+          hide_numbers?: boolean
+          water_every_hours?: number
         }
         Update: {
           advanced_mode?: boolean
@@ -2383,6 +2467,18 @@ export type Database = {
           updated_at?: string
           user_id?: string
           visibility?: Database["public"]["Enums"]["profile_visibility"]
+          auto_start_rest?: boolean
+          bar_weight?: number | null
+          haptics?: boolean
+          reduce_animations?: boolean
+          rest_compound_sec?: number
+          rest_isolation_sec?: number
+          shake_to_report?: boolean
+          theme?: string
+          units?: Json | null
+          warmup_sets?: boolean
+          hide_numbers?: boolean
+          water_every_hours?: number
         }
         Relationships: []
       }

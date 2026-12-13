@@ -97,6 +97,33 @@ export async function planShortfall(db: Db, saved: SavedPlan, opts: { today?: Da
   return plan ? bandShortfall(plan, { today: dayKey(today), ...(setup.startDate ? { startDate: setup.startDate } : {}) }) : null;
 }
 
+/**
+ * Settings > Training > Plan answers: makes the plan again with changed answers. Goal, session length and injuries are
+ * kept with the plan; days, experience and equipment on the profile, so every later rebuild uses them.
+ */
+export async function rebuildPlanWithAnswers(
+  db: Db,
+  change: Partial<Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "equipment" | "experience" | "injuries">>,
+  opts: { today?: Date; replaceOwn?: boolean } = {},
+): Promise<RegenerateOutcome> {
+  const outcome = await regenerateEnginePlan(db, { ...opts, change });
+  if (outcome.kind === "saved") {
+    const profile = {
+      ...(change.trainingDays ? { training_days: change.trainingDays } : {}),
+      ...(change.equipment ? { equipment: change.equipment } : {}),
+      ...(change.experience ? { experience: change.experience } : {}),
+    };
+    if (Object.keys(profile).length) await updateProfile(db, profile);
+  }
+  return outcome;
+}
+
+/** The answers a plan is made from, for Settings > Training > Plan answers. Null when the profile can't say. */
+export async function currentPlanAnswers(db: Db): Promise<OnboardingAnswers | null> {
+  const active = await getActivePlan(db);
+  return savedAnswers(db, active?.plan.preferences ?? null);
+}
+
 /** Applies a one-tap fix: more days are saved on the profile, a longer session with the plan, then the plan is made again. */
 export async function applyPlanFix(db: Db, fix: PlanFix, opts: { today?: Date; replaceOwn?: boolean } = {}): Promise<RegenerateOutcome> {
   const change: Partial<OnboardingAnswers> = {

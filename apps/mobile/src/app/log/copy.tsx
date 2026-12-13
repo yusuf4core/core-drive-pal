@@ -8,10 +8,12 @@ import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog } from "@/data/fuel";
 import { openConfirm } from "@/lib/log-draft";
+import { useFormat } from "@/lib/units";
 import { radius, SegmentedControl, space, Text, useColours } from "@/ui";
 
 /** Copy any past meal into a slot today. Opens the confirm sheet so each item can be changed first. */
 export default function CopySheet() {
+  const fmt = useFormat();
   const c = useColours();
   const params = useLocalSearchParams<{ slot?: Slot }>();
   const [slot, setSlot] = useState<Slot>(params.slot ?? "breakfast");
@@ -28,13 +30,13 @@ export default function CopySheet() {
           key={`${m.date}-${m.slot}`}
           onPress={() => openConfirm({ drafts: draftsFromEntries(m.entries, "copy"), meal: slot, date: today })}
           accessibilityRole="button"
-          accessibilityLabel={`${dayLabel(m.date, today)} ${m.label}: ${m.entries.map((e) => e.name).join(", ")}. ${fmtInt(m.kcal)} kcal`}
+          accessibilityLabel={`${dayLabel(m.date, today)} ${m.label}: ${m.entries.map((e) => e.name).join(", ")}. ${fmt.energy(m.kcal)}`}
           style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}
         >
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="label" tone="muted">{dayLabel(m.date, today)} · {m.label}</Text>
             <Text variant="bodyStrong" numberOfLines={2}>{m.entries.map((e) => e.name).join(", ")}</Text>
-            <Text variant="caption" tone="muted">{fmtInt(m.kcal)} kcal · {fmtInt(m.protein)} g protein</Text>
+            <Text variant="caption" tone="muted">{fmt.energy(m.kcal)} · {fmtInt(m.protein)} g protein</Text>
           </View>
           <ChevronRight size={18} color={c.textMuted} />
         </Pressable>

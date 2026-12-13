@@ -1,0 +1,59 @@
+// Change email: a 6-digit code goes to the new address, and the change is made once it's entered.
+import { router } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
+import { useState } from "react";
+import { EmailCodeForm } from "@/components/EmailCodeForm";
+import { useAuth } from "@/lib/auth";
+import { authMessage } from "@/lib/auth-errors";
+import { db } from "@/lib/supabase";
+import { Button, Header, IconButton, Screen, Text, TextField, space, useColours, useToast } from "@/ui";
+
+const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+export default function EmailScreen() {
+  const c = useColours();
+  const toast = useToast();
+  const current = useAuth().session?.user.email ?? "";
+  const [email, setEmail] = useState("");
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const next = email.trim().toLowerCase();
+
+  const send = async (): Promise<string | null> => {
+    const { error } = await db.auth.updateUser({ email: next });
+    if (error) return authMessage(error);
+    setSentAt(Date.now());
+    return null;
+  };
+  const start = async () => {
+    if (!looksLikeEmail(next)) return setError("Enter an email address.");
+    if (next === current.toLowerCase()) return setError("That’s already your email.");
+    setBusy(true);
+    const problem = await send();
+    setBusy(false);
+    if (problem) setError(problem);
+  };
+  const verify = async (code: string): Promise<string | null> => {
+    const { error } = await db.auth.verifyOtp({ email: next, token: code, type: "email_change" });
+    if (error) return authMessage(error);
+    toast("Email changed.");
+    router.back();
+    return null;
+  };
+
+  return (
+    <Screen header={<Header title="Email" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+      {sentAt === null ? (
+        <>
+          <Text tone="muted">Now: {current}</Text>
+          <TextField label="New email" value={email} onChangeText={(t) => { setEmail(t); setError(null); }} error={error} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" onSubmitEditing={() => void start()} />
+          <Button label="Send code" onPress={() => void start()} loading={busy} disabled={!email.trim()} />
+          <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>We send a 6-digit code to the new address. Your email changes once you enter it.</Text>
+        </>
+      ) : (
+        <EmailCodeForm email={next} sentAt={sentAt} onVerify={verify} onResend={send} />
+      )}
+    </Screen>
+  );
+}

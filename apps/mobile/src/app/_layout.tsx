@@ -23,6 +23,9 @@ import { loadMusic } from "@/lib/music";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
 import { DisplayProvider, useDisplay } from "@/lib/display";
+import { PrefsSync, usePrefs, usePrefsReady } from "@/lib/prefs";
+import { ScreenTracker, ShakeToReport } from "@/lib/shake";
+import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
@@ -66,6 +69,7 @@ function pushed(c: Colours, back = "Train") {
 const PASS_THROUGH = new Set(["auth", "invite", "group"]);
 
 function RootStack() {
+  const scheme = useScheme();
   const c = useColours();
   const { session, loading, recovering } = useAuth();
   const profile = useProfile();
@@ -82,7 +86,9 @@ function RootStack() {
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
   const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
-  const booting = loading || !onboarding.ready || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending));
+  const prefsReady = usePrefsReady();
+  const reduceAnimations = usePrefs().reduceAnimations;
+  const booting = loading || !onboarding.ready || !prefsReady || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending));
   const invite = parseFriendCode(onboarding.pendingInvite ?? "");
   const step =
     signedIn && !booting && !lookupFailed
@@ -173,7 +179,7 @@ function RootStack() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, statusBarStyle: scheme === "dark" ? "light" : "dark" }}>
         <Stack.Protected guard={!signedIn || step === "profile"}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -186,7 +192,19 @@ function RootStack() {
         <Stack.Protected guard={step === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
-          <Stack.Screen name="settings/display" />
+          <Stack.Screen name="settings/index" />
+          <Stack.Screen name="settings/appearance" />
+          <Stack.Screen name="settings/units" />
+          <Stack.Screen name="settings/nutrition" />
+          <Stack.Screen name="settings/notifications" />
+          <Stack.Screen name="settings/help" />
+          <Stack.Screen name="settings/report" options={sheet(c, [1])} />
+          <Stack.Screen name="settings/subscription" />
+          <Stack.Screen name="settings/about" />
+          <Stack.Screen name="settings/licences" />
+          <Stack.Screen name="settings/whats-new" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/plan-answers" />
           <Stack.Screen name="settings/training" />
           <Stack.Screen name="settings/connected" />
           {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
@@ -239,6 +257,8 @@ function RootStack() {
           <Stack.Screen name="settings/squad" />
           <Stack.Screen name="settings/privacy" />
           <Stack.Screen name="settings/account" />
+          <Stack.Screen name="settings/email" />
+          <Stack.Screen name="settings/password" />
           <Stack.Screen name="squad/add" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/member/[id]" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/report" options={sheet(c, [0.75, 1])} />
@@ -268,6 +288,10 @@ function RootStack() {
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {step === "home" && uid ? <CalorieSync /> : null}
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
+      <PrefsSync />
+      <ScreenTracker />
+      <ShakeToReport enabled={step === "home" && !!uid} />
+      {reduceAnimations ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
       <LaunchCover ready={!booting} />
     </>
@@ -292,6 +316,8 @@ function NavigationTheme({ children }: { children: ReactNode }) {
 export default function RootLayout() {
   const fontsReady = useAppFonts();
   const c = useColours();
+  // Follows the app's theme (Settings > Appearance), not only the phone's: light text on dark, dark on light.
+  const scheme = useScheme();
   if (!fontsReady) return null;
 
   return (
@@ -302,7 +328,7 @@ export default function RootLayout() {
             <DisplayProvider>
               <AdvancedModeSync />
               <SideAwareToasts>
-                <StatusBar style="auto" />
+                <StatusBar style={scheme === "dark" ? "light" : "dark"} />
                 <NavigationTheme>
                   <RootStack />
                 </NavigationTheme>

@@ -7,7 +7,8 @@ import { router } from "expo-router";
 import { ChevronDown, ChevronUp, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
 import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from "react-native-reanimated";
+import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
+import { useReduceMotion } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
 import { canConnect, canControl, chooseApp, command, openApp, useMusic, useNowPlayingPolling, type Command } from "@/lib/music";
 import { fixed, IconButton, immersive, touch, radius, space, useToast, Text } from "@/ui";
@@ -116,7 +117,7 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
   const music = useMusic();
   const toast = useToast();
   const problem = useMusicProblem();
-  const still = useReducedMotion();
+  const still = useReduceMotion();
   useNowPlayingPolling(true);
   const { active, now } = music;
   const app = active ? audioApp(active) : null;

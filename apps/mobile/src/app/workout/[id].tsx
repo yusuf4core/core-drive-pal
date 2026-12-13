@@ -9,12 +9,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { PoweredByStrava } from "@/components/strava/StravaBrand";
 import { useWorkoutHistory } from "@/data/train";
+import { useUnits } from "@/lib/prefs";
+import { formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 
 /** A past workout in full: every set, with timing where it was measured. */
 export default function WorkoutScreen() {
+  const unit = useUnits().weight;
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,7 +51,7 @@ export default function WorkoutScreen() {
           {w.cardio && w.cardio.distanceKm > 0 ? <Stat label="Distance" value={`${w.cardio.distanceKm.toFixed(2)} km`} /> : null}
           {w.cardio && w.cardio.avgHr > 0 ? <Stat label="Average heart rate" value={`${Math.round(w.cardio.avgHr)} bpm`} /> : null}
           {imported ? null : <Stat label="Sets" value={String(sets)} />}
-          {w.volumeKg > 0 ? <Stat label="Volume" value={`${fmt(w.volumeKg)} kg`} /> : null}
+          {w.volumeKg > 0 ? <Stat label="Volume" value={formatTonnage(w.volumeKg, unit)} /> : null}
           {timing ? <Stat label="Rest taken" value={formatClock(timing.restSec)} /> : null}
         </View>
 
@@ -73,7 +76,7 @@ export default function WorkoutScreen() {
                 return (
                   <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                     <Text variant="caption" tone="muted" style={{ width: 44 }}>{s.setType === "warmup" ? "Warm-up" : `Set ${n + 1}`}</Text>
-                    <Text variant="data" style={{ fontSize: 14, flex: 1 }}>{setText(s, e.exerciseId, e.name)}</Text>
+                    <Text variant="data" style={{ fontSize: 14, flex: 1 }}>{setText(s, e.exerciseId, e.name, unit)}</Text>
                     {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)}</Text> : null}
                   </View>
                 );

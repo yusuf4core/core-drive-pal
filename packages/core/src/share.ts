@@ -1,5 +1,6 @@
 import type { WorkoutEntry } from "./programmes.ts";
 import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking.ts";
+import { formatDistance as formatDistanceIn, formatTonnage, METRIC, type Units } from "./units.ts";
 
 export type ShareBackground = "brand" | "light" | "transparent";
 
@@ -45,10 +46,11 @@ export function formatDistance(distanceKm: number): string {
   return Number.isInteger(distanceKm) ? String(distanceKm) : distanceKm.toFixed(2).replace(/0$/, "");
 }
 
-export function workoutShareText(workout: WorkoutEntry, firstName: string): string {
+export function workoutShareText(workout: WorkoutEntry, firstName: string, units: Units = METRIC): string {
+  const distance = units.distance === "mi" ? formatDistanceIn(workout.cardio?.distanceKm ?? 0, "mi") : `${formatDistance(workout.cardio?.distanceKm ?? 0)} km`;
   const base = workout.cardio
-    ? `${firstName} went ${formatDistance(workout.cardio.distanceKm)} km in ${formatDuration(workout.cardio.durationSec)} at ${formatPace(workout.cardio.avgPaceSecKm)}.`
-    : `${firstName} finished ${workout.title}: ${workout.durationMin} min, ${Math.round(workout.volumeKg).toLocaleString("en-GB")} kg moved.`;
+    ? `${firstName} went ${distance} in ${formatDuration(workout.cardio.durationSec)} at ${formatPace(workout.cardio.avgPaceSecKm, units.distance)}.`
+    : `${firstName} finished ${workout.title}: ${workout.durationMin} min, ${formatTonnage(workout.volumeKg, units.weight)} moved.`;
   return `${base} Train together on 4Core.`;
 }
 

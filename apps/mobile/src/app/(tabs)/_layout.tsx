@@ -39,7 +39,8 @@ export default function TabsLayout() {
 
   return (
     <LogButtonRoom.Provider value={room}>
-      <NativeTabs tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
+      {/* Keyed by theme: the glass bar keeps its old light or dark look when only the app's theme changes. */}
+      <NativeTabs key={scheme} tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
         <NativeTabs.Trigger name="(today)">
           <NativeTabs.Trigger.Icon src={src(ICONS.today)} renderingMode={RENDERING} />
           <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>

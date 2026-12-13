@@ -3,7 +3,7 @@ import { router, Stack } from "expo-router";
 import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useGameState } from "@/data/queries";
-import { fonts, space, useColours } from "@/ui";
+import { fonts, space, useColours, useScheme } from "@/ui";
 import { AvatarButton } from "./AvatarButton";
 import { StreakBadge } from "./StreakBadge";
 
@@ -14,6 +14,7 @@ import { StreakBadge } from "./StreakBadge";
  */
 export function TabStack({ title, right }: { title: string; right?: () => ReactNode }) {
   const c = useColours();
+  const scheme = useScheme();
   const ios = Platform.OS === "ios";
   return (
     <Stack
@@ -30,6 +31,8 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
         headerLargeTitleStyle: { fontFamily: fonts.display, color: c.text },
         headerRight: right ?? (() => <HeaderActions />),
         contentStyle: { backgroundColor: c.bg },
+        // The app's theme, which may differ from the phone's: the bar's text must follow it.
+        statusBarStyle: scheme === "dark" ? "light" : "dark",
         scrollEdgeEffects: { top: "soft", bottom: "soft" },
       }}
     />

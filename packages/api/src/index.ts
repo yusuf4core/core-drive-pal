@@ -2,6 +2,7 @@
 export * from "./client";
 export * from "./mappers";
 export * from "./profile";
+export * from "./help";
 export * from "./logs";
 export * from "./plans";
 export * from "./workouts";

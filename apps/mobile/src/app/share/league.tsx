@@ -3,19 +3,19 @@ import { ageOn } from "@4core/core/game-replay";
 import { freshResult } from "@4core/core/league-week";
 import { leagueShare, SHARE_SIZES, shareFileName, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { useState } from "react";
-import { useColorScheme, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { leagueScene } from "@/components/share/scene";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { useCardExport } from "@/components/share/useCardExport";
 import { useProfile } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
-import { EmptyState, radius, SegmentedControl, space, useColours } from "@/ui";
+import { EmptyState, radius, SegmentedControl, space, useColours, useScheme } from "@/ui";
 
 export default function ShareLeague() {
   const c = useColours();
   const window = useWindowDimensions();
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const last = useLastLeague();
   const profile = useProfile().data;
   const [size, setSize] = useState<ShareSize>("story");

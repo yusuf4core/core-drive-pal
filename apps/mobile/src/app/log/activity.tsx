@@ -17,9 +17,11 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useProfile, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
+import { useFormat } from "@/lib/units";
 import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
 
 export default function LogActivitySheet() {
+  const fmt = useFormat();
   const c = useColours();
   const toast = useToast();
   const plan = useActivePlan();
@@ -133,7 +135,7 @@ export default function LogActivitySheet() {
         </View>
       </View>
       <View style={{ gap: space.xs }}>
-        <Text variant="body">About {kcal.toLocaleString("en-GB")} kcal</Text>
+        <Text variant="body">About {fmt.energy(kcal)}</Text>
         <Text variant="caption" tone="muted">
           {match?.day ? "Your training-day target already counts it." : "Added to that day’s calories, so you can eat for it."} {basis ? `An estimate from ${activityBasisLine(basis)}` : ""}
         </Text>

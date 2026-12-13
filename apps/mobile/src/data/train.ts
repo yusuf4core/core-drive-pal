@@ -21,6 +21,7 @@ import { beginLive, endLive, getLive } from "@/lib/live-workout";
 import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
 import { db } from "@/lib/supabase";
 import { refreshTodayProgress } from "./fuel";
+import { usePrefs } from "@/lib/prefs";
 import { queryKeys, useActivePlan, useProfile } from "./queries";
 
 export const trainKeys = {
@@ -46,6 +47,7 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
   const profile = useProfile();
   const history = useWorkoutHistory();
   const feedback = useSessionFeedback();
+  const prefs2 = usePrefs();
   const ctx = useMemo<PrefillContext>(() => {
     const config = plan.data ? goalConfigOf(plan.data.plan) : null;
     const goal = config ? goalPlanState(config, history.data ?? [], localDateKey()).week : null;
@@ -58,8 +60,9 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
       // An event plan decides its own lighter weeks.
       week: goal ? 1 : plan.data ? planWeek(plan.data.plan.created_at) : 1,
       deloadEvery: goal ? (goal.light ? 1 : 0) : (plan.data?.programme.deloadEvery ?? 0),
+      defaults: { restCompoundSec: prefs2.restCompoundSec, restIsolationSec: prefs2.restIsolationSec, warmupSets: prefs2.warmupSets, autoStartRest: prefs2.autoStartRest },
     };
-  }, [plan.data, profile.data?.date_of_birth, history.data, feedback.data, dayId]);
+  }, [plan.data, profile.data?.date_of_birth, history.data, feedback.data, dayId, prefs2.restCompoundSec, prefs2.restIsolationSec, prefs2.warmupSets, prefs2.autoStartRest]);
   return { ctx, plan: plan.data, ready: !plan.isPending && !profile.isPending && !history.isPending };
 }
 

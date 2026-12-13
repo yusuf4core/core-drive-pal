@@ -9,6 +9,8 @@ import Animated, {
 import { useReduceMotion } from "@/lib/motion";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import { useFormat } from "@/lib/units";
+import { energyValue } from "@4core/core/units";
 import { CountUp, radius, space, Text, useColours } from "@/ui";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -32,6 +34,7 @@ export function CalorieRing({
   const mid = size / 2;
   const circumference = 2 * Math.PI * r;
   const still = useReduceMotion();
+  const fmt = useFormat();
   const fill = useSharedValue(still ? pct : 0);
   useEffect(() => {
     fill.set(still ? pct : withTiming(pct, { duration: 900, easing: Easing.out(Easing.cubic) }));
@@ -40,7 +43,7 @@ export function CalorieRing({
   return (
     <View
       accessible
-      accessibilityLabel={`${fmtInt(Math.abs(Math.round(remaining)))} ${over ? "kcal over" : "kcal left"} of ${fmtInt(target)}`}
+      accessibilityLabel={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >
       <Svg
@@ -62,21 +65,27 @@ export function CalorieRing({
           animatedProps={arc}
         />
       </Svg>
+      {fmt.hidden ? (
+        <Text variant="subheading" tone="muted" maxFontSizeMultiplier={1.3}>Today</Text>
+      ) : (
+      <>
       {/* Counts to the figure. Five digits or more drop a size so they stay inside the ring. */}
       <CountUp
-        value={Math.abs(Math.round(remaining))}
+        value={energyValue(Math.abs(remaining), fmt.units.energy)}
         format="grouped"
         variant="display"
         maxFontSizeMultiplier={1}
         style={{
           color: over ? c.danger : c.text,
-          ...(Math.abs(remaining) >= 10000 ? { fontSize: 24 } : null),
+          ...(energyValue(Math.abs(remaining), fmt.units.energy) >= 10000 ? { fontSize: 24 } : null),
         }}
       />
       {/* The ring is a fixed size, so its label stays inside it at any text size; the full figure is in the accessibility label. */}
       <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>
-        {over ? "kcal over" : "kcal left"}
+        {`${fmt.energyUnit} ${over ? "over" : "left"}`}
       </Text>
+      </>
+      )}
     </View>
   );
 }
@@ -120,11 +129,12 @@ export function MacroBar({
   colour?: string;
   icon?: ReactNode;
 }) {
+  const hidden = useFormat().hidden;
   return (
     <View
       style={{ gap: space.sm }}
       accessible
-      accessibilityLabel={`${label} ${Math.round(value)} of ${target} grams`}
+      accessibilityLabel={hidden ? `${label}, ${Math.round(target > 0 ? (value / target) * 100 : 0)}% of your target` : `${label} ${Math.round(value)} of ${target} grams`}
     >
       <View
         style={{
@@ -139,9 +149,11 @@ export function MacroBar({
           {icon}
           <Text variant="label">{label}</Text>
         </View>
-        <Text variant="data" style={{ fontSize: 14 }}>
-          {fmtInt(Math.round(value))} g / {fmtInt(target)} g
-        </Text>
+        {hidden ? null : (
+          <Text variant="data" style={{ fontSize: 14 }}>
+            {fmtInt(Math.round(value))} g / {fmtInt(target)} g
+          </Text>
+        )}
       </View>
       <Bar pct={target > 0 ? (value / target) * 100 : 0} {...(colour ? { colour } : {})} />
     </View>

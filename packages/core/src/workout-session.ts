@@ -14,8 +14,9 @@ import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
-import { estimateSessionMinutes, doubleProgression } from "./training-plan.ts";
+import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
+import { weightValue, type WeightUnit } from "./units.ts";
 import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, UNIT_LABELS, UNIT_WORDS, unitAmount, unitStep, type SetUnit, type TrackingType } from "./tracking.ts";
 
 export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
@@ -86,7 +87,16 @@ export type PrefillContext = {
   equipment: EquipmentType[];
   week: number;
   deloadEvery: number;
+  /** The member's own defaults from Settings > Training. */
+  defaults?: TrainingDefaults | undefined;
 };
+/** Settings > Training. Rest is for exercises added in a workout (a plan sets its own); warm-ups go before heavy lifts. */
+export type TrainingDefaults = { restCompoundSec: number; restIsolationSec: number; warmupSets: boolean; autoStartRest: boolean };
+/** The default rest for an exercise added in a workout: compound or isolation. */
+export function defaultRestSec(exercise: Exercise, d: TrainingDefaults | undefined): number {
+  if (!d) return DEFAULT_REST_SEC;
+  return exerciseTier(exercise) <= 2 ? d.restCompoundSec : d.restIsolationSec;
+}
 
 // ---------------------------------------------------------------- Exercise facts
 
@@ -99,23 +109,23 @@ export function trackingFor(exerciseId: string, name: string): TrackingType {
 }
 
 /** Labels for a set's inputs: kg, +kg (weighted bodyweight) or Assist, and Reps or Seconds. Null when there is none. */
-export function setInputLabels(exerciseId: string, name: string): { weight: string | null; reps: string; bodyweight: string | null } {
+export function setInputLabels(exerciseId: string, name: string, unit: WeightUnit = "kg"): { weight: string | null; reps: string; bodyweight: string | null } {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
-  const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? "Assist kg" : type === "weighted-bodyweight" ? "+kg" : "kg") : null;
+  const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? `Assist ${unit}` : type === "weighted-bodyweight" ? `+${unit}` : unit) : null;
   const bodyweight = weight || meta?.unit ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
   return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
 }
 
 /** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
-export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string): string {
+export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string, unit: WeightUnit = "kg"): string {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
-  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${set.weightKg} kg` : ""}`;
+  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${weightValue(set.weightKg, unit, unit === "lb" ? 1 : 2)} ${unit}` : ""}`;
   if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
   if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
   if (type === "band") return `${set.reps} reps · band`;
-  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta))}`;
+  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta), unit)}`;
 }
 
 /** The amount in a plan: "8-12 reps", "800 m", "30 sec", "6 rounds". */
@@ -458,6 +468,16 @@ export function startWorkout(input: {
     seq = made.seq;
     exercises.push(made.exercise);
   });
+  // Warm-ups on: one lighter set before each heavy lift that has a weight to warm up to.
+  if (input.ctx.defaults?.warmupSets) {
+    for (const [i, e] of exercises.entries()) {
+      const meta = exerciseMeta(e.exerciseId, e.name);
+      const first = e.sets.find((s) => s.setType === "working");
+      if (!meta || exerciseTier(meta) !== 1 || !first || first.weightKg < 20) continue;
+      exercises[i] = { ...e, sets: [setFrom(`s${seq}`, { weightKg: roundTo(first.weightKg * 0.5, 2.5), reps: (first.reps ?? 8) + 2 }, 5, "warmup"), ...e.sets] };
+      seq++;
+    }
+  }
   return {
     id: input.id,
     programmeId: input.programme.id,
@@ -560,7 +580,8 @@ export function startSet(w: LiveWorkout, setId: string, now: number): LiveWorkou
  * Tick a set: it ends now and the rest timer starts. Ticked without Start set, it has no duration and no measured rest.
  * Ticking a done set again unticks it.
  */
-export function tickSet(w: LiveWorkout, setId: string, now: number): LiveWorkout {
+/** Ticks a set done (or back). autoRest false: the rest clock still counts up, but no countdown starts. */
+export function tickSet(w: LiveWorkout, setId: string, now: number, opts: { autoRest?: boolean } = {}): LiveWorkout {
   const found = findSet(w, setId);
   if (!found) return w;
   if (found.set.done) {
@@ -588,7 +609,7 @@ export function tickSet(w: LiveWorkout, setId: string, now: number): LiveWorkout
     ...next,
     activeSetId: timed ? null : w.activeSetId === setId ? null : w.activeSetId,
     restFrom: { setId, at: now },
-    rest: restSec > 0 ? { afterSetId: setId, startedAt: now, endsAt: now + restSec * 1000, totalSec: restSec } : null,
+    rest: restSec > 0 && opts.autoRest !== false ? { afterSetId: setId, startedAt: now, endsAt: now + restSec * 1000, totalSec: restSec } : null,
     focus: nextIncompleteFocus(next.exercises, found.exIdx, found.setIdx),
   };
 }
@@ -732,7 +753,7 @@ const ADDED_AMOUNT: Record<SetUnit, string> = { metres: "200", minutes: "20", ro
 
 /** Adds an exercise from the library at the end: 3 sets, prefilled from history. */
 export function addExercise(w: LiveWorkout, exercise: Exercise, ctx: PrefillContext): LiveWorkout {
-  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: DEFAULT_REST_SEC, isLower: exercise.isLower, alternatives: [] };
+  const template: ExerciseTemplate = { id: exercise.id, name: exercise.name, sets: 3, reps: exercise.unit ? ADDED_AMOUNT[exercise.unit] : exercise.trackingType === "time" ? "30" : "8-12", targetRpe: 8, restSec: defaultRestSec(exercise, ctx.defaults), isLower: exercise.isLower, alternatives: [] };
   const made = exerciseFrom(w.seq, template, { ...ctx, feedback: [] });
   return { ...w, exercises: [...w.exercises, made.exercise], seq: made.seq, focus: { exIdx: w.exercises.length, setIdx: 0 } };
 }

@@ -39,6 +39,8 @@ import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
 import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField } from "@/ui";
+import { useUnits } from "@/lib/prefs";
+import { cmToFtIn, formatLiquid, ftInToCm, weightToKg, weightValue } from "@4core/core/units";
 import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
 type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
@@ -344,6 +346,17 @@ export function CardioStep({ frame, a, update, onNext, canGo }: { frame: Frame; 
 
 export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>>; onNext: () => void; canGo: boolean }) {
   const decimal = (t: string) => t.replace(",", ".").replace(/[^\d.]/g, "");
+  const units = useUnits();
+  // Imperial entries are typed here and saved in metric, as the answers always are.
+  const startFtIn = a.heightCm ? cmToFtIn(Number(a.heightCm)) : null;
+  const [ft, setFt] = useState(startFtIn ? String(startFtIn.ft) : "");
+  const [inch, setInch] = useState(startFtIn ? String(startFtIn.in) : "");
+  const [lb, setLb] = useState(a.weightKg ? String(weightValue(Number(a.weightKg), "lb", 0)) : "");
+  const setHeight = (f: string, i: string) => {
+    setFt(f);
+    setInch(i);
+    update({ heightCm: f ? String(Math.round(ftInToCm(Number(f), Number(i || 0)))) : "" });
+  };
   return (
     <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
@@ -361,8 +374,19 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
           {errors.sex ? <Text variant="caption" tone="danger">{errors.sex}</Text> : null}
         </View>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <BigField label="Height (cm)" value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} error={!!errors.heightCm} />
-          <BigField label="Weight (kg)" value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} error={!!errors.weightKg} />
+          {units.height === "ft-in" ? (
+            <>
+              <BigField label="Height (ft)" value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} error={!!errors.heightCm} />
+              <BigField label="(in)" value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} error={!!errors.heightCm} accessibilityLabel="Height, inches" />
+            </>
+          ) : (
+            <BigField label="Height (cm)" value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} error={!!errors.heightCm} />
+          )}
+          {units.weight === "lb" ? (
+            <BigField label="Weight (lb)" value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} placeholder="155" keyboardType="decimal-pad" maxLength={5} error={!!errors.weightKg} />
+          ) : (
+            <BigField label="Weight (kg)" value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} error={!!errors.weightKg} />
+          )}
         </View>
         {errors.heightCm || errors.weightKg ? (
           <Text variant="caption" tone="danger">{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</Text>
@@ -480,6 +504,7 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
 }
 
 export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { frame: Frame; a: OnboardingAnswers; waterTargetMl: number; onLog: () => void; onContinue: () => void }) {
+  const units = useUnits();
   const c = useColours();
   const logged = a.firstDrinkLogged;
   const waterMl = logged ? 250 : 0;
@@ -501,7 +526,7 @@ export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { f
         </Text>
         <HexRing colour={c.core.hydration} value={logged ? Math.max(10, pct) : 0} size={172} label={`Hydration ${logged ? pct : 0} percent`}>
           <Text variant="title" maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 38 }}>{logged ? `${pct}%` : "0%"}</Text>
-          <Text variant="label" tone="muted" maxFontSizeMultiplier={1.2}>{formatLitres(waterMl)} of {formatLitres(waterTargetMl)} L</Text>
+          <Text variant="label" tone="muted" maxFontSizeMultiplier={1.2}>{units.liquid === "fl-oz" ? `${formatLiquid(waterMl, "fl-oz")} of ${formatLiquid(waterTargetMl, "fl-oz")}` : `${formatLitres(waterMl)} of ${formatLitres(waterTargetMl)} L`}</Text>
         </HexRing>
         {logged ? (
           <>

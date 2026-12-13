@@ -3,7 +3,7 @@
 // it: the UK word filter first (packages/core/src/moderation.ts), then AI moderation (_shared/ai-moderation.ts).
 // Anything flagged is held in the moderation queue, not posted, and the sender reads a kind line instead.
 // A refusal the member should read is { ok: false, reason, support? }. support: show them where to find help.
-import { CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
+import { BIO_MAX, CAPTION_MAX, COMMENT_MAX, HELD_COPY, NO_PHOTOS_UNDER_16, PHOTOS_MIN_AGE, TITLE_MAX } from "../../../packages/core/src/moderation.ts";
 import { stripJpeg } from "../../../packages/core/src/jpeg.ts";
 import { sharedWithOthers } from "../../../packages/core/src/activity-sources.ts";
 import { MAX_POST_PHOTOS, sharedWorkoutFromRows, type SharedWorkoutRows } from "../../../packages/core/src/squad.ts";
@@ -215,6 +215,69 @@ async function updateGroup(admin: Admin, me: Me, body: Body): Promise<Response> 
 
 // ---------------------------------------------------------------- Moderators
 
+// ---------------------------------------------------------------- Profile
+
+/** A bio, checked like a post: friends will read it. Empty clears it. */
+async function setBio(admin: Admin, me: Me, body: Body): Promise<Response> {
+  const raw = text(body["bio"]);
+  const who = await member(admin, me.id);
+  if (who.suspended) return no(PAUSED);
+  if (raw) {
+    const checked = await checkWords(raw, BIO_MAX, who.age, "profile");
+    if (!checked.ok) return refuseWords(admin, me, checked as Extract<Checked, { ok: false }>, "profile", null, { bio: raw });
+    const saved = await admin.from("profiles").update({ bio: checked.text }).eq("id", me.id);
+    if (saved.error) throw new Error(saved.error.message);
+    return json({ ok: true, bio: checked.text });
+  }
+  const cleared = await admin.from("profiles").update({ bio: null }).eq("id", me.id);
+  if (cleared.error) throw new Error(cleared.error.message);
+  return json({ ok: true, bio: null });
+}
+
+// ---------------------------------------------------------------- Profile photo
+
+/**
+ * A new profile photo: the member uploads avatars/<id>/in-<uuid>.jpg, already cropped square, then calls this. The
+ * photo is stripped of its metadata and checked like a post photo before it is saved as theirs and friends can see it.
+ */
+async function setAvatar(admin: Admin, me: Me, body: Body): Promise<Response> {
+  const path = body["path"];
+  const own = new RegExp(`^${me.id}/in-[0-9a-f-]{36}\\.jpg$`);
+  if (typeof path !== "string" || !own.test(path)) return json({ error: "That photo can’t be used." }, 400);
+  const avatars = admin.storage.from("avatars");
+  const refuse = async (reason: string, extra: Record<string, unknown> = {}) => {
+    await avatars.remove([path]);
+    return no(reason, extra);
+  };
+  const who = await member(admin, me.id);
+  if (who.suspended) return refuse(PAUSED);
+  if (who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16);
+  const file = await avatars.download(path);
+  const stripped = file.data ? stripJpeg(new Uint8Array(await file.data.arrayBuffer())) : { ok: false as const };
+  if (!stripped.ok) return refuse("That photo couldn’t be read. Try another.");
+  const ai = await checkImageWithAi(stripped.bytes);
+  if (ai.unavailable) return refuse("We couldn’t check that photo just now. Try again in a minute.");
+  if (ai.held) {
+    // A copy for the queue, where no member can reach it. Never for anything that may involve a child.
+    const kept = ai.urgent ? null : `held/${crypto.randomUUID()}.jpg`;
+    if (kept) await admin.storage.from(BUCKET).upload(kept, stripped.bytes, { contentType: "image/jpeg" });
+    await hold(admin, { kind: "photo", userId: me.id, targetId: null, content: { path: kept, avatar: true }, verdict: ai });
+    return refuse(HELD_COPY.photo, ai.support ? { support: ai.support } : {});
+  }
+  const saved = `${me.id}/${crypto.randomUUID()}.jpg`;
+  const up = await avatars.upload(saved, stripped.bytes, { contentType: "image/jpeg" });
+  if (up.error) throw new Error(up.error.message);
+  const before = await admin.from("profiles").select("avatar_path").eq("id", me.id).single();
+  const done = await admin.from("profiles").update({ avatar_path: saved, avatar_status: "approved" }).eq("id", me.id);
+  if (done.error) {
+    await avatars.remove([saved, path]);
+    throw new Error(done.error.message);
+  }
+  const old = before.data?.avatar_path as string | null | undefined;
+  await avatars.remove(old && old !== saved ? [path, old] : [path]);
+  return json({ ok: true, path: saved });
+}
+
 /** A short link to a held photo, for an admin reviewing it. Never for anything that may involve a child. */
 async function heldPhoto(admin: Admin, me: Me, body: Body): Promise<Response> {
   const isAdmin = await admin.from("admins").select("user_id").eq("user_id", me.id).maybeSingle();
@@ -259,6 +322,8 @@ Deno.serve(async (req) => {
       case "update-group": return await updateGroup(admin, me, body);
       case "message": return await sendMessage(admin, me, body);
       case "held-photo": return await heldPhoto(admin, me, body);
+      case "avatar": return await setAvatar(admin, me, body);
+      case "bio": return await setBio(admin, me, body);
       case "moderation-setup": return await moderationSetup(admin, me, body);
       default: return json({ error: "Unknown action." }, 400);
     }

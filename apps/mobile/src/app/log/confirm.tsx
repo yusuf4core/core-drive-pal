@@ -12,6 +12,7 @@ import { MealChips } from "@/components/fuel/MealChips";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFuelActions } from "@/data/fuel";
 import { usePendingLog } from "@/lib/log-draft";
+import { useFormat } from "@/lib/units";
 import { Button, radius, space, Text, useColours, useToast } from "@/ui";
 
 /**
@@ -19,6 +20,7 @@ import { Button, radius, space, Text, useColours, useToast } from "@/ui";
  * and macros can be changed first. Edits to a shared food are saved as the member's own version.
  */
 export default function ConfirmScreen() {
+  const fmt = useFormat();
   const c = useColours();
   const toast = useToast();
   const pending = usePendingLog();
@@ -75,7 +77,7 @@ export default function ConfirmScreen() {
   return (
     <SheetScreen
       title={editing ? "Edit food" : `Add to ${label}`}
-      subtitle={drafts.length > 1 ? `${chosen.length} of ${drafts.length} items · ${fmtInt(kcal)} kcal` : `${fmtInt(kcal)} kcal`}
+      subtitle={drafts.length > 1 ? `${chosen.length} of ${drafts.length} items · ${fmt.energy(kcal)}` : `${fmt.energy(kcal)}`}
       footer={<Button label={editing ? "Save changes" : chosen.length > 1 ? `Add ${chosen.length} items to ${label}` : `Add to ${label}`} onPress={save} disabled={invalid || chosen.length === 0} />}
     >
       <MealChips value={meal} onChange={setMeal} />
@@ -91,10 +93,10 @@ export default function ConfirmScreen() {
                 <Pressable onPress={() => toggle(d.key)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Include ${d.name}`} hitSlop={8} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.accentText : c.borderStrong, backgroundColor: on ? c.accentText : "transparent", alignItems: "center", justifyContent: "center" }}>
                   {on ? <Check size={16} color={c.onAccent} strokeWidth={3} /> : null}
                 </Pressable>
-                <Pressable onPress={() => setOpen(expanded ? null : d.key)} accessibilityRole="button" accessibilityLabel={`${d.name}, ${portionLabel(d)}, ${draftNutrients(d).kcal} kcal`} accessibilityHint={expanded ? "Closes the editor" : "Opens it to edit"} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md }}>
+                <Pressable onPress={() => setOpen(expanded ? null : d.key)} accessibilityRole="button" accessibilityLabel={`${d.name}, ${portionLabel(d)}, ${fmt.energy(draftNutrients(d).kcal)}`} accessibilityHint={expanded ? "Closes the editor" : "Opens it to edit"} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text variant="bodyStrong" numberOfLines={2}>{d.name}</Text>
-                    <Text variant="caption" tone="muted">{portionLabel(d)}{d.unit === "serving" && d.amount !== 1 ? ` × ${d.amount}` : ""} · {fmtInt(draftNutrients(d).kcal)} kcal</Text>
+                    <Text variant="caption" tone="muted">{portionLabel(d)}{d.unit === "serving" && d.amount !== 1 ? ` × ${d.amount}` : ""} · {fmt.energy(draftNutrients(d).kcal)}</Text>
                   </View>
                   {expanded ? <ChevronUp size={20} color={c.textMuted} /> : <ChevronDown size={20} color={c.textMuted} />}
                 </Pressable>

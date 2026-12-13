@@ -4,6 +4,9 @@
 import { KNOWN_LIFT_HINT, LIFT_SWAPS, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type OnboardingLift } from "@4core/core/muscle-map";
 import { LIFT_LABELS, type StandardLift } from "@4core/core/strength-standards";
 import { ScrollView, View } from "react-native";
+import { useUnits } from "@/lib/prefs";
+import { useState } from "react";
+import { weightToKg, weightValue } from "@4core/core/units";
 import { Chip, space, Text, TextField } from "@/ui";
 
 type Props = {
@@ -16,13 +19,23 @@ type Props = {
 
 export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }: Props) {
   const rowOf = (lift: StandardLift) => value[lift] ?? { weight: "", reps: "" };
+  const unit = useUnits().weight;
+  // In lb the boxes show what was typed; the answers keep kg, as they always do.
+  const [typed, setTyped] = useState<Partial<Record<StandardLift, string>>>({});
+  const shown = (lift: StandardLift) => (unit === "kg" ? rowOf(lift).weight : (typed[lift] ?? (rowOf(lift).weight ? String(weightValue(Number(rowOf(lift).weight), "lb", 0)) : "")));
   const set = (lift: StandardLift, field: "weight" | "reps", text: string) => {
     const clean = field === "weight" ? text.replace(",", ".").replace(/[^\d.]/g, "") : text.replace(/\D/g, "");
+    if (field === "weight" && unit === "lb") {
+      setTyped((t) => ({ ...t, [lift]: clean }));
+      const kg = clean ? String(Math.round(weightToKg(Number(clean), "lb") * 10) / 10) : "";
+      return onChange({ ...value, [lift]: { ...rowOf(lift), weight: kg } });
+    }
     onChange({ ...value, [lift]: { ...rowOf(lift), [field]: clean } });
   };
   // A different exercise means a different weight: the boxes clear.
   const swapTo = (lift: StandardLift, exerciseId: string) => {
     if ((rowOf(lift).exerciseId ?? LIFT_SWAPS[lift as OnboardingLift][0]!.exerciseId) === exerciseId) return;
+    setTyped((t) => ({ ...t, [lift]: "" }));
     onChange({ ...value, [lift]: { weight: "", reps: "", exerciseId } });
   };
   return (
@@ -42,7 +55,7 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }
             {hint ? <Text variant="caption" tone="muted">{hint}</Text> : null}
             <View style={{ flexDirection: "row", gap: space.sm }}>
               <View style={{ flex: 3 }}>
-                <TextField label="Weight (kg)" accessibilityLabel={`${chosen.label}, weight in kilograms`} value={row.weight} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder="kg" maxLength={6} error={errors[lift]} />
+                <TextField label={`Weight (${unit})`} accessibilityLabel={`${chosen.label}, weight in ${unit === "lb" ? "pounds" : "kilograms"}`} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={errors[lift]} />
               </View>
               <View style={{ flex: 2 }}>
                 <TextField label="Reps" accessibilityLabel={`${chosen.label}, reps`} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} />

@@ -61,3 +61,32 @@ export async function checkUsername(db: Db, username: string): Promise<{ availab
   if (error || !data) throw new Error(error?.message ?? "Username check failed.");
   return data;
 }
+
+// ---------------------------------------------------------------- Profile photo
+
+/**
+ * A new profile photo, already cropped square: uploaded where only its owner can reach it, then checked by the squad
+ * edge function (metadata stripped, moderated) before it is saved and friends see it. Resolves to the saved path, or
+ * a reason it can't be used.
+ */
+export async function setProfilePhoto(db: Db, id: string, jpeg: ArrayBuffer): Promise<{ ok: true; path: string } | { ok: false; reason: string; support?: unknown }> {
+  const { data: auth } = await db.auth.getUser();
+  if (!auth.user) throw new Error("Not signed in.");
+  const path = `${auth.user.id}/in-${id}.jpg`;
+  const up = await db.storage.from("avatars").upload(path, jpeg, { contentType: "image/jpeg", upsert: true });
+  if (up.error) throw new Error("The photo didn’t upload. Check your connection and try again.");
+  const { data, error } = await db.functions.invoke<{ ok: true; path: string } | { ok: false; reason: string; support?: unknown }>("squad", { body: { action: "avatar", path } });
+  if (error || !data) throw new Error("That didn’t work. Check your connection and try again.");
+  return data;
+}
+
+/** Takes the photo off the profile and deletes it. */
+export async function removeProfilePhoto(db: Db): Promise<Profile> {
+  const { data: auth } = await db.auth.getUser();
+  if (!auth.user) throw new Error("Not signed in.");
+  const before = await db.from("profiles").select("avatar_path").eq("id", auth.user.id).single();
+  const saved = await updateProfile(db, { avatar_path: null });
+  const old = before.data?.avatar_path;
+  if (old) await db.storage.from("avatars").remove([old]);
+  return saved;
+}

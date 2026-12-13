@@ -9,7 +9,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams } from "expo-router";
 import { Camera, Images, UserRound } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, useColorScheme, useWindowDimensions, View } from "react-native";
+import { Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { ShareCardView } from "@/components/share/ShareCardView";
 import { shareScene } from "@/components/share/scene";
@@ -23,7 +23,8 @@ import { useGpsSession } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
 import { preparePhoto } from "@/lib/share-image";
-import { Chip, EmptyState, SegmentedControl, radius, shareColours, space, Text, useColours, useToast } from "@/ui";
+import { useUnits } from "@/lib/prefs";
+import { Chip, EmptyState, SegmentedControl, radius, shareColours, space, Text, useColours, useScheme, useToast } from "@/ui";
 
 /** Behind a sticker, so white or black ink can be seen. It is not part of the picture. */
 const STICKER_GROUND: Record<ShareStyle, string> = shareColours.stickerGround;
@@ -32,7 +33,7 @@ export default function ShareScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColours();
   const toast = useToast();
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const window = useWindowDimensions();
   const history = useWorkoutHistory();
   const { finished } = useLiveState();
@@ -54,6 +55,7 @@ export default function ShareScreen() {
       ? { energy: Number(saved.energy_pct), performance: Number(saved.performance_pct), hydration: Number(saved.hydration_pct), recovery: Number(saved.recovery_pct) }
       : null;
   const ringKey = JSON.stringify(ringValues);
+  const units = useUnits();
   const cards = useMemo(
     () =>
       workout
@@ -64,9 +66,10 @@ export default function ShareScreen() {
             cores: ringValues,
             today: localDateKey(),
             streakDays: game.data?.streak_days ?? 0,
+            units,
           })
         : null,
-    [workout, profile.data, ringKey, game.data?.streak_days],
+    [workout, profile.data, ringKey, game.data?.streak_days, units],
   );
 
   const [size, setSize] = useState<ShareSize>("story");

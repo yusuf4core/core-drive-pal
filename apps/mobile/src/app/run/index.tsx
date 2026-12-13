@@ -19,6 +19,7 @@ import { useAuth } from "@/lib/auth";
 import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGpsSession, resumeGpsSession, tickRun, useGpsSession, type LocationAccess, type RunFinished } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useMusic } from "@/lib/music";
+import { useUnits } from "@/lib/prefs";
 import { fixed, immersive, touch, radius, space, useColours, Text } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: "rgba(255,255,255,0.24)" };
@@ -69,6 +70,7 @@ function Pill({ label, onPress, solid = false, icon, wide = false }: { label: st
 // ---------------------------------------------------------------- Start
 
 function Start() {
+  const units = useUnits();
   const c = useColours();
   const insets = useSafeAreaInsets();
   const uid = useAuth().session?.user.id ?? null;
@@ -97,7 +99,7 @@ function Start() {
         return;
       }
       haptic.success();
-      await beginGpsSession({ uid, id: randomUUID(), kind, unit: distanceUnitFor(profile.data?.units), dayId: day?.id ?? null, title: day?.title ?? null });
+      await beginGpsSession({ uid, id: randomUUID(), kind, unit: units.distance, dayId: day?.id ?? null, title: day?.title ?? null });
     } catch {
       setError("Couldn’t start recording. Check Location is on for 4Core in Settings.");
     } finally {
@@ -256,12 +258,13 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
 // ---------------------------------------------------------------- Summary
 
 function Summary({ f }: { f: RunFinished }) {
+  const units = useUnits();
   const c = useColours();
   const insets = useSafeAreaInsets();
   const profile = useProfile();
   const { entry } = f;
   const cardio = entry.cardio!;
-  const unit = distanceUnitFor(profile.data?.units);
+  const unit = units.distance;
   const stats = runStats(cardio, unit);
   const credit = entryCredit(entry);
   const line = performanceLine(credit);

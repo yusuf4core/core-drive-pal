@@ -1,5 +1,6 @@
 import type { MuscleWeight } from "./muscle-regions.ts";
 import { formatTrackedWeight, isAssistedExercise, trackingTypeForExercise, type SetUnit, type TrackingType } from "./tracking.ts";
+import type { WeightUnit } from "./units.ts";
 
 export type MovementPattern = "push" | "pull" | "squat" | "hinge" | "lunge" | "carry" | "core" | "cardio" | "mobility";
 export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "legs" | "glutes" | "core" | "full_body";
@@ -531,9 +532,9 @@ export function canonicalExerciseId(id: string, name: string): string {
   return MERGED_EXERCISE_IDS[id] ?? id;
 }
 
-export function exerciseLoadLabel(weightKg: number, id: string, name: string): string {
+export function exerciseLoadLabel(weightKg: number, id: string, name: string, unit: WeightUnit = "kg"): string {
   const exercise = exerciseById(canonicalExerciseId(id, name)) ?? findExerciseByName(name);
-  return formatTrackedWeight(weightKg, exercise?.trackingType ?? "strength", isAssistedExercise(exercise));
+  return formatTrackedWeight(weightKg, exercise?.trackingType ?? "strength", isAssistedExercise(exercise), unit);
 }
 
 export function findExerciseByName(name: string): Exercise | undefined {
