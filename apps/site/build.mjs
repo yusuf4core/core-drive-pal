@@ -95,7 +95,7 @@ export function renderPage(source, config) {
 ${html}
 </main>
 <footer>
-  <nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete your account</a></nav>
+  <nav aria-label="Legal"><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete your account</a></nav>
 </footer>
 </body>
 </html>

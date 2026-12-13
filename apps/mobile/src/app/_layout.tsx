@@ -24,6 +24,7 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
 import { DisplayProvider, useDisplay } from "@/lib/display";
 import { PrefsSync, usePrefs, usePrefsReady } from "@/lib/prefs";
+import { ScreenTracker, ShakeToReport } from "@/lib/shake";
 import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
@@ -287,6 +288,8 @@ function RootStack() {
       {step === "home" && uid ? <CalorieSync /> : null}
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
       <PrefsSync />
+      <ScreenTracker />
+      <ShakeToReport enabled={step === "home" && !!uid} />
       {reduceAnimations ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
       <LaunchCover ready={!booting} />

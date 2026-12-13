@@ -61,7 +61,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 54, Object.keys(tables).length); // 52 plus health_connections and daily_health (#32)
+  check("export-data: returns every table", Object.keys(tables).length === 55, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: contains none of B's rows", !JSON.stringify(exp.data).includes(b.id) && !JSON.stringify(exp.data).includes("B's eggs"));
@@ -97,6 +97,15 @@ async function main() {
   check("delete-account: finishes a half-done deletion (auth user gone, file left)", finish.data?.deleted === true && finish.data?.filesDeleted === 1 && (cFiles ?? []).length === 0, finish.data ?? finish.error?.message);
   const forged = await createClient(url, publishable, { global: { headers: { Authorization: "Bearer not.a.token" } } }).functions.invoke("delete-account", { body: {} });
   check("delete-account: refuses a token Auth does not accept", forged.error !== null && forged.data?.deleted !== true);
+
+  // bug-report: B's own report is sent once (test accounts are logged, not emailed), and nobody else's.
+  const report = await b.client.from("bug_reports").insert({ kind: "bug", body: "Functions test report", screen: "/settings/help" }).select("id").single();
+  const sentReport = report.data ? await b.client.functions.invoke("bug-report", { body: { id: report.data.id } }) : null;
+  check("bug-report: handles the member's own report", sentReport?.data?.ok === true, sentReport?.data ?? sentReport?.error?.message ?? report.error?.message);
+  const { data: marked } = report.data ? await admin.from("bug_reports").select("emailed_at").eq("id", report.data.id).single() : { data: null };
+  check("bug-report: marks it handled, so it is never sent twice", Boolean(marked?.emailed_at));
+  const stranger = await c.client.functions.invoke("bug-report", { body: { id: report.data?.id } });
+  check("bug-report: refuses someone else's report", stranger.data?.ok !== true);
 
   // squad: moderation secrets are seen by the function (only whether each is set; nothing is sent).
   const notAdmin = await b.client.functions.invoke("squad", { body: { action: "moderation-setup" } });

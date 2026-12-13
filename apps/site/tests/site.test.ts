@@ -19,7 +19,7 @@ const pages = readdirSync(join(site, "pages")).filter((f) => f.endsWith(".html")
 const androidPrefixes = [...readFileSync(join(repo, "apps/mobile/app.config.ts"), "utf8").matchAll(/host: "app\.4corefuel\.com", pathPrefix: "([^"]+)"/g)].map((m) => m[1]);
 
 describe("routes", () => {
-  test.each(["index.html", "open.html", "privacy.html", "terms.html", "delete-account.html", "404.html"])("%s is built", (file) => {
+  test.each(["index.html", "open.html", "privacy.html", "terms.html", "delete-account.html", "help.html", "404.html"])("%s is built", (file) => {
     expect(read(file)).toStartWith("<!doctype html>");
   });
 
