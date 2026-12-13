@@ -85,3 +85,9 @@ end;
 $$;
 create trigger profiles_bio_guard before update on public.profiles
   for each row execute function public.profiles_bio_guard();
+
+-- Nutrition: hide calorie and macro figures, and water reminders (delivered once push arrives).
+alter table public.settings
+  add column if not exists hide_numbers boolean not null default false,
+  add column if not exists water_reminders boolean not null default false,
+  add column if not exists water_every_hours smallint not null default 2 check (water_every_hours between 1 and 4);

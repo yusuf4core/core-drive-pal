@@ -43,7 +43,7 @@ export function CalorieRing({
   return (
     <View
       accessible
-      accessibilityLabel={`${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
+      accessibilityLabel={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >
       <Svg
@@ -65,6 +65,10 @@ export function CalorieRing({
           animatedProps={arc}
         />
       </Svg>
+      {fmt.hidden ? (
+        <Text variant="subheading" tone="muted" maxFontSizeMultiplier={1.3}>Today</Text>
+      ) : (
+      <>
       {/* Counts to the figure. Five digits or more drop a size so they stay inside the ring. */}
       <CountUp
         value={energyValue(Math.abs(remaining), fmt.units.energy)}
@@ -80,6 +84,8 @@ export function CalorieRing({
       <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>
         {`${fmt.energyUnit} ${over ? "over" : "left"}`}
       </Text>
+      </>
+      )}
     </View>
   );
 }
@@ -123,11 +129,12 @@ export function MacroBar({
   colour?: string;
   icon?: ReactNode;
 }) {
+  const hidden = useFormat().hidden;
   return (
     <View
       style={{ gap: space.sm }}
       accessible
-      accessibilityLabel={`${label} ${Math.round(value)} of ${target} grams`}
+      accessibilityLabel={hidden ? `${label}, ${Math.round(target > 0 ? (value / target) * 100 : 0)}% of your target` : `${label} ${Math.round(value)} of ${target} grams`}
     >
       <View
         style={{
@@ -142,9 +149,11 @@ export function MacroBar({
           {icon}
           <Text variant="label">{label}</Text>
         </View>
-        <Text variant="data" style={{ fontSize: 14 }}>
-          {fmtInt(Math.round(value))} g / {fmtInt(target)} g
-        </Text>
+        {hidden ? null : (
+          <Text variant="data" style={{ fontSize: 14 }}>
+            {fmtInt(Math.round(value))} g / {fmtInt(target)} g
+          </Text>
+        )}
       </View>
       <Bar pct={target > 0 ? (value / target) * 100 : 0} {...(colour ? { colour } : {})} />
     </View>

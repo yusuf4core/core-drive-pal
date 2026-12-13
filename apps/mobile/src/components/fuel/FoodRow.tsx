@@ -67,6 +67,7 @@ function HiddenAtRest({ progress, children }: { progress: SharedValue<number>; c
 
 function Macros({ entry, row }: { entry: LogEntry; row?: boolean }) {
   const fmt = useFormat();
+  if (fmt.hidden) return null;
   return (
     <View style={row ? { flexDirection: "row", flexWrap: "wrap", columnGap: space.md } : { alignItems: "flex-end" }}>
       <Text variant="data" style={{ fontSize: 14 }}>{fmt.energy(entry.nutrients.kcal)}</Text>

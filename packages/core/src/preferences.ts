@@ -28,6 +28,12 @@ export type Prefs = {
   /** On top of the phone's own Reduce Motion: either one turns animation down. */
   reduceAnimations: boolean;
   shakeToReport: boolean;
+  /** Fuel shows rings and words, no calorie or macro figures. */
+  hideNumbers: boolean;
+  /** A nudge to drink, between quiet hours. Delivery comes with push. */
+  waterReminders: boolean;
+  /** Hours between water nudges. */
+  waterEveryHours: number;
   /** Default rest, seconds, for heavy compounds and for everything else. A plan’s own rest wins when it has one. */
   restCompoundSec: number;
   restIsolationSec: number;
@@ -38,6 +44,8 @@ export type Prefs = {
   notifications: NotificationPrefs;
 };
 
+/** How often water reminders may come, in hours. */
+export const WATER_EVERY = [1, 2, 3, 4] as const;
 export const REST_CHOICES = [45, 60, 75, 90, 120, 150, 180, 240] as const;
 export const BAR_CHOICES = { kg: [20, 15, 10], lb: [45, 35, 25, 15] } as const;
 
@@ -64,6 +72,9 @@ export function defaultPrefs(region: string | null | undefined): Prefs {
     haptics: true,
     reduceAnimations: false,
     shakeToReport: true,
+    hideNumbers: false,
+    waterReminders: false,
+    waterEveryHours: 2,
     restCompoundSec: 150,
     restIsolationSec: 75,
     autoStartRest: true,
@@ -91,6 +102,9 @@ export function readPrefs(raw: unknown, defaults: Prefs): Prefs {
     haptics: bool(r["haptics"], defaults.haptics),
     reduceAnimations: bool(r["reduceAnimations"], defaults.reduceAnimations),
     shakeToReport: bool(r["shakeToReport"], defaults.shakeToReport),
+    hideNumbers: bool(r["hideNumbers"], defaults.hideNumbers),
+    waterReminders: bool(r["waterReminders"], defaults.waterReminders),
+    waterEveryHours: WATER_EVERY.includes(Number(r["waterEveryHours"]) as never) ? Number(r["waterEveryHours"]) : defaults.waterEveryHours,
     restCompoundSec: oneOf(r["restCompoundSec"], REST_CHOICES, defaults.restCompoundSec as (typeof REST_CHOICES)[number]),
     restIsolationSec: oneOf(r["restIsolationSec"], REST_CHOICES, defaults.restIsolationSec as (typeof REST_CHOICES)[number]),
     autoStartRest: bool(r["autoStartRest"], defaults.autoStartRest),
@@ -127,6 +141,9 @@ export function prefsToSettings(p: Prefs) {
     haptics: p.haptics,
     reduce_animations: p.reduceAnimations,
     shake_to_report: p.shakeToReport,
+    hide_numbers: p.hideNumbers,
+    water_reminders: p.waterReminders,
+    water_every_hours: p.waterEveryHours,
     rest_compound_sec: p.restCompoundSec,
     rest_isolation_sec: p.restIsolationSec,
     auto_start_rest: p.autoStartRest,
@@ -163,6 +180,9 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
       haptics: s["haptics"],
       reduceAnimations: s["reduce_animations"],
       shakeToReport: s["shake_to_report"],
+      hideNumbers: s["hide_numbers"],
+      waterReminders: s["water_reminders"],
+      waterEveryHours: s["water_every_hours"],
       restCompoundSec: s["rest_compound_sec"],
       restIsolationSec: s["rest_isolation_sec"],
       autoStartRest: s["auto_start_rest"],

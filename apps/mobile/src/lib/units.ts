@@ -2,13 +2,17 @@
 import { formatLitres } from "@4core/core/cores";
 import { energyLabel, formatEnergy, formatLiquid, formatWeight, mlToFlOz } from "@4core/core/units";
 import { useMemo } from "react";
-import { useUnits } from "./prefs";
+import { usePrefs } from "./prefs";
 
 export function useFormat() {
-  const u = useUnits();
+  const prefs = usePrefs();
+  const u = prefs.units;
+  const hidden = prefs.hideNumbers;
   return useMemo(
     () => ({
       units: u,
+      /** Hide numbers is on: Fuel shows rings and words only. */
+      hidden,
       /** "450 kcal" or "1,883 kJ". */
       energy: (kcal: number) => formatEnergy(kcal, u.energy),
       energyUnit: energyLabel(u.energy),
@@ -18,6 +22,6 @@ export function useFormat() {
       liquidTotal: (ml: number) => (u.liquid === "fl-oz" ? `${Math.round(mlToFlOz(ml))} fl oz` : `${formatLitres(ml)} L`),
       weight: (kg: number, dp = 1) => formatWeight(kg, u.weight, dp),
     }),
-    [u],
+    [u, hidden],
   );
 }

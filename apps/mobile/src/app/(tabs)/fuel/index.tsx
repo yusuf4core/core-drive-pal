@@ -17,6 +17,8 @@ import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, useColours, useToast } from "@/ui";
 import { useFormat } from "@/lib/units";
+
+const itemsText = (n: number) => `${n} ${n === 1 ? "item" : "items"} logged`;
 import { MealsSkeleton } from "@/components/Skeletons";
 
 export default function FuelScreen() {
@@ -103,9 +105,9 @@ export default function FuelScreen() {
         return (
           <Card key={s.slot} style={{ gap: space.md, padding: space.lg }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-              <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`${s.label}. ${s.entries.length ? `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein` : "Nothing logged"}. Add food`} style={{ flex: 1, minWidth: 0 }}>
+              <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`${s.label}. ${s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein`) : "Nothing logged"}. Add food`} style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="heading">{s.label}</Text>
-                <Text variant="caption" tone="muted">{s.entries.length ? `${fmt.energy(s.kcal)} · ${fmtGrams(s.protein)} protein` : "Nothing logged"}</Text>
+                <Text variant="caption" tone="muted">{s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)} · ${fmtGrams(s.protein)} protein`) : "Nothing logged"}</Text>
               </Pressable>
               <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={`${s.label} options`} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
                 <Ellipsis size={22} color={c.textMuted} />

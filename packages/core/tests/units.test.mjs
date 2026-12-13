@@ -166,3 +166,11 @@ test("rest lengths", async () => {
   const { restLengthText } = await import("../src/preferences.ts");
   expect([45, 60, 90, 150].map(restLengthText)).toEqual(["45 s", "1 min", "1 min 30 s", "2 min 30 s"]);
 });
+
+test("nutrition prefs: hide numbers and water reminders default off, odd values fall back", () => {
+  const d = defaultPrefs("GB");
+  expect(d.hideNumbers).toBe(false);
+  expect(d.waterReminders).toBe(false);
+  expect(readPrefs({ waterEveryHours: 9, hideNumbers: "yes" }, d)).toMatchObject({ waterEveryHours: 2, hideNumbers: false });
+  expect(readPrefs({ waterEveryHours: 3, hideNumbers: true }, d)).toMatchObject({ waterEveryHours: 3, hideNumbers: true });
+});
