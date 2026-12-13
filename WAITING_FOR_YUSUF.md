@@ -82,20 +82,15 @@ Things only you can do. Everything else is built around them, behind a flag or p
 1. Done 13 December: migration `20261227090000_settings_screen.sql` applied, `squad`, `bug-report` and
    `export-data` deployed. test:rls 477/477 and test:functions 29/29 passed.
 
-2. **Go-ahead for migration `20261228090000_who_can_find_me.sql`** (follow-up PR). Adds `settings.findable` (Who can
-   find me), makes username search respect it, and makes new under 18s start with messages off and not findable.
-   It also writes to existing rows: under 18s become not findable (a new setting), and under 18s who never turned
-   Squad on get messages off. Then `bun run db:types`, `bun run test:rls`. Until then, choosing “Nobody” says
-   “Could not save”. Also redeploy `game-sync`, so 4Core GPS sessions extra to the plan add their calories from
-   scoring version 4 (16 December), as the app already shows.
+2. Done 13 December: migration `20261228090000_who_can_find_me.sql` applied (test:rls 477/477) and `game-sync`
+   redeployed (test:functions 29/29, test:game-sync 15/15).
 
 3. **The support email address.** The app shows and emails `support@4corenutrition.com` (`apps/mobile/src/lib/support.ts`).
    Tell me the real one. Then in Supabase > Edge Functions > Secrets add `SUPPORT_EMAIL` (where reports go) and, once
    app.4corefuel.com is verified in Resend, `SUPPORT_FROM` (for example `4Core <support@app.4corefuel.com>`). Until
    `SUPPORT_EMAIL` is set, reports are saved in `bug_reports` but not emailed.
 
-4. **The help page wording** (`apps/site/pages/help.html`, app.4corefuel.com/help). A first draft of 12 short answers.
-   Change anything, especially the reply time (“within two working days”).
+4. Done 13 December: the help page has Yusuf’s text, with menu paths and facts matched to the app.
 
 5. **A new native build.** `expo-sensors` (shake to report), `react-native-view-shot` (the shake report attaches the
    screen) and `expo-store-review` (Rate 4Core) are new native modules, and the photo library permission is gone
