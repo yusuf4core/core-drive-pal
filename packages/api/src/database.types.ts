@@ -98,6 +98,7 @@ export type Database = {
           screenshot_path: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           app_version?: string | null
           body: string
@@ -1565,10 +1566,14 @@ export type Database = {
       }
       notification_settings: {
         Row: {
+          challenges: boolean
           coach: boolean
           created_at: string
+          friend_requests: boolean
           fuel: boolean
           id: string
+          league_results: boolean
+          likes_comments: boolean
           morning_digest: boolean
           morning_digest_time: string
           offers: boolean
@@ -1579,23 +1584,23 @@ export type Database = {
           session_reminders: boolean
           social: boolean
           squad_activity: boolean
+          squad_messages: boolean
           streak_at_risk: boolean
           training: boolean
           updated_at: string
           user_id: string
           weekly_checkin: boolean
-          challenges: boolean
-          friend_requests: boolean
-          league_results: boolean
-          likes_comments: boolean
-          squad_messages: boolean
         }
         ComputedFields: never
         Insert: {
+          challenges?: boolean
           coach?: boolean
           created_at?: string
+          friend_requests?: boolean
           fuel?: boolean
           id?: string
+          league_results?: boolean
+          likes_comments?: boolean
           morning_digest?: boolean
           morning_digest_time?: string
           offers?: boolean
@@ -1606,22 +1611,22 @@ export type Database = {
           session_reminders?: boolean
           social?: boolean
           squad_activity?: boolean
+          squad_messages?: boolean
           streak_at_risk?: boolean
           training?: boolean
           updated_at?: string
           user_id: string
           weekly_checkin?: boolean
-          challenges?: boolean
-          friend_requests?: boolean
-          league_results?: boolean
-          likes_comments?: boolean
-          squad_messages?: boolean
         }
         Update: {
+          challenges?: boolean
           coach?: boolean
           created_at?: string
+          friend_requests?: boolean
           fuel?: boolean
           id?: string
+          league_results?: boolean
+          likes_comments?: boolean
           morning_digest?: boolean
           morning_digest_time?: string
           offers?: boolean
@@ -1632,16 +1637,12 @@ export type Database = {
           session_reminders?: boolean
           social?: boolean
           squad_activity?: boolean
+          squad_messages?: boolean
           streak_at_risk?: boolean
           training?: boolean
           updated_at?: string
           user_id?: string
           weekly_checkin?: boolean
-          challenges?: boolean
-          friend_requests?: boolean
-          league_results?: boolean
-          likes_comments?: boolean
-          squad_messages?: boolean
         }
         Relationships: []
       }
@@ -2367,10 +2368,14 @@ export type Database = {
       settings: {
         Row: {
           advanced_mode: boolean
+          auto_start_rest: boolean
+          bar_weight: number | null
           body_map: string | null
           burn_back: boolean
           created_at: string
+          haptics: boolean
           hide_in_leagues: boolean
+          hide_numbers: boolean
           id: string
           leagues: boolean
           log_button_side: string
@@ -2378,38 +2383,38 @@ export type Database = {
           photo_reminders: boolean
           photos_on_phone_only: boolean
           posts_on: boolean
+          reduce_animations: boolean
+          rest_compound_sec: number
+          rest_isolation_sec: number
+          shake_to_report: boolean
           share_level: boolean
           share_prs: boolean
           share_streak: boolean
           share_workouts: boolean
           squad_on: boolean
+          theme: string
           timezone: string
           training_time_slot:
             | Database["public"]["Enums"]["training_time_slot"]
             | null
+          units: Json | null
           updated_at: string
           user_id: string
           visibility: Database["public"]["Enums"]["profile_visibility"]
-          auto_start_rest: boolean
-          bar_weight: number | null
-          haptics: boolean
-          reduce_animations: boolean
-          rest_compound_sec: number
-          rest_isolation_sec: number
-          shake_to_report: boolean
-          theme: string
-          units: Json | null
           warmup_sets: boolean
-          hide_numbers: boolean
           water_every_hours: number
         }
         ComputedFields: never
         Insert: {
           advanced_mode?: boolean
+          auto_start_rest?: boolean
+          bar_weight?: number | null
           body_map?: string | null
           burn_back?: boolean
           created_at?: string
+          haptics?: boolean
           hide_in_leagues?: boolean
+          hide_numbers?: boolean
           id?: string
           leagues?: boolean
           log_button_side?: string
@@ -2417,37 +2422,37 @@ export type Database = {
           photo_reminders?: boolean
           photos_on_phone_only?: boolean
           posts_on?: boolean
+          reduce_animations?: boolean
+          rest_compound_sec?: number
+          rest_isolation_sec?: number
+          shake_to_report?: boolean
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
           share_workouts?: boolean
           squad_on?: boolean
+          theme?: string
           timezone?: string
           training_time_slot?:
             | Database["public"]["Enums"]["training_time_slot"]
             | null
+          units?: Json | null
           updated_at?: string
           user_id: string
           visibility?: Database["public"]["Enums"]["profile_visibility"]
-          auto_start_rest?: boolean
-          bar_weight?: number | null
-          haptics?: boolean
-          reduce_animations?: boolean
-          rest_compound_sec?: number
-          rest_isolation_sec?: number
-          shake_to_report?: boolean
-          theme?: string
-          units?: Json | null
           warmup_sets?: boolean
-          hide_numbers?: boolean
           water_every_hours?: number
         }
         Update: {
           advanced_mode?: boolean
+          auto_start_rest?: boolean
+          bar_weight?: number | null
           body_map?: string | null
           burn_back?: boolean
           created_at?: string
+          haptics?: boolean
           hide_in_leagues?: boolean
+          hide_numbers?: boolean
           id?: string
           leagues?: boolean
           log_button_side?: string
@@ -2455,29 +2460,25 @@ export type Database = {
           photo_reminders?: boolean
           photos_on_phone_only?: boolean
           posts_on?: boolean
+          reduce_animations?: boolean
+          rest_compound_sec?: number
+          rest_isolation_sec?: number
+          shake_to_report?: boolean
           share_level?: boolean
           share_prs?: boolean
           share_streak?: boolean
           share_workouts?: boolean
           squad_on?: boolean
+          theme?: string
           timezone?: string
           training_time_slot?:
             | Database["public"]["Enums"]["training_time_slot"]
             | null
+          units?: Json | null
           updated_at?: string
           user_id?: string
           visibility?: Database["public"]["Enums"]["profile_visibility"]
-          auto_start_rest?: boolean
-          bar_weight?: number | null
-          haptics?: boolean
-          reduce_animations?: boolean
-          rest_compound_sec?: number
-          rest_isolation_sec?: number
-          shake_to_report?: boolean
-          theme?: string
-          units?: Json | null
           warmup_sets?: boolean
-          hide_numbers?: boolean
           water_every_hours?: number
         }
         Relationships: []
