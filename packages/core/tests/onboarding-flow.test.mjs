@@ -285,3 +285,14 @@ describe("the new questions’ choices", () => {
     expect(formatRaceTime(6730)).toBe("1:52:10");
   });
 });
+
+describe("session length under 18", () => {
+  it("offers up to 60 minutes, and caps an answer from before the birthday", async () => {
+    const { sessionLengthsFor } = await import("../src/onboarding-flow.ts");
+    expect(sessionLengthsFor({ d: "14", m: "03", y: "2000" }, today).map((o) => o.id)).toEqual([30, 45, 60, 75, 90]);
+    expect(sessionLengthsFor({ d: "14", m: "03", y: "2009" }, today).map((o) => o.id)).toEqual([30, 45, 60]);
+    const young = answers({ dob: { d: "14", m: "03", y: "2009" }, sessionMinutes: 90 });
+    expect(engineAnswers(young, today).sessionMinutes).toBe(60);
+    expect(buildOnboardingResult(young, today).week.every((w) => w.minutes <= 60)).toBe(true);
+  });
+});

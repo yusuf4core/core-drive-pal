@@ -1170,7 +1170,7 @@ exports[`example members Kwame's week and targets 1`] = `
         "run-distance 4x400 @8",
       ],
       "minutes": 22,
-      "title": "Running intervals",
+      "title": "Run intervals",
     },
     {
       "day": "Thu",
@@ -1229,7 +1229,7 @@ exports[`example members Kwame's week and targets 1`] = `
   },
   "week": [
     "Mon Strength",
-    "Tue Running intervals",
+    "Tue Run intervals",
     "Wed rest",
     "Thu Easy run",
     "Fri Strength",
@@ -1290,7 +1290,7 @@ exports[`example members Sam's week and targets 1`] = `
         "pallof-press 3x10-12 @7",
       ],
       "minutes": 34,
-      "title": "Fight camp rounds",
+      "title": "Conditioning rounds",
     },
     {
       "day": "Sat",
@@ -1298,7 +1298,7 @@ exports[`example members Sam's week and targets 1`] = `
         "run-minutes 1x30 @5",
       ],
       "minutes": 30,
-      "title": "Road work",
+      "title": "Easy run",
     },
     {
       "day": "Sun",
@@ -1335,9 +1335,9 @@ exports[`example members Sam's week and targets 1`] = `
     "Mon Strength",
     "Tue Power",
     "Wed rest",
-    "Thu Fight camp rounds",
+    "Thu Conditioning rounds",
     "Fri rest",
-    "Sat Road work",
+    "Sat Easy run",
     "Sun Easy run",
   ],
 }
@@ -1476,7 +1476,7 @@ exports[`example members Ravi's week and targets 1`] = `
         "dead-bug 1x8-12 @8",
       ],
       "minutes": 47,
-      "title": "Legs",
+      "title": "Legs and core",
     },
     {
       "day": "Wed",
@@ -1518,7 +1518,7 @@ exports[`example members Ravi's week and targets 1`] = `
     "waterMl": 3450,
   },
   "week": [
-    "Mon Legs",
+    "Mon Legs and core",
     "Tue rest",
     "Wed Stairs or incline walk (30 min steady, short sentences)",
     "Thu rest",

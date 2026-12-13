@@ -254,6 +254,8 @@ export type EngineDay = {
 
 export type EnginePlan = {
   programme: Programme;
+  /** The session length the plan was built for: the answer, capped at 60 minutes under 18. */
+  sessionMinutes: SessionLength;
   week: EngineDay[];
   /** Typical training-day and rest-day targets. */
   targets: { training: DailyTargets; rest: DailyTargets };
@@ -495,7 +497,8 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       return { exercises: [item("ride-minutes", 2, `${block} min`, 300, "moderate")], minutes: 25 + block * 2, effort: "moderate", target: `2 x ${block} min steady, 5 min easy between`, met: CARDIO_MET["tempo-ride"] };
     }
     case "hill-repeats":
-      return { ...intervals("ride-minutes", Math.round(Math.min(8, 4 * ctx.grow) * Math.max(0.6, ctx.volume)), 4, 180, 20), met: CARDIO_MET["hill-repeats"], target: "4 min climbs, hard, roll down easy" };
+      // Under 18: at most 5 climbs, so the ride stays within 60 minutes.
+      return { ...intervals("ride-minutes", Math.min(a.age < 18 ? 5 : 8, Math.round(Math.min(8, 4 * ctx.grow) * Math.max(0.6, ctx.volume))), 4, 180, 20), met: CARDIO_MET["hill-repeats"], target: "4 min climbs, hard, roll down easy" };
     case "swim-technique":
     case "swim-endurance":
     case "open-water": {
@@ -510,8 +513,9 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       return { exercises: [item("swim-minutes", rounds, "2 min", 30, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: `${rounds} x 2 min hard, 30 s rest`, met: CARDIO_MET["swim-intervals"] };
     }
     case "brick": {
-      const ride = roundTo(Math.min(120, 40 * ctx.grow) * ctx.volume, 5);
       const runMin = roundTo(Math.min(30, 10 * ctx.grow) * ctx.volume, 5);
+      // Under 18 the whole brick fits in 60 minutes.
+      const ride = roundTo(Math.min(a.age < 18 ? YOUTH_MAX_MINUTES - runMin : 120, 40 * ctx.grow) * ctx.volume, 5);
       const second = noRun ? item("walk-minutes", 1, `${runMin} min`, 0, "moderate") : item("run-minutes", 1, `${runMin} min`, 0, "moderate");
       return { exercises: [item("ride-minutes", 1, `${ride} min`, 0, "moderate"), second], minutes: ride + runMin, effort: "moderate", target: `${ride} min ride, straight into a ${runMin} min run`, met: CARDIO_MET.brick };
     }
@@ -553,7 +557,8 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
 
 // ---------------------------------------------------------------- The week's shape
 
-type Slot = { strength?: StrengthKind; cardio?: CardioKind; second?: CardioKind };
+/** `title`: a name for the strength part other than its kind's, as the event table gives it (“Legs and core”). */
+type Slot = { strength?: StrengthKind; cardio?: CardioKind; second?: CardioKind; title?: string };
 
 /** Non-event weeks, by goal and days (the split table in PLAN_ENGINE.md). */
 export function goalSlots(goal: PlanGoal, days: number): Slot[] {
@@ -648,7 +653,7 @@ export function eventSlots(event: EventId, phase: Phase, days: number): Slot[] {
       return pick([C("speed-agility"), S("full"), C("conditioning"), C("team-training"), S("full"), C("easy-run")]);
     case "hike": {
       const hike: CardioKind = phase === "base" ? "hike" : "pack-hike";
-      const order: Slot[] = [{ strength: "legs" }, C("stairs"), C(hike), C("easy-cardio"), S("full"), phase === "peak" ? C(hike) : C("stairs")];
+      const order: Slot[] = [{ strength: "legs", title: "Legs and core" }, C("stairs"), C(hike), C("easy-cardio"), S("full"), phase === "peak" ? C(hike) : C("stairs")];
       const chosen = pick(order);
       return [...chosen.filter((s) => s.cardio !== hike), ...chosen.filter((s) => s.cardio === hike)];
     }
@@ -741,6 +746,31 @@ const gpsOf = (day: ProgrammeDay): Opens => {
   return "timer";
 };
 
+/**
+ * Every session name the engine may show (PLAN_ENGINE.md section 6). A test sweeps the engine's answers and fails on
+ * any name not here, and another checks section 6 lists exactly these.
+ */
+export const SESSION_NAMES = {
+  Strength: ["Full body", "Upper", "Lower", "Push", "Pull", "Legs", "Legs and core", "Strength", "Power", "Squat day", "Bench day", "Deadlift day", "Accessory day", "Squat and press", "Power and pull", "Gymnastics", "Grip and carry"],
+  Running: ["Easy run", "Easy run with strides", "Intervals", "Run intervals", "Tempo run", "Long run", "Hill run", "Marathon pace run", "Back-to-back long run"],
+  Cycling: ["Easy ride", "Tempo ride", "Hill repeats", "Long ride"],
+  Swimming: ["Swim technique", "Swim endurance", "Swim intervals", "Open-water practice"],
+  Mixed: ["Brick", "Conditioning", "Conditioning rounds", "Mixed conditioning", "Run and stations", "Station practice", "Race simulation", "Benchmark day", "Speed and agility", "Team training"],
+  Other: ["Easy cardio", "Mobility", "Hike", "Hike with a pack", "Stairs or incline walk"],
+} as const;
+
+/** The Goal plans engine's names in this engine's words: “Strength A” is Strength, and jargon becomes a listed name. */
+const GOAL_PLAN_TITLES: Record<string, string> = {
+  "Fight camp rounds": "Conditioning rounds",
+  "Road work": "Easy run",
+  "Running intervals": "Run intervals",
+  Engine: "Conditioning",
+};
+function plainGoalPlanTitle(title: string): string {
+  const t = title.replace(/ [AB]$/, "");
+  return GOAL_PLAN_TITLES[t] ?? t;
+}
+
 /** Builds this week of the member's plan. */
 export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan {
   const a: PlanAnswers = {
@@ -772,7 +802,8 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
   // Growth: 8% a trained week, never more than 10%, up to 80% over the plan.
   const grow = event && weekInfo ? Math.min(1.8, 1 + 0.08 * Math.max(0, weekInfo.week - 1 - Math.floor((weekInfo.week - 1) / 4))) : 1;
   const info = event ? EVENTS[event.id] : null;
-  const longCap = info?.family === "ride" && event?.level.size ? SIZE_LONG[event.level.size] : (info?.longCap ?? 60);
+  // Under 18, every session is up to 60 minutes, long runs, rides and hikes too.
+  const longCap = Math.min(a.age < 18 ? YOUTH_MAX_MINUTES : Infinity, info?.family === "ride" && event?.level.size ? SIZE_LONG[event.level.size] : (info?.longCap ?? 60));
 
   // Strength band.
   let band: readonly [number, number] = VOLUME_BANDS[goal][a.experience];
@@ -791,7 +822,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     const config = { goal: info.goalPlan, eventDate: event.date, startDate: start, days: Math.max(2, Math.min(5, a.days)), kit, ownDays: [], preferences: { experience: a.experience, equipment: a.equipment, minutes: a.sessionMinutes, injuries: planInjuries(a.injuries) }, age: a.age };
     const w = weekInfo ?? layOutWeeks(start, event.date)[0]!;
     // Plain names: “Strength A” and “Strength B” are both Strength on screen.
-    days = goalWeek(config, w).days.map((d) => ({ ...d, title: d.title.replace(/ [AB]$/, ""), exercises: d.exercises.map((e) => ({ ...e })) }));
+    days = goalWeek(config, w).days.map((d) => ({ ...d, title: plainGoalPlanTitle(d.title), exercises: d.exercises.map((e) => ({ ...e })) }));
     // Fewer days than the event plan's minimum: keep its first sessions.
     days = days.slice(0, a.days);
     // The event plan has up to 5 sessions: a sixth day is an easy run, so sessions always match days a week.
@@ -837,7 +868,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
       // Strength goals lift first; endurance events do the cardio first.
       const cardioFirst = Boolean(event);
       const exercises = [...(cardioFirst ? c?.exercises ?? [] : []), ...(lift?.exercises ?? []), ...(cardioFirst ? [] : c?.exercises ?? []), ...(c2?.exercises ?? [])];
-      const names = [s.cardio && cardioFirst ? CARDIO_TITLES[s.cardio] : null, s.strength ? STRENGTH_TITLES[s.strength] : null, s.cardio && !cardioFirst ? CARDIO_TITLES[s.cardio] : null, s.second ? CARDIO_TITLES[s.second] : null].filter(Boolean);
+      const names = [s.cardio && cardioFirst ? CARDIO_TITLES[s.cardio] : null, s.strength ? (s.title ?? STRENGTH_TITLES[s.strength]) : null, s.cardio && !cardioFirst ? CARDIO_TITLES[s.cardio] : null, s.second ? CARDIO_TITLES[s.second] : null].filter(Boolean);
       const title = s.cardio === "hike" || s.cardio === "pack-hike" ? (c?.exercises[0]?.name ?? names.join(" + ")) : names.join(" + ");
       const lifting = lift ? estimateSessionMinutes(lift.exercises) : 0;
       const load: ProgrammeDay["load"] = c?.effort === "hard" || (lift && !c) ? (deload ? "moderate" : "high") : c?.effort === "moderate" ? "moderate" : "low";
@@ -894,6 +925,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
   };
   return {
     programme,
+    sessionMinutes: a.sessionMinutes,
     week,
     targets: { training, rest },
     steps: event ? null : goal === "maintain" ? (a.activity === "sedentary" ? 7000 : 8000) : goal === "lean" ? 9000 : goal === "lose" ? (a.activity === "sedentary" ? 8000 : 10000) : null,

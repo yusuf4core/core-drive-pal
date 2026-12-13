@@ -17,8 +17,10 @@ import {
   INJURIES,
   RUNNING_LEVELS,
   SESSION_LENGTHS,
+  SESSION_NAMES,
   weekLine,
 } from "../src/plan-engine.ts";
+import { readFileSync } from "node:fs";
 import { MEMBERS } from "./plan-members.mjs";
 
 const TODAY = "2026-12-14"; // a Monday
@@ -343,5 +345,59 @@ describe("every onboarding answer matters", () => {
   it("covers every answer the engine takes", () => {
     const covered = new Set(Object.entries(QUESTIONS).map(([k, q]) => q.key ?? k));
     for (const key of Object.keys(defaultPlanAnswers())) expect(covered.has(key)).toBe(true);
+  });
+});
+
+describe("session names", () => {
+  const approved = new Set(Object.values(SESSION_NAMES).flat());
+  const names = (p) => p.programme.days.flatMap((d) => d.title.split(" + "));
+  // A wide sweep: every goal, days, kit, experience, cardio choice, running level, age and the injuries that change
+  // sessions; every event through its phases.
+  const sweep = () => {
+    const out = [];
+    for (const goal of ["build", "perform", "maintain", "lean", "lose"]) for (let days = 2; days <= 6; days++) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const cardio of CARDIO_CHOICES) for (const runningLevel of ["none", "25-40"]) for (const age of [17, 30]) for (const injuries of [[], ["ankle-foot"], ["knee"]])
+      out.push({ label: `${goal} ${days} ${equipment} ${cardio} ${runningLevel} ${age} ${injuries}`, p: plan({ goal, days, equipment, cardio, runningLevel, age, injuries }) });
+    for (const id of EVENT_IDS) for (let days = 2; days <= 6; days++) for (const today of ["2026-12-14", "2027-02-15", "2027-03-22", "2027-04-05", "2027-04-12"]) for (const age of [17, 30]) for (const injuries of [[], ["ankle-foot"]])
+      out.push({ id, label: `${id} ${days} ${today} ${age} ${injuries}`, p: buildEnginePlan({ ...base, goal: "event", event: { id, date: "2027-04-17", level: { multiDay: true } }, days, age, injuries }, { today, startDate: "2026-12-14" }) });
+    return out;
+  };
+  const weeks = sweep();
+  it("every name the engine can produce is in the approved list", () => {
+    for (const { label, p } of weeks) for (const n of names(p)) expect(`${label}: ${n} ${approved.has(n) ? "approved" : "NOT in SESSION_NAMES"}`).toBe(`${label}: ${n} approved`);
+  });
+  it("section 6 of PLAN_ENGINE.md lists exactly the approved names", () => {
+    const doc = readFileSync(new URL("../../../docs/PLAN_ENGINE.md", import.meta.url), "utf8");
+    const section = doc.slice(doc.indexOf("## 6. Session names"), doc.indexOf("Every cardio session has a target"));
+    const listed = {};
+    for (const m of section.replace(/\n {2}/g, " ").matchAll(/^- (\w+): (.+?)\.$/gm)) listed[m[1]] = m[2].split(", ");
+    expect(listed).toEqual(Object.fromEntries(Object.entries(SESSION_NAMES).map(([k, v]) => [k, [...v]])));
+  });
+  it("each event's row in the event table names exactly the sessions the engine makes", () => {
+    const doc = readFileSync(new URL("../../../docs/PLAN_ENGINE.md", import.meta.url), "utf8");
+    for (const id of EVENT_IDS) {
+      const row = doc.split("\n").find((l) => l.startsWith(`| ${EVENTS[id].name} |`));
+      expect(`${id}: ${row ? "row" : "no row"}`).toBe(`${id}: row`);
+      // Exactly: the row names every session the engine makes for the event, and no other. Own sessions are the member's.
+      const listed = row.split("|")[2].split(",").map((x) => x.trim()).filter((x) => !x.endsWith("(own session)")).sort();
+      const made = [...new Set(weeks.filter((w) => w.id === id).flatMap((w) => names(w.p)))].sort();
+      expect(`${id}: ${made.join(", ")}`).toBe(`${id}: ${listed.join(", ")}`);
+    }
+  });
+  it("the hiking trek's strength day is Legs and core, as its row says", () => {
+    const p = plan(MEMBERS.Ravi);
+    expect(names(p)).toContain("Legs and core");
+    expect(names(p)).not.toContain("Legs");
+  });
+});
+
+describe("under 18: every session up to 60 minutes", () => {
+  it("caps the answer, and the plan says what it used", () => {
+    const p = plan(MEMBERS.Leah);
+    expect(MEMBERS.Leah.sessionMinutes).toBe(75);
+    expect(p.sessionMinutes).toBe(60);
+    expect(plan({ ...MEMBERS.Leah, age: 18 }).sessionMinutes).toBe(75);
+  });
+  it("no session goes over 60 minutes, long runs, rides, bricks and hikes included", () => {
+    for (const { label, p } of everyWeek({ age: 17, sessionMinutes: 90 })) for (const d of p.programme.days) expect(`${label}: ${d.title} ${d.estMinutes <= 60 ? "fits" : `${d.estMinutes} min`}`).toBe(`${label}: ${d.title} fits`);
   });
 });

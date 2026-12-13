@@ -17,7 +17,7 @@ import {
   QUESTIONS_INTRO,
   RACE_DISTANCES,
   searchEvents,
-  SESSION_LENGTH_OPTIONS,
+  sessionLengthsFor,
   SEX_OPTIONS,
   showMarketingConsent,
   weekdayLetter,
@@ -300,7 +300,7 @@ export function SessionsStep({ frame, a, update, onNext }: { frame: Frame; a: On
       <>
         <Title>How long can you train?</Title>
         <View accessibilityRole="radiogroup" accessibilityLabel="Session length" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {SESSION_LENGTH_OPTIONS.map((o) => (
+          {sessionLengthsFor(a.dob).map((o) => (
             <Chip key={o.id} label={o.label} selected={a.sessionMinutes === o.id} onPress={() => update({ sessionMinutes: o.id })} />
           ))}
         </View>

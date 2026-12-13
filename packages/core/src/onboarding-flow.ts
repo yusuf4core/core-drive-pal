@@ -293,7 +293,7 @@ export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): P
     event,
     experience: a.experience ?? base.experience,
     days: a.trainingDays,
-    sessionMinutes: a.sessionMinutes,
+    sessionMinutes: birthday.age < 18 ? (Math.min(60, a.sessionMinutes) as SessionLength) : a.sessionMinutes,
     timeSlot: a.timeSlot ?? base.timeSlot,
     equipment: a.equipment ?? base.equipment,
     sex: a.sex ?? "male",
@@ -680,3 +680,9 @@ export function formatRaceTime(seconds: number): string {
 }
 
 export const SESSION_LENGTH_OPTIONS: ReadonlyArray<{ id: SessionLength; label: string }> = SESSION_LENGTHS.map((m) => ({ id: m, label: `${m} min` }));
+
+/** The session lengths offered: up to 60 minutes under 18 (and until the birthday is real). */
+export function sessionLengthsFor(dob: Dob, today: Date = new Date()): typeof SESSION_LENGTH_OPTIONS {
+  const b = checkBirthday(dob, today);
+  return b.ok && b.age >= 18 ? SESSION_LENGTH_OPTIONS : SESSION_LENGTH_OPTIONS.filter((o) => o.id <= 60);
+}

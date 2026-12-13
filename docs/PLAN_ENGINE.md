@@ -19,7 +19,7 @@ time and fails if neither changes.
 | Current level for the event | **New** | Weekly distance band, recent race time or “Not sure”, longest ride, longest swim, longest hike, season start | Starting distances, run paces |
 | Experience | Yes | New to it, Some experience, Experienced | Sets per muscle, split, deload timing, RIR |
 | Days per week | Yes | 2 to 6 | Split, number of sessions, weekly kcal |
-| Session length | **New** (fixed at 75 min today) | 30, 45, 60, 75, 90 min (under 18: up to 60) | Where the week sits in its set band (30 min the bottom, 90 the top), session caps, training kcal |
+| Session length | **New** (fixed at 75 min today) | 30, 45, 60, 75, 90 min (under 18: up to 60, and the engine caps every session at 60, long runs, rides, bricks and hikes too) | Where the week sits in its set band (30 min the bottom, 90 the top), session caps, training kcal |
 | Usual time | Yes | Morning, After school or work, Evening | Session time, the order of strength and cardio on a shared day, the caffeine cut-off |
 | Equipment | Yes | Full gym, Home dumbbells, Bodyweight only | Exercises, conditioning kit |
 | Sex | Yes | Female, Male | BMR, safe minimum kcal, water fallback |
@@ -203,25 +203,30 @@ strength day), sized by the endurance volume table above.
 
 | Event | Sessions it uses | Base | Build | Peak | Taper |
 | --- | --- | --- | --- | --- | --- |
-| 5K | Easy run, Intervals, Tempo run, Long run, S | Easy runs, strides, 2 S | + Intervals | Intervals at 5K pace | 1 week, 50% |
-| 10K | Easy run, Intervals, Tempo run, Long run, S | Easy runs, 2 S | + Tempo | Intervals at 10K pace | 1 week, 50% |
-| Half marathon | Easy run, Tempo run, Intervals, Long run, S | Long run to 75 min | Tempo to 30 min | Long run to 2 h | 10 days |
-| Marathon | Easy run, Tempo run, Marathon pace run, Long run, S | Long run to 1 h 45 | Marathon pace in long run | Long run to 3 h 15 | 2 weeks |
-| Ultra | Easy run, Hill run, Long run, Back-to-back long runs, Hike, S | Time on feet | Hills | Back-to-backs | 2 weeks |
-| Triathlon sprint | Swim technique, Easy ride, Easy run, Brick, Intervals, S | Technique, easy | + Brick | Race-pace brick | 1 week |
-| Triathlon Olympic | as sprint + Swim endurance, Long ride | | | | 10 days |
-| Triathlon 70.3 | Swim technique, Swim endurance, Long ride, Long run, Brick, Tempo ride | | | | 2 weeks |
-| Triathlon full | as 70.3, longer | | | | 2 weeks |
-| Duathlon | Easy run, Intervals, Easy ride, Brick, S | | | | 1 week |
-| Hybrid fitness race (the app never names the brand, a test checks) | Running intervals, Station practice, Run and stations, Strength, Easy run | (from Goal plans) | | | 1 week |
-| Functional fitness | Strength, Skill and engine, Conditioning, Easy cardio | (from Goal plans) | | | 1 week |
-| Cycling sportive | Easy ride, Tempo ride, Hill repeats, Long ride, S | Long ride 2 h | Hills | Long ride to 80% of event time | 1 week |
-| Open-water swim | Swim technique, Swim endurance, Swim intervals, Dryland strength | | | Open-water practice | 1 week |
-| Obstacle race | Easy run, Hill run, Grip and carry, Full body, Intervals | | | | 1 week |
-| Boxing or combat bout | Pads and bag, Conditioning rounds, Strength, Easy run, Sparring (own session) | (from Goal plans) | | | 1 week |
+| 5K | Full body, Easy run, Easy run with strides, Intervals, Tempo run, Long run | Easy runs, strides, 2 S | + Intervals | Intervals at 5K pace | 1 week, 50% |
+| 10K | Full body, Easy run, Easy run with strides, Intervals, Tempo run, Long run | Easy runs, 2 S | + Tempo | Intervals at 10K pace | 1 week, 50% |
+| Half marathon | Full body, Easy run, Easy run with strides, Intervals, Tempo run, Long run | Long run to 75 min | Tempo to 30 min | Long run to 2 h | 10 days |
+| Marathon | Full body, Easy run, Easy run with strides, Intervals, Tempo run, Long run, Marathon pace run | Long run to 1 h 45 | Marathon pace in long run | Long run to 3 h 15 | 2 weeks |
+| Ultra | Full body, Easy run, Intervals, Long run, Hill run, Back-to-back long run | Time on feet | Hills | Back-to-backs | 2 weeks |
+| Triathlon, sprint | Full body, Easy run, Long run, Easy ride, Tempo ride, Long ride, Swim technique, Swim endurance, Brick | Technique, easy | + Brick | Race-pace brick | 1 week |
+| Triathlon, Olympic | Full body, Easy run, Long run, Easy ride, Tempo ride, Long ride, Swim technique, Swim endurance, Brick | | | | 10 days |
+| Triathlon, 70.3 | Full body, Easy run, Long run, Easy ride, Tempo ride, Long ride, Swim technique, Swim endurance, Brick | | | | 2 weeks |
+| Triathlon, full distance | Full body, Easy run, Long run, Easy ride, Tempo ride, Long ride, Swim technique, Swim endurance, Brick | | | | 2 weeks |
+| Duathlon | Full body, Easy run, Intervals, Long run, Easy ride, Long ride, Brick | | | | 1 week |
+| Hybrid fitness race | Strength, Easy run, Run intervals, Run and stations, Station practice, Race simulation | (from Goal plans) | | | 1 week |
+| Functional fitness competition | Squat and press, Power and pull, Gymnastics, Easy run, Conditioning, Mixed conditioning, Benchmark day | (from Goal plans) | | | 1 week |
+| Cycling sportive | Full body, Easy ride, Tempo ride, Hill repeats, Long ride | Long ride 2 h | Hills | Long ride to 80% of event time | 1 week |
+| Open-water swim | Full body, Swim technique, Swim endurance, Swim intervals, Open-water practice, Easy cardio | | | Open-water practice | 1 week |
+| Obstacle race | Full body, Grip and carry, Easy run, Intervals, Long run, Hill run | | | | 1 week |
+| Boxing or combat sport bout | Strength, Power, Easy run, Conditioning rounds, Sparring (own session) | (from Goal plans) | | | 1 week |
 | Powerlifting meet | Squat day, Bench day, Deadlift day, Accessory day | Volume (5s) | Intensity (3s) | Heavy singles (under 18: 3s at RPE 8, no 1RM) | 1 week, openers only (under 18: 3s) |
-| Team sport season | Speed and agility, Full body, Conditioning, Team training (own session) | Pre-season | Pre-season build | In-season maintenance (2 S max) | none |
-| Hiking trek | Hike, Stairs or incline walk, Legs and core, Easy cardio | Hikes to 3 h | Weighted pack | Back-to-back hikes | 1 week |
+| Team sport season | Full body, Easy run, Conditioning, Speed and agility, Team training | Pre-season | Pre-season build | In-season maintenance (2 S max) | none |
+| Hiking trek | Full body, Legs and core, Easy cardio, Hike, Hike with a pack, Stairs or incline walk | Hikes to 3 h | Weighted pack | Back-to-back hikes | 1 week |
+
+“Sessions it uses” is generated from the engine, through every phase, 2 to 6 days, under and over 18 and with ankle
+or foot trouble, and a test checks it stays exact. “Own session” is one the member logs (Log a session). S in the
+phase columns is a strength session. The app never names a brand for the hybrid fitness race or functional fitness
+(a test checks).
 
 Every event keeps at least one rest day, and Sparring and Team training are the member’s own sessions (logged from
 Log a session), never coached. No technique coaching, no weight cut.
@@ -236,7 +241,7 @@ of energy.
 | --- | --- | --- | --- | --- | --- | --- |
 | Aisha, 24 F, 165 cm 60 kg | Build muscle, New to it, 4 x 60 min, Full gym, On my feet a bit | Mon Upper, Tue Lower, Wed rest, Thu Upper, Fri rest, Sat Lower, Sun rest | 2,140 / 1,900 | 120 / 240 / 78 (33%) | 120 / 189 / 74 (35%) | 2.5 L |
 | Tom, 31 M, 180 cm 82 kg | Build muscle, Experienced, 6 x 75 min, Full gym, Mostly sitting | Mon Push, Tue Pull, Wed Legs, Thu Push, Fri Pull, Sat Legs, Sun rest | 2,580 / 2,250 | 164 / 328 / 68 (24%) | 164 / 246 / 68 (27%) | 3.3 L |
-| Leah, 17 F, 163 cm 55 kg | Get fitter for sport, Some experience, 4 x 75 min, Home dumbbells, On my feet a bit | Mon Full body, Tue Intervals, Wed rest, Thu Full body, Fri rest, Sat Easy run, Sun rest | 2,000 / 1,790 | 99 / 275 / 56 (25%) | 99 / 192 / 70 (35%) | 2.3 L |
+| Leah, 17 F, 163 cm 55 kg | Get fitter for sport, Some experience, 4 x 60 min (asked 75, capped under 18), Home dumbbells, On my feet a bit | Mon Full body, Tue Intervals, Wed rest, Thu Full body, Fri rest, Sat Easy run, Sun rest | 2,000 / 1,790 | 99 / 275 / 56 (25%) | 99 / 192 / 70 (35%) | 2.3 L |
 | Marcus, 28 M, 185 cm 90 kg | Get fitter for sport, Experienced, 5 x 60 min, Full gym, Physical job, runs 10 to 25 km | Mon Lower, Tue Upper, Wed Intervals, Thu rest, Fri Easy run, Sat Conditioning, Sun rest | 3,560 / 3,180 | 162 / 450 / 124 (31%) | 162 / 355 / 124 (35%) | 3.5 L |
 | Priya, 45 F, 160 cm 70 kg | More energy, New to it, 3 x 45 min, Bodyweight, Mostly sitting, likes walk | Mon Full body, Tue rest, Wed Easy cardio, Thu rest, Fri rest, Sat Full body, Sun rest | 1,880 / 1,610 | 112 / 257 / 45 (22%) | 112 / 210 / 36 (20%) | 2.8 L |
 | Chloe, 33 F, 168 cm 82 kg | Lose fat, New to it, 3 x 45 min, Full gym, Mostly sitting, likes walk | Mon Full body, Tue rest, Wed Easy cardio, Thu rest, Fri rest, Sat Full body, Sun rest | 1,780 / 1,720 | 180 / 164 / 44 (22%) | 180 / 164 / 38 (20%) | 3.3 L |
@@ -245,24 +250,32 @@ of energy.
 | Sophie, 34 F, 168 cm 64 kg | 5K on 2027-02-20, New to it, 3 x 45 min, Full gym, On my feet a bit, recent 5K in 27:30, runs 10 to 25 km (base phase) | Mon Easy run, Tue rest, Wed Easy run with strides, Thu rest, Fri rest, Sat Long run, Sun rest | 2,150 / 1,840 | 102 / 320 / 52 (22%) | 102 / 197 / 72 (35%) | 2.6 L |
 | James, 39 M, 178 cm 76 kg | Marathon on 2027-04-18, Some experience, 5 x 75 min, Full gym, Mostly sitting, recent 10K in 48:00, runs 25 to 40 km (base phase) | Mon Easy run, Tue Easy run with strides, Wed Easy run + Full body, Thu rest, Fri Easy run, Sat Long run, Sun rest | 2,600 / 2,020 | 122 / 395 / 59 (20%) | 122 / 228 / 69 (31%) | 3.1 L |
 | Nina, 36 F, 170 cm 62 kg | Triathlon, 70.3 on 2027-05-01, Some experience, 6 x 75 min, Full gym, On my feet a bit, runs 10 to 25 km (base phase) | Mon Swim technique, Tue Easy run, Wed Swim endurance + Full body, Thu Easy ride, Fri Long ride, Sat Long run, Sun rest | 2,230 / 1,820 | 99 / 320 / 61 (25%) | 99 / 197 / 71 (35%) | 2.7 L |
-| Kwame, 29 M, 183 cm 86 kg | Hybrid fitness race on 2027-03-06, Some experience, 5 x 60 min, Full gym, On my feet a lot, runs 10 to 25 km (base phase) | Mon Strength, Tue Running intervals, Wed rest, Thu Easy run, Fri Strength, Sat Run and stations, Sun rest | 3,060 / 2,800 | 155 / 430 / 80 (24%) | 155 / 300 / 109 (35%) | 3.3 L |
-| Sam, 22 M, 176 cm 72 kg | Boxing or combat sport bout on 2027-02-06, Some experience, 5 x 60 min, Full gym, On my feet a bit (base phase) | Mon Strength, Tue Power, Wed rest, Thu Fight camp rounds, Fri rest, Sat Road work, Sun Easy run | 2,570 / 2,320 | 130 / 360 / 68 (24%) | 130 / 247 / 90 (35%) | 2.8 L |
+| Kwame, 29 M, 183 cm 86 kg | Hybrid fitness race on 2027-03-06, Some experience, 5 x 60 min, Full gym, On my feet a lot, runs 10 to 25 km (base phase) | Mon Strength, Tue Run intervals, Wed rest, Thu Easy run, Fri Strength, Sat Run and stations, Sun rest | 3,060 / 2,800 | 155 / 430 / 80 (24%) | 155 / 300 / 109 (35%) | 3.3 L |
+| Sam, 22 M, 176 cm 72 kg | Boxing or combat sport bout on 2027-02-06, Some experience, 5 x 60 min, Full gym, On my feet a bit (base phase) | Mon Strength, Tue Power, Wed rest, Thu Conditioning rounds, Fri rest, Sat Easy run, Sun Easy run | 2,570 / 2,320 | 130 / 360 / 68 (24%) | 130 / 247 / 90 (35%) | 2.8 L |
 | Ella, 27 F, 166 cm 68 kg | Powerlifting meet on 2027-03-20, Experienced, 4 x 90 min, Full gym, On my feet a bit (base phase) | Mon Squat day, Tue Bench day, Wed rest, Thu Deadlift day, Fri rest, Sat Accessory day, Sun rest | 2,100 / 1,920 | 136 / 272 / 52 (22%) | 136 / 204 / 62 (29%) | 2.7 L |
-| Ravi, 61 M, 172 cm 80 kg | Hiking trek on 2027-04-03, New to it, 3 x 60 min, Home dumbbells, On my feet a bit (base phase) | Mon Legs, Tue rest, Wed Stairs or incline walk, Thu rest, Fri rest, Sat Hike, Sun rest | 2,800 / 2,130 | 128 / 427 / 65 (21%) | 128 / 240 / 73 (31%) | 3.5 L |
+| Ravi, 61 M, 172 cm 80 kg | Hiking trek on 2027-04-03, New to it, 3 x 60 min, Home dumbbells, On my feet a bit (base phase) | Mon Legs and core, Tue rest, Wed Stairs or incline walk, Thu rest, Fri rest, Sat Hike, Sun rest | 2,800 / 2,130 | 128 / 427 / 65 (21%) | 128 / 240 / 73 (31%) | 3.5 L |
 | Grace, 48 F, 167 cm 66 kg | Cycling sportive on 2027-03-06, New to it, 4 x 75 min, Full gym, Mostly sitting (base phase) | Mon Easy ride, Tue Full body, Wed rest, Thu Tempo ride, Fri rest, Sat Long ride, Sun rest | 2,260 / 1,570 | 106 / 347 / 50 (20%) | 106 / 198 / 39 (22%) | 2.9 L |
 
 ## 6. Session names
 
-Plain words only, no split jargon on screen:
+Plain words only, no split jargon on screen. This list is `SESSION_NAMES` in `plan-engine.ts`: a test sweeps the
+engine's answers and fails on any session name not here, and another checks this list matches the code.
 
-- Strength: Full body, Upper, Lower, Push, Pull, Legs, Squat day, Bench day, Deadlift day, Accessory day, Strength
-  endurance, Legs and core, Grip and carry, Dryland strength.
-- Running: Easy run, Intervals, Tempo run, Long run, Hill run, Marathon pace run, Run intervals, Compromised run,
-  Back-to-back long runs.
+- Strength: Full body, Upper, Lower, Push, Pull, Legs, Legs and core, Strength, Power, Squat day, Bench day,
+  Deadlift day, Accessory day, Squat and press, Power and pull, Gymnastics, Grip and carry.
+- Running: Easy run, Easy run with strides, Intervals, Run intervals, Tempo run, Long run, Hill run, Marathon pace
+  run, Back-to-back long run.
 - Cycling: Easy ride, Tempo ride, Hill repeats, Long ride.
 - Swimming: Swim technique, Swim endurance, Swim intervals, Open-water practice.
-- Mixed: Brick, Conditioning, Conditioning rounds, Pads and bag, Station practice, Skill and engine, Speed and agility.
-- Other: Easy cardio, Mobility, Hike, Stairs or incline walk.
+- Mixed: Brick, Conditioning, Conditioning rounds, Mixed conditioning, Run and stations, Station practice, Race
+  simulation, Benchmark day, Speed and agility, Team training.
+- Other: Easy cardio, Mobility, Hike, Hike with a pack, Stairs or incline walk.
+
+Added on purpose: Power (combat camps), Easy run with strides (5K and 10K), Hike with a pack, Team training, Strength
+and the hybrid race and functional fitness names (Run and stations, Race simulation, Benchmark day, Gymnastics, Squat
+and press, Power and pull, Mixed conditioning), which come from the Goal plans engine. Mapped to listed names: Fight
+camp rounds is Conditioning rounds, Road work is Easy run, Running intervals is Run intervals, Engine is
+Conditioning. The hiking trek's strength day is Legs and core, as its row in the event table says.
 
 Every cardio session has a target: time or distance, and effort in plain words (“easy, you can talk”, “hard, a few
 words at a time”) with RPE in Advanced mode. Runs, rides, walks and hikes open the GPS recorder; swims, intervals,
