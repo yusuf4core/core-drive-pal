@@ -2,8 +2,8 @@
 // packages/core; this file only loads, saves and caches. Photos kept on the phone only are files in the app's
 // documents folder, named by photo id, and never leave the device.
 import {
-  addProgressPhoto, deleteProgressPhoto, getSettings, listKnownLifts, listMusicPicks, listProgressPhotos, saveKnownLifts, saveMusicPick,
-  signedPhotoUrls, updateSettings, PHOTO_LINK_SECONDS,
+  addProgressPhoto, deleteProgressPhoto, listKnownLifts, listMusicPicks, listProgressPhotos, saveKnownLifts, saveMusicPick,
+  signedPhotoUrls, PHOTO_LINK_SECONDS,
 } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
@@ -19,6 +19,7 @@ import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { useActivePlan, useProfile, useWeekWorkouts } from "./queries";
+import { settingsKey, useSettings } from "./settings";
 import { useWorkoutHistory } from "./train";
 
 const useUid = () => useAuth().session?.user.id ?? null;
@@ -26,35 +27,13 @@ const useUid = () => useAuth().session?.user.id ?? null;
 export const progressKeys = {
   photos: (uid: string) => [uid, "progress", "photos"] as const,
   links: (uid: string, paths: string) => [uid, "progress", "links", paths] as const,
-  settings: (uid: string) => [uid, "settings"] as const,
+  settings: settingsKey,
   knownLifts: (uid: string) => [uid, "progress", "known-lifts"] as const,
   music: (uid: string) => [uid, "progress", "music"] as const,
 };
 
-// ---------------------------------------------------------------- Settings
-
-export function useSettings() {
-  const uid = useUid();
-  return useQuery({ queryKey: progressKeys.settings(uid ?? "-"), queryFn: () => getSettings(db), enabled: uid !== null });
-}
-
-type SettingsChange = Partial<{ photo_reminders: boolean; photos_on_phone_only: boolean; body_map: "male" | "female" | null; squad_on: boolean; posts_on: boolean; leagues: boolean; hide_in_leagues: boolean; messages_on: boolean; findable: boolean; burn_back: boolean }>;
-
-export function useUpdateSettings() {
-  const uid = useUid() ?? "-";
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (change: SettingsChange) => updateSettings(db, change),
-    onMutate: (change) => {
-      const key = progressKeys.settings(uid);
-      const before = client.getQueryData(key);
-      client.setQueryData(key, (old: object | undefined) => (old ? { ...old, ...change } : old));
-      return { before };
-    },
-    onError: (_e, _v, ctx) => client.setQueryData(progressKeys.settings(uid), ctx?.before),
-    onSuccess: (row) => client.setQueryData(progressKeys.settings(uid), row),
-  });
-}
+// Settings live in ./settings (Fuel needs them too, without importing Progress). Kept here for existing imports.
+export { useSettings, useUpdateSettings } from "./settings";
 
 /** The body drawn on the map: picked in Settings, else the sex given for nutrition targets. */
 export function useBodyMap(): "male" | "female" {
