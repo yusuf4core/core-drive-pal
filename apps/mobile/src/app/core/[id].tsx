@@ -35,7 +35,7 @@ export default function CoreSheet() {
   const pct = Math.round(today.cores?.[id] ?? 0);
   const live = today.cores;
   return (
-    <SheetScreen title={core.name} footer={<Button label={core.action} onPress={core.go} />}>
+    <SheetScreen fit title={core.name} footer={<Button label={core.action} onPress={core.go} />}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <CoreIcon core={id} size={72} />
         <View style={{ flex: 1, minWidth: 0 }}>
