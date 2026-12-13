@@ -43,13 +43,25 @@ Things only you can do. Everything else is built around them, behind a flag or p
    going to Production needs Google’s verification and a security assessment. Google Auth Platform > Verification
    centre. Until then the cap of 90 keeps us inside the 100-user limit.
 
-4. **Strava: connect your own account to finish the end-to-end test.** Done so far: the app and secrets are set, the
-   webhook is subscribed (`bun run strava:webhook`, subscription 397930), and the official Connect with Strava button and
-   Powered by Strava logo are in (screenshots in `docs/screenshots/strava/`). Left, and only you can do it (athlete limit
-   1, and it needs your Strava sign-in): open 4Core on your phone, Profile > Connected apps > Connect with Strava, allow,
-   then record or upload a short activity on Strava. Tell me and I check the connection, the webhook event and the
-   imported session, then mark this done. Apply for a higher athlete limit from https://www.strava.com/settings/api
-   with those screenshots.
+4. **Strava: connect your own account in the simulator to finish the end-to-end test.** Done so far: the app and
+   secrets are set, the webhook is subscribed (`bun run strava:webhook`, subscription 397930), and the official
+   Connect with Strava button and Powered by Strava logo are in (screenshots in `docs/screenshots/strava/`). Only you
+   can do the rest: the athlete limit is 1 and it needs your Strava sign-in. On the Mac:
+   1. From `apps/mobile`, start Metro: `bunx expo start --dev-client`. If the development build isn’t on the
+      simulator yet: `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bunx expo run:ios`.
+   2. In the simulator (the iPhone 17 is already signed in to your 4Core account), go to Profile > Connected apps
+      and tap **Connect with Strava**.
+   3. Strava’s page opens in the browser (the simulator has no Strava app). Sign in, tick “View data about your
+      private activities”, then tap Authorize. You come back to Connected apps, which shows “Connected”, and your
+      recent activities come in.
+   4. Webhook check: on strava.com on the Mac, add an activity (+ > Add manual entry, a 10 minute walk is enough),
+      or rename one from the last few days. Within a minute it should appear, or change, in 4Core under Train >
+      History, with Powered by Strava under it.
+   5. Tell me it’s done. I check the connection, the webhook event in the `connections` logs and the imported
+      session, then mark this item done.
+
+   Then apply for a higher athlete limit from https://www.strava.com/settings/api with the screenshots in
+   `docs/screenshots/strava/`.
 
 5. **Health Connect on Android.** Needs a native package and an Android build, which I can’t make here (no Java or
    Android SDK). Steps: `cd apps/mobile && bunx expo install react-native-health-connect expo-health-connect`, add the
