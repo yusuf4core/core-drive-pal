@@ -19,6 +19,7 @@ import {
   weightedSets,
   type PlanPreferences,
   type Split,
+  type PlanMuscle,
 } from "./training-plan.ts";
 
 // ---------------------------------------------------------------- Inputs
@@ -382,6 +383,42 @@ function shapeStrength(days: ProgrammeDay[], band: readonly [number, number] | n
       else break;
     }
   });
+  if (band) fillToFloor(days, band, room);
+}
+
+/**
+ * Tops up main muscles left under the bottom of the band, one set at a time, only where the session still fits its
+ * minutes and no main muscle goes over the top. Up to 5 sets an exercise.
+ */
+function fillToFloor(days: ProgrammeDay[], band: readonly [number, number], room: readonly number[]): void {
+  const oneSet = (id: string) => weightedSets([{ id, sets: 1 }]);
+  for (let safety = 0; safety < 200; safety++) {
+    const totals = weightedSets(days.flatMap((d) => d.exercises));
+    const unders = PRIMARY_GROUPS.filter((m) => totals[m] > 0 && totals[m] < band[0]).sort((x, y) => totals[x] - totals[y]);
+    let added = false;
+    for (const m of unders) {
+      const options = days.flatMap((d, i) =>
+        d.exercises
+          .filter((e) => {
+            if (e.sets >= 5) return false;
+            const one = oneSet(e.id);
+            if (one[m] <= 0 || PRIMARY_GROUPS.some((k) => totals[k] + one[k] > band[1])) return false;
+            e.sets++;
+            const fits = estimateSessionMinutes(d.exercises) <= (room[i] ?? 60);
+            e.sets--;
+            return fits;
+          })
+          .map((e) => ({ e, share: oneSet(e.id)[m] })),
+      );
+      const best = options.sort((x, y) => y.share - x.share || x.e.sets - y.e.sets)[0];
+      if (best) {
+        best.e.sets++;
+        added = true;
+        break;
+      }
+    }
+    if (!added) return;
+  }
 }
 
 /**
@@ -394,31 +431,42 @@ function trimToBand(days: ProgrammeDay[], band: readonly [number, number]): void
     const ex = exerciseById(id);
     return ex ? exerciseTier(ex) : 5;
   };
-  for (let safety = 0; safety < 200; safety++) {
-    const all = days.flatMap((d) => d.exercises);
+  const oneSet = (id: string) => weightedSets([{ id, sets: 1 }]);
+  const strength = (e: ExerciseTemplate) => exerciseById(e.id)?.type === "strength";
+  for (let safety = 0; safety < 400; safety++) {
+    const all = days.flatMap((d) => d.exercises).filter(strength);
     const totals = weightedSets(all);
-    const over = PRIMARY_GROUPS.filter((m) => totals[m] > band[1]).sort((x, y) => totals[y] - totals[x])[0];
-    if (!over) return;
-    const share = (e: ExerciseTemplate) => {
-      const one = weightedSets([{ id: e.id, sets: 1 }]);
-      return one[over];
+    const overs = PRIMARY_GROUPS.filter((m) => totals[m] > band[1]).sort((x, y) => totals[y] - totals[x]);
+    if (!overs.length) return;
+    // The top of the band is a hard limit, the bottom a soft one. First pass: a cut may lower a muscle already under
+    // its floor, but never push one that is in band under it. Second pass, only when nothing else is left: the cut
+    // that pushes the fewest sets under the floor.
+    const floorLoss = (e: ExerciseTemplate, over: string) => {
+      const one = oneSet(e.id);
+      return PRIMARY_GROUPS.reduce((n, m) => (m === over || one[m] === 0 || totals[m] < band[0] ? n : n + Math.max(0, band[0] - (totals[m] - one[m]))), 0);
     };
-    const keepsFloor = (e: ExerciseTemplate) => {
-      const one = weightedSets([{ id: e.id, sets: 1 }]);
-      return PRIMARY_GROUPS.every((m) => m === over || totals[m] === 0 || one[m] === 0 || totals[m] - one[m] >= band[0]);
-    };
-    // Two sets an exercise at least where possible: one set is the last resort.
-    const can = (min: number) => all.filter((e) => e.sets > min && share(e) > 0 && keepsFloor(e)).sort((x, y) => share(y) - share(x) || tierOf(y.id) - tierOf(x.id) || y.sets - x.sets)[0];
-    const pick = can(2) ?? can(1);
-    if (pick) {
-      pick.sets--;
-      continue;
+    let cut = false;
+    for (const strict of [true, false]) for (const over of overs) {
+      if (cut) break;
+      const keepsFloor = (e: ExerciseTemplate) => !strict || floorLoss(e, over) === 0;
+      const share = (e: ExerciseTemplate) => oneSet(e.id)[over as PlanMuscle];
+      // Two sets an exercise at least where possible: one set is the last resort.
+      const can = (min: number) => all.filter((e) => e.sets > min && share(e) > 0 && keepsFloor(e)).sort((x, y) => floorLoss(x, over) - floorLoss(y, over) || share(y) - share(x) || tierOf(y.id) - tierOf(x.id) || y.sets - x.sets)[0];
+      const pick = can(2) ?? can(1);
+      if (pick) {
+        pick.sets--;
+        cut = true;
+        continue;
+      }
+      // Then drop a one-set exercise, never the first of a day, and never leaving a day under 3 exercises.
+      const drops = days.flatMap((d) => d.exercises.slice(1).filter((e) => strength(e) && e.sets === 1 && share(e) > 0 && keepsFloor(e) && d.exercises.length > 3).map((e) => ({ d, e })));
+      const drop = drops.sort((x, y) => floorLoss(x.e, over) - floorLoss(y.e, over) || tierOf(y.e.id) - tierOf(x.e.id) || share(y.e) - share(x.e))[0];
+      if (drop) {
+        drop.d.exercises.splice(drop.d.exercises.indexOf(drop.e), 1);
+        cut = true;
+      }
     }
-    // Last resort: drop a one-set exercise, never the first of a day, when every other main muscle stays in band.
-    const drop = all.filter((e) => e.sets === 1 && share(e) > 0 && keepsFloor(e)).sort((x, y) => tierOf(y.id) - tierOf(x.id) || share(y) - share(x))[0];
-    const day = drop ? days.find((d) => d.exercises.indexOf(drop) > 0 && d.exercises.length > 3) : null;
-    if (!drop || !day) return;
-    day.exercises.splice(day.exercises.indexOf(drop), 1);
+    if (!cut) return;
   }
 }
 

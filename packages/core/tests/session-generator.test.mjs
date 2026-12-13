@@ -198,12 +198,15 @@ describe("session generator", () => {
     expect(["single-arm-db-row", "chest-supported-row", "db-pullover", "db-bent-over-row"].every((id) => meta(id)?.equipment === "dumbbell")).toBe(true);
   });
 
-  it("counts weekly hard sets as 1 per primary muscle and 0.5 per secondary muscle", () => {
+  it("counts weekly hard sets fractionally: 1 for the main muscle, 0.5 for each muscle worked indirectly", () => {
     // Bench press: chest primary; triceps and front delts (shoulders) secondary.
     const sets = weightedSets([{ id: "bench-press", sets: 4 }, { id: "back-squat", sets: 2 }]);
     expect([sets.chest, sets.triceps, sets.shoulders]).toEqual([4, 2, 2]);
-    // Back squat: quads and glutes primary; hamstrings and abs secondary. Lower back has no plan group.
-    expect([sets.quads, sets.glutes, sets.hamstrings, sets.core]).toEqual([2, 2, 1, 1]);
+    // Back squat: quads main; glutes, hamstrings and abs indirect. Lower back has no plan group.
+    expect([sets.quads, sets.glutes, sets.hamstrings, sets.core]).toEqual([2, 1, 1, 1]);
+    // Incline press: chest main, front shoulders indirect. Rows: back main, biceps indirect. Conditioning counts 0.
+    const more = weightedSets([{ id: "incline-db", sets: 3 }, { id: "barbell-row", sets: 3 }, { id: "conditioning-round", sets: 8 }, { id: "farmers-carry", sets: 3 }]);
+    expect([more.chest, more.shoulders, more.back, more.biceps, more.quads]).toEqual([3, 1.5, 3, 1.5, 0]);
     expect(demoJakePlan().muscleSets).toEqual(weightedSets(strengthDays(demoJakePlan()).flatMap((d) => d.exercises)));
   });
 });
