@@ -2306,6 +2306,7 @@ export type Database = {
       }
       settings: {
         Row: {
+          advanced_mode: boolean
           body_map: string | null
           burn_back: boolean
           created_at: string
@@ -2332,6 +2333,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          advanced_mode?: boolean
           body_map?: string | null
           burn_back?: boolean
           created_at?: string
@@ -2357,6 +2359,7 @@ export type Database = {
           visibility?: Database["public"]["Enums"]["profile_visibility"]
         }
         Update: {
+          advanced_mode?: boolean
           body_map?: string | null
           burn_back?: boolean
           created_at?: string
