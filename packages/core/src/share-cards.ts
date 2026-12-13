@@ -6,6 +6,7 @@ import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
+import { setsVolume } from "./workout-session.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import { formatDistance as formatDistanceIn, formatTonnage, METRIC, weightValue, type Units, type WeightUnit } from "./units.ts";
 import type { CoreId } from "./cores.ts";
@@ -29,13 +30,16 @@ export const SHARE_CARD_LABELS: Record<ShareCardId, string> = {
 /** The sign-off at the foot of every card: these words, then the 4Core logo, with the tagline under them. */
 export const SHARE_SIGN_OFF = { lead: "Train with", tagline: "Fuel, train and recover." } as const;
 
-/** What a card shows at the top, beside the first name: the kind of card, in a word or two. */
-export function shareCardType(id: ShareCardId | "league", c?: { activity: string | null }): string {
-  if (id === "league") return "League";
-  if (id === "cores") return "4 Cores";
-  if (id === "exercises") return "Exercises";
-  if (id === "muscles") return "Muscle map";
-  return c?.activity ?? "Workout";
+/** A card's date, short enough for the top row: "1 Dec 2026". */
+export const shareDate = (date: string): string =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** The Sunday an ISO week ("2026-W49") ends on, as YYYY-MM-DD. */
+export function weekEndDate(weekKey: string): string {
+  const [y = 2026, w = 1] = weekKey.split("-W").map(Number);
+  const jan4 = new Date(Date.UTC(y, 0, 4));
+  const monday = Date.UTC(y, 0, 4 - ((jan4.getUTCDay() || 7) - 1)) + (w - 1) * 7 * 86_400_000;
+  return new Date(monday + 6 * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** Brand is dark. A sticker uses it for white ink, light for black ink. */
@@ -59,7 +63,10 @@ export type ShareCards = {
   ids: ShareCardId[];
   firstName: string | null;
   title: string;
+  /** Short, for the top row: "1 Dec 2026". */
   date: string;
+  /** The line over the title: "Workout complete", "Run complete". */
+  done: string;
   /** Every stat the workout has, best first. Summary shows them; the photo and sticker let the member pick. */
   stats: ShareStat[];
   prs: string[];
@@ -156,7 +163,10 @@ export type ShareInput = {
 /** Every card for a workout. Cards with nothing to show are left out. */
 export function shareCards({ workout: w, firstName, age, cores, today, streakDays, weights, units = METRIC }: ShareInput): ShareCards {
   const list = merged(w.exercises);
+  const activity = w.cardio?.activity && ["run", "walk", "ride"].includes(w.cardio.activity) ? gpsKind(w.cardio.activity as GpsKind).label : w.cardio ? "Run" : null;
   const sets = list.reduce((n, e) => n + working(e).length, 0);
+  // From the logged working sets, never a stored total, so the card cannot disagree with its own sets.
+  const volumeKg = list.length ? setsVolume(list) : w.volumeKg;
   const muscles = musclesTrained(w, weights);
   const stats: ShareStat[] = [];
   const add = (id: ShareStatId, label: string, value: string | null) => {
@@ -167,7 +177,7 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     add("distance", "Distance", units.distance === "mi" ? formatDistanceIn(w.cardio.distanceKm, "mi") : `${formatDistance(w.cardio.distanceKm)} km`);
     add("pace", "Pace", w.cardio.avgPaceSecKm > 0 ? formatPace(w.cardio.avgPaceSecKm, units.distance) : null);
   } else {
-    add("volume", "Volume", w.volumeKg > 0 ? formatTonnage(w.volumeKg, units.weight) : null);
+    add("volume", "Volume", volumeKg > 0 ? formatTonnage(volumeKg, units.weight) : null);
     add("sets", "Sets", sets ? String(sets) : null);
     add("exercises", "Exercises", list.length ? String(list.length) : null);
   }
@@ -181,7 +191,7 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     if (id === "exercises") return list.length > 0;
     if (id === "muscles") return muscles.primary.length + muscles.secondary.length > 0;
     if (id === "cores") return closed > 0;
-    if (id === "perspective") return w.cardio ? w.cardio.distanceKm > 0 : w.volumeKg > 0;
+    if (id === "perspective") return w.cardio ? w.cardio.distanceKm > 0 : volumeKg > 0;
     return true;
   });
   // A GPS session leads with its route.
@@ -190,27 +200,29 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     ids,
     firstName: shareName(firstName, age),
     title: w.title,
-    date: new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+    date: shareDate(w.date),
+    done: `${activity ?? "Workout"} complete`,
     stats,
     prs: w.prs.map((p) => prInUnit(p, units.weight)),
     exercises: list.map((e) => ({ name: e.name, sets: `${working(e).length} ${working(e).length === 1 ? "set" : "sets"}`, best: bestSetText(e, units.weight) })),
     muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
-    comparison: describeComparison(w),
+    comparison: describeComparison({ ...w, volumeKg }),
     cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? "4 Cores today" : `4 Cores, ${new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`, line: closed === 4 ? "All 4 closed" : `${closed} of 4 closed` } : null,
     streakDays,
     // The streak is today's, so the 4 Cores card only shows it with today's rings.
     coresStreakDays: w.date === today ? streakDays : 0,
     route,
-    activity: w.cardio?.activity && ["run", "walk", "ride"].includes(w.cardio.activity) ? gpsKind(w.cardio.activity as GpsKind).label : w.cardio ? "Run" : null,
+    activity,
   };
 }
 
-export type LeagueShare = { firstName: string | null; eyebrow: string; title: string; body: string; tier: LeagueTier };
+/** `date` is the Sunday the week ended, short, or null when the week is not known. */
+export type LeagueShare = { firstName: string | null; date: string | null; eyebrow: string; title: string; body: string; tier: LeagueTier };
 
 /** A week in a league, as the member would say it. The same privacy rules: a first name only, and nobody else's. */
-export function leagueShare(r: Omit<LeagueResult, "weekKey">, who: { firstName: string | null | undefined; age: number }): LeagueShare {
+export function leagueShare(r: Omit<LeagueResult, "weekKey"> & { weekKey?: string }, who: { firstName: string | null | undefined; age: number }): LeagueShare {
   const tier = resultTier(r);
-  const said = { firstName: shareName(who.firstName, who.age), eyebrow: "My league", tier };
+  const said = { firstName: shareName(who.firstName, who.age), date: r.weekKey ? shareDate(weekEndDate(r.weekKey)) : null, eyebrow: "My league", tier };
   if (r.outcome === "promoted") return { ...said, title: `Up to ${tier}`, body: `${finishedText(r)} in ${r.tier}.` };
   if (r.outcome === "stayed") return { ...said, title: `Held ${tier}`, body: `${finishedText(r)}.` };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;

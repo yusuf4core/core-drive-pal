@@ -3,7 +3,7 @@ import { ADVANCED_TERMS, e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct
 import { buildEnginePlan, defaultPlanAnswers } from "../src/plan-engine.ts";
 import { plainRir, targetHint, targetHintSpoken, targetSummary } from "../src/workout-session.ts";
 
-const bench = { id: "bench-press", name: "Barbell Bench Press" };
+const bench = { id: "bench-press", name: "Barbell bench press" };
 
 describe("plain words and Advanced mode", () => {
   it("plain words by default, RIR and RPE in Advanced mode", () => {
@@ -40,7 +40,7 @@ describe("%1RM", () => {
 });
 
 describe("e1RM trend", () => {
-  const w = (date, weightKg, reps, extra = {}) => ({ id: date, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 60, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg, reps, rpe: 8, done: true, setType: "working", ...extra }] }] });
+  const w = (date, weightKg, reps, extra = {}) => ({ id: date, date, week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 60, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg, reps, rpe: 8, done: true, setType: "working", ...extra }] }] });
   it("compares the best of the last 4 weeks with the 4 before", () => {
     const t = e1rmTrend([w("2026-12-10", 90, 5), w("2026-11-05", 85, 5), w("2026-12-01", 80, 8)], "bench-press", "2026-12-13");
     expect(t).toEqual({ kg: 105, changeKg: 6 });

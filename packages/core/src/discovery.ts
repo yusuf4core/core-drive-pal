@@ -12,7 +12,7 @@ export function collectionFoods(id: string) {
 }
 export function discoveryProgramme(id: string): Programme | null {
  const key=id.replace("discovery-","");const collection=EXERCISE_COLLECTIONS.find(c=>c.id===key);if(!collection)return null;
- const preferred = key==="dumbbells" ? ["Goblet Squat","Dumbbell Reverse Lunge","Dumbbell Bench Press","Dumbbell Fly"] : key==="glutes" ? ["Hip Thrust","Glute Bridge","Romanian Deadlift","Reverse Lunge"] : key==="recovery" ? [] : ["Bodyweight Squat","Reverse Lunge","Dead Bug","Plank"];
+ const preferred = key==="dumbbells" ? ["Goblet squat","Dumbbell reverse lunge","Dumbbell bench press","Dumbbell fly"] : key==="glutes" ? ["Hip thrust","Glute bridge","Romanian deadlift","Reverse lunge"] : key==="recovery" ? [] : ["Bodyweight squat","Reverse lunge","Dead bug","Plank"];
  const pool=collectionExercises(key);const selected=preferred.map(name=>findExerciseByName(name)).filter((ex):ex is Exercise=>!!ex && (key!=="dumbbells"||ex.equipment==="dumbbell"));const exercises=(selected.length>=3?selected:pool.slice(0,4)).slice(0,4);
  return {id:`discovery-${key}`,goal:"maintain",name:collection.title,daysPerWeek:1,deloadEvery:5,summary:collection.detail,days:[{id:`discovery-${key}`,dayLabel:"Mon",title:collection.title,estMinutes:key==="20min"?20:25,load:"low",exercises:exercises.map(ex=>({id:ex.id,name:ex.name,sets:2,reps:ex.type==="mobility"||ex.trackingType==="time"?"30-45":"8-12",targetRpe:6,restSec:60,isLower:ex.isLower,alternatives:[]}))}]};
 }

@@ -3,6 +3,7 @@
 // posts. Members in the same league see a username and weekly XP.
 // Food, body and health data never appear: sharedWorkout copies only what is listed, so nothing new can slip through.
 import { canonicalExerciseId, currentExerciseName } from "./exercises.ts";
+import { sentenceCase } from "./exercise-names.ts";
 import { sharedPlaces, type Place } from "./league-week.ts";
 import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
@@ -87,7 +88,7 @@ export function sharedWorkoutFromRows(row: SharedWorkoutRows, muscles: ReadonlyA
   const weights: Record<string, MuscleWeight[]> = {};
   for (const m of muscles) if (m.exercise_id) (weights[m.exercise_id] ??= []).push({ region: m.region, weight: Number(m.weight) });
   const distanceKm = Number(row.cardio_sessions[0]?.distance_km ?? 0);
-  const shared = sharedWorkout({ durationMin: row.duration_min, volumeKg: Number(row.volume_kg), prs: row.prs, exercises: [...exercises.values()] } as unknown as WorkoutEntry, weights);
+  const shared = sharedWorkout({ durationMin: row.duration_min, volumeKg: Number(row.volume_kg), prs: row.prs.map(sentenceCase), exercises: [...exercises.values()] } as unknown as WorkoutEntry, weights);
   return { ...shared, distanceKm: distanceKm > 0 ? distanceKm : null };
 }
 

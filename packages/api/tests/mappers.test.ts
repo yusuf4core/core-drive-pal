@@ -78,7 +78,7 @@ describe("api mappers", () => {
     const entry = {
       id: "6f1c2a8e-4b9d-4c3e-9a51-2d7e8f0b1c34", date: "2026-12-10", week: 2, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 41, volumeKg: 1280, prs: [],
       startedAt: t, finishedAt: t + 41 * 60_000, autoFinished: true,
-      exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, restSec: 150, sets: [
+      exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, restSec: 150, sets: [
         { weightKg: 40, reps: 10, rpe: 5, done: true, setType: "warmup" as const, completedAt: t + 60_000 },
         { weightKg: 80, reps: 8, rpe: 8, done: true, setType: "working" as const, startedAt: t + 240_000, completedAt: t + 280_000, restSeconds: 180 },
       ] }],

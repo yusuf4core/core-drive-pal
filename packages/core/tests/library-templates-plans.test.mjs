@@ -51,7 +51,7 @@ describe("custom exercises", () => {
 
   it("are checked before saving", () => {
     const input = { name: "Bench Press", primaryMuscles: [], secondaryMuscles: [], equipment: "barbell", kind: "weight_reps" };
-    expect(validateCustomExercise({ ...input, name: "Barbell Bench Press" }).name).toBe("That one is in the library already.");
+    expect(validateCustomExercise({ ...input, name: "Barbell bench press" }).name).toBe("That one is in the library already.");
     expect(validateCustomExercise({ ...input, name: "x" }).name).toBe("Give it a name.");
     expect(validateCustomExercise(input).primaryMuscles).toBe("Pick the main muscle it works.");
     setCustomExercises([sled()]);
@@ -64,8 +64,8 @@ describe("custom exercises", () => {
 describe("exercise library", () => {
   const bench = () => exerciseById("bench-press");
   const history = [
-    { id: "a", date: "2026-12-01", week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 50, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(40, 10, { setType: "warmup" }), set(80, 8), set(85, 5)] }] },
-    { id: "b", date: "2026-12-08", week: 2, programmeId: "p", dayId: "d", title: "Upper", durationMin: 50, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(82.5, 8), set(200, 3, { done: false })] }] },
+    { id: "a", date: "2026-12-01", week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 50, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(40, 10, { setType: "warmup" }), set(80, 8), set(85, 5)] }] },
+    { id: "b", date: "2026-12-08", week: 2, programmeId: "p", dayId: "d", title: "Upper", durationMin: 50, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(82.5, 8), set(200, 3, { done: false })] }] },
   ];
 
   it("shows the best set, estimated 1RM and last done, from working sets only", () => {
@@ -100,28 +100,28 @@ describe("exercise library", () => {
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(EXERCISES.length);
     expect(exerciseById("cable-lat-pulldown")?.id).toBe("lat-pulldown");
-    expect(canonicalExerciseId("cable-lat-pulldown", "Lat Pulldown")).toBe("lat-pulldown");
+    expect(canonicalExerciseId("cable-lat-pulldown", "Lat pulldown")).toBe("lat-pulldown");
   });
 });
 
 describe("templates", () => {
   const entry = { exercises: [
-    { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, restSec: 150, sets: [set(40, 10, { setType: "warmup" }), set(80, 8), set(80, 7), set(80, 6, { done: false })] },
-    { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [set(50, 12, { done: false })] },
+    { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, restSec: 150, sets: [set(40, 10, { setType: "warmup" }), set(80, 8), set(80, 7), set(80, 6, { done: false })] },
+    { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [set(50, 12, { done: false })] },
   ] };
 
   it("save a finished workout's working sets", () => {
-    expect(templateFromWorkout(entry)).toEqual([{ id: "bench-press", name: "Barbell Bench Press", sets: 2, reps: "7-8", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }]);
+    expect(templateFromWorkout(entry)).toEqual([{ id: "bench-press", name: "Barbell bench press", sets: 2, reps: "7-8", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }]);
   });
 
   it("say 1 set, not 1 sets", () => {
-    expect(templateSummary({ exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 1, reps: "8", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] }] })).toMatch(/^1 exercise · 1 set · about \d+ min$/);
+    expect(templateSummary({ exercises: [{ id: "bench-press", name: "Barbell bench press", sets: 1, reps: "8", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] }] })).toMatch(/^1 exercise · 1 set · about \d+ min$/);
   });
 
   it("save the workout on screen as planned, so one finished early still saves whole", () => {
-    const day = { id: "d", dayLabel: "Mon", title: "Push", estMinutes: 0, load: "moderate", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] };
+    const day = { id: "d", dayLabel: "Mon", title: "Push", estMinutes: 0, load: "moderate", exercises: [{ id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] };
     const w = startWorkout({ id: "w", programme: { id: "p", deloadEvery: 6 }, day, date: "2026-12-11", week: 1, now: 0, ctx: ctx() });
-    expect(templateFromLive(tickSet(w, w.exercises[0].sets[0].id, 1000))).toEqual([{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }]);
+    expect(templateFromLive(tickSet(w, w.exercises[0].sets[0].id, 1000))).toEqual([{ id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }]);
   });
 
   it("start like a planned session, and the empty workout has nothing in it", () => {
@@ -224,7 +224,7 @@ describe("custom plan editor", () => {
   });
 
   it("the engine still suggests weights for a custom plan", () => {
-    const history = [{ id: "a", date: "2026-12-01", week: 1, programmeId: "x", dayId: "d", title: "U", durationMin: 50, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(80, 10), set(80, 10), set(80, 10)] }] }];
+    const history = [{ id: "a", date: "2026-12-01", week: 1, programmeId: "x", dayId: "d", title: "U", durationMin: 50, volumeKg: 0, prs: [], exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(80, 10), set(80, 10), set(80, 10)] }] }];
     const p = build();
     const pre = prefillSets(p.days[0].exercises[0], ctx({ history }));
     expect(pre.sets[0]).toEqual({ weightKg: 82.5, reps: 6 });

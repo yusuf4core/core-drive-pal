@@ -105,10 +105,10 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 58,
         load: "high",
         exercises: [
-          { id: "bench-press", name: "Barbell Bench Press", sets: 4, reps: "6-8", targetRpe: 8, restSec: 150, isLower: false, alternatives: ["Dumbbell Bench Press", "Incline Barbell Press"] },
-          { id: "incline-db", name: "Incline Dumbbell Press", sets: 4, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Dumbbell Bench Press", "Machine Chest Press"] },
-          { id: "ohp", name: "Overhead Press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Seated Dumbbell Press", "Landmine Press"] },
-          { id: "lateral-raise", name: "Lateral Raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Cable Lateral Raise"] },
+          { id: "bench-press", name: "Barbell bench press", sets: 4, reps: "6-8", targetRpe: 8, restSec: 150, isLower: false, alternatives: ["Dumbbell bench press", "Incline barbell press"] },
+          { id: "incline-db", name: "Incline dumbbell press", sets: 4, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Dumbbell bench press", "Machine chest press"] },
+          { id: "ohp", name: "Overhead press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Seated dumbbell press", "Landmine press"] },
+          { id: "lateral-raise", name: "Lateral raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Cable lateral raise"] },
         ],
       },
       {
@@ -118,10 +118,10 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 64,
         load: "high",
         exercises: [
-          { id: "back-squat", name: "Back Squat", sets: 4, reps: "5-6", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Front Squat", "Hack Squat"] },
-          { id: "rdl", name: "Romanian Deadlift", sets: 3, reps: "8-10", targetRpe: 8, restSec: 150, isLower: true, alternatives: ["Dumbbell RDL", "Trap Bar Deadlift"] },
-          { id: "split-squat", name: "Bulgarian Split Squat", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking Lunges", "Leg Press"] },
-          { id: "calf-raise", name: "Standing Calf Raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: true, alternatives: ["Seated Calf Raise"] },
+          { id: "back-squat", name: "Back squat", sets: 4, reps: "5-6", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Front squat", "Hack squat"] },
+          { id: "rdl", name: "Romanian deadlift", sets: 3, reps: "8-10", targetRpe: 8, restSec: 150, isLower: true, alternatives: ["Dumbbell RDL", "Trap bar deadlift"] },
+          { id: "split-squat", name: "Bulgarian split squat", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking lunges", "Leg press"] },
+          { id: "calf-raise", name: "Standing calf raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: true, alternatives: ["Seated calf raise"] },
         ],
       },
       {
@@ -131,11 +131,11 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 55,
         load: "high",
         exercises: [
-          { id: "weighted-pull-up", name: "Weighted Pull-up", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Lat Pulldown", "Neutral-Grip Pull-up"] },
-          { id: "barbell-row", name: "Barbell Row", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Single-Arm DB Row", "T-Bar Row"] },
-          { id: "cable-seated-row", name: "Seated Cable Row", sets: 3, reps: "10-12", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Chest-Supported DB Row", "Seated Machine Row"] },
-          { id: "face-pull", name: "Cable Face Pull", sets: 3, reps: "12-15", targetRpe: 7.5, restSec: 60, isLower: false, alternatives: ["Rear Delt Fly"] },
-          { id: "hammer-curl", name: "Dumbbell Hammer Curl", sets: 3, reps: "10-12", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Alternating Dumbbell Curl", "EZ-Bar Curl"] },
+          { id: "weighted-pull-up", name: "Weighted pull-up", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Lat pulldown", "Neutral-grip pull-up"] },
+          { id: "barbell-row", name: "Barbell row", sets: 4, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Single-arm DB row", "T-bar row"] },
+          { id: "cable-seated-row", name: "Seated cable row", sets: 3, reps: "10-12", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Chest-supported DB row", "Seated machine row"] },
+          { id: "face-pull", name: "Cable face pull", sets: 3, reps: "12-15", targetRpe: 7.5, restSec: 60, isLower: false, alternatives: ["Rear delt fly"] },
+          { id: "hammer-curl", name: "Dumbbell hammer curl", sets: 3, reps: "10-12", targetRpe: 8, restSec: 60, isLower: false, alternatives: ["Alternating dumbbell curl", "EZ-bar curl"] },
         ],
       },
       {
@@ -145,9 +145,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 62,
         load: "high",
         exercises: [
-          { id: "rdl", name: "Romanian Deadlift", sets: 4, reps: "6-8", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Conventional Deadlift", "Hip Thrust"] },
-          { id: "back-squat", name: "Back Squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 150, isLower: true, alternatives: ["Leg Press", "Goblet Squat"] },
-          { id: "leg-curl", name: "Seated Leg Curl", sets: 3, reps: "10-12", targetRpe: 8, restSec: 75, isLower: true, alternatives: ["Lying Leg Curl"] },
+          { id: "rdl", name: "Romanian deadlift", sets: 4, reps: "6-8", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Conventional deadlift", "Hip thrust"] },
+          { id: "back-squat", name: "Back squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 150, isLower: true, alternatives: ["Leg press", "Goblet squat"] },
+          { id: "leg-curl", name: "Seated leg curl", sets: 3, reps: "10-12", targetRpe: 8, restSec: 75, isLower: true, alternatives: ["Lying leg curl"] },
         ],
       },
     ],
@@ -167,9 +167,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 52,
         load: "high",
         exercises: [
-          { id: "back-squat", name: "Back Squat", sets: 3, reps: "6-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: ["Goblet Squat", "Leg Press"] },
-          { id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Dumbbell Bench Press"] },
-          { id: "barbell-row", name: "Barbell Row", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Cable Seated Row"] },
+          { id: "back-squat", name: "Back squat", sets: 3, reps: "6-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: ["Goblet squat", "Leg press"] },
+          { id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Dumbbell bench press"] },
+          { id: "barbell-row", name: "Barbell row", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Cable seated row"] },
         ],
       },
       {
@@ -179,9 +179,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 50,
         load: "moderate",
         exercises: [
-          { id: "rdl", name: "Romanian Deadlift", sets: 3, reps: "8-10", targetRpe: 8, restSec: 120, isLower: true, alternatives: ["Trap Bar Deadlift"] },
-          { id: "ohp", name: "Overhead Press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Seated Dumbbell Press"] },
-          { id: "weighted-pull-up", name: "Weighted Pull-up", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
+          { id: "rdl", name: "Romanian deadlift", sets: 3, reps: "8-10", targetRpe: 8, restSec: 120, isLower: true, alternatives: ["Trap bar deadlift"] },
+          { id: "ohp", name: "Overhead press", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Seated dumbbell press"] },
+          { id: "weighted-pull-up", name: "Weighted pull-up", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Lat pulldown"] },
         ],
       },
       {
@@ -191,9 +191,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 48,
         load: "high",
         exercises: [
-          { id: "split-squat", name: "Bulgarian Split Squat", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking Lunges"] },
-          { id: "incline-db", name: "Incline Dumbbell Press", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Push-ups"] },
-          { id: "barbell-row", name: "Barbell Row", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Single-Arm DB Row"] },
+          { id: "split-squat", name: "Bulgarian split squat", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking lunges"] },
+          { id: "incline-db", name: "Incline dumbbell press", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Push-ups"] },
+          { id: "barbell-row", name: "Barbell row", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Single-arm DB row"] },
         ],
       },
     ],
@@ -213,9 +213,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 55,
         load: "high",
         exercises: [
-          { id: "back-squat", name: "Back Squat", sets: 4, reps: "5", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Trap Bar Deadlift"] },
-          { id: "rdl", name: "Romanian Deadlift", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: true, alternatives: ["Single-Leg RDL"] },
-          { id: "split-squat", name: "Bulgarian Split Squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Step-ups"] },
+          { id: "back-squat", name: "Back squat", sets: 4, reps: "5", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Trap bar deadlift"] },
+          { id: "rdl", name: "Romanian deadlift", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: true, alternatives: ["Single-leg RDL"] },
+          { id: "split-squat", name: "Bulgarian split squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Step-ups"] },
         ],
       },
       {
@@ -225,7 +225,7 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 42,
         load: "high",
         exercises: [
-          { id: "run-thresh", name: "Threshold Intervals (4 x 1km)", sets: 4, reps: "1000m", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Tempo 20 min"] },
+          { id: "run-thresh", name: "Threshold intervals (4 x 1km)", sets: 4, reps: "1000m", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Tempo 20 min"] },
         ],
       },
       {
@@ -235,9 +235,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 50,
         load: "moderate",
         exercises: [
-          { id: "bench-press", name: "Barbell Bench Press", sets: 4, reps: "6", targetRpe: 8, restSec: 150, isLower: false, alternatives: ["Dumbbell Bench Press"] },
-          { id: "barbell-row", name: "Barbell Row", sets: 4, reps: "8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Chest-Supported Row"] },
-          { id: "ohp", name: "Overhead Press", sets: 3, reps: "8", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Push Press"] },
+          { id: "bench-press", name: "Barbell bench press", sets: 4, reps: "6", targetRpe: 8, restSec: 150, isLower: false, alternatives: ["Dumbbell bench press"] },
+          { id: "barbell-row", name: "Barbell row", sets: 4, reps: "8", targetRpe: 8, restSec: 120, isLower: false, alternatives: ["Chest-supported row"] },
+          { id: "ohp", name: "Overhead press", sets: 3, reps: "8", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Push press"] },
         ],
       },
       {
@@ -247,7 +247,7 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 68,
         load: "moderate",
         exercises: [
-          { id: "run-z2", name: "Zone 2 Aerobic Run", sets: 1, reps: "12km", targetRpe: 6, restSec: 0, isLower: true, alternatives: ["Zone 2 Bike 75 min"] },
+          { id: "run-z2", name: "Zone 2 aerobic run", sets: 1, reps: "12km", targetRpe: 6, restSec: 0, isLower: true, alternatives: ["Zone 2 bike 75 min"] },
         ],
       },
     ],
@@ -267,8 +267,8 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 40,
         load: "moderate",
         exercises: [
-          { id: "back-squat", name: "Back Squat", sets: 3, reps: "6", targetRpe: 7.5, restSec: 150, isLower: true, alternatives: ["Leg Press"] },
-          { id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: false, alternatives: ["Dumbbell Bench Press"] },
+          { id: "back-squat", name: "Back squat", sets: 3, reps: "6", targetRpe: 7.5, restSec: 150, isLower: true, alternatives: ["Leg press"] },
+          { id: "bench-press", name: "Barbell bench press", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: false, alternatives: ["Dumbbell bench press"] },
         ],
       },
       {
@@ -278,8 +278,8 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 40,
         load: "moderate",
         exercises: [
-          { id: "rdl", name: "Romanian Deadlift", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: true, alternatives: ["Kettlebell Swing"] },
-          { id: "barbell-row", name: "Barbell Row", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
+          { id: "rdl", name: "Romanian deadlift", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: true, alternatives: ["Kettlebell swing"] },
+          { id: "barbell-row", name: "Barbell row", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat pulldown"] },
         ],
       },
       {
@@ -289,9 +289,9 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 42,
         load: "moderate",
         exercises: [
-          { id: "ohp", name: "Overhead Press", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Seated Dumbbell Press"] },
-          { id: "split-squat", name: "Bulgarian Split Squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Walking Lunges"] },
-          { id: "weighted-pull-up", name: "Weighted Pull-up", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat Pulldown"] },
+          { id: "ohp", name: "Overhead press", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Seated dumbbell press"] },
+          { id: "split-squat", name: "Bulgarian split squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Walking lunges"] },
+          { id: "weighted-pull-up", name: "Weighted pull-up", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat pulldown"] },
         ],
       },
     ],
@@ -483,32 +483,32 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
   if (todayWd > 1) {
     week3.push(
       mk("w3-ua", todayWd - 1, 3, "tailored-upper-lower-0", "Upper A", 68, [
-        { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
-        { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 67.5, reps: 10, rpe: 8, done: true }, { weightKg: 67.5, reps: 10, rpe: 8, done: true }] },
-        { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
-        { exerciseId: "seated-db-press", name: "Seated Dumbbell Press", isLower: false, sets: [{ weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8.5, done: true }] },
-        { exerciseId: "db-bicep-curl", name: "Alternating Dumbbell Curl", isLower: false, sets: [{ weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }] },
-        { exerciseId: "cable-tricep-pushdown", name: "Cable Tricep Pushdown", isLower: false, sets: [{ weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 11, rpe: 8, done: true }] },
-      ], ["Barbell Bench Press 80kg x 8"]),
+        { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 67.5, reps: 10, rpe: 8, done: true }, { weightKg: 67.5, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "seated-db-press", name: "Seated dumbbell press", isLower: false, sets: [{ weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8.5, done: true }] },
+        { exerciseId: "db-bicep-curl", name: "Alternating dumbbell curl", isLower: false, sets: [{ weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "cable-tricep-pushdown", name: "Cable tricep pushdown", isLower: false, sets: [{ weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 11, rpe: 8, done: true }] },
+      ], ["Barbell bench press 80kg x 8"]),
     );
   }
   if (todayWd > 2) {
     week3.push(
       mk("w3-la", todayWd - 2, 3, "tailored-upper-lower-1", "Lower A", 66, [
-        { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }] },
-        { exerciseId: "hack-squat", name: "Machine Hack Squat", isLower: true, sets: [{ weightKg: 105, reps: 10, rpe: 8, done: true }, { weightKg: 105, reps: 10, rpe: 8, done: true }] },
-        { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
-        { exerciseId: "leg-curl", name: "Seated Leg Curl", isLower: true, sets: [{ weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }] },
-        { exerciseId: "calf-raise", name: "Standing Calf Raise", isLower: true, sets: [{ weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }] },
-      ], ["Back Squat 112.5kg x 8", "Romanian Deadlift 105kg x 8"]),
+        { exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "hack-squat", name: "Machine hack squat", isLower: true, sets: [{ weightKg: 105, reps: 10, rpe: 8, done: true }, { weightKg: 105, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "rdl", name: "Romanian deadlift", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "leg-curl", name: "Seated leg curl", isLower: true, sets: [{ weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "calf-raise", name: "Standing calf raise", isLower: true, sets: [{ weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }] },
+      ], ["Back squat 112.5kg x 8", "Romanian deadlift 105kg x 8"]),
     );
   }
   if (todayWd > 4) {
     week3.push(
       mk("w3-ub", todayWd - 4, 3, "tailored-upper-lower-2", "Upper B", 67, [
-        { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
-        { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 70, reps: 10, rpe: 8, done: true }, { weightKg: 70, reps: 10, rpe: 8, done: true }] },
-        { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
+        { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 70, reps: 10, rpe: 8, done: true }, { weightKg: 70, reps: 10, rpe: 8, done: true }] },
+        { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
       ]),
     );
   }
@@ -517,31 +517,31 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
     ...seedTwelveWeekHistory(now),
     // Week 1
     mk("w1-ua", 18, 1, "tailored-upper-lower-0", "Upper A", 66, [
-      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }] },
-      { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
-      { exerciseId: "seated-db-press", name: "Seated Dumbbell Press", isLower: false, sets: [{ weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 9, rpe: 8.5, done: true }] },
+      { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }] },
+      { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "seated-db-press", name: "Seated dumbbell press", isLower: false, sets: [{ weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 9, rpe: 8.5, done: true }] },
     ]),
     mk("w1-la", 16, 1, "tailored-upper-lower-1", "Lower A", 64, [
-      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
-      { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 7.5, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "rdl", name: "Romanian deadlift", isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 7.5, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
     ]),
     mk("w1-ub", 14, 1, "tailored-upper-lower-2", "Upper B", 65, [
-      { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 57.5, reps: 10, rpe: 8, done: true }, { weightKg: 57.5, reps: 10, rpe: 8, done: true }] },
-      { exerciseId: "db-bicep-curl", name: "Alternating Dumbbell Curl", isLower: false, sets: [{ weightKg: 14, reps: 10, rpe: 8, done: true }, { weightKg: 14, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 57.5, reps: 10, rpe: 8, done: true }, { weightKg: 57.5, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "db-bicep-curl", name: "Alternating dumbbell curl", isLower: false, sets: [{ weightKg: 14, reps: 10, rpe: 8, done: true }, { weightKg: 14, reps: 10, rpe: 8, done: true }] },
     ]),
     // Week 2
     mk("w2-ua", 11, 2, "tailored-upper-lower-0", "Upper A", 67, [
-      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 7.5, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
-      { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
-      { exerciseId: "seated-db-press", name: "Seated Dumbbell Press", isLower: false, sets: [{ weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 7.5, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
+      { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "seated-db-press", name: "Seated dumbbell press", isLower: false, sets: [{ weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 8, rpe: 8, done: true }] },
     ]),
     mk("w2-la", 9, 2, "tailored-upper-lower-1", "Lower A", 65, [
-      { exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8.5, done: true }] },
-      { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true, sets: [{ weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }] },
-    ], ["Back Squat 110kg x 8"]),
+      { exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8.5, done: true }] },
+      { exerciseId: "rdl", name: "Romanian deadlift", isLower: true, sets: [{ weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }] },
+    ], ["Back squat 110kg x 8"]),
     mk("w2-ub", 7, 2, "tailored-upper-lower-2", "Upper B", 66, [
-      { exerciseId: "cable-seated-row", name: "Seated Cable Row", isLower: false, sets: [{ weightKg: 60, reps: 10, rpe: 7.5, done: true }, { weightKg: 60, reps: 10, rpe: 8, done: true }] },
-      { exerciseId: "db-bicep-curl", name: "Alternating Dumbbell Curl", isLower: false, sets: [{ weightKg: 16, reps: 9, rpe: 8, done: true }, { weightKg: 16, reps: 9, rpe: 8, done: true }] },
+      { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 60, reps: 10, rpe: 7.5, done: true }, { weightKg: 60, reps: 10, rpe: 8, done: true }] },
+      { exerciseId: "db-bicep-curl", name: "Alternating dumbbell curl", isLower: false, sets: [{ weightKg: 16, reps: 9, rpe: 8, done: true }, { weightKg: 16, reps: 9, rpe: 8, done: true }] },
     ]),
     ...week3,
   ];

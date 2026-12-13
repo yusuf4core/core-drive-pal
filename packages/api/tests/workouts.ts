@@ -44,7 +44,7 @@ function workout(id: string, sets: WorkoutEntry["exercises"][number]["sets"]): W
   return {
     id, date: today, week: 1, programmeId: "tailored-upper-lower", dayId: "tailored-upper-lower-0", title: "Upper A",
     durationMin: 0, volumeKg: 0, prs: [], startedAt: t0,
-    exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, restSec: 150, note: "Elbows in", sets }],
+    exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, restSec: 150, note: "Elbows in", sets }],
   };
 }
 
@@ -74,7 +74,7 @@ try {
   const before = await syncGame(db);
   check("a live workout earns nothing", before.xp === 0 && before.badges.length === 0, before.xp);
 
-  const finished = await finishWorkout(db, { ...workout(id, [warmup, first, second]), durationMin: 9, volumeKg: 1280, finishedAt: min(9), prs: ["Barbell Bench Press 80 kg × 8"] });
+  const finished = await finishWorkout(db, { ...workout(id, [warmup, first, second]), durationMin: 9, volumeKg: 1280, finishedAt: min(9), prs: ["Barbell bench press 80 kg × 8"] });
   check("finishing keeps the same workout", finished.id === id && finished.finishedAt === min(9) && finished.exercises[0]?.sets.length === 3);
   check("measured rest and set time are saved", finished.exercises[0]?.sets[2]?.restSeconds === 180 && finished.exercises[0]?.sets[2]?.startedAt === min(8), finished.exercises[0]?.sets[2]);
   check("the note rides with the exercise", finished.exercises[0]?.note === "Elbows in");
@@ -113,7 +113,7 @@ try {
   check("strength standards in the database match packages/core", standards.length === coreStandards.length && standardDrift.length === 0, { rows: standards.length, drift: standardDrift.slice(0, 3) });
   check("a custom exercise's muscle weights follow its edits", JSON.stringify(muscles[custom.id]) === JSON.stringify([{ region: "quadriceps", weight: 1 }, { region: "adductor", weight: 0.5 }]), muscles[custom.id]);
   const template = await saveTemplate(db, { name: "Leg day", exercises: [{ id: custom.id, name: "Prowler Push", sets: 3, reps: "8-12", targetRpe: 8, restSec: 90, isLower: true, alternatives: [] }] });
-  const edited = await saveTemplate(db, { id: template.id, name: "Leg day 2", exercises: [...template.exercises, { id: "back-squat", name: "Back Squat", sets: 4, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }] });
+  const edited = await saveTemplate(db, { id: template.id, name: "Leg day 2", exercises: [...template.exercises, { id: "back-squat", name: "Back squat", sets: 4, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }] });
   const templates = await listTemplates(db);
   check("a template saves, edits and lists", edited.id === template.id && templates.length === 1 && templates[0]?.name === "Leg day 2" && templates[0]?.exercises.length === 2, templates);
   await deleteTemplate(db, template.id);

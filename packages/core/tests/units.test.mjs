@@ -119,14 +119,14 @@ describe("units on screens and cards", async () => {
   const { formatPace } = await import("../src/tracking.ts");
   const { fmtKcal } = await import("../src/simple.ts");
   test("sets in pounds", () => {
-    expect(setText({ weightKg: 100, reps: 5 }, "back-squat", "Back Squat", "lb")).toBe("5 reps · 220.5 lb");
-    expect(setText({ weightKg: 100, reps: 5 }, "back-squat", "Back Squat")).toBe("5 reps · 100 kg");
-    expect(setInputLabels("back-squat", "Back Squat", "lb").weight).toBe("lb");
+    expect(setText({ weightKg: 100, reps: 5 }, "back-squat", "Back squat", "lb")).toBe("5 reps · 220.5 lb");
+    expect(setText({ weightKg: 100, reps: 5 }, "back-squat", "Back squat")).toBe("5 reps · 100 kg");
+    expect(setInputLabels("back-squat", "Back squat", "lb").weight).toBe("lb");
   });
   test("cards and share text", () => {
     expect(prInUnit("100kg x 5", "lb")).toBe("220.5 lb × 5");
     expect(prInUnit("100kg x 5", "kg")).toBe("100 kg × 5");
-    expect(bestSetText({ exerciseId: "back-squat", name: "Back Squat", sets: [{ weightKg: 60, reps: 8, done: true, setType: "working" }] }, "lb")).toBe("132.3 lb × 8");
+    expect(bestSetText({ exerciseId: "back-squat", name: "Back squat", sets: [{ weightKg: 60, reps: 8, done: true, setType: "working" }] }, "lb")).toBe("132.3 lb × 8");
     const run = { title: "Run", durationMin: 30, volumeKg: 0, prs: [], exercises: [], cardio: { distanceKm: 5, durationSec: 1500, avgPaceSecKm: 300, route: [] } };
     expect(workoutShareText(run, "Sam", { ...U.METRIC, distance: "mi" })).toBe("Sam went 3.11 mi in 25:00 at 8:03 /mi. Train together on 4Core.");
     expect(formatPace(300)).toBe("5:00 /km");
@@ -137,8 +137,8 @@ describe("units on screens and cards", async () => {
 describe("training defaults", async () => {
   const ws = await import("../src/workout-session.ts");
   const { exerciseById } = await import("../src/exercises.ts");
-  const day = { id: "d1", title: "Lower", exercises: [{ id: "back-squat", name: "Back Squat", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }, { id: "leg-extension", name: "Leg Extension", sets: 3, reps: "8-12", targetRpe: 8, restSec: 75, isLower: true, alternatives: [] }] };
-  const history = [{ id: "h", date: "2026-12-01", title: "Lower", durationMin: 50, volumeKg: 1000, prs: [], exercises: [{ exerciseId: "back-squat", name: "Back Squat", sets: [{ weightKg: 100, reps: 8, done: true, setType: "working" }] }] }];
+  const day = { id: "d1", title: "Lower", exercises: [{ id: "back-squat", name: "Back squat", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] }, { id: "leg-extension", name: "Leg Extension", sets: 3, reps: "8-12", targetRpe: 8, restSec: 75, isLower: true, alternatives: [] }] };
+  const history = [{ id: "h", date: "2026-12-01", title: "Lower", durationMin: 50, volumeKg: 1000, prs: [], exercises: [{ exerciseId: "back-squat", name: "Back squat", sets: [{ weightKg: 100, reps: 8, done: true, setType: "working" }] }] }];
   const ctx = (defaults) => ({ history, feedback: [], age: 30, equipment: ["barbell", "machine"], week: 1, deloadEvery: 4, defaults });
   const start = (defaults) => ws.startWorkout({ id: "w", programme: { id: "p", deloadEvery: 4 }, day, date: "2026-12-14", week: 1, now: 0, ctx: ctx(defaults) });
   const d = { restCompoundSec: 180, restIsolationSec: 60, warmupSets: true, autoStartRest: true };

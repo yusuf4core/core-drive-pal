@@ -292,10 +292,10 @@ import { MUSCLE_REGIONS as ALL_REGIONS } from "../src/muscle-regions.ts";
 describe("muscle map screens", () => {
   it("flattens finished workouts into sets", () => {
     const w = { id: "w", date: "2026-12-01", week: 1, programmeId: "p", dayId: "d", title: "Lower", durationMin: 50, volumeKg: 0, prs: [],
-      exercises: [{ exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [{ weightKg: 100, reps: 5, rpe: 8, done: true, setType: "working" }, { weightKg: 60, reps: 5, rpe: 5, done: true, setType: "warmup" }] }] };
+      exercises: [{ exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 100, reps: 5, rpe: 8, done: true, setType: "working" }, { weightKg: 60, reps: 5, rpe: 5, done: true, setType: "warmup" }] }] };
     expect(mapSetsFromWorkouts([w])).toEqual([
-      { date: "2026-12-01", exerciseId: "back-squat", name: "Back Squat", weightKg: 100, reps: 5, done: true, setType: "working" },
-      { date: "2026-12-01", exerciseId: "back-squat", name: "Back Squat", weightKg: 60, reps: 5, done: true, setType: "warmup" },
+      { date: "2026-12-01", exerciseId: "back-squat", name: "Back squat", weightKg: 100, reps: 5, done: true, setType: "working" },
+      { date: "2026-12-01", exerciseId: "back-squat", name: "Back squat", weightKg: 60, reps: 5, done: true, setType: "warmup" },
     ]);
   });
 

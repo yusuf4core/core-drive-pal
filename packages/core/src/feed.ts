@@ -27,12 +27,12 @@ const SEED_DEFS: SeedDef[] = [
  {
   authorId: 'fr-sam', authorName: 'Sam Taylor', initials: 'ST', title: 'Upper body strength',
   caption: 'Bench felt locked in today. Smooth reps across all three sets.', alt: 'Illustrated weight bench',
-  visibility: 'friends', durationMin: 54, volumeKg: 8420, prs: ['Barbell Bench Press 82.5 kg x 8'],
+  visibility: 'friends', durationMin: 54, volumeKg: 8420, prs: ['Barbell bench press 82.5 kg x 8'],
   likers: ['fr-maya', 'fr-jas', 'fr-priya', 'fr-callum', 'like-a', 'like-b', 'like-c', 'like-d', 'like-e'],
   commentAuthorId: 'fr-jas', commentAuthorName: 'Jas', commentText: 'Clean reps today.',
   exercises: [
-   { exerciseId: 'bench-press', name: 'Barbell Bench Press', isLower: false, sets: [{ weightKg: 82.5, reps: 8, rpe: 8, done: true }, { weightKg: 82.5, reps: 8, rpe: 8, done: true }, { weightKg: 82.5, reps: 8, rpe: 8.5, done: true }] },
-   { exerciseId: 'lat-pulldown', name: 'Lat Pulldown', isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
+   { exerciseId: 'bench-press', name: 'Barbell bench press', isLower: false, sets: [{ weightKg: 82.5, reps: 8, rpe: 8, done: true }, { weightKg: 82.5, reps: 8, rpe: 8, done: true }, { weightKg: 82.5, reps: 8, rpe: 8.5, done: true }] },
+   { exerciseId: 'lat-pulldown', name: 'Lat pulldown', isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
   ],
  },
  {
@@ -46,12 +46,12 @@ const SEED_DEFS: SeedDef[] = [
  {
   authorId: 'fr-maya', authorName: 'Maya Lin', initials: 'ML', title: 'Lower body strength',
   caption: 'Leg day done. Kept two reps in reserve on squats.', alt: 'Illustrated barbell weights',
-  visibility: 'friends', durationMin: 61, volumeKg: 11640, prs: ['Back Squat 95 kg x 8', 'Romanian Deadlift 85 kg x 8'],
+  visibility: 'friends', durationMin: 61, volumeKg: 11640, prs: ['Back squat 95 kg x 8', 'Romanian deadlift 85 kg x 8'],
   likers: ['fr-callum', 'fr-sam', 'fr-jas', 'fr-priya', 'like-a', 'like-b', 'like-c', 'like-d', 'like-e', 'like-f', 'like-g', 'like-h', 'like-i', 'like-j'],
   commentAuthorId: 'fr-priya', commentAuthorName: 'Priya', commentText: 'Strong numbers on squats.',
   exercises: [
-   { exerciseId: 'back-squat', name: 'Back Squat', isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
-   { exerciseId: 'rdl', name: 'Romanian Deadlift', isLower: true, sets: [{ weightKg: 85, reps: 8, rpe: 8, done: true }, { weightKg: 85, reps: 8, rpe: 8, done: true }] },
+   { exerciseId: 'back-squat', name: 'Back squat', isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
+   { exerciseId: 'rdl', name: 'Romanian deadlift', isLower: true, sets: [{ weightKg: 85, reps: 8, rpe: 8, done: true }, { weightKg: 85, reps: 8, rpe: 8, done: true }] },
   ],
  },
  {
@@ -69,8 +69,8 @@ const SEED_DEFS: SeedDef[] = [
   likers: ['fr-sam', 'fr-maya', 'fr-priya', 'like-a', 'like-b', 'like-c', 'like-d', 'like-e', 'like-f', 'like-g', 'like-h'],
   commentAuthorId: 'fr-maya', commentAuthorName: 'Maya', commentText: 'Consistent work.',
   exercises: [
-   { exerciseId: 'cable-seated-row', name: 'Seated Cable Row', isLower: false, sets: [{ weightKg: 60, reps: 10, rpe: 8, done: true }, { weightKg: 60, reps: 10, rpe: 8, done: true }] },
-   { exerciseId: 'db-bicep-curl', name: 'Alternating Dumbbell Curl', isLower: false, sets: [{ weightKg: 14, reps: 12, rpe: 8, done: true }, { weightKg: 14, reps: 12, rpe: 8, done: true }] },
+   { exerciseId: 'cable-seated-row', name: 'Seated cable row', isLower: false, sets: [{ weightKg: 60, reps: 10, rpe: 8, done: true }, { weightKg: 60, reps: 10, rpe: 8, done: true }] },
+   { exerciseId: 'db-bicep-curl', name: 'Alternating dumbbell curl', isLower: false, sets: [{ weightKg: 14, reps: 12, rpe: 8, done: true }, { weightKg: 14, reps: 12, rpe: 8, done: true }] },
   ],
  },
  {
@@ -84,23 +84,23 @@ const SEED_DEFS: SeedDef[] = [
  {
   authorId: 'fr-maya', authorName: 'Maya Lin', initials: 'ML', title: 'Upper body push',
   caption: 'Controlled tempo on overhead press and a proper cool-down.', alt: 'Illustrated recovery kit',
-  visibility: 'friends', durationMin: 48, volumeKg: 5940, prs: ['Seated Dumbbell Press 18 kg x 10'],
+  visibility: 'friends', durationMin: 48, volumeKg: 5940, prs: ['Seated dumbbell press 18 kg x 10'],
   likers: ['fr-priya', 'fr-sam', 'like-a', 'like-b', 'like-c', 'like-d', 'like-e', 'like-f'],
   commentAuthorId: 'fr-sam', commentAuthorName: 'Sam', commentText: 'Solid session.',
   exercises: [
-   { exerciseId: 'seated-db-press', name: 'Seated Dumbbell Press', isLower: false, sets: [{ weightKg: 18, reps: 10, rpe: 8, done: true }, { weightKg: 18, reps: 10, rpe: 8, done: true }] },
-   { exerciseId: 'lateral-raise', name: 'Lateral Raise', isLower: false, sets: [{ weightKg: 8, reps: 12, rpe: 8, done: true }, { weightKg: 8, reps: 12, rpe: 8, done: true }] },
+   { exerciseId: 'seated-db-press', name: 'Seated dumbbell press', isLower: false, sets: [{ weightKg: 18, reps: 10, rpe: 8, done: true }, { weightKg: 18, reps: 10, rpe: 8, done: true }] },
+   { exerciseId: 'lateral-raise', name: 'Lateral raise', isLower: false, sets: [{ weightKg: 8, reps: 12, rpe: 8, done: true }, { weightKg: 8, reps: 12, rpe: 8, done: true }] },
   ],
  },
  {
   authorId: 'fr-jas', authorName: 'Jas Patel', initials: 'JP', title: 'Full body finisher',
   caption: 'Finished the week feeling strong. Ready for a rest day.', alt: 'Illustrated kettlebell',
-  visibility: 'friends', durationMin: 52, volumeKg: 9180, prs: ['Machine Hack Squat 90 kg x 10'],
+  visibility: 'friends', durationMin: 52, volumeKg: 9180, prs: ['Machine hack squat 90 kg x 10'],
   likers: ['fr-callum', 'fr-maya', 'fr-sam', 'like-a', 'like-b', 'like-c', 'like-d', 'like-e', 'like-f', 'like-g', 'like-h', 'like-i'],
   commentAuthorId: 'fr-priya', commentAuthorName: 'Priya', commentText: 'Nice way to wrap the week.',
   exercises: [
-   { exerciseId: 'hack-squat', name: 'Machine Hack Squat', isLower: true, sets: [{ weightKg: 90, reps: 10, rpe: 8, done: true }, { weightKg: 90, reps: 10, rpe: 8, done: true }] },
-   { exerciseId: 'cable-tricep-pushdown', name: 'Cable Tricep Pushdown', isLower: false, sets: [{ weightKg: 25, reps: 12, rpe: 8, done: true }, { weightKg: 25, reps: 12, rpe: 8, done: true }] },
+   { exerciseId: 'hack-squat', name: 'Machine hack squat', isLower: true, sets: [{ weightKg: 90, reps: 10, rpe: 8, done: true }, { weightKg: 90, reps: 10, rpe: 8, done: true }] },
+   { exerciseId: 'cable-tricep-pushdown', name: 'Cable tricep pushdown', isLower: false, sets: [{ weightKg: 25, reps: 12, rpe: 8, done: true }, { weightKg: 25, reps: 12, rpe: 8, done: true }] },
   ],
  },
 ];

@@ -318,7 +318,7 @@ describe("hybrid race", () => {
   it("swaps the sled for what the gym has", () => {
     const noSled = config({ kit: KIT_FOR["hybrid-race"].filter((k) => k !== "sled") });
     expect(stationSwaps(config())).toEqual([]);
-    expect(stationSwaps(noSled)).toEqual([{ station: "Sled push", swap: "45-Degree Leg Press" }, { station: "Sled pull", swap: "Seated Cable Row" }]);
+    expect(stationSwaps(noSled)).toEqual([{ station: "Sled push", swap: "45-degree leg press" }, { station: "Sled pull", swap: "Seated cable row" }]);
     for (let n = 1; n <= 8; n++) expect(goalWeek(noSled, week({ week: n })).days.flatMap((d) => d.exercises).some((e) => e.id.startsWith("sled"))).toBe(false);
   });
   it("trains with nothing but a body and a road", () => {
