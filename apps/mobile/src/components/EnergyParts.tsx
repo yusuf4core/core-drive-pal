@@ -25,7 +25,7 @@ export function EnergyParts({ kcal, kcalTarget, protein, proteinTarget }: { kcal
         <View
           key={r.label}
           accessible
-          accessibilityLabel={fmt.hidden ? `${r.label}, ${Math.round(r.pct)}% of your target` : `${r.label} ${r.figure}`}
+          accessibilityLabel={fmt.hidden ? `${r.label}, ${Math.floor(r.pct)}% of your target` : `${r.label} ${r.figure}`}
           style={{ gap: space.sm }}
         >
           <LabelRowLine stacked={layout.stacked}>

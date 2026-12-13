@@ -164,7 +164,7 @@ export default function FuelScreen() {
             <Droplet size={18} color={c.core.hydration} />
             <Text variant="heading">Water</Text>
           </View>
-          <Text variant="label" tone="accent">{Math.round(waterPct)}% of target</Text>
+          <Text variant="label" tone="accent">{Math.floor(waterPct)}% of target</Text>
         </View>
         <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
         <Bar pct={waterPct} colour={c.core.hydration} />
