@@ -19,9 +19,9 @@ import { useAuth } from "@/lib/auth";
 import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGpsSession, resumeGpsSession, tickRun, useGpsSession, type LocationAccess, type RunFinished } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useMusic } from "@/lib/music";
-import { radius, space, Text, touch, useColours } from "@/ui";
+import { fixed, immersive, touch, radius, space, useColours, Text } from "@/ui";
 
-const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4c4", accent: "#c9a6ff", line: "rgba(255,255,255,0.24)" };
+const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: "rgba(255,255,255,0.24)" };
 
 /** Record a run, walk or ride with GPS: the start, the live screen and the finish summary. */
 export default function RunScreen() {
@@ -58,10 +58,10 @@ function Pill({ label, onPress, solid = false, icon, wide = false }: { label: st
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ minHeight: touch + 8, flexGrow: wide ? 1 : 0, paddingHorizontal: space.xl, borderRadius: radius.pill, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", backgroundColor: solid ? "#ffffff" : "transparent", borderWidth: solid ? 0 : 1, borderColor: DARK.line, opacity: pressed ? 0.8 : 1 })}
+      style={({ pressed }) => ({ minHeight: touch + 8, flexGrow: wide ? 1 : 0, paddingHorizontal: space.xl, borderRadius: radius.pill, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", backgroundColor: solid ? fixed.white : "transparent", borderWidth: solid ? 0 : 1, borderColor: DARK.line, opacity: pressed ? 0.8 : 1 })}
     >
       {icon}
-      <Text variant="bodyStrong" style={{ color: solid ? "#000000" : DARK.text }}>{label}</Text>
+      <Text variant="bodyStrong" style={{ color: solid ? fixed.black : DARK.text }}>{label}</Text>
     </Pressable>
   );
 }
@@ -122,9 +122,9 @@ function Start() {
             onPress={() => { haptic.selection(); setKind(k.id); }}
             accessibilityRole="button"
             accessibilityState={{ selected: kind === k.id }}
-            style={{ flex: 1, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? "#ffffff" : DARK.surface }}
+            style={{ flex: 1, minHeight: touch, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: kind === k.id ? fixed.white : DARK.surface }}
           >
-            <Text variant="bodyStrong" style={{ color: kind === k.id ? "#000000" : DARK.text }}>{k.label}</Text>
+            <Text variant="bodyStrong" style={{ color: kind === k.id ? fixed.black : DARK.text }}>{k.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -140,7 +140,7 @@ function Start() {
             : "4Core uses it to measure distance, pace and your route, and stops when you finish. It keeps recording with the screen locked. Routes stay private."}
         </Text>
       </View>
-      {error ? <Text style={{ color: "#ff8a80" }} accessibilityRole="alert">{error}</Text> : null}
+      {error ? <Text style={{ color: immersive.error }} accessibilityRole="alert">{error}</Text> : null}
       {blocked ? (
         <Pill label="Open Settings" solid onPress={() => void Linking.openSettings()} />
       ) : (
@@ -151,7 +151,7 @@ function Start() {
           accessibilityLabel={`Start ${gpsKind(kind).label.toLowerCase()}`}
           style={({ pressed }) => ({ alignSelf: "center", width: 112, height: 112, borderRadius: 56, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.8 : 1 })}
         >
-          <Text variant="heading" style={{ color: "#ffffff" }}>Start</Text>
+          <Text variant="heading" style={{ color: fixed.white }}>Start</Text>
         </Pressable>
       )}
     </View>
@@ -213,7 +213,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         <View style={{ flex: 1 }}>
           <Text variant="label" style={{ color: DARK.muted }} numberOfLines={1}>{run.title}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? "#34c759" : "#ffb340" }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? immersive.live : immersive.paused }} />
             <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{recovered ? "Unfinished session" : GPS_STATUS_TEXT[run.status]}</Text>
           </View>
         </View>
@@ -236,16 +236,16 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         {paused ? (
           <>
             <Pill label="Finish" icon={<Square size={18} color={DARK.text} fill={DARK.text} />} onPress={finish} wide />
-            <Pill label="Resume" solid icon={<Play size={18} color="#000000" fill="#000000" />} onPress={() => { haptic.tap(); void resumeGpsSession(); }} wide />
+            <Pill label="Resume" solid icon={<Play size={18} color={fixed.black} fill={fixed.black} />} onPress={() => { haptic.tap(); void resumeGpsSession(); }} wide />
           </>
         ) : (
           <Pressable
             onPress={() => { haptic.tap(); void pauseGpsSession(); }}
             accessibilityRole="button"
             accessibilityLabel="Pause"
-            style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
+            style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
           >
-            <Pause size={36} color="#000000" fill="#000000" />
+            <Pause size={36} color={fixed.black} fill={fixed.black} />
           </Pressable>
         )}
       </View>
@@ -300,8 +300,8 @@ function Summary({ f }: { f: RunFinished }) {
       {entry.prs.length > 0 ? (
         <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-            <Trophy size={18} color="#e5d4ff" />
-            <Text variant="label" style={{ color: "#e5d4ff" }}>New personal best</Text>
+            <Trophy size={18} color={immersive.accentSoft} />
+            <Text variant="label" style={{ color: immersive.accentSoft }}>New personal best</Text>
           </View>
           {entry.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>

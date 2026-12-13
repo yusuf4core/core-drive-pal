@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { showSupport } from "@/components/squad/support";
 import { useGroup, useGroupActions } from "@/data/groups";
-import { Button, radius, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, fixed, radius, space, useColours, useToast, Text, TextField } from "@/ui";
 
 /** Make a group, or with an id, change its name, description or colour (owners only). */
 export default function NewGroup() {
@@ -58,7 +58,7 @@ export default function NewGroup() {
                 accessibilityState={{ selected }}
                 style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: x.hex, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: selected ? c.text : "transparent" }}
               >
-                {selected ? <Check size={22} color="#ffffff" /> : null}
+                {selected ? <Check size={22} color={fixed.white} /> : null}
               </Pressable>
             );
           })}

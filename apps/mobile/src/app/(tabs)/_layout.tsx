@@ -34,7 +34,8 @@ export default function TabsLayout() {
   const src = (icon: Icon) => ({ default: icon.outline, selected: icon[scheme] });
   // The window's safe area, here outside the tabs: each tab's own safe area also counts the tab bar.
   const insets = useSafeAreaInsets();
-  const room = logButtonListBottom(insets.bottom, Platform.OS === "android" ? "android" : "ios");
+  const { logButtonSide } = useDisplay();
+  const room = { bottom: logButtonListBottom(insets.bottom, Platform.OS === "android" ? "android" : "ios"), side: logButtonSide };
 
   return (
     <LogButtonRoom.Provider value={room}>

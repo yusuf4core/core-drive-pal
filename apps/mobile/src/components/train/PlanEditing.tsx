@@ -9,7 +9,7 @@ import { GripVertical, Minus, Plus, Trash2 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";
 import { haptic } from "@/lib/haptics";
-import { Chip, radius, space, Text, useColours } from "@/ui";
+import { Chip, fixed, radius, space, useColours, Text } from "@/ui";
 
 type ListProps = {
   exercises: ExerciseTemplate[];
@@ -139,7 +139,7 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
         borderTopWidth: dropHere === "above" ? 3 : 0,
         borderBottomWidth: dropHere === "below" ? 3 : 0,
         borderColor: c.accent,
-        shadowColor: "#000",
+        shadowColor: fixed.black,
         shadowOpacity: dragging ? 0.25 : 0,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 6 },

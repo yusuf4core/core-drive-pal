@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { fonts, radius, space, Text, useColours } from "@/ui";
+import { palette, fixed, fonts, radius, space, useColours, Text } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -190,7 +190,7 @@ export function CheckRow({ label, checked, onChange, muted = false }: { label: s
       style={({ pressed }) => [{ flexDirection: "row", alignItems: "flex-start", gap: space.md, padding: 14, borderRadius: radius.card, backgroundColor: c.surface }, pressed && { opacity: 0.85 }]}
     >
       <View style={{ width: 24, height: 24, marginTop: 1, borderRadius: 6, borderWidth: checked ? 0 : 1.5, borderColor: c.borderStrong, backgroundColor: checked ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {checked ? <Check size={16} color="#ffffff" strokeWidth={3} /> : null}
+        {checked ? <Check size={16} color={fixed.white} strokeWidth={3} /> : null}
       </View>
       <Text tone={muted ? "muted" : "default"} style={{ flex: 1 }}>{label}</Text>
     </Pressable>
@@ -217,8 +217,8 @@ export function BigField({ label, error, ...props }: TextInputProps & { label: s
 /** The red alert strip the web shows under the birthday fields. */
 export function ErrorStrip({ children }: { children: ReactNode }) {
   return (
-    <View accessibilityRole="alert" style={{ backgroundColor: "#b40036", paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
-      <Text variant="label" style={{ color: "#ffffff" }}>{children}</Text>
+    <View accessibilityRole="alert" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
+      <Text variant="label" style={{ color: fixed.white }}>{children}</Text>
     </View>
   );
 }

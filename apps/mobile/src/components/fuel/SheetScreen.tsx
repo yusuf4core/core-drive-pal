@@ -42,11 +42,14 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
   );
 }
 
-/** A small heading inside a sheet or card, in the web app's Bebas style. */
+/**
+ * A small heading inside a sheet or card. Sentence case, as written: capitals read as shouting and are harder to
+ * read at large text sizes. Marked as a heading, so VoiceOver can jump between sections.
+ */
 export function SectionLabel({ children, right }: { children: string; right?: ReactNode }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space.md, rowGap: space.xs }}>
-      <Text variant="label" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>{children}</Text>
+      <Text variant="section" tone="muted" accessibilityRole="header">{children}</Text>
       {right ? <View style={{ flexShrink: 1 }}>{right}</View> : null}
     </View>
   );

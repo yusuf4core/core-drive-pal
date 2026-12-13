@@ -54,9 +54,9 @@ import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/tra
 import { useCelebrations } from "@/lib/celebrations";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, IconButton, ListItem, ListItems, radius, space, Text, touch, useColours } from "@/ui";
+import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text } from "@/ui";
 
-const DARK = { bg: "#000000", surface: "#151515", text: "#ffffff", muted: "#c4c4c4", accent: "#c9a6ff" };
+const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
 /** The workout logger, and the summary once it is finished. Every change is saved on the phone at once. */
 export default function LoggerScreen() {
@@ -175,7 +175,7 @@ function Logger({ w }: { w: LiveWorkout }) {
         </View>
         <IconButton icon={<MoreHorizontal size={22} color={DARK.text} />} label="Workout options" size={40} onPress={options} style={{ backgroundColor: DARK.surface }} />
         <Pressable onPress={confirmFinish} accessibilityRole="button" accessibilityLabel="Finish workout" style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-          <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: "#ffffff" }}>Finish</Text>
+          <Text variant="bodyStrong" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: fixed.white }}>Finish</Text>
         </Pressable>
       </View>
       {stacked ? <View style={{ paddingHorizontal: space.xs }}>{time}</View> : null}
@@ -245,7 +245,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
       </Card>
       {upNext.length > 0 ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="label" tone="muted" style={{ textTransform: "uppercase", letterSpacing: 0.8 }}>Up next</Text>
+          <Text variant="section" tone="muted" accessibilityRole="header">Up next</Text>
           {upNext.map((e) => {
             const d = e.sets.filter((s) => s.done).length;
             return (
@@ -451,7 +451,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
       </View>
       {w.view === "list" && isFocus && !s.done && !active ? (
         <Pressable onPress={() => { haptic.tap(); apply((x) => startSet(x, s.id, Date.now())); }} accessibilityRole="button" accessibilityLabel="Start set" hitSlop={6} style={{ paddingHorizontal: space.md, minHeight: 36, borderRadius: radius.pill, backgroundColor: c.accent, justifyContent: "center" }}>
-          <Text variant="label" style={{ color: "#ffffff" }}>Start</Text>
+          <Text variant="label" style={{ color: fixed.white }}>Start</Text>
         </Pressable>
       ) : null}
       <Pressable
@@ -462,7 +462,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
         hitSlop={8}
         style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: s.done ? c.accent : "transparent", borderWidth: s.done ? 0 : 2, borderColor: c.borderStrong }}
       >
-        {s.done ? <Check size={18} color="#ffffff" /> : null}
+        {s.done ? <Check size={18} color={fixed.white} /> : null}
       </Pressable>
     </Pressable>
   );
@@ -573,8 +573,8 @@ function FinishSummary({ f }: { f: Finished }) {
       {summary.prs.length > 0 ? (
         <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-            <Trophy size={18} color="#e5d4ff" />
-            <Text variant="label" style={{ color: "#e5d4ff" }}>New personal best</Text>
+            <Trophy size={18} color={immersive.accentSoft} />
+            <Text variant="label" style={{ color: immersive.accentSoft }}>New personal best</Text>
           </View>
           {summary.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>
@@ -609,8 +609,8 @@ function FinishSummary({ f }: { f: Finished }) {
         <Pressable onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>Save as template</Text>
         </Pressable>
-        <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-          <Text variant="bodyStrong" style={{ color: "#000000" }}>Back to Today</Text>
+        <Pressable onPress={() => leave("/")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <Text variant="bodyStrong" style={{ color: fixed.black }}>Back to Today</Text>
         </Pressable>
         <Pressable onPress={() => leave("/train")} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Text variant="bodyStrong" style={{ color: DARK.text }}>View Training</Text>

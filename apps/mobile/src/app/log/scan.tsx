@@ -13,7 +13,7 @@ import { useFuelActions } from "@/data/fuel";
 import { haptic } from "@/lib/haptics";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
-import { Button, fonts, radius, space, Text, TextField, useColours } from "@/ui";
+import { Button, fonts, immersive, radius, space, useColours, Text, TextField } from "@/ui";
 
 type Found = { food: FoodItem; shared: boolean };
 type Phase = { k: "aim" } | { k: "looking"; code: string } | { k: "missing"; code: string; offline: boolean };
@@ -79,26 +79,26 @@ export default function ScanScreen() {
 
   return (
     <SheetScreen title="Scan barcode" subtitle="Food scans are free and never earn points.">
-      <View style={{ aspectRatio: 4 / 3, borderRadius: radius.card, overflow: "hidden", backgroundColor: "#0a0a0a", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.xl }}>
+      <View style={{ aspectRatio: 4 / 3, borderRadius: radius.card, overflow: "hidden", backgroundColor: immersive.camera, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.xl }}>
         {phase.k === "looking" ? (
           <>
-            <ActivityIndicator color="#ffffff" />
-            <Text style={{ color: "#ffffff", fontVariant: ["tabular-nums"] }}>Looking up {phase.code}</Text>
+            <ActivityIndicator color={immersive.text} />
+            <Text style={{ color: immersive.text, fontVariant: ["tabular-nums"] }}>Looking up {phase.code}</Text>
           </>
         ) : permission?.granted ? (
           <>
             <CameraView style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"] }} onBarcodeScanned={onScanned} accessibilityLabel="Camera. Point it at a barcode." />
-            <View pointerEvents="none" style={{ width: "80%", height: "45%", borderWidth: 2, borderColor: "#9b5cff", borderRadius: radius.inner }} />
+            <View pointerEvents="none" style={{ width: "80%", height: "45%", borderWidth: 2, borderColor: immersive.frame, borderRadius: radius.inner }} />
           </>
         ) : permission && !permission.canAskAgain ? (
           <>
-            <Text align="center" style={{ color: "#ffffff" }}>The camera is off for 4Core. Turn it on in Settings to scan.</Text>
+            <Text align="center" style={{ color: immersive.text }}>The camera is off for 4Core. Turn it on in Settings to scan.</Text>
             <Button label="Open Settings" variant="secondary" onPress={() => void Linking.openSettings()} />
           </>
         ) : (
           <>
-            <Camera size={32} color="#ffffff" />
-            <Text align="center" style={{ color: "#ffffff" }}>4Core uses the camera only to read barcodes.</Text>
+            <Camera size={32} color={immersive.text} />
+            <Text align="center" style={{ color: immersive.text }}>4Core uses the camera only to read barcodes.</Text>
             <Button label="Allow camera" onPress={() => void requestPermission()} disabled={!permission} />
           </>
         )}

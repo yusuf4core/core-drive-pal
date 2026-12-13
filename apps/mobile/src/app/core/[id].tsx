@@ -36,7 +36,7 @@ export default function CoreSheet() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <CoreIcon core={id} size={72} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="display" style={{ color: c.core[id] }} accessibilityLabel={`${pct} percent`}>{pct}%</Text>
+          <Text variant="display" style={{ color: c.coreText[id] }} accessibilityLabel={`${pct} percent`}>{pct}%</Text>
           <Text variant="body">{today.cores?.details[id] ?? " "}</Text>
         </View>
       </View>

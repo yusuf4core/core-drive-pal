@@ -23,10 +23,10 @@ import { useGpsSession } from "@/lib/gps-recorder";
 import { haptic } from "@/lib/haptics";
 import { useLiveState } from "@/lib/live-workout";
 import { preparePhoto } from "@/lib/share-image";
-import { Chip, EmptyState, SegmentedControl, radius, space, Text, useColours, useToast } from "@/ui";
+import { Chip, EmptyState, SegmentedControl, radius, shareColours, space, Text, useColours, useToast } from "@/ui";
 
 /** Behind a sticker, so white or black ink can be seen. It is not part of the picture. */
-const STICKER_GROUND: Record<ShareStyle, string> = { dark: "#3d3d3d", light: "#e4e4e4" };
+const STICKER_GROUND: Record<ShareStyle, string> = shareColours.stickerGround;
 
 export default function ShareScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -7,6 +7,7 @@ import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from "react-
 import { FOUR_PATH } from "@/components/FourMark";
 import { useReduceMotion } from "@/lib/motion";
 import { leagueArt, type Art } from "./art";
+import { fixed } from "@/ui/tokens";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -51,9 +52,9 @@ function Sheen({ size, name }: { size: number; name: string }) {
       <Defs>
         <ClipPath id={`${name}-hex`}><Path d={hexPath(47, 50)} /></ClipPath>
         <LinearGradient id={`${name}-band`} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#ffffff" stopOpacity={0} />
-          <Stop offset="0.5" stopColor="#ffffff" stopOpacity={0.5} />
-          <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+          <Stop offset="0" stopColor={fixed.white} stopOpacity={0} />
+          <Stop offset="0.5" stopColor={fixed.white} stopOpacity={0.5} />
+          <Stop offset="1" stopColor={fixed.white} stopOpacity={0} />
         </LinearGradient>
       </Defs>
       <G clipPath={`url(#${name}-hex)`}>
