@@ -25,7 +25,8 @@ import {
   type XpEvent,
   type XpLedgerEntry,
 } from "./game.ts";
-import { computeTargets, FRESH_PROFILE, type UserProfile } from "./goals.ts";
+import { computeTargets, FRESH_PROFILE, type DailyTargets, type UserProfile } from "./goals.ts";
+import { profileDayTargets } from "./plan-nutrition.ts";
 import { buildCores, CAN_FLUID_ML, type CoreId } from "./cores.ts";
 import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { isTrainingDay as isPlanDay } from "./next-up.ts";
@@ -36,6 +37,11 @@ import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
 import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
 import { LEVEL_LABELS, STANDARD_LIFTS } from "./strength-standards.ts";
 import { countsInLeague, currentScoring, scoringRulesAt, SCORING_VERSIONS, type ScoringRules } from "./scoring.ts";
+
+/** The day's targets by the scoring version in force: versions before 4 keep the first formula. */
+export function targetsBy(rules: Pick<ScoringRules, "targets">, profile: UserProfile, age: number, trainingDay: boolean): DailyTargets {
+  return rules.targets === "engine" ? profileDayTargets(profile, age, trainingDay) : computeTargets(profile, age, trainingDay);
+}
 import { isMuscleRegion, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 
 /** One food log. protein is the entry total (already multiplied by qty). */
@@ -272,7 +278,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     const rules = scoringRulesAt(at, versions);
     const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
     const training = input.plan ? isPlanDay(input.plan, new Date(y, m - 1, d, 12), workoutsSoFar.filter((w) => w.programmeId && w.dayId).map((w) => ({ id: w.id, programmeId: w.programmeId!, dayId: w.dayId!, date: w.date }))) : false;
-    const t = computeTargets(input.profile, input.age, training);
+    const t = targetsBy(rules, input.profile, input.age, training);
     const eaten = foodsSoFar.filter((f) => f.date === date);
     const night = sleepSoFar.get(date);
     const cores = buildCores({
@@ -319,7 +325,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       award({ id: `meal-${f.id}`, type: "meal_logged", label: "Meal logged", date: f.date }, step.at);
       const today = foodsSoFar.filter((l) => l.date === f.date);
       const protein = today.reduce((sum, l) => sum + l.protein, 0);
-      const targets = computeTargets(input.profile, input.age, isTrainingDay(f.date));
+      const targets = targetsBy(scoringRulesAt(step.at, versions), input.profile, input.age, isTrainingDay(f.date));
       if (protein >= targets.protein && award({ id: `protein-${f.date}`, type: "protein_target_hit", label: "Protein target hit", date: f.date }, step.at)) {
         proteinDays.add(f.date);
       }
@@ -332,7 +338,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       waterSoFar.push(w);
       const water = waterSoFar.filter((x) => x.date === w.date).reduce((sum, x) => sum + x.ml, 0);
       const canFluid = foodsSoFar.filter((l) => l.date === w.date && l.kind === "4core").reduce((sum, l) => sum + l.qty * CAN_FLUID_ML, 0);
-      const targets = computeTargets(input.profile, input.age, isTrainingDay(w.date));
+      const targets = targetsBy(scoringRulesAt(step.at, versions), input.profile, input.age, isTrainingDay(w.date));
       if (water + canFluid >= targets.waterMl) {
         if (award({ id: `water-${w.date}`, type: "water_target_hit", label: "Water target hit", date: w.date }, step.at)) waterDays.add(w.date);
         secure(w.date, step.at);

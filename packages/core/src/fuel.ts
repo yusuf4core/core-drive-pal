@@ -2,7 +2,8 @@
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
 import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
-import { burnBackKcal, computeTargets, type DailyTargets, type UserProfile } from "./goals.ts";
+import { burnBackKcal, type DailyTargets, type UserProfile } from "./goals.ts";
+import { profileDayTargets } from "./plan-nutrition.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
 import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText, spaceUnits } from "./portion.ts";
@@ -561,7 +562,7 @@ export type LiveCores = {
  * readinessFromVitals in activity-sources.ts), else a neutral 60.
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
-  const base = computeTargets(input.profile, input.age, input.trainingDay);
+  const base = profileDayTargets(input.profile, input.age, input.trainingDay);
   // Burned calories put back on the day go to carbs, the fuel for training. Protein and fat stay as set.
   const extra = burnBackKcal({ enabled: input.burnBack === true, age: input.age, burnedKcal: input.burnedKcal ?? 0 });
   const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
