@@ -1,6 +1,7 @@
 // Every share card, in both styles and sizes: a snapshot of its layout, and rules no card may break.
 import { DEMO_CARDIO_WORKOUT } from "@4core/core/share";
 import type { WorkoutEntry } from "@4core/core/programmes";
+import { METRIC, type Units } from "@4core/core/units";
 import { leagueShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { describe, expect, test } from "bun:test";
 import { clip, contentBottom, fit, leagueScene, MARGIN, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
@@ -19,7 +20,18 @@ const busy: WorkoutEntry = {
   prs: Array.from({ length: 6 }, (_, i) => `Alternating Incline Dumbbell hammer curl number ${i} 112.5 kg × 12`),
   exercises: ["bench-press", "lat-pulldown", "barbell-row", "ohp", "back-squat", "rdl", "leg-curl", "calf-raise", "hip-thrust", "face-pull", "leg-press", "db-bicep-curl", "front-plank", "push-up"].map((id, i) => ex(id, `Alternating Incline Dumbbell Exercise With A Long Name ${i}`)),
 };
-const cardsFor = (w: WorkoutEntry, streakDays = 12) => shareCards({ workout: w, firstName: "Jake Smith", age: 30, cores, today: w.date, streakDays });
+const cardsFor = (w: WorkoutEntry, streakDays = 12, units?: Units) => shareCards({ workout: w, firstName: "Jake Smith", age: 30, cores, today: w.date, streakDays, units });
+const runWith = (cardio: Partial<NonNullable<WorkoutEntry["cardio"]>>, over: Partial<WorkoutEntry> = {}): WorkoutEntry => ({ ...DEMO_CARDIO_WORKOUT, ...over, cardio: { ...DEMO_CARDIO_WORKOUT.cardio!, ...cardio } });
+/** A treadmill run, or one with GPS off: stats and no route. */
+const indoorRun = runWith({ route: [], source: "Manual" });
+/** Strava's terms: its routes are never drawn or shared. */
+const stravaRun = runWith({ source: "Strava" });
+/** The longest a run's words get. */
+const busyRun = runWith({ distanceKm: 42.195, durationSec: 4 * 3600 + 59 * 60 + 59, avgPaceSecKm: 426 }, { title: "Long Sunday run along the river and back through the park", prs: ["Fastest 1 km · 4:05", "Fastest 5 km · 21:30", "Fastest 10 km · 44:12", "Longest run · 42.2 km"] });
+/** Logged by time alone: no distance, pace or route. */
+const swim = runWith({ activity: "swim", source: "Manual", distanceKm: 0, avgPaceSecKm: 0, route: [], splits: [] }, { title: "Swim", prs: [] });
+/** Nothing lifted: bodyweight and assisted work only. */
+const bodyweight: WorkoutEntry = { ...workout, prs: [], volumeKg: 5000, exercises: [{ ...ex("push-up", "Push-up", 0) }, { ...ex("assisted-pullup", "Machine assisted pull-up", 30) }] };
 
 const flat = (nodes: readonly Node[]): Node[] => nodes.flatMap((n) => (n.kind === "group" ? [n, ...flat(n.nodes)] : [n]));
 const texts = (s: Scene) => flat(s.nodes).filter((n): n is Extract<Node, { kind: "text" }> => n.kind === "text");
@@ -38,12 +50,19 @@ describe("share card snapshots", () => {
   test("summary of a run", () => {
     expect(shareScene("summary", cardsFor(DEMO_CARDIO_WORKOUT), { style: "dark", size: "story" })).toMatchSnapshot();
   });
+  test("summary of a run with no route", () => {
+    expect(shareScene("summary", cardsFor(indoorRun), { style: "dark", size: "story" })).toMatchSnapshot();
+  });
+  test("summary of a swim logged by time", () => {
+    expect(shareScene("summary", cardsFor(swim), { style: "dark", size: "story" })).toMatchSnapshot();
+  });
 });
 
 describe("share card rules", () => {
   const all: Array<[string, Scene, ShareCardId, ShareSize]> = [];
-  for (const [name, w] of [["usual", workout], ["busy", busy], ["run", DEMO_CARDIO_WORKOUT]] as const) {
-    const c = cardsFor(w);
+  const cases: Array<[string, WorkoutEntry, Units?]> = [["usual", workout], ["busy", busy], ["busy-lb", busy, { ...METRIC, weight: "lb", distance: "mi" }], ["bodyweight", bodyweight], ["run", DEMO_CARDIO_WORKOUT], ["run-indoor", indoorRun], ["run-strava", stravaRun], ["run-swim", swim], ["run-busy", busyRun, { ...METRIC, distance: "mi" }]];
+  for (const [name, w, units] of cases) {
+    const c = cardsFor(w, 12, units);
     for (const id of c.ids) for (const style of STYLES) for (const size of SIZES) all.push([`${name} ${id} ${style} ${size}`, shareScene(id, c, { style, size, picked: c.stats.slice(0, 4).map((s) => s.id), hasPhoto: true }), id, size]);
   }
 
@@ -121,10 +140,39 @@ describe("share card rules", () => {
     }
   });
 
+  const drawsRoute = (s: Scene) => s.nodes.some((n) => n.kind === "path" && n.stroke !== undefined && n.strokeWidth === 14);
   test("a run's summary shows its route", () => {
     for (const [name, s, id] of all) {
       if (id !== "summary" || !name.startsWith("run")) continue;
-      expect({ name, route: s.nodes.some((n) => n.kind === "path" && n.stroke !== undefined) }).toEqual({ name, route: true });
+      const routed = !/^run-(indoor|strava|swim)/.test(name);
+      expect({ name, route: drawsRoute(s) }).toEqual({ name, route: routed });
+    }
+  });
+
+  test("a run with no route, or from Strava, shows its stats with no empty map space", () => {
+    for (const [name, s, id] of all) {
+      if (!name.startsWith("run-indoor") && !name.startsWith("run-strava")) continue;
+      expect({ name, id, route: drawsRoute(s) }).toEqual({ name, id, route: false });
+      if (id !== "summary") continue;
+      // No empty map space: every box on the summary holds words.
+      const words = texts(s);
+      const empty = s.nodes.filter((n): n is Extract<Node, { kind: "rect" }> => n.kind === "rect" && n.w < s.width && n.h > 20)
+        .filter((r) => !words.some((t) => t.y > r.y && t.y < r.y + r.h && t.x >= r.x - 1 && t.x <= r.x + r.w + 1));
+      expect({ name, empty: empty.length }).toEqual({ name, empty: 0 });
+      for (const label of ["Duration", "Distance", "Pace"]) expect(texts(s).some((t) => t.text === label)).toBe(true);
+    }
+    for (const [name, s, id] of all) {
+      if (!name.startsWith("run-swim") || id !== "summary") continue;
+      const words = texts(s).map((t) => t.text);
+      expect({ name, words: words.filter((w) => /complete|Duration|Distance|Pace|^0 /.test(w)) }).toEqual({ name, words: ["Swim complete", "Duration"] });
+    }
+    for (const w of [indoorRun, stravaRun]) expect(cardsFor(w).ids).not.toContain("route");
+  });
+
+  test("a session with nothing lifted hides volume rather than showing 0", () => {
+    for (const [name, s] of all) {
+      if (!name.startsWith("bodyweight")) continue;
+      expect({ name, volume: texts(s).some((t) => t.text === "Volume" || /^0 (kg|lb)$/.test(t.text)) }).toEqual({ name, volume: false });
     }
   });
 
