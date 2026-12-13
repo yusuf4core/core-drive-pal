@@ -13,13 +13,13 @@ time and fails if neither changes.
 
 | Answer | Asked today | Values | Changes |
 | --- | --- | --- | --- |
-| Goal | Yes | Build muscle, Get fitter for sport, More energy, Recover better, **Train for an event** (new) | Split, volume, cardio, energy, protein |
+| Goal | Yes | Build muscle, Get fitter for sport, More energy, Recover better, **Lose fat** (new, 18+ only), **Train for an event** (new) | Split, volume, cardio, energy, protein |
 | Event | **New** | The list in section 4 | Session types, phases, carbs |
 | Event date | **New** (Goal plans had it for three events) | 2 to 52 weeks away | Phase of each week, taper |
 | Current level for the event | **New** | Weekly distance band, recent race time or “Not sure”, longest ride, longest swim, longest hike, season start | Starting distances, run paces |
 | Experience | Yes | New to it, Some experience, Experienced | Sets per muscle, split, deload timing, RIR |
 | Days per week | Yes | 2 to 6 | Split, number of sessions, weekly kcal |
-| Session length | **New** (fixed at 75 min today) | 30, 45, 60, 75, 90 min (under 18: up to 60) | Sets per session, run durations, training kcal |
+| Session length | **New** (fixed at 75 min today) | 30, 45, 60, 75, 90 min (under 18: up to 60) | Where the week sits in its set band (30 min the bottom, 90 the top), session caps, training kcal |
 | Usual time | Yes | Morning, After school or work, Evening | Session time, the order of strength and cardio on a shared day, the caffeine cut-off |
 | Equipment | Yes | Full gym, Home dumbbells, Bodyweight only | Exercises, conditioning kit |
 | Sex | Yes | Female, Male | BMR, safe minimum kcal, water fallback |
@@ -27,7 +27,7 @@ time and fails if neither changes.
 | Height | Yes, optional | cm | BMR |
 | Weight | Yes, optional | kg | BMR, protein, carbs, water, training kcal |
 | Day-to-day activity | Yes | Mostly sitting, On my feet a bit, On my feet a lot, Physical job | NEAT factor |
-| Body response | Yes, optional | Hard to gain, In between, Easy to gain, Not sure | Starting kcal (already in `body-response.ts`) |
+| Body response | Yes, optional | Hard to gain, In between, Easy to gain, Not sure | Build: hard gainers +5%, easy gainers half the surplus. Lose fat: hard gainers 15% deficit, easy gainers 20%. In between and Not sure: no change |
 | Best lifts | Yes, optional | Weight and reps for five lifts or their alternatives | Starting loads, strength level |
 | Running level | **New** (shown when the plan has runs) | None, up to 10 km a week, 10 to 25, 25 to 40, 40+ | Run durations and distances, long run |
 | Injuries or limitations | **New** (Plan settings had shoulder, knee, lower back) | None, Shoulder, Elbow or wrist, Lower back, Hip, Knee, Ankle or foot | Exercise choices, impact of cardio |
@@ -44,7 +44,7 @@ New onboarding screens, all one question each and all skippable except the event
    - Sportive: longest ride, and the event distance (up to 100 km, 100 to 160 km, over 160 km).
    - Open-water swim: longest continuous swim (under 400 m, 400 to 1500 m, over 1500 m) and event distance.
    - Hiking trek: longest hike (under 3 h, 3 to 6 h, a full day) and whether it has multiple days at altitude.
-   - Powerlifting: uses best lifts. Combat, Hyrox, functional fitness, obstacle race, team sport: running level only.
+   - Powerlifting: uses best lifts. Combat, hybrid fitness race, functional fitness, obstacle race, team sport: running level only.
 2. **How long can you train?** Session length, after days per week.
 3. **Anything to work around?** Injuries or limitations, multi-select with “Nothing”.
 4. **Favourite cardio?** Preferred cardio. Hidden for events whose cardio is fixed (running, triathlon, swim, sportive).
@@ -65,40 +65,49 @@ Where evidence is mixed the rule says so and picks the safer, simpler option.
   | Get fitter for sport, Event (strength block) | 6 to 8 | 6 to 10 | 8 to 12 |
   | More energy | 6 to 8 | 6 to 10 | 8 to 10 |
   | Recover better | 4 to 6 | 4 to 8 | 6 to 8 |
-  | Endurance event (base / build / peak / taper) | 6 / 4 / 3 / 2 | same | same |
+  | Lose fat | 8 to 10 | 8 to 12 | 10 to 12 |
+  | Endurance event (base / build / peak / taper) | 6 to 8 / 4 to 6 / 3 to 5 / 2 to 4 | same | same |
+
+  Session length picks the place in the band: 30 min sessions sit at the bottom, 90 min at the top.
 
   Arms, calves and core get about half. Under 18s are capped at 12.
   Sources: Schoenfeld, Ogborn and Krieger 2017 (dose-response, more sets more growth up to about 10+ a week);
-  Pelland et al. 2024 meta-regression (diminishing returns past about 10 to 20 sets); ACSM position stand on
+  Pelland et al. 2026 meta-regression (diminishing returns past about 10 to 20 sets); ACSM position stand on
   progression models (Ratamess et al. 2009). Evidence is mixed above 20 sets: we never prescribe it.
 - **Frequency:** each main group at least twice a week whenever days allow (Schoenfeld, Ogborn and Krieger 2016;
   Grgic et al. 2018 found frequency matters little once volume is equal, so twice a week is chosen for spreading
   sets, not for a frequency effect).
-- **Sets per session** come from session length: `(minutes - 10 warm-up) / 2.6` working sets, 10 to 28. Same-muscle
-  hard sessions are 48 h apart (ACSM 2009).
+- **Sets per session:** each session is trimmed to fit its length (and any cardio sharing the day), accessories
+  first. Same-muscle hard sessions are 48 h apart (ACSM 2009).
 
 ### Splits by goal and days
 
 Session names are plain words (section 6). A day can hold two parts, such as “Full body + Easy run”.
 
-| Days | Build muscle | Get fitter for sport | More energy | Recover better |
-| --- | --- | --- | --- | --- |
-| 2 | Full body, Full body | Full body, Intervals | Full body, Full body | Full body, Mobility |
-| 3 | Full body x3 | Full body, Intervals, Full body + Easy run | Full body, Easy cardio, Full body | Full body, Mobility, Full body |
-| 4 | Upper, Lower, Upper, Lower | Full body, Intervals, Full body, Easy run | Full body, Easy cardio, Full body, Easy cardio | Full body, Easy cardio, Full body, Mobility |
-| 5 | Upper, Lower, Push, Pull, Legs | Upper, Intervals, Lower, Easy run, Conditioning | Full body, Easy cardio, Full body, Mobility, Full body | Full body, Mobility, Full body, Easy cardio, Mobility |
-| 6 | Push, Pull, Legs x2 | Upper, Intervals, Lower, Easy run, Full body, Long run | Full body, Easy cardio, Full body, Easy cardio, Full body, Mobility | Full body, Easy cardio, Mobility, Full body, Easy cardio, Mobility |
+| Days | Build muscle | Get fitter for sport | More energy | Recover better | Lose fat |
+| --- | --- | --- | --- | --- | --- |
+| 2 | Full body, Full body | Full body, Intervals | Full body, Full body | Full body, Mobility | Full body, Full body |
+| 3 | Full body x3 | Full body, Intervals, Full body + Easy run | Full body, Easy cardio, Full body | Full body, Mobility, Full body | Full body, Easy cardio, Full body |
+| 4 | Upper, Lower, Upper, Lower | Full body, Intervals, Full body, Easy run | Full body, Easy cardio, Full body, Easy cardio | Full body, Easy cardio, Full body, Mobility | Full body, Easy cardio, Full body, Full body |
+| 5 | Upper, Lower, Push, Pull, Legs | Lower, Upper, Intervals, Easy run, Conditioning | Full body, Easy cardio, Full body, Mobility, Full body | Full body, Mobility, Full body, Easy cardio, Mobility | Full body, Easy cardio, Full body, Easy cardio, Full body |
+| 6 | Push, Pull, Legs x2 | Lower, Upper, Intervals, Easy run, Full body, Long run | Full body, Easy cardio, Full body, Easy cardio, Full body, Mobility | Full body, Easy cardio, Mobility, Full body, Easy cardio, Mobility | Full body, Easy cardio, Full body, Easy cardio, Full body, Mobility |
+
+Sessions go on Mon and Thu (2 days); Mon, Wed, Sat (3); Mon, Tue, Thu, Sat (4); Mon, Tue, Wed, Fri, Sat (5); Mon to Sat
+(6). Training days always equal days per week (tested), and every week keeps a rest day.
 
 “Get fitter for sport” is hybrid: strength plus 2 to 3 runs or conditioning sessions (2 at 3 to 4 days, 3 at 5 to 6).
 “More energy” adds a daily step target of 8,000 (7,000 if Mostly sitting, to start). “Recover better” keeps RIR at 3,
-sessions to 45 min where possible and adds a 9,000 steps target.
+sessions to 45 min where possible and adds a 9,000 steps target. “Lose fat” keeps strength training (8 to 12 sets per main
+muscle) and adds easy cardio and 10,000 steps (8,000 if Mostly sitting). It is not offered to under 18s, who see “Get
+fitter for sport” and “More energy” instead.
 
 ### Concurrent training
 
 - Interference is small for hypertrophy and maximal strength, larger for power, and larger with running than cycling,
   and grows with endurance frequency and duration (Wilson et al. 2012; Schumann et al. 2022). Evidence is mixed for
   trained people; the rules below are cautious.
-- Hard runs (Intervals, Tempo) are not the day before a Lower or Legs day.
+- Hard runs (Intervals, Tempo, Hill, Marathon pace, Conditioning, Speed and agility) are never the day before a Lower,
+  Legs, Squat or Deadlift day. A test checks every goal, day count, event and phase.
 - On a shared day the goal’s main part goes first: strength first for strength goals, cardio first for endurance
   events (Murlasits et al. 2018). Morning members get the cardio part as a separate note: “Easy run later if you can,
   6 h apart is ideal”.
@@ -128,6 +137,7 @@ sessions to 45 min where possible and adds a 9,000 steps target.
 - **Deloads:** every 4th week (3 up, 1 down) for Some experience and Experienced, every 6th for New to it. Sets x 0.6,
   RIR +1, cardio time x 0.7 (Bell et al. 2023 Delphi consensus; evidence on timing is mostly expert opinion). Event
   plans use their step-back weeks instead.
+- **Powerlifting under 18:** no heavy singles and no 1RM. Peak and taper stay at sets of 3 at RPE 8 (2 in reserve).
 - **Missed weeks** already re-plan in `goal-phases.ts`; the new engine keeps that.
 
 ### Progression, failure and rest
@@ -135,7 +145,8 @@ sessions to 45 min where possible and adds a 9,000 steps target.
 - **Double progression:** add reps up to the top of the range, then add load (+2.5 kg upper, +5 kg lower, smallest
   dumbbell jump at home) (ACSM 2009).
 - **Reps in reserve:** compounds 1 to 3, isolation 0 to 2, last set of an isolation exercise may go to failure.
-  New to it: 2 to 3 on everything, no failure on heavy compounds. Under 18: RIR at least 2 on compounds, no 1RM
+  New to it: 2 to 3 on everything, no failure on heavy compounds. Experienced: the last set of an isolation exercise
+  may go to failure (RPE 10). Under 18: RIR at least 2 on compounds, no 1RM
   testing. Training to failure gives similar growth to stopping close (Refalo et al. 2023; Robinson et al. 2024), with
   more fatigue (Helms et al. 2016 for the RIR scale).
 - **Rest days:** at least one full rest day a week, never more than 3 hard days in a row.
@@ -147,20 +158,24 @@ sessions to 45 min where possible and adds a 9,000 steps target.
   training: `(MET - 1) x kg x hours`, METs from the 2024 Compendium of Physical Activities (Herrmann et al. 2024).
   Rest-day and training-day targets differ.
 - **Goal change:** Build muscle +8% (at most +350 kcal, half on rest days; Iraki et al. 2019 suggest a small surplus
-  for trained lifters). Recover better (`lean`) -15% (at most -500). All other goals and every event: no change.
-  Body response and weigh-in adjustments are applied after, as now.
+  for trained lifters). Lose fat -17.5% (15 to 20% by body response, at most 500 kcal; Helms et al. 2014 suggest losing
+  0.5 to 1% of body weight a week). Recover better: maintenance, no deficit, because a deficit impairs recovery.
+  More energy, Get fitter for sport and every event: maintenance. Weigh-in adjustments apply after, as now.
 - **Safe limits:** never below 1,200 kcal (women) or 1,500 kcal (men); never a deficit under 18; never a deficit on
   an event plan; no weight-cutting, making weight or water-loading advice for any event, combat and powerlifting
   included. Energy availability below 30 kcal per kg of fat-free mass is a red flag (IOC REDs consensus, Mountjoy et
-  al. 2023): a deficit is capped so estimated energy availability stays at 30 or above.
-- **Protein:** g per kg: Build muscle 2.0, Recover better 2.2 (in a deficit), Get fitter for sport and combat 1.8,
-  More energy 1.6, endurance events 1.6, strength events 2.0 (ISSN, Jäger et al. 2017: 1.4 to 2.0, higher in a
-  deficit).
+  al. 2023): a deficit is capped so estimated energy availability stays at 30 or above. Fat-free mass comes from body
+  fat estimated by BMI, age and sex (Deurenberg, Weststrate and Seidell 1991).
+- **Protein:** g per kg: Build muscle 2.0, Lose fat 2.2 (in a deficit), Recover better, Get fitter for sport and
+  combat 1.8, More energy 1.6, endurance events 1.6, strength events 2.0 (ISSN, Jäger et al. 2017: 1.4 to 2.0, higher
+  in a deficit).
 - **Carbohydrate by training load** (Thomas, Erdman and Burke 2016, ACSM / Academy / Dietitians of Canada): rest or
   light day 3 to 5 g/kg; about 1 h moderate 5 to 7; 1 to 3 h endurance 6 to 10; over 4 h 8 to 12. The target is the
-  bottom of the band for the day’s planned minutes; strength-only goals use 3 to 5 / 4 to 6.
-- **Fat** fills the rest, never under 20% of energy. If protein + carbs + 20% fat is more than the energy target,
-  energy rises to fit (an endurance day must be fuelled).
+  bottom of the band for the day’s planned minutes. Strength goals start at 4 to 5 g/kg on training days (ISSN,
+  Kerksick et al. 2018) and 3 g/kg on rest days.
+- **Fat** is 20 to 35% of energy on every day (tested for every week the engine makes). If protein + carbs + 20% fat is
+  more than the energy target, energy rises to fit (an endurance day must be fuelled). Fat is capped at 35%: carbs
+  fill the rest. In the Lose fat deficit, fat is 25% and carbs take the rest, never under 2 g/kg.
 - **Hydration:** 35 ml per kg (EFSA 2010 reference of about 2.0 L women, 2.5 L men from drinks and food when no weight
   is given), plus 500 ml per hour of training (ACSM fluid replacement, Sawka et al. 2007: drink to limit loss to 2%).
 - **Caffeine:** 400 mg a day for adults, 3 mg per kg for under 18s (EFSA 2015). None after 14:00 for Evening members,
@@ -172,11 +187,14 @@ See the split table. The key differences, for a member training 4 days:
 
 - **Build muscle:** Upper, Lower, Upper, Lower. 10 to 14 sets per main muscle, RIR 1 to 2, no cardio, +8% kcal,
   2.0 g/kg protein.
-- **Get fitter for sport:** Full body, Intervals, Full body, Easy run. 6 to 10 sets, a run of 20 to 40 min, 80/20
+- **Get fitter for sport:** Full body, Intervals, Full body, Easy run (5 and 6 days start with Lower, so no hard run
+  comes the day before it). 6 to 10 sets, a run of 20 to 40 min, 80/20
   effort, maintenance kcal, 1.8 g/kg protein, carbs 5 to 7 g/kg on run days.
 - **More energy:** Full body, Easy cardio, Full body, Easy cardio, 8,000 steps. 6 to 10 sets, maintenance, 1.6 g/kg.
-- **Recover better:** Full body, Easy cardio, Full body, Mobility, 9,000 steps. 4 to 8 sets at RIR 3, -15% kcal,
-  2.2 g/kg.
+- **Recover better:** Full body, Easy cardio, Full body, Mobility, 9,000 steps. 4 to 8 sets at RIR 3, maintenance
+  kcal, 1.8 g/kg.
+- **Lose fat:** Full body, Easy cardio, Full body, Full body, 10,000 steps. 8 to 12 sets, 15 to 20% under maintenance
+  (at most 500 kcal), 2.2 g/kg, never under the calorie floors or energy availability of 30. Adults only.
 
 ## 4. Events
 
@@ -195,13 +213,13 @@ strength day), sized by the endurance volume table above.
 | Triathlon 70.3 | Swim technique, Swim endurance, Long ride, Long run, Brick, Tempo ride | | | | 2 weeks |
 | Triathlon full | as 70.3, longer | | | | 2 weeks |
 | Duathlon | Easy run, Intervals, Easy ride, Brick, S | | | | 1 week |
-| Hyrox | Run intervals, Station practice, Compromised run, Strength endurance, Easy run | (from Goal plans) | | | 1 week |
+| Hybrid fitness race (the app never names the brand, a test checks) | Running intervals, Station practice, Run and stations, Strength, Easy run | (from Goal plans) | | | 1 week |
 | Functional fitness | Strength, Skill and engine, Conditioning, Easy cardio | (from Goal plans) | | | 1 week |
 | Cycling sportive | Easy ride, Tempo ride, Hill repeats, Long ride, S | Long ride 2 h | Hills | Long ride to 80% of event time | 1 week |
 | Open-water swim | Swim technique, Swim endurance, Swim intervals, Dryland strength | | | Open-water practice | 1 week |
 | Obstacle race | Easy run, Hill run, Grip and carry, Full body, Intervals | | | | 1 week |
 | Boxing or combat bout | Pads and bag, Conditioning rounds, Strength, Easy run, Sparring (own session) | (from Goal plans) | | | 1 week |
-| Powerlifting meet | Squat day, Bench day, Deadlift day, Accessory day | Volume (5s) | Intensity (3s) | Heavy singles | 1 week, openers only |
+| Powerlifting meet | Squat day, Bench day, Deadlift day, Accessory day | Volume (5s) | Intensity (3s) | Heavy singles (under 18: 3s at RPE 8, no 1RM) | 1 week, openers only (under 18: 3s) |
 | Team sport season | Speed and agility, Full body, Conditioning, Team training (own session) | Pre-season | Pre-season build | In-season maintenance (2 S max) | none |
 | Hiking trek | Hike, Stairs or incline walk, Legs and core, Easy cardio | Hikes to 3 h | Weighted pack | Back-to-back hikes | 1 week |
 
@@ -210,27 +228,28 @@ Log a session), never coached. No technique coaching, no weight cut.
 
 ## 5. Example members
 
-Day 1 is Monday. Targets are a training day / rest day. P, C, F are grams.
+Generated from the engine for the week of 14 December 2026 (`packages/core/tests/plan-members.mjs`, snapshot-tested in
+`plan-engine.test.mjs`). Event members are in week 1, the base phase. Grams are protein / carbs / fat, with fat’s share
+of energy.
 
-| Member | Answers | Week | kcal | P / C / F | Water |
-| --- | --- | --- | --- | --- | --- |
-| Aisha, 24 F, 165 cm 60 kg | Build muscle, New to it, 4 days x 60 min, Full gym, On my feet a bit | Upper, Lower, rest, Upper, Lower, rest, rest | 2,230 / 1,900 | 120 / 180 / 114 | 2.6 L |
-| Tom, 31 M, 180 cm 82 kg | Build muscle, Experienced, 6 x 75 min, Full gym, Mostly sitting | Push, Pull, Legs, Push, Pull, Legs, rest | 2,770 / 2,240 | 164 / 328 / 89 | 3.5 L |
-| Leah, 17 F, 163 cm 55 kg | Get fitter for sport, Some experience, 4 x 60 (capped), Home dumbbells | Full body, Intervals, rest, Full body, Easy run, rest, rest | 2,120 / 1,790 | 99 / 275 / 69 | 2.5 L |
-| Marcus, 28 M, 185 cm 90 kg | Get fitter for sport, Experienced, 5 x 60, Full gym, Physical job | Upper, Intervals, Lower, rest, Easy run, Conditioning, rest | 3,760 / 3,170 | 162 / 450 / 146 | 3.6 L |
-| Priya, 45 F, 160 cm 70 kg | More energy, New to it, 3 x 45, Bodyweight, Mostly sitting | Full body, rest, Easy cardio, rest, Full body, rest, rest | 1,760 / 1,580 | 112 / 210 / 52 | 2.9 L |
-| Dev, 52 M, 175 cm 88 kg, knee | Recover better, Some experience, 4 x 45, Full gym, On my feet a lot | Full body, Easy cardio (cycle), rest, Full body, Mobility, rest, rest | 2,330 / 2,190 | 194 / 264 / 55 | 3.5 L |
-| Sophie, 34 F, 5K in 10 weeks | Event, 10 to 25 km a week, 5K in 27:30, 3 x 45 | Easy run, rest, Intervals, rest, Full body, Long run, rest | 2,170 / 1,830 | 102 / 320 / 54 | 2.6 L |
-| James, 39 M, marathon in 18 weeks | Event, 25 to 40 km, 10K in 48:00, 5 x 70 | Easy run, Tempo run, rest, Easy run + Full body, rest, Long run, Easy run | 2,860 / 2,020 | 122 / 456 / 61 | 3.3 L |
-| Nina, 36 F, 70.3 in 20 weeks | Event, swims 400 m, rides 1 to 2 h, 6 x 75 | Swim technique, Easy run, Swim endurance + Full body, Tempo ride, rest, Long ride, Long run | 2,350 / 1,810 | 99 / 372 / 52 | 2.8 L |
-| Kwame, 29 M, Hyrox in 12 weeks | Event, 10 to 25 km, 5 x 60, Full gym, On my feet a lot | Strength endurance, Run intervals, rest, Station practice, Easy run, Compromised run, rest | 3,350 / 2,800 | 155 / 430 / 112 | 3.5 L |
-| Sam, 22 M, boxing bout in 8 weeks | Event, up to 10 km, 5 x 60, Full gym | Pads and bag, Strength, Conditioning rounds, rest, Easy run, Strength, rest | 2,860 / 2,320 | 130 / 360 / 100 | 3.0 L |
-| Ella, 27 F, powerlifting meet in 14 weeks | Event, Experienced, best lifts given, 4 x 90 | Squat day, Bench day, rest, Deadlift day, Accessory day, rest, rest | 2,330 / 1,920 | 136 / 272 / 78 | 3.1 L |
-| Ravi, 61 M, hiking trek in 16 weeks | Event, longest hike 3 to 6 h, 3 x 60, Home dumbbells | Legs and core, rest, Stairs or incline walk, rest, rest, Hike, rest | 2,530 / 2,130 | 128 / 240 / 118 | 3.3 L |
-| Grace, 48 F, sportive in 12 weeks | Event, longest ride 1 to 2 h, 100 to 160 km, 4 x 75 | Easy ride, Full body, rest, Hill repeats, rest, Long ride, rest | 2,170 / 1,560 | 106 / 330 / 47 | 3.0 L |
-
-The code is the source of truth: the snapshot tests store each member’s full week (exercises, sets, durations,
-efforts) and both days’ targets, and this table is regenerated from them.
+| Member | Answers | Week | kcal training / rest | P / C / F training | P / C / F rest | Water |
+| --- | --- | --- | --- | --- | --- | --- |
+| Aisha, 24 F, 165 cm 60 kg | Build muscle, New to it, 4 x 60 min, Full gym, On my feet a bit | Mon Upper, Tue Lower, Wed rest, Thu Upper, Fri rest, Sat Lower, Sun rest | 2,140 / 1,900 | 120 / 240 / 78 (33%) | 120 / 189 / 74 (35%) | 2.5 L |
+| Tom, 31 M, 180 cm 82 kg | Build muscle, Experienced, 6 x 75 min, Full gym, Mostly sitting | Mon Push, Tue Pull, Wed Legs, Thu Push, Fri Pull, Sat Legs, Sun rest | 2,580 / 2,250 | 164 / 328 / 68 (24%) | 164 / 246 / 68 (27%) | 3.3 L |
+| Leah, 17 F, 163 cm 55 kg | Get fitter for sport, Some experience, 4 x 75 min, Home dumbbells, On my feet a bit | Mon Full body, Tue Intervals, Wed rest, Thu Full body, Fri rest, Sat Easy run, Sun rest | 2,000 / 1,790 | 99 / 275 / 56 (25%) | 99 / 192 / 70 (35%) | 2.3 L |
+| Marcus, 28 M, 185 cm 90 kg | Get fitter for sport, Experienced, 5 x 60 min, Full gym, Physical job, runs 10 to 25 km | Mon Lower, Tue Upper, Wed Intervals, Thu rest, Fri Easy run, Sat Conditioning, Sun rest | 3,560 / 3,180 | 162 / 450 / 124 (31%) | 162 / 355 / 124 (35%) | 3.5 L |
+| Priya, 45 F, 160 cm 70 kg | More energy, New to it, 3 x 45 min, Bodyweight, Mostly sitting, likes walk | Mon Full body, Tue rest, Wed Easy cardio, Thu rest, Fri rest, Sat Full body, Sun rest | 1,880 / 1,610 | 112 / 257 / 45 (22%) | 112 / 210 / 36 (20%) | 2.8 L |
+| Chloe, 33 F, 168 cm 82 kg | Lose fat, New to it, 3 x 45 min, Full gym, Mostly sitting, likes walk | Mon Full body, Tue rest, Wed Easy cardio, Thu rest, Fri rest, Sat Full body, Sun rest | 1,780 / 1,720 | 180 / 164 / 44 (22%) | 180 / 164 / 38 (20%) | 3.3 L |
+| Raj, 41 M, 176 cm 98 kg | Lose fat, Some experience, 4 x 60 min, Full gym, On my feet a bit, lower-back injury, likes cycle | Mon Full body, Tue Easy cardio, Wed rest, Thu Full body, Fri rest, Sat Full body, Sun rest | 2,390 / 2,100 | 216 / 233 / 66 (25%) | 216 / 196 / 50 (21%) | 3.9 L |
+| Dev, 52 M, 175 cm 88 kg | Recover better, Some experience, 4 x 45 min, Full gym, On my feet a lot, knee injury, likes cycle | Mon Full body, Tue Easy cardio, Wed rest, Thu Full body, Fri rest, Sat Mobility, Sun rest | 2,760 / 2,580 | 158 / 332 / 89 (29%) | 158 / 264 / 99 (35%) | 3.4 L |
+| Sophie, 34 F, 168 cm 64 kg | 5K on 2027-02-20, New to it, 3 x 45 min, Full gym, On my feet a bit, recent 5K in 27:30, runs 10 to 25 km (base phase) | Mon Easy run, Tue rest, Wed Easy run with strides, Thu rest, Fri rest, Sat Long run, Sun rest | 2,200 / 1,840 | 115 / 320 / 51 (21%) | 115 / 192 / 68 (33%) | 2.6 L |
+| James, 39 M, 178 cm 76 kg | Marathon on 2027-04-18, Some experience, 5 x 75 min, Full gym, Mostly sitting, recent 10K in 48:00, runs 25 to 40 km (base phase) | Mon Easy run, Tue Easy run with strides, Wed Easy run + Full body, Thu rest, Fri Easy run, Sat Long run, Sun rest | 2,670 / 2,020 | 137 / 395 / 60 (20%) | 137 / 228 / 62 (28%) | 3.1 L |
+| Nina, 36 F, 170 cm 62 kg | Triathlon, 70.3 on 2027-05-01, Some experience, 6 x 75 min, Full gym, On my feet a bit, runs 10 to 25 km (base phase) | Mon Swim technique, Tue Easy run, Wed Swim endurance + Full body, Thu Easy ride, Fri Long ride, Sat Long run, Sun rest | 2,250 / 1,820 | 112 / 320 / 57 (23%) | 112 / 186 / 70 (35%) | 2.7 L |
+| Kwame, 29 M, 183 cm 86 kg | Hybrid fitness race on 2027-03-06, Some experience, 5 x 60 min, Full gym, On my feet a lot, runs 10 to 25 km (base phase) | Mon Strength, Tue Running intervals, Wed rest, Thu Easy run, Fri Strength, Sat Run and stations, Sun rest | 3,060 / 2,800 | 155 / 430 / 80 (24%) | 155 / 300 / 109 (35%) | 3.3 L |
+| Sam, 22 M, 176 cm 72 kg | Boxing or combat sport bout on 2027-02-06, Some experience, 5 x 60 min, Full gym, On my feet a bit (base phase) | Mon Strength, Tue Power, Wed rest, Thu Fight camp rounds, Fri rest, Sat Road work, Sun Easy run | 2,570 / 2,320 | 130 / 360 / 68 (24%) | 130 / 247 / 90 (35%) | 2.8 L |
+| Ella, 27 F, 166 cm 68 kg | Powerlifting meet on 2027-03-20, Experienced, 4 x 90 min, Full gym, On my feet a bit (base phase) | Mon Squat day, Tue Bench day, Wed rest, Thu Deadlift day, Fri rest, Sat Accessory day, Sun rest | 2,100 / 1,920 | 122 / 272 / 58 (25%) | 122 / 204 / 68 (32%) | 2.7 L |
+| Ravi, 61 M, 172 cm 80 kg | Hiking trek on 2027-04-03, New to it, 3 x 60 min, Home dumbbells, On my feet a bit (base phase) | Mon Legs, Tue rest, Wed Stairs or incline walk, Thu rest, Fri rest, Sat Hike, Sun rest | 2,860 / 2,130 | 144 / 427 / 63 (20%) | 144 / 240 / 66 (28%) | 3.5 L |
+| Grace, 48 F, 167 cm 66 kg | Cycling sportive on 2027-03-06, New to it, 4 x 75 min, Full gym, Mostly sitting (base phase) | Mon Easy ride, Tue Full body, Wed rest, Thu Tempo ride, Fri rest, Sat Long ride, Sun rest | 2,330 / 1,590 | 119 / 347 / 52 (20%) | 119 / 198 / 36 (20%) | 2.9 L |
 
 ## 6. Session names
 
@@ -261,19 +280,25 @@ History, XP, levels and badges never change (scoring is forward-only, `scoring.t
 - Bell L. et al. 2023. Integrating deloading into strength and physique sports training programmes. Sports Med Open.
 - Bosquet L. et al. 2007. Effects of tapering on performance: a meta-analysis. MSSE 39(8).
 - Buist I. et al. 2008. No effect of a graded training program on running injuries in novices. AJSM 36(1).
+- Deurenberg P., Weststrate J., Seidell J. 1991. Body mass index as a measure of body fatness. Br J Nutr 65(2).
 - EFSA 2010 dietary reference values for water; EFSA 2015 scientific opinion on the safety of caffeine.
 - Grgic J. et al. 2018. Effect of resistance training frequency on gains in muscular strength. Sports Med 48.
 - Helms E. et al. 2016. Application of the repetitions in reserve-based RPE scale. Strength Cond J 38(4).
 - Herrmann S. et al. 2024. 2024 Adult Compendium of Physical Activities. J Sport Health Sci 13(1).
+- Helms E., Aragon A., Fitschen P. 2014. Evidence-based recommendations for natural bodybuilding contest preparation.
+  JISSN 11.
 - Iraki J. et al. 2019. Nutrition recommendations for bodybuilders in the off-season. Sports 7(7).
 - Jäger R. et al. 2017. ISSN position stand: protein and exercise. JISSN 14.
+- Kerksick C. et al. 2018. ISSN exercise and sports nutrition review update. JISSN 15.
 - Mifflin M. et al. 1990. A new predictive equation for resting energy expenditure. AJCN 51(2).
 - Mountjoy M. et al. 2023. IOC consensus statement on REDs. BJSM 57(17).
 - Mujika I. and Padilla S. 2003. Scientific bases for precompetition tapering strategies. MSSE 35(7).
 - Murlasits Z. et al. 2018. The physiological effects of concurrent training sequence. J Sports Sci 36(11).
 - Nielsen R. et al. 2014. Excessive progression in weekly running distance and risk of running-related injuries.
   JOSPT 44(10).
-- Pelland J. et al. 2024. The resistance training dose-response (preprint meta-regression, SportRxiv).
+- Pelland J., Remmert J., Robinson Z., Hinson S., Zourdos M. 2026. The resistance training dose response:
+  meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gains.
+  Sports Med 56(2):481-505. doi:10.1007/s40279-025-02344-w.
 - Refalo M. et al. 2023. Influence of resistance training proximity-to-failure on hypertrophy. Sports Med 53.
 - Robinson Z. et al. 2024. Exploring the dose-response relationship between estimated proximity to failure and
   strength and hypertrophy. Sports Med 54.
