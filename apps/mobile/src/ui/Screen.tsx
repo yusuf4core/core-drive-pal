@@ -1,6 +1,6 @@
-import { LOG_BUTTON, logButtonClearance, logButtonContentPadding, tileColumns } from "@4core/core/display";
+import { LOG_BUTTON, logButtonContentPadding } from "@4core/core/display";
 import type { ReactNode } from "react";
-import { RefreshControl, ScrollView, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { RefreshControl, ScrollView, View, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { useLogButtonRoom } from "./log-button-room";
 import { useColours } from "./theme";
@@ -27,15 +27,13 @@ type Props = {
 
 export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false }: Props) {
   const c = useColours();
-  const { bottom: room, side } = useLogButtonRoom();
-  const { fontScale } = useWindowDimensions();
+  const { bottom: room } = useLogButtonRoom();
   // Inside a tab, the safe area counts the tab bar, and the scroll view insets its content by that much already.
   const tabInsets = useSafeAreaInsets();
   const bottom = logButton ? (scroll ? logButtonContentPadding(room, tabInsets.bottom, space.xxl) : room) : LOG_BUTTON.height + space.huge + space.xxxl;
-  // At accessibility text sizes, text wraps to the screen's edge everywhere, so a tab screen keeps a lane clear on the
-  // button's side: whatever the scroll position, no row sits under the button.
-  const lane = logButton && side && tileColumns(fontScale) === 1 ? logButtonClearance(side, space.lg) : { left: space.lg, right: space.lg };
-  const padding: ViewStyle = { paddingLeft: lane.left, paddingRight: lane.right, paddingBottom: bottom, gap: space.lg };
+  // Cards run the full width at every text size, as the tab bar does. The + button floats over the list, and the
+  // space after the last item lets any row scroll up clear of it.
+  const padding: ViewStyle = { paddingHorizontal: space.lg, paddingBottom: bottom, gap: space.lg };
   return (
     <SafeAreaView edges={nativeHeader ? ["left", "right"] : edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}

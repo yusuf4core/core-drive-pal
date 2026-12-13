@@ -3,6 +3,7 @@ import { fmtInt } from "@4core/core/simple";
 import { energyValue } from "@4core/core/units";
 import { View } from "react-native";
 import { Bar, EnergyOverNote } from "@/components/fuel/Visuals";
+import { LabelRowLine, useLabelRows } from "@/components/LabelRows";
 import { useFormat } from "@/lib/units";
 import { space, Text, useColours } from "@/ui";
 
@@ -16,19 +17,21 @@ export function EnergyParts({ kcal, kcalTarget, protein, proteinTarget }: { kcal
     { label: "Calories", pct: parts.calories.pct, figure: `${energy(kcal)} of ${energy(kcalTarget)} ${fmt.energyUnit}` },
     { label: "Protein", pct: parts.protein.pct, figure: `${fmtInt(Math.round(protein))} of ${fmtInt(proteinTarget)} g` },
   ];
+  // Both rows share one layout: if one figure would wrap, both go under their labels.
+  const layout = useLabelRows(rows.map((r) => ({ label: r.label, value: fmt.hidden ? null : r.figure })));
   return (
-    <View style={{ gap: space.md }}>
+    <View onLayout={layout.onLayout} style={{ gap: space.md }}>
       {rows.map((r) => (
         <View
           key={r.label}
           accessible
-          accessibilityLabel={fmt.hidden ? `${r.label}, ${Math.round(r.pct)}% of your target` : `${r.label} ${r.figure}`}
+          accessibilityLabel={fmt.hidden ? `${r.label}, ${Math.floor(r.pct)}% of your target` : `${r.label} ${r.figure}`}
           style={{ gap: space.sm }}
         >
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: space.sm }}>
+          <LabelRowLine stacked={layout.stacked}>
             <Text variant="label">{r.label}</Text>
             {fmt.hidden ? null : <Text variant="data" style={{ fontSize: 14 }}>{r.figure}</Text>}
-          </View>
+          </LabelRowLine>
           <Bar pct={r.pct} colour={c.core.energy} />
         </View>
       ))}

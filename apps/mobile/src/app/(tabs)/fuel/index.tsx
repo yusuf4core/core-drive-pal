@@ -10,7 +10,8 @@ import { useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
-import { Bar, CalorieRing, EnergyOverNote, MacroBar } from "@/components/fuel/Visuals";
+import { Bar, CalorieRing, EnergyOverNote, MacroBar, macroFigure } from "@/components/fuel/Visuals";
+import { MealHeader, useLabelRows } from "@/components/LabelRows";
 import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
@@ -46,6 +47,15 @@ export default function FuelScreen() {
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
+  const macros = targets
+    ? [
+        { label: "Protein", value: day.total.protein, target: targets.protein, colour: c.core.energy },
+        { label: "Carbs", value: day.total.carbs, target: targets.carbs, colour: c.macroNeutral },
+        { label: "Fat", value: day.total.fat, target: targets.fat, colour: c.macroNeutral },
+      ]
+    : [];
+  // The three rows share one layout: if one figure would wrap, every figure goes under its label.
+  const macroRows = useLabelRows(macros.map((m) => ({ label: m.label, value: fmt.hidden ? null : macroFigure(m.value, m.target) })));
 
   const refresh = async () => {
     setRefreshing(true);
@@ -54,6 +64,7 @@ export default function FuelScreen() {
     if (results.some((r) => r.status === "rejected")) toast("Could not refresh. Check your connection.", "error");
   };
 
+  const mealSummary = (s: SlotSummary) => (s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)} · ${fmtGrams(s.protein)} protein`) : "Nothing logged");
   const edit = (e: LogEntry) => openConfirm({ drafts: [draftFromEntry(e, e.source)], meal: e.meal, date: e.date, editing: e });
   const copyYesterday = (s: SlotSummary) => {
     const entries = slotEntries(log, previousDay(today), s.slot);
@@ -87,10 +98,10 @@ export default function FuelScreen() {
         {targets ? (
           <View style={stackTargets ? { alignItems: "center", gap: space.xl } : { flexDirection: "row", alignItems: "center", gap: space.lg }}>
             <CalorieRing eaten={day.total.kcal} target={targets.kcal} size={stackTargets ? 184 : 156} />
-            <View style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
-              <MacroBar label="Protein" value={day.total.protein} target={targets.protein} colour={c.core.energy} />
-              <MacroBar label="Carbs" value={day.total.carbs} target={targets.carbs} colour={c.macroNeutral} />
-              <MacroBar label="Fat" value={day.total.fat} target={targets.fat} colour={c.macroNeutral} />
+            <View onLayout={macroRows.onLayout} style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
+              {macros.map((m) => (
+                <MacroBar key={m.label} label={m.label} value={m.value} target={m.target} colour={m.colour} stacked={macroRows.stacked} />
+              ))}
             </View>
           </View>
         ) : null}
@@ -110,19 +121,27 @@ export default function FuelScreen() {
         const hadYesterday = slotEntries(log, previousDay(today), s.slot).length > 0;
         return (
           <Card key={s.slot} style={{ gap: space.md, padding: space.lg }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-              <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`${s.label}. ${s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein`) : "Nothing logged"}. Add food`} style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="heading">{s.label}</Text>
-                <Text variant="caption" tone="muted">{s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)} · ${fmtGrams(s.protein)} protein`) : "Nothing logged"}</Text>
-              </Pressable>
-              <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={`${s.label} options`} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
-                <Ellipsis size={22} color={c.textMuted} />
-              </Pressable>
-              <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`Add to ${s.label}`} style={({ pressed }) => [{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
-                <Plus size={16} color={c.text} />
-                <Text variant="label">Add</Text>
-              </Pressable>
-            </View>
+            <MealHeader
+              title={s.label}
+              summary={mealSummary(s)}
+              heading={
+                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`${s.label}. ${s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein`) : "Nothing logged"}. Add food`} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                  <Text variant="heading">{s.label}</Text>
+                  <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
+                </Pressable>
+              }
+              buttons={
+                <>
+                  <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={`${s.label} options`} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
+                    <Ellipsis size={22} color={c.textMuted} />
+                  </Pressable>
+                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`Add to ${s.label}`} style={({ pressed }) => [{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+                    <Plus size={16} color={c.text} />
+                    <Text variant="label">Add</Text>
+                  </Pressable>
+                </>
+              }
+            />
             <ListItems>
               {s.entries.map((e) => (
                 <ListItem key={e.id}>
@@ -145,7 +164,7 @@ export default function FuelScreen() {
             <Droplet size={18} color={c.core.hydration} />
             <Text variant="heading">Water</Text>
           </View>
-          <Text variant="label" tone="accent">{Math.round(waterPct)}% of target</Text>
+          <Text variant="label" tone="accent">{Math.floor(waterPct)}% of target</Text>
         </View>
         <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
         <Bar pct={waterPct} colour={c.core.hydration} />

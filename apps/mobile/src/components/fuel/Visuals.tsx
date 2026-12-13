@@ -3,6 +3,7 @@ import { fmtInt } from "@4core/core/simple";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { HexRing } from "@/components/HexRing";
+import { LabelRowLine } from "@/components/LabelRows";
 import { useFormat } from "@/lib/units";
 import { energyValue } from "@4core/core/units";
 import { radius, space, Text, useColours } from "@/ui";
@@ -80,18 +81,24 @@ export function Bar({
   );
 }
 
+/** A macro's figure beside its label: “161 g / 168 g”. */
+export const macroFigure = (value: number, target: number) => `${fmtInt(Math.round(value))} g / ${fmtInt(target)} g`;
+
 export function MacroBar({
   label,
   value,
   target,
   colour,
   icon,
+  stacked = false,
 }: {
   label: string;
   value: number;
   target: number;
   colour?: string;
   icon?: ReactNode;
+  /** Set by the group (useLabelRows): the figure on a line of its own, as in every other row. */
+  stacked?: boolean;
 }) {
   const hidden = useFormat().hidden;
   return (
@@ -100,25 +107,17 @@ export function MacroBar({
       accessible
       accessibilityLabel={hidden ? `${label}, ${Math.round(target > 0 ? (value / target) * 100 : 0)}% of your target` : `${label} ${Math.round(value)} of ${target} grams`}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          gap: space.sm,
-          flexWrap: "wrap",
-        }}
-      >
+      <LabelRowLine stacked={stacked}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           {icon}
           <Text variant="label">{label}</Text>
         </View>
         {hidden ? null : (
           <Text variant="data" style={{ fontSize: 14 }}>
-            {fmtInt(Math.round(value))} g / {fmtInt(target)} g
+            {macroFigure(value, target)}
           </Text>
         )}
-      </View>
+      </LabelRowLine>
       <Bar pct={target > 0 ? (value / target) * 100 : 0} {...(colour ? { colour } : {})} />
     </View>
   );

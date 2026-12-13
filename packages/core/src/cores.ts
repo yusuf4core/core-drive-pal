@@ -46,8 +46,9 @@ export type CoreInputs = {
 const cap = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
 const ratio = (value: number, target: number) => cap(target > 0 ? (value / target) * 100 : 0);
 
+/** A core's whole percent, rounded down: 75.6% shows 75%, so a core never reads 100% before it closes. */
 export function clampCorePct(value: number): number {
-  return Math.round(cap(value));
+  return Math.floor(cap(value));
 }
 
 export function canFluidMl(log: Pick<LogEntry, "kind" | "qty">[]): number {

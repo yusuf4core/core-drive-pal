@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -29,8 +29,10 @@ describe("log button side", () => {
 
   it("tab lists stop above the + button's top, on any phone", () => {
     // iPhone with a home indicator: 34 pt safe area, button lifted 60 pt, 60 pt tall, 8 pt gap.
-    expect(logButtonListBottom(34, "ios")).toBe(34 + 60 + 60 + 8);
-    expect(logButtonListBottom(0, "android")).toBe(LOG_BUTTON_LIFT.android + LOG_BUTTON.height + 8);
+    expect(logButtonListBottom(34, "ios")).toBe(34 + 60 + 60 + LIST_END_GAP);
+    expect(logButtonListBottom(0, "android")).toBe(LOG_BUTTON_LIFT.android + LOG_BUTTON.height + LIST_END_GAP);
+    // The last row stops well clear of the button, not just off it.
+    expect(LIST_END_GAP).toBeGreaterThanOrEqual(16);
     expect(logButtonListBottom(34.5, "ios", 0)).toBe(Math.ceil(34.5 + 120));
   });
 
@@ -122,5 +124,22 @@ describe("fitSheetDetents", () => {
   it("starts at medium before anything is measured", () => {
     expect(fitSheetDetents(0, 800)).toEqual([0.5]);
     expect(fitSheetDetents(300, 0)).toEqual([0.5]);
+  });
+});
+
+describe("stackLabelRows", () => {
+  test("stays side by side while every row fits", () => {
+    expect(stackLabelRows([{ label: 60, value: 100 }, { label: 50, value: 120 }], 300, 8)).toBe(false);
+  });
+  test("one row too wide stacks the whole group", () => {
+    expect(stackLabelRows([{ label: 60, value: 100 }, { label: 90, value: 210 }], 300, 8)).toBe(true);
+  });
+  test("counts the gap", () => {
+    expect(stackLabelRows([{ label: 100, value: 192 }], 300, 8)).toBe(false);
+    expect(stackLabelRows([{ label: 100, value: 193 }], 300, 8)).toBe(true);
+  });
+  test("rows with no value, and an unmeasured width, never stack", () => {
+    expect(stackLabelRows([{ label: 400, value: 0 }], 300, 8)).toBe(false);
+    expect(stackLabelRows([{ label: 400, value: 400 }], 0, 8)).toBe(false);
   });
 });

@@ -46,10 +46,13 @@ export function tileColumns(fontScale: number): 1 | 2 {
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 
+/** Clear space between a tab's last item, scrolled to the end, and the top of the + button: room to read the row. */
+export const LIST_END_GAP = 20;
+
 /**
  * The + button's top, measured from the bottom of the screen, plus a gap: the height a tab's last item must clear.
  */
-export function logButtonListBottom(safeBottom: number, os: "ios" | "android", gap = 8): number {
+export function logButtonListBottom(safeBottom: number, os: "ios" | "android", gap = LIST_END_GAP): number {
   return Math.ceil(safeBottom + LOG_BUTTON_LIFT[os] + LOG_BUTTON.height + gap);
 }
 
@@ -97,4 +100,14 @@ export function fitSheetDetents(content: number, max: number): number[] {
   if (share >= 1) return [1];
   // Rounded up to a hundredth, so the content is never a sliver short.
   return [Math.min(1, Math.ceil(share * 100) / 100)];
+}
+
+/**
+ * Label and value rows in one group (macros, the Energy core's parts) share a layout: if any row's label and value do
+ * not fit side by side in the width, with the gap between them, every row in the group puts its value on a line of
+ * its own. Widths are in points; a row with no value (numbers hidden) never needs to stack.
+ */
+export function stackLabelRows(rows: ReadonlyArray<{ label: number; value: number }>, width: number, gap: number): boolean {
+  if (width <= 0) return false;
+  return rows.some((r) => r.value > 0 && r.label + gap + r.value > width);
 }

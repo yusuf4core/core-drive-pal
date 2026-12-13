@@ -1,4 +1,4 @@
-import { ENERGY_FILLS } from "@4core/core/cores";
+import { clampCorePct, ENERGY_FILLS } from "@4core/core/cores";
 import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
@@ -32,7 +32,7 @@ export default function CoreSheet() {
   const today = useTodayCores();
   if (!isCore(id)) return null;
   const core = CORES[id];
-  const pct = Math.round(today.cores?.[id] ?? 0);
+  const pct = clampCorePct(today.cores?.[id] ?? 0);
   const live = today.cores;
   return (
     <SheetScreen fit title={core.name} footer={<Button label={core.action} onPress={core.go} />}>
