@@ -13,6 +13,8 @@ import { useFuelActions } from "@/data/fuel";
 import { haptic } from "@/lib/haptics";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
+import { useFormat } from "@/lib/units";
+import { kjToKcal } from "@4core/core/units";
 import { Button, fonts, immersive, radius, space, useColours, Text, TextField } from "@/ui";
 
 type Found = { food: FoodItem; shared: boolean };
@@ -135,7 +137,9 @@ function ManualEntry({ code, offline, meal, onBack }: { code: string; offline: b
   const [form, setForm] = useState({ name: "", brand: "", servingGrams: "", kcal: "", protein: "", carbs: "", fat: "" });
   const [tried, setTried] = useState(false);
   const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
-  const food = manualFood({ barcode: code, ...form });
+  const fmt = useFormat();
+  const kcal = fmt.units.energy === "kj" && form.kcal.trim() && Number.isFinite(Number(form.kcal)) ? String(Math.round(kjToKcal(Number(form.kcal)))) : form.kcal;
+  const food = manualFood({ barcode: code, ...form, kcal });
   const save = () => {
     setTried(true);
     if (!food) return;
@@ -152,7 +156,7 @@ function ManualEntry({ code, offline, meal, onBack }: { code: string; offline: b
       <TextField label="Name" value={form.name} onChangeText={set("name")} error={tried && !form.name.trim() ? "Add a name" : null} autoFocus />
       <TextField label="Brand (optional)" value={form.brand} onChangeText={set("brand")} />
       <TextField label="Serving size (g or ml)" value={form.servingGrams} onChangeText={set("servingGrams")} placeholder="100" {...numeric} />
-      <TextField label="Calories per serving (kcal)" value={form.kcal} onChangeText={set("kcal")} error={tried && !food && form.name.trim() ? "Enter 1 to 5000 kcal" : null} {...numeric} />
+      <TextField label={`Energy per serving (${fmt.energyUnit})`} value={form.kcal} onChangeText={set("kcal")} error={tried && !food && form.name.trim() ? (fmt.units.energy === "kj" ? "Enter 4 to 20,900 kJ" : "Enter 1 to 5000 kcal") : null} {...numeric} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}><TextField label="Protein (g)" value={form.protein} onChangeText={set("protein")} placeholder="0" {...numeric} /></View>
         <View style={{ flex: 1 }}><TextField label="Carbs (g)" value={form.carbs} onChangeText={set("carbs")} placeholder="0" {...numeric} /></View>

@@ -8,12 +8,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
+import { useFormat } from "@/lib/units";
 import { Button, Card, EmptyState, space, Text, useColours, useToast } from "@/ui";
 
 const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? "Other";
 
 /** One exercise: the muscles it works, how to do it, and your history with it. */
 export default function ExerciseScreen() {
+  const fmt = useFormat();
   const c = useColours();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -65,7 +67,7 @@ export default function ExerciseScreen() {
         {stats ? (
           <>
             <Stat label="Best set" value={stats.bestSet} />
-            {stats.est1RM ? <Stat label="Estimated 1RM" value={`${stats.est1RM} kg`} /> : null}
+            {stats.est1RM ? <Stat label="Estimated 1RM" value={fmt.weight(stats.est1RM, 0)} /> : null}
             <Stat label="Sessions" value={String(stats.sessions)} />
             <Text variant="caption" tone="muted">{lastDoneText(stats.lastDone, localDateKey())}</Text>
           </>

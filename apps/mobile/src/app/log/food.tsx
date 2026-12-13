@@ -19,6 +19,8 @@ import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { db } from "@/lib/supabase";
+import { useFormat } from "@/lib/units";
+import { kjToKcal } from "@4core/core/units";
 import { Button, Chip, fixed, fonts, radius, SegmentedControl, space, useColours, useToast, Text, TextField } from "@/ui";
 
 type Tab = "search" | "quick" | "saved";
@@ -138,17 +140,18 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
 }
 
 function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
+  const fmt = useFormat();
   const c = useColours();
   const n = hit.entry ? hit.entry.nutrients : nutrientsForItem(hit.food, "serving", 1);
   const portion = hit.entry ? entryPortion(hit.entry) : spaceUnits(hit.food.servingLabel);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${hit.food.name}, ${portion}, ${n.kcal} kcal, ${n.protein} grams protein`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${hit.food.name}, ${portion}, ${fmt.energy(n.kcal)}, ${n.protein} grams protein`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{hit.food.name}</Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
       </View>
       <View style={{ alignItems: "flex-end" }}>
-        <Text variant="data" style={{ fontSize: 14 }}>{Math.round(n.kcal)} kcal</Text>
+        <Text variant="data" style={{ fontSize: 14 }}>{fmt.energy(n.kcal)}</Text>
         <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{n.protein} g P</Text>
       </View>
     </Pressable>
@@ -162,12 +165,15 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   const actions = useFuelActions();
   const [form, setForm] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "" });
   const [tried, setTried] = useState(false);
-  const errors = quickAddErrors(form);
+  const fmt = useFormat();
+  // Typed in kJ when the member uses kJ: the log is always kcal.
+  const inKcal = { ...form, kcal: fmt.units.energy === "kj" && form.kcal.trim() && Number.isFinite(Number(form.kcal)) ? String(Math.round(kjToKcal(Number(form.kcal)))) : form.kcal };
+  const errors = quickAddErrors(inKcal);
   const set = (k: keyof typeof form) => (t: string) => setForm((f) => ({ ...f, [k]: t }));
   const label = slotLabel(slotOf(meal));
   const add = () => {
     setTried(true);
-    const draft = quickAddDraft(form);
+    const draft = quickAddDraft(inKcal);
     if (!draft) return;
     actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
     toast(`Logged to ${label}`);
@@ -176,7 +182,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
   return (
     <View style={{ gap: space.md }}>
-      <TextField label="Calories (kcal)" value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder="450" />
+      <TextField label={`Energy (${fmt.energyUnit})`} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}><TextField label="Protein (g)" value={form.protein} onChangeText={set("protein")} {...numeric} placeholder="Optional" /></View>
         <View style={{ flex: 1 }}><TextField label="Carbs (g)" value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder="Optional" /></View>
@@ -192,6 +198,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
 // ---------------------------------------------------------------- Saved meals
 
 function SavedTab({ meal }: { meal: MealType }) {
+  const fmt = useFormat();
   const c = useColours();
   const saved = useSavedMeals();
   const actions = useFuelActions();
@@ -211,10 +218,10 @@ function SavedTab({ meal }: { meal: MealType }) {
               <Text variant="caption" style={{ color: fixed.white }}>Delete</Text>
             </Pressable>
           )}>
-            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.items.length} items, ${t.kcal} kcal`} accessibilityActions={[{ name: "delete", label: "Delete" }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.items.length} items, ${fmt.energy(t.kcal)}`} accessibilityActions={[{ name: "delete", label: "Delete" }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong">{m.name}</Text>
-                <Text variant="caption" tone="muted">{m.items.length} {m.items.length === 1 ? "item" : "items"} · {t.kcal} kcal · {t.protein} g P</Text>
+                <Text variant="caption" tone="muted">{m.items.length} {m.items.length === 1 ? "item" : "items"} · {fmt.energy(t.kcal)} · {t.protein} g P</Text>
               </View>
               <Text variant="label" tone="accent">Log</Text>
             </Pressable>

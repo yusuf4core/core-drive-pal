@@ -9,6 +9,8 @@ import Animated, {
 import { useReduceMotion } from "@/lib/motion";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import { useFormat } from "@/lib/units";
+import { energyValue } from "@4core/core/units";
 import { CountUp, radius, space, Text, useColours } from "@/ui";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -32,6 +34,7 @@ export function CalorieRing({
   const mid = size / 2;
   const circumference = 2 * Math.PI * r;
   const still = useReduceMotion();
+  const fmt = useFormat();
   const fill = useSharedValue(still ? pct : 0);
   useEffect(() => {
     fill.set(still ? pct : withTiming(pct, { duration: 900, easing: Easing.out(Easing.cubic) }));
@@ -40,7 +43,7 @@ export function CalorieRing({
   return (
     <View
       accessible
-      accessibilityLabel={`${fmtInt(Math.abs(Math.round(remaining)))} ${over ? "kcal over" : "kcal left"} of ${fmtInt(target)}`}
+      accessibilityLabel={`${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >
       <Svg
@@ -64,18 +67,18 @@ export function CalorieRing({
       </Svg>
       {/* Counts to the figure. Five digits or more drop a size so they stay inside the ring. */}
       <CountUp
-        value={Math.abs(Math.round(remaining))}
+        value={energyValue(Math.abs(remaining), fmt.units.energy)}
         format="grouped"
         variant="display"
         maxFontSizeMultiplier={1}
         style={{
           color: over ? c.danger : c.text,
-          ...(Math.abs(remaining) >= 10000 ? { fontSize: 24 } : null),
+          ...(energyValue(Math.abs(remaining), fmt.units.energy) >= 10000 ? { fontSize: 24 } : null),
         }}
       />
       {/* The ring is a fixed size, so its label stays inside it at any text size; the full figure is in the accessibility label. */}
       <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>
-        {over ? "kcal over" : "kcal left"}
+        {`${fmt.energyUnit} ${over ? "over" : "left"}`}
       </Text>
     </View>
   );

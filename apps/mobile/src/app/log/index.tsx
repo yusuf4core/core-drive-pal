@@ -10,6 +10,7 @@ import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
+import { useFormat } from "@/lib/units";
 import { fonts, radius, space, Text, useColours } from "@/ui";
 
 /**
@@ -17,6 +18,7 @@ import { fonts, radius, space, Text, useColours } from "@/ui";
  * Speed: water is one tap here, and yesterday's meals and recent foods open the confirm sheet in one tap.
  */
 export default function LogSheet() {
+  const fmt = useFormat();
   const c = useColours();
   const today = localDateKey();
   const meal = slotForHour(new Date().getHours());
@@ -78,7 +80,7 @@ export default function LogSheet() {
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">Add water</Text>
-                <Text variant="caption" tone="muted">{formatLitres(waterMl)} L{cores ? ` of ${formatLitres(cores.targets.waterMl)} L today` : " today"}</Text>
+                <Text variant="caption" tone="muted">{fmt.liquidTotal(waterMl)}{cores ? ` of ${fmt.liquidTotal(cores.targets.waterMl)} today` : " today"}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -97,8 +99,8 @@ export default function LogSheet() {
                     key={s.slot}
                     onSheet
                     testID={`copy-yesterday-${s.slot}`}
-                    label={`${s.label} · ${fmtInt(s.kcal)} kcal`}
-                    accessibilityLabel={`Copy yesterday’s ${s.label.toLowerCase()}, ${s.entries.length} items, ${fmtInt(s.kcal)} kcal`}
+                    label={`${s.label} · ${fmt.energy(s.kcal)}`}
+                    accessibilityLabel={`Copy yesterday’s ${s.label.toLowerCase()}, ${s.entries.length} items, ${fmt.energy(s.kcal)}`}
                     onPress={() => openConfirm({ drafts: draftsFromEntries(s.entries, "copy"), meal: s.slot, date: today })}
                   />
                 ))}

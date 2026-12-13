@@ -21,10 +21,13 @@ import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
+import { useUnits } from "@/lib/prefs";
+import { formatWeight } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 
 /** A planned session: every exercise with its sets, reps, rest and target RIR, and Start workout. */
 export default function SessionScreen() {
+  const unit = useUnits().weight;
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { dayId } = useLocalSearchParams<{ dayId: string }>();
@@ -138,7 +141,7 @@ export default function SessionScreen() {
                 {e.plannedSets.map((s, n) => (
                   <View key={n} style={{ flexDirection: "row", gap: space.md }}>
                     <Text variant="caption" tone="muted" style={{ width: 44 }}>Set {n + 1}</Text>
-                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name)}</Text>
+                    <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit)}</Text>
                   </View>
                 ))}
               </View>
@@ -167,6 +170,7 @@ export default function SessionScreen() {
 
 /** Advanced mode, under an exercise: %1RM, the e1RM trend and failure guidance, each with its (i). */
 function AdvancedLines({ e, history, today }: { e: { exerciseId: string; name: string; reps: string; targetRpe: number }; history: Parameters<typeof e1rmTrend>[0]; today: string }) {
+  const unit = useUnits().weight;
   const t = { id: e.exerciseId, name: e.name, reps: e.reps, targetRpe: e.targetRpe };
   const pct = pct1rmFor(t);
   const trend = pct === null ? null : e1rmTrend(history, e.exerciseId, today);
@@ -180,7 +184,7 @@ function AdvancedLines({ e, history, today }: { e: { exerciseId: string; name: s
   );
   return (
     <View style={{ gap: space.xxs }}>
-      {pct !== null ? line(`About ${pct}% of 1RM${trend ? `: about ${Math.round((trend.kg * pct) / 100 / 2.5) * 2.5} kg` : ""}`, "pct1rm") : null}
+      {pct !== null ? line(`About ${pct}% of 1RM${trend ? `: about ${formatWeight(Math.round((trend.kg * pct) / 100 / 2.5) * 2.5, unit, 0)}` : ""}`, "pct1rm") : null}
       {pct !== null ? line(trend ? e1rmLine(trend) : "e1RM: log a set of 10 reps or fewer to see it", "e1rm") : null}
       {failure ? line(failure, "failure") : null}
     </View>

@@ -17,10 +17,12 @@ import { useComments, usePost, usePostActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
 import { useKeyboardHeight } from "@/lib/keyboard";
 import { choose, type Choice } from "@/lib/choose";
+import { useUnits } from "@/lib/prefs";
 import { Card, EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
 
 /** A post in full: the whole workout, and its comments. */
 export default function PostScreen() {
+  const unit = useUnits().weight;
   const c = useColours();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
@@ -56,7 +58,7 @@ export default function PostScreen() {
             {p.workout.exercises.map((e, i) => (
               <View key={`${e.exerciseId}-${i}`} style={{ gap: space.xs }}>
                 <Text variant="bodyStrong">{e.name}</Text>
-                <Text variant="caption" tone="muted">{e.sets.map((s) => setText(s, e.exerciseId, e.name)).join(", ")}</Text>
+                <Text variant="caption" tone="muted">{e.sets.map((s) => setText(s, e.exerciseId, e.name, unit)).join(", ")}</Text>
               </View>
             ))}
           </Card>

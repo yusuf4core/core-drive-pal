@@ -6,12 +6,14 @@ import { useRef, type ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import { useFormat } from "@/lib/units";
 import { fixed, radius, space, useColours, Text } from "@/ui";
 
 type Props = { entry: LogEntry; onEdit: () => void; onDelete: () => void };
 
 /** A logged food. Tap to edit; swipe left for Edit and Delete. Screen readers get both as actions. */
 export function FoodRow({ entry, onEdit, onDelete }: Props) {
+  const fmt = useFormat();
   const c = useColours();
   const ref = useRef<SwipeableMethods>(null);
   // At accessibility text sizes three columns squeeze the name into broken words, so the row stacks.
@@ -32,7 +34,7 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
       <Pressable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={`${entry.name}, ${portion}, ${fmtInt(entry.nutrients.kcal)} kcal, ${fmtGrams(entry.nutrients.protein)} protein`}
+        accessibilityLabel={`${entry.name}, ${portion}, ${fmt.energy(entry.nutrients.kcal)}, ${fmtGrams(entry.nutrients.protein)} protein`}
         accessibilityHint="Opens it to edit"
         accessibilityActions={[{ name: "edit", label: "Edit" }, { name: "delete", label: "Delete" }]}
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "delete" ? onDelete() : onEdit())}
@@ -64,9 +66,10 @@ function HiddenAtRest({ progress, children }: { progress: SharedValue<number>; c
 }
 
 function Macros({ entry, row }: { entry: LogEntry; row?: boolean }) {
+  const fmt = useFormat();
   return (
     <View style={row ? { flexDirection: "row", flexWrap: "wrap", columnGap: space.md } : { alignItems: "flex-end" }}>
-      <Text variant="data" style={{ fontSize: 14 }}>{fmtInt(entry.nutrients.kcal)} kcal</Text>
+      <Text variant="data" style={{ fontSize: 14 }}>{fmt.energy(entry.nutrients.kcal)}</Text>
       <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{fmtGrams(entry.nutrients.protein)} P</Text>
     </View>
   );

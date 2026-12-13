@@ -1,4 +1,6 @@
-import { canFluidMl, formatLitres } from "@4core/core/cores";
+import { canFluidMl } from "@4core/core/cores";
+import { liquidToMl } from "@4core/core/units";
+import { useFormat } from "@/lib/units";
 import { localDateKey } from "@4core/core/data";
 import { waterAmountError } from "@4core/core/fuel";
 import { router } from "expo-router";
@@ -16,7 +18,10 @@ export default function WaterSheet() {
   const { cores } = useTodayCores();
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
-  const ml = Number(text);
+  const fmt = useFormat();
+  const oz = fmt.units.liquid === "fl-oz";
+  // Typed in fl oz when the member uses them: the log is always ml.
+  const ml = oz ? liquidToMl(Number(text), "fl-oz") : Number(text);
   const error = waterAmountError(ml);
   const canMl = canFluidMl((food.data ?? []).filter((e) => e.date === localDateKey()));
   const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
@@ -27,16 +32,16 @@ export default function WaterSheet() {
     router.back();
   };
   return (
-    <SheetScreen title="Water log" footer={<Button label={text ? `Add ${Math.round(ml) || 0} ml` : "Add"} onPress={() => add(Math.round(ml))} disabled={!text} />}>
+    <SheetScreen title="Water log" footer={<Button label={text ? `Add ${oz ? `${Number(text) || 0} fl oz` : `${Math.round(ml) || 0} ml`}` : "Add"} onPress={() => add(Math.round(ml))} disabled={!text} />}>
       <View>
-        <Text variant="display">{formatLitres(total)} L</Text>
-        <Text tone="muted">of {formatLitres(cores?.targets.waterMl ?? 0)} L today{canMl > 0 ? `, including ${canMl} ml from 4Core cans` : ""}</Text>
+        <Text variant="display">{fmt.liquidTotal(total)}</Text>
+        <Text tone="muted">of {fmt.liquidTotal(cores?.targets.waterMl ?? 0)} today{canMl > 0 ? `, including ${fmt.liquid(canMl)} from 4Core cans` : ""}</Text>
       </View>
-      <TextField label="Custom amount (ml)" value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder="750" autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
+      <TextField label={`Custom amount (${oz ? "fl oz" : "ml"})`} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        {[330, 750, 1000].map((v) => <Chip key={v} label={`${v} ml`} onPress={() => add(v)} />)}
+        {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => <Chip key={v} label={oz ? `${v} fl oz` : `${v} ml`} onPress={() => add(oz ? liquidToMl(v, "fl-oz") : v)} />)}
       </View>
-      <Text variant="caption" tone="muted">Each 4Core can adds 330 ml of fluid. Caffeine never fills a core.</Text>
+      <Text variant="caption" tone="muted">Each 4Core can adds {fmt.liquid(330)} of fluid. Caffeine never fills a core.</Text>
     </SheetScreen>
   );
 }
