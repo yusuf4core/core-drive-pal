@@ -102,7 +102,7 @@ export default function SessionScreen() {
             </View>
             <Text variant="caption" tone="muted">Hard sets your plan gives each muscle this week.</Text>
             {muscles.map((m) => (
-              <View key={m.region} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <View key={m.muscle} style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Text variant="body">{m.label}</Text>
                 <Text variant="data" style={{ fontSize: 14 }}>{weeklySetsText(m.sets)}</Text>
               </View>

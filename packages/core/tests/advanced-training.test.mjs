@@ -57,7 +57,10 @@ describe("weekly sets, deloads and failure", () => {
   const answers = { ...defaultPlanAnswers(), goal: "build", days: 4, experience: "intermediate", age: 30 };
   it("counts hard sets per muscle, half for helpers, most first", () => {
     const rows = weeklySetsByMuscle({ days: [{ exercises: [{ ...bench, sets: 4, reps: "6-8", restSec: 150, targetRpe: 8 }, { id: "run-distance", name: "Run", sets: 4, reps: "800", restSec: 120, targetRpe: 8 }] }] });
-    expect(rows[0]).toMatchObject({ region: "chest", sets: 4 });
+    expect(rows[0]).toMatchObject({ muscle: "chest", label: "Chest", sets: 4 });
+    // Bench: chest 1 a set, triceps and front shoulders 0.5. The run counts 0.
+    expect(rows.find((r) => r.muscle === "shoulders")?.sets).toBe(2);
+    expect(rows.find((r) => r.muscle === "quads")).toBeUndefined();
     expect(rows.every((r) => r.sets >= 1)).toBe(true);
     expect(weeklySetsText(12)).toBe("12 sets");
     expect(weeklySetsText(6.5)).toBe("about 7 sets");

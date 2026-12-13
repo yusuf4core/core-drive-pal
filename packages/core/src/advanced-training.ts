@@ -1,8 +1,8 @@
 // Advanced mode (Settings, off by default): the numbers behind a plan, each with an explanation. Off, the app says
 // the same things in plain words (plainRir in workout-session.ts). PLAN_ENGINE.md, Advanced mode. Pure.
 import { canonicalExerciseId } from "./exercises.ts";
-import { weightsForExercise } from "./muscle-map.ts";
-import { REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
+import { MUSCLE_LABEL } from "./train.ts";
+import { PLAN_MUSCLES, weightedSets, type PlanMuscle } from "./training-plan.ts";
 import { DELOAD_SUMMARY } from "./plan-engine.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type Programme, type WorkoutEntry } from "./programmes.ts";
 import { countsReps, rirFor } from "./workout-session.ts";
@@ -29,7 +29,7 @@ export const ADVANCED_TERMS: Record<TermId, { title: string; body: string }> = {
   },
   "weekly-sets": {
     title: "Weekly sets per muscle",
-    body: "Hard sets (within about 3 reps of failure) a muscle gets in a week, with half a set for muscles that only help. Around 10 to 20 a week suits most people. More is not always better if you cannot recover from it.",
+    body: "Hard sets (about 3 reps from failure) a muscle gets in a week. A set counts 1 for the muscle a lift mainly trains, half for muscles that help, like front shoulders in a press. Around 10 to 20 suits most people.",
   },
   deload: {
     title: "Deload week",
@@ -87,17 +87,13 @@ export function e1rmLine(trend: { kg: number; changeKg: number | null }): string
   return `e1RM ${trend.kg} kg${change}`;
 }
 
-/** Hard sets a week per muscle in a plan's sessions, most first. Muscles that only help count half (weightsForExercise). */
-export function weeklySetsByMuscle(programme: Pick<Programme, "days">): Array<{ region: MuscleRegion; label: string; sets: number }> {
-  const out = new Map<MuscleRegion, number>();
-  for (const d of programme.days) {
-    for (const e of d.exercises) {
-      if (!countsReps(e.id, e.name)) continue;
-      for (const w of weightsForExercise(e.id, e.name)) out.set(w.region, (out.get(w.region) ?? 0) + w.weight * e.sets);
-    }
-  }
-  return [...out]
-    .map(([region, sets]) => ({ region, label: REGION_LABELS[region], sets: Math.round(sets * 2) / 2 }))
+/**
+ * Weekly hard sets per muscle, counted the way the plan engine counts them (Pelland et al. 2026): 1 for the muscle an
+ * exercise mainly trains, 0.5 for each muscle it works indirectly. Conditioning and carries count 0. Biggest first.
+ */
+export function weeklySetsByMuscle(programme: Pick<Programme, "days">): Array<{ muscle: PlanMuscle; label: string; sets: number }> {
+  const totals = weightedSets(programme.days.flatMap((d) => d.exercises.map((e) => ({ id: canonicalExerciseId(e.id, e.name), sets: e.sets }))));
+  return PLAN_MUSCLES.map((muscle) => ({ muscle, label: MUSCLE_LABEL[muscle], sets: Math.round(totals[muscle] * 2) / 2 }))
     .filter((r) => r.sets >= 1)
     .sort((a, b) => b.sets - a.sets || a.label.localeCompare(b.label));
 }
