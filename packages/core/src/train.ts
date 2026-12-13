@@ -82,14 +82,14 @@ const MUSCLE_LABEL: Record<PlanMuscle, string> = {
 };
 
 /** "Why this plan": the split and why, weekly sets per muscle, the training rules and the research behind them. */
-export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days" | "summary">, opts: { split?: Split | null; details?: PlanDetails | null; age: number; chosenMinutes?: number | null }): PlanReasoning {
+export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days" | "summary">, opts: { split?: Split | null; details?: PlanDetails | null; age: number; chosenMinutes?: number | null; band?: [number, number] | null }): PlanReasoning {
   const split = SPLITS.find((s) => s.id === opts.split) ?? null;
   const strength = plan.days.filter((d) => !isCardioDay(d));
   const computed = weightedSets(strength.flatMap((d) => d.exercises.map((e) => ({ id: e.id, sets: e.sets }))));
   const sets = { ...computed, ...(opts.details?.muscleSets ?? {}) };
   const avgMinutes = averageSessionMinutes(strength);
   const chosen = opts.chosenMinutes ? (opts.age > 0 && opts.age < 18 ? Math.min(60, opts.chosenMinutes) : opts.chosenMinutes) : null;
-  const band = opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
+  const band = opts.band ?? opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
   const deload = plan.deloadEvery > 0 ? `Every ${ordinal(plan.deloadEvery)} week is a deload: lighter weights, same reps.` : null;
   return {
     splitName: split && split.id !== "auto" ? split.label : plan.name,

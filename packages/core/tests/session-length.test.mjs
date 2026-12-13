@@ -27,3 +27,16 @@ describe("session length", () => {
     expect(planReasoning({ name: "x", daysPerWeek: 1, deloadEvery: 0, summary: "", days: [day(55)] }, { age: 16, chosenMinutes: 75 }).lengthNote).toBeNull();
   });
 });
+
+describe("Why this plan uses the engine's band", () => {
+  it("Some experience, Build muscle: 10 to 14, not the old 12 to 24", async () => {
+    const { engineSetsBand } = await import("../src/onboarding-flow.ts");
+    const prefs = { experience: "intermediate", engine: { goal: "build", sessionMinutes: 60 } };
+    expect(engineSetsBand(prefs, 32)).toEqual([10, 14]);
+    expect(engineSetsBand({ ...prefs, experience: "beginner" }, 32)).toEqual([8, 10]);
+    expect(engineSetsBand({ ...prefs, experience: "advanced" }, 16)).toEqual([12, 12]);
+    expect(engineSetsBand({ experience: "beginner" }, 30)).toBeNull();
+    const why = planReasoning({ name: "x", daysPerWeek: 1, deloadEvery: 0, summary: "", days: [] }, { age: 32, band: engineSetsBand(prefs, 32) });
+    expect(why.targetBand).toEqual([10, 14]);
+  });
+});

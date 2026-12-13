@@ -188,6 +188,13 @@ export const VOLUME_BANDS: Record<PlanGoal, Record<Experience, readonly [number,
   lean: { beginner: [4, 6], intermediate: [4, 8], advanced: [6, 8] },
   lose: { beginner: [8, 10], intermediate: [8, 12], advanced: [10, 12] },
 };
+/** Weekly sets per main muscle for a goal and experience (not endurance event phases or deloads), capped under 18. */
+export function strengthBand(goal: PlanGoal | "event", experience: Experience, age: number): [number, number] {
+  const g: PlanGoal = goal === "event" ? "perform" : goal === "lose" && age < 18 ? "maintain" : goal;
+  const band = VOLUME_BANDS[g]?.[experience] ?? VOLUME_BANDS[g]?.beginner ?? VOLUME_BANDS.build.beginner;
+  return age > 0 && age < 18 ? [Math.min(band[0], YOUTH_MAX_SETS), Math.min(band[1], YOUTH_MAX_SETS)] : [band[0], band[1]];
+}
+
 /** Endurance events: weekly sets per main muscle by phase. */
 export const ENDURANCE_SETS: Record<Phase, number> = { base: 6, build: 4, peak: 3, taper: 2 };
 export const YOUTH_MAX_SETS = 12;
@@ -848,9 +855,8 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
   const longCap = Math.min(a.age < 18 ? YOUTH_MAX_MINUTES : Infinity, info?.family === "ride" && event?.level.size ? SIZE_LONG[event.level.size] : (info?.longCap ?? 60));
 
   // Strength band.
-  let band: readonly [number, number] = VOLUME_BANDS[goal][a.experience];
+  let band: readonly [number, number] = strengthBand(a.goal, a.experience, a0.age);
   if (info && ["run", "tri", "duathlon", "ride", "swim", "hike"].includes(info.family) && phase) band = [ENDURANCE_SETS[phase], ENDURANCE_SETS[phase] + 2];
-  if (a.age < 18) band = [Math.min(band[0], YOUTH_MAX_SETS), Math.min(band[1], YOUTH_MAX_SETS)];
   if (deload) band = [Math.max(1, Math.round(band[0] * 0.6)), Math.max(1, Math.round(band[1] * 0.6))];
 
   let days: ProgrammeDay[];
