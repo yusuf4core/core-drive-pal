@@ -7,13 +7,12 @@ import { File } from "expo-file-system";
 import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import * as MediaLibrary from "expo-media-library/legacy";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { haptic } from "@/lib/haptics";
-import { reportContext, startedAt } from "@/lib/support";
+import { reportContext } from "@/lib/support";
 import { db } from "@/lib/supabase";
 import { Button, Chip, SegmentedControl, Text, TextField, radius, space, useColours, useToast } from "@/ui";
 
@@ -32,25 +31,18 @@ async function readyShot(uri: string): Promise<ArrayBuffer> {
 export default function ReportSheet() {
   const c = useColours();
   const toast = useToast();
-  const params = useLocalSearchParams<{ kind?: string }>();
+  // From shake to report: the screen the member was on, captured by the app before the sheet opened.
+  const params = useLocalSearchParams<{ kind?: string; shot?: string }>();
   const [kind, setKind] = useState<ReportKind>(params.kind === "idea" ? "idea" : "bug");
   const [body, setBody] = useState("");
-  const [shot, setShot] = useState<string | null>(null);
+  const [shot, setShot] = useState<string | null>(params.shot ?? null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const context = useMemo(reportContext, []);
   const copy = REPORT_COPY[kind];
   const error = tried ? reportBodyError(body) : null;
 
-  const lastScreenshot = async () => {
-    const { granted } = await MediaLibrary.requestPermissionsAsync(false, ["photo"]);
-    if (!granted) return toast("Allow access to your photos to attach a screenshot.", "error");
-    const page = await MediaLibrary.getAssetsAsync({ first: 30, mediaType: "photo", sortBy: [[MediaLibrary.SortBy.creationTime, false]], createdAfter: startedAt });
-    const found = page.assets.find((a) => a.mediaSubtypes?.includes("screenshot"));
-    if (!found) return toast("No screenshot taken in 4Core since you opened it. Choose one instead.", "error");
-    const info = await MediaLibrary.getAssetInfoAsync(found);
-    setShot(info.localUri ?? found.uri);
-  };
+  // The system photo picker: the member sees their library, the app gets only the photo they pick. No permission.
   const choose = async () => {
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, exif: false });
     if (!picked.canceled && picked.assets[0]) setShot(picked.assets[0].uri);
@@ -87,8 +79,7 @@ export default function ReportSheet() {
           </View>
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            <Chip label="My last screenshot" onPress={() => void lastScreenshot()} />
-            <Chip label="Choose one" onPress={() => void choose()} />
+            <Chip label="Choose a photo" onPress={() => void choose()} />
           </View>
         )}
       </View>

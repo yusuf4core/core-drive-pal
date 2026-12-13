@@ -1,5 +1,6 @@
-// Shake the phone to report a bug (Settings > Help, on by default). Two strong jolts within a second open the report
-// sheet with this screen attached. Needs expo-sensors in the build; without it, shaking does nothing.
+// Shake the phone to report a bug (Settings > Help, on by default). Two strong jolts within a second capture this
+// screen (the app's own view, nothing from Photos) and open the report sheet with it attached, to keep or remove.
+// Needs expo-sensors and react-native-view-shot in the build; without them, shaking does nothing or attaches nothing.
 import { router, usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
 import { noteScreen } from "./support";
@@ -9,6 +10,17 @@ import { isHelpScreen } from "./support";
 
 type Sub = { remove(): void };
 type Accel = { setUpdateInterval(ms: number): void; addListener(cb: (m: { x: number; y: number; z: number }) => void): Sub };
+
+/** A JPEG of what the app is showing now, in the app's cache. Null where the build has no view capture. */
+async function captureAppScreen(): Promise<string | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const shot = require("react-native-view-shot") as { captureScreen(o: { format: "jpg"; quality: number; result: "tmpfile" }): Promise<string> };
+    return await shot.captureScreen({ format: "jpg", quality: 0.8, result: "tmpfile" });
+  } catch {
+    return null;
+  }
+}
 
 function accelerometer(): Accel | null {
   try {
@@ -42,7 +54,9 @@ export function ShakeToReport({ enabled }: { enabled: boolean }) {
         if (now - last < 1000 && now - opened > 4000 && !isHelpScreen(pathRef.current) && !MOVING.test(pathRef.current)) {
           opened = now;
           haptic.warning();
-          router.push({ pathname: "/settings/report", params: { kind: "bug" } });
+          void captureAppScreen().then((shot) =>
+            router.push({ pathname: "/settings/report", params: shot ? { kind: "bug", shot } : { kind: "bug" } }),
+          );
         }
         last = now;
       });

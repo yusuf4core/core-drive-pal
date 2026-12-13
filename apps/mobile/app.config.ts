@@ -62,8 +62,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-image-picker",
       {
-        photosPermission: "Choose photos from your library for progress photos, which stay private to you, or for a card you share.",
-        cameraPermission: "4Core uses the camera to read food barcodes, and to take progress photos and photos for share cards.",
+        // Photos are picked with the system photo picker (profile photo, progress photos, share cards, Squad posts, bug
+        // reports), which hands over only the photos chosen and needs no permission. So no full library access is asked.
+        photosPermission: false,
+        cameraPermission: "4Core uses the camera to read food barcodes, and to take your profile photo, progress photos and photos for share cards.",
         microphonePermission: false,
       },
     ],
@@ -71,14 +73,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-camera",
       {
         // Asked only on the first barcode scan, after a one-line primer in the app.
-        cameraPermission: "4Core uses the camera to read food barcodes, and to take progress photos and photos for share cards.",
+        cameraPermission: "4Core uses the camera to read food barcodes, and to take your profile photo, progress photos and photos for share cards.",
         recordAudioAndroid: false,
       },
     ],
     [
       "expo-media-library",
       {
-        photosPermission: "Choose photos from your library for progress photos, which stay private to you, or for a card you share.",
+        // Saving share cards needs add-only access. Nothing reads the library.
+        photosPermission: false,
         savePhotosPermission: "4Core saves your share cards to Photos.",
         isAccessMediaLocationEnabled: false,
         granularPermissions: ["photo"],

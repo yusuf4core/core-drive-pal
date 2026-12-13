@@ -20,9 +20,6 @@ export function noteScreen(path: string): void {
   if (!isHelpScreen(path)) lastScreen = path;
 }
 
-/** When this run of the app started: only screenshots taken since then are offered. */
-export const startedAt = Date.now();
-
 export function reportContext(): ReportContext {
   return {
     appVersion: appVersion(),
