@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { accountDeleted, currentConsents, DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, exportFileName, exportSummary } from "../src/account.ts";
+import { accountDeleted, analyticsAllowed, ANALYTICS_CONSENT, currentConsents, DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, exportFileName, exportSummary } from "../src/account.ts";
 
 describe("export my data", () => {
   it("names the file by the member's day", () => {
@@ -67,5 +67,27 @@ describe("delete account, step by step", () => {
     expect(text).toContain("account u-1 stopped at the auth-user step after 3 tries");
     expect(text).toContain("1 file deleted; auth user not deleted yet");
     expect(text).not.toMatch(/@/);
+  });
+});
+
+describe("usage analytics consent", () => {
+  it("is off until the member turns it on", () => {
+    expect(analyticsAllowed(undefined)).toBe(false);
+    expect(analyticsAllowed(null)).toBe(false);
+    expect(analyticsAllowed({})).toBe(false);
+    expect(analyticsAllowed({ marketing: true, health_data: true })).toBe(false);
+    expect(analyticsAllowed({ analytics: true })).toBe(true);
+  });
+  it("follows the newest answer, so turning it off stops it", () => {
+    const records = [
+      { kind: "analytics", granted: true, created_at: "2026-12-01T10:00:00Z" },
+      { kind: "analytics", granted: false, created_at: "2026-12-10T10:00:00Z" },
+    ];
+    expect(analyticsAllowed(currentConsents(records))).toBe(false);
+  });
+  it("says what is collected and that health data never is", () => {
+    expect(ANALYTICS_CONSENT.label).toBe("Usage analytics");
+    expect(ANALYTICS_CONSENT.detail).toMatch(/random ID/);
+    expect(ANALYTICS_CONSENT.detail).toMatch(/Never your health data/);
   });
 });

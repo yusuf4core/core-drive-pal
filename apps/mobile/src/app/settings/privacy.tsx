@@ -1,16 +1,14 @@
 // Privacy and safety: who can find and message you, leagues, blocked members, connected apps, consent and the policy.
-import { getConsents, setConsent } from "@4core/api";
+import { ANALYTICS_CONSENT, analyticsAllowed } from "@4core/core/account";
 import { FIND_ME_OPTIONS } from "@4core/core/squad";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { Alert, Linking } from "react-native";
+import { useConsents, useSetConsent } from "@/data/consents";
 import { useIsAdmin } from "@/data/moderation";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useBlocked, useFriendActions } from "@/data/squad";
-import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
-import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 
 const PRIVACY_URL = "https://app.4corefuel.com/privacy";
@@ -18,8 +16,6 @@ const PRIVACY_URL = "https://app.4corefuel.com/privacy";
 export default function PrivacyScreen() {
   const c = useColours();
   const toast = useToast();
-  const uid = useAuth().session?.user.id ?? "-";
-  const qc = useQueryClient();
   const s = useSettings().data;
   const update = useUpdateSettings();
   const blocked = useBlocked();
@@ -29,13 +25,10 @@ export default function PrivacyScreen() {
     haptic.selection();
     update.mutate(patch, { onError: () => toast("Could not save. Check your connection.", "error") });
   };
-  const consentsKey = ["consents", uid];
-  const consents = useQuery({ queryKey: consentsKey, queryFn: () => getConsents(db) }).data;
-  const marketing = useMutation({
-    mutationFn: (granted: boolean) => setConsent(db, "marketing", granted),
-    onSuccess: () => qc.invalidateQueries({ queryKey: consentsKey }),
-    onError: () => toast("That didn’t save. Check your connection and try again.", "error"),
-  });
+  const consents = useConsents().data;
+  const notSaved = () => toast("That didn’t save. Check your connection and try again.", "error");
+  const marketing = useSetConsent("marketing");
+  const analytics = useSetConsent("analytics");
 
   const withdrawHealth = () =>
     Alert.alert(
@@ -109,8 +102,13 @@ export default function PrivacyScreen() {
         <ListGroup title="Your consent">
           {consents.health_data !== undefined ? <ListRow label="Health data" detail="Given at sign-up. Needed for 4Core to work." onPress={withdrawHealth} /> : null}
           {consents.marketing !== undefined ? (
-            <ListRow label="News and offers" detail="By email, now and then" toggle={{ value: marketing.isPending ? (marketing.variables ?? false) : consents.marketing, onChange: (v: boolean) => marketing.mutate(v) }} />
+            <ListRow label="News and offers" detail="By email, now and then" toggle={{ value: marketing.isPending ? (marketing.variables ?? false) : consents.marketing, onChange: (v: boolean) => marketing.mutate(v, { onError: notSaved }) }} />
           ) : null}
+          <ListRow
+            label={ANALYTICS_CONSENT.label}
+            detail={ANALYTICS_CONSENT.detail}
+            toggle={{ value: analytics.isPending ? (analytics.variables ?? false) : analyticsAllowed(consents), onChange: (v: boolean) => analytics.mutate(v, { onError: notSaved }) }}
+          />
         </ListGroup>
       ) : null}
       <ListGroup>
