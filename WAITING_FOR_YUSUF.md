@@ -43,17 +43,13 @@ Things only you can do. Everything else is built around them, behind a flag or p
    going to Production needs Google’s verification and a security assessment. Google Auth Platform > Verification
    centre. Until then the cap of 90 keeps us inside the 100-user limit.
 
-4. **Strava API app.** strava.com asked for a sign-in, so I couldn’t make it. Sign in, then go to
-   https://www.strava.com/settings/api and create the app:
-   - Application name: `4Core`
-   - Category: Training
-   - Website: `https://app.4corefuel.com`
-   - Authorization Callback Domain: `tktivfmhqliokvobhwnz.supabase.co`
-   - Upload the 4Core icon, accept the API Agreement.
-   Then in Supabase > Edge Functions > Secrets add `STRAVA_CLIENT_ID` (the number on that page) and
-   `STRAVA_CLIENT_SECRET` (click Show on the Strava page and paste it yourself). Tell me when done and I’ll start the
-   webhook (an admin-only call to `connections` with `{"action":"strava-subscribe"}`).
-   Strava apps start limited to one athlete until Strava raises it: apply from the same page when ready.
+4. **Strava: connect your own account to finish the end-to-end test.** Done so far: the app and secrets are set, the
+   webhook is subscribed (`bun run strava:webhook`, subscription 397930), and the official Connect with Strava button and
+   Powered by Strava logo are in (screenshots in `docs/screenshots/strava/`). Left, and only you can do it (athlete limit
+   1, and it needs your Strava sign-in): open 4Core on your phone, Profile > Connected apps > Connect with Strava, allow,
+   then record or upload a short activity on Strava. Tell me and I check the connection, the webhook event and the
+   imported session, then mark this done. Apply for a higher athlete limit from https://www.strava.com/settings/api
+   with those screenshots.
 
 5. **Health Connect on Android.** Needs a native package and an Android build, which I can’t make here (no Java or
    Android SDK). Steps: `cd apps/mobile && bunx expo install react-native-health-connect expo-health-connect`, add the

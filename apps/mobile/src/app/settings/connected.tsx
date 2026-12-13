@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
+import { ConnectWithStrava, PoweredByStrava } from "@/components/strava/StravaBrand";
 import { useConnectedApps, useConnectionActions, type ConnectResult } from "@/data/connections";
 import { haptic } from "@/lib/haptics";
 import { healthConnectReady } from "@/lib/health-connect";
@@ -96,17 +97,22 @@ export default function ConnectedAppsScreen() {
             {shown.map((a) => {
               const connected = a.status === "connected";
               const line = !a.available && !a.status ? "Coming soon" : connectionLine(a.provider, a.status, a.lastSyncedAt ? Date.parse(a.lastSyncedAt) : null, now);
+              // Strava connects only through its own button, below.
+              const stravaButton = a.provider === "strava" && !connected;
               return (
                 <ListRow
                   key={a.provider}
                   label={a.name}
                   detail={`${a.what}\n${line}`}
-                  value={busy === a.provider ? "..." : connected ? "Disconnect" : a.available ? "Connect" : undefined}
-                  onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available ? () => void onConnect(a.provider) : undefined}
+                  value={busy === a.provider ? "..." : connected ? "Disconnect" : a.available && !stravaButton ? "Connect" : undefined}
+                  onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available && !stravaButton ? () => void onConnect(a.provider) : undefined}
                 />
               );
             })}
           </ListGroup>
+          {shown.some((a) => a.provider === "strava" && a.available && a.status !== "connected") ? (
+            <ConnectWithStrava disabled={busy !== null} onPress={() => void onConnect("strava")} style={{ marginHorizontal: space.xs }} />
+          ) : null}
           {anyConnected ? (
             <ListGroup>
               <ListRow label={busy === "sync" ? "Syncing..." : "Sync now"} onPress={busy ? undefined : () => void onSync()} />
@@ -118,6 +124,7 @@ export default function ConnectedAppsScreen() {
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
             Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service.
           </Text>
+          {shown.some((a) => a.provider === "strava") ? <PoweredByStrava style={{ paddingHorizontal: space.xs }} /> : null}
         </>
       )}
     </Screen>

@@ -7,6 +7,7 @@ import { Share2, Trophy, Users } from "lucide-react-native";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { PoweredByStrava } from "@/components/strava/StravaBrand";
 import { useWorkoutHistory } from "@/data/train";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 
@@ -91,6 +92,7 @@ export default function WorkoutScreen() {
         ) : (
           <Text variant="caption" tone="muted">Activities from Strava are private to you. They can’t be shared or posted.</Text>
         )}
+        {source === "Strava" ? <PoweredByStrava /> : null}
         {imported ? null : <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />}
       </ScrollView>
     </View>
