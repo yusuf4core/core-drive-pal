@@ -10,6 +10,7 @@ import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { useGameState, useProfile } from "@/data/queries";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import { useLastLeague } from "@/data/squad";
+import { useAdvancedMode } from "@/lib/advanced-mode";
 import { useDisplay } from "@/lib/display";
 import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, useColours, useToast } from "@/ui";
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;
   const level = levelFromXp(game?.xp ?? 0).title;
   const { logButtonSide } = useDisplay();
+  const advanced = useAdvancedMode();
 
   const signOut = async () => {
     await signOutOfProviders();
@@ -58,6 +60,7 @@ export default function ProfileScreen() {
       </ListGroup>
       <ListGroup title="Settings">
         <ListRow label="Display and sound" detail={`Log button on the ${LOG_BUTTON_SIDE_LABEL[logButtonSide].toLowerCase()}`} onPress={() => router.push("/settings/display")} />
+        <ListRow label="Training" detail={advanced ? "Advanced mode on" : "Advanced mode off"} onPress={() => router.push("/settings/training")} />
         <ListRow label="Your body" detail="How it usually responds" onPress={() => router.push("/settings/body")} />
         <ListRow label="Connected apps" detail="Strava, Google Health" onPress={() => router.push("/settings/connected")} />
         <ListRow label="Squad" detail="Friends, posts and leagues" onPress={() => router.push("/settings/squad")} />

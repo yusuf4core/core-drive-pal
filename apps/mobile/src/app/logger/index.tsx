@@ -52,6 +52,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { useDiscardWorkout, useFinishWorkout, useTrainActions } from "@/data/train";
 import { useCelebrations } from "@/lib/celebrations";
+import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text } from "@/ui";
@@ -266,13 +267,14 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
 
 function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
   const c = useColours();
+  const view = useTrainingView();
   return (
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="heading">{exerciseTitle(e.exerciseId, e.name, e.targetReps)}</Text>
           <Text variant="caption" tone="muted">
-            {[exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetText(e.targetReps, e.exerciseId, e.name) : null, liveTargetHint(e), restText(e.restSec)].filter(Boolean).join(" · ")}
+            {[exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetText(e.targetReps, e.exerciseId, e.name) : null, liveTargetHint(e, view), restText(e.restSec)].filter(Boolean).join(" · ")}
           </Text>
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={`Options for ${e.name}`} size={36} onPress={() => exerciseOptions(w, e)} />

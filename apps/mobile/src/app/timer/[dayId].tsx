@@ -8,6 +8,7 @@ import { Alert, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HexRing } from "@/components/HexRing";
 import { useActivePlan } from "@/data/queries";
+import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, EmptyState, space, Text, useColours } from "@/ui";
 
@@ -15,6 +16,7 @@ import { Button, Card, EmptyState, space, Text, useColours } from "@/ui";
 export default function SessionTimerScreen() {
   useKeepAwake();
   const c = useColours();
+  const view = useTrainingView();
   const insets = useSafeAreaInsets();
   const { dayId } = useLocalSearchParams<{ dayId: string }>();
   const day = useActivePlan().data?.programme.days.find((d) => d.id === dayId) ?? null;
@@ -39,7 +41,7 @@ export default function SessionTimerScreen() {
       <Stack.Screen options={{ title: day.title }} />
       <Card style={{ gap: space.xs }}>
         {day.exercises.map((e, i) => (
-          <Text key={i} variant="bodyStrong">{e.name} · {targetText(e.reps, e.id, e.name)}{targetHint(e) ? ` · ${targetHint(e)}` : ""}</Text>
+          <Text key={i} variant="bodyStrong">{e.name} · {targetText(e.reps, e.id, e.name)}{targetHint(e, view) ? ` · ${targetHint(e, view)}` : ""}</Text>
         ))}
       </Card>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.md }}>

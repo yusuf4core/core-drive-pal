@@ -118,7 +118,8 @@ describe("benchmarks", () => {
 
 describe("how hard to go", () => {
   it("is reps in reserve only where reps are counted, and an effort everywhere else", () => {
-    expect(targetHint({ id: "bench-press", name: "Barbell Bench Press", targetRpe: 8 })).toBe("2 RIR");
+    expect(targetHint({ id: "bench-press", name: "Barbell Bench Press", targetRpe: 8 })).toBe("Stop with 2 reps left");
+    expect(targetHint({ id: "bench-press", name: "Barbell Bench Press", targetRpe: 8 }, "advanced")).toBe("2 RIR · RPE 8");
     for (const ex of EXERCISES) {
       const t = { id: ex.id, name: ex.name, targetRpe: 8 };
       const reps = !ex.unit && ["strength", "bodyweight", "weighted-bodyweight", "band"].includes(ex.trackingType);
@@ -138,6 +139,7 @@ describe("how hard to go", () => {
           if (countsReps(e.id, e.name)) continue;
           seen.add(targetHint(e));
           expect(targetSummary(e)).not.toContain("RIR");
+          expect(targetSummary(e, "advanced")).not.toContain("RIR");
           expect(["Easy", "Steady", "Hard"]).toContain(targetHint(e));
         }
       }
@@ -163,7 +165,8 @@ describe("how hard to go", () => {
   it("a swap keeps how hard to go, in the new exercise’s own terms", () => {
     const sets = [{ id: "s", setType: "working", weightKg: 0, reps: 800, rpe: 7, done: false }];
     expect(liveTargetHint({ exerciseId: "run-distance", name: "Run", targetRir: null, sets })).toBe("Steady");
-    expect(liveTargetHint({ exerciseId: "bench-press", name: "Barbell Bench Press", targetRir: null, sets })).toBe("3 RIR");
+    expect(liveTargetHint({ exerciseId: "bench-press", name: "Barbell Bench Press", targetRir: null, sets })).toBe("Stop with 3 reps left");
+    expect(liveTargetHint({ exerciseId: "bench-press", name: "Barbell Bench Press", targetRir: null, sets }, "advanced")).toBe("3 RIR · RPE 7");
     expect(liveTargetHint({ exerciseId: "front-plank", name: "Front Plank", targetRir: 2, sets })).toBe("Hard");
   });
 });

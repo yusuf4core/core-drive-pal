@@ -350,6 +350,24 @@ and 6 moderate, 7 and up hard), and optionally how far and a note.
 | Surf | 3 | 4 | 5 | no |
 | Other | 3.5 | 5 | 7 | no |
 
+## Advanced mode
+
+Settings > Training > Advanced mode. Off by default, and kept on the phone (like celebration sounds), so it needs no
+migration.
+
+| | Off (plain words) | On |
+| --- | --- | --- |
+| How hard to go | “Stop with 2 reps left”, “All you’ve got, with good form” | “2 RIR · RPE 8” |
+| Load | Nothing extra | About 80% of 1RM, and the weight when an e1RM is known |
+| Progress | Nothing extra | e1RM for the lift, and the change on the 4 weeks before |
+| Volume | Nothing extra | Weekly sets per muscle for the plan, top 6 |
+| Deload | “Lighter week: fewer sets, same weights.” | “Deload week: about 30% fewer sets, same weights, RPE 7 at most.” |
+| Failure (0 RIR sets) | “Last set: as many good reps as you can. Stop when your form slips.” | “Last set to failure. Stop when form breaks.” |
+
+Every advanced number has an (i) with a short explanation (`ADVANCED_TERMS` in `advanced-training.ts`).
+%1RM is Epley from the reps plus RIR, to the nearest 5%. The e1RM uses working sets of 10 reps or fewer. Weekly sets
+count a helping muscle as half a set. The plan editor still shows RIR, because RIR is what it edits.
+
 ## Existing members
 
 The engine runs on saved answers. On the first launch after release, a member whose plan was never edited gets the new

@@ -920,7 +920,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     name: info ? info.name : GOAL_LABELS[goal],
     daysPerWeek: sessions.length,
     deloadEvery,
-    summary: phase ? `${phase[0]!.toUpperCase()}${phase.slice(1)} phase` : deload ? "Lighter week: fewer sets, same weights" : "Add reps before adding weight",
+    summary: phase ? `${phase[0]!.toUpperCase()}${phase.slice(1)} phase` : deload ? DELOAD_SUMMARY : "Add reps before adding weight",
     days: sessions,
   };
   return {
@@ -938,6 +938,9 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     notes,
   };
 }
+
+/** A deload week's programme summary, which is how the app knows the week is one. */
+export const DELOAD_SUMMARY = "Lighter week: fewer sets, same weights";
 
 /** “Mon: Upper. Tue: rest.” for tests and the design document. */
 export function weekLine(plan: EnginePlan): string {
