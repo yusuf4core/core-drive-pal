@@ -82,7 +82,7 @@ export function chatTime(at: number, nowMs: number, timeZone = "Europe/London"):
  */
 export function canSend(input: { kind: ChatKind; member: boolean; friends?: boolean; blocked?: boolean; messagingOn: boolean; otherMessagingOn?: boolean; suspended?: boolean }): { ok: true } | { ok: false; reason: string } {
   if (input.suspended) return { ok: false, reason: "Your account can’t send messages right now." };
-  if (!input.messagingOn) return { ok: false, reason: "Messaging is off. Turn it on in Settings, Squad." };
+  if (!input.messagingOn) return { ok: false, reason: "Messaging is off. Turn it on in Privacy and safety." };
   if (!input.member) return { ok: false, reason: "You’re not in this chat any more." };
   if (input.kind === "direct" && (!input.friends || input.blocked || input.otherMessagingOn === false)) return { ok: false, reason: "You can’t message this member." };
   return { ok: true };

@@ -46,7 +46,7 @@ describe("conversions", () => {
 describe("region defaults", () => {
   test("US, UK, Australia, Germany and unknown", () => {
     expect(U.unitsForRegion("US")).toEqual({ weight: "lb", distance: "mi", height: "ft-in", liquid: "fl-oz", energy: "kcal", weekStart: "sunday" });
-    expect(U.unitsForRegion("GB")).toEqual({ weight: "kg", distance: "mi", height: "ft-in", liquid: "ml", energy: "kcal", weekStart: "monday" });
+    expect(U.unitsForRegion("GB")).toEqual({ weight: "kg", distance: "km", height: "ft-in", liquid: "ml", energy: "kcal", weekStart: "monday" });
     expect(U.unitsForRegion("AU")).toEqual({ ...U.METRIC, energy: "kj", weekStart: "sunday" });
     expect(U.unitsForRegion("de")).toEqual(U.METRIC);
     expect(U.unitsForRegion(null)).toEqual(U.METRIC);
@@ -54,6 +54,8 @@ describe("region defaults", () => {
   test("bar weight follows the unit", () => {
     expect(defaultPrefs("US").barWeight).toBe(45);
     expect(defaultPrefs("GB").barWeight).toBe(20);
+    expect(defaultPrefs("GB").units).toMatchObject({ weight: "kg", distance: "km" });
+    expect(defaultPrefs("US").units).toMatchObject({ weight: "lb", distance: "mi" });
     expect(barForUnit(20, "kg", "lb")).toBe(45);
     expect(barForUnit(35, "lb", "kg")).toBe(15);
   });

@@ -1,4 +1,4 @@
-// Account: profile, email, password, how they sign in, their data, and deleting the account.
+// Account: email, password, how they sign in, their data, and deleting the account.
 import { deleteMyAccount } from "@4core/api";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +6,6 @@ import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Linking } from "react-native";
-import { useProfile } from "@/data/queries";
 import { deleteLocalPhotos } from "@/data/progress";
 import { useAuth } from "@/lib/auth";
 import { shareExport } from "@/lib/export-data";
@@ -25,7 +24,6 @@ export default function AccountScreen() {
   const client = useQueryClient();
   const { session } = useAuth();
   const uid = session?.user.id ?? "-";
-  const profile = useProfile().data;
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -100,7 +98,6 @@ export default function AccountScreen() {
   return (
     <Screen header={<Header title="Account" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
       <ListGroup>
-        <ListRow label="Profile" detail="Photo, name, username, bio" value={profile?.username ? `@${profile.username}` : undefined} onPress={() => router.push("/settings/profile")} />
         <ListRow label="Email" value={session?.user.email ?? ""} onPress={() => router.push("/settings/email")} accessibilityHint="Change your email" />
         <ListRow label={has("email") ? "Change password" : "Set a password"} onPress={() => router.push("/settings/password")} />
       </ListGroup>
