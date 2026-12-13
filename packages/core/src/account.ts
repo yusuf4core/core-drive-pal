@@ -67,7 +67,7 @@ export function exportSummary(data: { tables: Record<string, readonly unknown[]>
   return `${records}${files}`;
 }
 
-export type ConsentKind = "terms" | "privacy" | "health_data" | "marketing";
+export type ConsentKind = "terms" | "privacy" | "health_data" | "marketing" | "analytics";
 export type ConsentRecord = { kind: ConsentKind; granted: boolean; created_at: string };
 
 /** Each consent's current answer: the newest record wins. A kind never asked is left out. */
@@ -78,4 +78,18 @@ export function currentConsents(records: readonly ConsentRecord[]): Partial<Reco
     if (!seen || r.created_at > seen.created_at) newest.set(r.kind, r);
   }
   return Object.fromEntries([...newest].map(([kind, r]) => [kind, r.granted]));
+}
+
+/** The Usage analytics switch: its label and the one line under it. */
+export const ANALYTICS_CONSENT = {
+  label: "Usage analytics",
+  detail: "Which screens and features you use, with a random ID. Never your health data.",
+} as const;
+
+/**
+ * Analytics may run, and may make or keep its random ID, only once the member has turned Usage analytics on.
+ * Off until then for everyone, under 18s included: no answer, or an unknown one, is off.
+ */
+export function analyticsAllowed(consents: Partial<Record<ConsentKind, boolean>> | null | undefined): boolean {
+  return consents?.analytics === true;
 }
