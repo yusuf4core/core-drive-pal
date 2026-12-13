@@ -97,7 +97,7 @@ export default function FuelScreen() {
         {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}
       </Card>
 
-      <SectionLabel right={<Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text>}>Today’s meals</SectionLabel>
+      <SectionLabel right={day.count > 0 ? <Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text> : undefined}>Today’s meals</SectionLabel>
       {day.count === 0 && !food.isPending ? <Text tone="muted">Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.</Text> : null}
       {food.isPending ? <MealsSkeleton /> : null}
       {food.isPending ? null : day.slots.map((s) => {
