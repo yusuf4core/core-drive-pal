@@ -101,12 +101,20 @@ export default function PlansScreen() {
           </View>
         </Card>
       ))}
+      {/* One primary action: the plan made for you. Editing, events and a blank plan are secondary. */}
       <View style={{ gap: space.sm }}>
-        {event ? <Button label="Back to recommended plan" disabled={!recommended} onPress={() => recommended && switchTo(recommended.planId, recommended.name)} /> : null}
+        {event ? (
+          <Button label="Back to recommended plan" disabled={!recommended} onPress={() => recommended && switchTo(recommended.planId, recommended.name)} />
+        ) : (
+          <Button label={rebuild.isPending ? "Remaking your plan" : "Remake from my answers"} disabled={rebuild.isPending} onPress={() => rebuildFromAnswers()} />
+        )}
+        {event ? null : <Text variant="caption" tone="muted">A fresh plan made for you from your answers and history.</Text>}
+      </View>
+      <View style={{ gap: space.sm }}>
         <Button label={event ? "Change your event" : "Train for an event"} variant="secondary" onPress={() => router.push("/plan/event")} />
-        {event ? null : <Button label={active.data?.plan.source === "generated" ? "Edit as your own plan" : "Edit this plan"} disabled={!active.data} onPress={editActive} />}
-        <Button label="Build a new plan" variant="secondary" onPress={buildNew} />
-        {event ? null : <Button label={rebuild.isPending ? "Rebuilding" : "Rebuild from my answers"} variant="secondary" disabled={rebuild.isPending} onPress={() => rebuildFromAnswers()} />}
+        {event ? null : <Button label={active.data?.plan.source === "generated" ? "Edit as your own plan" : "Edit this plan"} variant="secondary" disabled={!active.data} onPress={editActive} />}
+        <Button label="Start a blank plan" variant="ghost" onPress={buildNew} />
+        <Text variant="caption" tone="muted">A blank plan is yours to fill: you pick every day and exercise.</Text>
       </View>
       <Text variant="caption" tone="muted">Your own plans still get suggested weights and progression from your history.</Text>
     </ScrollView>

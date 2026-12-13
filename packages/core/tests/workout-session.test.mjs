@@ -24,6 +24,24 @@ const ctx = (over = {}) => ({ history: [], feedback: [], age: 30, equipment: ["b
 const start = (over = {}) => startWorkout({ id: "live-1", programme, day, date: "2026-12-10", week: 2, now: T, ctx: ctx(over) });
 const setId = (w, ex, i) => w.exercises[ex].sets[i].id;
 
+describe("the first-time tip matches the target", () => {
+  it("is the target reps plus reps in reserve", async () => {
+    const { firstTimeReps, firstTimeText } = await import("../src/lift-estimates.ts");
+    expect(firstTimeText(6, 2)).toBe("First time? Pick a weight you could lift about 8 times.");
+    expect(firstTimeReps(10, 1)).toBe(11);
+    expect(firstTimeReps(5, 0)).toBe(5);
+    expect(firstTimeReps(8, null)).toBe(10);
+  });
+  it("a planned 6 reps at 2 RIR says about 8 times, and 12 reps at 1 RIR says about 13", () => {
+    const six = { id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] };
+    expect(prefillSets(six, ctx()).suggestion).toBe("First time? Pick a weight you could lift about 8 times.");
+    const twelve = { id: "leg-extension", name: "Leg Extension", sets: 3, reps: "12-15", targetRpe: 9, restSec: 60, isLower: false, alternatives: [] };
+    const p = prefillSets(twelve, ctx());
+    expect(p.pickWeight).toBe(true);
+    expect(p.suggestion).toBe("First time? Pick a weight you could lift about 13 times.");
+  });
+});
+
 describe("prefill and progression", () => {
   it("reads rep ranges", () => {
     expect(repRange("6-10")).toEqual([6, 10]);
@@ -33,7 +51,7 @@ describe("prefill and progression", () => {
 
   it("never invents a first weight: a first-timer with no related lift picks one", () => {
     const p = prefillSets(day.exercises[0], ctx());
-    expect(p).toMatchObject({ hasHistory: false, pickWeight: true, suggestion: "First time? Pick a weight you could lift 10 times." });
+    expect(p).toMatchObject({ hasHistory: false, pickWeight: true, suggestion: expect.stringMatching(/^First time\? Pick a weight you could lift about \d+ times\.$/) });
     expect(p.sets).toEqual([{ weightKg: 0, reps: 6 }, { weightKg: 0, reps: 6 }, { weightKg: 0, reps: 6 }]);
     const deadlift = { id: "conv-deadlift", name: "Conventional Deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
     expect(prefillSets(deadlift, ctx()).sets.every((x) => x.weightKg === 0)).toBe(true);

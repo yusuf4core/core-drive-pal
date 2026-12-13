@@ -1,4 +1,5 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
+import { readEngineSetup } from "@4core/core/onboarding-flow";
 import { nextUpSession } from "@4core/core/next-up";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { loadLabel } from "@4core/core/simple";
@@ -47,7 +48,7 @@ export default function TrainScreen() {
   const goal = useGoalPlan();
   const templates = useTemplates();
   const begin = useBeginWorkout();
-  const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0 }) : null;
+  const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0, chosenMinutes: readEngineSetup(plan.data.plan.preferences)?.answers.sessionMinutes ?? null }) : null;
 
   const refresh = async () => {
     setRefreshing(true);
@@ -107,6 +108,7 @@ export default function TrainScreen() {
                 <SectionLabel right={<Text variant="caption" tone="muted">Week {weekNo}</Text>}>Your plan</SectionLabel>
                 <Text variant="heading">{custom ? plan.data.programme.name : why.splitName}</Text>
                 <Text tone="muted">{custom ? `Your own plan · ${plan.data.programme.days.length} ${plan.data.programme.days.length === 1 ? "day" : "days"} a week` : why.days}</Text>
+                {custom || !why.lengthNote ? null : <Text variant="caption" tone="muted">{why.lengthNote}</Text>}
                 {!custom && plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}
                 {custom ? null : <Button label="Why this plan" variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />}
                 <Button label="Edit or switch plan" variant="secondary" onPress={() => router.push("/plan")} />

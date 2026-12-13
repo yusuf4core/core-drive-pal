@@ -2,30 +2,23 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
-## Plan engine (branch `plan-engine`)
+## Plan engine (merged in #35, follow-up branch `plan-engine-fixes`)
 
-1. **Go-ahead for migration `20261225090000_plan_engine.sql`.** It adds the Lose fat goal (`lose` to `goal_type`) and
-   `apply_plan_week`, which saves each new week of a plan the engine made (the long run grows, deloads, event phases),
-   and `known_lifts.exercise_id`, which keeps which alternative a best lift was typed in for (leg press for the squat).
-   Saving best lifts needs that column, so until it is applied, “Know your best lifts?” cannot be saved on this branch.
-   Nothing is applied yet. Say “apply it” and I run `bun run db:push`, then `bun run db:types` and the RLS and
-   onboarding checks. Until then: choosing Lose fat cannot be saved, and engine plans stay on their first week (the
-   app carries on, it just does not move the week on). The PR stays without auto-merge until this is applied, so main
-   never asks the database for something it does not have.
+1. Done: `20261225090000_plan_engine.sql` applied, game-sync deployed, test:functions and test:rls passed.
 
-2. **Go-ahead to deploy game-sync before 16 December.** Scoring version 4 (from 16 Dec) scores the 4 Cores, protein
-   and water XP against the engine’s daily targets. game-sync needs redeploying (`bun run functions:deploy`, then
-   `bun run test:game-sync`) for the server to agree with the phone. If it goes later, days before the deploy keep
-   the version 3 score, which is fine; or I move the date on.
-   game-sync on this branch also reads `known_lifts.exercise_id`, so deploy it only after the migration.
+2. **Go-ahead for migration `20261226090000_advanced_mode_setting.sql`.** It adds `settings.advanced_mode` (off by
+   default) so Advanced mode follows the member to a new phone. Until it is applied the app keeps it on the phone and
+   keeps trying to send it, so nothing breaks. Say “apply it” and I run `bun run db:push`, `bun run db:types` and
+   `bun run test:rls`.
 
-   game-sync on this branch also reads Log activity energy (`cardio_sessions` with the workout): from version 4 an
-   extra activity adds its energy to that day’s Energy target. No migration needed for that part.
+3. **Go-ahead to redeploy game-sync before 16 December.** The follow-up changes the version 4 rule: for Lose fat a
+   logged extra session adds half its energy to the day’s target, not all of it. Run `bun run functions:deploy`, then
+   `bun run test:game-sync`, after the follow-up PR merges.
 
-3. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
+4. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
    `app.config.ts` changed, so the store app only shows it after the next EAS build.
 
-4. **Screenshots of the Sport and Marathon members’ weeks in the app.** I would have to type their passwords into a
+5. **Screenshots of the Sport and Marathon members’ weeks in the app.** I would have to type their passwords into a
    build that talks to the live Supabase project, which I don’t do. Their saved weeks are in
    `docs/screenshots/plan-engine/members-weeks.md` (read from the database). To see them in the app: sign in on the
    simulator with the details in `apps/mobile/.env.sim-user`. Delete the test members after with

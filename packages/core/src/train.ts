@@ -5,6 +5,7 @@ import { isOwnDay } from "./own-sessions.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { fmtInt } from "./simple.ts";
+import { averageSessionMinutes, sessionLengthNote } from "./session-length.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
 
 function localKey(d: Date): string {
@@ -60,6 +61,8 @@ export function weekItemDetail(day: ProgrammeDay): string {
 export type PlanDetails = { muscleSets?: Partial<Record<PlanMuscle, number>>; targetBand?: [number, number]; issues?: string[]; age?: number };
 
 export type PlanReasoning = {
+  /** Sessions well under the chosen length, and why. Null otherwise. */
+  lengthNote: string | null;
   splitName: string;
   splitWhy: string;
   days: string;
@@ -79,18 +82,20 @@ const MUSCLE_LABEL: Record<PlanMuscle, string> = {
 };
 
 /** "Why this plan": the split and why, weekly sets per muscle, the training rules and the research behind them. */
-export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days">, opts: { split?: Split | null; details?: PlanDetails | null; age: number }): PlanReasoning {
+export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days" | "summary">, opts: { split?: Split | null; details?: PlanDetails | null; age: number; chosenMinutes?: number | null; band?: [number, number] | null }): PlanReasoning {
   const split = SPLITS.find((s) => s.id === opts.split) ?? null;
   const strength = plan.days.filter((d) => !isCardioDay(d));
   const computed = weightedSets(strength.flatMap((d) => d.exercises.map((e) => ({ id: e.id, sets: e.sets }))));
   const sets = { ...computed, ...(opts.details?.muscleSets ?? {}) };
-  const minutes = strength.map((d) => d.estMinutes).filter((m) => m > 0);
-  const band = opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
+  const avgMinutes = averageSessionMinutes(strength);
+  const chosen = opts.chosenMinutes ? (opts.age > 0 && opts.age < 18 ? Math.min(60, opts.chosenMinutes) : opts.chosenMinutes) : null;
+  const band = opts.band ?? opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
   const deload = plan.deloadEvery > 0 ? `Every ${ordinal(plan.deloadEvery)} week is a deload: lighter weights, same reps.` : null;
   return {
     splitName: split && split.id !== "auto" ? split.label : plan.name,
     splitWhy: split?.explanation ?? "Balances your available days and recovery.",
-    days: `${plan.daysPerWeek} ${plan.daysPerWeek === 1 ? "day" : "days"} a week${minutes.length ? `, about ${Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length)} min a session` : ""}.`,
+    days: `${plan.daysPerWeek} ${plan.daysPerWeek === 1 ? "day" : "days"} a week${avgMinutes ? `, about ${avgMinutes} min a session` : ""}.`,
+    lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights"),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
     rules: [

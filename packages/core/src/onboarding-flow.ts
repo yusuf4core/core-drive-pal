@@ -33,6 +33,7 @@ import {
   type PlanAnswers,
   type RunningLevel,
   type SessionLength,
+  strengthBand,
 } from "./plan-engine.ts";
 import type { PlanGoal } from "./plan-nutrition.ts";
 
@@ -535,6 +536,14 @@ export function enginePreferences(result: Pick<OnboardingResult, "preferences">,
 }
 
 /** A plan's engine setup, or null for a plan the engine did not make (an older plan, an event plan, a custom one). */
+/** The engine's weekly sets band for a saved engine plan (from its goal and the plan's experience). Null otherwise. */
+export function engineSetsBand(preferences: unknown, age: number): [number, number] | null {
+  const setup = readEngineSetup(preferences);
+  const experience = (preferences as { experience?: unknown } | null)?.experience;
+  if (!setup?.answers.goal || (experience !== "beginner" && experience !== "intermediate" && experience !== "advanced")) return null;
+  return strengthBand(setup.answers.goal, experience, age);
+}
+
 export function readEngineSetup(preferences: unknown): { answers: Partial<SavedEngineAnswers>; startDate: string } | null {
   const engine = preferences && typeof preferences === "object" ? (preferences as Record<string, unknown>)["engine"] : null;
   if (!engine || typeof engine !== "object") return null;

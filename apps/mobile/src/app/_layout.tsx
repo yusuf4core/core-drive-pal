@@ -21,6 +21,7 @@ import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { AdvancedModeSync } from "@/lib/advanced-mode";
 import { DisplayProvider, useDisplay } from "@/lib/display";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
@@ -299,6 +300,7 @@ export default function RootLayout() {
         <AuthProvider>
           <OnboardingProvider>
             <DisplayProvider>
+              <AdvancedModeSync />
               <SideAwareToasts>
                 <StatusBar style="auto" />
                 <NavigationTheme>

@@ -287,7 +287,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     const rules = scoringRulesAt(at, versions);
     const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
     const training = input.plan ? isPlanDay(input.plan, new Date(y, m - 1, d, 12), workoutsSoFar.filter((w) => w.programmeId && w.dayId).map((w) => ({ id: w.id, programmeId: w.programmeId!, dayId: w.dayId!, date: w.date }))) : false;
-    const t = targetsBy(rules, input.profile, input.age, training, extraActivityKcal(workoutsSoFar.filter((w) => w.date === date)));
+    const t = targetsBy(rules, input.profile, input.age, training, extraActivityKcal(workoutsSoFar.filter((w) => w.date === date), input.profile.goal));
     const eaten = foodsSoFar.filter((f) => f.date === date);
     const night = sleepSoFar.get(date);
     const cores = buildCores({

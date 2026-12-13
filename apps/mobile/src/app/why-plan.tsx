@@ -1,4 +1,5 @@
 import { ageOn } from "@4core/core/game-replay";
+import { engineSetsBand, readEngineSetup } from "@4core/core/onboarding-flow";
 import { planReasoning, type PlanDetails } from "@4core/core/train";
 import type { Split } from "@4core/core/training-plan";
 import { Linking, View } from "react-native";
@@ -12,16 +13,20 @@ export default function WhyPlanSheet() {
   const plan = useActivePlan();
   const profile = useProfile();
   if (!plan.data) return <SheetScreen title="Why this plan"><Text tone="muted">Your plan appears here once it is built.</Text></SheetScreen>;
+  const age = ageOn(profile.data?.date_of_birth, Date.now());
   const why = planReasoning(plan.data.programme, {
     split: plan.data.plan.split as Split | null,
     details: plan.data.plan.details as PlanDetails | null,
-    age: ageOn(profile.data?.date_of_birth, Date.now()),
+    age,
+    band: engineSetsBand(plan.data.plan.preferences, age),
+    chosenMinutes: readEngineSetup(plan.data.plan.preferences)?.answers.sessionMinutes ?? null,
   });
   const top = Math.max(why.targetBand[1], ...why.muscles.map((m) => m.sets));
   return (
     <SheetScreen title="Why this plan" subtitle={why.splitName}>
       <View style={{ gap: space.xs }}>
         <Text variant="bodyStrong">{why.days}</Text>
+        {why.lengthNote ? <Text tone="muted">{why.lengthNote}</Text> : null}
         <Text tone="muted">{why.splitWhy}</Text>
       </View>
 

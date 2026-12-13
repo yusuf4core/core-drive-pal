@@ -17,9 +17,14 @@ describe("the activity list", () => {
     for (const a of ACTIVITIES) {
       expect(a.met.easy).toBeLessThanOrEqual(a.met.moderate);
       expect(a.met.moderate).toBeLessThanOrEqual(a.met.hard);
-      expect(a.met.easy).toBeGreaterThanOrEqual(2);
+      expect(a.met.easy).toBeGreaterThanOrEqual(1.5);
       expect(a.met.hard).toBeLessThanOrEqual(13);
     }
+  });
+  it("every MET comes from a 2024 Compendium code, except Other", () => {
+    for (const a of ACTIVITIES.filter((x) => x.id !== "other")) for (const e of ["easy", "moderate", "hard"]) expect(`${a.id} ${e} ${a.codes[e]}`).toMatch(/ \d{5}$/);
+    // Moderate laps: code 18292, 5.8 MET.
+    expect([ACTIVITIES[0].met.moderate, ACTIVITIES[0].codes.moderate]).toEqual([5.8, "18292"]);
   });
   it("search finds by name and by other words, and always offers something", () => {
     expect(searchActivities("").length).toBe(ACTIVITIES.length);
@@ -45,10 +50,10 @@ describe("effort", () => {
 
 describe("energy", () => {
   it("is (MET - 1) x kg x hours, net of rest, to 5 kcal", () => {
-    // Swim, moderate (8.3 METs), 80 kg, 45 min: 7.3 x 80 x 0.75 = 438.
-    expect(activityKcal("swim", "moderate", 45, 80)).toBe(440);
-    // Yoga, easy (2.5), 60 kg, 60 min: 90.
-    expect(activityKcal("yoga", "easy", 60, 60)).toBe(90);
+    // Swim, moderate laps (5.8 METs), 80 kg, 45 min: 4.8 x 80 x 0.75 = 288.
+    expect(activityKcal("swim", "moderate", 45, 80)).toBe(290);
+    // Yoga, Hatha (2.3), 60 kg, 60 min: 78.
+    expect(activityKcal("yoga", "easy", 60, 60)).toBe(80);
     expect(activityKcal("swim", "hard", 45, 80)).toBeGreaterThan(activityKcal("swim", "easy", 45, 80));
   });
   it("uses a typical weight when none is saved, and counts at most 5 hours", () => {

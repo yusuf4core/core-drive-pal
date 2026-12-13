@@ -373,6 +373,24 @@ describe("live 4 Cores", () => {
     expect(liveCores({ ...teen, burnedKcal: 600, burnBack: true }).targets.kcal).toBe(liveCores(teen).targets.kcal);
   });
 
+  it("adds logged extra sessions on their own, whatever the burn back setting, and nothing from steps or watch days", async () => {
+    const { activityEntry, dayActivityKcal } = await import("../src/activities.ts");
+    const plain = liveCores(base).targets;
+    const swim = activityEntry({ id: "s", activityId: "swim", minutes: 45, effort: "moderate", kcal: 290, date: "2026-12-14", now: 0, programme: null, day: null, targetShare: null, week: 1 });
+    // Off by default: the swim still counts, as its own line.
+    expect(liveCores({ ...base, activityKcal: dayActivityKcal([swim]) }).targets.kcal).toBe(plain.kcal + 290);
+    // Lose fat adds back half, so the deficit holds.
+    expect(dayActivityKcal([swim], "lose")).toBe(145);
+    expect(dayActivityKcal([swim], "build")).toBe(290);
+    // A GPS or imported session is never a logged activity: it only counts through burn back.
+    const gps = { ...swim, dayId: "own-session", cardio: { ...swim.cardio, source: "GPS", activity: "run" } };
+    expect(dayActivityKcal([gps])).toBe(0);
+    expect(liveCores({ ...base, burnedKcal: 600, burnBack: false }).targets.kcal).toBe(plain.kcal);
+    // liveCores takes no steps or watch calories at all.
+    expect(Object.keys(liveCores({ ...base, steps: 20000, activeKcal: 900 }).targets)).toEqual(Object.keys(plain));
+    expect(liveCores({ ...base, steps: 20000, activeKcal: 900 }).targets.kcal).toBe(plain.kcal);
+  });
+
   it("takes readiness from a watch when sleep is not rated, and the member's own rating over it", () => {
     const night = { hours: 6, quality: null };
     const unrated = liveCores({ ...base, sleep: night });
