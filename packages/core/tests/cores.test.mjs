@@ -53,3 +53,10 @@ describe("Energy wording", () => {
     expect(ENERGY_FILLS).toBe("Calories and protein fill your Energy core.");
   });
 });
+
+describe("How Energy is worked out", () => {
+  it("opens with the same line as the Fuel card and the Energy sheet", async () => {
+    const { howWorkedOut } = await import("../src/how-worked-out.ts");
+    expect(howWorkedOut("energy").lines[0]).toBe(ENERGY_FILLS);
+  });
+});
