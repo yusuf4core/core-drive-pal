@@ -18,14 +18,15 @@ const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
 export default function LogSessionSheet() {
   const c = useColours();
   const toast = useToast();
-  const { dayId } = useLocalSearchParams<{ dayId?: string }>();
+  // From the session timer, the minutes it counted.
+  const { dayId, minutes: timed } = useLocalSearchParams<{ dayId?: string; minutes?: string }>();
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const { finish } = useTrainActions();
   const programme = plan.data?.programme ?? null;
   const planned = programme?.days.find((d) => d.id === dayId) ?? null;
   const [kind, setKind] = useState<OwnKind>(plan.data?.plan.goal_type === "boxing-camp" ? "boxing" : "run");
-  const [minutes, setMinutes] = useState(planned?.estMinutes ?? 60);
+  const [minutes, setMinutes] = useState(Number(timed) > 0 ? Math.round(Number(timed)) : (planned?.estMinutes ?? 60));
   const [effort, setEffort] = useState<Effort>("steady");
   const [km, setKm] = useState("");
   const [yesterday, setYesterday] = useState(false);

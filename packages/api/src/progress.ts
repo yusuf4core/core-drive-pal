@@ -75,14 +75,17 @@ export async function signedPhotoUrls(db: Db, paths: string[], seconds = PHOTO_L
 // ---------------------------------------------------------------- Best lifts typed in
 
 export async function listKnownLifts(db: Db): Promise<KnownLift[]> {
-  return unwrap(await db.from("known_lifts").select("lift, weight_kg, reps, entered_on").order("lift")).map((r) => ({ lift: r.lift as StandardLift, weightKg: Number(r.weight_kg), reps: r.reps, date: r.entered_on }));
+  return unwrap(await db.from("known_lifts").select("lift, weight_kg, reps, entered_on, exercise_id").order("lift")).map((r) => ({ lift: r.lift as StandardLift, weightKg: Number(r.weight_kg), reps: r.reps, date: r.entered_on, exerciseId: r.exercise_id }));
 }
 
-/** Saves the typed-in lifts: one per lift, replacing any earlier. Lifts left out are kept. */
-export async function saveKnownLifts(db: Db, lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }>, enteredOn: string): Promise<void> {
+/**
+ * Saves the typed-in lifts: one per lift, replacing any earlier. Lifts left out are kept. A lift typed in for an
+ * alternative keeps the alternative's weight and its exercise id; switching back to the lift clears it.
+ */
+export async function saveKnownLifts(db: Db, lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string | undefined }>, enteredOn: string): Promise<void> {
   if (!lifts.length) return;
   const userId = await currentUserId(db);
-  const rows = lifts.map((l) => ({ user_id: userId, lift: l.lift, weight_kg: l.weightKg, reps: l.reps, entered_on: enteredOn }));
+  const rows = lifts.map((l) => ({ user_id: userId, lift: l.lift, weight_kg: l.weightKg, reps: l.reps, entered_on: enteredOn, exercise_id: l.exerciseId ?? null }));
   unwrapMaybe(await db.from("known_lifts").upsert(rows, { onConflict: "user_id,lift" }));
 }
 

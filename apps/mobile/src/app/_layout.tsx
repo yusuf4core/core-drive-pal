@@ -186,6 +186,7 @@ function RootStack() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="settings/display" />
+          <Stack.Screen name="settings/training" />
           <Stack.Screen name="settings/connected" />
           {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
           <Stack.Screen name="log/index" options={sheet(c, [0.75, 1])} />
@@ -197,12 +198,14 @@ function RootStack() {
           <Stack.Screen name="log/sleep" options={sheet(c, [0.55, 1])} />
           <Stack.Screen name="log/weight" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="log/activity" options={sheet(c, [1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5, 1])} />
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />
           {/* Train: the session and past workouts push with a native header; the logger covers the tabs. */}
           <Stack.Screen name="session/[dayId]" options={pushed(c)} />
+          <Stack.Screen name="timer/[dayId]" options={{ ...pushed(c), gestureEnabled: false }} />
           <Stack.Screen name="workout/[id]" options={pushed(c)} />
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />

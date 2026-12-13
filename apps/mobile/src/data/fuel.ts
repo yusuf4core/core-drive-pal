@@ -30,6 +30,7 @@ import type { LogEntry, SavedMeal } from "@4core/core/log";
 import { isTrainingDay } from "@4core/core/next-up";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { closesPerformance, entryCredit, performanceShare } from "@4core/core/workout-credit";
+import { dayActivityKcal, isLoggedActivity } from "@4core/core/activities";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useCallback } from "react";
@@ -125,7 +126,9 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     fallbackRecovery: Number(s.daily?.recovery_pct ?? 0),
     watchReadiness: s.watchReadiness ?? null,
     burnBack: s.burnBack === true,
-    burnedKcal: (s.workouts ?? []).filter((w) => w.date === day).reduce((n, w) => n + (w.cardio?.calories ?? 0), 0),
+    // Log activity energy is added on its own (as game-sync does), so burn back leaves it out.
+    burnedKcal: (s.workouts ?? []).filter((w) => w.date === day && !isLoggedActivity(w)).reduce((n, w) => n + (w.cardio?.calories ?? 0), 0),
+    activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day)),
   });
 }
 

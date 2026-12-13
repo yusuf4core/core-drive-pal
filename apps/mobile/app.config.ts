@@ -105,12 +105,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
+        // The background only: the launch cover's pen draws the first 4 on screen (LaunchCover.tsx).
         backgroundColor: "#f5f5f5",
-        image: "./assets/images/splash-icon.png",
+        image: "./assets/images/splash-blank.png",
         imageWidth: 120,
         dark: {
           backgroundColor: "#0a0a0a",
-          image: "./assets/images/splash-icon-dark.png",
+          image: "./assets/images/splash-blank.png",
         },
       },
     ],

@@ -46,7 +46,7 @@ export default function MuscleDetail() {
                 <Text variant="bodyStrong" style={{ flex: 1 }}>{l.label}</Text>
                 <Text tone="accent">{LEVEL_LABELS[l.level]}</Text>
               </View>
-              <Text variant="caption" tone="muted">Est. 1RM {Math.round(l.e1rmKg)} kg, {formatRatio(l.ratio)} x bodyweight. {l.typedIn ? "Added by you" : shortDate(l.date)}.</Text>
+              <Text variant="caption" tone="muted">Est. 1RM {Math.round(l.e1rmKg)} kg, {formatRatio(l.ratio)} x bodyweight. {l.estimatedFrom ? `Estimate from your ${l.estimatedFrom.toLowerCase()}` : l.typedIn ? "Added by you" : shortDate(l.date)}.</Text>
             </View>
           ))}
         </View>

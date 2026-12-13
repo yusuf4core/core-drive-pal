@@ -3,12 +3,21 @@
 import type { SocialProvider } from "@4core/core/social-sign-in";
 import { SocialSignIn } from "@/components/SocialSignIn";
 import { formatLitres } from "@4core/core/cores";
-import { firstLogDrinksRemaining, ONBOARDING_GOALS, TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
+import { firstLogDrinksRemaining, TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
 import {
   ACTIVITY_OPTIONS,
   EQUIPMENT_OPTIONS,
   EXPERIENCE_OPTIONS,
+  eventLevelQuestions,
+  formatRaceTime,
+  goalOptionsFor,
+  LEVEL_CHOICES,
+  LEVEL_TITLES,
+  parseRaceTime,
   QUESTIONS_INTRO,
+  RACE_DISTANCES,
+  searchEvents,
+  sessionLengthsFor,
   SEX_OPTIONS,
   showMarketingConsent,
   weekdayLetter,
@@ -17,6 +26,8 @@ import {
 } from "@4core/core/onboarding-flow";
 import { validateSignUp, type SignUpField } from "@4core/core/signup";
 import { availableSplits } from "@4core/core/training-plan";
+import { CARDIO_CHOICES, CARDIO_LABELS, EVENTS, INJURIES, INJURY_LABELS, RUNNING_LEVEL_LABELS, RUNNING_LEVELS, type EventLevel } from "@4core/core/plan-engine";
+import { DateOfBirthField } from "@/components/DateOfBirthField";
 import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { Flame, MailCheck } from "lucide-react-native";
@@ -117,7 +128,7 @@ export function GoalStep({ frame, a, update, onNext, canGo }: { frame: Frame; a:
       <>
         <Title>What’s your main goal?</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
-          {ONBOARDING_GOALS.map((g) => (
+          {goalOptionsFor(a.dob).map((g) => (
             <OptionCard key={g.id} label={g.label} desc={g.desc} selected={a.goal === g.id} onPress={() => update({ goal: g.id })} />
           ))}
         </View>
@@ -177,6 +188,154 @@ export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Fra
           {EQUIPMENT_OPTIONS.map((o) => (
             <PillRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
           ))}
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+/** Train for an event: which one, when, and where the member is now. Only shown after that goal. */
+export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; onNext: () => void; canGo: boolean }) {
+  const [query, setQuery] = useState("");
+  const [time, setTime] = useState(() => (a.event?.level.raceTime ? formatRaceTime(a.event.level.raceTime.seconds) : ""));
+  const [raceKm, setRaceKm] = useState<number | null>(() => a.event?.level.raceTime?.km ?? null);
+  const event = a.event;
+  const setLevel = (level: Partial<EventLevel>) => update((x) => (x.event ? { event: { ...x.event, level: { ...x.event.level, ...level } } } : {}));
+  if (!event) {
+    const found = searchEvents(query);
+    return (
+      <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled />}>
+        <>
+          <Title>Which event?</Title>
+          <TextField label="Search events" value={query} onChangeText={setQuery} placeholder="Marathon, triathlon, boxing" autoCorrect={false} returnKeyType="search" />
+          <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+            {found.map((id) => (
+              <PillRow key={id} label={EVENTS[id].name} selected={false} onPress={() => update({ event: { id, date: { d: "", m: "", y: "" }, level: {} } })} />
+            ))}
+            {found.length === 0 ? <Text tone="muted">No event by that name. Try a shorter word.</Text> : null}
+          </View>
+        </>
+      </StepFrame>
+    );
+  }
+  // A race time counts once both the distance and a real time are in.
+  const saveRace = (km: number | null, typed: string) => {
+    const seconds = parseRaceTime(typed);
+    setLevel({ raceTime: km !== null && seconds ? { km, seconds } : null });
+  };
+  return (
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+      <>
+        <View style={{ gap: 6 }}>
+          <Title>{EVENTS[event.id].name}</Title>
+          <LinkButton label="Choose another event" onPress={() => update({ event: null })} />
+        </View>
+        <DateOfBirthField
+          label="Event date"
+          hint="Between 2 weeks and a year away."
+          value={{ day: event.date.d, month: event.date.m, year: event.date.y }}
+          onChange={(next) =>
+            update((x) => {
+              if (!x.event) return {};
+              const v = next({ day: x.event.date.d, month: x.event.date.m, year: x.event.date.y });
+              return { event: { ...x.event, date: { d: v.day, m: v.month, y: v.year } } };
+            })
+          }
+          error={error || null}
+        />
+        {eventLevelQuestions(event.id).map((q) => (
+          <View key={q} style={{ gap: 10 }}>
+            <SectionLabel>{LEVEL_TITLES[q]}</SectionLabel>
+            {q === "race-time" ? (
+              <>
+                <Text variant="caption" tone="muted">Optional. It sets your paces.</Text>
+                <View accessibilityRole="radiogroup" accessibilityLabel="Race distance" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                  {RACE_DISTANCES.map((d) => (
+                    <Chip
+                      key={d.km}
+                      label={d.label}
+                      selected={raceKm === d.km}
+                      onPress={() => {
+                        const km = raceKm === d.km ? null : d.km;
+                        setRaceKm(km);
+                        saveRace(km, time);
+                      }}
+                    />
+                  ))}
+                </View>
+                {raceKm !== null ? (
+                  <TextField
+                    label="Time"
+                    value={time}
+                    onChangeText={(t) => {
+                      const typed = t.replace(/[^\d:]/g, "").slice(0, 8);
+                      setTime(typed);
+                      saveRace(raceKm, typed);
+                    }}
+                    placeholder="25:30"
+                    keyboardType="numbers-and-punctuation"
+                    hint="Minutes and seconds, or hours too: 1:52:10."
+                  />
+                ) : null}
+              </>
+            ) : (
+              <View accessibilityRole="radiogroup" accessibilityLabel={LEVEL_TITLES[q]} style={{ gap: 10 }}>
+                {LEVEL_CHOICES[q].map((o) => (
+                  <PillRow key={o.id} label={o.label} selected={event.level[q] === o.id} onPress={() => setLevel({ [q]: event.level[q] === o.id ? null : o.id })} />
+                ))}
+              </View>
+            )}
+          </View>
+        ))}
+      </>
+    </StepFrame>
+  );
+}
+
+/** How long a session can be, and anything to train around. */
+export function SessionsStep({ frame, a, update, onNext }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void }) {
+  const toggle = (i: (typeof INJURIES)[number]) => update((x) => ({ injuries: x.injuries.includes(i) ? x.injuries.filter((y) => y !== i) : [...x.injuries, i] }));
+  return (
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} />}>
+      <>
+        <Title>How long can you train?</Title>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Session length" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {sessionLengthsFor(a.dob).map((o) => (
+            <Chip key={o.id} label={o.label} selected={a.sessionMinutes === o.id} onPress={() => update({ sessionMinutes: o.id })} />
+          ))}
+        </View>
+        <View style={{ gap: 10 }}>
+          <SectionLabel>Anything to work around?</SectionLabel>
+          <Text variant="caption" tone="muted">Pick any that hurt when you train. We swap the moves that load them. See a professional for pain that lasts.</Text>
+          <View accessibilityLabel="Anything to work around?" style={{ gap: 10 }}>
+            {INJURIES.map((i) => (
+              <CheckRow key={i} label={INJURY_LABELS[i]} checked={a.injuries.includes(i)} onChange={() => toggle(i)} />
+            ))}
+          </View>
+        </View>
+      </>
+    </StepFrame>
+  );
+}
+
+/** Favourite cardio, and how much they run now. */
+export function CardioStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
+  return (
+    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+      <>
+        <Title>Favourite cardio?</Title>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Favourite cardio" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          {CARDIO_CHOICES.map((o) => (
+            <Chip key={o} label={CARDIO_LABELS[o]} selected={a.cardio === o} onPress={() => update({ cardio: o })} />
+          ))}
+        </View>
+        <View style={{ gap: 10 }}>
+          <SectionLabel>How much do you run now?</SectionLabel>
+          <View accessibilityRole="radiogroup" accessibilityLabel="How much do you run now?" style={{ gap: 10 }}>
+            {RUNNING_LEVELS.map((o) => (
+              <PillRow key={o} label={RUNNING_LEVEL_LABELS[o]} selected={a.runningLevel === o} onPress={() => update({ runningLevel: o })} />
+            ))}
+          </View>
         </View>
       </>
     </StepFrame>
@@ -255,7 +414,7 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
           <Title>Know your best lifts?</Title>
           <Sub>A recent best for any of these fills your muscle map from day one. Skip any you don’t know.</Sub>
         </View>
-        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} />
+        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} />
       </>
     </StepFrame>
   );
@@ -291,9 +450,12 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
             ))}
           </View>
           {result.week.map((row) => (
-            <View key={row.dayLabel} accessible accessibilityLabel={`${row.dayLabel}, ${row.title}, ${row.time}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6 }}>
+            <View key={row.dayLabel} accessible accessibilityLabel={`${row.dayLabel}, ${row.title}${row.target ? `, ${row.target}` : ""}, ${row.time}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6 }}>
               <Text variant="data" tone="accent" numberOfLines={1} style={{ width: DAY_COLUMN }}>{letters ? weekdayLetter(row.dayLabel) : row.dayLabel}</Text>
-              <Text variant="bodyStrong" style={{ flex: 1 }}>{row.title}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="bodyStrong">{row.title}</Text>
+                {row.target ? <Text variant="caption" tone="muted">{row.target}</Text> : null}
+              </View>
               <Text variant="data" tone="muted">{row.time}</Text>
             </View>
           ))}

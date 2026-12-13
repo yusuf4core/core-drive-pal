@@ -1,11 +1,11 @@
 import { localDateKey } from "@4core/core/data";
 import { inviteByCode } from "@4core/core/onboarding";
-import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, defaultOnboardingAnswers, ONBOARDING_STEPS } from "@4core/core/onboarding-flow";
+import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BirthdayStep, BodyStep, CheckEmailStep, ExperienceStep, FinishProfileStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, SessionsStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
 import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
@@ -25,6 +25,7 @@ const PROGRESS_TOTAL = ONBOARDING_STEPS.indexOf("save") + 1;
 export default function OnboardingScreen() {
   const { answers: a, update, accountEmail, setAccountEmail } = useOnboarding();
   const [birthdayError, setBirthdayError] = useState("");
+  const [eventError, setEventError] = useState("");
   const [bodyErrors, setBodyErrors] = useState<Partial<Record<"sex" | "heightCm" | "weightKg", string>>>({});
   const [underAge, setUnderAge] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,6 +41,7 @@ export default function OnboardingScreen() {
 
   const go = (step: number) => {
     setBirthdayError("");
+    setEventError("");
     setBodyErrors({});
     setServerError(null);
     update({ step });
@@ -50,7 +52,7 @@ export default function OnboardingScreen() {
       { text: "Keep going", style: "cancel" },
       { text: "Delete account", style: "destructive", onPress: () => void abandonNewAccount("cancelled").then(() => update({ step: 0 })) },
     ]);
-  const back = finishing && stepIndex <= ONBOARDING_STEPS.indexOf("birthday") ? cancel : stepIndex > 0 && stepName !== "check-email" ? () => go(stepIndex - 1) : null;
+  const back = finishing && stepIndex <= ONBOARDING_STEPS.indexOf("birthday") ? cancel : stepIndex > 0 && stepName !== "check-email" ? () => go(previousStep(stepIndex, a)) : null;
 
   // Signed in already: there is no welcome to show, and no email to check.
   useEffect(() => {
@@ -78,6 +80,8 @@ export default function OnboardingScreen() {
   // Choosing an answer only highlights it. Continue moves on, once there is an answer.
   const canGo = canContinue(stepName, a);
   const signIn = () => router.push("/sign-in");
+  // The next question, skipping the event step unless the goal is Train for an event.
+  const forward = () => go(nextStep(stepIndex, a));
 
   if (underAge) {
     return (
@@ -107,7 +111,7 @@ export default function OnboardingScreen() {
           canGo={canGo}
           onNext={() => {
             const verdict = checkBirthday(a.dob);
-            if (verdict.ok) go(stepIndex + 1);
+            if (verdict.ok) forward();
             else if (verdict.underAge) {
               // Nothing about an under 16 is kept: a new Google or Apple account is deleted too.
               update({ dob: { d: "", m: "", y: "" } });
@@ -124,13 +128,35 @@ export default function OnboardingScreen() {
           a={a}
           canGo={canGo}
           update={update}
-          onNext={() => go(stepIndex + 1)}
+          onNext={() => forward()}
         />
       );
+    case "event":
+      return (
+        <EventStep
+          frame={frame}
+          a={a}
+          update={(changes) => {
+            setEventError("");
+            update(changes);
+          }}
+          error={eventError}
+          canGo={canGo}
+          onNext={() => {
+            const verdict = checkEventDate(a.event);
+            if (verdict.ok) forward();
+            else setEventError(verdict.error);
+          }}
+        />
+      );
+    case "sessions":
+      return <SessionsStep frame={frame} a={a} update={update} onNext={forward} />;
+    case "cardio":
+      return <CardioStep frame={frame} a={a} update={update} canGo={canGo} onNext={forward} />;
     case "training":
-      return <TrainingStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => go(stepIndex + 1)} />;
+      return <TrainingStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => forward()} />;
     case "experience":
-      return <ExperienceStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => go(stepIndex + 1)} />;
+      return <ExperienceStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => forward()} />;
     case "body":
       return (
         <BodyStep
@@ -144,15 +170,15 @@ export default function OnboardingScreen() {
           canGo={canGo}
           onNext={() => {
             const verdict = checkBodyStats(a);
-            if (verdict.ok) go(stepIndex + 1);
+            if (verdict.ok) forward();
             else setBodyErrors(verdict.errors);
           }}
         />
       );
     case "lifts":
-      return <LiftsStep frame={frame} a={a} update={update} onNext={() => go(stepIndex + 1)} />;
+      return <LiftsStep frame={frame} a={a} update={update} onNext={() => forward()} />;
     case "plan":
-      return result ? <PlanStep frame={frame} result={result} onConfirm={() => go(stepIndex + 1)} onChange={() => go(ONBOARDING_STEPS.indexOf("goal"))} /> : null;
+      return result ? <PlanStep frame={frame} result={result} onConfirm={() => forward()} onChange={() => go(ONBOARDING_STEPS.indexOf("goal"))} /> : null;
     case "first-log":
       return result ? (
         <FirstLogStep
@@ -160,7 +186,7 @@ export default function OnboardingScreen() {
           a={a}
           waterTargetMl={result.targets.waterMl}
           onLog={() => update({ firstDrinkLogged: true, firstDrinkDay: localDateKey() })}
-          onContinue={() => go(stepIndex + 1)}
+          onContinue={() => forward()}
         />
       ) : null;
     case "save":
@@ -235,7 +261,7 @@ export default function OnboardingScreen() {
             }
             setAccountEmail(form.email);
             setCodeSentAt(Date.now());
-            go(stepIndex + 1);
+            forward();
           }}
         />
       ) : null;

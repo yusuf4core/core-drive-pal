@@ -4,7 +4,7 @@
 import { exerciseById, type Exercise } from "./exercises.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
-import { repRange, targetHint, targetText } from "./workout-session.ts";
+import { repRange, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
 import { sessionFocus, WEEKDAY_NAMES } from "./week-schedule.ts";
 
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -178,9 +178,10 @@ export function planWarnings(p: Programme): string[] {
   return warnings;
 }
 
-/** "3 sets · 8-12 reps · 90 s rest · 2 RIR". */
+/** "3 sets · 8-12 reps · 90 s rest · 2 RIR". The editor sets RIR itself, so it always shows it. */
 export function exerciseTargetText(e: ExerciseTemplate): string {
-  const hint = targetHint(e);
+  const rir = targetRirOf(e);
+  const hint = rir !== null ? `${rir} RIR` : targetEffortOf(e);
   return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${targetText(e.reps, e.id, e.name)} · ${e.restSec} s rest${hint ? ` · ${hint}` : ""}`;
 }
 

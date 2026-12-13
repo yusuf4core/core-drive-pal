@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
+import { useRebuildPlan } from "@/data/goal-plan";
 import { useActivatePlan, usePlanChoices } from "@/data/library";
 import { useActivePlan } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
@@ -23,6 +24,23 @@ export default function PlansScreen() {
   const event = Boolean(active.data?.plan.goal_type);
   const recommended = recommendedPlan(plans.choices);
   const [switching, setSwitching] = useState<string | null>(null);
+  const rebuild = useRebuildPlan();
+
+  const rebuildFromAnswers = (replaceOwn = false) =>
+    rebuild.mutate(replaceOwn, {
+      onSuccess: (r) => {
+        if (r.kind === "ask") {
+          Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays here to switch back to, and your workouts, XP and levels stay.", [
+            { text: "Keep my plan", style: "cancel" },
+            { text: "Replace", onPress: () => rebuildFromAnswers(true) },
+          ]);
+          return;
+        }
+        haptic.success();
+        toast("Your plan is rebuilt from your answers.");
+      },
+      onError: () => toast("Could not rebuild your plan. Check your connection.", "error"),
+    });
 
   const editActive = () => {
     if (!active.data) return;
@@ -88,6 +106,7 @@ export default function PlansScreen() {
         <Button label={event ? "Change your event" : "Train for an event"} variant="secondary" onPress={() => router.push("/plan/event")} />
         {event ? null : <Button label={active.data?.plan.source === "generated" ? "Edit as your own plan" : "Edit this plan"} disabled={!active.data} onPress={editActive} />}
         <Button label="Build a new plan" variant="secondary" onPress={buildNew} />
+        {event ? null : <Button label={rebuild.isPending ? "Rebuilding" : "Rebuild from my answers"} variant="secondary" disabled={rebuild.isPending} onPress={() => rebuildFromAnswers()} />}
       </View>
       <Text variant="caption" tone="muted">Your own plans still get suggested weights and progression from your history.</Text>
     </ScrollView>

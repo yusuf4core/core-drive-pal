@@ -5,15 +5,17 @@ import { useState } from "react";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { useKnownLifts, useSaveKnownLifts } from "@/data/progress";
+import { useProfile } from "@/data/queries";
 import { Button, Text, useToast } from "@/ui";
 
 export default function BestLiftsScreen() {
   const toast = useToast();
   const known = useKnownLifts();
+  const profile = useProfile();
   const save = useSaveKnownLifts();
   const [form, setForm] = useState<KnownLiftForm | null>(null);
   const [errors, setErrors] = useState<ReturnType<typeof knownLiftsFromForm>["errors"]>({});
-  const value: KnownLiftForm = form ?? Object.fromEntries((known.data ?? []).map((k) => [k.lift, { weight: String(k.weightKg), reps: String(k.reps) }]));
+  const value: KnownLiftForm = form ?? Object.fromEntries((known.data ?? []).map((k) => [k.lift, { weight: String(k.weightKg), reps: String(k.reps), ...(k.exerciseId ? { exerciseId: k.exerciseId } : {}) }]));
 
   const submit = () => {
     const checked = knownLiftsFromForm(value);
@@ -31,7 +33,7 @@ export default function BestLiftsScreen() {
   return (
     <SheetScreen title="Know your best lifts?" subtitle="A recent best, within the last 3 months" footer={<Button label="Save" onPress={submit} loading={save.isPending} />}>
       <Text tone="muted">These fill your map now. Log the lifts in a workout to earn XP for new levels.</Text>
-      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setForm(next); }} errors={errors} />
+      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setForm(next); }} errors={errors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
     </SheetScreen>
   );
 }

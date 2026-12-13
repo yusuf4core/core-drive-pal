@@ -1,6 +1,7 @@
 // Event plans on the phone: where the plan is now, saving one, and the weekly rebuild. The rules are in
 // packages/core/src/goal-plans.ts.
-import { goalConfigOf, goalStampOf, refreshGoalPlan, saveGoalPlan, type SavedPlan } from "@4core/api";
+import { goalConfigOf, goalStampOf, refreshEnginePlan, refreshGoalPlan, regenerateEnginePlan, saveGoalPlan, type RegenerateOutcome, type SavedPlan } from "@4core/api";
+import { engineStampOf, engineWeekStamp, readEngineSetup } from "@4core/core/onboarding-flow";
 import { localDateKey } from "@4core/core/data";
 import { goalPlanState, type GoalPlanConfig, type GoalPlanState } from "@4core/core/goal-plans";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -64,4 +65,46 @@ export function useGoalPlanSync() {
       // Offline or refused: try again on the next launch, the plan on the phone still works.
       .catch(() => undefined);
   }, [goal, fresh, live, client, uid]);
+}
+
+/**
+ * Builds this week of a plan the plan engine made, once the week moves on: the long run grows, a lighter week, a new
+ * phase. Same care as the event plans: server data from this launch, never under a live workout, once per week.
+ */
+export function useEnginePlanSync() {
+  const uid = useUid() ?? "-";
+  const client = useQueryClient();
+  const plan = useActivePlan();
+  const live = useLive();
+  const tried = useRef<string | null>(null);
+  const fresh = plan.isSuccess && plan.isFetchedAfterMount && !plan.isFetching;
+  useEffect(() => {
+    const saved = plan.data;
+    if (!saved || !fresh || live || !readEngineSetup(saved.plan.preferences)) return;
+    const week = engineWeekStamp(new Date());
+    const key = `${saved.plan.id}:${week}`;
+    if (engineStampOf(saved.plan.details) === week || tried.current === key) return;
+    tried.current = key;
+    refreshEnginePlan(db, saved)
+      .then((next) => (next ? client.setQueryData(queryKeys.activePlan(uid), next) : undefined))
+      // Offline, or the database is not ready for it yet: the plan on the phone still works.
+      .catch(() => undefined);
+  }, [plan.data, fresh, live, client, uid]);
+}
+
+/**
+ * A new plan from the member's saved answers, by this week's engine. Workouts, XP and levels are history, so they stay.
+ * A plan they built or edited is never replaced without a yes: the first call says “ask”, the second passes replaceOwn.
+ */
+export function useRebuildPlan() {
+  const uid = useUid() ?? "-";
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (replaceOwn: boolean): Promise<RegenerateOutcome> => regenerateEnginePlan(db, { replaceOwn }),
+    onSuccess: (r) => {
+      if (r.kind !== "saved") return;
+      client.setQueryData(queryKeys.activePlan(uid), r.plan);
+      void client.invalidateQueries({ queryKey: libraryKeys.plans(uid) });
+    },
+  });
 }

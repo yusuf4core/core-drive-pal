@@ -2,7 +2,7 @@
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
-import { weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { fmtInt } from "./simple.ts";
 import { PLAN_EVIDENCE, PLAN_MUSCLES, SPLITS, weightedSets, type PlanMuscle, type Split } from "./training-plan.ts";
@@ -13,19 +13,38 @@ function localKey(d: Date): string {
 
 export type WeekStatus = ScheduleStatus;
 export type WeekItem = ScheduledSession;
-export type TrainWeek = { items: WeekItem[]; done: number; total: number; label: string };
+export type TrainWeek = {
+  /** This week's sessions from the day the plan began: ones before it are left out, not shown as missed. */
+  items: WeekItem[];
+  done: number;
+  total: number;
+  /** “2 of 4 done”, or null when the plan has nothing this week yet. */
+  label: string | null;
+  /** When the plan began after this week's last session: “Your plan starts tomorrow”, and that first session. */
+  starts: { line: string; day: ProgrammeDay } | null;
+};
+
+const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+/** “Your plan starts tomorrow”, or on a weekday, for a first session on `weekday` (1 Monday to 7 Sunday) next week. */
+export function planStartsLine(now: Date, weekday: number): string {
+  const gap = 7 - weekdayNumber(now) + weekday;
+  return gap === 1 ? "Your plan starts tomorrow" : `Your plan starts on ${WEEKDAY_NAMES[weekday - 1]}`;
+}
 
 /**
  * The plan's sessions this calendar week (Monday to Sunday), on their days: done, today, upcoming or missed.
  * A session is done when a workout for it was finished this week, on any day. When one is done early, the rest of
- * the week moves forward (see week-schedule.ts).
+ * the week moves forward (see week-schedule.ts). A plan begun mid-week shows only what is left, never “0 of 0 done”.
  */
 export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined): TrainWeek {
-  const items = weekSchedule(prog, workouts, now, startedAt);
+  // Sessions from before the plan began do not count against this week, and are not shown.
+  const items = weekSchedule(prog, workouts, now, startedAt).filter((i) => i.status !== "before");
   const done = items.filter((i) => i.status === "done").length;
-  // Sessions from before the plan began do not count against this week.
-  const total = items.filter((i) => i.status !== "before").length;
-  return { items, done, total, label: `${done} of ${total} done` };
+  const total = items.length;
+  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? `${done} of ${total} done` : null, starts: null };
+  const first = [...prog.days].sort((a, b) => dayLabelToWeekday(a.dayLabel) - dayLabelToWeekday(b.dayLabel))[0]!;
+  return { items, done, total, label: null, starts: { line: planStartsLine(now, dayLabelToWeekday(first.dayLabel)), day: first } };
 }
 
 /** One line under a session in the week: "8 exercises · 58 min", or "Outdoor · 35 min" for cardio. */

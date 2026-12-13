@@ -1,5 +1,6 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { nextUpSession } from "@4core/core/next-up";
+import { dayLabelToWeekday } from "@4core/core/programmes";
 import { loadLabel } from "@4core/core/simple";
 import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
 import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
@@ -84,10 +85,19 @@ export default function TrainScreen() {
               <Card style={{ gap: space.sm, padding: space.lg }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.xs }}>
                   <Text variant="heading">This week</Text>
-                  <Text variant="label" tone="muted">{thisWeek.label}</Text>
+                  {thisWeek.label ? <Text variant="label" tone="muted">{thisWeek.label}</Text> : null}
                 </View>
                 {goal ? <Text variant="bodyStrong" tone="accent" style={{ paddingHorizontal: space.xs }}>{goal.state.line}</Text> : null}
                 {thisWeek.items.map((item) => <WeekRow key={item.day.id} item={item} onPress={() => openDay(item)} />)}
+                {thisWeek.starts ? (
+                  <>
+                    <Text variant="bodyStrong" style={{ paddingHorizontal: space.xs }}>{thisWeek.starts.line}</Text>
+                    <WeekRow
+                      item={{ day: thisWeek.starts.day, plannedWeekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekdayName: WEEKDAY_NAMES[dayLabelToWeekday(thisWeek.starts.day.dayLabel) - 1]!, status: "upcoming", moved: false, workoutId: null }}
+                      onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: thisWeek.starts!.day.id } })}
+                    />
+                  </>
+                ) : null}
               </Card>
             ) : null}
 
@@ -119,7 +129,7 @@ export default function TrainScreen() {
             <Card style={{ gap: space.xs, padding: space.lg }}>
               <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>Workouts</Text>
               <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
-              <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log a session" detail="Class or club run" onPress={() => router.push("/log/session")} />
+              <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log activity" detail="Swim, padel, yoga and more" onPress={() => router.push("/log/activity")} />
               <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
               <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
               <LinkRow icon={<Activity size={16} color={c.accentText} />} label="Progress" detail="Muscle map and photos" onPress={() => router.push("/progress")} />
@@ -211,7 +221,8 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   const cardio = isCardioDay(item.day);
   const Icon = isOwnDay(item.day) ? Timer : cardio ? Footprints : Dumbbell;
   const today = item.status === "today";
-  const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed", before: "Before your plan" }[item.status];
+  // "before" sessions are left out of the week (trainWeek), so this is only a fallback.
+  const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed", before: item.weekdayName }[item.status];
   return (
     <Pressable
       onPress={onPress}

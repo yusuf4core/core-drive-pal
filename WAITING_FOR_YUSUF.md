@@ -2,6 +2,35 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## Plan engine (branch `plan-engine`)
+
+1. **Go-ahead for migration `20261225090000_plan_engine.sql`.** It adds the Lose fat goal (`lose` to `goal_type`) and
+   `apply_plan_week`, which saves each new week of a plan the engine made (the long run grows, deloads, event phases),
+   and `known_lifts.exercise_id`, which keeps which alternative a best lift was typed in for (leg press for the squat).
+   Saving best lifts needs that column, so until it is applied, “Know your best lifts?” cannot be saved on this branch.
+   Nothing is applied yet. Say “apply it” and I run `bun run db:push`, then `bun run db:types` and the RLS and
+   onboarding checks. Until then: choosing Lose fat cannot be saved, and engine plans stay on their first week (the
+   app carries on, it just does not move the week on). The PR stays without auto-merge until this is applied, so main
+   never asks the database for something it does not have.
+
+2. **Go-ahead to deploy game-sync before 16 December.** Scoring version 4 (from 16 Dec) scores the 4 Cores, protein
+   and water XP against the engine’s daily targets. game-sync needs redeploying (`bun run functions:deploy`, then
+   `bun run test:game-sync`) for the server to agree with the phone. If it goes later, days before the deploy keep
+   the version 3 score, which is fine; or I move the date on.
+   game-sync on this branch also reads `known_lifts.exercise_id`, so deploy it only after the migration.
+
+   game-sync on this branch also reads Log activity energy (`cardio_sessions` with the workout): from version 4 an
+   extra activity adds its energy to that day’s Energy target. No migration needed for that part.
+
+3. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
+   `app.config.ts` changed, so the store app only shows it after the next EAS build.
+
+4. **Screenshots of the Sport and Marathon members’ weeks in the app.** I would have to type their passwords into a
+   build that talks to the live Supabase project, which I don’t do. Their saved weeks are in
+   `docs/screenshots/plan-engine/members-weeks.md` (read from the database). To see them in the app: sign in on the
+   simulator with the details in `apps/mobile/.env.sim-user`. Delete the test members after with
+   `bun run test:sim-user -- --delete`.
+
 ## Health imports (branch `health-imports`)
 
 1. **Google Health secret (Supabase).** Google no longer shows an existing secret, so you need the one you saved when

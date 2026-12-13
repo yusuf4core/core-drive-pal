@@ -1,5 +1,5 @@
 import { logButtonRowInset } from "@4core/core/display";
-import { type NextUp, sessionSummary } from "@4core/core/next-up";
+import { nextUpLine, type NextUp, sessionSummary } from "@4core/core/next-up";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
 import { ChevronRight, Dumbbell, Footprints, Timer } from "lucide-react-native";
@@ -44,7 +44,7 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
         <ChevronRight size={20} color={c.textMuted} />
       </View>
       <Text variant="caption" tone="muted">
-        {planName}. {next.doneThisWeek} of {next.sessionsThisWeek} done this week.
+        {nextUpLine(next, planName)}
       </Text>
     </Card>
   );

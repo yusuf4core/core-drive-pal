@@ -1,32 +1,57 @@
-// “Know your best lifts?”: a weight and reps for each of the main lifts. Used in onboarding and in Progress.
-// Rules and checks are in packages/core (knownLiftsFromForm).
-import { KNOWN_LIFT_HINT, ONBOARDING_LIFTS, type KnownLiftForm } from "@4core/core/muscle-map";
+// “Know your best lifts?”: a weight and reps for each of the main lifts, or for an alternative the member does
+// instead (the swap buttons). Used in onboarding and in Progress. Rules, conversions and checks are in packages/core
+// (LIFT_SWAPS, swapEstimateLine, knownLiftsFromForm).
+import { KNOWN_LIFT_HINT, LIFT_SWAPS, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type OnboardingLift } from "@4core/core/muscle-map";
 import { LIFT_LABELS, type StandardLift } from "@4core/core/strength-standards";
-import { View } from "react-native";
-import { space, Text, TextField } from "@/ui";
+import { ScrollView, View } from "react-native";
+import { Chip, space, Text, TextField } from "@/ui";
 
-export function BestLiftsForm({ value, onChange, errors = {} }: { value: KnownLiftForm; onChange: (next: KnownLiftForm) => void; errors?: Partial<Record<StandardLift, string>> }) {
+type Props = {
+  value: KnownLiftForm;
+  onChange: (next: KnownLiftForm) => void;
+  errors?: Partial<Record<StandardLift, string>>;
+  /** For the pull-up estimates, which need a bodyweight. 0 when unknown. */
+  bodyweightKg?: number;
+};
+
+export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }: Props) {
+  const rowOf = (lift: StandardLift) => value[lift] ?? { weight: "", reps: "" };
   const set = (lift: StandardLift, field: "weight" | "reps", text: string) => {
-    const row = value[lift] ?? { weight: "", reps: "" };
     const clean = field === "weight" ? text.replace(",", ".").replace(/[^\d.]/g, "") : text.replace(/\D/g, "");
-    onChange({ ...value, [lift]: { ...row, [field]: clean } });
+    onChange({ ...value, [lift]: { ...rowOf(lift), [field]: clean } });
+  };
+  // A different exercise means a different weight: the boxes clear.
+  const swapTo = (lift: StandardLift, exerciseId: string) => {
+    if ((rowOf(lift).exerciseId ?? LIFT_SWAPS[lift as OnboardingLift][0]!.exerciseId) === exerciseId) return;
+    onChange({ ...value, [lift]: { weight: "", reps: "", exerciseId } });
   };
   return (
     <View style={{ gap: space.lg }}>
-      {ONBOARDING_LIFTS.map((lift) => (
-        <View key={lift} style={{ gap: space.xs }}>
-          <Text variant="subheading">{LIFT_LABELS[lift]}</Text>
-          {KNOWN_LIFT_HINT[lift] ? <Text variant="caption" tone="muted">{KNOWN_LIFT_HINT[lift]}</Text> : null}
-          <View style={{ flexDirection: "row", gap: space.sm }}>
-            <View style={{ flex: 3 }}>
-              <TextField label="Weight (kg)" accessibilityLabel={`${LIFT_LABELS[lift]}, weight in kilograms`} value={value[lift]?.weight ?? ""} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder="kg" maxLength={6} error={errors[lift]} />
+      {ONBOARDING_LIFTS.map((lift) => {
+        const swaps = LIFT_SWAPS[lift as OnboardingLift];
+        const row = rowOf(lift);
+        const chosen = swaps.find((s) => s.exerciseId === row.exerciseId) ?? swaps[0]!;
+        const hint = chosen.hint ?? (chosen === swaps[0] ? KNOWN_LIFT_HINT[lift] ?? null : null);
+        const line = row.weight && row.reps ? swapEstimateLine(lift, chosen.exerciseId, Number(row.weight), Number(row.reps), bodyweightKg) : null;
+        return (
+          <View key={lift} style={{ gap: space.xs }}>
+            <Text variant="subheading">{LIFT_LABELS[lift]}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={`Do you do ${LIFT_LABELS[lift].toLowerCase()} or something else?`}>
+              {swaps.map((s) => <Chip key={s.exerciseId} label={s.label} selected={s === chosen} onPress={() => swapTo(lift, s.exerciseId)} />)}
+            </ScrollView>
+            {hint ? <Text variant="caption" tone="muted">{hint}</Text> : null}
+            <View style={{ flexDirection: "row", gap: space.sm }}>
+              <View style={{ flex: 3 }}>
+                <TextField label="Weight (kg)" accessibilityLabel={`${chosen.label}, weight in kilograms`} value={row.weight} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder="kg" maxLength={6} error={errors[lift]} />
+              </View>
+              <View style={{ flex: 2 }}>
+                <TextField label="Reps" accessibilityLabel={`${chosen.label}, reps`} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} />
+              </View>
             </View>
-            <View style={{ flex: 2 }}>
-              <TextField label="Reps" accessibilityLabel={`${LIFT_LABELS[lift]}, reps`} value={value[lift]?.reps ?? ""} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} />
-            </View>
+            {chosen.estimate ? <Text variant="caption" tone="muted">{line ?? chosen.estimate} A rough guide, not a test.</Text> : null}
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

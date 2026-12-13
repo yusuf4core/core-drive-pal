@@ -4,7 +4,7 @@ import { adaptCalories } from "@4core/core/body-response";
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
-import { computeTargets } from "@4core/core/goals";
+import { profileDayTargets } from "@4core/core/plan-nutrition";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth";
@@ -54,7 +54,7 @@ export function useAdaptiveCalories(): void {
     if (!uid || !profile?.sex || !fresh || busy.current) return;
     const p = userProfileFromRow(profile);
     const age = ageOn(profile.date_of_birth, Date.now());
-    const change = adaptCalories({ weighIns: weighIns.data, changes: changes.data, goal: p.goal, sex: p.sex, age, kcal: computeTargets(p, age, false).kcal, today: localDateKey() });
+    const change = adaptCalories({ weighIns: weighIns.data, changes: changes.data, goal: p.goal, sex: p.sex, age, kcal: profileDayTargets(p, age, false).kcal, today: localDateKey() });
     if (!change) return;
     busy.current = true;
     saveCalorieChange(db, change)

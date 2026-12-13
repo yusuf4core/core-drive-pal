@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { isTrainingDay, nextUpSession, weekRange } from "../src/next-up.ts";
+import { isTrainingDay, nextUpLine, nextUpSession, weekRange } from "../src/next-up.ts";
 
 const day = (id, dayLabel) => ({ id, dayLabel, title: id, estMinutes: 50, load: "moderate", exercises: [] });
 const prog = { id: "ul", goal: "strength", name: "Upper Lower", daysPerWeek: 3, deloadEvery: 5, summary: "", days: [day("upper-a", "Mon"), day("lower-a", "Wed"), day("upper-b", "Fri")] };
@@ -105,6 +105,29 @@ describe("a plan that began this week", async () => {
     expect(nextUpSession(prog, [done("upper-b", "2026-12-11")], sat, at(11))).toMatchObject({ when: "Next week", doneThisWeek: 1, sessionsThisWeek: 1 });
     // Began on Saturday, with nothing left this week.
     expect(nextUpSession(prog, [], sat, at(12))).toMatchObject({ when: "Next week", sessionsThisWeek: 0 });
+    // Began on Sunday: Monday's session is tomorrow.
+    const sun = new Date(2026, 11, 13, 9, 0);
+    expect(nextUpSession(prog, [], sun, at(13))).toMatchObject({ when: "Tomorrow", sessionsThisWeek: 0 });
+  });
+
+  it("never says 0 of 0 done", () => {
+    expect(nextUpLine({ doneThisWeek: 1, sessionsThisWeek: 3, when: "Today" }, "Build muscle")).toBe("Build muscle. 1 of 3 done this week.");
+    expect(nextUpLine({ doneThisWeek: 0, sessionsThisWeek: 0, when: "Tomorrow" }, "Build muscle")).toBe("Build muscle. Your plan starts tomorrow.");
+    expect(nextUpLine({ doneThisWeek: 0, sessionsThisWeek: 0, when: "Next week" }, "Marathon")).toBe("Marathon. Your plan starts next week.");
+  });
+
+  it("shows a plan begun mid-week from its first day, and when it starts", () => {
+    const sun = new Date(2026, 11, 13, 9, 0);
+    const late = trainWeek(prog, [], sun, at(13));
+    expect(late).toMatchObject({ items: [], label: null, total: 0 });
+    expect(late.starts.line).toBe("Your plan starts tomorrow");
+    expect(late.starts.day.id).toBe(prog.days.find((d) => d.dayLabel === "Mon").id);
+    const sat = new Date(2026, 11, 12, 9, 0);
+    expect(trainWeek(prog, [], sat, at(12)).starts.line).toBe("Your plan starts on Monday");
+    const wed = trainWeek(prog, [], new Date(2026, 11, 9, 9, 0), at(9));
+    expect(wed.items.every((i) => i.status !== "before")).toBe(true);
+    expect(wed.label).toBe(`0 of ${wed.total} done`);
+    expect(wed.starts).toBe(null);
   });
 
   it("still suggests one missed since it began", () => {
@@ -124,8 +147,9 @@ describe("a plan that began this week", async () => {
           const week = trainWeek(prog, workouts, now, start);
           const tag = JSON.stringify({ today, start, mask, when: next.when });
           expect([tag, next.doneThisWeek, next.sessionsThisWeek]).toEqual([tag, week.done, week.total]);
-          const status = week.items.find((i) => i.day.id === next.day.id).status;
-          if (next.when === "Next week") expect([tag, week.items.filter((i) => ["today", "upcoming", "missed"].includes(i.status)).length]).toEqual([tag, 0]);
+          const status = week.items.find((i) => i.day.id === next.day.id)?.status;
+          // A plan with nothing left this week starts next week: tomorrow, from a Sunday.
+          if (next.when === "Next week" || (next.when === "Tomorrow" && next.sessionsThisWeek === 0)) expect([tag, week.items.filter((i) => ["today", "upcoming", "missed"].includes(i.status)).length]).toEqual([tag, 0]);
           else expect([tag, status]).toEqual([tag, next.when === "Today" ? "today" : next.when === "Catch up" ? "missed" : "upcoming"]);
         }
       }

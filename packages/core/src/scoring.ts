@@ -21,6 +21,9 @@ export type ScoringRules = {
   standards: StrengthStandards;
   /** XP that never counts towards a league, though it counts for the member's own level. */
   notInLeague: readonly XpEventType[];
+  /** Which daily targets the 4 Cores, protein and water XP are scored against: the first formula, or the plan
+   * engine's (plan-nutrition.ts). */
+  targets: "v1" | "engine";
 };
 
 const today = { xp: XP_RULES, dailyCap: DAILY_EVERYDAY_XP_CAP, milestones: STREAK_MILESTONES, levelUpXp: LEVEL_UP_XP, standards: STRENGTH_STANDARDS };
@@ -34,12 +37,14 @@ const noCores = { ...XP_RULES, core_closed: { ...XP_RULES.core_closed, xp: 0 }, 
 const SOCIAL: readonly XpEventType[] = ["challenge_finish", "group_leader"];
 
 export const SCORING_VERSIONS: readonly ScoringRules[] = [
-  { version: 1, from: 0, ...today, xp: noCores, notInLeague: [...SOCIAL] },
+  { version: 1, from: 0, ...today, xp: noCores, notInLeague: [...SOCIAL], targets: "v1" },
   // Leagues count consistency and personal bests, never how much is lifted. Muscle levels compare a lift with
   // strength standards, so their XP stays out of the league from here.
-  { version: 2, from: Date.UTC(2026, 11, 12), ...today, xp: noCores, notInLeague: ["muscle_level_up", ...SOCIAL] },
+  { version: 2, from: Date.UTC(2026, 11, 12), ...today, xp: noCores, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "v1" },
   // Closing a core earns XP, and all 4 in a day earn a bonus.
-  { version: 3, from: Date.UTC(2026, 11, 13), ...today, notInLeague: ["muscle_level_up", ...SOCIAL] },
+  { version: 3, from: Date.UTC(2026, 11, 13), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "v1" },
+  // Daily targets from the plan engine: Recover better at maintenance, fat 20 to 35%, carbs by training load.
+  { version: 4, from: Date.UTC(2026, 11, 16), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "engine" },
 ];
 
 /** The rules for a log recorded at this moment. */

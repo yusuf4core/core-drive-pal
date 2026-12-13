@@ -47,6 +47,11 @@ const LINKS: Record<string, Link[]> = {
   "db-rdl": [{ from: "rdl", ratio: 0.42 }],
 };
 
+/** Target 1RM ÷ source 1RM where the two are linked, or null. The onboarding lift swaps use the same ratios. */
+export function linkRatio(target: string, from: string): number | null {
+  return LINKS[target]?.find((l) => l.from === from)?.ratio ?? null;
+}
+
 /** The lifts an exercise can be estimated from, in order of preference. */
 export function relatedLifts(exerciseId: string): string[] {
   return (LINKS[exerciseId] ?? []).map((l) => l.from);

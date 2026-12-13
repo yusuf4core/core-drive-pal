@@ -141,6 +141,40 @@ describe("replay rows", () => {
     expect(input.workouts[0].volumeKg).toBe(4200.5);
   });
 
+  test("a best lift typed in for an alternative keeps its exercise id; older rows have none", async () => {
+    const { replayInputFromRows } = await import("../src/game-replay.ts");
+    const now = at("2026-12-03", "10:00");
+    const input = replayInputFromRows({ profile: null, foods: [], water: [], workouts: [], knownLifts: [
+      { lift: "squat", weight_kg: "250", reps: 5, entered_on: "2026-12-01", exercise_id: "leg-press" },
+      { lift: "bench", weight_kg: 100, reps: 5, entered_on: "2026-12-01" },
+    ] }, now);
+    expect(input.knownLifts).toEqual([
+      { lift: "squat", weightKg: 250, reps: 5, date: "2026-12-01", exerciseId: "leg-press" },
+      { lift: "bench", weightKg: 100, reps: 5, date: "2026-12-01", exerciseId: null },
+    ]);
+  });
+
+  test("Log activity energy: read from its manual cardio summary, added to the Energy target from version 4 only", async () => {
+    const { replayInputFromRows, targetsBy } = await import("../src/game-replay.ts");
+    const { SCORING_VERSIONS } = await import("../src/scoring.ts");
+    const now = at("2026-12-20", "10:00");
+    const row = (id, cardio) => ({ id, performed_on: "2026-12-20", prs: [], volume_kg: 0, created_at: "2026-12-20T08:00:00Z", finished_at: "2026-12-20T09:00:00Z", programme_id: "free", day_id: "own-session", cardio_sessions: cardio });
+    const input = replayInputFromRows({ profile: null, foods: [], water: [], workouts: [
+      row("swim", [{ source: "Manual", activity: "swim", calories: "440" }]),
+      row("gps", [{ source: "GPS", activity: "run", calories: 600 }]),
+      row("lift", null),
+    ] }, now);
+    expect(input.workouts.map((w) => w.activityKcal)).toEqual([440, null, null]);
+    const v3 = SCORING_VERSIONS.find((v) => v.version === 3);
+    const v4 = SCORING_VERSIONS.find((v) => v.version === 4);
+    const plain = targetsBy(v4, input.profile, 30, false);
+    const withSwim = targetsBy(v4, input.profile, 30, false, 440);
+    expect(withSwim.kcal - plain.kcal).toBe(440);
+    expect(withSwim.carbs - plain.carbs).toBe(110);
+    expect(withSwim.protein).toBe(plain.protein);
+    expect(targetsBy(v3, input.profile, 30, false, 440)).toEqual(targetsBy(v3, input.profile, 30, false));
+  });
+
   test("a live workout counts for nothing until it is finished", async () => {
     const { replayInputFromRows, replayGame } = await import("../src/game-replay.ts");
     const now = at("2026-12-03", "10:00");

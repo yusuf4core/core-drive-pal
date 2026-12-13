@@ -195,23 +195,37 @@ export function targetEffortOf(t: Target): TargetEffort | null {
   return countsReps(t.id, t.name) ? null : effortFor(t.targetRpe);
 }
 
-/** How hard to go, whatever the exercise: "2 RIR" or "Steady". */
-export function targetHint(t: Target): string | null {
+/**
+ * How targets are worded. Plain (the default) says how many reps to leave in plain words. Advanced mode (Settings)
+ * gives reps in reserve and RPE. PLAN_ENGINE.md, Advanced mode.
+ */
+export type TrainingView = "plain" | "advanced";
+
+/** Reps in reserve in plain words: "Stop with 2 reps left". */
+export function plainRir(rir: number): string {
+  if (rir <= 0) return "All you’ve got, with good form";
+  if (rir >= 4) return "Easy, plenty left";
+  return `Stop with ${rir} ${rir === 1 ? "rep" : "reps"} left`;
+}
+
+/** How hard to go, whatever the exercise: "Stop with 2 reps left" (plain), "2 RIR · RPE 8" (advanced) or "Steady". */
+export function targetHint(t: Target, view: TrainingView = "plain"): string | null {
   const rir = targetRirOf(t);
-  return rir !== null ? `${rir} RIR` : targetEffortOf(t);
+  if (rir === null) return targetEffortOf(t);
+  return view === "advanced" ? `${rir} RIR · RPE ${10 - rir}` : plainRir(rir);
 }
 
 /** How hard to go, for a screen reader. */
-export function targetHintSpoken(t: Target): string {
+export function targetHintSpoken(t: Target, view: TrainingView = "plain"): string {
   const rir = targetRirOf(t);
-  if (rir !== null) return `Keep ${rir} ${rir === 1 ? "rep" : "reps"} in reserve.`;
+  if (rir !== null) return view === "advanced" ? `Keep ${rir} ${rir === 1 ? "rep" : "reps"} in reserve, RPE ${10 - rir}.` : `${plainRir(rir)}.`;
   const effort = targetEffortOf(t);
   return effort ? `${effort} effort.` : "";
 }
 
 /** The hint for an exercise in a workout under way. Its sets hold the plan's RPE, so a swap keeps the target. */
-export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets">): string | null {
-  return targetHint({ id: e.exerciseId, name: e.name, targetRpe: liveRpe(e) });
+export function liveTargetHint(e: Pick<LiveExercise, "exerciseId" | "name" | "targetRir" | "sets">, view: TrainingView = "plain"): string | null {
+  return targetHint({ id: e.exerciseId, name: e.name, targetRpe: liveRpe(e) }, view);
 }
 
 function liveRpe(e: Pick<LiveExercise, "targetRir" | "sets">): number {
@@ -225,10 +239,10 @@ export function exerciseTitle(exerciseId: string, name: string, reps: string): s
 }
 
 /** "4 sets · 800 m · 2 min rest · Hard". The amount is left out when exerciseTitle already shows it. */
-export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }): string {
+export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain"): string {
   const titled = exerciseTitle(t.id, t.name, t.reps) !== t.name;
   const rest = t.restSec <= 0 && t.sets === 1 ? null : restText(t.restSec);
-  return [t.sets === undefined ? null : `${t.sets} ${t.sets === 1 ? "set" : "sets"}`, titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t)].filter(Boolean).join(" · ");
+  return [t.sets === undefined ? null : `${t.sets} ${t.sets === 1 ? "set" : "sets"}`, titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t, view)].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- History and progression
