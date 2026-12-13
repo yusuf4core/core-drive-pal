@@ -1,5 +1,6 @@
 import type { LogEntry } from "./log.ts";
 import { recoveryStatus } from "./simple.ts";
+import { energyValue, type EnergyUnit } from "./units.ts";
 
 export const SLEEP_GOAL_HOURS = 8;
 export const CAN_FLUID_ML = 330;
@@ -69,18 +70,52 @@ export function summarizeCores(cores: CoreDatum[]): { closedCount: number; allCl
   return { closedCount, allClosed: closedCount === 4 };
 }
 
+/** Calories more than this share over target earn a note on Fuel and the Energy sheet. The ring stays closed. */
+export const ENERGY_OVER_SHARE = 0.1;
+
+export type EnergyPart = { value: number; target: number; /** Capped at 100, so going over adds nothing. */ pct: number };
+export type EnergyParts = {
+  calories: EnergyPart;
+  protein: EnergyPart;
+  /** The ring: the two parts averaged, each capped at 100 first, so neither can make up for the other. */
+  ring: number;
+  closed: boolean;
+  /** kcal over target, once it is more than ENERGY_OVER_SHARE over; 0 otherwise. */
+  overKcal: number;
+};
+
+/** The two parts of the Energy core and how the ring is made from them. */
+export function energyParts(input: Pick<CoreInputs, "kcal" | "kcalTarget" | "protein" | "proteinTarget" | "forceClosed">): EnergyParts {
+  const calories = { value: input.kcal, target: input.kcalTarget, pct: ratio(input.kcal, input.kcalTarget) };
+  const protein = { value: input.protein, target: input.proteinTarget, pct: ratio(input.protein, input.proteinTarget) };
+  const closed = input.forceClosed === true || (calories.pct >= 100 && protein.pct >= 100);
+  const over = input.kcal - input.kcalTarget;
+  return {
+    calories,
+    protein,
+    ring: closed ? 100 : Math.min(99, clampCorePct((calories.pct + protein.pct) / 2)),
+    closed,
+    overKcal: input.kcalTarget > 0 && over > input.kcalTarget * ENERGY_OVER_SHARE ? Math.round(over) : 0,
+  };
+}
+
+/** “Over by 450 kcal”, in the member’s energy unit. Null when not far enough over to say. */
+export function energyOverNote(overKcal: number, unit: EnergyUnit): string | null {
+  if (!(overKcal > 0)) return null;
+  return `Over by ${energyValue(overKcal, unit).toLocaleString("en-GB")} ${unit === "kj" ? "kJ" : "kcal"}`;
+}
+
 export function buildCores(input: CoreInputs): CoreDatum[] {
-  const kcalPct = ratio(input.kcal, input.kcalTarget);
-  const proteinPct = ratio(input.protein, input.proteinTarget);
+  const energyNow = energyParts(input);
   const hydrationMl = input.waterMl + input.canCount * CAN_FLUID_ML;
   const sleepPct = ratio(input.sleepHours, SLEEP_GOAL_HOURS);
 
-  const energyClosed = input.forceClosed || (kcalPct >= 100 && proteinPct >= 100);
+  const energyClosed = energyNow.closed;
   const performanceClosed = input.forceClosed || input.workoutLoggedToday || (!input.trainingDay && input.restDayLogged);
   const hydrationClosed = input.forceClosed || ratio(hydrationMl, input.waterTargetMl) >= 100;
   const recoveryClosed = input.forceClosed || (input.sleepHours >= SLEEP_GOAL_HOURS && input.readinessScore >= RECOVERY_READY);
 
-  const energy = energyClosed ? 100 : Math.min(99, clampCorePct((kcalPct + proteinPct) / 2));
+  const energy = energyNow.ring;
   const performance = performanceClosed ? 100 : Math.min(99, clampCorePct((input.performanceShare ?? 0) * 100));
   const hydration = hydrationClosed ? 100 : Math.min(99, clampCorePct(ratio(hydrationMl, input.waterTargetMl)));
   const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * RECOVERY_SHARE.sleep + cap(input.readinessScore) * RECOVERY_SHARE.readiness));
