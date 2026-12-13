@@ -1188,6 +1188,7 @@ export type Database = {
         Row: {
           created_at: string
           entered_on: string
+          exercise_id: string | null
           id: string
           lift: string
           reps: number
@@ -1198,6 +1199,7 @@ export type Database = {
         Insert: {
           created_at?: string
           entered_on?: string
+          exercise_id?: string | null
           id?: string
           lift: string
           reps: number
@@ -1207,6 +1209,7 @@ export type Database = {
         Update: {
           created_at?: string
           entered_on?: string
+          exercise_id?: string | null
           id?: string
           lift?: string
           reps?: number

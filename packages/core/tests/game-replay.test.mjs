@@ -141,6 +141,19 @@ describe("replay rows", () => {
     expect(input.workouts[0].volumeKg).toBe(4200.5);
   });
 
+  test("a best lift typed in for an alternative keeps its exercise id; older rows have none", async () => {
+    const { replayInputFromRows } = await import("../src/game-replay.ts");
+    const now = at("2026-12-03", "10:00");
+    const input = replayInputFromRows({ profile: null, foods: [], water: [], workouts: [], knownLifts: [
+      { lift: "squat", weight_kg: "250", reps: 5, entered_on: "2026-12-01", exercise_id: "leg-press" },
+      { lift: "bench", weight_kg: 100, reps: 5, entered_on: "2026-12-01" },
+    ] }, now);
+    expect(input.knownLifts).toEqual([
+      { lift: "squat", weightKg: 250, reps: 5, date: "2026-12-01", exerciseId: "leg-press" },
+      { lift: "bench", weightKg: 100, reps: 5, date: "2026-12-01", exerciseId: null },
+    ]);
+  });
+
   test("a live workout counts for nothing until it is finished", async () => {
     const { replayInputFromRows, replayGame } = await import("../src/game-replay.ts");
     const now = at("2026-12-03", "10:00");

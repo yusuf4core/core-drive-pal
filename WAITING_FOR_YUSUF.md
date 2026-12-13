@@ -5,7 +5,9 @@ Things only you can do. Everything else is built around them, behind a flag or p
 ## Plan engine (branch `plan-engine`)
 
 1. **Go-ahead for migration `20261225090000_plan_engine.sql`.** It adds the Lose fat goal (`lose` to `goal_type`) and
-   `apply_plan_week`, which saves each new week of a plan the engine made (the long run grows, deloads, event phases).
+   `apply_plan_week`, which saves each new week of a plan the engine made (the long run grows, deloads, event phases),
+   and `known_lifts.exercise_id`, which keeps which alternative a best lift was typed in for (leg press for the squat).
+   Saving best lifts needs that column, so until it is applied, “Know your best lifts?” cannot be saved on this branch.
    Nothing is applied yet. Say “apply it” and I run `bun run db:push`, then `bun run db:types` and the RLS and
    onboarding checks. Until then: choosing Lose fat cannot be saved, and engine plans stay on their first week (the
    app carries on, it just does not move the week on). The PR stays without auto-merge until this is applied, so main
@@ -15,6 +17,7 @@ Things only you can do. Everything else is built around them, behind a flag or p
    and water XP against the engine’s daily targets. game-sync needs redeploying (`bun run functions:deploy`, then
    `bun run test:game-sync`) for the server to agree with the phone. If it goes later, days before the deploy keep
    the version 3 score, which is fine; or I move the date on.
+   game-sync on this branch also reads `known_lifts.exercise_id`, so deploy it only after the migration.
 
 3. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
    `app.config.ts` changed, so the store app only shows it after the next EAS build.

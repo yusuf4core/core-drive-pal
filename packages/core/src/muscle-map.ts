@@ -74,7 +74,8 @@ export function liftForExercise(exerciseId: string, name = ""): StandardLift | n
 export type MapSet = { date: string; exerciseId: string; name?: string | undefined; weightKg: number; reps: number; done: boolean; setType?: string | undefined };
 
 /** A best lift the member typed in (onboarding "Know your best lifts?"). Counts like a set on that date. */
-export type KnownLift = { lift: StandardLift; weightKg: number; reps: number; date: string };
+/** `exerciseId`: typed in for an alternative (LIFT_SWAPS), whose weight is converted by a stated estimate. */
+export type KnownLift = { lift: StandardLift; weightKg: number; reps: number; date: string; exerciseId?: string | null | undefined };
 
 export type MapInput = {
   sex: Sex;
@@ -104,6 +105,8 @@ export type LiftResult = {
   date: string;
   /** True when it comes from a typed-in best lift, not a logged set. */
   typedIn: boolean;
+  /** The alternative it was estimated from (“Leg press”), or null when it is the lift itself. */
+  estimatedFrom: string | null;
 };
 
 export type RegionStatus = "level" | "not-enough" | "needs-lift";
@@ -166,7 +169,7 @@ export function trainingSpan(sets: MapSet[], today: string, since?: string | nul
 /** The best estimated 1RM for each standard lift in the window, logged sets first, typed-in lifts as a fallback. */
 export function bestLifts(input: MapInput): Map<StandardLift, LiftResult> {
   const out = new Map<StandardLift, LiftResult>();
-  const consider = (lift: StandardLift, e1rmKg: number, date: string, typedIn: boolean) => {
+  const consider = (lift: StandardLift, e1rmKg: number, date: string, typedIn: boolean, estimatedFrom: string | null = null) => {
     if (e1rmKg <= 0) return;
     const t = standardFor(lift, input.sex, input.age, input.bodyweightKg, input.standards);
     if (!t || input.bodyweightKg <= 0) return;
@@ -175,7 +178,7 @@ export function bestLifts(input: MapInput): Map<StandardLift, LiftResult> {
     // A logged set always beats a typed-in number of the same strength.
     if (prev && (prev.ratio > ratio || (prev.ratio === ratio && !prev.typedIn))) return;
     const { level, score } = levelForRatio(ratio, t);
-    out.set(lift, { lift, label: LIFT_LABELS[lift], e1rmKg: Math.round(e1rmKg), ratio, level, score, thresholds: t, date, typedIn });
+    out.set(lift, { lift, label: LIFT_LABELS[lift], e1rmKg: Math.round(e1rmKg), ratio, level, score, thresholds: t, date, typedIn, estimatedFrom });
   };
   for (const s of input.sets) {
     if (!counts(s) || s.reps < 1 || s.reps > MAX_REPS_FOR_1RM || s.date > input.today) continue;
@@ -190,6 +193,15 @@ export function bestLifts(input: MapInput): Map<StandardLift, LiftResult> {
   }
   for (const k of input.knownLifts ?? []) {
     if (k.reps < 1 || k.reps > MAX_REPS_FOR_1RM || k.date > input.today || daysBetween(k.date, input.today) >= STRENGTH_WINDOW_DAYS) continue;
+    const swap = swapFor(k.lift, k.exerciseId);
+    if (swap) {
+      // An alternative: its weight becomes the lift's by the stated estimate, and the result says so.
+      const load = swapLoad(k.lift, swap.exerciseId, k.weightKg, input.bodyweightKg);
+      if (load === null) continue;
+      const raw = est1RM(load, k.reps);
+      consider(k.lift, swap.exerciseId === "assisted-pullup" ? Math.min(raw, input.bodyweightKg * 0.99) : raw, k.date, true, swap.label);
+      continue;
+    }
     const load = k.lift === "pull-up" ? input.bodyweightKg + Math.max(0, k.weightKg) : k.weightKg;
     consider(k.lift, k.lift === "pull-up" ? Math.max(est1RM(load, k.reps), load) : est1RM(load, k.reps), k.date, true);
   }
@@ -421,12 +433,96 @@ export const KNOWN_LIFT_HINT: Partial<Record<StandardLift, string>> = { "pull-up
 /** A row may be for an alternative to the lift (the swap buttons), by exercise id. */
 export type KnownLiftForm = Partial<Record<StandardLift, { weight: string; reps: string; exerciseId?: string }>>;
 
+export type OnboardingLift = "squat" | "bench" | "deadlift" | "overhead-press" | "pull-up";
+
+/**
+ * A swap button's choice: the lift itself first, then alternatives for people who train with other kit. `estimate`
+ * says, in plain words, how the weight typed becomes the lift's. These are rough rules of thumb, not measured
+ * conversions, so anything worked out from them is labelled an estimate (PLAN_ENGINE.md, Lift swaps).
+ */
+export type LiftSwap = {
+  exerciseId: string;
+  label: string;
+  /** What to type in the weight box, when it is not the barbell weight. */
+  hint: string | null;
+  estimate: string | null;
+  /** The lift's load for the same reps: weight × factor (per dumbbell: one dumbbell × factor), or for pull-ups the
+   * total load (bodyweight included). Where lift-estimates.ts links the two lifts, the ratio is the same (a test checks). */
+  convert: { per: "load" | "dumbbell"; factor: number } | { per: "pulldown"; share: number } | { per: "assist" } | null;
+};
+
+export const LIFT_SWAPS: Record<OnboardingLift, readonly LiftSwap[]> = {
+  bench: [
+    { exerciseId: "bench-press", label: "Bench press", hint: null, estimate: null, convert: null },
+    { exerciseId: "db-bench-press", label: "Flat dumbbell press", hint: "Weight of one dumbbell", estimate: "Each dumbbell is taken as about 37% of a barbell bench press.", convert: { per: "dumbbell", factor: 1 / 0.37 } },
+    { exerciseId: "machine-chest-press", label: "Machine chest press", hint: "The weight on the stack", estimate: "Machines vary. A barbell bench press is taken as about 85% of the stack.", convert: { per: "load", factor: 0.85 } },
+  ],
+  squat: [
+    { exerciseId: "back-squat", label: "Squat", hint: null, estimate: null, convert: null },
+    { exerciseId: "hack-squat", label: "Hack squat", hint: "The plates on the sled", estimate: "A back squat is taken as about 80% of a hack squat.", convert: { per: "load", factor: 0.8 } },
+    { exerciseId: "leg-press", label: "Leg press", hint: "The plates on the sled", estimate: "A back squat is taken as about 40% of a 45-degree leg press.", convert: { per: "load", factor: 0.4 } },
+  ],
+  deadlift: [
+    { exerciseId: "conv-deadlift", label: "Deadlift", hint: null, estimate: null, convert: null },
+    { exerciseId: "trap-bar-deadlift", label: "Trap bar deadlift", hint: null, estimate: "A deadlift is taken as about 90% of a trap bar deadlift.", convert: { per: "load", factor: 0.9 } },
+    { exerciseId: "rdl", label: "Romanian deadlift", hint: null, estimate: "A Romanian deadlift is taken as about 70% of a deadlift.", convert: { per: "load", factor: 1 / 0.7 } },
+  ],
+  "overhead-press": [
+    { exerciseId: "ohp", label: "Overhead press", hint: null, estimate: null, convert: null },
+    { exerciseId: "seated-db-press", label: "Dumbbell shoulder press", hint: "Weight of one dumbbell", estimate: "Each dumbbell is taken as about 38% of a barbell overhead press.", convert: { per: "dumbbell", factor: 1 / 0.38 } },
+  ],
+  "pull-up": [
+    { exerciseId: "neutral-pullup", label: "Pull-up", hint: "Added weight, 0 for bodyweight", estimate: null, convert: null },
+    { exerciseId: "lat-pulldown", label: "Lat pulldown", hint: "The weight on the stack", estimate: "A pulldown of about 90% of your bodyweight is taken as one bodyweight pull-up.", convert: { per: "pulldown", share: 0.9 } },
+    { exerciseId: "assisted-pullup", label: "Assisted pull-up", hint: "The help, in kg", estimate: "Your bodyweight less the help is taken as the load you pull.", convert: { per: "assist" } },
+  ],
+};
+
+const isOnboardingLift = (l: StandardLift): l is OnboardingLift => l in LIFT_SWAPS;
+
+/** The alternative a row is for, or null when it is the lift itself (or unknown). */
+export function swapFor(lift: StandardLift, exerciseId: string | null | undefined): LiftSwap | null {
+  if (!exerciseId || !isOnboardingLift(lift)) return null;
+  const swap = LIFT_SWAPS[lift].find((s) => s.exerciseId === exerciseId);
+  return swap?.convert ? swap : null;
+}
+
+/**
+ * An alternative's weight as the lift's load for the same reps (pull-ups: bodyweight included). Null when it cannot
+ * be worked out: a pull-up estimate needs a bodyweight.
+ */
+export function swapLoad(lift: StandardLift, exerciseId: string, weightKg: number, bodyweightKg: number): number | null {
+  const c = swapFor(lift, exerciseId)?.convert;
+  if (!c) return null;
+  if (c.per === "load") return weightKg * c.factor;
+  if (c.per === "dumbbell") return weightKg * c.factor;
+  if (bodyweightKg <= 0) return null;
+  if (c.per === "pulldown") return weightKg / c.share;
+  return Math.max(1, bodyweightKg - weightKg);
+}
+
+/** “Estimate from your leg press: squat about 102.5 kg for 5.” Null for the lift itself or when it cannot be worked out. */
+export function swapEstimateLine(lift: StandardLift, exerciseId: string | null | undefined, weightKg: number, reps: number, bodyweightKg: number): string | null {
+  const swap = swapFor(lift, exerciseId);
+  // No weight, no estimate: only an assisted pull-up can have 0 kg (no help on the day).
+  if (!swap || !(reps >= 1) || !(weightKg > 0 || (weightKg === 0 && swap.exerciseId === "assisted-pullup"))) return null;
+  const load = swapLoad(lift, swap.exerciseId, weightKg, bodyweightKg);
+  if (load === null) return lift === "pull-up" ? "Add your weight to estimate your pull-up from this." : null;
+  const name = LIFT_LABELS[lift].toLowerCase();
+  if (lift === "pull-up") {
+    const added = Math.round(load - bodyweightKg);
+    const what = added > 0 ? `a pull-up with about ${added} kg added` : added >= 0 ? "a bodyweight pull-up" : "a pull-up with some help";
+    return `Estimate from your ${swap.label.toLowerCase()}: ${what}, ${reps} ${reps === 1 ? "rep" : "reps"}.`;
+  }
+  return `Estimate from your ${swap.label.toLowerCase()}: ${name} about ${Math.round(load / 2.5) * 2.5} kg for ${reps}.`;
+}
+
 /**
  * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 10, weights up to 500 kg; a row
  * with only one of the two filled, or out of range, comes back as an error for that lift.
  */
-export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }>; errors: Partial<Record<StandardLift, string>> } {
-  const lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }> = [];
+export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string }>; errors: Partial<Record<StandardLift, string>> } {
+  const lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string }> = [];
   const errors: Partial<Record<StandardLift, string>> = {};
   for (const lift of ONBOARDING_LIFTS) {
     const row = form[lift];
@@ -435,10 +531,13 @@ export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: 
     if (!w && !r) continue;
     const weightKg = Number(w.replace(",", "."));
     const reps = Number(r);
-    const minWeight = lift === "pull-up" ? 0 : 1;
-    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" ? "Enter the added weight, or 0." : "Enter a weight in kg.";
+    const swap = swapFor(lift, row?.exerciseId);
+    // A bodyweight pull-up is 0 added, and an assisted one may have no help on the day.
+    const zeroOk = (lift === "pull-up" && !swap) || swap?.exerciseId === "assisted-pullup";
+    const minWeight = zeroOk ? 0 : 1;
+    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" && !swap ? "Enter the added weight, or 0." : "Enter a weight in kg.";
     else if (!r || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS_FOR_1RM) errors[lift] = `Enter 1 to ${MAX_REPS_FOR_1RM} reps.`;
-    else lifts.push({ lift, weightKg: Math.round(weightKg * 4) / 4, reps });
+    else lifts.push({ lift, weightKg: Math.round(weightKg * 4) / 4, reps, ...(swap ? { exerciseId: swap.exerciseId } : {}) });
   }
   return { lifts, errors };
 }

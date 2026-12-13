@@ -414,7 +414,7 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
           <Title>Know your best lifts?</Title>
           <Sub>A recent best for any of these fills your muscle map from day one. Skip any you don’t know.</Sub>
         </View>
-        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} />
+        <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} />
       </>
     </StepFrame>
   );

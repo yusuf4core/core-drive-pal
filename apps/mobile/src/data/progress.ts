@@ -172,7 +172,7 @@ export function useSaveKnownLifts() {
   const uid = useUid() ?? "-";
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (lifts: Array<{ lift: StandardLift; weightKg: number; reps: number }>) => saveKnownLifts(db, lifts, localDateKey()),
+    mutationFn: (lifts: Array<{ lift: StandardLift; weightKg: number; reps: number; exerciseId?: string }>) => saveKnownLifts(db, lifts, localDateKey()),
     onSuccess: () => client.invalidateQueries({ queryKey: progressKeys.knownLifts(uid) }),
   });
 }

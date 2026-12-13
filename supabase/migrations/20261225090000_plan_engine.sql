@@ -35,3 +35,8 @@ end;
 $$;
 revoke all on function public.apply_plan_week(uuid, text, jsonb, jsonb) from public, anon;
 grant execute on function public.apply_plan_week(uuid, text, jsonb, jsonb) to authenticated;
+
+-- A best lift may be typed in for an alternative (leg press for the squat, lat pulldown for the pull-up). The row
+-- keeps what was typed and which alternative it was; packages/core converts it by a stated estimate (LIFT_SWAPS).
+alter table public.known_lifts add column exercise_id text
+  check (exercise_id is null or exercise_id ~ '^[a-z0-9-]{1,40}$');

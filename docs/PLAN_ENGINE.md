@@ -281,6 +281,29 @@ Every cardio session has a target: time or distance, and effort in plain words (
 words at a time”) with RPE in Advanced mode. Runs, rides, walks and hikes open the GPS recorder; swims, intervals,
 conditioning and mobility open a timer.
 
+## Lift swaps
+
+“Know your best lifts?” has swap buttons for people who train with other kit. Each alternative’s weight becomes the
+lift’s by a stated rule of thumb. These are rough guides, not measured conversions: machines, sleds and grips vary a
+lot. So a level worked out from one is always labelled “Estimate from your …”, in onboarding and on the muscle map,
+and a logged set of the lift itself replaces it. Where the first-weight estimates (`lift-estimates.ts`) already link
+two lifts, the swap uses the same ratio (a test checks).
+
+| Lift | Alternative | Rule |
+| --- | --- | --- |
+| Bench press | Flat dumbbell press | Each dumbbell is about 37% of the bench press |
+| Bench press | Machine chest press | Bench press is about 85% of the stack |
+| Squat | Hack squat | Squat is about 80% of the hack squat |
+| Squat | Leg press | Squat is about 40% of a 45-degree leg press |
+| Deadlift | Trap bar deadlift | Deadlift is about 90% of the trap bar deadlift |
+| Deadlift | Romanian deadlift | A Romanian deadlift is about 70% of the deadlift |
+| Overhead press | Dumbbell shoulder press | Each dumbbell is about 38% of the overhead press |
+| Pull-up | Lat pulldown | A pulldown of about 90% of bodyweight counts as one bodyweight pull-up |
+| Pull-up | Assisted pull-up | Bodyweight less the help is the load pulled, never more than bodyweight |
+
+What was typed and which alternative it was are kept (`known_lifts.exercise_id`), so the estimate can be redone if a
+rule changes.
+
 ## Existing members
 
 The engine runs on saved answers. On the first launch after release, a member whose plan was never edited gets the new

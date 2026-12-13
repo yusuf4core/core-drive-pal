@@ -513,7 +513,7 @@ export type ReplayRows = {
   /** Muscle weights for custom exercises (exercise_muscles rows with a user). */
   exerciseMuscles?: Array<{ exercise_id: string; region: string; weight: number | string }> | null;
   /** Best lifts typed in at onboarding (known_lifts rows). */
-  knownLifts?: Array<{ lift: string; weight_kg: number | string; reps: number; entered_on: string }> | null;
+  knownLifts?: Array<{ lift: string; weight_kg: number | string; reps: number; entered_on: string; exercise_id?: string | null }> | null;
   /** What the last sync saved: the XP ledger, badge codes and level. */
   xpEvents?: XpEventRow[] | null;
   badges?: string[] | null;
@@ -649,7 +649,7 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
         sets: w.workout_sets?.filter((s) => s.exercise_id).map((s) => ({ exerciseId: s.exercise_id!, name: s.exercise_name, weightKg: Number(s.weight_kg ?? 0), reps: s.reps ?? 0, done: s.done, setType: s.set_type })),
       })),
     muscleWeights: muscleWeightsFromRows(rows.exerciseMuscles ?? []),
-    knownLifts: (rows.knownLifts ?? []).filter((k) => isStandardLift(k.lift)).map((k) => ({ lift: k.lift as KnownLift["lift"], weightKg: Number(k.weight_kg), reps: k.reps, date: k.entered_on })),
+    knownLifts: (rows.knownLifts ?? []).filter((k) => isStandardLift(k.lift)).map((k) => ({ lift: k.lift as KnownLift["lift"], weightKg: Number(k.weight_kg), reps: k.reps, date: k.entered_on, exerciseId: k.exercise_id ?? null })),
     settled: settledFromRows(rows.xpEvents ?? [], rows.foods),
     awards: socialAwardsFromRows(rows),
     heldBadges: rows.badges ?? [],
