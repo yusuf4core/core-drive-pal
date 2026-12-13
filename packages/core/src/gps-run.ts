@@ -486,5 +486,5 @@ export function runStats(c: Pick<CardioSummary, "distanceKm" | "durationSec" | "
 export function gpsKindForDay(day: ProgrammeDay): GpsKind | null {
   if (!isCardioDay(day)) return null;
   const id = cardioLogExercise(day);
-  return id === "run-minutes" || id === "sport-run" ? "run" : id === "sport-ride" ? "ride" : null;
+  return id === "run-minutes" || id === "sport-run" ? "run" : id === "sport-ride" ? "ride" : id === "sport-walk" ? "walk" : null;
 }

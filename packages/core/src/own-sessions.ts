@@ -92,6 +92,8 @@ export function ownSessionEntry(input: OwnSessionInput): WorkoutEntry {
 export function cardioLogExercise(day: ProgrammeDay): string {
   const first = day.exercises[0]?.id ?? "";
   if (first.startsWith("sport-")) return first;
+  if (/walk|hike/.test(first)) return "sport-walk";
+  if (/swim/.test(first)) return "sport-swim";
   return RUNS.test(first) || /run/.test(first) ? "run-minutes" : /bike|ride/.test(first) ? "sport-ride" : "sport-class";
 }
 
