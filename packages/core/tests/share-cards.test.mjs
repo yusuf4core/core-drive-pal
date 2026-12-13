@@ -15,7 +15,7 @@ describe("share cards", () => {
   });
 
   it("leaves out cards with nothing to show", () => {
-    expect(make({ volumeKg: 0 }).ids).not.toContain("perspective");
+    expect(make({ volumeKg: 0, exercises: [] }).ids).not.toContain("perspective");
     const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores, today: DEMO_CARDIO_WORKOUT.date, streakDays: 0 });
     expect(run.ids).toEqual(["route", "summary", "perspective", "cores", "photo", "sticker"]);
     expect(run.stats.map((s) => s.id)).toEqual(["duration", "distance", "pace", "prs"]);
@@ -47,14 +47,14 @@ describe("share cards", () => {
   });
 
   it("counts done working sets only, and the same exercise once", () => {
-    const cards = make({ exercises: [ex("bench-press", "Barbell Bench Press", [set(40, 8, { setType: "warmup" }), set(80, 8), set(80, 6, { done: false })]), ex("bench-press", "Barbell Bench Press", [set(82.5, 5)])] });
-    expect(cards.exercises).toEqual([{ name: "Barbell Bench Press", sets: "2 sets", best: "80 kg × 8" }]);
+    const cards = make({ exercises: [ex("bench-press", "Barbell bench press", [set(40, 8, { setType: "warmup" }), set(80, 8), set(80, 6, { done: false })]), ex("bench-press", "Barbell bench press", [set(82.5, 5)])] });
+    expect(cards.exercises).toEqual([{ name: "Barbell bench press", sets: "2 sets", best: "80 kg × 8" }]);
     expect(cards.stats.find((s) => s.id === "sets").value).toBe("2");
   });
 
   it("writes each kind of best set plainly", () => {
-    expect(bestSetText(ex("bench-press", "Barbell Bench Press", [set(80, 8), set(85, 3)]))).toBe("80 kg × 8");
-    expect(bestSetText(ex("weighted-pull-up", "Weighted Pull-up", [set(10, 6)]))).toBe("+10 kg × 6");
+    expect(bestSetText(ex("bench-press", "Barbell bench press", [set(80, 8), set(85, 3)]))).toBe("80 kg × 8");
+    expect(bestSetText(ex("weighted-pull-up", "Weighted pull-up", [set(10, 6)]))).toBe("+10 kg × 6");
     expect(bestSetText(ex("push-up", "Push-up", [set(0, 12), set(0, 15)]))).toBe("15 reps");
     expect(bestSetText(ex("front-plank", "Plank", [set(0, 45), set(0, 60)]))).toBe("60 sec");
     expect(bestSetText(ex("assisted-pullup", "Assisted Pull-up", [set(30, 8), set(20, 6)]))).toBe("20 kg assist × 6");
@@ -69,7 +69,7 @@ describe("share cards", () => {
   });
 
   it("tidies old personal bests", () => {
-    expect(make({ prs: ["Back Squat 112.5kg x 8"] }).prs).toEqual(["Back Squat 112.5 kg × 8"]);
+    expect(make({ prs: ["Back squat 112.5kg x 8"] }).prs).toEqual(["Back squat 112.5 kg × 8"]);
   });
 
   it("lets the member pick one to four stats", () => {
@@ -97,7 +97,7 @@ describe("the league card", () => {
   const r = { rank: 3, size: 28, tier: "Gold" };
   const jake = { firstName: "Jake Smith", age: 30 };
   it("says where the week left the member, in their words", () => {
-    expect(leagueShare({ ...r, outcome: "promoted" }, jake)).toEqual({ firstName: "Jake", eyebrow: "My league", title: "Up to Platinum", body: "3rd of 28 in Gold.", tier: "Platinum" });
+    expect(leagueShare({ ...r, outcome: "promoted" }, jake)).toEqual({ firstName: "Jake", date: null, eyebrow: "My league", title: "Up to Platinum", body: "3rd of 28 in Gold.", tier: "Platinum" });
     expect(leagueShare({ ...r, outcome: "stayed" }, jake)).toMatchObject({ title: "Held Gold", body: "3rd of 28.", tier: "Gold" });
     expect(leagueShare({ ...r, rank: 26, outcome: "demoted" }, jake)).toMatchObject({ title: "Back to Silver", body: "Top 7 next week moves me up.", tier: "Silver" });
   });
@@ -127,18 +127,47 @@ describe("route card", async () => {
   });
 });
 
-describe("share card sign-off and card type", async () => {
-  const { SHARE_SIGN_OFF, shareCardType } = await import("../src/share-cards.ts");
+describe("share card sign-off and dates", async () => {
+  const { SHARE_SIGN_OFF, shareDate, weekEndDate } = await import("../src/share-cards.ts");
   it("signs off with Train with, the logo, and the tagline", () => {
     expect(SHARE_SIGN_OFF).toEqual({ lead: "Train with", tagline: "Fuel, train and recover." });
   });
-  it("names each kind of card", () => {
-    expect(shareCardType("cores")).toBe("4 Cores");
-    expect(shareCardType("exercises")).toBe("Exercises");
-    expect(shareCardType("muscles")).toBe("Muscle map");
-    expect(shareCardType("league")).toBe("League");
-    expect(shareCardType("summary", { activity: null })).toBe("Workout");
-    expect(shareCardType("route", { activity: "Run" })).toBe("Run");
-    expect(shareCardType("photo", { activity: "Ride" })).toBe("Ride");
+  it("dates a card short, and a league card by the Sunday its week ended", () => {
+    expect(shareDate("2026-12-01")).toBe("1 Dec 2026");
+    expect(weekEndDate("2026-W49")).toBe("2026-12-06");
+    expect(weekEndDate("2026-W01")).toBe("2026-01-04");
+    expect(weekEndDate("2027-W01")).toBe("2027-01-10");
+  });
+  it("says what was done over the title", () => {
+    const strength = shareCards({ workout: DEMO_STRENGTH_WORKOUT, firstName: "Jake", age: 30, cores: null, today: "2026-12-01", streakDays: 0 });
+    const run = shareCards({ workout: DEMO_CARDIO_WORKOUT, firstName: "Jake", age: 30, cores: null, today: "2026-12-01", streakDays: 0 });
+    expect([strength.done, strength.date, run.done]).toEqual(["Workout complete", "1 Dec 2026", "Run complete"]);
+    expect(leagueShare({ weekKey: "2026-W49", rank: 3, size: 28, tier: "Gold", outcome: "stayed" }, { firstName: "Jake", age: 30 }).date).toBe("6 Dec 2026");
+  });
+});
+
+describe("volume on a share card", () => {
+  const sum = (w) => w.exercises.reduce((t, e) => t + e.sets.filter((s) => s.done && s.setType !== "warmup").reduce((n, s) => n + s.weightKg * s.reps, 0), 0);
+  it("is the sum of weight × reps over logged working sets", () => {
+    const w = {
+      ...DEMO_STRENGTH_WORKOUT,
+      // A stored total that disagrees with the sets must not reach the card.
+      volumeKg: 99999,
+      exercises: [
+        { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [
+          { weightKg: 40, reps: 10, rpe: 4, done: true, setType: "warmup" },
+          { weightKg: 80, reps: 8, rpe: 8, done: true },
+          { weightKg: 80, reps: 6, rpe: 9, done: true },
+          { weightKg: 80, reps: 8, rpe: 8, done: false },
+        ] },
+        { exerciseId: "ohp", name: "Overhead press", isLower: false, sets: [{ weightKg: 50, reps: 8, rpe: 8, done: true }] },
+      ],
+    };
+    const c = shareCards({ workout: w, firstName: "Jake", age: 30, cores: null, today: w.date, streakDays: 0 });
+    expect(sum(w)).toBe(80 * 8 + 80 * 6 + 50 * 8);
+    expect(c.stats.find((s) => s.id === "volume").value).toBe("1,520 kg");
+  });
+  it("matches the sets in the demo workout", () => {
+    expect(DEMO_STRENGTH_WORKOUT.volumeKg).toBe(sum(DEMO_STRENGTH_WORKOUT));
   });
 });

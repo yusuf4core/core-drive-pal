@@ -8,8 +8,8 @@ const ex = (name, isLower) => ({ id: name.toLowerCase().replace(/ /g, "-"), name
 
 describe("music", () => {
   it("picks a session type from the planned day", () => {
-    expect(sessionTypeFor({ title: "Lower A", exercises: [ex("Back Squat", true), ex("Leg Press", true), ex("Calf Raise", true)] })).toBe("leg-day");
-    expect(sessionTypeFor({ title: "Upper A", exercises: [ex("Bench Press", false), ex("Barbell Row", false)] })).toBe("upper");
+    expect(sessionTypeFor({ title: "Lower A", exercises: [ex("Back squat", true), ex("Leg press", true), ex("Calf Raise", true)] })).toBe("leg-day");
+    expect(sessionTypeFor({ title: "Upper A", exercises: [ex("Bench Press", false), ex("Barbell row", false)] })).toBe("upper");
     expect(sessionTypeFor({ title: "Long Zone 2 Run · 12 km", exercises: [] })).toBe("long-run");
     expect(sessionTypeFor({ title: "Threshold Intervals", exercises: [] })).toBe("intervals");
     expect(sessionTypeFor({ title: "Zone 2 easy", exercises: [] })).toBe("zone-2");
@@ -99,7 +99,7 @@ describe("progress photos", () => {
 import { sessionTypeForWorkout } from "../src/music.ts";
 describe("music in the logger", () => {
   it("picks the session type from a live workout", () => {
-    expect(sessionTypeForWorkout({ title: "Lower A", exercises: [{ exerciseId: "back-squat", name: "Back Squat", isLower: true }, { exerciseId: "rdl", name: "Romanian Deadlift", isLower: true }] })).toBe("leg-day");
+    expect(sessionTypeForWorkout({ title: "Lower A", exercises: [{ exerciseId: "back-squat", name: "Back squat", isLower: true }, { exerciseId: "rdl", name: "Romanian deadlift", isLower: true }] })).toBe("leg-day");
     expect(sessionTypeForWorkout({ title: "Empty workout", exercises: [{ exerciseId: "bench-press", name: "Bench Press", isLower: false }] })).toBe("upper");
   });
 });

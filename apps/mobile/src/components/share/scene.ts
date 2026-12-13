@@ -3,7 +3,7 @@
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, shareCardType, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
 import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
@@ -43,7 +43,7 @@ const INNER = W - MARGIN * 2;
 const LOGO_RATIO = 800 / 222;
 const LOGO_CAP = (181 - 62) / 222;
 const LOGO_BASE = 181 / 222;
-/** The top row: first name on the left, the kind of card on the right. */
+/** The top row: first name on the left, the date on the right. */
 const TOP_H = 48;
 
 // ---------------------------------------------------------------- Text
@@ -168,11 +168,12 @@ function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
 // ---------------------------------------------------------------- Cards
 
 function summary(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
-  const base = size === "story" ? 206 : 188;
   // Personal bests have their own box, and the streak its own card.
   const stats = c.stats.filter((s) => s.id !== "prs" && s.id !== "streak").slice(0, 4);
+  if (c.route) return routeSummary(c, c.route, stats, t, room, size);
+  const base = size === "story" ? 206 : 188;
   const rows = Math.ceil(stats.length / 2);
-  const build = (cell: number) => [...header("Workout complete", c.title, t, { size: size === "story" ? 112 : 96 }), gap(20), textBlock(c.date, { font: "Geist_500Medium", size: 38, fill: t.muted }), gap(size === "story" ? 56 : 40), statGrid(stats, t, cell)];
+  const build = (cell: number) => [...header(c.done, c.title, t, { size: size === "story" ? 112 : 96 }), gap(size === "story" ? 56 : 40), statGrid(stats, t, cell)];
   // The boxes grow into any room left, so a short card fills the frame.
   const grown = (rest: Block[]) => build(Math.min(base + 90, base + Math.max(0, room - heightOf([...build(base), ...rest])) / Math.max(1, rows)));
   for (const n of [3, 2, 1]) {
@@ -181,6 +182,21 @@ function summary(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[
   }
   return grown([]);
 }
+
+/** A GPS session's summary: the route's outline (its ends hidden in core) grows into the room the stats leave. */
+function routeSummary(c: ShareCards, route: Array<[number, number]>, stats: ReadonlyArray<{ label: string; value: string }>, t: Theme, room: number, size: ShareSize): Block[] {
+  const head = [...header(c.done, c.title, t, { size: size === "story" ? 112 : 96 }), gap(size === "story" ? 48 : 36)];
+  const row = [gap(size === "story" ? 48 : 36), statRow(stats.slice(0, 3), t, 64)];
+  const least = 260;
+  const most = size === "story" ? 620 : 420;
+  for (const n of [3, 2, 1, 0]) {
+    const pr = n ? [gap(size === "story" ? 40 : 28), ...prBlock(c.prs, t, n)] : [];
+    const left = room - heightOf([...head, ...row, ...pr]);
+    if (left >= least || n === 0) return [...head, routePanel(route, t, Math.max(least, Math.min(most, left))), ...row, ...pr];
+  }
+  return [];
+}
+
 
 function exercises(c: ShareCards, t: Theme, room: number): Block[] {
   const head = [...header("Exercises", c.title, t, { size: 76 }), gap(36)];
@@ -235,20 +251,25 @@ function muscles(c: ShareCards, t: Theme, room: number): Block[] {
 
 /** A GPS session: the route's shape (its ends already hidden in core) over distance, time and pace. */
 function routeCard(c: ShareCards, route: Array<[number, number]>, t: Theme, room: number, size: ShareSize): Block[] {
-  const head = header(c.activity ? `${c.activity} complete` : "Workout complete", c.title, t, { size: size === "story" ? 96 : 80, lines: 1 });
+  const head = header(c.done, c.title, t, { size: size === "story" ? 96 : 80, lines: 1 });
   const stats = statRow(c.stats.filter((s) => s.id === "distance" || s.id === "duration" || s.id === "pace").slice(0, 3), t, 64);
   const panelH = Math.max(240, Math.min(size === "story" ? 860 : 560, room - heightOf(head) - stats.h - 90));
+  return [...head, gap(44), routePanel(route, t, panelH), gap(46), stats];
+}
+
+/** The route's outline on a panel. */
+function routePanel(route: Array<[number, number]>, t: Theme, panelH: number): Block {
   const pad = 70;
   const pts = routeOutline(route, { w: INNER - pad * 2, h: panelH - pad * 2 });
-  const panel: Block = {
+  return {
     h: panelH,
     draw: (y) => [
       { kind: "rect", x: MARGIN, y, w: INNER, h: panelH, r: 60, fill: t.panel },
       { kind: "path", d: pts.map(([x, py], i) => `${i ? "L" : "M"}${Math.round(MARGIN + pad + x)} ${Math.round(y + pad + py)}`).join(" "), stroke: t.accent, strokeWidth: 14, round: true },
     ],
   };
-  return [...head, gap(44), panel, gap(46), stats];
 }
+
 
 function perspective(c: ShareCards, t: Theme, room: number, size: ShareSize): Block[] {
   const eyebrow = textBlock("Perspective", { font: "Geist_600SemiBold", size: 38, fill: t.accent });
@@ -342,12 +363,13 @@ function statRow(stats: ReadonlyArray<{ label: string; value: string }>, t: Them
 
 const logo = (t: Theme, x: number, y: number, h: number): Node => ({ kind: "logo", x, y, w: h * LOGO_RATIO, h, ink: t.ink });
 
-function topRow(name: string | null, type: string, t: Theme, y: number): Node[] {
+function topRow(name: string | null, date: string | null, t: Theme, y: number): Node[] {
   const base = y + 40;
-  const typeNode: Node = { kind: "text", x: name ? W - MARGIN : MARGIN, y: base, text: type, font: "Geist_500Medium", size: 40, fill: t.muted, anchor: name ? "end" : "start" };
-  if (!name) return [typeNode];
-  const room = INNER - textWidth(type, "Geist_500Medium", 40) - 40;
-  return [{ kind: "text", x: MARGIN, y: base, text: clip(name, "Geist_600SemiBold", 40, room), font: "Geist_600SemiBold", size: 40, fill: t.text }, typeNode];
+  const out: Node[] = [];
+  const dateW = date ? textWidth(date, "Geist_500Medium", 40) + 40 : 0;
+  if (name) out.push({ kind: "text", x: MARGIN, y: base, text: clip(name, "Geist_600SemiBold", 40, INNER - dateW), font: "Geist_600SemiBold", size: 40, fill: t.text });
+  if (date) out.push({ kind: "text", x: W - MARGIN, y: base, text: date, font: "Geist_500Medium", size: 40, fill: t.muted, anchor: "end" });
+  return out;
 }
 
 /**
@@ -416,7 +438,7 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
       nodes.push({ kind: "fade", x: 0, y: text - 340, w: width, h: 340, colour: t.bg, from: 0, to: 0.8 });
       nodes.push({ kind: "fade", x: 0, y: text, w: width, h: height - text, colour: t.bg, from: 0.8, to: 0.95 });
     } else nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 });
-    return { width, height, nodes: [...nodes, ...topRow(c.firstName, shareCardType(id, c), t, safe.top), ...stack(blocks, end - heightOf(blocks)), ...signOff({ ...t, muted: t.text }, o.size)] };
+    return { width, height, nodes: [...nodes, ...topRow(c.firstName, c.date, t, safe.top), ...stack(blocks, end - heightOf(blocks)), ...signOff({ ...t, muted: t.text }, o.size)] };
   }
 
   const top = safe.top + TOP_H + (o.size === "story" ? 64 : 52);
@@ -435,7 +457,7 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
     nodes: [
       { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 },
-      ...topRow(c.firstName, shareCardType(id, c), t, safe.top),
+      ...topRow(c.firstName, c.date, t, safe.top),
       ...stack(blocks, start),
       // Anchors the foot of the card, so the bottom third is never empty.
       ...signOff(t, o.size),
@@ -468,7 +490,7 @@ export function leagueScene(l: LeagueShare, o: { style: ShareStyle; size: ShareS
     nodes: [
       { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.7, colour: look.text, from: o.style === "dark" ? 0.3 : 0.2, to: 0 },
-      ...topRow(l.firstName, shareCardType("league"), t, safe.top),
+      ...topRow(l.firstName, l.date, t, safe.top),
       ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
       ...signOff(t, o.size),
     ],

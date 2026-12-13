@@ -213,7 +213,7 @@ describe("muscle levels in the replay", () => {
     const date = day(start, n);
     return {
       id: `w-${date}`, date, prs: 0, volumeKg: kg * 15, recordedAt: at(date, "18:00"), plannedSets: 3, workingSets: 3,
-      sets: [1, 2, 3].map(() => ({ exerciseId: "back-squat", name: "Back Squat", weightKg: kg, reps: 5, done: true, setType: "working" })),
+      sets: [1, 2, 3].map(() => ({ exerciseId: "back-squat", name: "Back squat", weightKg: kg, reps: 5, done: true, setType: "working" })),
     };
   });
   const nowMs = at(day(start, 17), "21:00");

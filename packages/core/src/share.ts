@@ -1,6 +1,7 @@
 import type { WorkoutEntry } from "./programmes.ts";
 import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking.ts";
 import { formatDistance as formatDistanceIn, formatTonnage, METRIC, type Units } from "./units.ts";
+import { setsVolume } from "./workout-session.ts";
 
 export type ShareBackground = "brand" | "light" | "transparent";
 
@@ -88,6 +89,13 @@ export const DEMO_CARDIO_WORKOUT: WorkoutEntry = {
   cardio: DEMO_CARDIO,
 };
 
+const demoSets = (weightKg: number, reps: number[]) => reps.map((r) => ({ weightKg, reps: r, rpe: 8, done: true }));
+const DEMO_STRENGTH_EXERCISES: WorkoutEntry["exercises"] = [
+  { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 40, reps: 10, rpe: 4, done: true, setType: "warmup" }, ...demoSets(80, [8, 8, 7, 6])] },
+  { exerciseId: "ohp", name: "Overhead press", isLower: false, sets: demoSets(50, [8, 8, 7]) },
+  { exerciseId: "lateral-raise", name: "Lateral raise", isLower: false, sets: demoSets(10, [12, 12, 12]) },
+];
+
 export const DEMO_STRENGTH_WORKOUT: WorkoutEntry = {
   id: "demo-jake-strength",
   date: "2026-12-01",
@@ -96,10 +104,8 @@ export const DEMO_STRENGTH_WORKOUT: WorkoutEntry = {
   dayId: "bul-upper-a",
   title: "Chest and shoulders",
   durationMin: 56,
-  volumeKg: 13264,
-  prs: ["Barbell Bench Press 80 kg × 8"],
-  exercises: [
-    { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 8, done: true }] },
-    { exerciseId: "ohp", name: "Overhead Press", isLower: false, sets: [{ weightKg: 50, reps: 8, rpe: 8, done: true }] },
-  ],
+  // Worked out from the sets, like a real workout, so the card's volume always matches them.
+  volumeKg: setsVolume(DEMO_STRENGTH_EXERCISES),
+  prs: ["Barbell bench press 80 kg × 8"],
+  exercises: DEMO_STRENGTH_EXERCISES,
 };

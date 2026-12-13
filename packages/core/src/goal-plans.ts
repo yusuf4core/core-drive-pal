@@ -87,7 +87,7 @@ export function stationOption(s: Station, c: GoalPlanConfig): Option | null {
   return s.options.find((o) => has(c, o.needs) && !blocked(exerciseById(o.ex)!, c)) ?? null;
 }
 
-/** Stations swapped for something the gym has: "Sled push" to "45-Degree Leg Press". */
+/** Stations swapped for something the gym has: "Sled push" to "45-degree leg press". */
 export function stationSwaps(c: GoalPlanConfig): Array<{ station: string; swap: string | null }> {
   if (c.goal !== "hybrid-race") return [];
   return STATIONS.flatMap((s) => {

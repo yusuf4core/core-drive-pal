@@ -13,8 +13,8 @@ const s = (n) => T + n * 1000;
 const day = {
   id: "tailored-upper-lower-0", dayLabel: "Thu", title: "Upper A", estMinutes: 58, load: "moderate",
   exercises: [
-    { id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] },
-    { id: "neutral-pullup", name: "Neutral-Grip Pull-up", sets: 2, reps: "6-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] },
+    { id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] },
+    { id: "neutral-pullup", name: "Neutral-grip pull-up", sets: 2, reps: "6-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] },
   ],
 };
 const programme = { id: "tailored-upper-lower", deloadEvery: 6 };
@@ -33,7 +33,7 @@ describe("the first-time tip matches the target", () => {
     expect(firstTimeReps(8, null)).toBe(10);
   });
   it("a planned 6 reps at 2 RIR says about 8 times, and 12 reps at 1 RIR says about 13", () => {
-    const six = { id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] };
+    const six = { id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] };
     expect(prefillSets(six, ctx()).suggestion).toBe("First time? Pick a weight you could lift about 8 times.");
     const twelve = { id: "leg-extension", name: "Leg Extension", sets: 3, reps: "12-15", targetRpe: 9, restSec: 60, isLower: false, alternatives: [] };
     const p = prefillSets(twelve, ctx());
@@ -53,13 +53,13 @@ describe("prefill and progression", () => {
     const p = prefillSets(day.exercises[0], ctx());
     expect(p).toMatchObject({ hasHistory: false, pickWeight: true, suggestion: expect.stringMatching(/^First time\? Pick a weight you could lift about \d+ times\.$/) });
     expect(p.sets).toEqual([{ weightKg: 0, reps: 6 }, { weightKg: 0, reps: 6 }, { weightKg: 0, reps: 6 }]);
-    const deadlift = { id: "conv-deadlift", name: "Conventional Deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
+    const deadlift = { id: "conv-deadlift", name: "Conventional deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
     expect(prefillSets(deadlift, ctx()).sets.every((x) => x.weightKg === 0)).toBe(true);
   });
 
   it("estimates a first weight from a related lift, and says so", () => {
-    const deadlift = { id: "conv-deadlift", name: "Conventional Deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
-    const history = [past("2026-12-03", [{ exerciseId: "back-squat", name: "Back Squat", isLower: true, sets: [set(100, 5), set(100, 5)] }])];
+    const deadlift = { id: "conv-deadlift", name: "Conventional deadlift", sets: 3, reps: "5-8", targetRpe: 8, restSec: 150, isLower: true, alternatives: [] };
+    const history = [past("2026-12-03", [{ exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [set(100, 5), set(100, 5)] }])];
     const p = prefillSets(deadlift, ctx({ history }));
     // Squat e1RM 117, deadlift about 134, for 5 reps at 2 RIR: 134 / (1 + 7/30) = 109, down to the 5 kg step.
     expect(p).toMatchObject({ hasHistory: false, pickWeight: false, suggestion: "Estimated from your squat" });
@@ -72,11 +72,11 @@ describe("prefill and progression", () => {
   });
 
   it("adds a rep a set until the top of the range, then adds the smallest load", () => {
-    const history = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(80, 8), set(80, 7), set(80, 6)] }])];
+    const history = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(80, 8), set(80, 7), set(80, 6)] }])];
     const reps = prefillSets(day.exercises[0], ctx({ history }));
     expect(reps.sets).toEqual([{ weightKg: 80, reps: 9 }, { weightKg: 80, reps: 8 }, { weightKg: 80, reps: 7 }]);
     expect(reps.suggestion).toBe("Same weight. One more rep a set, up to 10.");
-    const top = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(80, 10), set(80, 10), set(80, 10)] }])];
+    const top = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(80, 10), set(80, 10), set(80, 10)] }])];
     const load = prefillSets(day.exercises[0], ctx({ history: top }));
     expect(load.sets).toEqual([{ weightKg: 82.5, reps: 6 }, { weightKg: 82.5, reps: 6 }, { weightKg: 82.5, reps: 6 }]);
     expect(load.suggestion).toBe("Up 2.5 kg after 10 reps on every set.");
@@ -84,14 +84,14 @@ describe("prefill and progression", () => {
 
   it("ignores warm-ups and reads the most recent workout", () => {
     const history = [
-      past("2026-11-26", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(70, 8)] }]),
-      past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(40, 12, { setType: "warmup" }), set(80, 8)] }]),
+      past("2026-11-26", [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(70, 8)] }]),
+      past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(40, 12, { setType: "warmup" }), set(80, 8)] }]),
     ];
     expect(lastWorkingSets(history, "bench-press")).toEqual([set(80, 8)]);
   });
 
   it("moves with session feedback and lightens a deload week", () => {
-    const history = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(80, 8), set(80, 8), set(80, 8)] }])];
+    const history = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(80, 8), set(80, 8), set(80, 8)] }])];
     const hard = prefillSets(day.exercises[0], ctx({ history, feedback: [{ id: "f", workoutId: "w", dayId: day.id, date: "2026-12-03", feeling: "hard" }] }));
     expect(hard.sets[0]).toEqual({ weightKg: 77.5, reps: 9 });
     expect(hard.suggestion).toBe("Down 2.5 kg after last session felt hard.");
@@ -101,28 +101,28 @@ describe("prefill and progression", () => {
   });
 
   it("progresses bodyweight work in reps and gives assisted work less help", () => {
-    const pullups = [past("2026-12-03", [{ exerciseId: "neutral-pullup", name: "Neutral-Grip Pull-up", isLower: false, sets: [set(0, 10), set(0, 10)] }])];
+    const pullups = [past("2026-12-03", [{ exerciseId: "neutral-pullup", name: "Neutral-grip pull-up", isLower: false, sets: [set(0, 10), set(0, 10)] }])];
     expect(prefillSets(day.exercises[1], ctx({ history: pullups })).sets).toEqual([{ weightKg: 0, reps: 11 }, { weightKg: 0, reps: 11 }]);
-    const assisted = { id: "assisted-pullup", name: "Machine Assisted Pull-up", sets: 2, reps: "6-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] };
-    const help = [past("2026-12-03", [{ exerciseId: "assisted-pullup", name: "Machine Assisted Pull-up", isLower: false, sets: [set(30, 10), set(30, 10)] }])];
+    const assisted = { id: "assisted-pullup", name: "Machine assisted pull-up", sets: 2, reps: "6-10", targetRpe: 8, restSec: 90, isLower: false, alternatives: [] };
+    const help = [past("2026-12-03", [{ exerciseId: "assisted-pullup", name: "Machine assisted pull-up", isLower: false, sets: [set(30, 10), set(30, 10)] }])];
     const p = prefillSets(assisted, ctx({ history: help }));
     expect(p.sets[0]).toEqual({ weightKg: 27.5, reps: 6 });
     expect(p.suggestion).toBe("Less help: 2.5 kg off after 10 reps on every set.");
   });
 
   it("labels bodyweight, weighted and assisted sets", () => {
-    expect(setInputLabels("bench-press", "Barbell Bench Press")).toEqual({ weight: "kg", reps: "Reps", bodyweight: null });
-    expect(setInputLabels("neutral-pullup", "Neutral-Grip Pull-up")).toEqual({ weight: null, reps: "Reps", bodyweight: "Bodyweight" });
-    expect(setInputLabels("assisted-pullup", "Machine Assisted Pull-up").weight).toBe("Assist kg");
-    expect(setInputLabels("weighted-push-up", "Weighted Push-up").weight).toBe("+kg");
-    expect(setText({ weightKg: 0, reps: 12 }, "neutral-pullup", "Neutral-Grip Pull-up")).toBe("12 reps · bodyweight");
-    expect(setText({ weightKg: 25, reps: 8 }, "assisted-pullup", "Machine Assisted Pull-up")).toBe("8 reps · 25 kg assistance");
+    expect(setInputLabels("bench-press", "Barbell bench press")).toEqual({ weight: "kg", reps: "Reps", bodyweight: null });
+    expect(setInputLabels("neutral-pullup", "Neutral-grip pull-up")).toEqual({ weight: null, reps: "Reps", bodyweight: "Bodyweight" });
+    expect(setInputLabels("assisted-pullup", "Machine assisted pull-up").weight).toBe("Assist kg");
+    expect(setInputLabels("weighted-push-up", "Weighted push-up").weight).toBe("+kg");
+    expect(setText({ weightKg: 0, reps: 12 }, "neutral-pullup", "Neutral-grip pull-up")).toBe("12 reps · bodyweight");
+    expect(setText({ weightKg: 25, reps: 8 }, "assisted-pullup", "Machine assisted pull-up")).toBe("8 reps · 25 kg assistance");
   });
 
   it("describes a session with sets, reps, rest, target RIR and time", () => {
     const d = sessionDetail(day, ctx());
     expect(d).toMatchObject({ title: "Upper A", estMinutes: 58, totalSets: 5 });
-    expect(d.exercises[0]).toMatchObject({ name: "Barbell Bench Press", sets: 3, reps: "6-10", restSec: 150, targetRir: 2 });
+    expect(d.exercises[0]).toMatchObject({ name: "Barbell bench press", sets: 3, reps: "6-10", restSec: 150, targetRir: 2 });
     expect(restText(150)).toBe("150 s rest");
     expect(restText(120)).toBe("2 min rest");
   });
@@ -270,7 +270,7 @@ describe("editing a live workout", () => {
     expect(w.rest).toBeNull();
     w = removeExercise(w, w.exercises[0].key);
     expect(w.exercises.length).toBe(1);
-    expect(focused(w).exercise?.name).toBe("Neutral-Grip Pull-up");
+    expect(focused(w).exercise?.name).toBe("Neutral-grip pull-up");
   });
 
   it("swaps for the same muscles and equipment, keeping logged sets", () => {
@@ -284,39 +284,39 @@ describe("editing a live workout", () => {
     const swapped = swapExercise(w, w.exercises[0].key, db, []);
     expect(swapped.exercises[0]).toMatchObject({ exerciseId: "db-bench-press", restSec: 150, hasHistory: false, pickWeight: true });
     expect(swapped.exercises[0].sets.every((x) => x.weightKg === 0)).toBe(true);
-    const benchHistory = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(100, 5)] }])];
+    const benchHistory = [past("2026-12-03", [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(100, 5)] }])];
     const estimated = swapExercise(start(), start().exercises[0].key, db, benchHistory).exercises[0];
     expect(estimated).toMatchObject({ suggestion: "Estimated from your bench press" });
     expect(estimated.pickWeight).toBeUndefined();
     expect(estimated.sets.every((x) => x.weightKg > 0 && x.weightKg < 40)).toBe(true);
     w = tickSet(w, setId(w, 0, 0), s(10));
     const split = swapExercise(w, w.exercises[0].key, db, []);
-    expect(split.exercises.map((e) => [e.name, e.sets.length])).toEqual([["Barbell Bench Press", 1], ["Dumbbell Bench Press", 2], ["Neutral-Grip Pull-up", 2]]);
+    expect(split.exercises.map((e) => [e.name, e.sets.length])).toEqual([["Barbell bench press", 1], ["Dumbbell bench press", 2], ["Neutral-grip pull-up", 2]]);
   });
 
   it("adds an exercise from the library with history", () => {
-    const history = [past("2026-12-03", [{ exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [set(55, 9)] }])];
+    const history = [past("2026-12-03", [{ exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [set(55, 9)] }])];
     const w = addExercise(start(), exerciseById("lat-pulldown"), ctx({ history }));
-    expect(w.exercises.at(-1)).toMatchObject({ name: "Lat Pulldown", hasHistory: true, restSec: 90 });
+    expect(w.exercises.at(-1)).toMatchObject({ name: "Lat pulldown", hasHistory: true, restSec: 90 });
     expect(w.exercises.at(-1).sets[0]).toMatchObject({ weightKg: 55, reps: 10 });
-    expect(focused(w).exercise?.name).toBe("Lat Pulldown");
+    expect(focused(w).exercise?.name).toBe("Lat pulldown");
   });
 });
 
 describe("finishing", () => {
   const history = [past("2026-12-03", [
-    { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(80, 8), set(100, 1, { setType: "warmup" })] },
-    { exerciseId: "neutral-pullup", name: "Neutral-Grip Pull-up", isLower: false, sets: [set(0, 9)] },
+    { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(80, 8), set(100, 1, { setType: "warmup" })] },
+    { exerciseId: "neutral-pullup", name: "Neutral-grip pull-up", isLower: false, sets: [set(0, 9)] },
   ])];
 
   it("counts PRs against the member's own history, never warm-ups or first attempts", () => {
     const today = [
-      { exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, sets: [set(82.5, 8), set(120, 1, { setType: "warmup" })] },
-      { exerciseId: "neutral-pullup", name: "Neutral-Grip Pull-up", isLower: false, sets: [set(0, 10)] },
-      { exerciseId: "lat-pulldown", name: "Lat Pulldown", isLower: false, sets: [set(60, 10)] },
+      { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [set(82.5, 8), set(120, 1, { setType: "warmup" })] },
+      { exerciseId: "neutral-pullup", name: "Neutral-grip pull-up", isLower: false, sets: [set(0, 10)] },
+      { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [set(60, 10)] },
     ];
-    expect(workoutPrs(today, history, 30)).toEqual(["Barbell Bench Press 82.5 kg × 8", "Neutral-Grip Pull-up 10 reps"]);
-    expect(workoutPrs(today, history, 16)).toEqual(["Neutral-Grip Pull-up 10 reps"]);
+    expect(workoutPrs(today, history, 30)).toEqual(["Barbell bench press 82.5 kg × 8", "Neutral-grip pull-up 10 reps"]);
+    expect(workoutPrs(today, history, 16)).toEqual(["Neutral-grip pull-up 10 reps"]);
     expect(workoutPrs(today, [], 30)).toEqual([]);
   });
 
@@ -329,7 +329,7 @@ describe("finishing", () => {
     w = tickSet(startSet(w, setId(w, 0, 1), s(150)), setId(w, 0, 1), s(190));
     w = tickSet(w, setId(w, 1, 0), s(400));
     const { entry, summary } = finishLiveWorkout(w, { history, age: 30, now: T + 41 * 60_000 });
-    expect(summary).toMatchObject({ durationMin: 41, sets: 2, warmups: 1, volumeKg: 660, prs: ["Barbell Bench Press 82.5 kg × 8", "Neutral-Grip Pull-up 10 reps"], autoFinished: false });
+    expect(summary).toMatchObject({ durationMin: 41, sets: 2, warmups: 1, volumeKg: 660, prs: ["Barbell bench press 82.5 kg × 8", "Neutral-grip pull-up 10 reps"], autoFinished: false });
     expect(entry.exercises.map((e) => e.sets.length)).toEqual([2, 1]);
     expect(entry).toMatchObject({ id: "live-1", startedAt: T, finishedAt: T + 41 * 60_000, volumeKg: 660 });
     expect(timingSummary(entry)).toEqual({ timedSets: 1, setSec: 40, restSec: 90 });

@@ -45,9 +45,9 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "calorie_adjustments", make: (u) => ({ user_id: u.user, adjusted_on: today, kcal: 100, message: "Test" }) },
   { table: "plans", make: (u) => ({ id: u.plan, user_id: u.user, source: "generated", programme_id: "tailored-upper-lower", name: "Upper/Lower", goal: "build", days_per_week: 4, is_active: true, goal_type: "hybrid-race", event_date: "2027-02-27", phase: "base" }) },
   { table: "plan_sessions", make: (u) => ({ id: u.session, user_id: u.user, plan_id: u.plan, position: 0, day_id: "tailored-upper-lower-0", day_label: "Mon", title: "Upper A" }) },
-  { table: "plan_exercises", make: (u) => ({ user_id: u.user, session_id: u.session, position: 0, exercise_id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", target_rpe: 8, rest_sec: 150 }) },
+  { table: "plan_exercises", make: (u) => ({ user_id: u.user, session_id: u.session, position: 0, exercise_id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", target_rpe: 8, rest_sec: 150 }) },
   { table: "workouts", make: (u) => ({ id: u.workout, user_id: u.user, plan_id: u.plan, programme_id: "tailored-upper-lower", day_id: "tailored-upper-lower-0", title: "Upper A", performed_on: today }) },
-  { table: "workout_sets", make: (u) => ({ user_id: u.user, workout_id: u.workout, exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", weight_kg: 80, reps: 8 }) },
+  { table: "workout_sets", make: (u) => ({ user_id: u.user, workout_id: u.workout, exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell bench press", weight_kg: 80, reps: 8 }) },
   { table: "cardio_sessions", make: (u) => ({ user_id: u.user, performed_on: today, tracking_type: "cardio", distance_km: 5, duration_sec: 1500 }) },
   { table: "personal_records", make: (u) => ({ user_id: u.user, exercise_id: "bench-press", metric: "weight", value: 80, achieved_on: today }) },
   { table: "session_feedback", make: (u) => ({ user_id: u.user, workout_id: u.workout, day_id: "tailored-upper-lower-0", feedback_on: today, feeling: "right" }) },
@@ -55,7 +55,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "user_badges", make: (u) => ({ user_id: u.user, badge_id: catalogue.badge }) },
   { table: "league_members", make: (u) => ({ user_id: u.user, league_id: catalogue.league }) },
   { table: "custom_exercises", make: (u) => ({ user_id: u.user, name: `Sled push ${u.user.slice(0, 6)}`, primary_muscles: ["quadriceps"], secondary_muscles: ["gluteal"], equipment: "machine", kind: "weight_reps" }) },
-  { table: "workout_templates", make: (u) => ({ user_id: u.user, name: "Push day", exercises: [{ id: "bench-press", name: "Barbell Bench Press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] }) },
+  { table: "workout_templates", make: (u) => ({ user_id: u.user, name: "Push day", exercises: [{ id: "bench-press", name: "Barbell bench press", sets: 3, reps: "6-10", targetRpe: 8, restSec: 150, isLower: false, alternatives: [] }] }) },
   { table: "progress_photos", make: (u) => ({ user_id: u.user, taken_on: today, pose: "front", storage_path: `${u.user}/${crypto.randomUUID()}.jpg`, local_only: false, bodyweight_kg: 80 }) },
   { table: "known_lifts", make: (u) => ({ user_id: u.user, lift: "squat", weight_kg: 100, reps: 5 }) },
   { table: "music_preferences", make: (u) => ({ user_id: u.user, session_type: "leg-day", provider: "spotify", playlist_id: "leg-day" }) },
@@ -242,7 +242,7 @@ async function main() {
   record("food_logs", "update cannot change created_at", !restamp.error && restamp.data?.created_at === stamped.data?.created_at, restamp.error?.message ?? restamp.data?.created_at);
 
   // A cannot hang rows off B's workout, even when the row says it belongs to A.
-  const crossSet = await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: idsB.workout, exercise_position: 1, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell Bench Press" }).select("id");
+  const crossSet = await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: idsB.workout, exercise_position: 1, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell bench press" }).select("id");
   record("workout_sets", "cannot attach to B's workout", crossSet.error !== null);
   const crossSession = await a.client.from("plan_sessions").insert({ user_id: a.id, plan_id: idsB.plan, position: 5, day_id: "x", day_label: "Mon", title: "X" }).select("id");
   record("plan_sessions", "cannot attach to B's plan", crossSession.error !== null);
@@ -291,11 +291,11 @@ async function main() {
   record("workouts", "one live workout at a time", second.error !== null);
   const startedAt = new Date(Date.now() - 300_000).toISOString();
   const timed = await a.client.from("workout_sets").insert([
-    { user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", weight_kg: 40, reps: 10, set_type: "warmup", completed_at: startedAt },
-    { user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 1, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", weight_kg: 80, reps: 8, set_type: "working", started_at: startedAt, completed_at: new Date(Date.now() - 260_000).toISOString(), rest_seconds: 95 },
+    { user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell bench press", weight_kg: 40, reps: 10, set_type: "warmup", completed_at: startedAt },
+    { user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 1, exercise_id: "bench-press", exercise_name: "Barbell bench press", weight_kg: 80, reps: 8, set_type: "working", started_at: startedAt, completed_at: new Date(Date.now() - 260_000).toISOString(), rest_seconds: 95 },
   ]).select("is_warmup, rest_seconds, started_at");
   record("workout_sets", "saves set timing and warm-ups", !timed.error && timed.data?.[0]?.is_warmup === true && timed.data?.[1]?.is_warmup === false && timed.data?.[1]?.rest_seconds === 95, timed.error?.message);
-  const backwards = await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 2, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", started_at: today + "T10:00:00Z", completed_at: today + "T09:00:00Z" }).select("id");
+  const backwards = await a.client.from("workout_sets").insert({ user_id: a.id, workout_id: liveA, exercise_position: 0, set_position: 2, exercise_id: "bench-press", exercise_name: "Barbell bench press", started_at: today + "T10:00:00Z", completed_at: today + "T09:00:00Z" }).select("id");
   record("workout_sets", "a set cannot end before it starts", backwards.error !== null);
   const forgedWarmup = await a.client.from("workout_sets").update({ is_warmup: true } as never).eq("workout_id", liveA).eq("set_position", 1).select("id");
   record("workout_sets", "is_warmup follows set_type", forgedWarmup.error !== null);

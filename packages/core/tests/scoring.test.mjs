@@ -18,7 +18,7 @@ const meal = (id, date, protein = 60, time = "12:00", slot = "lunch") => ({ id, 
 const fullDay = (date) => [meal(`${date}-b`, date, 60, "08:00", "breakfast"), meal(`${date}-l`, date, 60, "13:00"), meal(`${date}-d`, date, 60, "19:00", "dinner")];
 const squat = (date, kg, prs = 0) => ({
   id: `w-${date}`, date, prs, volumeKg: kg * 15, recordedAt: at(date, "18:00"), plannedSets: 3, workingSets: 3,
-  sets: [1, 2, 3].map(() => ({ exerciseId: "back-squat", name: "Back Squat", weightKg: kg, reps: 5, done: true, setType: "working" })),
+  sets: [1, 2, 3].map(() => ({ exerciseId: "back-squat", name: "Back squat", weightKg: kg, reps: 5, done: true, setType: "working" })),
 });
 const START = "2026-11-02";
 const squats = (kg) => [0, 3, 7, 10, 14, 17].map((n) => squat(day(START, n), kg));

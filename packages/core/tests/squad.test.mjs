@@ -188,19 +188,19 @@ describe("a photo’s hidden details", () => {
 
 describe("what a post shows", () => {
   const set = (o = {}) => ({ weightKg: 80, reps: 8, rpe: 9, done: true, startedAt: 1, completedAt: 2, restSeconds: 60, ...o });
-  const workout = { id: "w", date: "2026-12-14", week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 72, volumeKg: 8420.4, prs: ["Barbell Bench Press 80 kg × 8"], startedAt: 1, finishedAt: 2,
-    exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, note: "left knee hurts", sets: [set({ setType: "warmup" }), set(), set({ done: false })] }, { exerciseId: "lateral-raise", name: "Lateral Raise", isLower: false, sets: [set({ done: false })] }],
+  const workout = { id: "w", date: "2026-12-14", week: 1, programmeId: "p", dayId: "d", title: "Upper", durationMin: 72, volumeKg: 8420.4, prs: ["Barbell bench press 80 kg × 8"], startedAt: 1, finishedAt: 2,
+    exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, note: "left knee hurts", sets: [set({ setType: "warmup" }), set(), set({ done: false })] }, { exerciseId: "lateral-raise", name: "Lateral raise", isLower: false, sets: [set({ done: false })] }],
     cardio: { trackingType: "cardio", distanceKm: 5, durationSec: 1500, avgPaceSecKm: 300, avgHr: 161, maxHr: 188, calories: 412, heartRateZones: [1, 2], source: "Apple Health" } };
 
   test("is only the workout: no heart rate, calories, effort, notes or times", () => {
     const shared = sharedWorkout(workout);
     expect(Object.keys(shared).sort()).toEqual(["distanceKm", "durationMin", "exercises", "muscles", "prs", "sets", "volumeKg"]);
-    expect(shared.exercises).toEqual([{ exerciseId: "bench-press", name: "Barbell Bench Press", sets: [{ weightKg: 80, reps: 8 }] }]);
+    expect(shared.exercises).toEqual([{ exerciseId: "bench-press", name: "Barbell bench press", sets: [{ weightKg: 80, reps: 8 }] }]);
     expect(shared.muscles.primary.length).toBeGreaterThan(0);
     expect(JSON.stringify(shared)).not.toMatch(/161|188|412|knee|rpe|heart|calor|bodyweight|startedAt|completedAt/i);
   });
   test("is the same from the database's rows", () => {
-    const row = (o) => ({ exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell Bench Press", weight_kg: "80.00", reps: 8, done: true, set_type: "working", note: "left knee hurts", rpe: 9, ...o });
+    const row = (o) => ({ exercise_position: 0, set_position: 0, exercise_id: "bench-press", exercise_name: "Barbell bench press", weight_kg: "80.00", reps: 8, done: true, set_type: "working", note: "left knee hurts", rpe: 9, ...o });
     const rows = { title: "Upper", duration_min: 72, volume_kg: "8420.4", prs: workout.prs, workout_sets: [row({ set_position: 1 }), row({ set_type: "warmup" }), row({ set_position: 2, done: false })], cardio_sessions: [{ distance_km: "5.00", avg_hr: 161 }] };
     expect(sharedWorkoutFromRows(rows)).toEqual(sharedWorkout(workout));
     expect(sharedWorkoutFromRows({ ...rows, workout_sets: [row({ exercise_id: "custom-1", exercise_name: "Sled push" })] }, [{ exercise_id: "custom-1", region: "quadriceps", weight: "1" }]).muscles.primary).toEqual(["quadriceps"]);

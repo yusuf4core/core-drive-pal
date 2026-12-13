@@ -10,13 +10,13 @@ const set = (weightKg: number, reps: number) => ({ weightKg, reps, rpe: 8, done:
 const ex = (exerciseId: string, name: string, w = 80) => ({ exerciseId, name, isLower: false, sets: [set(w, 8), set(w, 8)] });
 
 const workout: WorkoutEntry = {
-  id: "w", date: "2026-12-07", week: 3, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 68, volumeKg: 6804, prs: ["Barbell Bench Press 80 kg × 8"],
-  exercises: [ex("bench-press", "Barbell Bench Press"), ex("lat-pulldown", "Lat Pulldown", 67.5), ex("barbell-row", "Barbell Row", 60)],
+  id: "w", date: "2026-12-07", week: 3, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 68, volumeKg: 6804, prs: ["Barbell bench press 80 kg × 8"],
+  exercises: [ex("bench-press", "Barbell bench press"), ex("lat-pulldown", "Lat pulldown", 67.5), ex("barbell-row", "Barbell row", 60)],
 };
 /** Long names, many exercises and records: nothing may run off the card. */
 const busy: WorkoutEntry = {
   ...workout, title: "Upper body strength and hypertrophy with extra shoulder accessories", volumeKg: 123456, durationMin: 1234,
-  prs: Array.from({ length: 6 }, (_, i) => `Alternating Incline Dumbbell Hammer Curl number ${i} 112.5 kg × 12`),
+  prs: Array.from({ length: 6 }, (_, i) => `Alternating Incline Dumbbell hammer curl number ${i} 112.5 kg × 12`),
   exercises: ["bench-press", "lat-pulldown", "barbell-row", "ohp", "back-squat", "rdl", "leg-curl", "calf-raise", "hip-thrust", "face-pull", "leg-press", "db-bicep-curl", "front-plank", "push-up"].map((id, i) => ex(id, `Alternating Incline Dumbbell Exercise With A Long Name ${i}`)),
 };
 const cardsFor = (w: WorkoutEntry, streakDays = 12) => shareCards({ workout: w, firstName: "Jake Smith", age: 30, cores, today: w.date, streakDays });
@@ -110,12 +110,21 @@ describe("share card rules", () => {
     }
   });
 
-  test("the top row is the first name and the kind of card, nothing else", () => {
+  test("the top row is the first name and the short date, nothing else, and no date under the title", () => {
     for (const [name, s, id, size] of all) {
       if (id === "sticker") continue;
+      const date = name.startsWith("run") ? "1 Dec 2026" : "7 Dec 2026";
       const top = SAFE[size].top + 48;
-      const head = flat(s.nodes).filter((n) => (n.kind === "text" || n.kind === "logo") && n.y <= top);
-      expect({ name, head: head.map((n) => (n.kind === "text" ? n.text : n.kind)) }).toEqual({ name, head: ["Jake", id === "exercises" ? "Exercises" : id === "muscles" ? "Muscle map" : id === "cores" ? "4 Cores" : name.startsWith("run") ? "Run" : "Workout"] });
+      const texts = flat(s.nodes).filter((n): n is Extract<Node, { kind: "text" }> => n.kind === "text");
+      expect({ name, head: texts.filter((n) => n.y <= top).map((n) => n.text) }).toEqual({ name, head: ["Jake", date] });
+      expect({ name, dates: texts.filter((n) => /December|Dec 2026/.test(n.text)).length }).toEqual({ name, dates: 1 });
+    }
+  });
+
+  test("a run's summary shows its route", () => {
+    for (const [name, s, id] of all) {
+      if (id !== "summary" || !name.startsWith("run")) continue;
+      expect({ name, route: s.nodes.some((n) => n.kind === "path" && n.stroke !== undefined) }).toEqual({ name, route: true });
     }
   });
 
@@ -145,7 +154,7 @@ describe("share card rules", () => {
   });
 
   test("long text shrinks, then wraps, then is cut with an ellipsis", () => {
-    expect(clip("Barbell Bench Press", "Geist_600SemiBold", 42, 200).endsWith("…")).toBe(true);
+    expect(clip("Barbell bench press", "Geist_600SemiBold", 42, 200).endsWith("…")).toBe(true);
     const f = fit("one two three four five six seven eight nine ten", "Saira_700Bold", { max: 300, size: 100, min: 60, maxLines: 2 });
     expect(f.lines).toHaveLength(2);
     for (const l of f.lines) expect(textWidth(l, "Saira_700Bold", f.size)).toBeLessThanOrEqual(300);
@@ -157,7 +166,7 @@ describe("the league card", () => {
     for (const style of STYLES)
       for (const size of SIZES)
         test(`${outcome}, ${style}, ${size}`, () => {
-          const s = leagueScene(leagueShare({ rank: 3, size: 28, tier: "Gold", outcome }, { firstName: "Jake Smith", age: 30 }), { style, size });
+          const s = leagueScene(leagueShare({ weekKey: "2026-W49", rank: 3, size: 28, tier: "Gold", outcome }, { firstName: "Jake Smith", age: 30 }), { style, size });
           expect(s).toMatchSnapshot();
           for (const t of texts(s)) {
             const w = textWidth(t.text, t.font, t.size);

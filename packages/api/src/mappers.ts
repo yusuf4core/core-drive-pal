@@ -1,6 +1,7 @@
 // Pure conversions between packages/core types and database rows. No network here, so they are unit tested.
 import type { LogEntry, SavedMeal, SavedMealItem } from "@4core/core/log";
 import { currentExerciseName } from "@4core/core/exercises";
+import { sentenceCase } from "@4core/core/exercise-names";
 import { emptyNutrients, type FoodItem, type Nutrients } from "@4core/core/foods";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry, LoggedExercise } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
@@ -297,7 +298,8 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
     title: workout.title,
     durationMin: workout.duration_min,
     volumeKg: Number(workout.volume_kg),
-    prs: workout.prs,
+    // Saved before exercise names moved to sentence case: "Barbell bench press 80 kg × 8".
+    prs: workout.prs.map(sentenceCase),
     exercises: [...exercises.values()],
     ...(workout.started_at ? { startedAt: ms(workout.started_at) } : {}),
     ...(workout.finished_at ? { finishedAt: ms(workout.finished_at) } : {}),

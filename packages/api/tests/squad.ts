@@ -58,8 +58,8 @@ async function main() {
 
   // Posting.
   const workout = await saveWorkout(a.db, {
-    id: crypto.randomUUID(), date: today, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 52, volumeKg: 1280, prs: ["Barbell Bench Press 80 kg × 8"],
-    exercises: [{ exerciseId: "bench-press", name: "Barbell Bench Press", isLower: false, note: "left knee hurts", sets: [{ weightKg: 80, reps: 8, rpe: 9, done: true }, { weightKg: 80, reps: 8, rpe: 9, done: true }] }],
+    id: crypto.randomUUID(), date: today, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 52, volumeKg: 1280, prs: ["Barbell bench press 80 kg × 8"],
+    exercises: [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, note: "left knee hurts", sets: [{ weightKg: 80, reps: 8, rpe: 9, done: true }, { weightKg: 80, reps: 8, rpe: 9, done: true }] }],
   });
   const photo = async () => uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
   const rude = await createPost(a.db, { workoutId: workout.id, title: "Upper A", caption: "fuck this", visibility: "friends", photos: [await photo()] });
