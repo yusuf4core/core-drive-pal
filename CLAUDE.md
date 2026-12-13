@@ -104,7 +104,7 @@ bunx expo install <package>
   The word filter also holds pro-eating-disorder content, extreme weight-cut methods and selling or promoting steroids
   (`safety-words.ts`); eating flags show Beat and Samaritans. Flagged items are held in `held_items`, never posted. Suspected child abuse material is never sent to OpenAI or shown;
   it alerts the team by email (`RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`). Chats are live through Supabase Realtime.
-  Challenge progress is written by game-sync. Admins (`bun run admin -- --add <email>`) see Settings, Squad, Moderation.
+  Challenge progress is written by game-sync. Admins (`bun run admin -- --add <email>`) see Profile > Privacy and safety > Moderation.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
 - League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
@@ -117,6 +117,8 @@ bunx expo install <package>
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
+- Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings
+  groups, Help, Subscription, About and Sign out. There is no separate Settings screen; `/settings` redirects to it.
 - Each tab is its own native stack (`TabStack`) with a large title that collapses into a glass bar.
   Tab screens use `<Screen nativeHeader>` and set their title or header items with `Stack.Screen`.
 

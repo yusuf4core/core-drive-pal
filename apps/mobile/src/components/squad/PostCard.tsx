@@ -46,7 +46,7 @@ export function usePostMenu() {
 }
 
 export function confirmBlock(name: string, onBlock: () => void): void {
-  Alert.alert(`Block ${name}?`, "You won’t see each other anywhere in Squad. We won’t tell them. You can unblock them in Settings.", [
+  Alert.alert(`Block ${name}?`, "You won’t see each other anywhere in Squad. We won’t tell them. You can unblock them in Privacy and safety.", [
     { text: "Cancel", style: "cancel" },
     { text: "Block", style: "destructive", onPress: onBlock },
   ]);

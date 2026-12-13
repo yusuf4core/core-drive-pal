@@ -26,7 +26,7 @@ const num = (n: number, dp: number) => round(n, dp).toLocaleString("en-GB", { ma
 
 // Countries that use pounds, miles, feet and fluid ounces day to day.
 const US_STYLE = new Set(["US", "LR", "MM", "PR", "GU", "VI", "AS", "MP", "UM"]);
-// The UK: kilos in the gym, miles on the road, feet and inches for height.
+// The UK: kilos and kilometres, with feet and inches for height.
 const UK_STYLE = new Set(["GB", "IM", "JE", "GG"]);
 // Weeks start on Sunday here (CLDR first day of week).
 const SUNDAY_WEEK = new Set(["US", "CA", "MX", "BR", "JP", "KR", "IL", "PH", "TW", "HK", "IN", "ZA", "AU", "SA", "PR", "GU", "VI", "AS", "MP", "UM", "PE", "CO", "VE", "GT", "HN", "SV", "NI", "PA", "DO", "PY", "BO", "KE", "ET", "ZW", "TH", "ID", "PK", "BD", "NP", "MO", "KH", "LA", "MM", "YE", "LR", "JM", "BS", "BZ", "TT", "BT", "BW", "MZ", "MT", "WS", "AG", "DM"]);
@@ -36,7 +36,7 @@ export function unitsForRegion(region: string | null | undefined): Units {
   const r = (region ?? "").toUpperCase();
   const weekStart: WeekStart = SUNDAY_WEEK.has(r) ? "sunday" : "monday";
   if (US_STYLE.has(r)) return { weight: "lb", distance: "mi", height: "ft-in", liquid: "fl-oz", energy: "kcal", weekStart };
-  if (UK_STYLE.has(r)) return { weight: "kg", distance: "mi", height: "ft-in", liquid: "ml", energy: "kcal", weekStart };
+  if (UK_STYLE.has(r)) return { weight: "kg", distance: "km", height: "ft-in", liquid: "ml", energy: "kcal", weekStart };
   if (r === "AU" || r === "NZ") return { ...METRIC, energy: "kj", weekStart };
   return { ...METRIC, weekStart };
 }

@@ -111,7 +111,7 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
   const [body, setBody] = useState("");
   const keyboard = useKeyboardHeight();
   const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg };
-  if (settings && !settings.posts_on) return <View style={frame}><Text variant="caption" tone="muted" align="center">Comments are off. Turn posting on in Settings, Squad.</Text></View>;
+  if (settings && !settings.posts_on) return <View style={frame}><Text variant="caption" tone="muted" align="center">Comments are off. Turn posting on in Privacy and safety.</Text></View>;
   const send = () => {
     const text = body.trim();
     if (!text || comment.isPending) return;
