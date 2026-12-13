@@ -2,7 +2,8 @@
 // so XP (workout_finished, at most 2 a day, inside the daily cap), streaks and the plan count it like any session.
 // Its energy is (MET - 1) x kg x hours, net of rest, with METs from the 2024 Adult Compendium of Physical
 // Activities (Herrmann et al. 2024), one code per effort. PLAN_ENGINE.md, Log activity. Pure.
-import { matchOwnSession, OWN_MINUTES, type OwnKind } from "./own-sessions.ts";
+import { EXTRA_DAY_ID as EXTRA, matchOwnSession, OWN_MINUTES, type OwnKind } from "./own-sessions.ts";
+import { isImported } from "./activity-sources.ts";
 import { PLAN_MATCH_SHARE } from "./gps-run.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import type { CardioSummary } from "./tracking.ts";
@@ -202,21 +203,36 @@ export function activityEntry(input: ActivityInput): WorkoutEntry {
 /** Whether a finished workout came from Log activity: a manual cardio summary for a known activity. */
 export const isLoggedActivity = (w: Pick<WorkoutEntry, "cardio">): boolean => w.cardio?.source === "Manual" && !!w.cardio.activity && activityById(w.cardio.activity) !== null;
 
+/**
+ * A session logged in 4Core: Log activity, or a run, walk or ride recorded with 4Core's GPS. Its estimate always goes
+ * on the day's Energy target when it is extra to the plan. Sessions from connected apps and watches are not: only the
+ * Nutrition switch adds those (importedKcalAdded in goals.ts).
+ */
+export const isLoggedInApp = (w: Pick<WorkoutEntry, "cardio">): boolean => isLoggedActivity(w) || w.cardio?.source === "GPS";
+
 /** extraActivityKcal for a day's finished workouts on the phone, as game-sync reads them. */
 export const dayActivityKcal = (day: ReadonlyArray<Pick<WorkoutEntry, "cardio" | "dayId">>, goal?: string | null): number =>
-  extraActivityKcal(day.map((w) => ({ dayId: w.dayId, activityKcal: isLoggedActivity(w) ? (w.cardio?.calories ?? 0) : 0 })), goal);
+  extraActivityKcal(day.map((w) => ({ dayId: w.dayId, activityKcal: isLoggedInApp(w) ? (w.cardio?.calories ?? 0) : 0 })), goal);
+
+/**
+ * Calories from a day's extra sessions that came from connected apps and watches (Strava, Apple Health, Health
+ * Connect). Only added when the member turns it on, and never under 18 (importedKcalAdded). A session that counts as
+ * the plan's session adds nothing: the training-day target already holds it.
+ */
+export const dayImportedKcal = (day: ReadonlyArray<Pick<WorkoutEntry, "cardio" | "dayId">>): number =>
+  day.filter((w) => w.dayId === EXTRA && !!w.cardio && isImported(w.cardio.source)).reduce((n, w) => n + Math.max(0, w.cardio?.calories ?? 0), 0);
 
 /** Share of an extra session's estimate added back: half for Lose fat, so the deficit holds; all of it otherwise. */
 export const LOSE_FAT_ADD_BACK = 0.5;
 export const activityAddBack = (goal: string | null | undefined): number => (goal === "lose" ? LOSE_FAT_ADD_BACK : 1);
 
 /**
- * Energy added to a day's Energy target by its logged activities: only extra ones (an activity that counts as the
- * planned session is already in the training-day target), half for Lose fat, at most ACTIVITY_DAY_KCAL_CAP. Scoring
- * version 4 on. This is separate from burn back (goals.ts), which alone adds watch and GPS calories, only when the
- * member turns it on and never under 18. Daily active calories and steps from a watch are never added.
+ * Energy added to a day's Energy target by sessions logged in 4Core: only extra ones (a session that counts as the
+ * planned one is already in the training-day target), half for Lose fat, at most ACTIVITY_DAY_KCAL_CAP. Always on,
+ * at any age. Scoring version 4 on. Calories from connected apps and watches are separate (importedKcalAdded in
+ * goals.ts). Daily active calories and steps from a watch are never added.
  */
 export function extraActivityKcal(day: ReadonlyArray<{ dayId?: string | null | undefined; activityKcal?: number | null | undefined }>, goal?: string | null): number {
-  const sum = day.filter((w) => w.dayId === "own-session").reduce((n, w) => n + Math.max(0, w.activityKcal ?? 0), 0);
+  const sum = day.filter((w) => w.dayId === EXTRA).reduce((n, w) => n + Math.max(0, w.activityKcal ?? 0), 0);
   return Math.min(ACTIVITY_DAY_KCAL_CAP, Math.round(sum * activityAddBack(goal)));
 }

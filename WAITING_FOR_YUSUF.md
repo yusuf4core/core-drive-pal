@@ -79,31 +79,26 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 ## Settings screen (branch `settings-screen`)
 
-1. **Go-ahead for migration `20261227090000_settings_screen.sql`.** Adds the Settings columns (theme, units, haptics,
-   reduce animations, rest times, warm-ups, barbell, Hide numbers, water reminder interval, shake to report), five
-   notification switches, the `bug_reports` table with its rate limit, the private `bug-screenshots` bucket, a
-   `profile` kind for held items, and a trigger so a bio is saved only after the squad function’s checks. Nothing is
-   dropped or rewritten. Until it is applied, every choice works on the phone and keeps trying to sync. Say “apply it”
-   and I run `bun run db:push`, `bun run db:types` and `bun run test:rls`.
+1. Done 13 December: migration `20261227090000_settings_screen.sql` applied, `squad`, `bug-report` and
+   `export-data` deployed. test:rls 477/477 and test:functions 29/29 passed.
 
-2. **Go-ahead to deploy three edge functions:** `squad` (new `avatar` and `bio` actions: profile photos and bios are
-   moderated before friends see them), `bug-report` (new: emails support a summary of each report) and `export-data`
-   (now includes bug reports and their screenshots). Then `bun run test:functions`. Until then, adding a photo or bio
-   and sending a report say “That didn’t work”.
+2. Done 13 December: migration `20261228090000_who_can_find_me.sql` applied (test:rls 477/477) and `game-sync`
+   redeployed (test:functions 29/29, test:game-sync 15/15).
 
-3. **The support email address.** The app shows and emails `support@4corenutrition.com` (`apps/mobile/src/lib/support.ts`).
-   Tell me the real one. Then in Supabase > Edge Functions > Secrets add `SUPPORT_EMAIL` (where reports go) and, once
-   app.4corefuel.com is verified in Resend, `SUPPORT_FROM` (for example `4Core <support@app.4corefuel.com>`). Until
-   `SUPPORT_EMAIL` is set, reports are saved in `bug_reports` but not emailed.
+3. Done 13 December: `support@4corenutrition.com` is the real support address (Yusuf is setting up the inbox).
+   `SUPPORT_EMAIL`, `SUPPORT_FROM` and `RESEND_API_KEY` are set.
 
-4. **The help page wording** (`apps/site/pages/help.html`, app.4corefuel.com/help). A first draft of 12 short answers.
-   Change anything, especially the reply time (“within two working days”).
+4. Done 13 December: the help page has Yusuf’s text, with menu paths and facts matched to the app.
 
-5. **A new native build.** `expo-sensors` (shake to report) and `expo-store-review` (Rate 4Core) are new native
-   modules. Until the next EAS build, shaking does nothing and Rate 4Core opens the App Store page.
+5. **A new native build.** `expo-sensors` (shake to report), `react-native-view-shot` (the shake report attaches the
+   screen) and `expo-store-review` (Rate 4Core) are new native modules, and the photo library permission is gone
+   from Info.plist. Until the next EAS build, shaking does nothing and Rate 4Core opens the App Store page.
 
 6. **Week starts on.** Saved, but plans and leagues still run Monday to Sunday (leagues close on Monday by design).
    Say if a Sunday start should reorder the Train week, and I’ll do it.
 
 7. **4Core Plus.** Subscription shows a placeholder and Restore purchases (Apple requires it). It does the work once
    RevenueCat is added (`apps/mobile/src/lib/purchases.ts`).
+
+8. **After Apple approval.** Restore the Apple Health wording in Nutrition, Privacy and safety and the steps
+   challenge (they say Google Health and Health Connect until Apple Health is built). Listed under TODO in CLAUDE.md.

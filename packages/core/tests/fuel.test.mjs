@@ -361,31 +361,45 @@ describe("Open Food Facts", () => {
 describe("live 4 Cores", () => {
   const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
 
-  it("adds a capped share of burned calories to the target only when turned on, and never under 18", () => {
+  it("adds connected app and watch calories only with the switch on, capped, and never under 18", () => {
     const plain = liveCores(base).targets;
-    expect(liveCores({ ...base, burnedKcal: 600 }).targets.kcal).toBe(plain.kcal);
-    const on = liveCores({ ...base, burnedKcal: 600, burnBack: true }).targets;
+    expect(liveCores({ ...base, importedKcal: 600 }).targets.kcal).toBe(plain.kcal);
+    const on = liveCores({ ...base, importedKcal: 600, addImported: true }).targets;
     expect(on.kcal).toBe(plain.kcal + 300);
     expect(on.carbs).toBe(plain.carbs + 75);
     expect(on.protein).toBe(plain.protein);
-    expect(liveCores({ ...base, burnedKcal: 3000, burnBack: true }).targets.kcal).toBe(plain.kcal + BURN_BACK_CAP_KCAL);
+    expect(liveCores({ ...base, importedKcal: 3000, addImported: true }).targets.kcal).toBe(plain.kcal + BURN_BACK_CAP_KCAL);
     const teen = { ...base, age: 17 };
-    expect(liveCores({ ...teen, burnedKcal: 600, burnBack: true }).targets.kcal).toBe(liveCores(teen).targets.kcal);
+    expect(liveCores({ ...teen, importedKcal: 600, addImported: true }).targets.kcal).toBe(liveCores(teen).targets.kcal);
   });
 
-  it("adds logged extra sessions on their own, whatever the burn back setting, and nothing from steps or watch days", async () => {
-    const { activityEntry, dayActivityKcal } = await import("../src/activities.ts");
+  it("always adds extra sessions logged in 4Core, half for Lose fat, capped, at any age, and nothing from steps or watch days", async () => {
+    const { activityEntry, dayActivityKcal, dayImportedKcal } = await import("../src/activities.ts");
+    const { ACTIVITY_DAY_KCAL_CAP } = await import("../src/activities.ts");
     const plain = liveCores(base).targets;
     const swim = activityEntry({ id: "s", activityId: "swim", minutes: 45, effort: "moderate", kcal: 290, date: "2026-12-14", now: 0, programme: null, day: null, targetShare: null, week: 1 });
-    // Off by default: the swim still counts, as its own line.
-    expect(liveCores({ ...base, activityKcal: dayActivityKcal([swim]) }).targets.kcal).toBe(plain.kcal + 290);
+    // No switch: the swim counts with it off.
+    expect(liveCores({ ...base, activityKcal: dayActivityKcal([swim]), addImported: false }).targets.kcal).toBe(plain.kcal + 290);
+    // Under 18 too: logged sessions are not the switch.
+    const teen = { ...base, age: 15 };
+    expect(liveCores({ ...teen, activityKcal: dayActivityKcal([swim]) }).targets.kcal).toBe(liveCores(teen).targets.kcal + 290);
     // Lose fat adds back half, so the deficit holds.
     expect(dayActivityKcal([swim], "lose")).toBe(145);
     expect(dayActivityKcal([swim], "build")).toBe(290);
-    // A GPS or imported session is never a logged activity: it only counts through burn back.
-    const gps = { ...swim, dayId: "own-session", cardio: { ...swim.cardio, source: "GPS", activity: "run" } };
-    expect(dayActivityKcal([gps])).toBe(0);
-    expect(liveCores({ ...base, burnedKcal: 600, burnBack: false }).targets.kcal).toBe(plain.kcal);
+    // A 4Core GPS session extra to the plan counts the same way.
+    const gps = { ...swim, dayId: "own-session", cardio: { ...swim.cardio, source: "GPS", activity: "run", calories: 500 } };
+    expect(dayActivityKcal([gps])).toBe(500);
+    expect(dayActivityKcal([gps], "lose")).toBe(250);
+    // Capped at 1,000 kcal a day.
+    expect(dayActivityKcal([gps, gps, gps])).toBe(ACTIVITY_DAY_KCAL_CAP);
+    expect(ACTIVITY_DAY_KCAL_CAP).toBe(1000);
+    // The plan's own session adds nothing: the training-day target holds it.
+    expect(dayActivityKcal([{ ...gps, dayId: "day-1" }])).toBe(0);
+    // Connected apps and watches never count as logged, and only through the switch.
+    const strava = { ...gps, cardio: { ...gps.cardio, source: "Strava" } };
+    expect(dayActivityKcal([strava])).toBe(0);
+    expect(dayImportedKcal([strava, gps, swim])).toBe(500);
+    expect(dayImportedKcal([{ ...strava, dayId: "day-1" }])).toBe(0);
     // liveCores takes no steps or watch calories at all.
     expect(Object.keys(liveCores({ ...base, steps: 20000, activeKcal: 900 }).targets)).toEqual(Object.keys(plain));
     expect(liveCores({ ...base, steps: 20000, activeKcal: 900 }).targets.kcal).toBe(plain.kcal);

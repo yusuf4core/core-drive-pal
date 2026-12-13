@@ -2,7 +2,7 @@
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
 import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
-import { burnBackKcal, type DailyTargets, type UserProfile } from "./goals.ts";
+import { importedKcalAdded, type DailyTargets, type UserProfile } from "./goals.ts";
 import { profileDayTargets } from "./plan-nutrition.ts";
 import { UK_FOODS, emptyNutrients, nutrientsForItem, scaleNutrients, sumNutrients, type FoodItem, type Nutrients } from "./foods.ts";
 import type { LogEntry, LogSource, MealType, PortionUnit, SavedMeal, SavedMealItem } from "./log.ts";
@@ -535,10 +535,10 @@ export type LiveCoresInput = {
   sleep?: { hours: number; quality?: number | null } | null;
   /** Recovery from elsewhere (such as a saved daily row), used when no sleep is logged. */
   fallbackRecovery?: number;
-  /** Calories burned in the day's finished workouts, and whether the member adds a share back to the target. */
-  burnedKcal?: number;
-  burnBack?: boolean;
-  /** Energy of the day's extra Log activity sessions (dayActivityKcal), added to the target as game-sync does. */
+  /** Calories from the day's extra sessions from connected apps and watches (dayImportedKcal), and the Nutrition switch. */
+  importedKcal?: number;
+  addImported?: boolean;
+  /** Energy of the day's extra sessions logged in 4Core (dayActivityKcal), always added, as game-sync does. */
   activityKcal?: number;
   /** Readiness from a connected watch, 0 to 100, used when the member has not rated their sleep. */
   watchReadiness?: number | null;
@@ -565,8 +565,8 @@ export type LiveCores = {
  */
 export function liveCores(input: LiveCoresInput): LiveCores {
   const base = profileDayTargets(input.profile, input.age, input.trainingDay);
-  // Burned calories put back on the day go to carbs, the fuel for training. Protein and fat stay as set.
-  const extra = burnBackKcal({ enabled: input.burnBack === true, age: input.age, burnedKcal: input.burnedKcal ?? 0 }) + Math.max(0, Math.round(input.activityKcal ?? 0));
+  // Session calories put on the day go to carbs, the fuel for training. Protein and fat stay as set.
+  const extra = importedKcalAdded({ enabled: input.addImported === true, age: input.age, importedKcal: input.importedKcal ?? 0 }) + Math.max(0, Math.round(input.activityKcal ?? 0));
   const targets = extra ? { ...base, kcal: base.kcal + extra, carbs: base.carbs + Math.round(extra / 4) } : base;
   const total = sumNutrients(input.entries.map((e) => e.nutrients));
   const canCount = input.entries.filter((e) => e.kind === "4core").reduce((n, e) => n + e.qty, 0);

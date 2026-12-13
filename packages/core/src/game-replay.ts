@@ -699,9 +699,13 @@ function isStandardLift(x: string): boolean {
 }
 
 /** exercise_muscles rows as a map from exercise id to its weights. */
-/** A Log activity entry's energy: a manual cardio summary for a known activity. Anything else adds none. */
+/**
+ * The energy of a session logged in 4Core: Log activity (a manual summary for a known activity) or a 4Core GPS
+ * recording. Sessions from connected apps and watches add none here. Read only from scoring version 4 (targets
+ * "engine"), which starts after this rule, so no saved score changes.
+ */
 function activityKcalOf(cardio: ReadonlyArray<{ source: string; activity: string; calories: number | string }> | null | undefined): number | null {
-  const c = cardio?.find((x) => x.source === "Manual" && activityById(x.activity));
+  const c = cardio?.find((x) => (x.source === "Manual" && activityById(x.activity)) || x.source === "GPS");
   return c ? Math.max(0, Number(c.calories) || 0) : null;
 }
 

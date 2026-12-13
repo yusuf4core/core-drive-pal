@@ -18,6 +18,22 @@ export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: strin
 export const DEFAULT_POST_VISIBILITY: PostVisibility = "friends";
 export const MAX_POST_PHOTOS = 4;
 
+/**
+ * Social settings a new member starts with, by age. Mirrors private.settings_by_age in the database (test:rls
+ * checks they agree). The Online Safety Act risk assessment: under 18s start with every social feature and messaging
+ * off, cannot be found by username, and are hidden in leagues. With no date of birth, the same as under 18.
+ */
+export type SocialDefaults = { squad_on: boolean; posts_on: boolean; messages_on: boolean; findable: boolean; hide_in_leagues: boolean };
+export const SOCIAL_DEFAULTS_ADULT: SocialDefaults = { squad_on: true, posts_on: true, messages_on: true, findable: true, hide_in_leagues: false };
+export const SOCIAL_DEFAULTS_UNDER_18: SocialDefaults = { squad_on: false, posts_on: false, messages_on: false, findable: false, hide_in_leagues: true };
+export const socialDefaults = (age: number | null | undefined): SocialDefaults => (typeof age === "number" && age >= 18 ? SOCIAL_DEFAULTS_ADULT : SOCIAL_DEFAULTS_UNDER_18);
+
+/** Who can find me: by username search, or nobody. Friends and an invite link the member shares still work. */
+export const FIND_ME_OPTIONS: ReadonlyArray<{ findable: boolean; label: string; detail: string }> = [
+  { findable: true, label: "Anyone with my username", detail: "They can find you and ask to be friends" },
+  { findable: false, label: "Nobody", detail: "Nobody finds you by search. You can still add people and share your invite" },
+];
+
 export type SharedSet = { weightKg: number; reps: number };
 export type SharedExercise = { exerciseId: string; name: string; sets: SharedSet[] };
 /** The part of a workout that a post shows. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   ACTIVITIES, ACTIVITY_DAY_KCAL_CAP, activityEntry, activityKcal, checkActivity, dayActivityKcal, effortFromRpe, extraActivityKcal, FULL_ACTIVITY_MINUTES,
-  isLoggedActivity, matchActivity, searchActivities,
+  isLoggedActivity, isLoggedInApp, matchActivity, searchActivities,
 } from "../src/activities.ts";
 import { exerciseById } from "../src/exercises.ts";
 import { entryCredit } from "../src/workout-credit.ts";
@@ -135,6 +135,8 @@ describe("the saved entry", () => {
   });
   it("a GPS or imported session is not a logged activity", () => {
     expect(isLoggedActivity({ cardio: { source: "GPS", activity: "run" } })).toBe(false);
+    expect(isLoggedInApp({ cardio: { source: "GPS", activity: "run" } })).toBe(true);
+    expect(isLoggedInApp({ cardio: { source: "Strava", activity: "run" } })).toBe(false);
     expect(isLoggedActivity({ cardio: { source: "Manual", activity: "made-up" } })).toBe(false);
   });
 });

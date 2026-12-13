@@ -40,6 +40,14 @@ export type NutritionInput = {
 export const STRENGTH_MET = 5;
 
 /**
+ * Both kinds of day, for Settings: a training day has more energy, carbs, fat and water for the session; protein
+ * stays the same. Before anything a day adds (sessions logged in 4Core, connected apps).
+ */
+export function trainingAndRestTargets(profile: UserProfile, age: number): { training: DailyTargets; rest: DailyTargets } {
+  return { training: profileDayTargets(profile, age, true), rest: profileDayTargets(profile, age, false) };
+}
+
+/**
  * Targets from a saved profile, for Today and the 4 Cores, when the day's plan parts are not to hand: a training
  * day counts one hour at the goal's typical effort.
  */
