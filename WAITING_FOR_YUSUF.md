@@ -79,17 +79,15 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 ## Settings screen (branch `settings-screen`)
 
-1. **Go-ahead for migration `20261227090000_settings_screen.sql`.** Adds the Settings columns (theme, units, haptics,
-   reduce animations, rest times, warm-ups, barbell, Hide numbers, water reminder interval, shake to report), five
-   notification switches, the `bug_reports` table with its rate limit, the private `bug-screenshots` bucket, a
-   `profile` kind for held items, and a trigger so a bio is saved only after the squad function’s checks. Nothing is
-   dropped or rewritten. Until it is applied, every choice works on the phone and keeps trying to sync. Say “apply it”
-   and I run `bun run db:push`, `bun run db:types` and `bun run test:rls`.
+1. Done 13 December: migration `20261227090000_settings_screen.sql` applied, `squad`, `bug-report` and
+   `export-data` deployed. test:rls 477/477 and test:functions 29/29 passed.
 
-2. **Go-ahead to deploy three edge functions:** `squad` (new `avatar` and `bio` actions: profile photos and bios are
-   moderated before friends see them), `bug-report` (new: emails support a summary of each report) and `export-data`
-   (now includes bug reports and their screenshots). Then `bun run test:functions`. Until then, adding a photo or bio
-   and sending a report say “That didn’t work”.
+2. **Go-ahead for migration `20261228090000_who_can_find_me.sql`** (follow-up PR). Adds `settings.findable` (Who can
+   find me), makes username search respect it, and makes new under 18s start with messages off and not findable.
+   It also writes to existing rows: under 18s become not findable (a new setting), and under 18s who never turned
+   Squad on get messages off. Then `bun run db:types`, `bun run test:rls`. Until then, choosing “Nobody” says
+   “Could not save”. Also redeploy `game-sync`, so 4Core GPS sessions extra to the plan add their calories from
+   scoring version 4 (16 December), as the app already shows.
 
 3. **The support email address.** The app shows and emails `support@4corenutrition.com` (`apps/mobile/src/lib/support.ts`).
    Tell me the real one. Then in Supabase > Edge Functions > Secrets add `SUPPORT_EMAIL` (where reports go) and, once
@@ -99,8 +97,9 @@ Things only you can do. Everything else is built around them, behind a flag or p
 4. **The help page wording** (`apps/site/pages/help.html`, app.4corefuel.com/help). A first draft of 12 short answers.
    Change anything, especially the reply time (“within two working days”).
 
-5. **A new native build.** `expo-sensors` (shake to report) and `expo-store-review` (Rate 4Core) are new native
-   modules. Until the next EAS build, shaking does nothing and Rate 4Core opens the App Store page.
+5. **A new native build.** `expo-sensors` (shake to report), `react-native-view-shot` (the shake report attaches the
+   screen) and `expo-store-review` (Rate 4Core) are new native modules, and the photo library permission is gone
+   from Info.plist. Until the next EAS build, shaking does nothing and Rate 4Core opens the App Store page.
 
 6. **Week starts on.** Saved, but plans and leagues still run Monday to Sunday (leagues close on Monday by design).
    Say if a Sunday start should reorder the Train week, and I’ll do it.
