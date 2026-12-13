@@ -73,7 +73,7 @@ export default function NutritionSettingsScreen() {
       ) : null}
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
         {`Sessions you log in 4Core always add their calories when they’re extra to your plan. Half if your goal is Lose fat. Up to ${fmt.energy(ACTIVITY_DAY_KCAL_CAP)} a day.`}
-        {adult ? `\n\nSessions from Strava, Apple Health or Health Connect add nothing unless you turn this on. Up to ${fmt.energy(BURN_BACK_CAP_KCAL)} a day.` : ""}
+        {adult ? `\n\nSessions from Strava, Google Health or Health Connect add nothing unless you turn this on. Up to ${fmt.energy(BURN_BACK_CAP_KCAL)} a day.` : ""}
       </Text>
 
       <ListGroup title="Water reminders">

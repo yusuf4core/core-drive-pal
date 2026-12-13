@@ -42,7 +42,7 @@ export default function NewChallenge() {
       <ListGroup title="Challenge">
         {availableChallenges(false).map((x) => <ListRow key={x.id} label={x.title} detail={x.how} selected={what === x.id} onPress={() => setWhat(x.id)} />)}
       </ListGroup>
-      <Text variant="caption" tone="muted">10,000 steps a day comes with Apple Health and Health Connect. Finish a challenge for 20 XP. It doesn’t count towards leagues.</Text>
+      <Text variant="caption" tone="muted">10,000 steps a day comes with Google Health and Health Connect. Finish a challenge for 20 XP. It doesn’t count towards leagues.</Text>
       {groups.length ? (
         <ListGroup title="With a group">
           {groups.map((g) => <ListRow key={g.id} label={g.name} detail="Everyone in it is asked" selected={!!who && "groupId" in who && who.groupId === g.id} onPress={() => setWho({ groupId: g.id })} />)}

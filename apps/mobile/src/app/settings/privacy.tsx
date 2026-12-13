@@ -101,7 +101,7 @@ export default function PrivacyScreen() {
       </ListGroup>
 
       <ListGroup title="Apps and photos">
-        <ListRow label="Connected apps" detail="Apple Health, Strava and others" onPress={() => router.push("/settings/connected")} />
+        <ListRow label="Connected apps" detail="Strava, Google Health and Health Connect" onPress={() => router.push("/settings/connected")} />
         <ListRow label="Progress photos and body diagram" onPress={() => router.push("/settings/progress")} />
       </ListGroup>
 
