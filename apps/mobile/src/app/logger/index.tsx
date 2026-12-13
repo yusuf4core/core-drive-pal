@@ -14,6 +14,7 @@ import {
   formatClock,
   formatSetsDone,
   liveTargetHint,
+  pickWeightPrompt,
   needsWeight,
   removeExercise,
   removeSet,
@@ -96,7 +97,7 @@ const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 function tick(w: LiveWorkout, setId: string) {
   if (needsWeight(w, setId)) {
     haptic.warning();
-    Alert.alert("Pick a weight first", "Choose a weight you could lift 10 times, then tick the set.");
+    Alert.alert("Pick a weight first", pickWeightPrompt(w, setId));
     return;
   }
   haptic.success();

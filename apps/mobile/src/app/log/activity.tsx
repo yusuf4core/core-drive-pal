@@ -2,7 +2,7 @@
 // long, how hard, and optionally how far and a note. Energy, limits and plan matching are in packages/core
 // (activities.ts); it is saved as a finished workout, so XP, streaks and the plan count it.
 import {
-  ACTIVITY_EFFORTS, ACTIVITY_NOTES_MAX, activityById, activityEntry, activityKcal, checkActivity, matchActivity, searchActivities,
+  ACTIVITY_EFFORTS, ACTIVITY_NOTES_MAX, activityBasis, activityBasisLine, activityById, activityEntry, activityKcal, checkActivity, matchActivity, searchActivities,
   type ActivityEffort,
 } from "@4core/core/activities";
 import { localDateKey } from "@4core/core/data";
@@ -53,6 +53,7 @@ export default function LogActivitySheet() {
   const weightKg = profile.data?.weight_kg ? Number(profile.data.weight_kg) : null;
   const sex = profile.data?.sex === "female" ? "female" : "male";
   const kcal = act ? activityKcal(act.id, effort, minutes, weightKg, sex) : 0;
+  const basis = act ? activityBasis(act.id, effort, weightKg, sex) : null;
 
   const step = (d: number) => {
     haptic.selection();
@@ -134,7 +135,7 @@ export default function LogActivitySheet() {
       <View style={{ gap: space.xs }}>
         <Text variant="body">About {kcal.toLocaleString("en-GB")} kcal</Text>
         <Text variant="caption" tone="muted">
-          {match?.day ? "Your training-day target already counts it." : "Added to that day’s calories, so you can eat for it."} An estimate from your weight and how hard it was.
+          {match?.day ? "Your training-day target already counts it." : "Added to that day’s calories, so you can eat for it."} {basis ? `An estimate from ${activityBasisLine(basis)}` : ""}
         </Text>
         {match ? <Text variant="caption" tone="muted">{match.line}</Text> : null}
         {tried && errors.minutes ? <Text variant="caption" tone="danger">{errors.minutes}</Text> : null}

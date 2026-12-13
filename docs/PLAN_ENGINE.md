@@ -311,7 +311,7 @@ test checks), then how long, how hard (Easy, Moderate or Hard; in Advanced mode 
 and 6 moderate, 7 and up hard), and optionally how far and a note.
 
 - **Energy:** `(MET - 1) x kg x hours`, the same net formula as the plan’s training energy, rounded to 5 kcal. METs
-  are rounded from the 2024 Adult Compendium (Herrmann et al. 2024) and grouped by effort. With no weight saved, 65 kg
+  come from the 2024 Adult Compendium (Herrmann et al. 2024), one code per effort (table below). With no weight saved, 65 kg
   (women) or 80 kg (men).
 - **Energy core:** from scoring version 4, an extra activity’s energy is added to that day’s calorie target, as
   carbohydrate, at most 1,000 kcal a day. An activity that counts as the planned session adds nothing more: the
@@ -326,29 +326,33 @@ and 6 moderate, 7 and up hard), and optionally how far and a note.
 
 | Activity | Easy | Moderate | Hard | Distance |
 | --- | --- | --- | --- | --- |
-| Swim | 6 | 8.3 | 10 | up to 6 km/h |
-| Cycle | 4 | 6.8 | 10 | up to 60 km/h |
-| Row | 4.8 | 7 | 8.5 | up to 20 km/h |
-| Walk | 3 | 3.8 | 5 | up to 8 km/h |
-| Hike | 5.3 | 6 | 7.8 | up to 8 km/h |
-| Yoga | 2.5 | 3 | 4 | no |
-| Pilates | 2.8 | 3 | 3.8 | no |
-| Climbing | 5 | 5.8 | 8 | no |
-| Football | 5 | 7 | 10 | no |
-| Rugby | 6.3 | 8.3 | 10 | no |
-| Basketball | 4.5 | 6.5 | 8 | no |
-| Tennis | 5 | 7.3 | 8 | no |
-| Padel | 4.5 | 6 | 7.3 | no |
-| Squash | 5.8 | 7.3 | 10 | no |
-| Boxing | 5.5 | 7.8 | 9 | no |
-| Martial arts | 5.3 | 7.5 | 10.3 | no |
-| Dance | 4 | 5.5 | 7.8 | no |
-| HIIT class | 5 | 8 | 10 | no |
-| Spin class | 5.5 | 8.5 | 10 | no |
-| Ski | 4.3 | 5.3 | 8 | no |
-| Snowboard | 4.3 | 5.3 | 8 | no |
-| Surf | 3 | 4 | 5 | no |
+| Swim | 5.8 (18240) | 5.8 (18292) | 8 (18290) | up to 6 km/h |
+| Cycle | 4.3 (01015) | 8 (01030) | 10 (01040) | up to 60 km/h |
+| Row | 5 (02071) | 7.5 (02072) | 11 (02073) | up to 20 km/h |
+| Walk | 3 (17170) | 4.8 (17200) | 5.5 (17220) | up to 8 km/h |
+| Hike | 6 (17080) | 7 (17010) | 7.8 (17012) | up to 8 km/h |
+| Yoga | 2.3 (02150) | 4 (02160) | 8 (02153) | no |
+| Pilates | 1.8 (02103) | 2.8 (02105) | 2.8 (02105) | no |
+| Climbing | 5.8 (15537) | 7.3 (15535) | 8.8 (15534) | no |
+| Football | 7 (15610) | 7 (15610) | 9.5 (15605) | no |
+| Rugby | 6.3 (15562) | 8.3 (15560) | 8.3 (15560) | no |
+| Basketball | 5 (15070) | 7.5 (15055) | 8 (15040) | no |
+| Tennis | 4.5 (15685) | 6.8 (15675) | 8 (15676) | no |
+| Padel | 4.5 (15685) | 6 (15680) | 6.8 (15675) | no |
+| Squash | 7.3 (15652) | 7.3 (15652) | 12 (15650) | no |
+| Boxing | 7 (15113) | 7.8 (15120) | 10.8 (15118) | no |
+| Martial arts | 5.3 (15425) | 7.3 (15457) | 10.3 (15430) | no |
+| Dance | 3.8 (03070) | 4.8 (02005) | 8 (02006) | no |
+| HIIT class | 5 (02035) | 7 (02210) | 7.5 (02040) | no |
+| Spin class | 6 (01220) | 9 (01270) | 10.8 (01236) | no |
+| Ski | 4.3 (19150) | 6.3 (19160) | 8 (19170) | no |
+| Snowboard | 4.3 (19150) | 6.3 (19160) | 8 (19170) | no |
+| Surf | 3 (18220) | 3 (18220) | 5 (18222) | no |
 | Other | 3.5 | 5 | 7 | no |
+
+METs are 2024 Compendium values with their codes (pacompendium.com, read 13 December 2026). Where the Compendium has
+no lower value, two efforts share one (Easy and Moderate swim are both 5.8). Padel has no entry, so tennis doubles
+stands in. Other is a generic guess. The form shows the MET and weight used, such as “5.8 MET at 80 kg”.
 
 ## Advanced mode
 

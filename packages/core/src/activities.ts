@@ -1,7 +1,7 @@
 // Log activity: anything done away from the logger, from a swim to a padel match. It is saved as a finished workout,
 // so XP (workout_finished, at most 2 a day, inside the daily cap), streaks and the plan count it like any session.
 // Its energy is (MET - 1) x kg x hours, net of rest, with METs from the 2024 Adult Compendium of Physical
-// Activities (Herrmann et al. 2024), rounded and grouped by effort. PLAN_ENGINE.md, Log activity. Pure.
+// Activities (Herrmann et al. 2024), one code per effort. PLAN_ENGINE.md, Log activity. Pure.
 import { matchOwnSession, OWN_MINUTES, type OwnKind } from "./own-sessions.ts";
 import { PLAN_MATCH_SHARE } from "./gps-run.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
@@ -29,40 +29,46 @@ export type Activity = {
   /** The library exercise it logs as, and the own-session kind it can stand in for in a plan. */
   exerciseId: string;
   kind: OwnKind;
-  /** METs by effort, rounded from the 2024 Compendium. */
+  /** METs by effort, from the 2024 Compendium. */
   met: Readonly<Record<ActivityEffort, number>>;
+  /** The Compendium code each MET comes from ("none" for Other). */
+  codes: Readonly<Record<ActivityEffort, string>>;
   /** Fastest believable average speed in km/h, when a distance can be given. Null: no distance. */
   maxKmh: number | null;
 };
 
-const a = (id: string, label: string, words: string[], exerciseId: string, kind: OwnKind, met: [number, number, number], maxKmh: number | null = null): Activity => ({
-  id, label, words, exerciseId, kind, met: { easy: met[0], moderate: met[1], hard: met[2] }, maxKmh,
+// METs and their 2024 Compendium codes, easy / moderate / hard (pacompendium.com, read 13 Dec 2026). Where the
+// Compendium has no lower value, two efforts share one. Padel has no entry: tennis doubles stands in.
+// Other is a generic guess, not a code.
+type Mets = [easy: [number, string], moderate: [number, string], hard: [number, string]];
+const a = (id: string, label: string, words: string[], exerciseId: string, kind: OwnKind, m: Mets, maxKmh: number | null = null): Activity => ({
+  id, label, words, exerciseId, kind, met: { easy: m[0][0], moderate: m[1][0], hard: m[2][0] }, codes: { easy: m[0][1], moderate: m[1][1], hard: m[2][1] }, maxKmh,
 });
 
 export const ACTIVITIES: readonly Activity[] = [
-  a("swim", "Swim", ["swimming", "pool", "lengths", "open water"], "sport-swim", "swim", [6, 8.3, 10], 6),
-  a("cycle", "Cycle", ["cycling", "bike", "ride", "road bike", "commute"], "sport-ride", "ride", [4, 6.8, 10], 60),
-  a("row", "Row", ["rowing", "erg", "rowing machine", "kayak"], "sport-other", "other", [4.8, 7, 8.5], 20),
-  a("walk", "Walk", ["walking", "steps", "dog walk"], "sport-walk", "other", [3, 3.8, 5], 8),
-  a("hike", "Hike", ["hiking", "trek", "hill walk", "trail"], "sport-walk", "other", [5.3, 6, 7.8], 8),
-  a("yoga", "Yoga", ["stretch", "flow", "mobility"], "sport-class", "class", [2.5, 3, 4]),
-  a("pilates", "Pilates", ["reformer", "mat", "core class"], "sport-class", "class", [2.8, 3, 3.8]),
-  a("climbing", "Climbing", ["bouldering", "climbing wall", "rock"], "sport-other", "other", [5, 5.8, 8]),
-  a("football", "Football", ["soccer", "five-a-side", "match"], "sport-team", "team", [5, 7, 10]),
-  a("rugby", "Rugby", ["touch rugby", "union", "league"], "sport-team", "team", [6.3, 8.3, 10]),
-  a("basketball", "Basketball", ["hoops", "netball"], "sport-team", "team", [4.5, 6.5, 8]),
-  a("tennis", "Tennis", ["racket", "racquet", "doubles", "singles"], "sport-other", "other", [5, 7.3, 8]),
-  a("padel", "Padel", ["racket", "racquet", "doubles"], "sport-other", "other", [4.5, 6, 7.3]),
-  a("squash", "Squash", ["racket", "racquet"], "sport-other", "other", [5.8, 7.3, 10]),
-  a("boxing", "Boxing", ["pads", "bag", "sparring", "boxing class"], "sport-boxing", "boxing", [5.5, 7.8, 9]),
-  a("martial-arts", "Martial arts", ["karate", "judo", "taekwondo", "jiu-jitsu", "kickboxing", "grappling"], "sport-boxing", "boxing", [5.3, 7.5, 10.3]),
-  a("dance", "Dance", ["dancing", "zumba", "dance class"], "sport-class", "class", [4, 5.5, 7.8]),
-  a("hiit", "HIIT class", ["circuits", "bootcamp", "interval class", "conditioning"], "sport-class", "class", [5, 8, 10]),
-  a("spin", "Spin class", ["indoor cycling", "spinning", "studio bike"], "sport-class", "class", [5.5, 8.5, 10]),
-  a("ski", "Ski", ["skiing", "slopes", "cross-country"], "sport-other", "other", [4.3, 5.3, 8]),
-  a("snowboard", "Snowboard", ["snowboarding", "slopes"], "sport-other", "other", [4.3, 5.3, 8]),
-  a("surf", "Surf", ["surfing", "bodyboard", "paddle board"], "sport-other", "other", [3, 4, 5]),
-  a("other", "Other", ["something else", "sport", "activity"], "sport-other", "other", [3.5, 5, 7]),
+  a("swim", "Swim", ["swimming", "pool", "lengths", "open water"], "sport-swim", "swim", [[5.8, "18240"], [5.8, "18292"], [8, "18290"]], 6),
+  a("cycle", "Cycle", ["cycling", "bike", "ride", "road bike", "commute"], "sport-ride", "ride", [[4.3, "01015"], [8, "01030"], [10, "01040"]], 60),
+  a("row", "Row", ["rowing", "erg", "rowing machine", "kayak"], "sport-other", "other", [[5, "02071"], [7.5, "02072"], [11, "02073"]], 20),
+  a("walk", "Walk", ["walking", "steps", "dog walk"], "sport-walk", "other", [[3, "17170"], [4.8, "17200"], [5.5, "17220"]], 8),
+  a("hike", "Hike", ["hiking", "trek", "hill walk", "trail"], "sport-walk", "other", [[6, "17080"], [7, "17010"], [7.8, "17012"]], 8),
+  a("yoga", "Yoga", ["stretch", "flow", "mobility"], "sport-class", "class", [[2.3, "02150"], [4, "02160"], [8, "02153"]]),
+  a("pilates", "Pilates", ["reformer", "mat", "core class"], "sport-class", "class", [[1.8, "02103"], [2.8, "02105"], [2.8, "02105"]]),
+  a("climbing", "Climbing", ["bouldering", "climbing wall", "rock"], "sport-other", "other", [[5.8, "15537"], [7.3, "15535"], [8.8, "15534"]]),
+  a("football", "Football", ["soccer", "five-a-side", "match"], "sport-team", "team", [[7, "15610"], [7, "15610"], [9.5, "15605"]]),
+  a("rugby", "Rugby", ["touch rugby", "union", "league"], "sport-team", "team", [[6.3, "15562"], [8.3, "15560"], [8.3, "15560"]]),
+  a("basketball", "Basketball", ["hoops", "netball"], "sport-team", "team", [[5, "15070"], [7.5, "15055"], [8, "15040"]]),
+  a("tennis", "Tennis", ["racket", "racquet", "doubles", "singles"], "sport-other", "other", [[4.5, "15685"], [6.8, "15675"], [8, "15676"]]),
+  a("padel", "Padel", ["racket", "racquet", "doubles"], "sport-other", "other", [[4.5, "15685"], [6, "15680"], [6.8, "15675"]]),
+  a("squash", "Squash", ["racket", "racquet"], "sport-other", "other", [[7.3, "15652"], [7.3, "15652"], [12, "15650"]]),
+  a("boxing", "Boxing", ["pads", "bag", "sparring", "boxing class"], "sport-boxing", "boxing", [[7, "15113"], [7.8, "15120"], [10.8, "15118"]]),
+  a("martial-arts", "Martial arts", ["karate", "judo", "taekwondo", "jiu-jitsu", "kickboxing", "grappling"], "sport-boxing", "boxing", [[5.3, "15425"], [7.3, "15457"], [10.3, "15430"]]),
+  a("dance", "Dance", ["dancing", "zumba", "dance class"], "sport-class", "class", [[3.8, "03070"], [4.8, "02005"], [8, "02006"]]),
+  a("hiit", "HIIT class", ["circuits", "bootcamp", "interval class", "conditioning"], "sport-class", "class", [[5, "02035"], [7, "02210"], [7.5, "02040"]]),
+  a("spin", "Spin class", ["indoor cycling", "spinning", "studio bike"], "sport-class", "class", [[6, "01220"], [9, "01270"], [10.8, "01236"]]),
+  a("ski", "Ski", ["skiing", "slopes", "cross-country"], "sport-other", "other", [[4.3, "19150"], [6.3, "19160"], [8, "19170"]]),
+  a("snowboard", "Snowboard", ["snowboarding", "slopes"], "sport-other", "other", [[4.3, "19150"], [6.3, "19160"], [8, "19170"]]),
+  a("surf", "Surf", ["surfing", "bodyboard", "paddle board"], "sport-other", "other", [[3, "18220"], [3, "18220"], [5, "18222"]]),
+  a("other", "Other", ["something else", "sport", "activity"], "sport-other", "other", [[3.5, "none"], [5, "none"], [7, "none"]]),
 ];
 
 export const activityById = (id: string): Activity | null => ACTIVITIES.find((x) => x.id === id) ?? null;
@@ -85,11 +91,24 @@ export const ACTIVITY_DAY_KCAL_CAP = 1000;
 /** Weight used for energy when none is saved. */
 const DEFAULT_KG = { female: 65, male: 80 } as const;
 
+/** The MET and weight an estimate uses, for the line under it: "5.8 MET at 80 kg". */
+export function activityBasis(activityId: string, effort: ActivityEffort, weightKg: number | null, sex: "female" | "male" = "male"): { met: number; code: string; kg: number; savedWeight: boolean } | null {
+  const act = activityById(activityId);
+  if (!act) return null;
+  const saved = !!weightKg && weightKg >= 30 && weightKg <= 250;
+  return { met: act.met[effort], code: act.codes[effort], kg: saved ? weightKg! : DEFAULT_KG[sex], savedWeight: saved };
+}
+
+/** "5.8 MET at 80 kg, your saved weight." */
+export function activityBasisLine(b: { met: number; kg: number; savedWeight: boolean }): string {
+  return `${b.met} MET at ${Math.round(b.kg)} kg, ${b.savedWeight ? "your saved weight" : "a typical weight until you save yours"}.`;
+}
+
 /** Net energy of an activity, `(MET - 1) x kg x hours`, rounded to 5 kcal. */
 export function activityKcal(activityId: string, effort: ActivityEffort, minutes: number, weightKg: number | null, sex: "female" | "male" = "male"): number {
   const act = activityById(activityId);
   if (!act || !(minutes > 0)) return 0;
-  const kg = weightKg && weightKg >= 30 && weightKg <= 250 ? weightKg : DEFAULT_KG[sex];
+  const kg = activityBasis(activityId, effort, weightKg, sex)!.kg;
   const hours = Math.min(OWN_MINUTES[1], minutes) / 60;
   return Math.round(((act.met[effort] - 1) * kg * hours) / 5) * 5;
 }

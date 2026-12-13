@@ -89,4 +89,14 @@ export function estimateFromRelated(exerciseId: string, history: WorkoutEntry[],
   return null;
 }
 
-export const FIRST_TIME_TEXT = "First time? Pick a weight you could lift 10 times.";
+/**
+ * Reps a first-time weight should allow: the target reps plus the reps to leave in reserve (2 when the plan gives
+ * none), so the set lands on target. 6 reps at 2 RIR: a weight you could lift about 8 times.
+ */
+export function firstTimeReps(reps: number, rir: number | null | undefined): number {
+  const r = Number.isFinite(reps) && reps > 0 ? Math.round(reps) : 8;
+  return r + Math.max(0, Math.round(rir ?? 2));
+}
+
+/** "First time? Pick a weight you could lift about 8 times." */
+export const firstTimeText = (reps: number, rir: number | null | undefined): string => `First time? Pick a weight you could lift about ${firstTimeReps(reps, rir)} times.`;

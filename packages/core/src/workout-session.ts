@@ -12,7 +12,7 @@
 import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
-import { estimateFromRelated, FIRST_TIME_TEXT } from "./lift-estimates.ts";
+import { estimateFromRelated, firstTimeReps, firstTimeText } from "./lift-estimates.ts";
 import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts";
 import { estimateSessionMinutes, doubleProgression } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
@@ -278,7 +278,7 @@ export function firstWeights(exerciseId: string, name: string, history: WorkoutE
   const type = meta?.trackingType ?? "strength";
   if (!showsWeightInput(type) || isAssistedExercise(meta)) return { weightKg: 0, suggestion: null, pickWeight: false };
   const estimate = estimateFromRelated(exerciseId, history, { reps: opts.reps, rir: opts.rir ?? 2, step: weightStep(exerciseId, name) });
-  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: FIRST_TIME_TEXT, pickWeight: true };
+  return estimate ? { weightKg: estimate.weightKg, suggestion: estimate.text, pickWeight: false } : { weightKg: 0, suggestion: firstTimeText(opts.reps, opts.rir), pickWeight: true };
 }
 
 /**
@@ -758,7 +758,8 @@ export function swapExercise(w: LiveWorkout, key: string, replacement: Exercise,
 }
 
 function swappedExercise(ex: LiveExercise, replacement: Exercise, history: WorkoutEntry[]): LiveExercise {
-  const first = replacementWeights(replacement, history, { sets: ex.sets.length, reps: ex.sets[0]?.reps ?? repRange(ex.targetReps)[0], rir: ex.targetRir });
+  const targetReps = ex.sets[0]?.reps ?? repRange(ex.targetReps)[0];
+  const first = replacementWeights(replacement, history, { sets: ex.sets.length, reps: targetReps, rir: ex.targetRir });
   const est = first.reps === null && !first.pickWeight ? firstWeights(replacement.id, replacement.name, history, { sets: ex.sets.length, reps: ex.sets[0]?.reps ?? 8, rir: ex.targetRir }).suggestion : null;
   const { slotIndex, suggestion: _s, pickWeight: _p, ...rest } = ex;
   const at = <T,>(list: T[], i: number) => list[Math.min(i, list.length - 1)];
@@ -769,7 +770,7 @@ function swappedExercise(ex: LiveExercise, replacement: Exercise, history: Worko
     name: replacement.name,
     isLower: replacement.isLower,
     hasHistory: first.reps !== null,
-    ...(first.pickWeight ? { pickWeight: true, suggestion: FIRST_TIME_TEXT } : est ? { suggestion: est } : {}),
+    ...(first.pickWeight ? { pickWeight: true, suggestion: firstTimeText(targetReps, ex.targetRir) } : est ? { suggestion: est } : {}),
     sets: ex.sets.map((s, i) => ({ ...untimed(s), done: false, weightKg: at(first.weights, i) ?? 0, reps: (first.reps ? at(first.reps, i) : undefined) ?? s.reps })),
   };
 }
@@ -802,6 +803,13 @@ export function setsLeft(w: LiveWorkout): number {
 }
 
 /** A set on an exercise with no weight picked yet, about to be ticked at 0 kg. */
+/** "Choose a weight you could lift about 8 times, then tick the set.": the set's reps plus the target RIR. */
+export function pickWeightPrompt(w: LiveWorkout, setId: string): string {
+  const found = findSet(w, setId);
+  const times = firstTimeReps(found?.set.reps ?? 8, found?.exercise.targetRir);
+  return `Choose a weight you could lift about ${times} times, then tick the set.`;
+}
+
 export function needsWeight(w: LiveWorkout, setId: string): boolean {
   const found = findSet(w, setId);
   return Boolean(found && found.exercise.pickWeight && !found.set.done && found.set.weightKg <= 0);
