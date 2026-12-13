@@ -3,7 +3,7 @@
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, shareCardType, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
 import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
@@ -38,8 +38,13 @@ export const MARGIN = 84;
 export const SAFE: Record<ShareSize, { top: number; bottom: number }> = { story: { top: 220, bottom: 300 }, post: { top: 84, bottom: 84 } };
 const W = 1080;
 const INNER = W - MARGIN * 2;
+// The logo artwork (assets/images/logo-*.png) is 800 x 222. Its letters run from row 62 to row 181, so the
+// letters are 0.536 of its height tall and sit on a line 0.815 of the way down.
 const LOGO_RATIO = 800 / 222;
-const LOGO_H = 72;
+const LOGO_CAP = (181 - 62) / 222;
+const LOGO_BASE = 181 / 222;
+/** The top row: first name on the left, the kind of card on the right. */
+const TOP_H = 48;
 
 // ---------------------------------------------------------------- Text
 
@@ -335,27 +340,46 @@ function statRow(stats: ReadonlyArray<{ label: string; value: string }>, t: Them
   };
 }
 
-const logo = (t: Theme, y: number, h = LOGO_H): Node => ({ kind: "logo", x: MARGIN, y, w: h * LOGO_RATIO, h, ink: t.ink });
+const logo = (t: Theme, x: number, y: number, h: number): Node => ({ kind: "logo", x, y, w: h * LOGO_RATIO, h, ink: t.ink });
 
-function topRow(c: Pick<ShareCards, "firstName">, t: Theme, y: number): Node[] {
-  return [logo(t, y), ...(c.firstName ? [{ kind: "text", x: W - MARGIN, y: y + 52, text: clip(c.firstName, "Geist_600SemiBold", 40, 480), font: "Geist_600SemiBold", size: 40, fill: t.text, anchor: "end" } as Node] : [])];
+function topRow(name: string | null, type: string, t: Theme, y: number): Node[] {
+  const base = y + 40;
+  const typeNode: Node = { kind: "text", x: name ? W - MARGIN : MARGIN, y: base, text: type, font: "Geist_500Medium", size: 40, fill: t.muted, anchor: name ? "end" : "start" };
+  if (!name) return [typeNode];
+  const room = INNER - textWidth(type, "Geist_500Medium", 40) - 40;
+  return [{ kind: "text", x: MARGIN, y: base, text: clip(name, "Geist_600SemiBold", 40, room), font: "Geist_600SemiBold", size: 40, fill: t.text }, typeNode];
 }
 
-/** The sign-off at the foot of every card but the sticker: where its first line starts, and what it draws. */
+/**
+ * The sign-off at the foot of every card: “Train with”, then the logo, with the tagline under them. The logo's
+ * letters are as tall as the words' capitals and stand on the same line, so it reads as one line, and at this size
+ * it stays clear on a Story.
+ */
 const SIGN_OFF: Record<ShareSize, { size: number; clear: number }> = { story: { size: 68, clear: 48 }, post: { size: 54, clear: 36 } };
-const SIGN_OFF_LINE = "Train with 4Core";
+const signOffLogoH = (text: number) => Math.round((text * CAP) / LOGO_CAP);
+/** From the line the words stand on to the logo's top. */
+const signOffRise = (text: number) => Math.ceil(signOffLogoH(text) * LOGO_BASE);
+
+/** “Train with” and the logo, standing on one line at y. */
+function signOffLine(t: Theme, text: number, y: number): Node[] {
+  const h = signOffLogoH(text);
+  return [
+    { kind: "text", x: MARGIN, y, text: SHARE_SIGN_OFF.lead, font: "Saira_700Bold", size: text, fill: t.text },
+    logo(t, MARGIN + textWidth(SHARE_SIGN_OFF.lead, "Saira_700Bold", text) + text * 0.3, y - h * LOGO_BASE, h),
+  ];
+}
 
 /** Nothing on a card goes below this, so the sign-off always has its own space. */
 export function contentBottom(size: ShareSize): number {
   const { size: text, clear } = SIGN_OFF[size];
-  return SHARE_SIZES[size].height - SAFE[size].bottom - 56 - Math.ceil(text * CAP) - clear;
+  return SHARE_SIZES[size].height - SAFE[size].bottom - 56 - signOffRise(text) - clear;
 }
 
 function signOff(t: Theme, size: ShareSize): Node[] {
   const bottom = SHARE_SIZES[size].height - SAFE[size].bottom;
   return [
-    { kind: "text", x: MARGIN, y: bottom - 56, text: SIGN_OFF_LINE, font: "Saira_700Bold", size: SIGN_OFF[size].size, fill: t.text },
-    { kind: "text", x: MARGIN, y: bottom, text: "Fuel, train and recover.", font: "Geist_500Medium", size: 34, fill: t.muted },
+    ...signOffLine(t, SIGN_OFF[size].size, bottom - 56),
+    { kind: "text", x: MARGIN, y: bottom, text: SHARE_SIGN_OFF.tagline, font: "Geist_500Medium", size: 34, fill: t.muted },
   ];
 }
 
@@ -370,9 +394,10 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
     // White or black ink on nothing, for placing over a Story.
     const ink: Theme = { ...t, muted: t.text };
     const blocks = [textBlock(c.title, { font: "Saira_700Bold", size: 84, min: 52, lines: 2, fill: t.text, leading: 1.06 }), gap(36), ...(picked.length ? [statRow(picked, ink), gap(30)] : [])];
-    const h = heightOf(blocks) + LOGO_H;
+    const text = SIGN_OFF.story.size;
+    const h = heightOf(blocks) + signOffRise(text);
     const top = (STICKER_SIZE.height - h) / 2;
-    return { ...STICKER_SIZE, nodes: [...stack(blocks, top), logo(t, top + heightOf(blocks))] };
+    return { ...STICKER_SIZE, nodes: [...stack(blocks, top), ...signOffLine(t, text, top + h)] };
   }
 
   const { width, height } = SHARE_SIZES[o.size];
@@ -391,10 +416,10 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
       nodes.push({ kind: "fade", x: 0, y: text - 340, w: width, h: 340, colour: t.bg, from: 0, to: 0.8 });
       nodes.push({ kind: "fade", x: 0, y: text, w: width, h: height - text, colour: t.bg, from: 0.8, to: 0.95 });
     } else nodes.push({ kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 });
-    return { width, height, nodes: [...nodes, ...topRow(c, t, safe.top), ...stack(blocks, end - heightOf(blocks)), ...signOff({ ...t, muted: t.text }, o.size)] };
+    return { width, height, nodes: [...nodes, ...topRow(c.firstName, shareCardType(id, c), t, safe.top), ...stack(blocks, end - heightOf(blocks)), ...signOff({ ...t, muted: t.text }, o.size)] };
   }
 
-  const top = safe.top + LOGO_H + (o.size === "story" ? 64 : 52);
+  const top = safe.top + TOP_H + (o.size === "story" ? 64 : 52);
   const room = end - top;
   const blocks =
     id === "summary" ? summary(c, t, room, o.size)
@@ -410,7 +435,7 @@ export function shareScene(id: ShareCardId, c: ShareCards, o: SceneOptions): Sce
     nodes: [
       { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.glow, from: 0.55, to: 0 },
-      ...topRow(c, t, safe.top),
+      ...topRow(c.firstName, shareCardType(id, c), t, safe.top),
       ...stack(blocks, start),
       // Anchors the foot of the card, so the bottom third is never empty.
       ...signOff(t, o.size),
@@ -424,7 +449,7 @@ export function leagueScene(l: LeagueShare, o: { style: ShareStyle; size: ShareS
   const look = LEAGUE_COLOURS[l.tier][o.style];
   const { width, height } = SHARE_SIZES[o.size];
   const safe = SAFE[o.size];
-  const top = safe.top + LOGO_H + (o.size === "story" ? 64 : 52);
+  const top = safe.top + TOP_H + (o.size === "story" ? 64 : 52);
   const room = contentBottom(o.size) - top;
   const centred = { x: W / 2, anchor: "middle" as const };
   const words = [
@@ -443,7 +468,7 @@ export function leagueScene(l: LeagueShare, o: { style: ShareStyle; size: ShareS
     nodes: [
       { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.7, colour: look.text, from: o.style === "dark" ? 0.3 : 0.2, to: 0 },
-      ...topRow(l, t, safe.top),
+      ...topRow(l.firstName, shareCardType("league"), t, safe.top),
       ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
       ...signOff(t, o.size),
     ],

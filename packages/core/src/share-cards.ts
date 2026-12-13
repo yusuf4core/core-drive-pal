@@ -26,6 +26,18 @@ export const SHARE_CARD_LABELS: Record<ShareCardId, string> = {
   sticker: "Sticker",
 };
 
+/** The sign-off at the foot of every card: these words, then the 4Core logo, with the tagline under them. */
+export const SHARE_SIGN_OFF = { lead: "Train with", tagline: "Fuel, train and recover." } as const;
+
+/** What a card shows at the top, beside the first name: the kind of card, in a word or two. */
+export function shareCardType(id: ShareCardId | "league", c?: { activity: string | null }): string {
+  if (id === "league") return "League";
+  if (id === "cores") return "4 Cores";
+  if (id === "exercises") return "Exercises";
+  if (id === "muscles") return "Muscle map";
+  return c?.activity ?? "Workout";
+}
+
 /** Brand is dark. A sticker uses it for white ink, light for black ink. */
 export type ShareStyle = "dark" | "light";
 export type ShareSize = "story" | "post";

@@ -126,3 +126,19 @@ describe("route card", async () => {
     expect(c.route).toBeNull();
   });
 });
+
+describe("share card sign-off and card type", async () => {
+  const { SHARE_SIGN_OFF, shareCardType } = await import("../src/share-cards.ts");
+  it("signs off with Train with, the logo, and the tagline", () => {
+    expect(SHARE_SIGN_OFF).toEqual({ lead: "Train with", tagline: "Fuel, train and recover." });
+  });
+  it("names each kind of card", () => {
+    expect(shareCardType("cores")).toBe("4 Cores");
+    expect(shareCardType("exercises")).toBe("Exercises");
+    expect(shareCardType("muscles")).toBe("Muscle map");
+    expect(shareCardType("league")).toBe("League");
+    expect(shareCardType("summary", { activity: null })).toBe("Workout");
+    expect(shareCardType("route", { activity: "Run" })).toBe("Run");
+    expect(shareCardType("photo", { activity: "Ride" })).toBe("Ride");
+  });
+});

@@ -83,12 +83,16 @@ describe("share card rules", () => {
       n.kind === "text" ? n.y + (n.size > 60 ? 0 : n.size * 0.2) : n.kind === "rect" || n.kind === "logo" ? n.y + n.h : n.kind === "body" ? n.y + n.h : n.kind === "ellipse" ? n.cy + n.ry : null;
     for (const [name, s, id, size] of all) {
       if (id === "sticker") continue;
-      const signOff = s.nodes.slice(-2);
-      expect(signOff.map((n) => (n.kind === "text" ? n.text : n.kind))).toEqual(["Train with 4Core", "Fuel, train and recover."]);
+      const signOff = s.nodes.slice(-3);
+      expect(signOff.map((n) => (n.kind === "text" ? n.text : n.kind))).toEqual(["Train with", "logo", "Fuel, train and recover."]);
       const limit = contentBottom(size);
-      const first = signOff[0] as Extract<Node, { kind: "text" }>;
-      expect(first.y - first.size * 0.74).toBeGreaterThan(limit);
-      for (const n of s.nodes.slice(0, -2)) {
+      const [words, mark, tagline] = signOff as [Extract<Node, { kind: "text" }>, Extract<Node, { kind: "logo" }>, Extract<Node, { kind: "text" }>];
+      expect(words.y - words.size * 0.74).toBeGreaterThan(limit);
+      expect(mark.y).toBeGreaterThan(limit);
+      // The logo follows the words on the same line, and its foot clears the tagline.
+      expect(mark.x).toBeGreaterThan(words.x + textWidth("Train with", words.font, words.size));
+      expect(mark.y + mark.h).toBeLessThan(tagline.y - tagline.size * 0.74);
+      for (const n of s.nodes.slice(0, -3)) {
         const b = foot(n);
         // The ground and the photo fill the card behind everything.
         if (b === null || (n.kind === "rect" && n.w === s.width)) continue;
@@ -97,8 +101,22 @@ describe("share card rules", () => {
     }
   });
 
-  test("every card has the full logo", () => {
-    for (const [name, s] of all) expect({ name, logos: s.nodes.filter((n) => n.kind === "logo").length }).toEqual({ name, logos: 1 });
+  test("every card has the full logo once, in the sign-off at the foot, readable on a Story", () => {
+    for (const [name, s, , size] of all) {
+      const logos = s.nodes.filter((n): n is Extract<Node, { kind: "logo" }> => n.kind === "logo");
+      expect({ name, logos: logos.length }).toEqual({ name, logos: 1 });
+      expect({ name, inFoot: logos[0]!.y > s.height / 2 }).toEqual({ name, inFoot: true });
+      expect(logos[0]!.w).toBeGreaterThanOrEqual(size === "story" ? 330 : 260);
+    }
+  });
+
+  test("the top row is the first name and the kind of card, nothing else", () => {
+    for (const [name, s, id, size] of all) {
+      if (id === "sticker") continue;
+      const top = SAFE[size].top + 48;
+      const head = flat(s.nodes).filter((n) => (n.kind === "text" || n.kind === "logo") && n.y <= top);
+      expect({ name, head: head.map((n) => (n.kind === "text" ? n.text : n.kind)) }).toEqual({ name, head: ["Jake", id === "exercises" ? "Exercises" : id === "muscles" ? "Muscle map" : id === "cores" ? "4 Cores" : name.startsWith("run") ? "Run" : "Workout"] });
+    }
   });
 
   test("first name only, and never bodyweight", () => {
