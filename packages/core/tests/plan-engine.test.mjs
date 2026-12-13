@@ -390,22 +390,23 @@ describe("session names", () => {
   });
 });
 
+const ALL_PLANS = () => {
+  const out = [];
+  for (const goal of ["build", "perform", "maintain", "lean", "lose"]) for (const experience of ["beginner", "intermediate", "advanced"]) for (const days of [2, 3, 4, 5, 6]) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const age of [17, 30]) for (const sessionMinutes of [30, 45, 60, 90]) {
+    out.push({ key: `${goal} ${experience} ${days}d ${equipment} ${age} ${sessionMinutes}min`, p: plan({ goal, experience, days, equipment, age, sessionMinutes }) });
+  }
+  return out;
+};
+
 describe("weekly sets stay inside the band", () => {
-  it("ratchet: at most 836 of 1,800 plans have a muscle over its band (down from 1,215); lower it, never raise it", () => {
-    // Lifts that feed two main muscles (squats feed glutes, presses feed shoulders) can push one over its band
-    // when trimming them would drop the other under its floor. Exercise selection has to fix the rest.
-    let over = 0;
-    for (const goal of ["build", "perform", "maintain", "lean", "lose"]) for (const experience of ["beginner", "intermediate", "advanced"]) for (const days of [2, 3, 4, 5, 6]) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const age of [17, 30]) for (const sessionMinutes of [30, 45, 60, 90]) {
-      const p = plan({ goal, experience, days, equipment, age, sessionMinutes });
-      if (Object.values(p.volume.sets).some((n) => n > p.volume.band[1])) over++;
-    }
-    expect(over).toBeLessThanOrEqual(836);
+  it("no main muscle goes over the top of its band, in any of 1,800 plans (fractional counting)", () => {
+    const over = ALL_PLANS().flatMap(({ key, p }) => Object.entries(p.volume.sets).filter(([, n]) => n > p.volume.band[1]).map(([m, n]) => `${key}: ${m} ${n} > ${p.volume.band[1]}`));
+    expect(over).toEqual([]);
   });
-  it("Build muscle with a full gym, 3 to 5 days, stays in band at every experience level (New to it 3 days: glutes half a set over, left to exercise selection)", () => {
-    for (const experience of ["beginner", "intermediate", "advanced"]) for (const days of [3, 4, 5]) {
-      const p = plan({ goal: "build", experience, days, equipment: "gym", age: 30, sessionMinutes: 60 });
-      for (const [m, n] of Object.entries(p.volume.sets)) expect(`${experience} ${days}d ${m} ${n <= p.volume.band[1] + (experience === "beginner" && days === 3 && m === "glutes" ? 0.5 : 0) ? "in band" : `${n} over ${p.volume.band[1]}`}`).toBe(`${experience} ${days}d ${m} in band`);
-    }
+  it("the floor is soft, and misses come almost only from time, kit, age or days (PLAN_ENGINE.md lists them)", () => {
+    // Adults with a gym or dumbbells, 45 min or more and 3 or more days: lower this number, never raise it.
+    const misses = ALL_PLANS().filter(({ key, p }) => !/ 2d | 30min|bodyweight| 17 /.test(key) && Object.values(p.volume.sets).some((n) => n > 0 && n < p.volume.band[0]));
+    expect(misses.length).toBeLessThanOrEqual(66);
   });
   it("the Build muscle test member (Some experience, 4 x 60, gym) sits in 10 to 14", () => {
     const p = plan({ goal: "build", experience: "intermediate", days: 4, equipment: "gym", age: 32, sessionMinutes: 60 });

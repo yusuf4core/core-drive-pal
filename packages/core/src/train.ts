@@ -76,7 +76,7 @@ export type PlanReasoning = {
   disclaimer: string;
 };
 
-const MUSCLE_LABEL: Record<PlanMuscle, string> = {
+export const MUSCLE_LABEL: Record<PlanMuscle, string> = {
   chest: "Chest", back: "Back", shoulders: "Shoulders", biceps: "Biceps", triceps: "Triceps",
   quads: "Quads", hamstrings: "Hamstrings", glutes: "Glutes", calves: "Calves", core: "Abs",
 };
