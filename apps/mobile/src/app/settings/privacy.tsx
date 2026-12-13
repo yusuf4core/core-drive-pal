@@ -1,30 +1,16 @@
-import { exportFileName, exportSummary } from "@4core/core/account";
-import { localDateKey } from "@4core/core/data";
-import { exportMyData, getConsents, setConsent } from "@4core/api";
+import { getConsents, setConsent } from "@4core/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { File, Paths } from "expo-file-system";
 import { router } from "expo-router";
-import * as Sharing from "expo-sharing";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Linking } from "react-native";
 import { useAuth } from "@/lib/auth";
+import { shareExport } from "@/lib/export-data";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 
 const PRIVACY_URL = "https://app.4corefuel.com/privacy";
-
-/** Writes the export to a file and opens the share sheet, so it can go to Files, email or another app. */
-async function shareExport(): Promise<string> {
-  const data = await exportMyData(db);
-  const file = new File(Paths.cache, exportFileName(localDateKey()));
-  if (file.exists) file.delete();
-  file.create();
-  await file.write(JSON.stringify(data, null, 2));
-  await Sharing.shareAsync(file.uri, { mimeType: "application/json", UTI: "public.json", dialogTitle: "Your 4Core data" });
-  return exportSummary(data);
-}
 
 export default function PrivacyScreen() {
   const c = useColours();

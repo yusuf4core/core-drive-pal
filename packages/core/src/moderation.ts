@@ -164,7 +164,10 @@ export const HELD_COPY = {
   comment: "That comment wasn’t posted. Keep it friendly.",
   group: "That name or description can’t be used. Keep it friendly.",
   photo: "That photo can’t be shared. Try another.",
+  profile: "That bio can’t be used. Keep it friendly.",
 } as const;
+/** A bio friends can read. The database allows 150 characters. */
+export const BIO_MAX = 150;
 export type HeldKind = keyof typeof HELD_COPY;
 
 /** Under 16s can't post photos, whatever their settings say. */
@@ -187,7 +190,7 @@ export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done
 ];
 
 /** The kinds of thing in the queue, as words. */
-export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile" };
+export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile", profile: "bio" };
 const kindName = (kind: string | null | undefined) => (kind && QUEUE_KIND_NAME[kind]) || "item";
 const authorName = (name: string | null | undefined) => (name && name.trim()) || "A deleted account";
 

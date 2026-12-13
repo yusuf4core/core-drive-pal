@@ -255,6 +255,8 @@ function RootStack() {
           <Stack.Screen name="settings/squad" />
           <Stack.Screen name="settings/privacy" />
           <Stack.Screen name="settings/account" />
+          <Stack.Screen name="settings/email" />
+          <Stack.Screen name="settings/password" />
           <Stack.Screen name="squad/add" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/member/[id]" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/report" options={sheet(c, [0.75, 1])} />

@@ -68,3 +68,20 @@ create policy "bug_screenshots_insert_own" on storage.objects for insert to auth
   with check (bucket_id = 'bug-screenshots' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "bug_screenshots_select_own" on storage.objects for select to authenticated
   using (bucket_id = 'bug-screenshots' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- A bio is checked like a post before friends can read it; one that is held goes to the moderation queue.
+alter table public.held_items drop constraint held_items_kind_check;
+alter table public.held_items add constraint held_items_kind_check check (kind in ('message', 'post', 'comment', 'group', 'photo', 'profile'));
+
+-- A bio is saved only by the squad edge function, after its checks. A member's own write keeps the old one.
+create function public.profiles_bio_guard() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' and new.bio is distinct from old.bio then
+    new.bio := old.bio;
+  end if;
+  return new;
+end;
+$$;
+create trigger profiles_bio_guard before update on public.profiles
+  for each row execute function public.profiles_bio_guard();

@@ -184,6 +184,10 @@ async function main() {
   let limited = false;
   for (let i = 0; i < 6 && !limited; i++) limited = (await a.client.from("bug_reports").insert({ kind: "bug", body: `RLS flood ${i}` })).error !== null;
   record("bug_reports", "reports are rate limited", limited, "six more reports in an hour were all accepted");
+  // A bio is saved only after the squad function's checks: a direct write keeps the old one.
+  await a.client.from("profiles").update({ bio: "RLS direct bio" }).eq("id", a.id);
+  const bio = await a.client.from("profiles").select("bio").eq("id", a.id).single();
+  record("profiles", "a member cannot write their bio directly", bio.data?.bio !== "RLS direct bio", "bio saved without checks");
   const shot = await a.client.storage.from("bug-screenshots").upload(`${b.id}/${crypto.randomUUID()}.jpg`, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" });
   record("bug-screenshots", "cannot upload into another member's folder", shot.error !== null, "upload allowed");
 
