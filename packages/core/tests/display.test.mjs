@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents, stackLabelRows, LIST_END_GAP } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -29,8 +29,10 @@ describe("log button side", () => {
 
   it("tab lists stop above the + button's top, on any phone", () => {
     // iPhone with a home indicator: 34 pt safe area, button lifted 60 pt, 60 pt tall, 8 pt gap.
-    expect(logButtonListBottom(34, "ios")).toBe(34 + 60 + 60 + 8);
-    expect(logButtonListBottom(0, "android")).toBe(LOG_BUTTON_LIFT.android + LOG_BUTTON.height + 8);
+    expect(logButtonListBottom(34, "ios")).toBe(34 + 60 + 60 + LIST_END_GAP);
+    expect(logButtonListBottom(0, "android")).toBe(LOG_BUTTON_LIFT.android + LOG_BUTTON.height + LIST_END_GAP);
+    // The last row stops well clear of the button, not just off it.
+    expect(LIST_END_GAP).toBeGreaterThanOrEqual(16);
     expect(logButtonListBottom(34.5, "ios", 0)).toBe(Math.ceil(34.5 + 120));
   });
 

@@ -46,10 +46,13 @@ export function tileColumns(fontScale: number): 1 | 2 {
 /** How far the button's bottom edge sits above the safe area: just over the tab bar, which is taller on Android. */
 export const LOG_BUTTON_LIFT = { ios: 60, android: 86 } as const;
 
+/** Clear space between a tab's last item, scrolled to the end, and the top of the + button: room to read the row. */
+export const LIST_END_GAP = 20;
+
 /**
  * The + button's top, measured from the bottom of the screen, plus a gap: the height a tab's last item must clear.
  */
-export function logButtonListBottom(safeBottom: number, os: "ios" | "android", gap = 8): number {
+export function logButtonListBottom(safeBottom: number, os: "ios" | "android", gap = LIST_END_GAP): number {
   return Math.ceil(safeBottom + LOG_BUTTON_LIFT[os] + LOG_BUTTON.height + gap);
 }
 
