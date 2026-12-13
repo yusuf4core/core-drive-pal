@@ -25,3 +25,14 @@ describe("bug reports", () => {
     expect(e.text).not.toMatch(/@/);
   });
 });
+
+test("what's new: newest first, short lines, no em dashes", async () => {
+  const { WHATS_NEW, releaseDate } = await import("../src/whats-new.ts");
+  const dates = WHATS_NEW.map((r) => r.date);
+  expect([...dates].sort().reverse()).toEqual(dates);
+  for (const r of WHATS_NEW) for (const l of r.lines) {
+    expect(l.length).toBeLessThanOrEqual(90);
+    expect(l).not.toContain("—");
+  }
+  expect(releaseDate("2026-12-27")).toBe("27 December 2026");
+});
