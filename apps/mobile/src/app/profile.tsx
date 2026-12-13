@@ -1,18 +1,13 @@
-import { signOutOfProviders } from "@/lib/social-sign-in";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react-native";
 import { levelFromXp } from "@4core/core/game";
 import { HOW_TITLE } from "@4core/core/how-worked-out";
-import { LOG_BUTTON_SIDE_LABEL } from "@4core/core/display";
 import { leagueNow } from "@4core/core/league-week";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { useGameState, useProfile } from "@/data/queries";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import { useLastLeague } from "@/data/squad";
-import { useAdvancedMode } from "@/lib/advanced-mode";
-import { useDisplay } from "@/lib/display";
-import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, useColours, useToast } from "@/ui";
 
 export default function ProfileScreen() {
@@ -32,14 +27,6 @@ export default function ProfileScreen() {
   const last = useLastLeague().data;
   const tier = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: null, last, nowMs: Date.now() }).tier;
   const level = levelFromXp(game?.xp ?? 0).title;
-  const { logButtonSide } = useDisplay();
-  const advanced = useAdvancedMode();
-
-  const signOut = async () => {
-    await signOutOfProviders();
-    const { error } = await db.auth.signOut();
-    if (error) toast("Could not sign out. Try again.", "error");
-  };
 
   return (
     <Screen header={<Header title="Profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />} refreshing={refreshing} onRefresh={refresh}>
@@ -58,18 +45,8 @@ export default function ProfileScreen() {
         <ListRow label="Muscle map" detail="Your level for each muscle" onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label="Progress photos" detail="Private to you" onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
       </ListGroup>
-      <ListGroup title="Settings">
-        <ListRow label="Display and sound" detail={`Log button on the ${LOG_BUTTON_SIDE_LABEL[logButtonSide].toLowerCase()}`} onPress={() => router.push("/settings/display")} />
-        <ListRow label="Training" detail={advanced ? "Advanced mode on" : "Advanced mode off"} onPress={() => router.push("/settings/training")} />
-        <ListRow label="Your body" detail="How it usually responds" onPress={() => router.push("/settings/body")} />
-        <ListRow label="Connected apps" detail="Strava, Google Health" onPress={() => router.push("/settings/connected")} />
-        <ListRow label="Squad" detail="Friends, posts and leagues" onPress={() => router.push("/settings/squad")} />
-        <ListRow label="Progress" detail="Body diagram, photos and reminders" onPress={() => router.push("/settings/progress")} />
-        <ListRow label="Privacy" detail="Export my data" onPress={() => router.push("/settings/privacy")} />
-        <ListRow label="Account" detail="Delete account" onPress={() => router.push("/settings/account")} />
-      </ListGroup>
       <ListGroup>
-        <ListRow label="Sign out" destructive onPress={signOut} />
+        <ListRow label="Settings" detail="Account, appearance, units, notifications and more" onPress={() => router.push("/settings")} />
       </ListGroup>
     </Screen>
   );

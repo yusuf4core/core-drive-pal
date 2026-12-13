@@ -1,0 +1,126 @@
+// Settings that apply at once: theme, units, haptics, animations, training defaults, notifications and shake to report.
+// The phone keeps a copy so a change applies before sign-in and offline; PrefsSync sends it to the account
+// (settings and notification_settings) so it follows the member to a new phone. Until the account has the columns
+// (migration 20261227090000) a change stays pending and is sent again later. The rules are packages/core/src/preferences.ts.
+import { getNotificationSettings, getSettings, updateNotificationSettings, updateSettings } from "@4core/api";
+import { barForUnit, defaultPrefs, prefsFromAccount, prefsToNotificationSettings, prefsToSettings, readPrefs, type Prefs } from "@4core/core/preferences";
+import type { Units } from "@4core/core/units";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useSyncExternalStore } from "react";
+import { Appearance, I18nManager, NativeModules, Platform } from "react-native";
+import { useAuth } from "./auth";
+import { db } from "./supabase";
+
+const KEY = "fourcore-prefs";
+
+/** The phone's region, such as GB or US, from its locale (en_GB, en-US). */
+export function phoneRegion(): string | null {
+  const ios = Platform.OS === "ios" ? (NativeModules.SettingsManager?.settings?.AppleLocale ?? NativeModules.SettingsManager?.settings?.AppleLanguages?.[0]) : null;
+  const locale: string = ios ?? I18nManager.getConstants?.().localeIdentifier ?? Intl.DateTimeFormat().resolvedOptions().locale ?? "";
+  const m = /[-_]([A-Za-z]{2})(?:\b|_|-|@|$)/.exec(locale);
+  return m ? m[1]!.toUpperCase() : null;
+}
+
+const DEFAULTS = defaultPrefs(phoneRegion());
+type Saved = { prefs: Prefs; pending: boolean; ready: boolean };
+let saved: Saved = { prefs: DEFAULTS, pending: false, ready: false };
+const listeners = new Set<() => void>();
+const emit = () => {
+  for (const l of listeners) l();
+};
+
+/** Light, dark or the phone's own mode, for the whole app and the native bars, with no restart. */
+function applyTheme(p: Prefs) {
+  Appearance.setColorScheme(p.theme === "system" ? "unspecified" : p.theme);
+}
+
+const keep = (next: Omit<Saved, "ready">) => {
+  const themeChanged = next.prefs.theme !== saved.prefs.theme;
+  saved = { ...next, ready: true };
+  if (themeChanged) applyTheme(saved.prefs);
+  emit();
+  void AsyncStorage.setItem(KEY, JSON.stringify({ prefs: next.prefs, pending: next.pending })).catch(() => undefined);
+};
+
+const loaded = AsyncStorage.getItem(KEY)
+  .then((raw) => {
+    const v = raw ? (JSON.parse(raw) as { prefs?: unknown; pending?: unknown }) : null;
+    saved = { prefs: readPrefs(v?.prefs ?? null, DEFAULTS), pending: v?.pending === true, ready: true };
+  })
+  .catch(() => {
+    saved = { ...saved, ready: true };
+  })
+  .finally(() => {
+    applyTheme(saved.prefs);
+    emit();
+  });
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export const usePrefs = (): Prefs => useSyncExternalStore(subscribe, () => saved.prefs);
+export const useUnits = (): Units => usePrefs().units;
+/** True once the saved choices are read, so the splash can wait and the theme never flashes. */
+export const usePrefsReady = (): boolean => useSyncExternalStore(subscribe, () => saved.ready);
+/** For code outside React (haptics). */
+export const currentPrefs = (): Prefs => saved.prefs;
+
+/** Changes some preferences: applies at once, PrefsSync sends them to the account. */
+export function setPrefs(change: Partial<Omit<Prefs, "units" | "notifications">> & { units?: Partial<Units>; notifications?: Partial<Prefs["notifications"]> }): void {
+  const p = saved.prefs;
+  const units = { ...p.units, ...change.units };
+  const barWeight = change.barWeight ?? (units.weight !== p.units.weight ? barForUnit(p.barWeight, p.units.weight, units.weight) : p.barWeight);
+  keep({ prefs: { ...p, ...change, units, barWeight, notifications: { ...p.notifications, ...change.notifications } }, pending: true });
+}
+
+/** Keeps the phone and the account in step. Mounted once, in the root layout. */
+export function PrefsSync(): null {
+  const uid = useAuth().session?.user.id ?? null;
+  const prefs = usePrefs();
+  const pending = useSyncExternalStore(subscribe, () => saved.pending);
+
+  useEffect(() => {
+    if (!uid || !pending) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        await loaded;
+        try {
+          await Promise.all([updateSettings(db, prefsToSettings(prefs) as never), updateNotificationSettings(db, prefsToNotificationSettings(prefs.notifications))]);
+          if (live && saved.prefs === prefs) keep({ prefs, pending: false });
+        } catch {
+          // Offline, or the account doesn't have the columns yet: sent again on the next launch or change.
+        }
+      })();
+    }, 600);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [uid, prefs, pending]);
+
+  useEffect(() => {
+    if (!uid) return;
+    let live = true;
+    void (async () => {
+      await loaded;
+      if (saved.pending) return;
+      try {
+        const [settings, notif] = await Promise.all([getSettings(db), getNotificationSettings(db)]);
+        // Only an account that has the columns can say anything.
+        if (!live || saved.pending || !("theme" in settings)) return;
+        const fromAccount = prefsFromAccount(settings as Record<string, unknown>, notif as Record<string, unknown>, { ...DEFAULTS, units: settings.units ? DEFAULTS.units : saved.prefs.units });
+        keep({ prefs: fromAccount, pending: false });
+      } catch {
+        // Offline: keep what the phone has.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [uid]);
+
+  return null;
+}

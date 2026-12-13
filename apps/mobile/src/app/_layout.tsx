@@ -23,6 +23,8 @@ import { loadMusic } from "@/lib/music";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
 import { DisplayProvider, useDisplay } from "@/lib/display";
+import { PrefsSync, usePrefs, usePrefsReady } from "@/lib/prefs";
+import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { OnboardingProvider, useOnboarding } from "@/lib/onboarding";
 import { QueryProvider } from "@/lib/query";
 import { useSaveOnboarding } from "@/lib/use-save-onboarding";
@@ -82,7 +84,9 @@ function RootStack() {
   const save = useSaveOnboarding(session, { hasPlan: planChecked ? plan.data !== null : undefined });
   const lookupFailed = signedIn && !noProfile && (profile.isError || plan.isError);
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
-  const booting = loading || !onboarding.ready || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending));
+  const prefsReady = usePrefsReady();
+  const reduceAnimations = usePrefs().reduceAnimations;
+  const booting = loading || !onboarding.ready || !prefsReady || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending));
   const invite = parseFriendCode(onboarding.pendingInvite ?? "");
   const step =
     signedIn && !booting && !lookupFailed
@@ -186,7 +190,19 @@ function RootStack() {
         <Stack.Protected guard={step === "home"}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
-          <Stack.Screen name="settings/display" />
+          <Stack.Screen name="settings/index" />
+          <Stack.Screen name="settings/appearance" />
+          <Stack.Screen name="settings/units" />
+          <Stack.Screen name="settings/nutrition" />
+          <Stack.Screen name="settings/notifications" />
+          <Stack.Screen name="settings/help" />
+          <Stack.Screen name="settings/report" options={sheet(c, [1])} />
+          <Stack.Screen name="settings/subscription" />
+          <Stack.Screen name="settings/about" />
+          <Stack.Screen name="settings/licences" />
+          <Stack.Screen name="settings/whats-new" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/plan-answers" />
           <Stack.Screen name="settings/training" />
           <Stack.Screen name="settings/connected" />
           {/* + Log and Fuel open native form sheets. Each step stacks on the last; saving dismisses them all. */}
@@ -268,6 +284,8 @@ function RootStack() {
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {step === "home" && uid ? <CalorieSync /> : null}
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
+      <PrefsSync />
+      {reduceAnimations ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       {cover ? <View style={StyleSheet.absoluteFill}>{cover}</View> : null}
       <LaunchCover ready={!booting} />
     </>

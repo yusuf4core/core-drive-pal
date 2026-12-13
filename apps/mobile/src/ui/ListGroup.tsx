@@ -35,9 +35,12 @@ type RowProps = {
   selected?: boolean;
   /** An on/off setting: shows a switch, and the whole row flips it. */
   toggle?: { value: boolean; onChange: (next: boolean) => void };
+  /** What VoiceOver reads, when the label, value and detail don’t say it well. */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 };
 
-export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle }: RowProps) {
+export function ListRow({ label, detail, value, icon, onPress: press, destructive = false, selected, toggle, accessibilityLabel, accessibilityHint }: RowProps) {
   const choice = selected !== undefined;
   const c = useColours();
   // At large text the value goes under the label, so neither is cut short.
@@ -47,7 +50,10 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress ? "button" : undefined}
+      accessible
+      accessibilityLabel={accessibilityLabel ?? [label, value].filter(Boolean).join(", ")}
+      accessibilityHint={accessibilityHint ?? detail}
+      accessibilityRole={toggle ? "switch" : choice ? "radio" : onPress ? "button" : "text"}
       accessibilityState={toggle ? { checked: toggle.value } : choice ? { selected } : undefined}
       style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md }, pressed && { backgroundColor: c.pressed }]}
     >

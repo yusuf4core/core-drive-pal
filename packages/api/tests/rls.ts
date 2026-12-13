@@ -73,6 +73,7 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
   // Health imports. Strava and Google Health rows are written by the connections edge function only.
   { table: "health_connections", make: (u) => ({ user_id: u.user, provider: "strava", external_user_id: `athlete-${u.user.slice(0, 8)}` }) },
+  { table: "bug_reports", make: (u) => ({ user_id: u.user, kind: "bug", body: "RLS test report" }) },
   { table: "daily_health", make: (u) => ({ user_id: u.user, day: today, source: "google_health", steps: 8000, resting_hr: 56 }) },
 ];
 
@@ -174,6 +175,17 @@ async function main() {
   record("daily_health", "a member cannot write Google Health figures", fakeDay.error !== null || (fakeDay.data ?? []).length === 0, fakeDay.error?.message ?? "insert allowed");
   const ownDay = await a.client.from("daily_health").insert({ user_id: a.id, day: today, source: "health_connect", steps: 9000 }).select("id");
   record("daily_health", "a member can write Health Connect figures", !ownDay.error && ownDay.data?.length === 1, ownDay.error?.message);
+
+  // Bug reports: a member adds their own, can't mark one as emailed, and is rate limited.
+  const ownReport = await a.client.from("bug_reports").insert({ kind: "idea", body: "RLS own report" }).select("id");
+  record("bug_reports", "a member can send a report", !ownReport.error && ownReport.data?.length === 1, ownReport.error?.message);
+  const sentReport = await a.client.from("bug_reports").insert({ kind: "bug", body: "x", emailed_at: new Date().toISOString() }).select("id");
+  record("bug_reports", "a member cannot mark a report as emailed", sentReport.error !== null, sentReport.error?.message ?? "insert allowed");
+  let limited = false;
+  for (let i = 0; i < 6 && !limited; i++) limited = (await a.client.from("bug_reports").insert({ kind: "bug", body: `RLS flood ${i}` })).error !== null;
+  record("bug_reports", "reports are rate limited", limited, "six more reports in an hour were all accepted");
+  const shot = await a.client.storage.from("bug-screenshots").upload(`${b.id}/${crypto.randomUUID()}.jpg`, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" });
+  record("bug-screenshots", "cannot upload into another member's folder", shot.error !== null, "upload allowed");
 
   const game = async () => (await admin.from("game_state").select("xp, level, weekly_xp, streak_days, best_streak, freezes").eq("user_id", a.id).single()).data;
   const gameBefore = await game();
