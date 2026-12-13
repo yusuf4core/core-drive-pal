@@ -39,20 +39,6 @@ export default function TrainingSettingsScreen() {
         <ListRow label="Plan answers" detail="Goal, days, session length, equipment, injuries" onPress={() => router.push("/settings/plan-answers")} />
       </ListGroup>
 
-      <ListGroup>
-        <ListRow label="Advanced mode" detail="The numbers behind your plan" toggle={{ value: advanced, onChange: (v) => { haptic.selection(); setAdvancedMode(v); } }} />
-      </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-        {advanced ? "Sessions show these. Tap one to see what it means." : "Off, sessions say how hard to go in plain words, such as “Stop with 2 reps left”."}
-      </Text>
-      {advanced ? (
-        <ListGroup title="What it shows">
-          {SHOWN.map((id) => (
-            <ListRow key={id} label={ADVANCED_TERMS[id].title} onPress={() => Alert.alert(ADVANCED_TERMS[id].title, ADVANCED_TERMS[id].body)} />
-          ))}
-        </ListGroup>
-      ) : null}
-
       <ListGroup title="Rest">
         <ListRow label="Start rest timer after each set" toggle={{ value: prefs.autoStartRest, onChange: (v) => setPrefs({ autoStartRest: v }) }} />
         <ListRow label="Big lifts" detail="Squats, presses, rows" value={restLengthText(prefs.restCompoundSec)} onPress={() => pickFrom("Rest after big lifts", REST_CHOICES, restLengthText, (v) => setPrefs({ restCompoundSec: v }))} />
@@ -71,6 +57,20 @@ export default function TrainingSettingsScreen() {
         ))}
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Opens from the music button in a workout. Spotify and Apple Music can be controlled from 4Core.</Text>
+      <ListGroup>
+        <ListRow label="Advanced mode" detail="The numbers behind your plan" toggle={{ value: advanced, onChange: (v) => { haptic.selection(); setAdvancedMode(v); } }} />
+      </ListGroup>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+        {advanced ? "Sessions show these. Tap one to see what it means." : "Off, sessions say how hard to go in plain words, such as “Stop with 2 reps left”."}
+      </Text>
+      {advanced ? (
+        <ListGroup title="What it shows">
+          {SHOWN.map((id) => (
+            <ListRow key={id} label={ADVANCED_TERMS[id].title} onPress={() => Alert.alert(ADVANCED_TERMS[id].title, ADVANCED_TERMS[id].body)} />
+          ))}
+        </ListGroup>
+      ) : null}
+
     </Screen>
   );
 }
