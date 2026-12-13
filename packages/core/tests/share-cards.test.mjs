@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
-  bestSetText, defaultPickedStats, instagramStoriesUrl, leagueShare, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
+  bestSetText, cardioLabel, defaultPickedStats, instagramStoriesUrl, leagueShare, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
 } from "../src/share-cards.ts";
 import { DEMO_CARDIO_WORKOUT, DEMO_STRENGTH_WORKOUT } from "../src/share.ts";
+import { METRIC } from "../src/units.ts";
 
 const cores = { energy: 100, performance: 100, hydration: 60, recovery: 40 };
 const set = (weightKg, reps, extra = {}) => ({ weightKg, reps, rpe: 8, done: true, ...extra });
@@ -169,5 +170,80 @@ describe("volume on a share card", () => {
   });
   it("matches the sets in the demo workout", () => {
     expect(DEMO_STRENGTH_WORKOUT.volumeKg).toBe(sum(DEMO_STRENGTH_WORKOUT));
+  });
+  const cardsOf = (exercises, units) => shareCards({ workout: { ...DEMO_STRENGTH_WORKOUT, volumeKg: 99999, exercises }, firstName: "Jake", age: 30, cores: null, today: DEMO_STRENGTH_WORKOUT.date, streakDays: 0, units });
+  const volume = (c) => c.stats.find((s) => s.id === "volume")?.value ?? null;
+  it("counts only the added load on a weighted bodyweight exercise", () => {
+    expect(volume(cardsOf([ex("weighted-pull-up", "Weighted pull-up", [set(10, 6), set(10, 5)])]))).toBe("110 kg");
+  });
+  it("leaves out bodyweight and assisted exercises", () => {
+    const c = cardsOf([
+      ex("bench-press", "Barbell bench press", [set(80, 8)]),
+      ex("push-up", "Push-up", [set(0, 20), set(0, 18)]),
+      ex("chest-dip", "Chest dip", [set(0, 12)]),
+      ex("assisted-pullup", "Machine assisted pull-up", [set(30, 8)]),
+    ]);
+    expect(volume(c)).toBe("640 kg");
+  });
+  it("shows the same volume in pounds", () => {
+    const lb = { ...METRIC, weight: "lb" };
+    const c = cardsOf([ex("bench-press", "Barbell bench press", [set(100, 10)])], lb);
+    expect(volume(c)).toBe("2,205 lb");
+    expect(volume(cardsOf([ex("bench-press", "Barbell bench press", [set(100, 10)])]))).toBe("1,000 kg");
+  });
+  it("hides volume, never 0 kg, when no set carried a weight", () => {
+    for (const exercises of [
+      [ex("push-up", "Push-up", [set(0, 20)]), ex("front-plank", "Front plank", [set(0, 60)])],
+      [ex("assisted-pullup", "Machine assisted pull-up", [set(30, 8)])],
+      [ex("bench-press", "Barbell bench press", [set(80, 8, { done: false }), set(40, 10, { setType: "warmup" })])],
+    ]) {
+      const c = cardsOf(exercises);
+      expect(volume(c)).toBeNull();
+      expect(c.stats.some((s) => /^0 (kg|lb)$/.test(s.value))).toBe(false);
+      expect(c.ids).not.toContain("perspective");
+    }
+  });
+});
+
+describe("runs on a share card", () => {
+  const run = (cardio) => shareCards({ workout: { ...DEMO_CARDIO_WORKOUT, cardio: { ...DEMO_CARDIO_WORKOUT.cardio, ...cardio } }, firstName: "Jake", age: 30, cores, today: DEMO_CARDIO_WORKOUT.date, streakDays: 0 });
+  it("with no route (indoors, or GPS off) still shows its stats, and has no route card", () => {
+    for (const route of [[], [[51.5, -0.16]]]) {
+      const c = run({ route });
+      expect(c.route).toBeNull();
+      expect(c.ids).not.toContain("route");
+      expect(c.ids[0]).toBe("summary");
+      expect(c.stats.map((s) => s.id)).toEqual(["duration", "distance", "pace", "prs"]);
+    }
+  });
+  it("never draws or shares a Strava route", () => {
+    const c = run({ source: "Strava" });
+    expect(c.route).toBeNull();
+    expect(c.ids).not.toContain("route");
+  });
+  it("draws a route from 4Core’s own GPS and other sources, ends hidden", () => {
+    for (const source of ["GPS", "Apple Health", "Health Connect"]) {
+      const c = run({ source });
+      expect(c.route?.length).toBeGreaterThan(1);
+      expect(c.route).not.toContainEqual(DEMO_CARDIO_WORKOUT.cardio.route[0]);
+    }
+  });
+});
+
+describe("a session logged by time alone", () => {
+  const swim = { ...DEMO_CARDIO_WORKOUT, title: "Swim", prs: [], cardio: { ...DEMO_CARDIO_WORKOUT.cardio, activity: "swim", source: "Manual", distanceKm: 0, avgPaceSecKm: 0, route: [], splits: [] } };
+  const c = shareCards({ workout: swim, firstName: "Jake", age: 30, cores: null, today: swim.date, streakDays: 0 });
+  it("says what it was, not a run", () => {
+    expect(c.done).toBe("Swim complete");
+    expect(cardioLabel("padel", true)).toBe("Padel");
+    expect(cardioLabel("something-new", true)).toBe("Session");
+    expect(cardioLabel(undefined, true)).toBe("Run");
+    expect(cardioLabel("ride", true)).toBe("Ride");
+    expect(cardioLabel(undefined, false)).toBeNull();
+  });
+  it("hides a distance of 0, and the pace", () => {
+    expect(c.stats.map((s) => s.id)).toEqual(["duration"]);
+    expect(c.ids).not.toContain("perspective");
+    expect(c.ids).not.toContain("route");
   });
 });

@@ -7,6 +7,8 @@ import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } f
 import { est1RM, type LoggedExercise, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { describeComparison, formatDistance, type WorkoutComparison } from "./share.ts";
 import { setsVolume } from "./workout-session.ts";
+import { sharedWithOthers } from "./activity-sources.ts";
+import { activityById } from "./activities.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import { formatDistance as formatDistanceIn, formatTonnage, METRIC, weightValue, type Units, type WeightUnit } from "./units.ts";
 import type { CoreId } from "./cores.ts";
@@ -146,6 +148,14 @@ export const prInUnit = (p: string, unit: WeightUnit) =>
 
 export const streakText = (days: number) => `${days}-day streak`;
 
+/** What a cardio session was, for "Swim complete". Older rows have no activity and were runs. */
+export function cardioLabel(activity: string | null | undefined, isCardio: boolean): string | null {
+  if (!isCardio) return null;
+  if (!activity) return "Run";
+  if (activity === "run" || activity === "walk" || activity === "ride") return gpsKind(activity as GpsKind).label;
+  return activityById(activity)?.label ?? "Session";
+}
+
 export type ShareInput = {
   workout: WorkoutEntry;
   firstName: string | null | undefined;
@@ -163,10 +173,11 @@ export type ShareInput = {
 /** Every card for a workout. Cards with nothing to show are left out. */
 export function shareCards({ workout: w, firstName, age, cores, today, streakDays, weights, units = METRIC }: ShareInput): ShareCards {
   const list = merged(w.exercises);
-  const activity = w.cardio?.activity && ["run", "walk", "ride"].includes(w.cardio.activity) ? gpsKind(w.cardio.activity as GpsKind).label : w.cardio ? "Run" : null;
+  const activity = cardioLabel(w.cardio?.activity, !!w.cardio);
   const sets = list.reduce((n, e) => n + working(e).length, 0);
   // From the logged working sets, never a stored total, so the card cannot disagree with its own sets.
-  const volumeKg = list.length ? setsVolume(list) : w.volumeKg;
+  // A stored total is used only when no exercises were saved at all (an imported session).
+  const volumeKg = w.exercises.length ? setsVolume(w.exercises) : w.volumeKg;
   const muscles = musclesTrained(w, weights);
   const stats: ShareStat[] = [];
   const add = (id: ShareStatId, label: string, value: string | null) => {
@@ -174,7 +185,8 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
   };
   add("duration", "Duration", w.cardio ? formatDuration(w.cardio.durationSec) : w.durationMin > 0 ? `${w.durationMin} min` : null);
   if (w.cardio) {
-    add("distance", "Distance", units.distance === "mi" ? formatDistanceIn(w.cardio.distanceKm, "mi") : `${formatDistance(w.cardio.distanceKm)} km`);
+    // A swim or class logged by time alone has no distance: left out, never "0 km".
+    add("distance", "Distance", w.cardio.distanceKm <= 0 ? null : units.distance === "mi" ? formatDistanceIn(w.cardio.distanceKm, "mi") : `${formatDistance(w.cardio.distanceKm)} km`);
     add("pace", "Pace", w.cardio.avgPaceSecKm > 0 ? formatPace(w.cardio.avgPaceSecKm, units.distance) : null);
   } else {
     add("volume", "Volume", volumeKg > 0 ? formatTonnage(volumeKg, units.weight) : null);
@@ -184,7 +196,8 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
   add("prs", w.prs.length === 1 ? "Personal best" : "Personal bests", w.prs.length ? String(w.prs.length) : null);
   add("streak", "Streak", streakDays > 0 ? `${streakDays} ${streakDays === 1 ? "day" : "days"}` : null);
   const closed = Object.values(cores ?? {}).filter((v) => v >= 100).length;
-  const shared = w.cardio?.route.length ? trimRouteEnds(w.cardio.route) : [];
+  // Strava's terms: its routes are shown only to the member, so never drawn on a card.
+  const shared = w.cardio?.route.length && sharedWithOthers(w.cardio.source) ? trimRouteEnds(w.cardio.route) : [];
   const route = shared.length >= 2 ? shared : null;
   const ids = SHARE_CARD_IDS.filter((id) => {
     if (id === "route") return route !== null;

@@ -3,7 +3,7 @@
 import type { ShareSize, ShareStyle } from "@4core/core/share-cards";
 import { Download, Share2 } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, PixelRatio, View } from "react-native";
+import { Linking, PixelRatio, useWindowDimensions, View } from "react-native";
 import type Svg from "react-native-svg";
 import { haptic } from "@/lib/haptics";
 import { canShareToInstagram, openShareSheet, pointsFor, renderPng, saveToPhotos, shareToInstagram } from "@/lib/share-image";
@@ -30,6 +30,7 @@ type Card = {
 /** `buttons` go at the foot of the sheet; `picture` goes anywhere in it and is never seen. */
 export function useCardExport(card: Card | null): { buttons: ReactNode; picture: ReactNode } {
   const c = useColours();
+  const { fontScale } = useWindowDimensions();
   const toast = useToast();
   const [busy, setBusy] = useState<"save" | "share" | "instagram" | null>(null);
   const [instagram, setInstagram] = useState(false);
@@ -107,7 +108,9 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
     }
   };
 
-  const half = { flexGrow: 1, flexBasis: "40%", paddingHorizontal: space.md } as const;
+  // At large text sizes the two buttons stack, so "Save image" stays on one line beside its icon.
+  const stacked = fontScale >= 1.35;
+  const half = { flexGrow: 1, flexBasis: stacked ? "100%" : "40%", paddingHorizontal: space.md } as const;
   return {
     buttons: (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
