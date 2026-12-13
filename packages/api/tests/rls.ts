@@ -71,6 +71,9 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "notification_queue", make: (u) => ({ user_id: u.user, kind: "nudge" }) },
   { table: "feedback", make: (u) => ({ user_id: u.user, comment: "Good plan" }) },
   { table: "error_logs", make: (u) => ({ user_id: u.user, message: "Test error" }) },
+  // Health imports. Strava and Google Health rows are written by the connections edge function only.
+  { table: "health_connections", make: (u) => ({ user_id: u.user, provider: "strava", external_user_id: `athlete-${u.user.slice(0, 8)}` }) },
+  { table: "daily_health", make: (u) => ({ user_id: u.user, day: today, source: "google_health", steps: 8000, resting_hr: 56 }) },
 ];
 
 const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
@@ -155,6 +158,23 @@ async function main() {
   }
 
   // Game rows are worked out by the game-sync edge function. A can read them but cannot change A's own.
+  // Health imports: tokens and sign-in states are server only, and only Health Connect rows are the member's to write.
+  await admin.from("health_tokens").insert({ user_id: a.id, provider: "strava", access_token: `rls-${run}`, refresh_token: `rls-${run}` });
+  const tokens = await a.client.from("health_tokens").select("user_id");
+  record("health_tokens", "a member cannot read even their own tokens", tokens.error !== null || (tokens.data ?? []).length === 0, tokens.error?.message);
+  const tokenWrite = await a.client.from("health_tokens").insert({ user_id: a.id, provider: "google_health", access_token: "x" }).select("user_id");
+  record("health_tokens", "a member cannot write tokens", tokenWrite.error !== null || (tokenWrite.data ?? []).length === 0, tokenWrite.error?.message ?? "insert allowed");
+  const stateWrite = await a.client.from("oauth_states").insert({ state: `rls-state-${run}-${"x".repeat(32)}`, user_id: a.id, provider: "strava" }).select("state");
+  record("oauth_states", "a member cannot write sign-in states", stateWrite.error !== null || (stateWrite.data ?? []).length === 0, stateWrite.error?.message ?? "insert allowed");
+  const fakeStrava = await a.client.from("health_connections").update({ external_user_id: "someone-else" }).eq("id", rowsA["health_connections"]!.id).select("id");
+  record("health_connections", "a member cannot change their Strava connection", fakeStrava.error !== null || (fakeStrava.data ?? []).length === 0, fakeStrava.error?.message);
+  const ownHc = await a.client.from("health_connections").insert({ user_id: a.id, provider: "health_connect" }).select("id");
+  record("health_connections", "a member can add Health Connect", !ownHc.error && ownHc.data?.length === 1, ownHc.error?.message);
+  const fakeDay = await a.client.from("daily_health").insert({ user_id: a.id, day: today, source: "google_health", steps: 99999 }).select("id");
+  record("daily_health", "a member cannot write Google Health figures", fakeDay.error !== null || (fakeDay.data ?? []).length === 0, fakeDay.error?.message ?? "insert allowed");
+  const ownDay = await a.client.from("daily_health").insert({ user_id: a.id, day: today, source: "health_connect", steps: 9000 }).select("id");
+  record("daily_health", "a member can write Health Connect figures", !ownDay.error && ownDay.data?.length === 1, ownDay.error?.message);
+
   const game = async () => (await admin.from("game_state").select("xp, level, weekly_xp, streak_days, best_streak, freezes").eq("user_id", a.id).single()).data;
   const gameBefore = await game();
   const xpWrite = await a.client.from("game_state").update({ xp: 999_999, level: 99, weekly_xp: 99_999 }).eq("user_id", a.id).select("id");

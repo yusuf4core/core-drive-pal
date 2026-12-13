@@ -156,3 +156,21 @@ export function dietLabel(diet: DietType): string {
 export function validBodyMeasurements(height: number, weight: number): boolean {
   return Number.isFinite(height) && height >= 120 && height <= 240 && Number.isFinite(weight) && weight >= 30 && weight <= 250;
 }
+
+// ---------------------------------------------------------------- Calories burned in workouts
+
+/** Share of the calories burned in the day's workouts that goes back on the kcal target. */
+export const BURN_BACK_SHARE = 0.5;
+/** The most a day's target can rise from workouts, however much was burned. */
+export const BURN_BACK_CAP_KCAL = 500;
+/** Members under this age never get burned calories added: their targets stay as set. */
+export const BURN_BACK_MIN_AGE = 18;
+
+/**
+ * Extra kcal for the day from workouts burned, when the member has turned it on in Settings. Off by default and never
+ * for under 18s. Every finished workout counts the same, whether 4Core recorded it or it was imported.
+ */
+export function burnBackKcal(input: { enabled: boolean; age: number; burnedKcal: number }): number {
+  if (!input.enabled || !(input.age >= BURN_BACK_MIN_AGE) || !(input.burnedKcal > 0)) return 0;
+  return Math.min(BURN_BACK_CAP_KCAL, Math.round((input.burnedKcal * BURN_BACK_SHARE) / 10) * 10);
+}

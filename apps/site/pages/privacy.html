@@ -2,7 +2,7 @@
 <!-- description: What the 4Core app collects, why, who we share it with and the choices you have. -->
 {{logohome}}
 <h1>4Core app privacy policy</h1>
-<p class="updated">Last updated 11 December 2026</p>
+<p class="updated">Last updated 12 December 2026</p>
 
 <h2>Who we are</h2>
 <p>The 4Core app is run by 4Core Nutrition Ltd, a company registered in England and Wales (company number 16732284), whose registered office is at 5 The Orchards, Cambridge, CB1 9HD. We decide how your personal data is used, so we are the controller under UK data protection law (the UK GDPR and the Data Protection Act 2018).</p>
@@ -20,7 +20,7 @@
     <tr><td>Training: workouts, sets, reps, weights, timings, rest, how sessions felt, custom exercises, plans and templates</td><td>You, as you train</td><td>Your training log, progress, plan adjustments, XP and streaks</td><td>Contract; explicit consent where it reveals health</td></tr>
     <tr><td>Nutrition and hydration: food and drink logs, portions, barcodes scanned, meal descriptions</td><td>You</td><td>Your Fuel tab, targets and the Energy and Hydration cores</td><td>Explicit consent (health data)</td></tr>
     <tr><td>Progress photos</td><td>You, with the camera or your photo library</td><td>Letting you compare your progress. Private to you</td><td>Explicit consent (health data)</td></tr>
-    <tr><td>Health platform and wearable data: steps, heart rate, sleep, workouts, recovery scores</td><td>Apple Health, Health Connect and devices or services you connect (such as Garmin, Strava, Fitbit, Whoop, Oura)</td><td>Your cores, recovery and training load</td><td>Explicit consent (health data)</td></tr>
+    <tr><td>Health platform and wearable data: steps, heart rate, sleep, workouts, recovery scores</td><td>Services you connect: Google Health (Fitbit and Pixel Watch), Health Connect on Android and Strava. See Connected health and fitness apps below</td><td>Your cores, recovery and training load</td><td>Explicit consent (health data)</td></tr>
     <tr><td>Location during GPS sessions</td><td>Your phone, only while you record a run or ride</td><td>Route, distance and pace for that session</td><td>Contract</td></tr>
     <tr><td>Social: friends, groups, leagues, messages, posts, comments, reports</td><td>You and other members</td><td>Squad features, leagues and keeping the community safe</td><td>Contract; legitimate interests (safety)</td></tr>
     <tr><td>AI coach and meal descriptions: what you type or say to the coach</td><td>You</td><td>Answering your questions and turning descriptions into food items for you to check</td><td>Explicit consent (health data)</td></tr>
@@ -43,6 +43,26 @@
   <li>The app gives general fitness and nutrition guidance. It is not a medical device and does not diagnose or treat any condition.</li>
 </ul>
 
+<h2>Connected health and fitness apps</h2>
+<p>You can connect these in Settings &gt; Connected apps. Nothing is read until you connect one, and you choose what each one shares on its own permission screen. We only ever read: we never write to these services.</p>
+<div class="table">
+<table>
+  <thead><tr><th scope="col">Service</th><th scope="col">What we read</th><th scope="col">How</th></tr></thead>
+  <tbody>
+    <tr><td>Google Health (Fitbit, Pixel Watch)</td><td>Runs, walks and rides; daily steps; resting heart rate and heart rate variability; sleep</td><td>Google sign-in with read-only access. The access tokens are kept on our servers only, never on your phone</td></tr>
+    <tr><td>Health Connect (Android)</td><td>Runs, walks and rides; steps; heart rate; sleep</td><td>Read on your phone with Android’s permission, asked only when you choose Health Connect</td></tr>
+    <tr><td>Strava</td><td>Runs, rides and walks, and their distance, time, heart rate and calories</td><td>Strava sign-in with read-only access to your activities. New activities arrive when you save them on Strava. The access tokens are kept on our servers only</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>We use this data only for your own 4 Cores, plan and progress. Activities count for Performance, and sleep and heart rate feed Recovery.</li>
+  <li>If 4Core recorded the same session itself, we keep 4Core’s copy and drop the imported one, so nothing is counted twice.</li>
+  <li><strong>Strava data is private to you.</strong> It is never shown to friends, groups or leagues, never put on a share card or post, and never sent to the AI coach or any other AI service. Strava activities count for your own Performance core, plan and history, but earn no XP, so they never change the level, streak or league points others see.</li>
+  <li>Data from Google Health and Health Connect is never used for advertising or sold.</li>
+  <li>When you disconnect a service, we remove our access to it and delete everything we brought in from it. Removing 4Core from Strava’s own settings does the same.</li>
+</ul>
+
 <h2>Who we share data with</h2>
 <p>We use trusted service providers to run the app. They act on our instructions under contracts that protect your data, and may only use it to provide their service to us.</p>
 <div class="table">
@@ -56,13 +76,13 @@
     <tr><td>PostHog</td><td>Usage analytics, only if you allow it</td><td>Which screens and features are used, a random ID. No health data</td><td>EU</td></tr>
     <tr><td>RevenueCat</td><td>Managing 4Core Plus subscriptions</td><td>A random ID, purchase and renewal status</td><td>US</td></tr>
     <tr><td>Stripe</td><td>Founders Package payments</td><td>Name, email, payment details (we never see full card numbers)</td><td>US and other countries</td></tr>
-    <tr><td>Anthropic</td><td>The AI coach and meal descriptions</td><td>What you send the coach, plus the training and nutrition context needed to answer. Not used to train their models</td><td>US</td></tr>
+    <tr><td>Anthropic</td><td>The AI coach and meal descriptions</td><td>What you send the coach, plus the training and nutrition context needed to answer. Never data from Strava. Not used to train their models</td><td>US</td></tr>
     <tr><td>OpenAI</td><td>Checking messages and photo posts for harmful content</td><td>The message or image being checked</td><td>US</td></tr>
     <tr><td>Open Food Facts</td><td>Looking up foods by barcode</td><td>The barcode only</td><td>France</td></tr>
   </tbody>
 </table>
 </div>
-<p><strong>Services you choose to connect.</strong> If you connect Apple Health, Health Connect, Garmin, Strava, Fitbit, Whoop, Oura or Spotify, data flows between us and that service as you allow. Their own privacy policies apply to what they hold. With Spotify, what is playing goes straight to your phone and we never store it. When you share a card to Instagram, it goes from your phone to Instagram and we don’t send Meta any other data.</p>
+<p><strong>Services you choose to connect.</strong> If you connect Google Health, Health Connect, Strava or Spotify, data flows between us and that service as you allow. Their own privacy policies apply to what they hold. With Spotify, what is playing goes straight to your phone and we never store it. When you share a card to Instagram, it goes from your phone to Instagram and we don’t send Meta any other data.</p>
 <p><strong>Other people in 4Core</strong> see what the app shows them: your first name, username, profile photo, bio, streak, level and weekly XP, and anything you post or send. Never your food, body or health data.</p>
 <p><strong>Other cases.</strong> We may share data if the law requires it, to protect someone’s safety, or with a buyer if 4Core Nutrition Ltd is sold or merged. In a sale, this policy would continue to apply to your data.</p>
 
@@ -83,7 +103,7 @@
   </tbody>
 </table>
 </div>
-<p><strong>Security.</strong> Data is encrypted in transit and at rest. Every database table is protected so you can only reach your own data, and we test those rules automatically. Progress photos are only shown through links that expire within minutes. Sign-in tokens for connected apps like Spotify stay on your phone in its secure storage. Our team’s access is limited to what they need. If a breach puts your rights at risk, we will tell you and the ICO as the law requires.</p>
+<p><strong>Security.</strong> Data is encrypted in transit and at rest. Every database table is protected so you can only reach your own data, and we test those rules automatically. Progress photos are only shown through links that expire within minutes. Spotify sign-in tokens stay on your phone in its secure storage. Google Health and Strava tokens are kept only on our servers, where no member can reach them. Our team’s access is limited to what they need. If a breach puts your rights at risk, we will tell you and the ICO as the law requires.</p>
 
 <h2>Your rights</h2>
 <p>Under UK data protection law you can:</p>

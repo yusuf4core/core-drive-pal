@@ -79,7 +79,8 @@ export async function waterByDay(db: Db, from: string, to: string = from): Promi
 
 export async function saveSleep(db: Db, sleep: Omit<TablesInsert<"sleep_logs">, "user_id">, opts: GameWriteOptions = {}) {
   const userId = await currentUserId(db);
-  const saved = unwrap(await db.from("sleep_logs").upsert({ ...sleep, user_id: userId }, { onConflict: "user_id,slept_on" }).select("*").single());
+  // Logged by the member: it replaces a night from a watch, and an import never overwrites it.
+  const saved = unwrap(await db.from("sleep_logs").upsert({ source: "manual", ...sleep, user_id: userId }, { onConflict: "user_id,slept_on" }).select("*").single());
   await afterGameWrite(db, opts);
   return saved;
 }

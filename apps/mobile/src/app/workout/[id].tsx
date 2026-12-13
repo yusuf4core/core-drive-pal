@@ -1,3 +1,4 @@
+import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
 import { describeComparison } from "@4core/core/share";
 import { workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
@@ -31,15 +32,21 @@ export default function WorkoutScreen() {
   const timing = timingSummary(w);
   const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
   const share = () => router.push({ pathname: "/share/[id]", params: { id: w.id } });
+  const source = w.cardio?.source ?? null;
+  const imported = source !== null && isImported(source);
+  // Strava's terms: its activities are shown only to the member. No cards, no Squad.
+  const shareable = sharedWithOthers(source);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: w.title }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
-        <Text tone="muted">{workoutDateLabel(w.date)}{w.autoFinished ? " · Finished for you after 30 minutes idle" : ""}</Text>
+        <Text tone="muted">{workoutDateLabel(w.date)}{w.autoFinished ? " · Finished for you after 30 minutes idle" : ""}{imported ? ` · From ${source}` : ""}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           <Stat label="Duration" value={`${w.durationMin} min`} />
-          <Stat label="Sets" value={String(sets)} />
+          {w.cardio && w.cardio.distanceKm > 0 ? <Stat label="Distance" value={`${w.cardio.distanceKm.toFixed(2)} km`} /> : null}
+          {w.cardio && w.cardio.avgHr > 0 ? <Stat label="Average heart rate" value={`${Math.round(w.cardio.avgHr)} bpm`} /> : null}
+          {imported ? null : <Stat label="Sets" value={String(sets)} />}
           {w.volumeKg > 0 ? <Stat label="Volume" value={`${fmt(w.volumeKg)} kg`} /> : null}
           {timing ? <Stat label="Rest taken" value={formatClock(timing.restSec)} /> : null}
         </View>
@@ -54,7 +61,8 @@ export default function WorkoutScreen() {
           </Card>
         ) : null}
 
-        {w.exercises.map((e, i) => (
+        {/* An imported activity is one block of time: the stats above say it all, with no sets to list. */}
+        {imported ? null : w.exercises.map((e, i) => (
           <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }}>
             <Text variant="subheading">{e.name}</Text>
             {e.note ? <Text variant="caption" tone="muted">{e.note}</Text> : null}
@@ -73,11 +81,17 @@ export default function WorkoutScreen() {
           </Card>
         ))}
 
-        <SectionLabel>Share</SectionLabel>
-        {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
-        <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
-        <Button label="Post to Squad" variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
-        <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />
+        {shareable ? (
+          <>
+            <SectionLabel>Share</SectionLabel>
+            {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
+            <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
+            <Button label="Post to Squad" variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
+          </>
+        ) : (
+          <Text variant="caption" tone="muted">Activities from Strava are private to you. They can’t be shared or posted.</Text>
+        )}
+        {imported ? null : <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />}
       </ScrollView>
     </View>
   );
