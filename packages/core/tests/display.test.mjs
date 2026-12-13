@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT } from "../src/display.ts";
+import { DEFAULT_LOG_BUTTON_SIDE, LOG_BUTTON, LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES, logButtonClearance, logButtonContentPadding, logButtonListBottom, logButtonSide, LOG_BUTTON_LIFT, ACCESSIBILITY_TEXT_SCALE, tileColumns, logButtonRowInset, toastDuration, BOLDER_FONT, fitSheetDetents } from "../src/display.ts";
 
 describe("log button side", () => {
   it("defaults to the right", () => {
@@ -100,5 +100,27 @@ describe("BOLDER_FONT", () => {
       expect(to.split("_")[0]).toBe(from.split("_")[0]);
       expect(weight(to)).toBeGreaterThan(weight(from));
     }
+  });
+});
+
+describe("fitSheetDetents", () => {
+  it("rests at medium when the content fits in it", () => {
+    expect(fitSheetDetents(300, 800)).toEqual([0.5]);
+    expect(fitSheetDetents(400, 800)).toEqual([0.5]);
+  });
+
+  it("is just tall enough for content taller than medium", () => {
+    expect(fitSheetDetents(401, 800)).toEqual([0.51]);
+    expect(fitSheetDetents(620, 800)).toEqual([0.78]);
+  });
+
+  it("goes full height when the content needs it, and the content scrolls", () => {
+    expect(fitSheetDetents(800, 800)).toEqual([1]);
+    expect(fitSheetDetents(2400, 800)).toEqual([1]);
+  });
+
+  it("starts at medium before anything is measured", () => {
+    expect(fitSheetDetents(0, 800)).toEqual([0.5]);
+    expect(fitSheetDetents(300, 0)).toEqual([0.5]);
   });
 });

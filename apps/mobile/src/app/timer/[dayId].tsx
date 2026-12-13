@@ -45,12 +45,14 @@ export default function SessionTimerScreen() {
         ))}
       </Card>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.md }}>
-        <View style={{ alignItems: "center", justifyContent: "center" }}>
-          <HexRing colour={c.core.performance} value={timerShare(seconds, day.estMinutes)} size={240} stroke={14} />
-          <View style={{ position: "absolute", alignItems: "center" }}>
-            <Text variant="display" accessibilityLiveRegion="polite" accessibilityLabel={`${Math.floor(seconds / 60)} minutes ${seconds % 60} seconds`}>{formatClock(seconds)}</Text>
-            <Text variant="caption" tone="muted">of about {day.estMinutes} min</Text>
-          </View>
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${Math.floor(seconds / 60)} minutes ${seconds % 60} seconds, of about ${day.estMinutes} minutes`}>
+          <HexRing
+            colour={c.core.performance}
+            value={timerShare(seconds, day.estMinutes)}
+            size={240}
+            stroke={14}
+            lines={[{ text: formatClock(seconds), variant: "display" }, { text: `of about ${day.estMinutes} min`, variant: "caption", tone: "muted" }]}
+          />
         </View>
         {paused ? <Text tone="muted">Paused</Text> : null}
       </View>

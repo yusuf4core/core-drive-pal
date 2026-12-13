@@ -19,3 +19,22 @@ export function hexDashOffset(radius: number, percent: number): number {
   const pct = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   return hexPerimeter(radius) * (1 - pct / 100);
 }
+
+/**
+ * Whether lines of text, stacked and centred, each sit inside the hexagon track with `padding` to spare. Each line is
+ * checked at its own height: a short line near the middle has more room than the block's widest corner would allow.
+ */
+export function hexLinesFit(radius: number, stroke: number, padding: number, lines: Array<{ width: number; height: number }>): boolean {
+  const apothem = 0.8660254 * radius - stroke / 2 - padding;
+  if (apothem <= 0) return false;
+  const circum = apothem / 0.8660254;
+  let top = -lines.reduce((n, l) => n + l.height, 0) / 2;
+  for (const l of lines) {
+    const bottom = top + l.height;
+    const reach = Math.max(Math.abs(top), Math.abs(bottom));
+    const half = l.width / 2;
+    if (half > apothem + 1e-9 || reach > circum - half / Math.sqrt(3) + 1e-9) return false;
+    top = bottom;
+  }
+  return true;
+}

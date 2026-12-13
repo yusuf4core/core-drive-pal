@@ -1,25 +1,67 @@
-import { router } from "expo-router";
+import { fitSheetDetents } from "@4core/core/display";
+import { router, useNavigation } from "expo-router";
 import { X } from "lucide-react-native";
-import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardHeight } from "@/lib/keyboard";
 import { onNearEnd } from "@/lib/paging";
 import { IconButton, space, Text, useColours } from "@/ui";
 
-type Props = { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode; scroll?: boolean; /** Called as the scroll nears the end, to load more. */ onScrollNearEnd?: () => void };
+type Props = {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  scroll?: boolean;
+  /** Called as the scroll nears the end, to load more. */
+  onScrollNearEnd?: () => void;
+  /** Size the sheet to its content: medium when it fits, else just tall enough, else full height (fitSheetDetents). */
+  fit?: boolean;
+};
+
+/**
+ * Sets the sheet's detent from the heights of its title row, content and footer. The first guess takes the tallest a
+ * sheet can be as the window less the status bar and the gap iOS leaves above a full-height sheet. Once the sheet's
+ * own height has held still for a moment (not mid-animation), that height over its detent is the real tallest, learnt
+ * once, and the fit is worked out again against it.
+ */
+function useFitSheet(on: boolean, bottomInset: number) {
+  const navigation = useNavigation();
+  const { height } = useWindowDimensions();
+  const topInset = useSafeAreaInsets().top;
+  const [parts, setParts] = useState({ header: 0, content: 0, footer: 0, sheet: 0 });
+  const [detent, setDetent] = useState(0);
+  const [max, setMax] = useState(0);
+  const total = parts.header + parts.content + (parts.footer || bottomInset);
+  useEffect(() => {
+    if (!on || !parts.header || !parts.content) return;
+    const next = fitSheetDetents(total, max || height - topInset - 10)[0]!;
+    if (Math.abs(next - detent) < 0.005) return;
+    setDetent(next);
+    navigation.setOptions({ sheetAllowedDetents: [next] });
+  }, [on, total, max, height, topInset, detent, parts.header, parts.content, navigation]);
+  useEffect(() => {
+    if (!on || max || !detent || !parts.sheet) return;
+    const settled = setTimeout(() => setMax(parts.sheet / detent), 400);
+    return () => clearTimeout(settled);
+  }, [on, max, detent, parts.sheet]);
+  const set = (part: keyof typeof parts) => (n: number) => setParts((p) => (Math.abs(p[part] - n) < 1 ? p : { ...p, [part]: n }));
+  return { header: set("header"), content: set("content"), footer: set("footer"), sheet: set("sheet") };
+}
 
 /** The frame of a native form sheet: a title with a close button, scrolling content and an optional pinned footer. */
-export function SheetScreen({ title, subtitle, children, footer, scroll = true, onScrollNearEnd }: Props) {
+export function SheetScreen({ title, subtitle, children, footer, scroll = true, onScrollNearEnd, fit = false }: Props) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const measure = useFitSheet(fit, insets.bottom);
   const body = { paddingHorizontal: space.xl, paddingBottom: space.xl, gap: space.lg };
   return (
     // Not KeyboardAvoidingView: it takes the sheet to start at the top of the screen, so it stops short of the keyboard.
-    <View style={{ flex: 1, backgroundColor: c.surface, paddingBottom: keyboard }}>
+    <View onLayout={fit ? (e) => measure.sheet(e.nativeEvent.layout.height) : undefined} style={{ flex: 1, backgroundColor: c.surface, paddingBottom: keyboard }}>
       {/* collapsable={false}: a form sheet expects its header as one native view beside the scroll view. */}
-      <View collapsable={false} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.md }}>
+      <View collapsable={false} onLayout={fit ? (e) => measure.header(e.nativeEvent.layout.height) : undefined} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.md }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="title" accessibilityRole="header" numberOfLines={2}>{title}</Text>
           {subtitle ? <Text variant="caption" tone="muted">{subtitle}</Text> : null}
@@ -30,14 +72,14 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
         // react-native-screens stretches a form sheet's scroll view over the whole sheet when it finds one in
         // its own layout path, which covers the title row. Inside its own view it keeps the space flex gives it.
         <View collapsable={false} style={{ flex: 1 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined} onContentSizeChange={fit ? (_w, h) => measure.content(h) : undefined}>
             {children}
           </ScrollView>
         </View>
       ) : (
-        <View style={[{ flex: 1 }, body]}>{children}</View>
+        <View style={[{ flex: 1 }, body]} onLayout={fit ? (e) => measure.content(e.nativeEvent.layout.height) : undefined}>{children}</View>
       )}
-      {footer ? <View collapsable={false} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: keyboard ? space.md : Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
+      {footer ? <View collapsable={false} onLayout={fit ? (e) => measure.footer(e.nativeEvent.layout.height) : undefined} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: keyboard ? space.md : Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
     </View>
   );
 }

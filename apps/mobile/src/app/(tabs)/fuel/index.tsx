@@ -1,4 +1,4 @@
-import { canFluidMl, formatLitres } from "@4core/core/cores";
+import { canFluidMl, ENERGY_FILLS, formatLitres } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
-import { Bar, CalorieRing, MacroBar } from "@/components/fuel/Visuals";
+import { Bar, CalorieRing, EnergyOverNote, MacroBar } from "@/components/fuel/Visuals";
 import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
@@ -86,18 +86,24 @@ export default function FuelScreen() {
         </View>
         {targets ? (
           <View style={stackTargets ? { alignItems: "center", gap: space.xl } : { flexDirection: "row", alignItems: "center", gap: space.lg }}>
-            <CalorieRing eaten={day.total.kcal} target={targets.kcal} size={stackTargets ? 156 : 128} />
+            <CalorieRing eaten={day.total.kcal} target={targets.kcal} size={stackTargets ? 184 : 156} />
             <View style={stackTargets ? { alignSelf: "stretch", gap: space.md } : { flex: 1, minWidth: 0, gap: space.md }}>
-              <MacroBar label="Protein" value={day.total.protein} target={targets.protein} colour={c.accentText} />
-              <MacroBar label="Carbs" value={day.total.carbs} target={targets.carbs} colour={c.macroCarbs} />
-              <MacroBar label="Fat" value={day.total.fat} target={targets.fat} colour={c.macroFat} />
+              <MacroBar label="Protein" value={day.total.protein} target={targets.protein} colour={c.core.energy} />
+              <MacroBar label="Carbs" value={day.total.carbs} target={targets.carbs} colour={c.macroNeutral} />
+              <MacroBar label="Fat" value={day.total.fat} target={targets.fat} colour={c.macroNeutral} />
             </View>
+          </View>
+        ) : null}
+        {targets ? (
+          <View style={{ gap: space.xs }}>
+            <EnergyOverNote kcal={day.total.kcal} kcalTarget={targets.kcal} />
+            <Text variant="caption" tone="muted">{ENERGY_FILLS}</Text>
           </View>
         ) : null}
         {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}
       </Card>
 
-      <SectionLabel right={<Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text>}>Today’s meals</SectionLabel>
+      <SectionLabel right={day.count > 0 ? <Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text> : undefined}>Today’s meals</SectionLabel>
       {day.count === 0 && !food.isPending ? <Text tone="muted">Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.</Text> : null}
       {food.isPending ? <MealsSkeleton /> : null}
       {food.isPending ? null : day.slots.map((s) => {

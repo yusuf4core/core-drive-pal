@@ -1,7 +1,7 @@
 // The “How this is worked out” sheets: a few plain sentences and a small table for each rule. Every number is read
 // from the rule itself, so a sheet can never say something the app does not do. tests/how-worked-out.test.mjs checks
 // the claims that are words rather than numbers.
-import { CAN_FLUID_ML, formatLitres, RECOVERY_READY, SLEEP_GOAL_HOURS } from "./cores.ts";
+import { CAN_FLUID_ML, ENERGY_FILLS, formatLitres, RECOVERY_READY, SLEEP_GOAL_HOURS } from "./cores.ts";
 import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { FREEZE_EVERY_DAYS, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, LEVEL_TITLES, levelFromXp, MAX_FREEZES, xpForLevel } from "./game.ts";
 import type { DailyTargets, Sex } from "./goals.ts";
@@ -60,7 +60,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
   switch (topic) {
     case "energy":
       return sheet({
-        lines: ["Your calories and protein today, against your targets.", "The ring shows how far you are on both, averaged. It closes when you reach both."],
+        lines: [ENERGY_FILLS, "The ring is the two averaged. Each counts only up to its target, so one cannot make up for the other.", "It closes when you reach both."],
         tables: t ? [{ title: "Your targets today", rows: [["Calories", `${fmtInt(t.kcal)} kcal`], ["Protein", `${fmtInt(t.protein)} g`]] }] : [],
         notes: ["Your targets come from your body, goal and activity, and whether you train today."],
       });

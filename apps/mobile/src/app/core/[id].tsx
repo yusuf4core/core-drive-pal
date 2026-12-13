@@ -1,13 +1,15 @@
+import { ENERGY_FILLS } from "@4core/core/cores";
 import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { CoreIcon } from "@/components/CoreIcon";
+import { EnergyParts } from "@/components/EnergyParts";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { HowLink } from "@/components/HowLink";
 import { useTodayCores } from "@/data/fuel";
 import { Button, space, Text, useColours, type CoreKey } from "@/ui";
 
 const CORES: Record<CoreKey, { name: string; fills: string; action: string; go: () => void }> = {
-  energy: { name: "Energy", fills: "Calories and protein against today’s targets.", action: "Log food", go: () => router.replace("/log") },
+  energy: { name: "Energy", fills: ENERGY_FILLS, action: "Log food", go: () => router.replace("/log") },
   performance: {
     name: "Performance",
     fills: "Closes when you finish at least half of today’s sets.",
@@ -31,15 +33,18 @@ export default function CoreSheet() {
   if (!isCore(id)) return null;
   const core = CORES[id];
   const pct = Math.round(today.cores?.[id] ?? 0);
+  const live = today.cores;
   return (
-    <SheetScreen title={core.name} footer={<Button label={core.action} onPress={core.go} />}>
+    <SheetScreen fit title={core.name} footer={<Button label={core.action} onPress={core.go} />}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <CoreIcon core={id} size={72} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="display" style={{ color: c.coreText[id] }} accessibilityLabel={`${pct} percent`}>{pct}%</Text>
-          <Text variant="body">{today.cores?.details[id] ?? " "}</Text>
+          {/* Energy shows its two parts below instead. */}
+          {id === "energy" ? null : <Text variant="body">{today.cores?.details[id] ?? " "}</Text>}
         </View>
       </View>
+      {id === "energy" && live ? <EnergyParts kcal={live.eaten.kcal} kcalTarget={live.targets.kcal} protein={live.eaten.protein} proteinTarget={live.targets.protein} /> : null}
       <Text variant="body" tone="muted">{core.fills}</Text>
       <HowLink topic={id} />
     </SheetScreen>

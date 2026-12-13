@@ -9,7 +9,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { RingLabel, type RingLabelLine } from "@/components/RingLabel";
 import { useReduceMotion } from "@/lib/motion";
+import { hexRingTrack } from "@/lib/ring-label";
 import Svg, { Path } from "react-native-svg";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -131,6 +133,8 @@ type RingProps = {
   stroke?: number;
   start?: number;
   children?: ReactNode;
+  /** Words and numbers in the middle, fitted inside the track at every text size. */
+  lines?: RingLabelLine[];
   label?: string;
 };
 
@@ -142,9 +146,10 @@ export function HexRing({
   stroke = 5.5,
   start = 0,
   children,
+  lines,
   label,
 }: RingProps) {
-  const scale = size / 72;
+  const track = hexRingTrack(size, stroke);
   return (
     <View
       accessible={!!label}
@@ -153,16 +158,17 @@ export function HexRing({
     >
       <Svg width={size} height={size} style={{ position: "absolute" }}>
         <HexTrack
-          radius={29 * scale}
+          radius={track.radius}
           centreX={size / 2}
           centreY={size / 2}
-          stroke={stroke * scale}
+          stroke={track.stroke}
           colour={colour}
           value={value}
           start={start}
         />
       </Svg>
       {children}
+      {lines ? <RingLabel radius={track.radius} stroke={track.stroke} lines={lines} /> : null}
     </View>
   );
 }

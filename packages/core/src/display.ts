@@ -82,3 +82,19 @@ export const BOLDER_FONT: Readonly<Record<string, string>> = {
   Saira_600SemiBold: "Saira_700Bold",
   Saira_700Bold: "Saira_800ExtraBold",
 };
+
+/** The medium sheet height, as a share of the tallest a sheet can be. */
+export const SHEET_MEDIUM = 0.5;
+
+/**
+ * Where a sheet sized to its content rests: the medium detent when everything fits in it, else just tall enough for
+ * the content, else full height (and the content scrolls). Heights in points; `max` is the tallest the sheet can be.
+ */
+export function fitSheetDetents(content: number, max: number): number[] {
+  if (!(max > 0) || !(content > 0)) return [SHEET_MEDIUM];
+  const share = content / max;
+  if (share <= SHEET_MEDIUM) return [SHEET_MEDIUM];
+  if (share >= 1) return [1];
+  // Rounded up to a hundredth, so the content is never a sliver short.
+  return [Math.min(1, Math.ceil(share * 100) / 100)];
+}

@@ -1,21 +1,16 @@
+import { energyOverNote, energyParts } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
-import { useEffect, type ReactNode } from "react";
-import Animated, {
-  Easing,
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { useReduceMotion } from "@/lib/motion";
+import type { ReactNode } from "react";
 import { View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import { HexRing } from "@/components/HexRing";
 import { useFormat } from "@/lib/units";
 import { energyValue } from "@4core/core/units";
-import { CountUp, radius, space, Text, useColours } from "@/ui";
+import { radius, space, Text, useColours } from "@/ui";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-/** Calories left (or over) inside a ring, as the web Fuel tab. The ring fills as the 4 Cores do. */
+/**
+ * Calories left inside a hexagon, as the 4 Cores rings. It fills as food is logged and stays closed past the target,
+ * where it shows what was eaten instead. Going well over is a plain note under the card (EnergyOverNote), never red.
+ */
 export function CalorieRing({
   eaten,
   target,
@@ -26,68 +21,37 @@ export function CalorieRing({
   size?: number;
 }) {
   const c = useColours();
-  const remaining = target - eaten;
-  const over = remaining < 0;
+  const reached = target > 0 && eaten >= target;
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
-  const stroke = 10;
-  const r = size / 2 - stroke - 4;
-  const mid = size / 2;
-  const circumference = 2 * Math.PI * r;
-  const still = useReduceMotion();
   const fmt = useFormat();
-  const fill = useSharedValue(still ? pct : 0);
-  useEffect(() => {
-    fill.set(still ? pct : withTiming(pct, { duration: 900, easing: Easing.out(Easing.cubic) }));
-  }, [pct, still, fill]);
-  const arc = useAnimatedProps(() => ({ strokeDashoffset: circumference * (1 - fill.get()) }));
+  const shown = energyValue(reached ? eaten : target - eaten, fmt.units.energy);
+  const word = reached ? "eaten" : "left";
   return (
-    <View
-      accessible
-      accessibilityLabel={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(energyValue(Math.abs(remaining), fmt.units.energy))} ${fmt.energyUnit} ${over ? "over" : "left"} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
-      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
-    >
-      <Svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}
-      >
-        <Circle cx={mid} cy={mid} r={r} fill="none" stroke={c.track} strokeWidth={stroke} />
-        <AnimatedCircle
-          cx={mid}
-          cy={mid}
-          r={r}
-          fill="none"
-          stroke={over ? c.danger : c.accentText}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          animatedProps={arc}
-        />
-      </Svg>
-      {fmt.hidden ? (
-        <Text variant="subheading" tone="muted" maxFontSizeMultiplier={1.3}>Today</Text>
-      ) : (
-      <>
-      {/* Counts to the figure. Five digits or more drop a size so they stay inside the ring. */}
-      <CountUp
-        value={energyValue(Math.abs(remaining), fmt.units.energy)}
-        format="grouped"
-        variant="display"
-        maxFontSizeMultiplier={1}
-        style={{
-          color: over ? c.danger : c.text,
-          ...(energyValue(Math.abs(remaining), fmt.units.energy) >= 10000 ? { fontSize: 24 } : null),
-        }}
-      />
-      {/* The ring is a fixed size, so its label stays inside it at any text size; the full figure is in the accessibility label. */}
-      <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.3}>
-        {`${fmt.energyUnit} ${over ? "over" : "left"}`}
-      </Text>
-      </>
-      )}
-    </View>
+    <HexRing
+      colour={c.core.energy}
+      value={pct * 100}
+      size={size}
+      stroke={6}
+      label={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(shown)} ${fmt.energyUnit} ${word} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
+      lines={
+        fmt.hidden
+          ? [{ text: "Today", variant: "subheading", tone: "muted" }]
+          : [
+              // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
+              { text: "", variant: "display", count: { value: shown, format: "grouped" }, maxScale: 1.2 },
+              { text: `${fmt.energyUnit} ${word}`, variant: "caption", tone: "muted" },
+            ]
+      }
+    />
   );
+}
+
+/** “Over by 450 kcal” once calories are more than 10% over target: neutral, and nothing for Hide numbers. */
+export function EnergyOverNote({ kcal, kcalTarget }: { kcal: number; kcalTarget: number }) {
+  const fmt = useFormat();
+  const note = energyOverNote(energyParts({ kcal, kcalTarget, protein: 0, proteinTarget: 0 }).overKcal, fmt.units.energy);
+  if (fmt.hidden || !note) return null;
+  return <Text variant="caption" tone="muted">{note}</Text>;
 }
 
 export function Bar({

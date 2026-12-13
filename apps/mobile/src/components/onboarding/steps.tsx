@@ -524,10 +524,13 @@ export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { f
         <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 46 }}>
           {logged ? "Hydration started" : "Start your first core"}
         </Text>
-        <HexRing colour={c.core.hydration} value={logged ? Math.max(10, pct) : 0} size={172} label={`Hydration ${logged ? pct : 0} percent`}>
-          <Text variant="title" maxFontSizeMultiplier={1.2} style={{ fontSize: 28, lineHeight: 38 }}>{logged ? `${pct}%` : "0%"}</Text>
-          <Text variant="label" tone="muted" maxFontSizeMultiplier={1.2}>{units.liquid === "fl-oz" ? `${formatLiquid(waterMl, "fl-oz")} of ${formatLiquid(waterTargetMl, "fl-oz")}` : `${formatLitres(waterMl)} of ${formatLitres(waterTargetMl)} L`}</Text>
-        </HexRing>
+        <HexRing
+          colour={c.core.hydration}
+          value={logged ? Math.max(10, pct) : 0}
+          size={172}
+          label={`Hydration ${logged ? pct : 0} percent`}
+          lines={[{ text: `${logged ? pct : 0}%`, variant: "title" }, { text: units.liquid === "fl-oz" ? formatLiquid(waterMl, "fl-oz") : `${formatLitres(waterMl)} L`, variant: "label", tone: "muted" }, { text: `of ${units.liquid === "fl-oz" ? formatLiquid(waterTargetMl, "fl-oz") : `${formatLitres(waterTargetMl)} L`}`, variant: "caption", tone: "muted" }]}
+        />
         {logged ? (
           <>
             <Text tone="muted" align="center" style={{ maxWidth: 320 }}>

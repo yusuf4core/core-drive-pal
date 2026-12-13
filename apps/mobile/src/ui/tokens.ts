@@ -33,10 +33,9 @@ export const palette = {
     onAccent: "#ffffff",
     track: "#e8e8e8",
     bar: "#000000",
-    // Fuel macro bars: protein is the accent; carbs and fat are greys, fat the lighter of the two. Both at least 3:1
-    // against the card, as non-text contrast needs (carbs 5.1, fat 3.45).
-    macroCarbs: "#6e6e6e",
-    macroFat: "#8a8a8a",
+    // Fuel macro bars: protein fills the Energy core, so it takes the Energy colour; carbs and fat take the text colour,
+    // softened. Not the track grey, so they never look switched off. At least 3:1 against the card and the track.
+    macroNeutral: "rgba(0,0,0,0.55)",
     inputBg: "#ffffff",
     success: "#5802ae",
     warn: "#b84400",
@@ -67,8 +66,7 @@ export const palette = {
     onAccent: "#ffffff",
     track: "#2a2a2a",
     bar: "#d8d8d8",
-    macroCarbs: "#a3a3a3",
-    macroFat: "#7a7a7a",
+    macroNeutral: "rgba(255,255,255,0.6)",
     inputBg: "#1f1f1f",
     success: "#9b5cff",
     warn: "#ff944d",

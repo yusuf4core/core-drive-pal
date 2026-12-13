@@ -554,6 +554,8 @@ export type LiveCores = {
   hydration: number;
   recovery: number;
   targets: DailyTargets;
+  /** What was eaten today, for the Energy core's two parts. */
+  eaten: { kcal: number; protein: number };
   /** One line per core on where it stands, such as “1,530 of 3,390 kcal”. */
   details: Record<CoreId, string>;
 };
@@ -595,6 +597,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     hydration: value("hydration"),
     recovery: input.sleep ? value("recovery") : (input.fallbackRecovery ?? 0),
     targets,
+    eaten: { kcal: total.kcal, protein: total.protein },
     details: {
       energy: detail("energy"),
       // Rest days are not logged in the app yet, so a rest day reads as a rest day.
