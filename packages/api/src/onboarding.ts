@@ -1,15 +1,28 @@
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
-import { answersFromProfile, buildOnboardingResult, showMarketingConsent, type OnboardingAnswers } from "@4core/core/onboarding-flow";
-import type { Db } from "./client";
+import {
+  answersFromProfile,
+  buildOnboardingResult,
+  enginePreferences,
+  engineStampOf,
+  engineWeekStamp,
+  readEngineSetup,
+  replacingNeedsAsk,
+  showMarketingConsent,
+  type OnboardingAnswers,
+} from "@4core/core/onboarding-flow";
+import { unwrapMaybe, type Db } from "./client";
+import type { Json } from "./database.types";
 import { addWater } from "./logs";
-import { savePlan, type SavedPlan } from "./plans";
+import { getActivePlan, getPlan, savePlan, type SavedPlan } from "./plans";
 import { saveKnownLifts } from "./progress";
 import { getProfile, getSettings, recordConsent, updateProfile, updateSettings } from "./profile";
 
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 /**
  * Saves what a new member answered during onboarding, once their account exists: profile fields,
- * training time, consents, the generated plan as the active plan, a glass of water logged today, and any best lifts
- * typed in (they fill the muscle map, never XP).
+ * training time, consents, the generated plan as the active plan (with the answers the engine used, so it can build
+ * each new week), a glass of water logged today, and any best lifts typed in (they fill the muscle map, never XP).
  */
 export async function saveOnboarding(db: Db, answers: OnboardingAnswers, opts: { today?: Date; localDay: string }): Promise<SavedPlan> {
   const result = buildOnboardingResult(answers, opts.today);
@@ -30,20 +43,59 @@ export async function saveOnboarding(db: Db, answers: OnboardingAnswers, opts: {
   await updateSettings(db, { training_time_slot: answers.timeSlot });
   await recordConsent(db, "health_data", answers.healthConsent);
   if (showMarketingConsent(result.age)) await recordConsent(db, "marketing", answers.marketingConsent);
-  const saved = await savePlan(db, result.plan, { source: "generated", active: true });
+  const saved = await savePlan(db, result.plan, { source: "generated", active: true, preferences: enginePreferences(result, answers, opts.localDay) as unknown as Json, details: { engineWeek: engineWeekStamp(opts.today ?? new Date()) } });
   if (answers.firstDrinkLogged && answers.firstDrinkDay === opts.localDay) await addWater(db, opts.localDay, 250);
   await saveKnownLifts(db, knownLiftsFromForm(answers.bestLifts ?? {}).lifts, opts.localDay);
   return saved;
 }
 
+/** The member's answers: the profile, plus what the engine needs that is kept with their plan. */
+async function savedAnswers(db: Db, preferences: unknown): Promise<OnboardingAnswers | null> {
+  const [profile, settings] = await Promise.all([getProfile(db), getSettings(db)]);
+  return answersFromProfile(profile, settings.training_time_slot ?? null, readEngineSetup(preferences)?.answers ?? null);
+}
+
 /**
- * Makes the plan again from the saved profile, when the member has none: the answers kept on the
- * phone are gone (another phone) or an earlier save stopped part way. Consents are not touched.
+ * Makes the plan again from the saved answers, when the member has none (another phone, or an earlier save stopped
+ * part way), or when they ask for one. Consents are not touched. Workouts, XP and levels are history, so they stay.
  */
 export async function regeneratePlanFromProfile(db: Db, opts: { today?: Date } = {}): Promise<SavedPlan> {
-  const [profile, settings] = await Promise.all([getProfile(db), getSettings(db)]);
-  const answers = answersFromProfile(profile, settings.training_time_slot ?? null);
-  const result = answers ? buildOnboardingResult(answers, opts.today) : null;
-  if (!result) throw new Error("The profile is missing what a plan needs.");
-  return savePlan(db, result.plan, { source: "generated", active: true });
+  const active = await getActivePlan(db);
+  const answers = await savedAnswers(db, active?.plan.preferences ?? null);
+  const today = opts.today ?? new Date();
+  const result = answers ? buildOnboardingResult(answers, today) : null;
+  if (!result || !answers) throw new Error("The profile is missing what a plan needs.");
+  return savePlan(db, result.plan, { source: "generated", active: true, preferences: enginePreferences(result, answers, dayKey(today)) as unknown as Json, details: { engineWeek: engineWeekStamp(today) } });
+}
+
+export type RegenerateOutcome = { kind: "saved"; plan: SavedPlan } | { kind: "ask"; source: "edited" | "custom" };
+
+/**
+ * A new plan from the saved answers for an existing member. A plan they built or edited is never replaced without a
+ * yes: without `replaceOwn` this says so and changes nothing.
+ */
+export async function regenerateEnginePlan(db: Db, opts: { today?: Date; replaceOwn?: boolean } = {}): Promise<RegenerateOutcome> {
+  const active = await getActivePlan(db);
+  const source = active?.plan.source;
+  if (!opts.replaceOwn && (source === "edited" || source === "custom") && replacingNeedsAsk(source)) return { kind: "ask", source };
+  return { kind: "saved", plan: await regeneratePlanFromProfile(db, opts) };
+}
+
+/**
+ * Builds this week of a plan the engine made, when the week has moved on: the long run grows, a lighter week, a new
+ * phase. Null when the plan is not the engine's, or already this week's. Needs apply_plan_week (migration
+ * 20261225090000); until then it fails and the plan on the phone carries on.
+ */
+export async function refreshEnginePlan(db: Db, saved: SavedPlan, opts: { today?: Date } = {}): Promise<SavedPlan | null> {
+  const today = opts.today ?? new Date();
+  const setup = readEngineSetup(saved.plan.preferences);
+  if (!setup || saved.plan.source !== "generated" || saved.plan.goal_type) return null;
+  const week = engineWeekStamp(today);
+  if (engineStampOf(saved.plan.details) === week) return null;
+  const answers = await savedAnswers(db, saved.plan.preferences);
+  const result = answers ? buildOnboardingResult(answers, today, setup.startDate ? { startDate: setup.startDate } : {}) : null;
+  if (!result) return null;
+  const details = { ...((saved.plan.details as Record<string, Json> | null) ?? {}), engineWeek: week, phase: result.engine.phase };
+  unwrapMaybe(await db.rpc("apply_plan_week", { target_plan: saved.plan.id, new_summary: result.plan.summary, new_details: details as Json, new_sessions: result.plan.days as unknown as Json }));
+  return getPlan(db, saved.plan.id);
 }

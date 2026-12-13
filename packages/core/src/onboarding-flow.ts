@@ -1,17 +1,59 @@
 // The native onboarding flow: the answers a new member gives before they have an account, and the
 // plan and 4 Cores targets built from them. Pure. The web demo's own steps live in onboarding.ts.
-import { computeTargets, type ActivityLevel, type DailyTargets, type GoalType, type Sex } from "./goals.ts";
-import { ageBandDefaults, defaultPendingOnboarding, onboardingGoalPhrase, timeForTrainingSlot, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
+import type { ActivityLevel, DailyTargets, GoalType, Sex } from "./goals.ts";
+import type { Dob } from "./data.ts";
+import { ageBandDefaults, defaultPendingOnboarding, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
 import { ACCOUNT_MIN_AGE, ageOn, parseDateOfBirth } from "./signup.ts";
-import { availableSplits, DEFAULT_PLAN_PREFS, generateTrainingPlan, type PlanPreferences, type Split, type TailoredPlan } from "./training-plan.ts";
+import { availableSplits, DEFAULT_PLAN_PREFS, type PlanPreferences, type Split } from "./training-plan.ts";
 import { isBodyResponse, type BodyResponse } from "./body-response.ts";
 import { SLEEP_GOAL_HOURS, formatLitres, type CoreId } from "./cores.ts";
-import { ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
+import { knownLiftsFromForm, ONBOARDING_LIFTS, type KnownLiftForm } from "./muscle-map.ts";
+import { eventDateError } from "./goal-phases.ts";
+import type { Programme } from "./programmes.ts";
+import {
+  buildEnginePlan,
+  CARDIO_CHOICES,
+  defaultPlanAnswers,
+  EVENT_IDS,
+  EVENT_SIZES,
+  EVENTS,
+  HIKE_LEVELS,
+  INJURIES,
+  RIDE_LEVELS,
+  RUNNING_LEVELS,
+  SESSION_LENGTHS,
+  SWIM_LEVELS,
+  type BestLift,
+  type CardioChoice,
+  type EngineGoal,
+  type EnginePlan,
+  type EventId,
+  type EventLevel,
+  type Injury,
+  type PlanAnswers,
+  type RunningLevel,
+  type SessionLength,
+} from "./plan-engine.ts";
+import type { PlanGoal } from "./plan-nutrition.ts";
 
 export type Experience = PlanPreferences["experience"];
 export type Equipment = PlanPreferences["equipment"];
 
-export type OnboardingAnswers = PendingOnboarding & {
+/** “Train for an event”: which event, its date as typed, and where the member is now. */
+export type OnboardingEvent = { id: EventId; date: Dob; level: EventLevel };
+
+export type OnboardingAnswers = Omit<PendingOnboarding, "goal"> & {
+  /** One of the five goals, or Train for an event. Lose fat is not offered under 18 (goalsForAge). */
+  goal: EngineGoal | null;
+  event: OnboardingEvent | null;
+  /** “How long can you train?”, in minutes. */
+  sessionMinutes: SessionLength;
+  /** “Anything to work around?”, any number of them. */
+  injuries: Injury[];
+  /** “Favourite cardio?” */
+  cardio: CardioChoice;
+  /** “How much do you run now?”, null until answered. */
+  runningLevel: RunningLevel | null;
   experience: Experience | null;
   equipment: Equipment | null;
   sex: Sex | null;
@@ -57,8 +99,8 @@ export const ACTIVITY_OPTIONS: ReadonlyArray<{ id: ActivityLevel; label: string 
 export const HEIGHT_RANGE_CM = [100, 250] as const;
 export const WEIGHT_RANGE_KG = [30, 300] as const;
 
-/** The native flow asks five questions. The web demo asks three (see ONBOARDING_QUESTION_COUNT). */
-export const NATIVE_QUESTION_COUNT = 5;
+/** The native flow asks seven questions, eight with an event. The web demo asks three (see ONBOARDING_QUESTION_COUNT). */
+export const NATIVE_QUESTION_COUNT = 7;
 
 /** Shown once, on the first question. The segmented bar shows progress from there. */
 export const QUESTIONS_INTRO = `${NATIVE_QUESTION_COUNT} quick questions to build your plan`;
@@ -66,6 +108,12 @@ export const QUESTIONS_INTRO = `${NATIVE_QUESTION_COUNT} quick questions to buil
 export function defaultOnboardingAnswers(): OnboardingAnswers {
   return {
     ...defaultPendingOnboarding(),
+    goal: null,
+    event: null,
+    sessionMinutes: 60,
+    injuries: [],
+    cardio: "run",
+    runningLevel: null,
     experience: null,
     equipment: null,
     sex: null,
@@ -94,7 +142,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
   const dob = (r["dob"] && typeof r["dob"] === "object" ? r["dob"] : {}) as Record<string, unknown>;
   const days = Number(r["trainingDays"]);
   const step = Number(r["step"]);
-  const goals: GoalType[] = ["build", "lean", "perform", "maintain"];
+  const goals: EngineGoal[] = ["build", "lean", "perform", "maintain", "lose", "event"];
   const splits: Split[] = ["auto", "full-body", "upper-lower", "ppl", "ppl2", "arnold", "bro", "hybrid"];
   const trainingDays = Number.isInteger(days) && days >= 2 && days <= 6 ? days : base.trainingDays;
   const split = pickOrNull(r["split"], splits);
@@ -102,6 +150,11 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     ...base,
     dob: { d: digits(dob["d"], 2), m: digits(dob["m"], 2), y: digits(dob["y"], 4) },
     goal: pickOrNull(r["goal"], goals),
+    event: restoreEvent(r["event"]),
+    sessionMinutes: SESSION_LENGTHS.includes(Number(r["sessionMinutes"]) as SessionLength) ? (Number(r["sessionMinutes"]) as SessionLength) : base.sessionMinutes,
+    injuries: Array.isArray(r["injuries"]) ? INJURIES.filter((i) => (r["injuries"] as unknown[]).includes(i)) : [],
+    cardio: pick(r["cardio"], CARDIO_CHOICES, base.cardio),
+    runningLevel: pickOrNull(r["runningLevel"], RUNNING_LEVELS),
     trainingDays,
     ...(split && availableSplits(trainingDays).some((s) => s.id === split) ? { split } : {}),
     timeSlot: pick(r["timeSlot"], TRAINING_TIME_SLOTS.map((s) => s.id), base.timeSlot),
@@ -119,7 +172,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     weightKg: text(r["weightKg"], 5).replace(/[^\d.]/g, ""),
     bestLifts: restoreBestLifts(r["bestLifts"]),
     firstDrinkDay: typeof r["firstDrinkDay"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r["firstDrinkDay"]) ? r["firstDrinkDay"] : null,
-    step: Number.isInteger(step) && step >= 0 && step <= 20 ? step : 0,
+    step: Number.isInteger(step) && step >= 0 && step < ONBOARDING_STEPS.length ? step : 0,
   };
 }
 
@@ -157,15 +210,24 @@ export function checkBodyStats(a: Pick<OnboardingAnswers, "sex" | "heightCm" | "
 
 export type CoreTarget = { id: CoreId; name: string; target: string; detail: string };
 
+/** The goal saved on the profile: an event plan is scored as Get fitter for sport, and under 18s never cut. */
+export type ProfileGoal = PlanGoal;
+
 export type OnboardingResult = {
   age: number;
-  goal: GoalType;
+  /** For the profile. */
+  goal: ProfileGoal;
   intro: string;
-  plan: TailoredPlan;
+  /** This week's sessions, to save as the active plan. */
+  plan: Programme;
+  /** The gym plan's settings, kept with the plan so edits and event plans start from them. */
   preferences: PlanPreferences;
+  /** The answers the engine used, saved with the plan so it can be built again each week. */
+  answers: PlanAnswers;
+  engine: EnginePlan;
   /** Targets on a training day. */
   targets: DailyTargets;
-  week: Array<{ dayLabel: string; title: string; time: string; minutes: number }>;
+  week: Array<{ dayLabel: string; title: string; time: string; minutes: number; target: string | null }>;
   cores: CoreTarget[];
 };
 
@@ -178,46 +240,109 @@ export function weekdayLetter(label: string): string {
 }
 
 /** Plan preferences from the answers. Under 18s keep sessions to 60 minutes, as the plan settings do. */
-export function onboardingPlanPreferences(a: Pick<OnboardingAnswers, "split" | "experience" | "equipment">, age: number): PlanPreferences {
+export function onboardingPlanPreferences(a: Pick<OnboardingAnswers, "split" | "experience" | "equipment"> & Partial<Pick<OnboardingAnswers, "sessionMinutes" | "injuries">>, age: number): PlanPreferences {
+  const minutes = a.sessionMinutes ?? DEFAULT_PLAN_PREFS.minutes;
   return {
     ...DEFAULT_PLAN_PREFS,
     split: a.split ?? "auto",
     experience: a.experience ?? DEFAULT_PLAN_PREFS.experience,
     equipment: a.equipment ?? DEFAULT_PLAN_PREFS.equipment,
-    minutes: age < 18 ? 60 : DEFAULT_PLAN_PREFS.minutes,
-    injuries: [],
+    minutes: age < 18 ? Math.min(60, minutes) : minutes,
+    injuries: (a.injuries ?? []).filter((i): i is "shoulder" | "knee" | "lower-back" => i === "shoulder" || i === "knee" || i === "lower-back"),
   };
 }
 
-/** The plan and 4 Cores targets shown before the account step, and saved once it exists. */
-export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Date()): OnboardingResult | null {
+const iso = (d: Dob): string => `${d.y.padStart(4, "0")}-${d.m.padStart(2, "0")}-${d.d.padStart(2, "0")}`;
+const dayKey = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The event date as typed, checked: at least 2 weeks and at most a year away. */
+export function checkEventDate(e: OnboardingEvent | null, today: Date = new Date()): { ok: true; date: string } | { ok: false; error: string } {
+  if (!e) return { ok: false, error: "Choose an event." };
+  const date = iso(e.date);
+  const error = eventDateError(date, dayKey(today));
+  return error ? { ok: false, error } : { ok: true, date };
+}
+
+/** The best lifts typed in, as the engine takes them. Rows with a mistake are left out. */
+function bestLiftsOf(form: KnownLiftForm): PlanAnswers["bestLifts"] {
+  const out: PlanAnswers["bestLifts"] = {};
+  for (const l of knownLiftsFromForm(form).lifts) {
+    const row = form[l.lift];
+    const lift: BestLift = { kg: l.weightKg, reps: l.reps, ...(row?.exerciseId ? { exerciseId: row.exerciseId } : {}) };
+    out[l.lift] = lift;
+  }
+  return out;
+}
+
+/** The engine's answers from onboarding's, or null when the birthday or event date does not check out. */
+export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): PlanAnswers | null {
   const birthday = checkBirthday(a.dob, today);
   if (!birthday.ok) return null;
-  const age = birthday.age;
-  const goal = a.goal ?? "build";
   const stats = checkBodyStats(a);
-  const heightCm = stats.ok ? stats.heightCm ?? 0 : 0;
-  const weightKg = stats.ok ? stats.weightKg ?? 0 : 0;
-  const preferences = onboardingPlanPreferences(a, age);
-  const plan = generateTrainingPlan({ days: a.trainingDays, goal, age, preferences });
-  const targets = computeTargets(
-    { sex: a.sex ?? "male", heightCm, weightKg, activity: a.activity ?? "moderate", trainingDays: a.trainingDays, diet: "omnivore", goal, bodyResponse: a.bodyResponse },
-    age,
-    true,
-  );
-  const time = timeForTrainingSlot(a.timeSlot);
-  const sessionMinutes = Math.round(plan.days.reduce((n, d) => n + d.estMinutes, 0) / Math.max(1, plan.days.length));
+  let event: PlanAnswers["event"] = null;
+  if (a.goal === "event") {
+    const date = checkEventDate(a.event, today);
+    if (!date.ok || !a.event) return null;
+    event = { id: a.event.id, date: date.date, level: a.event.level };
+  }
+  const base = defaultPlanAnswers();
+  const goal = a.goal ?? "build";
   return {
-    age,
+    ...base,
+    goal: goal === "lose" && birthday.age < 18 ? "maintain" : goal,
+    event,
+    experience: a.experience ?? base.experience,
+    days: a.trainingDays,
+    sessionMinutes: a.sessionMinutes,
+    timeSlot: a.timeSlot ?? base.timeSlot,
+    equipment: a.equipment ?? base.equipment,
+    sex: a.sex ?? "male",
+    age: birthday.age,
+    heightCm: stats.ok ? stats.heightCm : null,
+    weightKg: stats.ok ? stats.weightKg : null,
+    activity: a.activity ?? "moderate",
+    bodyResponse: a.bodyResponse,
+    bestLifts: bestLiftsOf(a.bestLifts ?? {}),
+    runningLevel: a.runningLevel ?? base.runningLevel,
+    injuries: [...a.injuries],
+    cardio: a.cardio,
+  };
+}
+
+/** The goal as the profile keeps it. */
+export function profileGoalOf(a: Pick<PlanAnswers, "goal" | "age">): ProfileGoal {
+  if (a.goal === "event") return "perform";
+  if (a.goal === "lose" && a.age < 18) return "maintain";
+  return a.goal;
+}
+
+const GOAL_PHRASE: Record<PlanGoal, string> = { build: "building muscle", perform: "getting fitter for sport", maintain: "more energy", lean: "better recovery", lose: "losing fat" };
+
+/** The plan and 4 Cores targets shown before the account step, and saved once it exists. */
+export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Date(), opts: { startDate?: string } = {}): OnboardingResult | null {
+  const answers = engineAnswers(a, today);
+  if (!answers) return null;
+  const engine = buildEnginePlan(answers, { today: dayKey(today), ...(opts.startDate ? { startDate: opts.startDate } : {}) });
+  const plan = engine.programme;
+  const targets = engine.targets.training;
+  const goal = profileGoalOf(answers);
+  const sessions = engine.week.filter((d) => d.session);
+  const sessionMinutes = Math.round(sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length));
+  const what = answers.event ? `your ${EVENTS[answers.event.id].name.toLowerCase()}` : GOAL_PHRASE[goal];
+  const steps = engine.steps ? `, plus ${engine.steps.toLocaleString("en-GB")} steps a day` : "";
+  return {
+    age: answers.age,
     goal,
-    intro: `Built for ${onboardingGoalPhrase(goal)}, ${plan.days.length} days a week.`,
+    intro: `Built for ${what}, ${plan.days.length} days a week.`,
     plan,
-    preferences,
+    preferences: onboardingPlanPreferences(a, answers.age),
+    answers,
+    engine,
     targets,
-    week: plan.days.map((d) => ({ dayLabel: d.dayLabel, title: d.title, time, minutes: d.estMinutes })),
+    week: sessions.map((d) => ({ dayLabel: d.dayLabel, title: d.session!.title, time: d.time, minutes: d.session!.estMinutes, target: d.target })),
     cores: [
       { id: "energy", name: "Energy", target: `${targets.kcal.toLocaleString("en-GB")} kcal`, detail: `${targets.protein} g protein on training days` },
-      { id: "performance", name: "Performance", target: `${plan.days.length} sessions a week`, detail: `About ${sessionMinutes} min each` },
+      { id: "performance", name: "Performance", target: `${plan.days.length} sessions a week`, detail: `About ${sessionMinutes} min each${steps}` },
       { id: "hydration", name: "Hydration", target: `${formatLitres(targets.waterMl)} L a day`, detail: "Water and cans both count" },
       { id: "recovery", name: "Recovery", target: `${SLEEP_GOAL_HOURS} h sleep`, detail: "Plus a daily readiness check" },
     ],
@@ -230,12 +355,34 @@ export function showMarketingConsent(age: number): boolean {
 }
 
 /** Order of the native onboarding screens. Index is the saved `step`. */
-export const ONBOARDING_STEPS = ["welcome", "birthday", "goal", "training", "experience", "body", "lifts", "plan", "first-log", "save", "check-email"] as const;
+export const ONBOARDING_STEPS = ["welcome", "birthday", "goal", "event", "training", "experience", "sessions", "cardio", "body", "lifts", "plan", "first-log", "save", "check-email"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
+const QUESTIONS: readonly OnboardingStep[] = ["birthday", "goal", "event", "training", "experience", "sessions", "cardio", "body"];
+
+/** Whether a step is shown for these answers: the event step only after Train for an event. */
+export function stepShown(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal">): boolean {
+  return step !== "event" || a.goal === "event";
+}
+
+/** The step after this one, skipping any not shown. */
+export function nextStep(index: number, a: Pick<OnboardingAnswers, "goal">): number {
+  let i = index + 1;
+  while (i < ONBOARDING_STEPS.length - 1 && !stepShown(ONBOARDING_STEPS[i]!, a)) i++;
+  return Math.min(i, ONBOARDING_STEPS.length - 1);
+}
+
+/** The step before this one, skipping any not shown. */
+export function previousStep(index: number, a: Pick<OnboardingAnswers, "goal">): number {
+  let i = index - 1;
+  while (i > 0 && !stepShown(ONBOARDING_STEPS[i]!, a)) i--;
+  return Math.max(0, i);
+}
+
 /** Which question number a step is, or null for screens that are not questions. */
-export function questionNumber(step: OnboardingStep): number | null {
-  const n = ["birthday", "goal", "training", "experience", "body"].indexOf(step);
+export function questionNumber(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal"> = { goal: null }): number | null {
+  const shown = QUESTIONS.filter((q) => stepShown(q, a));
+  const n = shown.indexOf(step);
   return n === -1 ? null : n + 1;
 }
 
@@ -250,6 +397,10 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
       return a.dob.d.length > 0 && a.dob.m.length > 0 && a.dob.y.length === 4;
     case "goal":
       return a.goal !== null;
+    case "event":
+      return a.event !== null && a.event.date.d.length > 0 && a.event.date.m.length > 0 && a.event.date.y.length === 4;
+    case "cardio":
+      return a.runningLevel !== null;
     case "training":
       return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
     case "experience":
@@ -264,7 +415,7 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
 /** Saved profile fields, as far as a plan needs them. */
 export type ProfileForPlan = {
   date_of_birth: string;
-  goal: OnboardingAnswers["goal"];
+  goal: GoalType | "lose" | null;
   experience: OnboardingAnswers["experience"];
   equipment: OnboardingAnswers["equipment"];
   training_days: number | null;
@@ -279,7 +430,7 @@ export type ProfileForPlan = {
  * Answers rebuilt from a saved profile, so a plan can be made again when the answers kept on the
  * phone are gone (another phone, or a save that failed part way). Null if the birthday is unreadable.
  */
-export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswers["timeSlot"] | null): OnboardingAnswers | null {
+export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswers["timeSlot"] | null, saved: unknown = null): OnboardingAnswers | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.date_of_birth);
   if (!m) return null;
   const base = defaultOnboardingAnswers();
@@ -298,6 +449,30 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
     heightCm: p.height_cm !== null ? String(p.height_cm) : "",
     weightKg: p.weight_kg !== null ? String(p.weight_kg) : "",
     healthConsent: true,
+    ...savedEngineAnswers(saved),
+  };
+}
+
+/** What the engine needs that the profile does not keep: saved with the plan (plans.preferences.engine). */
+export type SavedEngineAnswers = Pick<OnboardingAnswers, "goal" | "event" | "sessionMinutes" | "injuries" | "cardio" | "runningLevel" | "bestLifts">;
+
+export function engineAnswersToSave(a: OnboardingAnswers): SavedEngineAnswers {
+  return { goal: a.goal, event: a.event, sessionMinutes: a.sessionMinutes, injuries: a.injuries, cardio: a.cardio, runningLevel: a.runningLevel, bestLifts: a.bestLifts };
+}
+
+/** Reads saved engine answers back, dropping anything malformed. Only fields present come back. */
+export function savedEngineAnswers(raw: unknown): Partial<SavedEngineAnswers> {
+  if (!raw || typeof raw !== "object") return {};
+  const r = restoreOnboardingAnswers(raw);
+  const has = (k: string) => k in (raw as Record<string, unknown>);
+  return {
+    ...(has("goal") && r.goal ? { goal: r.goal } : {}),
+    ...(has("event") ? { event: r.event } : {}),
+    ...(has("sessionMinutes") ? { sessionMinutes: r.sessionMinutes } : {}),
+    ...(has("injuries") ? { injuries: r.injuries } : {}),
+    ...(has("cardio") ? { cardio: r.cardio } : {}),
+    ...(has("runningLevel") ? { runningLevel: r.runningLevel } : {}),
+    ...(has("bestLifts") ? { bestLifts: r.bestLifts } : {}),
   };
 }
 
@@ -323,7 +498,185 @@ function restoreBestLifts(raw: unknown): KnownLiftForm {
   for (const lift of ONBOARDING_LIFTS) {
     const row = (raw as Record<string, unknown>)[lift] as Record<string, unknown> | undefined;
     if (!row || typeof row !== "object") continue;
-    out[lift] = { weight: text(row["weight"], 6).replace(/[^\d.,]/g, ""), reps: digits(row["reps"], 2) };
+    const exerciseId = typeof row["exerciseId"] === "string" ? text(row["exerciseId"], 64) : "";
+    out[lift] = { weight: text(row["weight"], 6).replace(/[^\d.,]/g, ""), reps: digits(row["reps"], 2), ...(exerciseId ? { exerciseId } : {}) };
   }
   return out;
 }
+
+function restoreEvent(raw: unknown): OnboardingEvent | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = pickOrNull(r["id"], EVENT_IDS);
+  if (!id) return null;
+  const date = (r["date"] && typeof r["date"] === "object" ? r["date"] : {}) as Record<string, unknown>;
+  const l = (r["level"] && typeof r["level"] === "object" ? r["level"] : {}) as Record<string, unknown>;
+  const race = l["raceTime"] as { km?: unknown; seconds?: unknown } | null | undefined;
+  const km = Number(race?.km);
+  const seconds = Number(race?.seconds);
+  const level: EventLevel = {
+    ...(race && km > 0 && km <= 100 && seconds > 0 && seconds < 86400 ? { raceTime: { km, seconds } } : {}),
+    ...(pickOrNull(l["ride"], RIDE_LEVELS) ? { ride: pickOrNull(l["ride"], RIDE_LEVELS) } : {}),
+    ...(pickOrNull(l["swim"], SWIM_LEVELS) ? { swim: pickOrNull(l["swim"], SWIM_LEVELS) } : {}),
+    ...(pickOrNull(l["hike"], HIKE_LEVELS) ? { hike: pickOrNull(l["hike"], HIKE_LEVELS) } : {}),
+    ...(pickOrNull(l["size"], EVENT_SIZES) ? { size: pickOrNull(l["size"], EVENT_SIZES) } : {}),
+    ...(l["multiDay"] === true ? { multiDay: true } : {}),
+  };
+  return { id, date: { d: digits(date["d"], 2), m: digits(date["m"], 2), y: digits(date["y"], 4) }, level };
+}
+
+// ---------------------------------------------------------------- Plans the engine made
+
+/** The engine's setup, kept in plans.preferences next to the gym plan's settings: the answers and the plan's first day. */
+export type EnginePreferences = PlanPreferences & { engine: SavedEngineAnswers & { startDate: string } };
+
+export function enginePreferences(result: Pick<OnboardingResult, "preferences">, a: OnboardingAnswers, startDate: string): EnginePreferences {
+  return { ...result.preferences, engine: { ...engineAnswersToSave(a), startDate } };
+}
+
+/** A plan's engine setup, or null for a plan the engine did not make (an older plan, an event plan, a custom one). */
+export function readEngineSetup(preferences: unknown): { answers: Partial<SavedEngineAnswers>; startDate: string } | null {
+  const engine = preferences && typeof preferences === "object" ? (preferences as Record<string, unknown>)["engine"] : null;
+  if (!engine || typeof engine !== "object") return null;
+  const start = (engine as Record<string, unknown>)["startDate"];
+  return { answers: savedEngineAnswers(engine), startDate: typeof start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : "" };
+}
+
+/** Which week a saved engine plan holds, from plans.details. */
+export function engineStampOf(details: unknown): string | null {
+  const stamp = details && typeof details === "object" ? (details as Record<string, unknown>)["engineWeek"] : null;
+  return typeof stamp === "string" ? stamp : null;
+}
+
+/** The week a plan built today holds: its Monday. A new week means a new build (the long run grows, a deload, a phase). */
+export function engineWeekStamp(today: Date): string {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return dayKey(d);
+}
+
+/**
+ * Whether making a new plan from the answers needs the member's yes first: a plan they built or changed themselves is
+ * theirs, so it is never replaced without asking. Their workouts, XP and levels are kept either way.
+ */
+export function replacingNeedsAsk(source: "generated" | "edited" | "custom" | null | undefined): boolean {
+  return source === "edited" || source === "custom";
+}
+
+// ---------------------------------------------------------------- New questions: words and choices
+
+/** “What’s your main goal?”: the five goals and Train for an event. Lose fat is left out under 18. */
+export const GOAL_OPTIONS: ReadonlyArray<{ id: EngineGoal; label: string; desc: string }> = [
+  { id: "build", label: "Build muscle", desc: "Lift to grow, with a small surplus and plenty of protein." },
+  { id: "perform", label: "Get fitter for sport", desc: "Strength, power and conditioning, fuelled for sessions." },
+  { id: "maintain", label: "More energy", desc: "Balanced training, daily steps and steady fuel." },
+  { id: "lean", label: "Recover better", desc: "Easier training, sleep first, eating at maintenance." },
+  { id: "lose", label: "Lose fat", desc: "A gentle deficit that keeps your muscle." },
+  { id: "event", label: "Train for an event", desc: "A race, a meet, a fight or a season, with a date." },
+];
+
+/** The goals to show for the birthday typed. Until it is a real date, Lose fat stays hidden. */
+export function goalOptionsFor(dob: Dob, today: Date = new Date()): typeof GOAL_OPTIONS {
+  const b = checkBirthday(dob, today);
+  return b.ok && b.age >= 18 ? GOAL_OPTIONS : GOAL_OPTIONS.filter((g) => g.id !== "lose");
+}
+
+/** Other plain words people search with, so a search lands on the event’s generic name. No brand names. */
+const EVENT_WORDS: Partial<Record<EventId, string>> = {
+  "5k": "5 km run race park",
+  "10k": "10 km run race",
+  "half-marathon": "half 21 km run race",
+  marathon: "42 km run race",
+  ultra: "ultramarathon trail 50 km 100 km run",
+  "tri-sprint": "triathlon swim bike run",
+  "tri-olympic": "triathlon standard swim bike run",
+  "tri-70-3": "triathlon half distance middle",
+  "tri-full": "triathlon long distance",
+  duathlon: "run bike run",
+  "hybrid-race": "fitness race stations sled wall balls",
+  "functional-fitness": "competition games workouts",
+  sportive: "cycling bike ride gran fondo",
+  "open-water-swim": "swim lake sea",
+  "obstacle-race": "mud run",
+  combat: "boxing fight kickboxing mma muay thai bjj judo",
+  powerlifting: "meet squat bench deadlift strength",
+  "team-season": "football rugby netball hockey basketball",
+  "hiking-trek": "hike trek walking mountains altitude",
+};
+
+/** Events whose name or common words match every word typed, in the doc's order. */
+export function searchEvents(query: string): EventId[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return EVENT_IDS.filter((id) => {
+    const hay = `${EVENTS[id].name} ${EVENT_WORDS[id] ?? ""}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+export type LevelQuestion = "race-time" | "ride" | "swim" | "hike" | "size";
+
+/** What the event step asks about where the member is now. Running is asked for everyone; lifts have their own step. */
+export function eventLevelQuestions(id: EventId): LevelQuestion[] {
+  return EVENTS[id].asks.filter((q): q is LevelQuestion => q !== "running" && q !== "lifts");
+}
+
+export const LEVEL_TITLES: Record<LevelQuestion, string> = {
+  "race-time": "A recent race time",
+  ride: "Your longest ride lately",
+  swim: "How far can you swim now?",
+  hike: "Your longest walk lately",
+  size: "How long is the event?",
+};
+
+export const LEVEL_CHOICES: { [K in Exclude<LevelQuestion, "race-time">]: ReadonlyArray<{ id: NonNullable<EventLevel[K]>; label: string }> } = {
+  ride: [
+    { id: "under-1", label: "Under an hour" },
+    { id: "1-2", label: "1 to 2 hours" },
+    { id: "over-2", label: "Over 2 hours" },
+  ],
+  swim: [
+    { id: "under-400", label: "Under 400 m" },
+    { id: "400-1500", label: "400 m to 1.5 km" },
+    { id: "over-1500", label: "Over 1.5 km" },
+  ],
+  hike: [
+    { id: "under-3", label: "Under 3 hours" },
+    { id: "3-6", label: "3 to 6 hours" },
+    { id: "full-day", label: "A full day" },
+  ],
+  size: [
+    { id: "short", label: "Short" },
+    { id: "mid", label: "Middle" },
+    { id: "long", label: "Long" },
+  ],
+};
+
+/** Race distances to pick from for a recent race time. */
+export const RACE_DISTANCES: ReadonlyArray<{ km: number; label: string }> = [
+  { km: 5, label: "5K" },
+  { km: 10, label: "10K" },
+  { km: 21.1, label: "Half" },
+  { km: 42.2, label: "Marathon" },
+];
+
+/** A race time as typed (“25:30” or “1:52:10”) in seconds, or null. */
+export function parseRaceTime(text: string): number | null {
+  const parts = text.trim().split(":");
+  if (parts.length < 2 || parts.length > 3 || parts.some((p) => !/^\d{1,2}$/.test(p))) return null;
+  const n = parts.map(Number);
+  const [h, m, s] = n.length === 3 ? (n as [number, number, number]) : [0, n[0]!, n[1]!];
+  if (m >= 60 || s >= 60) return null;
+  const total = h * 3600 + m * 60 + s;
+  return total > 0 && total < 24 * 3600 ? total : null;
+}
+
+/** Seconds as a race time: 25:30 or 1:52:10. */
+export function formatRaceTime(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  const two = (x: number) => String(x).padStart(2, "0");
+  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
+export const SESSION_LENGTH_OPTIONS: ReadonlyArray<{ id: SessionLength; label: string }> = SESSION_LENGTHS.map((m) => ({ id: m, label: `${m} min` }));

@@ -12,7 +12,8 @@ export type UserProfile = {
   activity: ActivityLevel;
   trainingDays: number;
   diet: DietType;
-  goal: GoalType;
+  /** Lose fat is the plan engine's (plan-nutrition.ts). The first formula treats it as its old deficit goal, lean. */
+  goal: ProfileGoalType;
   /** How they say their body responds. Moves starting calories a little. */
   bodyResponse?: BodyResponse | null | undefined;
   /** What weigh-ins have added to or taken off their calories so far. */
@@ -52,11 +53,16 @@ export const FRESH_PROFILE: UserProfile = {
   goal: "build",
 };
 
-export const GOALS: Array<{ id: GoalType; label: string; desc: string }> = [
-  { id: "build", label: "Build muscle", desc: "Lean surplus, high protein" },
-  { id: "lean", label: "Lean out", desc: "Controlled deficit, keep muscle" },
-  { id: "perform", label: "Perform", desc: "Fuel endurance and sport" },
-  { id: "maintain", label: "Maintain", desc: "Hold weight, stay sharp" },
+/** A profile's goal: the four first goals, plus Lose fat. */
+export type ProfileGoalType = GoalType | "lose";
+
+/** The same names as onboarding and the plan engine (GOAL_LABELS). */
+export const GOALS: Array<{ id: ProfileGoalType; label: string; desc: string }> = [
+  { id: "build", label: "Build muscle", desc: "Small surplus, high protein" },
+  { id: "perform", label: "Get fitter for sport", desc: "Fuel for training and sport" },
+  { id: "maintain", label: "More energy", desc: "Hold weight, feel sharp" },
+  { id: "lean", label: "Recover better", desc: "At maintenance, recovery first" },
+  { id: "lose", label: "Lose fat", desc: "Gentle deficit, keep muscle" },
 ];
 
 export const ACTIVITIES: Array<{ id: ActivityLevel; label: string; mult: number }> = [
@@ -90,7 +96,8 @@ const PROTEIN_PER_KG: Record<GoalType, number> = {
   maintain: 1.6,
 };
 
-export function computeTargets(profile: UserProfile, age: number, isTrainingDay: boolean): DailyTargets {
+export function computeTargets(member: UserProfile, age: number, isTrainingDay: boolean): DailyTargets {
+  const profile = { ...member, goal: member.goal === "lose" ? ("lean" as const) : member.goal };
   const safeAge = Math.max(13, Math.min(99, age || 30));
   const safeWeight = Math.max(35, Math.min(250, profile.weightKg || 75));
   const safeHeight = Math.max(120, Math.min(240, profile.heightCm || 175));
@@ -142,7 +149,7 @@ export function computeTargets(profile: UserProfile, age: number, isTrainingDay:
   };
 }
 
-export function goalLabel(goal: GoalType): string {
+export function goalLabel(goal: ProfileGoalType): string {
   return GOALS.find((g) => g.id === goal)?.label ?? "Build muscle";
 }
 

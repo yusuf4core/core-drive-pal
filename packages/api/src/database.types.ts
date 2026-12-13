@@ -2893,6 +2893,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      apply_plan_week: {
+        Args: {
+          new_details: Json
+          new_sessions: Json
+          new_summary: string
+          target_plan: string
+        }
+        Returns: undefined
+      }
       blocked_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3225,7 +3234,7 @@ export type Database = {
       experience_level: "beginner" | "intermediate" | "advanced"
       feedback_kind: "recommendation" | "food" | "general"
       food_kind: "4core" | "food"
-      goal_type: "build" | "lean" | "perform" | "maintain"
+      goal_type: "build" | "lean" | "perform" | "maintain" | "lose"
       league_outcome: "promoted" | "stayed" | "demoted"
       league_tier:
         | "Bronze"
@@ -3468,7 +3477,7 @@ export const Constants = {
       experience_level: ["beginner", "intermediate", "advanced"],
       feedback_kind: ["recommendation", "food", "general"],
       food_kind: ["4core", "food"],
-      goal_type: ["build", "lean", "perform", "maintain"],
+      goal_type: ["build", "lean", "perform", "maintain", "lose"],
       league_outcome: ["promoted", "stayed", "demoted"],
       league_tier: ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"],
       log_source: [

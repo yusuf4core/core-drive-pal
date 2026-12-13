@@ -12,12 +12,13 @@ export type SavedPlan = { plan: Tables<"plans">; programme: Programme };
  * (the database allows one active plan per user).
  */
 /** `preferences` carries the member's setup (equipment and so on) over to a custom plan, which has none of its own. */
-export async function savePlan(db: Db, programme: Programme | TailoredPlan, opts: { source: Enums<"plan_source">; active?: boolean; preferences?: Json | null; event?: GoalPlanState } = { source: "generated" }): Promise<SavedPlan> {
+export async function savePlan(db: Db, programme: Programme | TailoredPlan, opts: { source: Enums<"plan_source">; active?: boolean; preferences?: Json | null; details?: Json; event?: GoalPlanState } = { source: "generated" }): Promise<SavedPlan> {
   const userId = await currentUserId(db);
   const active = opts.active ?? true;
   const previous = unwrap(await db.from("plans").select("version").eq("programme_id", programme.id).order("version", { ascending: false }).limit(1));
   const rows = programmeToRows(programme, userId, { source: opts.source, version: (previous[0]?.version ?? 0) + 1, active });
   if (opts.preferences !== undefined && rows.plan.preferences === null) rows.plan.preferences = opts.preferences;
+  if (opts.details !== undefined && rows.plan.details === null) rows.plan.details = opts.details;
   if (opts.event) Object.assign(rows.plan, { goal_type: opts.event.config.goal, event_date: opts.event.config.eventDate, phase: opts.event.phase, details: goalDetails(opts.event) });
   if (active) unwrapMaybe(await db.from("plans").update({ is_active: false }).eq("user_id", userId).eq("is_active", true));
   const plan = unwrap(await db.from("plans").insert(rows.plan).select("*").single());

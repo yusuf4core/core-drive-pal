@@ -13,7 +13,16 @@ import {
   questionNumber,
   restoreOnboardingAnswers,
   showMarketingConsent,
+  nextStep,
+  previousStep,
+  ONBOARDING_STEPS,
+  engineAnswers,
+  profileGoalOf,
+  checkEventDate,
+  engineAnswersToSave,
+  savedEngineAnswers,
 } from "../src/onboarding-flow.ts";
+import { goalsForAge } from "../src/plan-engine.ts";
 
 const today = new Date(2026, 11, 9);
 const answers = (over = {}) => ({ ...defaultOnboardingAnswers(), dob: { d: "14", m: "03", y: "2000" }, goal: "build", experience: "intermediate", equipment: "gym", sex: "male", heightCm: "182", weightKg: "84", ...over });
@@ -71,9 +80,13 @@ describe("buildOnboardingResult", () => {
     expect(r.age).toBe(26);
     expect(r.intro).toBe("Built for building muscle, 4 days a week.");
     expect(r.plan.days.length).toBe(4);
-    expect(r.plan.preferences.experience).toBe("intermediate");
-    expect(r.week[0]).toEqual({ dayLabel: "Mon", title: r.plan.days[0].title, time: "18:30", minutes: r.plan.days[0].estMinutes });
-    expect(r.targets.protein).toBe(168);
+    expect(r.preferences.experience).toBe("intermediate");
+    expect(r.answers.experience).toBe("intermediate");
+    expect(r.week[0]).toEqual({ dayLabel: "Mon", title: r.plan.days[0].title, time: "18:30", minutes: r.plan.days[0].estMinutes, target: null });
+    // The engine's numbers: training-day targets, the same plan.
+    expect(r.targets).toEqual(r.engine.targets.training);
+    expect(r.plan).toBe(r.engine.programme);
+    expect(r.targets.protein).toBe(168); // 2.0 g/kg at 84 kg
     expect(r.cores.map((c) => c.id)).toEqual(["energy", "performance", "hydration", "recovery"]);
     expect(r.cores[1].target).toBe("4 sessions a week");
     expect(r.cores[2].target).toBe(`${(r.targets.waterMl / 1000).toFixed(1)} L a day`);
@@ -113,10 +126,13 @@ describe("small rules", () => {
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 17).minutes).toBe(60);
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 30).minutes).toBe(75);
   });
-  it("counts five questions", () => {
-    expect(QUESTIONS_INTRO).toBe("5 quick questions to build your plan");
+  it("counts seven questions, eight with an event", () => {
+    expect(QUESTIONS_INTRO).toBe("7 quick questions to build your plan");
     expect(questionNumber("birthday")).toBe(1);
-    expect(questionNumber("body")).toBe(5);
+    expect(questionNumber("event")).toBe(null);
+    expect(questionNumber("body")).toBe(7);
+    expect(questionNumber("body", { goal: "event" })).toBe(8);
+    expect(questionNumber("event", { goal: "event" })).toBe(3);
     expect(questionNumber("plan")).toBe(null);
   });
   it("shows the marketing box from 16", () => {
@@ -168,5 +184,104 @@ describe("weekdayLetter", () => {
     const r = buildOnboardingResult(answers({ trainingDays: 6 }), today);
     expect(r?.week.length).toBeGreaterThan(0);
     for (const row of r.week) expect(weekdayLetter(row.dayLabel)).toMatch(/^[MTWFS]$/);
+  });
+});
+
+describe("the plan engine questions", () => {
+  const event = (over = {}) => ({ id: "marathon", date: { d: "18", m: "04", y: "2027" }, level: {}, ...over });
+  it("asks about the event only after Train for an event", () => {
+    const goal = ONBOARDING_STEPS.indexOf("goal");
+    expect(ONBOARDING_STEPS[nextStep(goal, { goal: "build" })]).toBe("training");
+    expect(ONBOARDING_STEPS[nextStep(goal, { goal: "event" })]).toBe("event");
+    expect(ONBOARDING_STEPS[previousStep(ONBOARDING_STEPS.indexOf("training"), { goal: "build" })]).toBe("goal");
+    expect(ONBOARDING_STEPS[previousStep(ONBOARDING_STEPS.indexOf("training"), { goal: "event" })]).toBe("event");
+  });
+  it("waits for an event and its date, and a running level", () => {
+    const empty = defaultOnboardingAnswers();
+    expect(canContinue("event", empty)).toBe(false);
+    expect(canContinue("event", { ...empty, event: event({ date: { d: "18", m: "4", y: "" } }) })).toBe(false);
+    expect(canContinue("event", { ...empty, event: event() })).toBe(true);
+    expect(canContinue("cardio", empty)).toBe(false);
+    expect(canContinue("cardio", { ...empty, runningLevel: "none" })).toBe(true);
+    expect(canContinue("sessions", empty)).toBe(true);
+  });
+  it("checks the event date: 2 weeks to a year away", () => {
+    expect(checkEventDate(event(), today)).toEqual({ ok: true, date: "2027-04-18" });
+    expect(checkEventDate(event({ date: { d: "15", m: "12", y: "2026" } }), today).ok).toBe(false);
+    expect(checkEventDate(event({ date: { d: "1", m: "1", y: "2028" } }), today).ok).toBe(false);
+    expect(checkEventDate(null, today).ok).toBe(false);
+  });
+  it("passes every answer to the engine", () => {
+    const a = answers({ goal: "event", event: event({ level: { raceTime: { km: 21.1, seconds: 6300 } } }), sessionMinutes: 45, injuries: ["knee"], cardio: "cycle", runningLevel: "25-40", activity: "light", bestLifts: { squat: { weight: "100", reps: "5" } } });
+    const e = engineAnswers(a, today);
+    expect(e).toMatchObject({ goal: "event", event: { id: "marathon", date: "2027-04-18", level: { raceTime: { km: 21.1, seconds: 6300 } } }, sessionMinutes: 45, injuries: ["knee"], cardio: "cycle", runningLevel: "25-40", age: 26, weightKg: 84, activity: "light", bestLifts: { squat: { kg: 100, reps: 5 } } });
+    expect(engineAnswers({ ...a, event: event({ date: { d: "1", m: "1", y: "2020" } }) }, today)).toBe(null);
+  });
+  it("builds an event week and scores it as Get fitter for sport", () => {
+    const r = buildOnboardingResult(answers({ goal: "event", event: event(), runningLevel: "10-25" }), today);
+    expect(r.goal).toBe("perform");
+    expect(r.intro).toBe("Built for your marathon, 4 days a week.");
+    expect(r.week.some((w) => w.target)).toBe(true);
+  });
+  it("never cuts under 18: Lose fat is not offered, and is More energy if it gets through", () => {
+    expect(goalsForAge(17)).not.toContain("lose");
+    expect(goalsForAge(18)).toContain("lose");
+    const young = answers({ dob: { d: "1", m: "1", y: "2009" }, goal: "lose" });
+    expect(engineAnswers(young, today).goal).toBe("maintain");
+    expect(buildOnboardingResult(young, today).goal).toBe("maintain");
+    expect(profileGoalOf({ goal: "lose", age: 30 })).toBe("lose");
+  });
+  it("round-trips the new answers, and drops junk", () => {
+    const a = answers({ goal: "event", event: event({ level: { swim: "400-1500", size: "mid" } }), sessionMinutes: 90, injuries: ["hip", "knee"], cardio: "swim", runningLevel: "none", bestLifts: { bench: { weight: "80", reps: "5", exerciseId: "db-bench" } } });
+    expect(restoreOnboardingAnswers(JSON.parse(JSON.stringify(a)))).toEqual(a);
+    const junk = restoreOnboardingAnswers({ goal: "event", event: { id: "moon-run" }, sessionMinutes: 50, injuries: ["neck", "knee"], cardio: "fly", runningLevel: "lots" });
+    expect(junk).toMatchObject({ goal: "event", event: null, sessionMinutes: 60, injuries: ["knee"], cardio: "run", runningLevel: null });
+  });
+  it("keeps what the profile does not, with the plan, and rebuilds from it", () => {
+    const a = answers({ goal: "lose", sessionMinutes: 45, injuries: ["shoulder"], cardio: "walk", runningLevel: "none" });
+    const saved = JSON.parse(JSON.stringify(engineAnswersToSave(a)));
+    const profile = { date_of_birth: "2000-03-14", goal: "lose", experience: "intermediate", equipment: "gym", training_days: 4, sex: "male", activity: null, height_cm: 182, weight_kg: 84 };
+    const back = answersFromProfile(profile, "evening", saved);
+    expect(back).toMatchObject({ goal: "lose", sessionMinutes: 45, injuries: ["shoulder"], cardio: "walk", runningLevel: "none" });
+    expect(savedEngineAnswers(null)).toEqual({});
+    expect(savedEngineAnswers({ cardio: "row" })).toEqual({ cardio: "row" });
+  });
+});
+
+describe("the new questions’ choices", () => {
+  it("hides Lose fat under 18, and until the birthday is real", async () => {
+    const { goalOptionsFor, GOAL_OPTIONS } = await import("../src/onboarding-flow.ts");
+    expect(GOAL_OPTIONS.map((g) => g.id)).toEqual(["build", "perform", "maintain", "lean", "lose", "event"]);
+    expect(goalOptionsFor({ d: "14", m: "03", y: "2000" }, today).map((g) => g.id)).toContain("lose");
+    expect(goalOptionsFor({ d: "14", m: "03", y: "2009" }, today).map((g) => g.id)).not.toContain("lose");
+    expect(goalOptionsFor({ d: "", m: "", y: "" }, today).map((g) => g.id)).not.toContain("lose");
+  });
+  it("finds events by name and by the words people use", async () => {
+    const { searchEvents } = await import("../src/onboarding-flow.ts");
+    expect(searchEvents("")).toHaveLength(19);
+    expect(searchEvents("marathon")).toEqual(["half-marathon", "marathon", "ultra"]);
+    expect(searchEvents("triathlon distance")).toEqual(["tri-70-3", "tri-full"]);
+    expect(searchEvents("boxing")).toEqual(["combat"]);
+    expect(searchEvents("park")).toEqual(["5k"]);
+    expect(searchEvents("rugby")).toEqual(["team-season"]);
+    expect(searchEvents("zzz")).toEqual([]);
+  });
+  it("asks each event only its own level questions", async () => {
+    const { eventLevelQuestions } = await import("../src/onboarding-flow.ts");
+    expect(eventLevelQuestions("marathon")).toEqual(["race-time"]);
+    expect(eventLevelQuestions("tri-olympic")).toEqual(["race-time", "swim", "ride"]);
+    expect(eventLevelQuestions("sportive")).toEqual(["ride", "size"]);
+    expect(eventLevelQuestions("hiking-trek")).toEqual(["hike"]);
+    expect(eventLevelQuestions("powerlifting")).toEqual([]);
+  });
+  it("reads race times as people type them", async () => {
+    const { parseRaceTime, formatRaceTime } = await import("../src/onboarding-flow.ts");
+    expect(parseRaceTime("25:30")).toBe(1530);
+    expect(parseRaceTime("1:52:10")).toBe(6730);
+    expect(parseRaceTime("25")).toBe(null);
+    expect(parseRaceTime("25:75")).toBe(null);
+    expect(parseRaceTime("0:00")).toBe(null);
+    expect(formatRaceTime(1530)).toBe("25:30");
+    expect(formatRaceTime(6730)).toBe("1:52:10");
   });
 });

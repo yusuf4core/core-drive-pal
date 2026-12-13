@@ -75,15 +75,18 @@ describe("calories that follow the scales", () => {
   test("say when and why, in plain words", () => {
     expect(adapt()).toEqual({ date: TODAY, kcal: 140, message: "Your weight has held steady for 2 weeks, so we’ve raised your calories by 140 kcal." });
     expect(adapt({ weighIns: scales(0.8) }).message).toBe("Your weight has gone up for 2 weeks, so we’ve lowered your calories by 140 kcal.");
-    expect(adapt({ goal: "lean", weighIns: scales(-1.2) }).message).toBe("Your weight has gone down for 2 weeks, so we’ve raised your calories by 140 kcal.");
-    expect(adapt({ goal: "lean", weighIns: scales(-0.1) }).message).toStartWith("Your weight has gone down slowly for 2 weeks, so we’ve lowered");
+    expect(adapt({ goal: "lose", weighIns: scales(-1.2) }).message).toBe("Your weight has gone down for 2 weeks, so we’ve raised your calories by 140 kcal.");
+    expect(adapt({ goal: "lose", weighIns: scales(-0.1) }).message).toStartWith("Your weight has gone down slowly for 2 weeks, so we’ve lowered");
   });
 
   test("leave a weight that is moving as the goal expects", () => {
     expect(adapt({ weighIns: scales(0.2) })).toBeNull();
-    expect(adapt({ goal: "lean", weighIns: scales(-0.4) })).toBeNull();
+    expect(adapt({ goal: "lose", weighIns: scales(-0.4) })).toBeNull();
     expect(adapt({ goal: "maintain" })).toBeNull();
     expect(adapt({ goal: "perform" })).toBeNull();
+    // Recover better is at maintenance: a steady weight is right, and a falling one is raised back.
+    expect(adapt({ goal: "lean" })).toBeNull();
+    expect(adapt({ goal: "lean", weighIns: scales(-1.2) }).kcal).toBeGreaterThan(0);
   });
 
   test("change by at most 5% a week, and no more often", () => {
@@ -95,13 +98,13 @@ describe("calories that follow the scales", () => {
   });
 
   test("never go below the safe minimum, and never down for under 18s", () => {
-    const gaining = { goal: "lean", weighIns: scales(0.5) };
+    const gaining = { goal: "lose", weighIns: scales(0.5) };
     expect(adapt({ ...gaining, kcal: 1550 }).kcal).toBe(-50);
     expect(adapt({ ...gaining, kcal: 1500 })).toBeNull();
     expect(adapt({ ...gaining, kcal: 1400 })).toBeNull();
     expect(adapt({ ...gaining, sex: "female", kcal: 1260 }).kcal).toBe(-60);
     expect(adapt({ ...gaining, age: 17 })).toBeNull();
-    expect(adapt({ goal: "lean", weighIns: scales(-0.8), age: 17 }).kcal).toBeGreaterThan(0);
+    expect(adapt({ goal: "lose", weighIns: scales(-0.8), age: 17 }).kcal).toBeGreaterThan(0);
   });
 });
 

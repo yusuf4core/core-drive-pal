@@ -1,6 +1,6 @@
 // “How does your body usually respond?” and how calories adapt to what the scales say. Pure.
 // The answer only sets where calories start. After 14 days of weigh-ins, the member’s own weight decides.
-import type { GoalType, Sex } from "./goals.ts";
+import type { GoalType, ProfileGoalType, Sex } from "./goals.ts";
 import { dayNumber } from "./days.ts";
 
 export type BodyResponse = "hard-gain" | "between" | "easy-gain" | "not-sure";
@@ -48,9 +48,10 @@ const STEADY = 0.001;
 const KCAL_PER_KG = 7700;
 
 /** The weight change a week each goal aims for, as a share of bodyweight. Under 18s are never aimed down. */
-export function expectedWeeklyShare(goal: GoalType, age: number): number {
+export function expectedWeeklyShare(goal: ProfileGoalType, age: number): number {
   if (goal === "build") return 0.0025;
-  if (goal === "lean") return age < 18 ? 0 : -0.005;
+  // Lose fat aims down. Recover better is at maintenance (PLAN_ENGINE.md), so it holds weight like More energy.
+  if (goal === "lose") return age < 18 ? 0 : -0.005;
   return 0;
 }
 
@@ -78,7 +79,7 @@ export type AdaptInput = {
   weighIns: readonly WeighIn[];
   /** Changes made so far. */
   changes: ReadonlyArray<Pick<CalorieChange, "date" | "kcal">>;
-  goal: GoalType;
+  goal: ProfileGoalType;
   sex: Sex;
   age: number;
   /** The member’s calorie target now, with every change so far. */

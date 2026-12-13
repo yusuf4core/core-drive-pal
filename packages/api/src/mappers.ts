@@ -183,7 +183,8 @@ export function rowsToProgramme(plan: Tables<"plans">, sessions: Array<Tables<"p
         .sort((a, b) => a.position - b.position)
         .map((e): ExerciseTemplate => ({ id: e.exercise_id, name: currentExerciseName(e.exercise_id, e.name), sets: e.sets, reps: e.reps, targetRpe: Number(e.target_rpe), restSec: e.rest_sec, isLower: e.is_lower, alternatives: e.alternatives })),
     }));
-  return { id: plan.programme_id, goal: plan.goal, name: plan.name, daysPerWeek: plan.days_per_week, deloadEvery: plan.deload_every, summary: plan.summary, days };
+  // Plans lift by the gym goals: Lose fat lifts as More energy (plan-engine.ts gymGoal), so a plan never holds it.
+  return { id: plan.programme_id, goal: plan.goal === "lose" ? "maintain" : plan.goal, name: plan.name, daysPerWeek: plan.days_per_week, deloadEvery: plan.deload_every, summary: plan.summary, days };
 }
 
 export type WorkoutRows = {

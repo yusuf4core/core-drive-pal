@@ -418,7 +418,8 @@ export const ONBOARDING_LIFTS: readonly StandardLift[] = ["squat", "bench", "dea
 /** What the weight field means for each lift. Pull-ups take the weight added on a belt, 0 for bodyweight. */
 export const KNOWN_LIFT_HINT: Partial<Record<StandardLift, string>> = { "pull-up": "Added weight, 0 for bodyweight" };
 
-export type KnownLiftForm = Partial<Record<StandardLift, { weight: string; reps: string }>>;
+/** A row may be for an alternative to the lift (the swap buttons), by exercise id. */
+export type KnownLiftForm = Partial<Record<StandardLift, { weight: string; reps: string; exerciseId?: string }>>;
 
 /**
  * Turns the form into lifts to save. Empty rows are skipped. Reps run from 1 to 10, weights up to 500 kg; a row

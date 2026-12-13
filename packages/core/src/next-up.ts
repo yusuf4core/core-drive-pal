@@ -43,7 +43,15 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
   const missed = items.find((i) => i.status === "missed");
   if (missed) return { day: missed.day, when: "Catch up", isToday: false, ...base };
   const first = [...items].sort((a, b) => a.plannedWeekday - b.plannedWeekday)[0]!;
-  return { day: first.day, when: "Next week", isToday: false, ...base };
+  // A plan begun after this week's last session starts next week: tomorrow, when today is Sunday.
+  const when: NextUpWhen = base.sessionsThisWeek === 0 && today === 7 && first.plannedWeekday === 1 ? "Tomorrow" : "Next week";
+  return { day: first.day, when, isToday: false, ...base };
+}
+
+/** The line under Next up: the week so far, or when the plan starts, never “0 of 0 done”. */
+export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek" | "when">, planName: string): string {
+  if (next.sessionsThisWeek > 0) return `${planName}. ${next.doneThisWeek} of ${next.sessionsThisWeek} done this week.`;
+  return `${planName}. Your plan starts ${next.when === "Tomorrow" ? "tomorrow" : "next week"}.`;
 }
 
 export type SessionSummary = { kind: "cardio" | "strength"; title: string; detail: string };

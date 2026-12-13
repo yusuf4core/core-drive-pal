@@ -1,6 +1,6 @@
 // Compile-time check that database enums match the types in packages/core. Run by tsc (bun run --filter @4core/api typecheck).
 import type { Enums } from "../src/client";
-import type { ActivityLevel, DietType, GoalType, Sex } from "@4core/core/goals";
+import type { ActivityLevel, DietType, ProfileGoalType, Sex } from "@4core/core/goals";
 import type { LogSource, MealType } from "@4core/core/log";
 import type { PlanPreferences, Split } from "@4core/core/training-plan";
 import type { ProgrammeDay, LoggedSet } from "@4core/core/programmes";
@@ -17,7 +17,7 @@ const agree = <T extends true>(): T => true as T;
 
 export const checks = [
   agree<Same<Enums<"sex">, Sex>>(),
-  agree<Same<Enums<"goal_type">, GoalType>>(),
+  agree<Same<Enums<"goal_type">, ProfileGoalType>>(),
   agree<Same<Enums<"activity_level">, ActivityLevel>>(),
   agree<Same<Enums<"diet_type">, DietType>>(),
   agree<Same<Enums<"experience_level">, PlanPreferences["experience"]>>(),

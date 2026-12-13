@@ -116,7 +116,13 @@ export default function SessionScreen() {
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
           {cardio && gps && !doneId ? (
             <View style={{ gap: space.sm }}>
-              <Button label={gps === "ride" ? "Record ride" : "Record run"} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/run", params: { dayId: day.id, kind: gps } })} />
+              <Button label={gps === "ride" ? "Record ride" : gps === "walk" ? "Record walk" : "Record run"} icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/run", params: { dayId: day.id, kind: gps } })} />
+              <Button label="Log it instead" variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
+            </View>
+          ) : cardio && !doneId && !isOwnDay(day) ? (
+            // No GPS for this one (a row, a swim, mobility): a timer counts it, then it is logged.
+            <View style={{ gap: space.sm }}>
+              <Button label="Start timer" icon={<Play size={18} color={c.onAccent} />} onPress={() => router.push({ pathname: "/timer/[dayId]", params: { dayId: day.id } })} />
               <Button label="Log it instead" variant="ghost" onPress={() => router.push({ pathname: "/log/session", params: { dayId: day.id } })} />
             </View>
           ) : cardio ? <Button label={doneId ? "View session" : "Log session"} onPress={() => (doneId ? router.push({ pathname: "/workout/[id]", params: { id: doneId } }) : router.push({ pathname: "/log/session", params: { dayId: day.id } }))} /> : <Button label={resuming ? "Resume workout" : "Start workout"} icon={<Play size={18} color={c.onAccent} />} onPress={begin} disabled={!detail} />}
