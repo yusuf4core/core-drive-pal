@@ -203,14 +203,20 @@ export function activityEntry(input: ActivityInput): WorkoutEntry {
 export const isLoggedActivity = (w: Pick<WorkoutEntry, "cardio">): boolean => w.cardio?.source === "Manual" && !!w.cardio.activity && activityById(w.cardio.activity) !== null;
 
 /** extraActivityKcal for a day's finished workouts on the phone, as game-sync reads them. */
-export const dayActivityKcal = (day: ReadonlyArray<Pick<WorkoutEntry, "cardio" | "dayId">>): number =>
-  extraActivityKcal(day.map((w) => ({ dayId: w.dayId, activityKcal: isLoggedActivity(w) ? (w.cardio?.calories ?? 0) : 0 })));
+export const dayActivityKcal = (day: ReadonlyArray<Pick<WorkoutEntry, "cardio" | "dayId">>, goal?: string | null): number =>
+  extraActivityKcal(day.map((w) => ({ dayId: w.dayId, activityKcal: isLoggedActivity(w) ? (w.cardio?.calories ?? 0) : 0 })), goal);
+
+/** Share of an extra session's estimate added back: half for Lose fat, so the deficit holds; all of it otherwise. */
+export const LOSE_FAT_ADD_BACK = 0.5;
+export const activityAddBack = (goal: string | null | undefined): number => (goal === "lose" ? LOSE_FAT_ADD_BACK : 1);
 
 /**
  * Energy added to a day's Energy target by its logged activities: only extra ones (an activity that counts as the
- * planned session is already in the training-day target), at most ACTIVITY_DAY_KCAL_CAP. Scoring version 4 on.
+ * planned session is already in the training-day target), half for Lose fat, at most ACTIVITY_DAY_KCAL_CAP. Scoring
+ * version 4 on. This is separate from burn back (goals.ts), which alone adds watch and GPS calories, only when the
+ * member turns it on and never under 18. Daily active calories and steps from a watch are never added.
  */
-export function extraActivityKcal(day: ReadonlyArray<{ dayId?: string | null | undefined; activityKcal?: number | null | undefined }>): number {
+export function extraActivityKcal(day: ReadonlyArray<{ dayId?: string | null | undefined; activityKcal?: number | null | undefined }>, goal?: string | null): number {
   const sum = day.filter((w) => w.dayId === "own-session").reduce((n, w) => n + Math.max(0, w.activityKcal ?? 0), 0);
-  return Math.min(ACTIVITY_DAY_KCAL_CAP, Math.round(sum));
+  return Math.min(ACTIVITY_DAY_KCAL_CAP, Math.round(sum * activityAddBack(goal)));
 }

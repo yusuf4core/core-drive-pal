@@ -314,7 +314,9 @@ and 6 moderate, 7 and up hard), and optionally how far and a note.
   come from the 2024 Adult Compendium (Herrmann et al. 2024), one code per effort (table below). With no weight saved, 65 kg
   (women) or 80 kg (men).
 - **Energy core:** from scoring version 4, an extra activity’s energy is added to that day’s calorie target, as
-  carbohydrate, at most 1,000 kcal a day. An activity that counts as the planned session adds nothing more: the
+  carbohydrate, at most 1,000 kcal a day. For Lose fat only half the estimate is added back, so the deficit holds.
+  This is not burn back: calories from a watch, GPS or an imported workout are only added when the member turns burn
+  back on in Settings (off by default, never under 18), and daily active calories and steps are never added. An activity that counts as the planned session adds nothing more: the
   training-day target already has it. The phone and game-sync use the same rule.
 - **Performance and XP:** it is saved as a finished workout, so it goes through the workout rules: 50 XP, at most 2
   workouts a day, inside the daily XP cap.

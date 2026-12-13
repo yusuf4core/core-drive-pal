@@ -173,6 +173,9 @@ describe("replay rows", () => {
     expect(withSwim.carbs - plain.carbs).toBe(110);
     expect(withSwim.protein).toBe(plain.protein);
     expect(targetsBy(v3, input.profile, 30, false, 440)).toEqual(targetsBy(v3, input.profile, 30, false));
+    const { extraActivityKcal } = await import("../src/activities.ts");
+    expect(extraActivityKcal(input.workouts, "lose")).toBe(220);
+    expect(extraActivityKcal(input.workouts, "build")).toBe(440);
   });
 
   test("a live workout counts for nothing until it is finished", async () => {

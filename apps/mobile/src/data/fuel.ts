@@ -128,7 +128,7 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     burnBack: s.burnBack === true,
     // Log activity energy is added on its own (as game-sync does), so burn back leaves it out.
     burnedKcal: (s.workouts ?? []).filter((w) => w.date === day && !isLoggedActivity(w)).reduce((n, w) => n + (w.cardio?.calories ?? 0), 0),
-    activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day)),
+    activityKcal: dayActivityKcal((s.workouts ?? []).filter((w) => w.date === day), s.profile.goal),
   });
 }
 
