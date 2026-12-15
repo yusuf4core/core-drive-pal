@@ -3,7 +3,7 @@
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
 import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
@@ -491,6 +491,54 @@ export function leagueScene(l: LeagueShare, o: { style: ShareStyle; size: ShareS
       { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
       { kind: "fade", x: 0, y: 0, w: width, h: height * 0.7, colour: look.text, from: o.style === "dark" ? 0.3 : 0.2, to: 0 },
       ...topRow(l.firstName, l.date, t, safe.top),
+      ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
+      ...signOff(t, o.size),
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- 1v1
+
+/**
+ * A settled 1v1: what it was, how it ended, and the two counts side by side. The other side is "Them": the card never
+ * names the friend, and shows nothing but the counts.
+ */
+export function oneOnOneScene(r: OneOnOneShare, o: { style: ShareStyle; size: ShareSize }): Scene {
+  const t = THEMES[o.style];
+  const { width, height } = SHARE_SIZES[o.size];
+  const safe = SAFE[o.size];
+  const top = safe.top + TOP_H + (o.size === "story" ? 64 : 52);
+  const room = contentBottom(o.size) - top;
+  const centred = { x: W / 2, anchor: "middle" as const };
+  const panelH = o.size === "story" ? 420 : 340;
+  const half = (INNER - 32) / 2;
+  const side = (x: number, label: string, value: string, lead: boolean): Node[] => {
+    const v = fit(value, "Saira_700Bold", { max: half - 64, size: o.size === "story" ? 200 : 170, min: 72, maxLines: 1 });
+    return [
+      { kind: "rect", x, y: 0, w: half, h: panelH, r: 40, fill: t.panel, ...(lead ? { stroke: t.accent, strokeWidth: 6 } : {}) },
+      { kind: "text", x: x + half / 2, y: 92, text: label, font: "Geist_600SemiBold", size: 40, fill: lead ? t.accent : t.muted, anchor: "middle" },
+      { kind: "text", x: x + half / 2, y: Math.round(panelH / 2 + 40 + v.size * 0.37), text: v.lines[0] ?? value, font: "Saira_700Bold", size: v.size, fill: t.text, anchor: "middle" },
+    ];
+  };
+  const mine = Number(r.mine.replace(/,/g, ""));
+  const theirs = Number(r.theirs.replace(/,/g, ""));
+  const scores: Block = { h: panelH, draw: (y) => [{ kind: "group", x: 0, y, scale: 1, nodes: [...side(MARGIN, "Me", r.mine, mine >= theirs), ...side(MARGIN + half + 32, "Them", r.theirs, theirs >= mine)] }] };
+  const blocks = [
+    textBlock(r.eyebrow, { font: "Geist_600SemiBold", size: 40, min: 32, fill: t.accent, ...centred }),
+    gap(20),
+    textBlock(r.title, { font: "Saira_700Bold", size: o.size === "story" ? 132 : 112, min: 72, fill: t.text, ...centred }),
+    gap(o.size === "story" ? 72 : 48),
+    scores,
+    gap(o.size === "story" ? 64 : 44),
+    textBlock(r.body, { font: "Geist_500Medium", size: 44, min: 34, lines: 2, fill: t.muted, leading: 1.3, ...centred }),
+  ];
+  return {
+    width,
+    height,
+    nodes: [
+      { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
+      { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.accent, from: o.style === "dark" ? 0.28 : 0.18, to: 0 },
+      ...topRow(r.firstName, r.date, t, safe.top),
       ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
       ...signOff(t, o.size),
     ],

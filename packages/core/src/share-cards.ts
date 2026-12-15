@@ -1,6 +1,7 @@
 // What goes on each share card: the words and numbers, worked out from a workout. How a card is drawn lives in the app
 // (apps/mobile/src/components/share). Two privacy rules hold everywhere: a first name only (none under 16), and
 // never the member's bodyweight. Progress photos are never offered as a default. Pure.
+import { oneOnOneMetric, scoreText, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 import { exerciseById, canonicalExerciseId } from "./exercises.ts";
 import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
@@ -240,6 +241,25 @@ export function leagueShare(r: Omit<LeagueResult, "weekKey"> & { weekKey?: strin
   if (r.outcome === "stayed") return { ...said, title: `Held ${tier}`, body: `${finishedText(r)}.` };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
   return { ...said, title: `Back to ${tier}`, body: `${up > 1 ? `Top ${up}` : "First place"} next week moves me up.` };
+}
+
+/** A settled 1v1, as the member would share it. The two counts only: never the friend's name, food, body or health data. */
+export type OneOnOneShare = { firstName: string | null; date: string | null; eyebrow: string; title: string; mine: string; theirs: string; body: string; outcome: OneOnOneOutcome };
+
+export function oneOnOneShare(r: { metric: OneOnOneMetric; outcome: OneOnOneOutcome; myScore: number; theirScore: number; endsOn: string | null }, who: { firstName: string | null | undefined; age: number }): OneOnOneShare {
+  const info = oneOnOneMetric(r.metric)!;
+  const title = r.outcome === "win" ? "1v1 won" : r.outcome === "draw" ? "1v1 drawn" : "1v1 done";
+  const n = (x: number) => x.toLocaleString("en-GB");
+  return {
+    firstName: shareName(who.firstName, who.age),
+    date: r.endsOn ? shareDate(r.endsOn) : null,
+    eyebrow: `My 1v1 · ${info.title}`,
+    title,
+    mine: n(r.myScore),
+    theirs: n(r.theirScore),
+    body: `${scoreText(r.metric, r.myScore)} in 7 days.`,
+    outcome: r.outcome,
+  };
 }
 
 /** The stats picked for a photo or sticker: the first three to begin with. */
