@@ -287,6 +287,7 @@ function RootStack() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
+        {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />
