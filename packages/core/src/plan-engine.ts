@@ -146,6 +146,8 @@ export type PlanAnswers = {
   experience: Experience;
   days: number;
   sessionMinutes: SessionLength;
+  /** False when the length was set from the goal, not picked: the plan then never says "not the 60 you chose". */
+  sessionMinutesChosen?: boolean;
   timeSlot: TimeSlot;
   equipment: Equipment;
   sex: Sex;
@@ -1093,7 +1095,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     deload,
     volume: { band, sets: Object.fromEntries(PRIMARY_GROUPS.map((m) => [m, sets[m]])) },
     startLoads: startLoads(sessions, a.bestLifts),
-    lengthNote: sessionLengthNote(sessions, a.sessionMinutes, volume < 1),
+    lengthNote: a.sessionMinutesChosen === false ? null : sessionLengthNote(sessions, a.sessionMinutes, volume < 1),
     notes,
   };
 }

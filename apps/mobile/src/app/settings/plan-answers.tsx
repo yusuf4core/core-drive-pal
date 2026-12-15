@@ -1,7 +1,8 @@
 // Plan answers: the goal, days, session length, equipment and injuries the plan is made from. Change any, then
 // Rebuild my plan makes it again. Nothing changes until then.
 import { currentPlanAnswers, rebuildPlanWithAnswers } from "@4core/api";
-import { EQUIPMENT_OPTIONS, GOAL_OPTIONS, SESSION_LENGTH_OPTIONS, type OnboardingAnswers } from "@4core/core/onboarding-flow";
+import { ageOn } from "@4core/core/game-replay";
+import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -16,7 +17,7 @@ import { db } from "@/lib/supabase";
 import { Button, Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
-type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "equipment" | "injuries">;
+type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries">;
 const DAYS = [2, 3, 4, 5, 6] as const;
 
 export default function PlanAnswersScreen() {
@@ -29,13 +30,18 @@ export default function PlanAnswersScreen() {
   const [busy, setBusy] = useState(false);
   const a = saved.data ? { ...saved.data, ...edit } : null;
   const changed = Object.keys(edit).length > 0;
+  // Until chosen, the length comes from the goal. Under 18s are offered up to 60 minutes.
+  const age = a ? ageOn(`${a.dob.y}-${a.dob.m}-${a.dob.d}`, Date.now()) : 30;
+  const minutes = a ? effectiveSessionMinutes(a, age) : 60;
+  const lengths = fineTuneSessionLengths(age);
   const set = (patch: Partial<Editable>) => {
     haptic.selection();
     setEdit((e) => ({ ...e, ...patch }));
   };
   const toggleInjury = (i: Injury) => {
     const now = a?.injuries ?? [];
-    set({ injuries: now.includes(i) ? now.filter((x) => x !== i) : [...now, i] });
+    const injuries = now.includes(i) ? now.filter((x) => x !== i) : [...now, i];
+    set({ injuries, injuryAnswer: injuries.length ? "yes" : "no" });
   };
 
   const rebuild = async (replaceOwn = false) => {
@@ -73,7 +79,7 @@ export default function PlanAnswersScreen() {
           </ListGroup>
           <ListGroup title="Your week">
             <ListRow label="Days a week" value={`${a.trainingDays}`} onPress={() => pickFrom("Days a week", DAYS, (d) => `${d} days`, (d) => set({ trainingDays: d }))} />
-            <ListRow label="Session length" value={`${a.sessionMinutes} min`} onPress={() => pickFrom("Session length", SESSION_LENGTH_OPTIONS.map((o) => o.id), (m) => `${m} min`, (m) => set({ sessionMinutes: m }))} />
+            <ListRow label="Session length" value={`${minutes} min`} onPress={() => pickFrom("Session length", lengths, (m) => `${m} min`, (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
           </ListGroup>
           <ListGroup title="Equipment">
             {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}

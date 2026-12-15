@@ -19,6 +19,7 @@ import {
   EVENTS,
   HIKE_LEVELS,
   INJURIES,
+  INJURY_LABELS,
   RIDE_LEVELS,
   RUNNING_LEVELS,
   SESSION_LENGTHS,
@@ -34,10 +35,12 @@ import {
   type RunningLevel,
   type SessionLength,
   strengthBand,
+  YOUTH_MAX_MINUTES,
 } from "./plan-engine.ts";
 import type { PlanGoal } from "./plan-nutrition.ts";
 
 export type Experience = PlanPreferences["experience"];
+export type InjuryAnswer = "no" | "yes";
 export type Equipment = PlanPreferences["equipment"];
 
 /** “Train for an event”: which event, its date as typed, and where the member is now. */
@@ -47,10 +50,16 @@ export type OnboardingAnswers = Omit<PendingOnboarding, "goal"> & {
   /** One of the five goals, or Train for an event. Lose fat is not offered under 18 (goalsForAge). */
   goal: EngineGoal | null;
   event: OnboardingEvent | null;
-  /** “How long can you train?”, in minutes. */
+  /** Session length in minutes. Not asked in onboarding: set from the goal until chosen on Fine-tune your plan. */
   sessionMinutes: SessionLength;
-  /** “Anything to work around?”, any number of them. */
+  /** Whether the member chose the session length. Until then it comes from the goal (defaultSessionMinutes). */
+  sessionMinutesChosen: boolean;
+  /** “Any injuries or pain?”: no, yes, or not answered yet. */
+  injuryAnswer: InjuryAnswer | null;
+  /** Where it hurts, only after Yes. Yes with none picked is finished on Fine-tune your plan. */
   injuries: Injury[];
+  /** “Skip, work it out from my first sessions” on best lifts. */
+  liftsSkipped: boolean;
   /** “Favourite cardio?” */
   cardio: CardioChoice;
   /** “How much do you run now?”, null until answered. */
@@ -100,11 +109,26 @@ export const ACTIVITY_OPTIONS: ReadonlyArray<{ id: ActivityLevel; label: string 
 export const HEIGHT_RANGE_CM = [100, 250] as const;
 export const WEIGHT_RANGE_KG = [30, 300] as const;
 
-/** The native flow asks seven questions, eight with an event. The web demo asks three (see ONBOARDING_QUESTION_COUNT). */
+/**
+ * The native flow has seven question screens, eight with an event (birthday, goal, training, experience, cardio,
+ * about you, best lifts). The web demo asks three (see ONBOARDING_QUESTION_COUNT).
+ */
 export const NATIVE_QUESTION_COUNT = 7;
 
-/** Shown once, on the first question. The segmented bar shows progress from there. */
-export const QUESTIONS_INTRO = `${NATIVE_QUESTION_COUNT} quick questions to build your plan`;
+/** On the first screen. Never says it stays free forever. */
+export const FREE_LINE = "Free to use. No card needed.";
+
+/** Session length until the member chooses one: 45 to 60 minutes by goal, never over 60 for under 18s. */
+export function defaultSessionMinutes(goal: EngineGoal | null, age: number): SessionLength {
+  const byGoal: SessionLength = goal === "build" || goal === "perform" || goal === "event" ? 60 : 45;
+  return age < 18 ? (Math.min(YOUTH_MAX_MINUTES, byGoal) as SessionLength) : byGoal;
+}
+
+/** The session length a plan is built with: the member's choice, or the goal's default. Capped at 60 under 18. */
+export function effectiveSessionMinutes(a: Pick<OnboardingAnswers, "goal" | "sessionMinutes" | "sessionMinutesChosen">, age: number): SessionLength {
+  const m = a.sessionMinutesChosen ? a.sessionMinutes : defaultSessionMinutes(a.goal, age);
+  return (age < 18 ? Math.min(YOUTH_MAX_MINUTES, m) : m) as SessionLength;
+}
 
 export function defaultOnboardingAnswers(): OnboardingAnswers {
   return {
@@ -112,7 +136,10 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     goal: null,
     event: null,
     sessionMinutes: 60,
+    sessionMinutesChosen: false,
+    injuryAnswer: null,
     injuries: [],
+    liftsSkipped: false,
     cardio: "run",
     runningLevel: null,
     experience: null,
@@ -153,7 +180,10 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     goal: pickOrNull(r["goal"], goals),
     event: restoreEvent(r["event"]),
     sessionMinutes: SESSION_LENGTHS.includes(Number(r["sessionMinutes"]) as SessionLength) ? (Number(r["sessionMinutes"]) as SessionLength) : base.sessionMinutes,
+    sessionMinutesChosen: r["sessionMinutesChosen"] === true,
+    injuryAnswer: pickOrNull(r["injuryAnswer"], ["no", "yes"] as const),
     injuries: Array.isArray(r["injuries"]) ? INJURIES.filter((i) => (r["injuries"] as unknown[]).includes(i)) : [],
+    liftsSkipped: r["liftsSkipped"] === true,
     cardio: pick(r["cardio"], CARDIO_CHOICES, base.cardio),
     runningLevel: pickOrNull(r["runningLevel"], RUNNING_LEVELS),
     trainingDays,
@@ -241,8 +271,8 @@ export function weekdayLetter(label: string): string {
 }
 
 /** Plan preferences from the answers. Under 18s keep sessions to 60 minutes, as the plan settings do. */
-export function onboardingPlanPreferences(a: Pick<OnboardingAnswers, "split" | "experience" | "equipment"> & Partial<Pick<OnboardingAnswers, "sessionMinutes" | "injuries">>, age: number): PlanPreferences {
-  const minutes = a.sessionMinutes ?? DEFAULT_PLAN_PREFS.minutes;
+export function onboardingPlanPreferences(a: Pick<OnboardingAnswers, "split" | "experience" | "equipment"> & Partial<Pick<OnboardingAnswers, "goal" | "sessionMinutes" | "sessionMinutesChosen" | "injuries">>, age: number): PlanPreferences {
+  const minutes = a.sessionMinutes === undefined ? DEFAULT_PLAN_PREFS.minutes : effectiveSessionMinutes({ goal: a.goal ?? null, sessionMinutes: a.sessionMinutes, sessionMinutesChosen: a.sessionMinutesChosen ?? true }, age);
   return {
     ...DEFAULT_PLAN_PREFS,
     split: a.split ?? "auto",
@@ -294,7 +324,8 @@ export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): P
     event,
     experience: a.experience ?? base.experience,
     days: a.trainingDays,
-    sessionMinutes: birthday.age < 18 ? (Math.min(60, a.sessionMinutes) as SessionLength) : a.sessionMinutes,
+    sessionMinutes: effectiveSessionMinutes(a, birthday.age),
+    sessionMinutesChosen: a.sessionMinutesChosen,
     timeSlot: a.timeSlot ?? base.timeSlot,
     equipment: a.equipment ?? base.equipment,
     sex: a.sex ?? "male",
@@ -305,7 +336,7 @@ export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): P
     bodyResponse: a.bodyResponse,
     bestLifts: bestLiftsOf(a.bestLifts ?? {}),
     runningLevel: a.runningLevel ?? base.runningLevel,
-    injuries: [...a.injuries],
+    injuries: a.injuryAnswer === "no" ? [] : [...a.injuries],
     cardio: a.cardio,
   };
 }
@@ -355,14 +386,18 @@ export function showMarketingConsent(age: number): boolean {
   return !ageBandDefaults(age).hideMarketingCheckbox;
 }
 
-/** Order of the native onboarding screens. Index is the saved `step`. */
+/**
+ * Order of the native onboarding screens. Index is the saved `step`. "sessions" (session length) is no longer shown:
+ * it stays in the list so a step saved by an older version still opens the same screen.
+ */
 export const ONBOARDING_STEPS = ["welcome", "birthday", "goal", "event", "training", "experience", "sessions", "cardio", "body", "lifts", "plan", "first-log", "save", "check-email"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
-const QUESTIONS: readonly OnboardingStep[] = ["birthday", "goal", "event", "training", "experience", "sessions", "cardio", "body"];
+const QUESTIONS: readonly OnboardingStep[] = ["birthday", "goal", "event", "training", "experience", "cardio", "body", "lifts"];
 
-/** Whether a step is shown for these answers: the event step only after Train for an event. */
+/** Whether a step is shown for these answers: the event step only after Train for an event, and never session length. */
 export function stepShown(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal">): boolean {
+  if (step === "sessions") return false;
   return step !== "event" || a.goal === "event";
 }
 
@@ -387,6 +422,17 @@ export function questionNumber(step: OnboardingStep, a: Pick<OnboardingAnswers, 
   return n === -1 ? null : n + 1;
 }
 
+/** How many question screens these answers show: 7, or 8 with an event. */
+export function questionTotal(a: Pick<OnboardingAnswers, "goal"> = { goal: null }): number {
+  return QUESTIONS.filter((q) => stepShown(q, a)).length;
+}
+
+/** “Step 3 of 7” on a question screen, or null on any other. */
+export function stepLabel(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal">): string | null {
+  const n = questionNumber(step, a);
+  return n === null ? null : `Step ${n} of ${questionTotal(a)}`;
+}
+
 /**
  * Whether a question has an answer, so its Continue button can be used. Choosing an option never moves
  * on by itself. Training starts answered (split, days and time have defaults), and height and weight
@@ -405,7 +451,7 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
     case "training":
       return a.trainingDays >= 2 && a.trainingDays <= 6 && Boolean(a.timeSlot);
     case "experience":
-      return a.experience !== null && a.equipment !== null;
+      return a.experience !== null && a.equipment !== null && a.injuryAnswer !== null;
     case "body":
       return a.sex !== null;
     default:
@@ -455,10 +501,24 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
 }
 
 /** What the engine needs that the profile does not keep: saved with the plan (plans.preferences.engine). */
-export type SavedEngineAnswers = Pick<OnboardingAnswers, "goal" | "event" | "sessionMinutes" | "injuries" | "cardio" | "runningLevel" | "bestLifts">;
+export type SavedEngineAnswers = Pick<
+  OnboardingAnswers,
+  "goal" | "event" | "sessionMinutes" | "sessionMinutesChosen" | "injuryAnswer" | "injuries" | "liftsSkipped" | "cardio" | "runningLevel" | "bestLifts"
+>;
 
 export function engineAnswersToSave(a: OnboardingAnswers): SavedEngineAnswers {
-  return { goal: a.goal, event: a.event, sessionMinutes: a.sessionMinutes, injuries: a.injuries, cardio: a.cardio, runningLevel: a.runningLevel, bestLifts: a.bestLifts };
+  return {
+    goal: a.goal,
+    event: a.event,
+    sessionMinutes: a.sessionMinutes,
+    sessionMinutesChosen: a.sessionMinutesChosen,
+    injuryAnswer: a.injuryAnswer,
+    injuries: a.injuries,
+    liftsSkipped: a.liftsSkipped,
+    cardio: a.cardio,
+    runningLevel: a.runningLevel,
+    bestLifts: a.bestLifts,
+  };
 }
 
 /** Reads saved engine answers back, dropping anything malformed. Only fields present come back. */
@@ -470,6 +530,10 @@ export function savedEngineAnswers(raw: unknown): Partial<SavedEngineAnswers> {
     ...(has("goal") && r.goal ? { goal: r.goal } : {}),
     ...(has("event") ? { event: r.event } : {}),
     ...(has("sessionMinutes") ? { sessionMinutes: r.sessionMinutes } : {}),
+    // Plans saved before these were asked: the session length was chosen, injuries were ticked or not, nothing skipped.
+    ...(has("sessionMinutes") ? { sessionMinutesChosen: has("sessionMinutesChosen") ? r.sessionMinutesChosen : true } : {}),
+    ...(has("injuryAnswer") ? { injuryAnswer: r.injuryAnswer } : has("injuries") ? { injuryAnswer: r.injuries.length ? "yes" : "no" } : {}),
+    ...(has("liftsSkipped") ? { liftsSkipped: r.liftsSkipped } : {}),
     ...(has("injuries") ? { injuries: r.injuries } : {}),
     ...(has("cardio") ? { cardio: r.cardio } : {}),
     ...(has("runningLevel") ? { runningLevel: r.runningLevel } : {}),
@@ -549,6 +613,12 @@ export function readEngineSetup(preferences: unknown): { answers: Partial<SavedE
   if (!engine || typeof engine !== "object") return null;
   const start = (engine as Record<string, unknown>)["startDate"];
   return { answers: savedEngineAnswers(engine), startDate: typeof start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : "" };
+}
+
+/** The session length the member picked, for the "not the 60 you chose" note. Null when it was set from the goal. */
+export function chosenSessionMinutes(answers: Partial<Pick<SavedEngineAnswers, "sessionMinutes" | "sessionMinutesChosen">> | null | undefined): number | null {
+  if (!answers || answers.sessionMinutesChosen === false) return null;
+  return answers.sessionMinutes ?? null;
 }
 
 /** Which week a saved engine plan holds, from plans.details. */
@@ -694,4 +764,47 @@ export const SESSION_LENGTH_OPTIONS: ReadonlyArray<{ id: SessionLength; label: s
 export function sessionLengthsFor(dob: Dob, today: Date = new Date()): typeof SESSION_LENGTH_OPTIONS {
   const b = checkBirthday(dob, today);
   return b.ok && b.age >= 18 ? SESSION_LENGTH_OPTIONS : SESSION_LENGTH_OPTIONS.filter((o) => o.id <= 60);
+}
+
+// ---------------------------------------------------------------- Fine-tune your plan
+
+export type FineTuneId = "session-length" | "best-lifts" | "injuries";
+export type FineTuneItem = { id: FineTuneId; label: string; value: string; open: boolean };
+export type FineTune = { items: FineTuneItem[]; open: boolean };
+
+/**
+ * The Fine-tune your plan card on Train: what onboarding left out or the member skipped. Session length (from the
+ * goal until chosen), best lifts (worked out from the first sessions when skipped) and where an injury is (after Yes).
+ * `open` is true while any of them is still to do. A plan saved before these existed has nothing to do.
+ */
+export function fineTune(a: Partial<SavedEngineAnswers> | null, age: number): FineTune {
+  const minutes = effectiveSessionMinutes({ goal: a?.goal ?? null, sessionMinutes: a?.sessionMinutes ?? 60, sessionMinutesChosen: a?.sessionMinutesChosen ?? true }, age);
+  const lifts = knownLiftsFromForm(a?.bestLifts ?? {}).lifts.length;
+  const injuries = a?.injuries ?? [];
+  const items: FineTuneItem[] = [
+    {
+      id: "session-length",
+      label: "Session length",
+      value: a?.sessionMinutesChosen === false ? `${minutes} min, set from your goal` : `${minutes} min`,
+      open: a?.sessionMinutesChosen === false,
+    },
+    {
+      id: "best-lifts",
+      label: "Best lifts",
+      value: lifts ? `${lifts} added` : a?.liftsSkipped ? "Working it out from your first sessions" : "None added",
+      open: a?.liftsSkipped === true && lifts === 0,
+    },
+    {
+      id: "injuries",
+      label: "Injuries or pain",
+      value: injuries.length ? injuries.map((i) => INJURY_LABELS[i]).join(", ") : a?.injuryAnswer === "yes" ? "Tell us where" : "None",
+      open: a?.injuryAnswer === "yes" && injuries.length === 0,
+    },
+  ];
+  return { items, open: items.some((i) => i.open) };
+}
+
+/** Session lengths offered on Fine-tune your plan: 30 to 90 minutes in 15 minute steps, up to 60 under 18. */
+export function fineTuneSessionLengths(age: number): SessionLength[] {
+  return SESSION_LENGTHS.filter((m) => age >= 18 || m <= YOUTH_MAX_MINUTES);
 }
