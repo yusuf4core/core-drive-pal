@@ -19,7 +19,6 @@ import {
   EVENTS,
   HIKE_LEVELS,
   INJURIES,
-  INJURY_LABELS,
   RIDE_LEVELS,
   RUNNING_LEVELS,
   SESSION_LENGTHS,
@@ -79,7 +78,19 @@ export type OnboardingAnswers = Omit<PendingOnboarding, "goal"> & {
   step: number;
   /** “Know your best lifts?”, optional. Kept as typed. Saved as known lifts: they fill the map but never earn XP. */
   bestLifts: KnownLiftForm;
+  /** Questions the member skipped. Each one shows on Getting started until answered or dismissed. */
+  skipped: SkippableStep[];
 };
+
+/** Every question but the birthday (the 16+ gate) can be skipped. The account and its health-data tick cannot. */
+export const SKIPPABLE_STEPS = ["goal", "training", "experience", "cardio", "body", "lifts"] as const;
+export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
+
+/** Days a week and goal when either was skipped: a starter plan anyone can follow. */
+export const STARTER_DAYS = 3;
+export const STARTER_GOAL: EngineGoal = "maintain";
+export const STARTER_NAME = "Starter plan";
+export const STARTER_LINE = "Starter plan, finish setting up to make it yours";
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
   { id: "beginner", label: "New to it", desc: "Under a year of regular training." },
@@ -152,6 +163,7 @@ export function defaultOnboardingAnswers(): OnboardingAnswers {
     firstDrinkDay: null,
     step: 0,
     bestLifts: {},
+    skipped: [],
   };
 }
 
@@ -202,6 +214,7 @@ export function restoreOnboardingAnswers(raw: unknown): OnboardingAnswers {
     heightCm: text(r["heightCm"], 5).replace(/[^\d.]/g, ""),
     weightKg: text(r["weightKg"], 5).replace(/[^\d.]/g, ""),
     bestLifts: restoreBestLifts(r["bestLifts"]),
+    skipped: Array.isArray(r["skipped"]) ? SKIPPABLE_STEPS.filter((x) => (r["skipped"] as unknown[]).includes(x)) : [],
     firstDrinkDay: typeof r["firstDrinkDay"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r["firstDrinkDay"]) ? r["firstDrinkDay"] : null,
     step: Number.isInteger(step) && step >= 0 && step < ONBOARDING_STEPS.length ? step : 0,
   };
@@ -260,6 +273,8 @@ export type OnboardingResult = {
   targets: DailyTargets;
   week: Array<{ dayLabel: string; title: string; time: string; minutes: number; target: string | null }>;
   cores: CoreTarget[];
+  /** Goal or days were skipped: the plan is named Starter plan until both are answered. */
+  starter: boolean;
 };
 
 /**
@@ -317,13 +332,13 @@ export function engineAnswers(a: OnboardingAnswers, today: Date = new Date()): P
     event = { id: a.event.id, date: date.date, level: a.event.level };
   }
   const base = defaultPlanAnswers();
-  const goal = a.goal ?? "build";
+  const goal = a.goal ?? STARTER_GOAL;
   return {
     ...base,
     goal: goal === "lose" && birthday.age < 18 ? "maintain" : goal,
     event,
     experience: a.experience ?? base.experience,
-    days: a.trainingDays,
+    days: a.skipped.includes("training") ? STARTER_DAYS : a.trainingDays,
     sessionMinutes: effectiveSessionMinutes(a, birthday.age),
     sessionMinutesChosen: a.sessionMinutesChosen,
     timeSlot: a.timeSlot ?? base.timeSlot,
@@ -355,7 +370,8 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   const answers = engineAnswers(a, today);
   if (!answers) return null;
   const engine = buildEnginePlan(answers, { today: dayKey(today), ...(opts.startDate ? { startDate: opts.startDate } : {}) });
-  const plan = engine.programme;
+  const starter = isStarterPlan(a);
+  const plan = starter ? { ...engine.programme, name: STARTER_NAME } : engine.programme;
   const targets = engine.targets.training;
   const goal = profileGoalOf(answers);
   const sessions = engine.week.filter((d) => d.session);
@@ -365,7 +381,8 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   return {
     age: answers.age,
     goal,
-    intro: `Built for ${what}, ${plan.days.length} days a week.`,
+    intro: starter ? `${STARTER_LINE}.` : `Built for ${what}, ${plan.days.length} days a week.`,
+    starter,
     plan,
     preferences: onboardingPlanPreferences(a, answers.age),
     answers,
@@ -395,9 +412,12 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 const QUESTIONS: readonly OnboardingStep[] = ["birthday", "goal", "event", "training", "experience", "cardio", "body", "lifts"];
 
-/** Whether a step is shown for these answers: the event step only after Train for an event, and never session length. */
+/**
+ * Whether a step is shown for these answers: the event step only after Train for an event. Never session length or the
+ * first glass of water (now on Getting started): both stay in the list so a saved step index still opens the same screen.
+ */
 export function stepShown(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal">): boolean {
-  if (step === "sessions") return false;
+  if (step === "sessions" || step === "first-log") return false;
   return step !== "event" || a.goal === "event";
 }
 
@@ -459,6 +479,52 @@ export function canContinue(step: OnboardingStep, a: OnboardingAnswers): boolean
   }
 }
 
+/** Which skippable question a step belongs to. Skipping the event step skips the goal: an event needs its date. */
+export function skippableOf(step: OnboardingStep): SkippableStep | null {
+  if (step === "event") return "goal";
+  return (SKIPPABLE_STEPS as readonly string[]).includes(step) ? (step as SkippableStep) : null;
+}
+
+/** Whether a step has a Skip: every question but the birthday. */
+export function canSkip(step: OnboardingStep): boolean {
+  return skippableOf(step) !== null;
+}
+
+const withSkipped = (list: readonly SkippableStep[], s: SkippableStep): SkippableStep[] => SKIPPABLE_STEPS.filter((x) => x === s || list.includes(x));
+
+/** The answers after Skip: that question's answers cleared and the question marked skipped. */
+export function skipStep(step: OnboardingStep, a: Pick<OnboardingAnswers, "skipped">): Partial<OnboardingAnswers> {
+  const which = skippableOf(step);
+  if (!which) return {};
+  const skipped = withSkipped(a.skipped, which);
+  switch (which) {
+    case "goal":
+      return { goal: null, event: null, skipped };
+    case "training":
+      return { trainingDays: STARTER_DAYS, split: "auto", timeSlot: "evening", skipped };
+    case "experience":
+      return { experience: null, equipment: null, injuryAnswer: null, injuries: [], skipped };
+    case "cardio":
+      return { runningLevel: null, skipped };
+    case "body":
+      return { sex: null, heightCm: "", weightKg: "", activity: null, bodyResponse: null, skipped };
+    case "lifts":
+      return { bestLifts: {}, liftsSkipped: true, skipped };
+  }
+}
+
+/** The answers once a question is answered: no longer skipped. */
+export function answerStep(step: OnboardingStep, a: Pick<OnboardingAnswers, "skipped">): Partial<OnboardingAnswers> {
+  const which = skippableOf(step);
+  if (!which || !a.skipped.includes(which)) return {};
+  return { skipped: a.skipped.filter((x) => x !== which) };
+}
+
+/** Goal or days a week skipped: More energy, 3 days a week (under 18 rules still apply), named Starter plan. */
+export function isStarterPlan(a: Pick<OnboardingAnswers, "goal" | "skipped">): boolean {
+  return a.goal === null || a.skipped.includes("goal") || a.skipped.includes("training");
+}
+
 /** Saved profile fields, as far as a plan needs them. */
 export type ProfileForPlan = {
   date_of_birth: string;
@@ -482,7 +548,7 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
   if (!m) return null;
   const base = defaultOnboardingAnswers();
   const days = p.training_days !== null && p.training_days >= 2 && p.training_days <= 6 ? p.training_days : base.trainingDays;
-  return {
+  const a: OnboardingAnswers = {
     ...base,
     dob: { d: m[3]!, m: m[2]!, y: m[1]! },
     goal: p.goal,
@@ -498,12 +564,14 @@ export function answersFromProfile(p: ProfileForPlan, timeSlot: OnboardingAnswer
     healthConsent: true,
     ...savedEngineAnswers(saved),
   };
+  // The profile keeps the starter values a skipped question was saved with. Show the question unanswered again.
+  return a.skipped.reduce((out, step) => ({ ...out, ...skipStep(step, out) }), a);
 }
 
 /** What the engine needs that the profile does not keep: saved with the plan (plans.preferences.engine). */
 export type SavedEngineAnswers = Pick<
   OnboardingAnswers,
-  "goal" | "event" | "sessionMinutes" | "sessionMinutesChosen" | "injuryAnswer" | "injuries" | "liftsSkipped" | "cardio" | "runningLevel" | "bestLifts"
+  "goal" | "event" | "sessionMinutes" | "sessionMinutesChosen" | "injuryAnswer" | "injuries" | "liftsSkipped" | "cardio" | "runningLevel" | "bestLifts" | "skipped"
 >;
 
 export function engineAnswersToSave(a: OnboardingAnswers): SavedEngineAnswers {
@@ -518,6 +586,7 @@ export function engineAnswersToSave(a: OnboardingAnswers): SavedEngineAnswers {
     cardio: a.cardio,
     runningLevel: a.runningLevel,
     bestLifts: a.bestLifts,
+    skipped: a.skipped,
   };
 }
 
@@ -538,6 +607,7 @@ export function savedEngineAnswers(raw: unknown): Partial<SavedEngineAnswers> {
     ...(has("cardio") ? { cardio: r.cardio } : {}),
     ...(has("runningLevel") ? { runningLevel: r.runningLevel } : {}),
     ...(has("bestLifts") ? { bestLifts: r.bestLifts } : {}),
+    ...(has("skipped") ? { skipped: r.skipped } : {}),
   };
 }
 
@@ -548,11 +618,12 @@ export type SignedInStep = "reset-password" | "profile" | "plan" | "username" | 
  * carries on from the first unfinished step: a new password after a reset code, then the profile (a new Google or
  * Apple account finishes it through onboarding), then the plan, then the username, then an invited group, then Today.
  */
-export function nextSignedInStep(s: { recovering: boolean; hasProfile: boolean; hasPlan: boolean; hasUsername: boolean; pendingInvite: boolean }): SignedInStep {
+export function nextSignedInStep(s: { recovering: boolean; hasProfile: boolean; hasPlan: boolean; hasUsername: boolean; usernameLater?: boolean; pendingInvite: boolean }): SignedInStep {
   if (s.recovering) return "reset-password";
   if (!s.hasProfile) return "profile";
   if (!s.hasPlan) return "plan";
-  if (!s.hasUsername) return "username";
+  // Skip on the username step puts it on Getting started instead.
+  if (!s.hasUsername && !s.usernameLater) return "username";
   if (s.pendingInvite) return "join";
   return "home";
 }
@@ -768,43 +839,7 @@ export function sessionLengthsFor(dob: Dob, today: Date = new Date()): typeof SE
 
 // ---------------------------------------------------------------- Fine-tune your plan
 
-export type FineTuneId = "session-length" | "best-lifts" | "injuries";
-export type FineTuneItem = { id: FineTuneId; label: string; value: string; open: boolean };
-export type FineTune = { items: FineTuneItem[]; open: boolean };
-
-/**
- * The Fine-tune your plan card on Train: what onboarding left out or the member skipped. Session length (from the
- * goal until chosen), best lifts (worked out from the first sessions when skipped) and where an injury is (after Yes).
- * `open` is true while any of them is still to do. A plan saved before these existed has nothing to do.
- */
-export function fineTune(a: Partial<SavedEngineAnswers> | null, age: number): FineTune {
-  const minutes = effectiveSessionMinutes({ goal: a?.goal ?? null, sessionMinutes: a?.sessionMinutes ?? 60, sessionMinutesChosen: a?.sessionMinutesChosen ?? true }, age);
-  const lifts = knownLiftsFromForm(a?.bestLifts ?? {}).lifts.length;
-  const injuries = a?.injuries ?? [];
-  const items: FineTuneItem[] = [
-    {
-      id: "session-length",
-      label: "Session length",
-      value: a?.sessionMinutesChosen === false ? `${minutes} min, set from your goal` : `${minutes} min`,
-      open: a?.sessionMinutesChosen === false,
-    },
-    {
-      id: "best-lifts",
-      label: "Best lifts",
-      value: lifts ? `${lifts} added` : a?.liftsSkipped ? "Working it out from your first sessions" : "None added",
-      open: a?.liftsSkipped === true && lifts === 0,
-    },
-    {
-      id: "injuries",
-      label: "Injuries or pain",
-      value: injuries.length ? injuries.map((i) => INJURY_LABELS[i]).join(", ") : a?.injuryAnswer === "yes" ? "Tell us where" : "None",
-      open: a?.injuryAnswer === "yes" && injuries.length === 0,
-    },
-  ];
-  return { items, open: items.some((i) => i.open) };
-}
-
-/** Session lengths offered on Fine-tune your plan: 30 to 90 minutes in 15 minute steps, up to 60 under 18. */
+/** Session lengths offered on Getting started and in Plan answers: 30 to 90 minutes in 15 minute steps, up to 60 under 18. */
 export function fineTuneSessionLengths(age: number): SessionLength[] {
   return SESSION_LENGTHS.filter((m) => age >= 18 || m <= YOUTH_MAX_MINUTES);
 }

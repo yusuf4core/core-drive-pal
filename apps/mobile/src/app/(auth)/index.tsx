@@ -1,11 +1,10 @@
-import { localDateKey } from "@4core/core/data";
 import { inviteByCode } from "@4core/core/onboarding";
-import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, stepLabel } from "@4core/core/onboarding-flow";
+import { answerStep, buildOnboardingResult, canSkip, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, skipStep, stepLabel } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
 import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
@@ -38,12 +37,12 @@ export default function OnboardingScreen() {
   const result = useMemo(() => (stepIndex > LAST_QUESTION ? buildOnboardingResult(a) : null), [a, stepIndex]);
   const invite = inviteByCode(a.inviteCode);
 
-  const go = (step: number) => {
+  const go = (step: number, changes: Partial<typeof a> = {}) => {
     setBirthdayError("");
     setEventError("");
     setBodyErrors({});
     setServerError(null);
-    update({ step });
+    update({ ...changes, step });
   };
   // Stopping before the profile exists deletes the new account: nothing is kept for someone who did not finish.
   const cancel = () =>
@@ -59,6 +58,11 @@ export default function OnboardingScreen() {
     if (stepName === "welcome") update({ step: ONBOARDING_STEPS.indexOf("birthday") });
     else if (stepName === "check-email") update({ step: ONBOARDING_STEPS.indexOf("save") });
   }, [finishing, stepName, update]);
+
+  // The first glass of water is on Getting started now: a step saved on that screen by an older version moves on.
+  useEffect(() => {
+    if (stepName === "first-log") update({ step: ONBOARDING_STEPS.indexOf("save") });
+  }, [stepName, update]);
 
   useEffect(() => {
     if (!back && !underAge) return;
@@ -78,12 +82,18 @@ export default function OnboardingScreen() {
   // Questions show “Step 3 of 7”. The welcome shows no bar; the plan and account screens show it full.
   const total = questionTotal(a);
   const progress = stepName === "welcome" ? null : { value: questionNumber(stepName, a) ?? total, total, label: stepLabel(stepName, a) };
-  const frame: Frame = { progress, onBack: back };
+  // Every question but the birthday has Skip: its answers are cleared and it shows on Getting started after sign-up.
+  const skip = () => {
+    const changes = skipStep(stepName, a);
+    go(nextStep(stepIndex, { ...a, ...changes }), changes);
+  };
+  const frame: Frame = { progress, onBack: back, onSkip: canSkip(stepName) ? skip : null };
   // Choosing an answer only highlights it. Continue moves on, once there is an answer.
   const canGo = canContinue(stepName, a);
   const signIn = () => router.push("/sign-in");
-  // The next question, skipping the event step unless the goal is Train for an event.
-  const forward = () => go(nextStep(stepIndex, a));
+  // The next question, skipping the event step unless the goal is Train for an event. An answered question is no
+  // longer skipped.
+  const forward = () => go(nextStep(stepIndex, a), answerStep(stepName, a));
 
   if (underAge) {
     return (
@@ -182,16 +192,6 @@ export default function OnboardingScreen() {
       return <LiftsStep frame={frame} a={a} update={update} onNext={() => forward()} />;
     case "plan":
       return result ? <PlanStep frame={frame} result={result} onConfirm={() => forward()} onChange={() => go(ONBOARDING_STEPS.indexOf("goal"))} /> : null;
-    case "first-log":
-      return result ? (
-        <FirstLogStep
-          frame={frame}
-          a={a}
-          waterTargetMl={result.targets.waterMl}
-          onLog={() => update({ firstDrinkLogged: true, firstDrinkDay: localDateKey() })}
-          onContinue={() => forward()}
-        />
-      ) : null;
     case "save":
       if (finishing && result) {
         return (

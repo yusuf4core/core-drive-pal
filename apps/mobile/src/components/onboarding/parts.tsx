@@ -19,13 +19,13 @@ export function Sub({ children, center = false }: { children: ReactNode; center?
   return <Text tone="muted" align={center ? "center" : undefined}>{children}</Text>;
 }
 
-/** `label`: “Step 3 of 7” on a question screen. */
-export type Frame = { progress: { value: number; total: number; label?: string | null } | null; onBack?: (() => void) | null; top?: ReactNode };
+/** `label`: “Step 3 of 7” on a question screen. `onSkip`: a Skip button top right, on every question but the birthday. */
+export type Frame = { progress: { value: number; total: number; label?: string | null } | null; onBack?: (() => void) | null; onSkip?: (() => void) | null; top?: ReactNode };
 
 const FADE = 28;
 
 /** The frame every step sits in: progress bar, back button, scrolling content and actions pinned below. */
-export function StepFrame({ progress, onBack, top, children, footer }: Frame & { children: ReactNode; footer: ReactNode }) {
+export function StepFrame({ progress, onBack, onSkip, top, children, footer }: Frame & { children: ReactNode; footer: ReactNode }) {
   const c = useColours();
   const [footerHeight, setFooterHeight] = useState(0);
   return (
@@ -41,7 +41,12 @@ export function StepFrame({ progress, onBack, top, children, footer }: Frame & {
             ) : (
               <View />
             )}
-            {progress?.label ? <Text variant="label" tone="muted">{progress.label}</Text> : null}
+            {progress?.label ? <Text variant="label" tone="muted" style={onSkip ? { flex: 1, textAlign: "center" } : undefined}>{progress.label}</Text> : null}
+            {onSkip ? (
+              <Pressable onPress={onSkip} accessibilityRole="button" accessibilityLabel="Skip this question" hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, marginRight: -6, paddingHorizontal: 6, alignItems: "flex-end", justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+                <Text variant="bodyStrong" tone="accent">Skip</Text>
+              </Pressable>
+            ) : null}
             {top}
           </View>
         </View>

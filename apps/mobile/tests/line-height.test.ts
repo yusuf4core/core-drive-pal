@@ -136,7 +136,8 @@ describe("clipped numbers: line heights set in screens", () => {
   }
 
   // Ring labels are sized in src/lib/ring-label.ts, never below the safe line height, so they are not counted here.
-  test("finds the large number styles", () => expect(overrides.length).toBeGreaterThanOrEqual(9));
+  // Eight since the first glass of water left onboarding (it is on Getting started now).
+  test("finds the large number styles", () => expect(overrides.length).toBeGreaterThanOrEqual(8));
   for (const o of overrides) {
     test(o.where, () => {
       const ratio = o.family.startsWith("Saira") ? MIN_LINE_RATIO.Saira : MIN_LINE_RATIO.Geist;
