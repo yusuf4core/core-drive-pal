@@ -1,4 +1,4 @@
-// Development only: the 1v1 card in each state (an invite, one on, a win, a draw), with made-up members, so it can be
+// Development only: the 1v1 card in each state (an invite, live, a win, a draw), with made-up members, so it can be
 // checked in light and dark without signing in. Open fourcore://dev/one-on-one in a development build.
 import { Redirect, Stack } from "expo-router";
 import { ScrollView, View } from "react-native";
@@ -30,7 +30,7 @@ const base: OneOnOne = {
 const states: { label: string; item: OneOnOne }[] = [
   { label: "Invite received", item: { ...base, status: "invited", sent: false, metric: "cores", createdAt: now - 5 * 3_600_000, expiresAt: now + 43 * 3_600_000, acceptedAt: null, startsOn: null, endsOn: null, myScore: 0, theirScore: 0 } },
   { label: "Invite sent", item: { ...base, status: "invited", sent: true, createdAt: now - 30 * 3_600_000, expiresAt: now + 18 * 3_600_000, acceptedAt: null, startsOn: null, endsOn: null, myScore: 0, theirScore: 0 } },
-  { label: "On", item: base },
+  { label: "Live", item: base },
   { label: "Won", item: { ...base, status: "settled", metric: "cores", startsOn: on(-9), endsOn: on(-3), settledAt: now - day, myScore: 21, theirScore: 17, outcome: "win" } },
   { label: "Drawn", item: { ...base, status: "settled", metric: "perfect-days", startsOn: on(-9), endsOn: on(-3), settledAt: now - day, myScore: 4, theirScore: 4, outcome: "draw" } },
 ];
