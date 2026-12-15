@@ -121,6 +121,14 @@ bunx expo install <package>
   (`safety-words.ts`); eating flags show Beat and Samaritans. Flagged items are held in `held_items`, never posted. Suspected child abuse material is never sent to OpenAI or shown;
   it alerts the team by email (`RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`). Chats are live through Supabase Realtime.
   Challenge progress is written by game-sync. Admins (`bun run admin -- --add <email>`) see Profile > Privacy and safety > Moderation.
+- 1v1 challenges: rules in `packages/core/src/one-on-one.ts`, calls in `packages/api/src/one-on-ones.ts`, cards in
+  `components/squad/OneOnOneCard.tsx` (all states at `fourcore://dev/one-on-one` in a development build). A friend is
+  challenged from their card or Squad > Challenges > New > 1v1: cores closed (4 a day), workouts, perfect days, or steps
+  when both have a health app. 7 days from the UK date it is accepted; invites expire after 48 hours. 3 on at a time
+  (invites sent count), one per friend, under 18s only with accepted friends once Squad is on, and a block cancels it.
+  Only the pair can read it, and only the counts are shared. game-sync writes the scores; the hourly `run_one_on_ones`
+  expires invites, queues the halfway push and settles 36 hours after the last day. Both get `challenge_finish`
+  (20 XP), the winner also `challenge_win` (30, scoring version 5); a score of 0 earns nothing and losing takes nothing.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
 - League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
