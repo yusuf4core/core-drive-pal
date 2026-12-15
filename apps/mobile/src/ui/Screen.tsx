@@ -1,7 +1,8 @@
 import { LOG_BUTTON, logButtonContentPadding } from "@4core/core/display";
 import type { ReactNode } from "react";
-import { RefreshControl, ScrollView, View, type ViewStyle } from "react-native";
+import { RefreshControl, View, type ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
+import { KeyboardScroll } from "./keyboard";
 import { useLogButtonRoom } from "./log-button-room";
 import { useColours } from "./theme";
 import { space } from "./tokens";
@@ -38,14 +39,14 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
     <SafeAreaView edges={nativeHeader ? ["left", "right"] : edges} style={{ flex: 1, backgroundColor: c.bg }}>
       {header}
       {scroll ? (
-        <ScrollView
+        // Keyboard aware: a focused field always sits clear above the keyboard, and a tap outside it closes it.
+        <KeyboardScroll
           contentContainerStyle={[padding, contentStyle]}
-          keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
         >
           {children}
-        </ScrollView>
+        </KeyboardScroll>
       ) : (
         <View style={[{ flex: 1 }, padding, contentStyle]}>{children}</View>
       )}
