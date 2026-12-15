@@ -114,6 +114,11 @@ async function main() {
   const setup = await b.client.functions.invoke("squad", { body: { action: "moderation-setup" } });
   const s = setup.data as { openAiKey?: boolean; resendKey?: boolean; alertEmail?: boolean; sent?: boolean } | null;
   check("squad: OPENAI_API_KEY, RESEND_API_KEY and MODERATION_ALERT_EMAIL are set", s?.openAiKey === true && s.resendKey === true && s.alertEmail === true && s.sent === undefined, s ?? setup.error?.message);
+
+  // connections: Google Health is offered (not "Coming soon") once GOOGLE_HEALTH_CLIENT_SECRET is set in Supabase.
+  const conn = await b.client.functions.invoke("connections", { body: { action: "status" } });
+  const google = (conn.data as { providers?: Array<{ provider: string; available: boolean }> } | null)?.providers?.find((p) => p.provider === "google_health");
+  check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
 }
 
 let crashed = false;
