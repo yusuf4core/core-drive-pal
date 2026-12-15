@@ -21,7 +21,15 @@ export default function UsernameScreen() {
   const toast = useToast();
   const putOff = usePutOffUsername();
   // Not needed for the account: Skip puts “Pick a username” on Getting started, and the root layout moves on.
-  const skip = () => void putOff().catch(() => toast("Could not save that. Check your connection.", "error"));
+  // Stays busy after saving: the root layout then moves on to Today, which can take a moment.
+  const [skipping, setSkipping] = useState(false);
+  const skip = () => {
+    setSkipping(true);
+    putOff().catch(() => {
+      setSkipping(false);
+      toast("Could not save that. Check your connection.", "error");
+    });
+  };
 
   // Format rules run on the phone straight away; the server confirms it is free after a short pause.
   useEffect(() => {
@@ -61,8 +69,8 @@ export default function UsernameScreen() {
   return (
     <AuthLayout title={profile?.first_name ? `Hi ${profile.first_name}` : "Pick a username"} intro="Pick a username. Your squad will see it." back={false}>
       <TextField label="Username" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} />
-      <Button label="Continue" onPress={save} loading={busy} disabled={check.state !== "available"} />
-      <Button label="Skip for now" variant="secondary" onPress={skip} disabled={busy} />
+      <Button label="Continue" onPress={save} loading={busy} disabled={check.state !== "available" || skipping} />
+      <Button label="Skip for now" variant="secondary" onPress={skip} loading={skipping} disabled={busy} />
       <Button label="Sign out" variant="ghost" onPress={() => void db.auth.signOut()} />
     </AuthLayout>
   );
