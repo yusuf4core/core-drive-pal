@@ -63,6 +63,12 @@ bunx expo install <package>
 - Before every store build, work through `docs/RELEASE_CHECKLIST.md` (the app starts and runs with no warnings).
 - `ios/` and `android/` are generated from `app.config.ts` and git-ignored. Never edit them by hand.
 - Design tokens and base components live in `apps/mobile/src/ui`. Screens use them, not raw colours.
+- Keyboard: one behaviour everywhere, from `src/ui/keyboard.tsx` (react-native-keyboard-controller, a native module).
+  Scroll with `KeyboardScroll` (`Screen`, `StepFrame` and `SheetScreen` already do): the focused field sits clear above
+  the keyboard, and pinned buttons join the form while it is up. Return moves through fields with `useFieldChain`, number
+  pads included: from iOS 26 their only key is the floating one `returnKeyType` gives, and before that `NumberPadToolbar`
+  adds one (`numberPad` on `StepFrame` and `SheetScreen`). Never a plain ScrollView or React Native's KeyboardAvoidingView
+  around a field.
 - Sign-up and password reset use a 6-digit email code (`EmailCodeForm`). The emails show only the code,
   with nothing to click, and no auth redirect URLs are allowed. `bun run auth:config` applies the code
   length, branded templates (`packages/api/src/email-templates.ts`) and redirect settings.

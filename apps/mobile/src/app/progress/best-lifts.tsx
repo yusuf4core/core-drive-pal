@@ -31,7 +31,7 @@ export default function BestLiftsScreen() {
   };
 
   return (
-    <SheetScreen title="Know your best lifts?" subtitle="A recent best, within the last 3 months" footer={<Button label="Save" onPress={submit} loading={save.isPending} />}>
+    <SheetScreen numberPad title="Know your best lifts?" subtitle="A recent best, within the last 3 months" footer={<Button label="Save" onPress={submit} loading={save.isPending} />}>
       <Text tone="muted">These fill your map now. Log the lifts in a workout to earn XP for new levels.</Text>
       <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setForm(next); }} errors={errors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
     </SheetScreen>

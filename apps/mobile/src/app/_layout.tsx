@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ActivityIndicator, LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { NoProfileError } from "@4core/api";
 import { nextSignedInStep } from "@4core/core/onboarding-flow";
 import { deepLinkRoute } from "@4core/core/deep-links";
@@ -330,6 +331,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardProvider>
       <QueryProvider>
         <AuthProvider>
           <OnboardingProvider>
@@ -345,6 +347,7 @@ export default function RootLayout() {
           </OnboardingProvider>
         </AuthProvider>
       </QueryProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

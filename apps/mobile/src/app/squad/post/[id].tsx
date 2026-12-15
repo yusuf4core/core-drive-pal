@@ -6,7 +6,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Send, Trophy } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Avatar } from "@/components/squad/Avatar";
@@ -15,10 +15,9 @@ import { showSupport } from "@/components/squad/support";
 import { useSettings } from "@/data/progress";
 import { useComments, usePost, usePostActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
-import { useKeyboardHeight } from "@/lib/keyboard";
 import { choose, type Choice } from "@/lib/choose";
 import { useUnits } from "@/lib/prefs";
-import { Card, EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
+import { Card, EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast, KeyboardAvoidingView, useKeyboardOpen } from "@/ui";
 
 /** A post in full: the whole workout, and its comments. */
 export default function PostScreen() {
@@ -39,7 +38,7 @@ export default function PostScreen() {
     );
   }
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: "Post" }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
         <PostCard post={p} onGone={() => router.back()} />
@@ -109,7 +108,7 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
   const settings = useSettings().data;
   const { comment } = usePostActions();
   const [body, setBody] = useState("");
-  const keyboard = useKeyboardHeight();
+  const keyboard = useKeyboardOpen();
   const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg };
   if (settings && !settings.posts_on) return <View style={frame}><Text variant="caption" tone="muted" align="center">Comments are off. Turn posting on in Privacy and safety.</Text></View>;
   const send = () => {

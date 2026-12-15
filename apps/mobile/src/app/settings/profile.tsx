@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
-import { Button, Header, IconButton, ListGroup, Screen, Text, TextField, space, useColours, useToast } from "@/ui";
+import { Button, Header, IconButton, ListGroup, Screen, Text, TextField, space, useColours, useToast, useFieldChain } from "@/ui";
 
 type Check = { state: "idle" | "checking" | "available" | "failed" } | { state: "unavailable"; reason: string };
 
@@ -95,6 +95,8 @@ export default function ProfileSettingsScreen() {
   const usernameHint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : "Letters, numbers and underscores. 3 to 20 characters.";
   const usernameError = check.state === "unavailable" ? check.reason : check.state === "failed" ? "Could not check that. Try again." : null;
 
+  // First name, then username. Return on the username closes the keyboard; the bio takes new lines.
+  const field = useFieldChain(2, () => undefined, "done");
   return (
     <Screen header={<Header title="Edit profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
       <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }}>
@@ -106,8 +108,8 @@ export default function ProfileSettingsScreen() {
       </View>
       <ListGroup>
         <View style={{ padding: space.md, gap: space.md }}>
-          <TextField label="First name" value={shownName} onChangeText={setName} maxLength={FIRST_NAME_MAX_LENGTH} autoComplete="given-name" textContentType="givenName" />
-          <TextField label="Username" value={shownUsername} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={usernameChanged ? usernameHint : "Friends find you by this."} error={usernameError} />
+          <TextField label="First name" value={shownName} onChangeText={setName} maxLength={FIRST_NAME_MAX_LENGTH} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
+          <TextField label="Username" value={shownUsername} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" {...field(1)} maxLength={20} hint={usernameChanged ? usernameHint : "Friends find you by this."} error={usernameError} />
           <TextField label="Bio" value={shownBio} onChangeText={setBio} maxLength={BIO_MAX} multiline placeholder="Training for my first hybrid race." hint={`${shownBio.length} of ${BIO_MAX}`} />
         </View>
       </ListGroup>

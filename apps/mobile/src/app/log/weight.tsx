@@ -20,7 +20,7 @@ export default function WeightSheet() {
   const ok = text.trim() !== "" && kg >= WEIGHT_RANGE_KG[0] && kg <= WEIGHT_RANGE_KG[1];
   const before = last?.kg ?? profile?.weight_kg ?? null;
   return (
-    <SheetScreen
+    <SheetScreen numberPad
       title="Log weight"
       subtitle="Only you see this."
       footer={
@@ -42,6 +42,7 @@ export default function WeightSheet() {
         value={text}
         onChangeText={setText}
         keyboardType="decimal-pad"
+        returnKeyType="done"
         maxLength={5}
         placeholder={before ? String(weightValue(before, unit, 1)) : unit === "lb" ? "155" : "70"}
         error={text.trim() && !ok && text.trim().length > 1 ? `Enter a weight from ${formatWeight(WEIGHT_RANGE_KG[0], unit, 0)} to ${formatWeight(WEIGHT_RANGE_KG[1], unit, 0)}.` : null}

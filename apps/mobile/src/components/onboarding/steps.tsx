@@ -36,7 +36,7 @@ import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
-import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField } from "@/ui";
+import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField, useFieldChain } from "@/ui";
 import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
@@ -80,17 +80,19 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
     { key: "m", label: "Month", placeholder: "MM", max: 2, flex: 1 },
     { key: "y", label: "Year", placeholder: "YYYY", max: 4, flex: 1.5 },
   ] as const;
+  const field = useFieldChain(parts.length, () => canGo && onNext(), "next");
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} numberPad footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
           <Title>When’s your birthday?</Title>
           <Sub>So we keep your plan and offers right for your age.</Sub>
         </View>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          {parts.map((p) => (
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+          {parts.map((p, i) => (
             <View key={p.key} style={{ flex: p.flex, minWidth: 0 }}>
               <BigField
+                {...field(i)}
                 label={p.label}
                 accessibilityLabel={`Birthday, ${p.label.toLowerCase()}`}
                 value={a.dob[p.key]}
@@ -99,8 +101,6 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
                 keyboardType="number-pad"
                 maxLength={p.max}
                 error={!!error}
-                returnKeyType={p.key === "y" ? "done" : "next"}
-                onSubmitEditing={p.key === "y" ? onNext : undefined}
               />
             </View>
           ))}
@@ -357,8 +357,13 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
     setInch(i);
     update({ heightCm: f ? String(Math.round(ftInToCm(Number(f), Number(i || 0)))) : "" });
   };
+  // Height (one box, or feet and inches), then weight. Return on the weight only closes the keyboard: there are
+  // more questions under it.
+  const imperial = units.height === "ft-in";
+  const field = useFieldChain(imperial ? 3 : 2, () => undefined, "done");
+  const w = imperial ? 2 : 1;
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} numberPad footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
           <Title>About you</Title>
@@ -373,19 +378,19 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
           />
           {errors.sex ? <Text variant="caption" tone="danger">{errors.sex}</Text> : null}
         </View>
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          {units.height === "ft-in" ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+          {imperial ? (
             <>
-              <BigField label="Height (ft)" value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} error={!!errors.heightCm} />
-              <BigField label="(in)" value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} error={!!errors.heightCm} accessibilityLabel="Height, inches" />
+              <BigField label="Height (ft)" value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
+              <BigField label="(in)" value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel="Height, inches" />
             </>
           ) : (
-            <BigField label="Height (cm)" value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} error={!!errors.heightCm} />
+            <BigField label="Height (cm)" value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
           )}
           {units.weight === "lb" ? (
-            <BigField label="Weight (lb)" value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} placeholder="155" keyboardType="decimal-pad" maxLength={5} error={!!errors.weightKg} />
+            <BigField label="Weight (lb)" value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} placeholder="155" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
           ) : (
-            <BigField label="Weight (kg)" value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} error={!!errors.weightKg} />
+            <BigField label="Weight (kg)" value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
           )}
         </View>
         {errors.heightCm || errors.weightKg ? (
@@ -427,6 +432,7 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
   return (
     <StepFrame
       {...frame}
+      numberPad
       onSkip={null}
       footer={
         <View style={{ gap: space.sm }}>
@@ -536,12 +542,15 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
     setErrors({});
     onSubmit({ firstName: verdict.value.firstName, email: verdict.value.email, password: verdict.value.password });
   };
+  // First name, then email, then password; Return on the password creates the account (once the box is ticked).
+  const field = useFieldChain(3, () => {
+    if (!disabled && !busy) submit();
+  });
 
   return (
     <StepFrame {...frame} footer={(
       <>
         <Button label="Continue with email" onPress={submit} loading={busy} disabled={disabled} />
-        <SocialSignIn onPress={onSocial} disabled={disabled} divider="before" />
         {disabled ? <Text variant="caption" tone="muted" align="center">Tick the first box to continue.</Text> : null}
         <LinkButton label="Privacy and terms" onPress={() => setPrivacyOpen(true)} />
       </>
@@ -555,10 +564,12 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
           <CheckRow label="I agree 4Core uses my health and training data to build my plan." checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
           {showMarketingConsent(age) ? <CheckRow label="Send me offers and news" checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
         </View>
+        {/* Google first: it needs no typing. */}
+        <SocialSignIn onPress={onSocial} disabled={disabled} divider="after" />
         <View style={{ gap: space.md }}>
-          <TextField label="First name" value={firstName} onChangeText={setFirstName} error={errors.firstName} autoComplete="given-name" textContentType="givenName" />
-          <TextField label="Email" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
-          <TextField label="Password" value={password} onChangeText={setPassword} error={errors.password} hint="At least 8 characters." secureTextEntry autoComplete="new-password" textContentType="newPassword" />
+          <TextField label="First name" value={firstName} onChangeText={setFirstName} error={errors.firstName} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
+          <TextField label="Email" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
+          <TextField label="Password" value={password} onChangeText={setPassword} error={errors.password} hint="At least 8 characters." secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" {...field(2)} />
           {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
         </View>
         <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy and terms">

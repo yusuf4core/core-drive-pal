@@ -14,7 +14,7 @@ import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useCreatePost, useSquadOn, useWorkoutPost } from "@/data/squad";
 import { useWorkoutHistory } from "@/data/train";
 import { getFinished } from "@/lib/live-workout";
-import { Button, fixed, IconButton, ListGroup, ListRow, EmptyState, radius, space, useColours, useToast, Text, TextField } from "@/ui";
+import { Button, fixed, IconButton, ListGroup, ListRow, EmptyState, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
 
 /** Post to Squad, after a workout or from any past one. */
 export default function NewPost() {
@@ -27,6 +27,8 @@ export default function NewPost() {
   const on = useSquadOn();
   const already = useWorkoutPost(workoutId);
   const create = useCreatePost();
+  // Title, then caption; the caption takes new lines.
+  const field = useFieldChain(2, () => undefined);
   const finished = getFinished()?.entry;
   const workout = history.data?.find((w) => w.id === workoutId) ?? (finished?.id === workoutId ? finished : null);
   const shared = useMemo(() => (workout ? sharedWorkout(workout) : null), [workout]);
@@ -70,8 +72,8 @@ export default function NewPost() {
 
   return (
     <SheetScreen title="Post to Squad" footer={<Button label="Post" loading={create.isPending} onPress={post} />}>
-      <TextField label="Title" value={title ?? workout.title} onChangeText={setTitle} maxLength={TITLE_MAX} />
-      <TextField label="Caption" value={caption} onChangeText={setCaption} maxLength={CAPTION_MAX} multiline placeholder="How did it go?" style={{ minHeight: 96, paddingTop: space.md, textAlignVertical: "top" }} />
+      <TextField label="Title" value={title ?? workout.title} onChangeText={setTitle} maxLength={TITLE_MAX} {...field(0)} />
+      <TextField label="Caption" {...field(1)} returnKeyType="default" submitBehavior="newline" value={caption} onChangeText={setCaption} maxLength={CAPTION_MAX} multiline placeholder="How did it go?" style={{ minHeight: 96, paddingTop: space.md, textAlignVertical: "top" }} />
       <View style={{ gap: space.sm }}>
         <SectionLabel>Photos</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

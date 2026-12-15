@@ -68,7 +68,7 @@ export default function UsernameScreen() {
 
   return (
     <AuthLayout title={profile?.first_name ? `Hi ${profile.first_name}` : "Pick a username"} intro="Pick a username. Your squad will see it." back={false}>
-      <TextField label="Username" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} />
+      <TextField label="Username" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} returnKeyType="go" onSubmitEditing={() => check.state === "available" && !busy && void save()} />
       <Button label="Continue" onPress={save} loading={busy} disabled={check.state !== "available" || skipping} />
       <Button label="Skip for now" variant="secondary" onPress={skip} loading={skipping} disabled={busy} />
       <Button label="Sign out" variant="ghost" onPress={() => void db.auth.signOut()} />

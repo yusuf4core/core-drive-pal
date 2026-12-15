@@ -7,7 +7,7 @@ import { ScrollView, View } from "react-native";
 import { useUnits } from "@/lib/prefs";
 import { useState } from "react";
 import { weightToKg, weightValue } from "@4core/core/units";
-import { Chip, space, Text, TextField } from "@/ui";
+import { Chip, space, Text, TextField, useFieldChain } from "@/ui";
 
 type Props = {
   value: KnownLiftForm;
@@ -20,6 +20,8 @@ type Props = {
 export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }: Props) {
   const rowOf = (lift: StandardLift) => value[lift] ?? { weight: "", reps: "" };
   const unit = useUnits().weight;
+  // Return goes weight, reps, then the next lift; the last one closes the keyboard.
+  const field = useFieldChain(ONBOARDING_LIFTS.length * 2, () => undefined, "done");
   // In lb the boxes show what was typed; the answers keep kg, as they always do.
   const [typed, setTyped] = useState<Partial<Record<StandardLift, string>>>({});
   const shown = (lift: StandardLift) => (unit === "kg" ? rowOf(lift).weight : (typed[lift] ?? (rowOf(lift).weight ? String(weightValue(Number(rowOf(lift).weight), "lb", 0)) : "")));
@@ -40,7 +42,7 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }
   };
   return (
     <View style={{ gap: space.lg }}>
-      {ONBOARDING_LIFTS.map((lift) => {
+      {ONBOARDING_LIFTS.map((lift, i) => {
         const swaps = LIFT_SWAPS[lift as OnboardingLift];
         const row = rowOf(lift);
         const chosen = swaps.find((s) => s.exerciseId === row.exerciseId) ?? swaps[0]!;
@@ -55,10 +57,10 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }
             {hint ? <Text variant="caption" tone="muted">{hint}</Text> : null}
             <View style={{ flexDirection: "row", gap: space.sm }}>
               <View style={{ flex: 3 }}>
-                <TextField label={`Weight (${unit})`} accessibilityLabel={`${chosen.label}, weight in ${unit === "lb" ? "pounds" : "kilograms"}`} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={errors[lift]} />
+                <TextField label={`Weight (${unit})`} accessibilityLabel={`${chosen.label}, weight in ${unit === "lb" ? "pounds" : "kilograms"}`} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={errors[lift]} {...field(i * 2)} />
               </View>
               <View style={{ flex: 2 }}>
-                <TextField label="Reps" accessibilityLabel={`${chosen.label}, reps`} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} />
+                <TextField label="Reps" accessibilityLabel={`${chosen.label}, reps`} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} {...field(i * 2 + 1)} />
               </View>
             </View>
             {chosen.estimate ? <Text variant="caption" tone="muted">{line ?? chosen.estimate} A rough guide, not a test.</Text> : null}

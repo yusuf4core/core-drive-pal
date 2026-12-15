@@ -125,7 +125,7 @@ function DevBarcode({ onLookup }: { onLookup: (code: string) => void }) {
     <View style={{ gap: space.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderStrong, borderRadius: radius.inner, padding: space.md }}>
       <SectionLabel>Development · enter barcode</SectionLabel>
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <TextInput accessibilityLabel="Barcode" value={code} onChangeText={change} keyboardType="number-pad" placeholder={DEMO_BARCODE} placeholderTextColor={c.textMuted} style={{ flex: 1, minHeight: 48, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.md, fontFamily: fonts.body, fontSize: 16 }} />
+        <TextInput accessibilityLabel="Barcode" value={code} onChangeText={change} keyboardType="number-pad" returnKeyType="done" placeholder={DEMO_BARCODE} placeholderTextColor={c.textMuted} style={{ flex: 1, minHeight: 48, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.md, fontFamily: fonts.body, fontSize: 16 }} />
         <Button label="Look up" variant="secondary" onPress={() => onLookup(latest.current || DEMO_BARCODE)} />
       </View>
     </View>
@@ -148,7 +148,7 @@ function ManualEntry({ code, offline, meal, onBack }: { code: string; offline: b
   };
   const numeric = { keyboardType: "decimal-pad" as const };
   return (
-    <SheetScreen
+    <SheetScreen numberPad
       title="Add this food"
       subtitle={offline ? `You look offline, so ${code} could not be checked. Add it and it is saved as your food.` : `Nothing found for ${code}. Add it once and it is saved as your food.`}
       footer={<Button label="Save and continue" onPress={save} />}

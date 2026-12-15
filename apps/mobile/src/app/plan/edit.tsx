@@ -5,7 +5,7 @@ import { estimateSessionMinutes } from "@4core/core/training-plan";
 import { router, Stack } from "expo-router";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
@@ -14,7 +14,7 @@ import { useActivePlan } from "@/data/queries";
 import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
-import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll } from "@/ui";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
 export default function PlanEditorScreen() {
@@ -83,7 +83,7 @@ export default function PlanEditorScreen() {
           unstable_headerRightItems: () => [{ type: "button", label: "Save", variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
-      <ScrollView scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+      <KeyboardScroll scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <TextField label="Plan name" value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
         {tried && errors.length ? (
@@ -112,7 +112,7 @@ export default function PlanEditorScreen() {
 
         <Button label="Save plan" loading={save.isPending} onPress={submit} />
         <Text variant="caption" tone="muted" align="center">Saving makes it your active plan. Suggested weights and progression still come from your history.</Text>
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   );
 }

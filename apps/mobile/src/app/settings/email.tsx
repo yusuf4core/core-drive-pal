@@ -47,7 +47,7 @@ export default function EmailScreen() {
       {sentAt === null ? (
         <>
           <Text tone="muted">Now: {current}</Text>
-          <TextField label="New email" value={email} onChangeText={(t) => { setEmail(t); setError(null); }} error={error} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" onSubmitEditing={() => void start()} />
+          <TextField label="New email" value={email} onChangeText={(t) => { setEmail(t); setError(null); }} error={error} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={() => void start()} />
           <Button label="Send code" onPress={() => void start()} loading={busy} disabled={!email.trim()} />
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>We send a 6-digit code to the new address. Your email changes once you enter it.</Text>
         </>

@@ -67,7 +67,7 @@ export default function LogSessionSheet() {
   };
 
   return (
-    <SheetScreen title={planned ? planned.title : "Log a session"} subtitle={planned ? "Done it? Log it." : "A class, a club run or any sport."} footer={<Button label="Log session" onPress={save} />}>
+    <SheetScreen numberPad title={planned ? planned.title : "Log a session"} subtitle={planned ? "Done it? Log it." : "A class, a club run or any sport."} footer={<Button label="Log session" onPress={save} />}>
       {planned ? null : (
         <View style={{ gap: space.sm }}>
           <Text variant="label">What was it?</Text>
@@ -87,7 +87,7 @@ export default function LogSessionSheet() {
           {EFFORTS.map((e) => <Chip key={e.id} label={e.label} selected={effort === e.id} onPress={() => { haptic.selection(); setEffort(e.id); }} />)}
         </View>
       </View>
-      {distance ? <TextField label="Distance in km" hint="Optional." value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" maxLength={6} /> : null}
+      {distance ? <TextField label="Distance in km" hint="Optional." value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} /> : null}
       <View style={{ gap: space.sm }}>
         <Text variant="label">When?</Text>
         <View style={{ flexDirection: "row", gap: space.sm }}>

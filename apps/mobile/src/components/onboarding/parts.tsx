@@ -1,10 +1,10 @@
 // Building blocks for the onboarding screens, matching the retired web demo (apps/web, in git history).
 import { Check, ChevronLeft, Info } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, fixed, fonts, radius, space, useColours, Text } from "@/ui";
+import { palette, fixed, fonts, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -24,13 +24,19 @@ export type Frame = { progress: { value: number; total: number; label?: string |
 
 const FADE = 28;
 
-/** The frame every step sits in: progress bar, back button, scrolling content and actions pinned below. */
-export function StepFrame({ progress, onBack, onSkip, top, children, footer }: Frame & { children: ReactNode; footer: ReactNode }) {
+/**
+ * The frame every step sits in: progress bar, back button, scrolling content and actions pinned below. While the
+ * keyboard is up the actions join the end of the form instead, so they never sit over a field.
+ */
+export function StepFrame({ progress, onBack, onSkip, top, children, footer, numberPad = false }: Frame & { children: ReactNode; footer: ReactNode; /** Fields with a number pad: previous, next and Done above it. */ numberPad?: boolean }) {
   const c = useColours();
   const [footerHeight, setFooterHeight] = useState(0);
+  const typing = useKeyboardOpen();
+  const actions = <View style={{ gap: space.sm, paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: c.bg }}>{footer}</View>;
   return (
+    <>
     <SafeAreaView edges={["top", "bottom", "left", "right"]} style={{ flex: 1, backgroundColor: c.bg }}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.md }}>
           {progress ? <ProgressBar {...progress} /> : null}
           <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -51,15 +57,16 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer }: F
           </View>
         </View>
         <View style={{ flex: 1 }}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space.xl, paddingBottom: footerHeight + space.xl, gap: space.xl }}
-            scrollIndicatorInsets={{ bottom: footerHeight }}
+          <KeyboardScroll
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: typing ? 0 : footerHeight + space.xl }}
+            scrollIndicatorInsets={{ bottom: typing ? 0 : footerHeight }}
           >
-            {children}
-          </ScrollView>
+            {/* While typing, the actions follow the fields directly, so the clear space under a field shows them. */}
+            <View style={{ flexGrow: typing ? 0 : 1, paddingHorizontal: space.xl, gap: space.xl }}>{children}</View>
+            {typing ? <View style={{ marginTop: space.sm }}>{actions}</View> : null}
+          </KeyboardScroll>
           {/* Pinned above the safe area at every text size. Content scrolls behind it, fading out above it. */}
-          <View pointerEvents="box-none" onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          {typing ? null : <View pointerEvents="box-none" onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
             <Svg pointerEvents="none" width="100%" height={FADE} style={{ position: "absolute", top: -FADE, left: 0, right: 0 }}>
               <Defs>
                 <LinearGradient id="footer-fade" x1="0" y1="0" x2="0" y2="1">
@@ -69,11 +76,14 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer }: F
               </Defs>
               <Rect x="0" y="0" width="100%" height={FADE} fill="url(#footer-fade)" />
             </Svg>
-            <View style={{ gap: space.sm, paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: c.bg }}>{footer}</View>
-          </View>
+            {actions}
+          </View>}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
+    {/* Outside the safe area, so it sits on the keyboard edge. */}
+    {numberPad ? <NumberPadToolbar /> : null}
+    </>
   );
 }
 
