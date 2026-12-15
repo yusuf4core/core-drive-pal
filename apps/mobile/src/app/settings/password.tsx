@@ -45,7 +45,7 @@ export default function PasswordScreen() {
     <Screen header={<Header title="Password" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
       {sentAt === null ? (
         <>
-          <TextField label="New password" value={password} onChangeText={(t) => { setPassword(t); setError(null); }} error={error} secureTextEntry autoComplete="new-password" textContentType="newPassword" onSubmitEditing={() => void start()} />
+          <TextField label="New password" value={password} onChangeText={(t) => { setPassword(t); setError(null); }} error={error} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" returnKeyType="go" onSubmitEditing={() => void start()} />
           <Button label="Continue" onPress={() => void start()} loading={busy} disabled={!password} />
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>We send a 6-digit code to your email to check it’s you.</Text>
         </>

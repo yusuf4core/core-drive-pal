@@ -27,7 +27,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <AuthLayout title="New password" intro="Choose a new password for 4Core." back={false}>
-      <TextField label="New password" value={password} onChangeText={(t) => { setPassword(t); setError(null); }} error={error} secureTextEntry autoComplete="new-password" textContentType="newPassword" onSubmitEditing={save} />
+      <TextField label="New password" value={password} onChangeText={(t) => { setPassword(t); setError(null); }} error={error} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" returnKeyType="go" onSubmitEditing={save} />
       <Button label="Save password" onPress={save} loading={busy} />
     </AuthLayout>
   );

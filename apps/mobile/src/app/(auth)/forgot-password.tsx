@@ -51,7 +51,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthLayout title="Reset password" intro="We’ll email you a 6-digit code to choose a new one.">
-      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" onSubmitEditing={send} />
+      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
       <Button label="Send code" onPress={send} loading={busy} disabled={!address} />
     </AuthLayout>

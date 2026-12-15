@@ -8,7 +8,7 @@ import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
 import { continueWith } from "@/lib/social-sign-in";
 import { db } from "@/lib/supabase";
-import { Button, space, Text, TextField, useToast } from "@/ui";
+import { Button, space, Text, TextField, useToast, useFieldChain } from "@/ui";
 
 export default function SignInScreen() {
   const toast = useToast();
@@ -50,11 +50,13 @@ export default function SignInScreen() {
     else router.push({ pathname: "/confirm-email", params: { email: address } });
   };
 
+  // Email, then password; Return on the password signs in.
+  const field = useFieldChain(2, () => void signIn());
   return (
     <AuthLayout title="Welcome back" intro="Sign in to 4Core.">
       <SocialSignIn onPress={social} />
-      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
-      <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={signIn} />
+      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" {...field(0)} />
+      <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" {...field(1)} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
       <Button label="Sign in" onPress={signIn} loading={busy} disabled={!email || !password} />
       {unconfirmed ? <Button label="Send a code to confirm" variant="secondary" onPress={resend} /> : null}
