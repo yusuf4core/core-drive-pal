@@ -242,6 +242,7 @@ function RootStack() {
           <Stack.Screen name="music/list" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="share/league" options={sheet(c, [1])} />
           <Stack.Screen name="share/one-on-one" options={sheet(c, [1])} />
+          <Stack.Screen name="share/together" options={sheet(c, [1])} />
           <Stack.Screen name="share/[id]" options={sheet(c, [1])} />
           <Stack.Screen name="library/index" options={pushed(c)} />
           <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
@@ -281,6 +282,12 @@ function RootStack() {
           <Stack.Screen name="squad/group/join" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/group/invite" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/challenge/new" options={sheet(c, [1])} />
+          {/* Training together: start or the open session, join, invite, the indoor timer and the summary. */}
+          <Stack.Screen name="together/index" options={sheet(c, [1])} />
+          <Stack.Screen name="together/join" options={sheet(c, [1])} />
+          <Stack.Screen name="together/invite" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="together/indoor" options={{ ...sheet(c, [1]), gestureEnabled: false }} />
+          <Stack.Screen name="together/summary" options={sheet(c, [1])} />
           <Stack.Screen name="settings/moderation" />
           {__DEV__ && <Stack.Screen name="dev/icons" />}
         </Stack.Protected>
@@ -288,6 +295,7 @@ function RootStack() {
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
+        {__DEV__ && <Stack.Screen name="dev/together" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />
