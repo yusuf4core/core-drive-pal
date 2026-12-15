@@ -3,7 +3,7 @@
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
-import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
+import { SHARE_SIGN_OFF, SHARE_SIZES, STICKER_SIZE, streakText, type ShareCardId, type LeagueShare, type OneOnOneShare, type TogetherShare, type ShareCards, type ShareSize, type ShareStatId, type ShareStyle } from "@4core/core/share-cards";
 import type { LeagueTier } from "@4core/core/game";
 import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
@@ -530,6 +530,57 @@ export function oneOnOneScene(r: OneOnOneShare, o: { style: ShareStyle; size: Sh
     gap(o.size === "story" ? 72 : 48),
     scores,
     gap(o.size === "story" ? 64 : 44),
+    textBlock(r.body, { font: "Geist_500Medium", size: 44, min: 34, lines: 2, fill: t.muted, leading: 1.3, ...centred }),
+  ];
+  return {
+    width,
+    height,
+    nodes: [
+      { kind: "rect", x: 0, y: 0, w: width, h: height, fill: t.bg },
+      { kind: "fade", x: 0, y: 0, w: width, h: height * 0.6, colour: t.accent, from: o.style === "dark" ? 0.28 : 0.18, to: 0 },
+      ...topRow(r.firstName, r.date, t, safe.top),
+      ...stack(blocks, top + Math.max(0, (room - heightOf(blocks)) / 2)),
+      ...signOff(t, o.size),
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- Training together
+
+/**
+ * A training-together session: what it was, then a panel per person with their activity, time and distance. Only the
+ * member is named ("Me"); everyone else is "Friend". No routes.
+ */
+export function togetherScene(r: TogetherShare, o: { style: ShareStyle; size: ShareSize }): Scene {
+  const t = THEMES[o.style];
+  const { width, height } = SHARE_SIZES[o.size];
+  const safe = SAFE[o.size];
+  const top = safe.top + TOP_H + (o.size === "story" ? 64 : 52);
+  const room = contentBottom(o.size) - top;
+  const centred = { x: W / 2, anchor: "middle" as const };
+  const rowH = o.size === "story" ? 156 : 120;
+  const rowGap = o.size === "story" ? 20 : 14;
+  const row = (y: number, x: { who: string; activity: string; value: string }): Node[] => {
+    const me = x.who === "Me";
+    const value = fit(x.value, "Saira_700Bold", { max: INNER - 120, size: o.size === "story" ? 64 : 52, min: 36, maxLines: 1 });
+    return [
+      { kind: "rect", x: MARGIN, y, w: INNER, h: rowH, r: 36, fill: t.panel, ...(me ? { stroke: t.accent, strokeWidth: 6 } : {}) },
+      { kind: "text", x: MARGIN + 48, y: y + (o.size === "story" ? 56 : 44), text: `${x.who} · ${x.activity}`, font: "Geist_600SemiBold", size: o.size === "story" ? 38 : 32, fill: me ? t.accent : t.muted },
+      { kind: "text", x: MARGIN + 48, y: y + rowH - (o.size === "story" ? 30 : 24), text: value.lines[0] ?? x.value, font: "Saira_700Bold", size: value.size, fill: t.text },
+    ];
+  };
+  const people: Block = {
+    h: r.rows.length * rowH + Math.max(0, r.rows.length - 1) * rowGap,
+    draw: (y) => r.rows.flatMap((x, i) => row(y + i * (rowH + rowGap), x)),
+  };
+  const blocks = [
+    textBlock(r.eyebrow, { font: "Geist_600SemiBold", size: 40, min: 32, fill: t.accent, ...centred }),
+    gap(20),
+    textBlock(r.title, { font: "Saira_700Bold", size: o.size === "story" ? 120 : 96, min: 64, lines: 2, fill: t.text, ...centred }),
+    gap(o.size === "story" ? 64 : 40),
+    people,
+    ...(r.more ? [gap(24), textBlock(`and ${r.more} more`, { font: "Geist_500Medium", size: 40, min: 32, fill: t.muted, ...centred })] : []),
+    gap(o.size === "story" ? 56 : 36),
     textBlock(r.body, { font: "Geist_500Medium", size: 44, min: 34, lines: 2, fill: t.muted, leading: 1.3, ...centred }),
   ];
   return {

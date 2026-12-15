@@ -105,7 +105,7 @@ export function PostStats({ workout }: { workout: SquadPost["workout"] }) {
   );
 }
 
-export function PostCard({ post, onOpen, onGone }: { post: SquadPost; onOpen?: () => void; onGone?: () => void }) {
+export function PostCard({ post, onOpen, onGone, together = null }: { post: SquadPost; onOpen?: () => void; onGone?: () => void; /** "Trained with Sam and 2 others". */ together?: string | null }) {
   const c = useColours();
   const toast = useToast();
   const menu = usePostMenu();
@@ -121,6 +121,7 @@ export function PostCard({ post, onOpen, onGone }: { post: SquadPost; onOpen?: (
   const head = (
     <>
       <Text variant="heading">{post.title}</Text>
+      {together ? <Text variant="label" tone="accent">{together}</Text> : null}
       {post.caption ? <Text>{post.caption}</Text> : null}
       <PostStats workout={post.workout} />
     </>

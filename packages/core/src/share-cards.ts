@@ -15,6 +15,7 @@ import { formatDistance as formatDistanceIn, formatTonnage, METRIC, weightValue,
 import type { CoreId } from "./cores.ts";
 import type { LeagueTier } from "./game.ts";
 import { gpsKind, trimRouteEnds, type GpsKind } from "./gps-run.ts";
+import { sessionTitle, summaryLines, type SummaryRow } from "./together.ts";
 import { finishedText, LEAGUE_SIZE, leagueCuts, resultTier, type LeagueResult } from "./league-week.ts";
 
 export const SHARE_CARD_IDS = ["summary", "route", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
@@ -259,6 +260,34 @@ export function oneOnOneShare(r: { metric: OneOnOneMetric; outcome: OneOnOneOutc
     theirs: n(r.theirScore),
     body: `${scoreText(r.metric, r.myScore)} in 7 days.`,
     outcome: r.outcome,
+  };
+}
+
+/**
+ * A training-together session, as a member would share it: what it was, how many trained, and each person's activity
+ * with their time and distance. Only the member is named: everyone else is "Friend". No routes, and nothing from Strava.
+ */
+export type TogetherShare = { firstName: string | null; date: string | null; eyebrow: string; title: string; rows: Array<{ who: string; activity: string; value: string }>; more: number; body: string };
+
+export const TOGETHER_SHARE_ROWS = 4;
+
+export function togetherShare(r: { rows: readonly SummaryRow[]; date: string | null; unit: "km" | "mi" }, who: { firstName: string | null | undefined; age: number }): TogetherShare {
+  const lines = summaryLines(r.rows, r.unit);
+  const mine = r.rows.find((x) => x.me);
+  const shown = lines.slice(0, TOGETHER_SHARE_ROWS).map((l) => ({
+    who: l.name === "You" ? "Me" : "Friend",
+    activity: l.activity,
+    value: l.note === "Tracked on Strava" ? "Logged" : (l.note ?? [l.time, l.distance].filter(Boolean).join(" · ")),
+  }));
+  const n = r.rows.length;
+  return {
+    firstName: shareName(who.firstName, who.age),
+    date: r.date ? shareDate(r.date) : null,
+    eyebrow: "Trained together",
+    title: sessionTitle(r.rows.map((x) => x.activity)),
+    rows: shown,
+    more: Math.max(0, lines.length - shown.length),
+    body: mine && n > 1 ? `${n} of us, each with our own workout.` : "Trained together.",
   };
 }
 
