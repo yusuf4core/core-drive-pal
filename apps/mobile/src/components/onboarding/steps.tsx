@@ -13,11 +13,10 @@ import {
   goalOptionsFor,
   LEVEL_CHOICES,
   LEVEL_TITLES,
+  FREE_LINE,
   parseRaceTime,
-  QUESTIONS_INTRO,
   RACE_DISTANCES,
   searchEvents,
-  sessionLengthsFor,
   SEX_OPTIONS,
   showMarketingConsent,
   weekdayLetter,
@@ -39,7 +38,9 @@ import { knownLiftsFromForm } from "@4core/core/muscle-map";
 import { FourMark } from "@/components/FourMark";
 import { HexRing } from "@/components/HexRing";
 import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours, Text, TextField } from "@/ui";
-import { useUnits } from "@/lib/prefs";
+import { useUnits, useWeekSetting } from "@/lib/prefs";
+import { dayLabelToWeekday } from "@4core/core/programmes";
+import { inWeekOrder } from "@4core/core/week-start";
 import { cmToFtIn, formatLiquid, ftInToCm, weightToKg, weightValue } from "@4core/core/units";
 import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
@@ -68,6 +69,7 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
         <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
           {invite ? `Set up in a minute, then join ${invite.inviterName}’s group.` : "Every angle, one app."}
         </Text>
+        <Text variant="bodyStrong" tone="accent" align="center">{FREE_LINE}</Text>
       </View>
     </StepFrame>
   );
@@ -83,7 +85,6 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
     <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
-          <Text variant="label" tone="accent">{QUESTIONS_INTRO}</Text>
           <Title>When’s your birthday?</Title>
           <Sub>So we keep your plan and offers right for your age.</Sub>
         </View>
@@ -191,6 +192,7 @@ export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Fra
             <PillRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
           ))}
         </View>
+        <InjuryQuestion a={a} update={update} />
       </>
     </StepFrame>
   );
@@ -294,29 +296,28 @@ export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: F
   );
 }
 
-/** How long a session can be, and anything to train around. */
-export function SessionsStep({ frame, a, update, onNext }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void }) {
+/** “Any injuries or pain?” No or Yes. Where it hurts only after Yes, and that can wait for Fine-tune your plan. */
+function InjuryQuestion({ a, update }: { a: OnboardingAnswers; update: Update }) {
   const toggle = (i: (typeof INJURIES)[number]) => update((x) => ({ injuries: x.injuries.includes(i) ? x.injuries.filter((y) => y !== i) : [...x.injuries, i] }));
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} />}>
-      <>
-        <Title>How long can you train?</Title>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Session length" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {sessionLengthsFor(a.dob).map((o) => (
-            <Chip key={o.id} label={o.label} selected={a.sessionMinutes === o.id} onPress={() => update({ sessionMinutes: o.id })} />
-          ))}
-        </View>
-        <View style={{ gap: 10 }}>
-          <SectionLabel>Anything to work around?</SectionLabel>
-          <Text variant="caption" tone="muted">Pick any that hurt when you train. We swap the moves that load them. See a professional for pain that lasts.</Text>
-          <View accessibilityLabel="Anything to work around?" style={{ gap: 10 }}>
+    <View style={{ gap: 10 }}>
+      <SectionLabel>Any injuries or pain?</SectionLabel>
+      <SegmentedControl
+        options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]}
+        value={a.injuryAnswer}
+        onChange={(injuryAnswer) => update({ injuryAnswer, ...(injuryAnswer === "no" ? { injuries: [] } : {}) })}
+      />
+      {a.injuryAnswer === "yes" ? (
+        <>
+          <Text variant="caption" tone="muted">Pick any that hurt when you train. We swap the moves that load them. You can add these later too. See a professional for pain that lasts.</Text>
+          <View accessibilityLabel="Where does it hurt?" style={{ gap: 10 }}>
             {INJURIES.map((i) => (
               <CheckRow key={i} label={INJURY_LABELS[i]} checked={a.injuries.includes(i)} onChange={() => toggle(i)} />
             ))}
           </View>
-        </View>
-      </>
-    </StepFrame>
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -429,14 +430,18 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
       {...frame}
       footer={
         <View style={{ gap: space.sm }}>
-          <Button label={filled ? "Continue" : "Skip"} variant={filled ? "primary" : "secondary"} onPress={filled ? next : onNext} />
+          {filled ? (
+            <Button label="Continue" onPress={() => { update({ liftsSkipped: false }); next(); }} />
+          ) : (
+            <Button label="Skip, work it out from my first sessions" variant="secondary" onPress={() => { update({ liftsSkipped: true }); onNext(); }} />
+          )}
         </View>
       }
     >
       <>
         <View style={{ gap: 6 }}>
           <Title>Know your best lifts?</Title>
-          <Sub>A recent best for any of these fills your muscle map from day one. Skip any you don’t know.</Sub>
+          <Sub>Optional. A recent best fills your muscle map from day one. Skip any you don’t know.</Sub>
         </View>
         <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} />
       </>
@@ -453,6 +458,8 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
   const [widest, setWidest] = useState({ scale, width: 0 });
   const fitDay = (width: number) => setWidest((w) => (w.scale !== scale ? { scale, width } : width > w.width ? { scale, width } : w));
   const letters = widest.scale === scale && widest.width > DAY_COLUMN;
+  const { weekStart } = useWeekSetting();
+  const week = inWeekOrder(result.week, (row) => dayLabelToWeekday(row.dayLabel), weekStart);
   return (
     <StepFrame {...frame} footer={(
       <>
@@ -470,11 +477,11 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
           {result.engine.lengthNote ? <Text variant="caption" tone="muted">{result.engine.lengthNote}</Text> : null}
           {/* Measures the widest short name at the current text size, out of sight. Too wide for the column: letters. */}
           <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: "absolute", opacity: 0, flexDirection: "row" }}>
-            {result.week.map((row) => (
+            {week.map((row) => (
               <Text key={row.dayLabel} variant="data" numberOfLines={1} onLayout={(e) => fitDay(e.nativeEvent.layout.width)}>{row.dayLabel}</Text>
             ))}
           </View>
-          {result.week.map((row) => (
+          {week.map((row) => (
             <View key={row.dayLabel} accessible accessibilityLabel={`${row.dayLabel}, ${row.title}${row.target ? `, ${row.target}` : ""}, ${row.time}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6 }}>
               <Text variant="data" tone="accent" numberOfLines={1} style={{ width: DAY_COLUMN }}>{letters ? weekdayLetter(row.dayLabel) : row.dayLabel}</Text>
               <View style={{ flex: 1, minWidth: 0 }}>

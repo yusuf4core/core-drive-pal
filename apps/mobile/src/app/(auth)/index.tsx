@@ -1,11 +1,11 @@
 import { localDateKey } from "@4core/core/data";
 import { inviteByCode } from "@4core/core/onboarding";
-import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep } from "@4core/core/onboarding-flow";
+import { buildOnboardingResult, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, stepLabel } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import type { Frame } from "@/components/onboarding/parts";
-import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, SessionsStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
+import { BirthdayStep, BodyStep, CardioStep, CheckEmailStep, EventStep, ExperienceStep, FinishProfileStep, FirstLogStep, GoalStep, LiftsStep, PlanStep, SaveStep, TrainingStep, UnderAgeStep, WelcomeStep } from "@/components/onboarding/steps";
 import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { useOnboarding } from "@/lib/onboarding";
@@ -20,7 +20,6 @@ import { db } from "@/lib/supabase";
 // layout): the same questions from the date of birth, then Finish makes the profile. Under 16, or stopping at the
 // first question, deletes the account.
 const LAST_QUESTION = ONBOARDING_STEPS.indexOf("body");
-const PROGRESS_TOTAL = ONBOARDING_STEPS.indexOf("save") + 1;
 
 export default function OnboardingScreen() {
   const { answers: a, update, accountEmail, setAccountEmail } = useOnboarding();
@@ -76,7 +75,10 @@ export default function OnboardingScreen() {
     if (stepIndex > LAST_QUESTION && stepName !== "check-email" && !result) update({ step: ONBOARDING_STEPS.indexOf("birthday") });
   }, [stepIndex, stepName, result, update]);
 
-  const frame: Frame = { progress: { value: Math.min(stepIndex + 1, PROGRESS_TOTAL), total: PROGRESS_TOTAL }, onBack: back };
+  // Questions show “Step 3 of 7”. The welcome shows no bar; the plan and account screens show it full.
+  const total = questionTotal(a);
+  const progress = stepName === "welcome" ? null : { value: questionNumber(stepName, a) ?? total, total, label: stepLabel(stepName, a) };
+  const frame: Frame = { progress, onBack: back };
   // Choosing an answer only highlights it. Continue moves on, once there is an answer.
   const canGo = canContinue(stepName, a);
   const signIn = () => router.push("/sign-in");
@@ -150,7 +152,8 @@ export default function OnboardingScreen() {
         />
       );
     case "sessions":
-      return <SessionsStep frame={frame} a={a} update={update} onNext={forward} />;
+      // No longer asked (Fine-tune your plan on Train): a step saved by an older version moves on.
+      return <CardioStep frame={frame} a={a} update={update} canGo={canContinue("cardio", a)} onNext={forward} />;
     case "cardio":
       return <CardioStep frame={frame} a={a} update={update} canGo={canGo} onNext={forward} />;
     case "training":
@@ -268,7 +271,7 @@ export default function OnboardingScreen() {
     case "check-email":
       return (
         <CheckEmailStep
-          frame={{ ...frame, progress: { value: PROGRESS_TOTAL, total: PROGRESS_TOTAL } }}
+          frame={frame}
           email={accountEmail ?? "your email"}
           sentAt={codeSentAt}
           onSignIn={signIn}

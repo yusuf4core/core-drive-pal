@@ -1,5 +1,5 @@
 import { ageOn } from "@4core/core/game-replay";
-import { engineSetsBand, readEngineSetup } from "@4core/core/onboarding-flow";
+import { chosenSessionMinutes, engineSetsBand, readEngineSetup } from "@4core/core/onboarding-flow";
 import { planReasoning, type PlanDetails } from "@4core/core/train";
 import type { Split } from "@4core/core/training-plan";
 import type { PlanFix } from "@4core/core/band-shortfall";
@@ -38,7 +38,7 @@ export default function WhyPlanSheet() {
     details: plan.data.plan.details as PlanDetails | null,
     age,
     band: engineSetsBand(plan.data.plan.preferences, age),
-    chosenMinutes: readEngineSetup(plan.data.plan.preferences)?.answers.sessionMinutes ?? null,
+    chosenMinutes: chosenSessionMinutes(readEngineSetup(plan.data.plan.preferences)?.answers),
   });
   const top = Math.max(why.targetBand[1], ...why.muscles.map((m) => m.sets));
   return (

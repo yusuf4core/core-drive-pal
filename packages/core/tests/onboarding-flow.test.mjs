@@ -5,7 +5,13 @@ import {
   checkBirthday,
   checkBodyStats,
   defaultOnboardingAnswers,
-  QUESTIONS_INTRO,
+  FREE_LINE,
+  defaultSessionMinutes,
+  fineTune,
+  fineTuneSessionLengths,
+  questionTotal,
+  stepLabel,
+  stepShown,
   answersFromProfile,
   nextSignedInStep,
   canContinue,
@@ -21,6 +27,7 @@ import {
   checkEventDate,
   engineAnswersToSave,
   savedEngineAnswers,
+  chosenSessionMinutes,
 } from "../src/onboarding-flow.ts";
 import { goalsForAge } from "../src/plan-engine.ts";
 
@@ -108,7 +115,10 @@ describe("canContinue", () => {
     expect(canContinue("goal", empty)).toBe(false);
     expect(canContinue("goal", { ...empty, goal: "lean" })).toBe(true);
     expect(canContinue("experience", { ...empty, experience: "beginner" })).toBe(false);
-    expect(canContinue("experience", { ...empty, experience: "beginner", equipment: "gym" })).toBe(true);
+    expect(canContinue("experience", { ...empty, experience: "beginner", equipment: "gym" })).toBe(false);
+    expect(canContinue("experience", { ...empty, experience: "beginner", equipment: "gym", injuryAnswer: "no" })).toBe(true);
+    // Yes is enough to go on: where it hurts can wait for Fine-tune your plan.
+    expect(canContinue("experience", { ...empty, experience: "beginner", equipment: "gym", injuryAnswer: "yes" })).toBe(true);
     expect(canContinue("body", empty)).toBe(false);
     expect(canContinue("body", { ...empty, sex: "female" })).toBe(true);
   });
@@ -126,14 +136,29 @@ describe("small rules", () => {
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 17).minutes).toBe(60);
     expect(onboardingPlanPreferences({ experience: null, equipment: null }, 30).minutes).toBe(75);
   });
-  it("counts seven questions, eight with an event", () => {
-    expect(QUESTIONS_INTRO).toBe("7 quick questions to build your plan");
+  it("counts seven question screens, eight with an event, and shows the step", () => {
     expect(questionNumber("birthday")).toBe(1);
     expect(questionNumber("event")).toBe(null);
-    expect(questionNumber("body")).toBe(7);
-    expect(questionNumber("body", { goal: "event" })).toBe(8);
+    expect(questionNumber("body")).toBe(6);
+    expect(questionNumber("lifts")).toBe(7);
+    expect(questionNumber("lifts", { goal: "event" })).toBe(8);
     expect(questionNumber("event", { goal: "event" })).toBe(3);
     expect(questionNumber("plan")).toBe(null);
+    expect(questionNumber("sessions")).toBe(null);
+    expect(questionTotal()).toBe(7);
+    expect(questionTotal({ goal: "event" })).toBe(8);
+    expect(stepLabel("training", { goal: "build" })).toBe("Step 3 of 7");
+    expect(stepLabel("training", { goal: "event" })).toBe("Step 4 of 8");
+    expect(stepLabel("plan", { goal: "build" })).toBe(null);
+  });
+  it("no longer asks for session length", () => {
+    expect(stepShown("sessions", { goal: "build" })).toBe(false);
+    expect(ONBOARDING_STEPS[nextStep(ONBOARDING_STEPS.indexOf("experience"), { goal: "build" })]).toBe("cardio");
+    expect(ONBOARDING_STEPS[previousStep(ONBOARDING_STEPS.indexOf("cardio"), { goal: "build" })]).toBe("experience");
+  });
+  it("says it is free to use, and never that it stays free", () => {
+    expect(FREE_LINE).toBe("Free to use. No card needed.");
+    expect(FREE_LINE).not.toMatch(/forever|always/i);
   });
   it("shows the marketing box from 16", () => {
     expect(showMarketingConsent(16)).toBe(true);
@@ -203,7 +228,6 @@ describe("the plan engine questions", () => {
     expect(canContinue("event", { ...empty, event: event() })).toBe(true);
     expect(canContinue("cardio", empty)).toBe(false);
     expect(canContinue("cardio", { ...empty, runningLevel: "none" })).toBe(true);
-    expect(canContinue("sessions", empty)).toBe(true);
   });
   it("checks the event date: 2 weeks to a year away", () => {
     expect(checkEventDate(event(), today)).toEqual({ ok: true, date: "2027-04-18" });
@@ -212,7 +236,7 @@ describe("the plan engine questions", () => {
     expect(checkEventDate(null, today).ok).toBe(false);
   });
   it("passes every answer to the engine", () => {
-    const a = answers({ goal: "event", event: event({ level: { raceTime: { km: 21.1, seconds: 6300 } } }), sessionMinutes: 45, injuries: ["knee"], cardio: "cycle", runningLevel: "25-40", activity: "light", bestLifts: { squat: { weight: "100", reps: "5" } } });
+    const a = answers({ goal: "event", event: event({ level: { raceTime: { km: 21.1, seconds: 6300 } } }), sessionMinutes: 45, sessionMinutesChosen: true, injuryAnswer: "yes", injuries: ["knee"], cardio: "cycle", runningLevel: "25-40", activity: "light", bestLifts: { squat: { weight: "100", reps: "5" } } });
     const e = engineAnswers(a, today);
     expect(e).toMatchObject({ goal: "event", event: { id: "marathon", date: "2027-04-18", level: { raceTime: { km: 21.1, seconds: 6300 } } }, sessionMinutes: 45, injuries: ["knee"], cardio: "cycle", runningLevel: "25-40", age: 26, weightKg: 84, activity: "light", bestLifts: { squat: { kg: 100, reps: 5 } } });
     expect(engineAnswers({ ...a, event: event({ date: { d: "1", m: "1", y: "2020" } }) }, today)).toBe(null);
@@ -232,17 +256,17 @@ describe("the plan engine questions", () => {
     expect(profileGoalOf({ goal: "lose", age: 30 })).toBe("lose");
   });
   it("round-trips the new answers, and drops junk", () => {
-    const a = answers({ goal: "event", event: event({ level: { swim: "400-1500", size: "mid" } }), sessionMinutes: 90, injuries: ["hip", "knee"], cardio: "swim", runningLevel: "none", bestLifts: { bench: { weight: "80", reps: "5", exerciseId: "db-bench" } } });
+    const a = answers({ goal: "event", event: event({ level: { swim: "400-1500", size: "mid" } }), sessionMinutes: 90, sessionMinutesChosen: true, injuryAnswer: "yes", liftsSkipped: true, injuries: ["hip", "knee"], cardio: "swim", runningLevel: "none", bestLifts: { bench: { weight: "80", reps: "5", exerciseId: "db-bench" } } });
     expect(restoreOnboardingAnswers(JSON.parse(JSON.stringify(a)))).toEqual(a);
     const junk = restoreOnboardingAnswers({ goal: "event", event: { id: "moon-run" }, sessionMinutes: 50, injuries: ["neck", "knee"], cardio: "fly", runningLevel: "lots" });
     expect(junk).toMatchObject({ goal: "event", event: null, sessionMinutes: 60, injuries: ["knee"], cardio: "run", runningLevel: null });
   });
   it("keeps what the profile does not, with the plan, and rebuilds from it", () => {
-    const a = answers({ goal: "lose", sessionMinutes: 45, injuries: ["shoulder"], cardio: "walk", runningLevel: "none" });
+    const a = answers({ goal: "lose", sessionMinutes: 45, sessionMinutesChosen: true, injuryAnswer: "yes", injuries: ["shoulder"], cardio: "walk", runningLevel: "none" });
     const saved = JSON.parse(JSON.stringify(engineAnswersToSave(a)));
     const profile = { date_of_birth: "2000-03-14", goal: "lose", experience: "intermediate", equipment: "gym", training_days: 4, sex: "male", activity: null, height_cm: 182, weight_kg: 84 };
     const back = answersFromProfile(profile, "evening", saved);
-    expect(back).toMatchObject({ goal: "lose", sessionMinutes: 45, injuries: ["shoulder"], cardio: "walk", runningLevel: "none" });
+    expect(back).toMatchObject({ goal: "lose", sessionMinutes: 45, sessionMinutesChosen: true, injuryAnswer: "yes", injuries: ["shoulder"], cardio: "walk", runningLevel: "none" });
     expect(savedEngineAnswers(null)).toEqual({});
     expect(savedEngineAnswers({ cardio: "row" })).toEqual({ cardio: "row" });
   });
@@ -291,8 +315,84 @@ describe("session length under 18", () => {
     const { sessionLengthsFor } = await import("../src/onboarding-flow.ts");
     expect(sessionLengthsFor({ d: "14", m: "03", y: "2000" }, today).map((o) => o.id)).toEqual([30, 45, 60, 75, 90]);
     expect(sessionLengthsFor({ d: "14", m: "03", y: "2009" }, today).map((o) => o.id)).toEqual([30, 45, 60]);
-    const young = answers({ dob: { d: "14", m: "03", y: "2009" }, sessionMinutes: 90 });
+    const young = answers({ dob: { d: "14", m: "03", y: "2009" }, sessionMinutes: 90, sessionMinutesChosen: true });
     expect(engineAnswers(young, today).sessionMinutes).toBe(60);
     expect(buildOnboardingResult(young, today).week.every((w) => w.minutes <= 60)).toBe(true);
+  });
+});
+
+describe("session length from the goal", () => {
+  it("is 45 to 60 minutes by goal, and never over 60 under 18", () => {
+    expect(defaultSessionMinutes("build", 30)).toBe(60);
+    expect(defaultSessionMinutes("perform", 30)).toBe(60);
+    expect(defaultSessionMinutes("event", 30)).toBe(60);
+    expect(defaultSessionMinutes("lose", 30)).toBe(45);
+    expect(defaultSessionMinutes("maintain", 30)).toBe(45);
+    expect(defaultSessionMinutes("lean", 30)).toBe(45);
+    for (const g of ["build", "perform", "maintain", "lean", "lose", "event", null]) {
+      for (const age of [16, 17, 18, 40]) {
+        const m = defaultSessionMinutes(g, age);
+        expect(m).toBeGreaterThanOrEqual(45);
+        expect(m).toBeLessThanOrEqual(60);
+      }
+    }
+  });
+  it("builds the plan with the goal's length until one is chosen", () => {
+    const plain = answers({ goal: "lean" });
+    expect(engineAnswers(plain, today).sessionMinutes).toBe(45);
+    expect(engineAnswers({ ...plain, sessionMinutes: 90, sessionMinutesChosen: true }, today).sessionMinutes).toBe(90);
+    expect(onboardingPlanPreferences({ ...plain }, 26).minutes).toBe(45);
+  });
+});
+
+describe("injuries: one question", () => {
+  it("drops any ticked places after No, and keeps them after Yes", () => {
+    expect(engineAnswers(answers({ injuryAnswer: "no", injuries: ["knee"] }), today).injuries).toEqual([]);
+    expect(engineAnswers(answers({ injuryAnswer: "yes", injuries: ["knee"] }), today).injuries).toEqual(["knee"]);
+  });
+});
+
+describe("Fine-tune your plan", () => {
+  const saved = (over = {}) => JSON.parse(JSON.stringify(engineAnswersToSave(answers(over))));
+  it("lists session length, best lifts and injuries, open while any is left to do", () => {
+    const t = fineTune(savedEngineAnswers(saved({ goal: "build", injuryAnswer: "yes", liftsSkipped: true })), 26);
+    expect(t.open).toBe(true);
+    expect(t.items).toEqual([
+      { id: "session-length", label: "Session length", value: "60 min, set from your goal", open: true },
+      { id: "best-lifts", label: "Best lifts", value: "Working it out from your first sessions", open: true },
+      { id: "injuries", label: "Injuries or pain", value: "Tell us where", open: true },
+    ]);
+  });
+  it("closes each item once answered", () => {
+    const t = fineTune(savedEngineAnswers(saved({ sessionMinutes: 75, sessionMinutesChosen: true, injuryAnswer: "yes", injuries: ["knee", "hip"], bestLifts: { squat: { weight: "100", reps: "5" } } })), 26);
+    expect(t.open).toBe(false);
+    expect(t.items.map((i) => i.value)).toEqual(["75 min", "1 added", "Hip, Knee"]);
+    expect(fineTune(savedEngineAnswers(saved({ injuryAnswer: "no", sessionMinutesChosen: true })), 26).open).toBe(false);
+  });
+  it("caps the length under 18, even a choice made before", () => {
+    expect(fineTune(savedEngineAnswers(saved({ sessionMinutes: 90, sessionMinutesChosen: true, injuryAnswer: "no" })), 17).items[0].value).toBe("60 min");
+    expect(fineTuneSessionLengths(26)).toEqual([30, 45, 60, 75, 90]);
+    expect(fineTuneSessionLengths(17)).toEqual([30, 45, 60]);
+  });
+  it("has nothing to do for a plan saved before it existed", () => {
+    const old = { goal: "build", sessionMinutes: 45, injuries: [], cardio: "run", runningLevel: "none", bestLifts: {} };
+    const back = savedEngineAnswers(old);
+    expect(back).toMatchObject({ sessionMinutesChosen: true, injuryAnswer: "no" });
+    expect(fineTune(back, 30).open).toBe(false);
+    expect(fineTune(null, 30).open).toBe(false);
+  });
+});
+
+describe("the length note when the length was set from the goal", () => {
+  it("chosenSessionMinutes is null unless the member picked a length", () => {
+    expect(chosenSessionMinutes({ sessionMinutes: 60, sessionMinutesChosen: false })).toBeNull();
+    expect(chosenSessionMinutes({ sessionMinutes: 60, sessionMinutesChosen: true })).toBe(60);
+    expect(chosenSessionMinutes({ sessionMinutes: 75 })).toBe(75);
+    expect(chosenSessionMinutes(null)).toBeNull();
+  });
+
+  it("engineAnswers carries whether the length was picked", () => {
+    expect(engineAnswers(answers(), today).sessionMinutesChosen).toBe(false);
+    expect(engineAnswers(answers({ sessionMinutesChosen: true }), today).sessionMinutesChosen).toBe(true);
   });
 });

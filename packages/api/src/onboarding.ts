@@ -103,11 +103,13 @@ export async function planShortfall(db: Db, saved: SavedPlan, opts: { today?: Da
  */
 export async function rebuildPlanWithAnswers(
   db: Db,
-  change: Partial<Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "equipment" | "experience" | "injuries">>,
-  opts: { today?: Date; replaceOwn?: boolean } = {},
+  change: Partial<Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "experience" | "injuryAnswer" | "injuries" | "liftsSkipped" | "bestLifts">>,
+  opts: { today?: Date; replaceOwn?: boolean; localDay?: string } = {},
 ): Promise<RegenerateOutcome> {
   const outcome = await regenerateEnginePlan(db, { ...opts, change });
   if (outcome.kind === "saved") {
+    // Best lifts from Fine-tune your plan also fill the muscle map, as they do from onboarding. They never earn XP.
+    if (change.bestLifts) await saveKnownLifts(db, knownLiftsFromForm(change.bestLifts).lifts, opts.localDay ?? dayKey(opts.today ?? new Date()));
     const profile = {
       ...(change.trainingDays ? { training_days: change.trainingDays } : {}),
       ...(change.equipment ? { equipment: change.equipment } : {}),
@@ -116,6 +118,24 @@ export async function rebuildPlanWithAnswers(
     if (Object.keys(profile).length) await updateProfile(db, profile);
   }
   return outcome;
+}
+
+/**
+ * Fine-tune your plan on Train: session length, best lifts and where an injury is. Any answer makes the plan again
+ * (rebuildPlanWithAnswers), with the session length marked as chosen and best lifts no longer skipped.
+ */
+export async function fineTunePlan(
+  db: Db,
+  change: Partial<Pick<OnboardingAnswers, "sessionMinutes" | "injuryAnswer" | "injuries" | "bestLifts">>,
+  opts: { today?: Date; replaceOwn?: boolean; localDay?: string } = {},
+): Promise<RegenerateOutcome> {
+  const lifts = change.bestLifts ? knownLiftsFromForm(change.bestLifts).lifts.length > 0 : false;
+  return rebuildPlanWithAnswers(db, {
+    ...change,
+    ...(change.sessionMinutes ? { sessionMinutesChosen: true } : {}),
+    ...(lifts ? { liftsSkipped: false } : {}),
+    ...(change.injuryAnswer === "no" ? { injuries: [] } : {}),
+  }, opts);
 }
 
 /** The answers a plan is made from, for Settings > Training > Plan answers. Null when the profile can't say. */

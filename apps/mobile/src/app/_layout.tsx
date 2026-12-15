@@ -247,6 +247,7 @@ function RootStack() {
           <Stack.Screen name="plan/index" options={pushed(c)} />
           <Stack.Screen name="plan/event" options={pushed(c, "Back")} />
           <Stack.Screen name="plan/benchmarks" options={pushed(c)} />
+          <Stack.Screen name="plan/fine-tune" options={pushed(c)} />
           <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
           <Stack.Screen name="progress/index" options={pushed(c, "Back")} />
           <Stack.Screen name="progress/muscle/[region]" options={sheet(c, [0.75, 1])} />

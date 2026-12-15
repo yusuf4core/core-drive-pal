@@ -19,7 +19,8 @@ export function Sub({ children, center = false }: { children: ReactNode; center?
   return <Text tone="muted" align={center ? "center" : undefined}>{children}</Text>;
 }
 
-export type Frame = { progress: { value: number; total: number } | null; onBack?: (() => void) | null; top?: ReactNode };
+/** `label`: “Step 3 of 7” on a question screen. */
+export type Frame = { progress: { value: number; total: number; label?: string | null } | null; onBack?: (() => void) | null; top?: ReactNode };
 
 const FADE = 28;
 
@@ -40,6 +41,7 @@ export function StepFrame({ progress, onBack, top, children, footer }: Frame & {
             ) : (
               <View />
             )}
+            {progress?.label ? <Text variant="label" tone="muted">{progress.label}</Text> : null}
             {top}
           </View>
         </View>
@@ -70,13 +72,13 @@ export function StepFrame({ progress, onBack, top, children, footer }: Frame & {
   );
 }
 
-export function ProgressBar({ value, total }: { value: number; total: number }) {
+export function ProgressBar({ value, total, label }: { value: number; total: number; label?: string | null }) {
   const c = useColours();
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${value} of ${total}`}
+      accessibilityLabel={label ?? `Step ${value} of ${total}`}
       accessibilityValue={{ min: 1, max: total, now: value }}
       style={{ flexDirection: "row", gap: 5 }}
     >

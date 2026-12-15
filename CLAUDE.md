@@ -82,6 +82,10 @@ bunx expo install <package>
   `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`; without it the route is drawn as an outline.
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
+- Onboarding asks 7 question screens ("Step n of 7", `stepLabel` in core). Session length is not asked: it comes from
+  the goal (`defaultSessionMinutes`, never over 60 under 18). Best lifts can be skipped and injuries are one No / Yes.
+  What was skipped shows as the "Fine-tune your plan" card on Train (`fineTune` in core, `plan/fine-tune.tsx`); each
+  answer rebuilds the plan (`fineTunePlan` in api). Closing the card is kept on the phone; Train settings still opens it.
 - After sign-in, the root layout sends the member to the first unfinished step on every launch
   (`nextSignedInStep` in core): new password, plan, username, invite, then Today. A missing plan is
   saved from the answers on the phone, or rebuilt from the profile (`regeneratePlanFromProfile`).

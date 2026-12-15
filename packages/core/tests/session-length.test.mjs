@@ -23,6 +23,10 @@ describe("session length", () => {
     expect(why.lengthNote).toBe(p.lengthNote);
     expect(planReasoning(p.programme, { age: 32 }).lengthNote).toBeNull();
   });
+  it("says nothing when the length was set from the goal, not picked", () => {
+    const p = buildEnginePlan({ ...defaultPlanAnswers(), goal: "build", days: 4, sessionMinutes: 60, sessionMinutesChosen: false, experience: "intermediate", equipment: "gym", age: 32 }, { today: "2026-12-14" });
+    expect(p.lengthNote).toBeNull();
+  });
   it("under 18 compares with the 60 minute cap, not the answer", () => {
     expect(planReasoning({ name: "x", daysPerWeek: 1, deloadEvery: 0, summary: "", days: [day(55)] }, { age: 16, chosenMinutes: 75 }).lengthNote).toBeNull();
   });
