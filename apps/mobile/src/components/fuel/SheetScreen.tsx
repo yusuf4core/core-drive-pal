@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onNearEnd } from "@/lib/paging";
-import { IconButton, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useKeyboardOpen } from "@/ui";
+import { IconButton, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useFooterInForm } from "@/ui";
 
 type Props = {
   title: string;
@@ -53,12 +53,13 @@ function useFitSheet(on: boolean, bottomInset: number) {
 
 /**
  * The frame of a native form sheet: a title with a close button, scrolling content and an optional pinned footer.
- * While the keyboard is up the footer joins the end of the content, so it never sits over a field.
+ * While the keyboard is up, and at accessibility text sizes, the footer joins the end of the content, so it never sits
+ * over a field or takes the sheet from it.
  */
 export function SheetScreen({ title, subtitle, children, footer, scroll = true, onScrollNearEnd, fit = false, numberPad = false }: Props) {
   const c = useColours();
   const insets = useSafeAreaInsets();
-  const typing = useKeyboardOpen();
+  const inline = useFooterInForm();
   const measure = useFitSheet(fit, insets.bottom);
   const body = { paddingHorizontal: space.xl, paddingBottom: space.xl, gap: space.lg };
   return (
@@ -77,13 +78,13 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
         <View collapsable={false} style={{ flex: 1 }}>
           <KeyboardScroll contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined} onContentSizeChange={fit ? (_w, h) => measure.content(h) : undefined}>
             {children}
-            {footer && typing ? <View style={{ paddingTop: space.md, gap: space.sm }}>{footer}</View> : null}
+            {footer && inline ? <View style={{ paddingTop: space.md, gap: space.sm }}>{footer}</View> : null}
           </KeyboardScroll>
         </View>
       ) : (
         <View style={[{ flex: 1 }, body]} onLayout={fit ? (e) => measure.content(e.nativeEvent.layout.height) : undefined}>{children}</View>
       )}
-      {footer && (!typing || !scroll) ? <View collapsable={false} onLayout={fit ? (e) => measure.footer(e.nativeEvent.layout.height) : undefined} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
+      {footer && (!inline || !scroll) ? <View collapsable={false} onLayout={fit ? (e) => measure.footer(e.nativeEvent.layout.height) : undefined} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
       {numberPad ? <NumberPadToolbar /> : null}
     </View>
   );
