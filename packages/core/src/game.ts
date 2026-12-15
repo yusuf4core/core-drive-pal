@@ -190,7 +190,7 @@ export const XP_RULES: Record<
   core_closed: { xp: 10, everyday: true, limit: 4, scope: "day", label: "Core closed" },
   perfect_day: { xp: 50, everyday: false, limit: 1, scope: "day", label: "Perfect day" },
   friend_joined: { xp: 100, everyday: false, limit: 10, scope: "month", label: "Friend joined" },
-  challenge_win: { xp: 50, everyday: false, limit: 5, scope: "week", label: "Challenge winner" },
+  challenge_win: { xp: 30, everyday: false, limit: 5, scope: "week", label: "1v1 win" },
   challenge_finish: { xp: 20, everyday: false, limit: 5, scope: "week", label: "Challenge finished" },
   train_together: { xp: 20, everyday: false, limit: 2, scope: "day", label: "Trained together" },
   group_leader: { xp: 25, everyday: false, limit: 1, scope: "none", label: "Group leader" },

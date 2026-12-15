@@ -1,0 +1,107 @@
+import type { OneOnOne } from "@4core/api";
+import { awardLine, inviteTimeLeft, oneOnOneMetric, oneOnOneStage, oneOnOneTimeLeft, resultTitle, scoreText } from "@4core/core/one-on-one";
+import { ukDate } from "@4core/core/time-zones";
+import { router } from "expo-router";
+import { Share2, Swords } from "lucide-react-native";
+import { useWindowDimensions, View } from "react-native";
+import { useOneOnOneActions } from "@/data/one-on-ones";
+import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
+import { Avatar } from "./Avatar";
+
+/**
+ * A 1v1 on the Challenges list. An invite (to answer, or waiting on the friend), the live head-to-head (both names, both
+ * scores, days left), or the result with what it earned and a Share button. Only the two counts are shown.
+ */
+export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
+  const c = useColours();
+  const toast = useToast();
+  const { answer, cancel } = useOneOnOneActions();
+  const metric = oneOnOneMetric(x.metric);
+  if (!metric) return null;
+  const now = Date.now();
+  const stage = oneOnOneStage({ status: x.status, createdAt: x.createdAt, startsOn: x.startsOn }, now, ukDate(now));
+  const failed = () => toast("That didn’t work. Check your connection.", "error");
+
+  if (stage === "invited") {
+    const busy = answer.isPending || cancel.isPending;
+    return (
+      <Card style={{ padding: space.lg, gap: space.md }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          <Avatar name={x.them.firstName} path={x.them.avatarPath} size={44} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text variant="bodyStrong">{x.sent ? `You challenged ${x.them.firstName}` : `${x.them.firstName} challenged you`}</Text>
+            <Text variant="caption" tone="muted">1v1 · {metric.title} · 7 days</Text>
+          </View>
+        </View>
+        <Text tone="muted">{metric.how} {x.sent ? "It starts when they accept." : "It starts when you accept."}</Text>
+        <Text variant="caption" tone="muted">{inviteTimeLeft(x.createdAt, now)}</Text>
+        {x.sent ? (
+          <Button label="Take it back" variant="secondary" disabled={busy} onPress={() => cancel.mutate(x.id, { onSuccess: () => toast("Invite taken back."), onError: failed })} />
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            <Button label="Accept" style={{ flexGrow: 1 }} loading={answer.isPending && answer.variables?.accept === true} disabled={busy}
+              onPress={() => answer.mutate({ id: x.id, accept: true }, { onSuccess: (r) => (r.ok ? toast(r.status === "live" ? "You’re on. 7 days from today." : "This invite has expired.", r.status === "live" ? "default" : "error") : toast(r.reason, "error")), onError: failed })} />
+            <Button label="Not this time" variant="secondary" style={{ flexGrow: 1 }} disabled={busy}
+              onPress={() => answer.mutate({ id: x.id, accept: false }, { onError: failed })} />
+          </View>
+        )}
+      </Card>
+    );
+  }
+
+  if (stage === "settled" && x.outcome) {
+    return (
+      <Card style={{ padding: space.lg, gap: space.md }}>
+        <View style={{ gap: 2 }}>
+          <Text variant="caption" tone="muted">1v1 · {metric.title} · Result</Text>
+          <Text variant="title" accessibilityRole="header">{resultTitle(x.outcome, x.them.firstName)}</Text>
+        </View>
+        <HeadToHead item={x} />
+        <Text variant="label" tone={x.outcome === "win" ? "accent" : "default"}>{awardLine(x.outcome, x.myScore)}</Text>
+        {x.outcome === "loss" ? <Text variant="caption" tone="muted">Losing never takes away XP, levels or badges.</Text> : null}
+        <Button label="Share" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={() => router.push({ pathname: "/share/one-on-one", params: { id: x.id } })} />
+      </Card>
+    );
+  }
+
+  // Live, or past its 7 days and waiting for late logs.
+  return (
+    <Card style={{ padding: space.lg, gap: space.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <Swords size={18} color={c.accentText} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="heading">1v1 · {metric.title}</Text>
+          <Text variant="caption" tone="muted">{oneOnOneTimeLeft(stage, x.startsOn, ukDate(now))}</Text>
+        </View>
+      </View>
+      <HeadToHead item={x} />
+      <Text variant="caption" tone="muted">{metric.how}</Text>
+    </Card>
+  );
+}
+
+/** Both names and both scores, side by side, the one ahead marked. Stacked at accessibility text sizes. */
+function HeadToHead({ item: x }: { item: OneOnOne }) {
+  const c = useColours();
+  const stacked = useWindowDimensions().fontScale >= 1.6;
+  const sides = [
+    { key: "me", name: "You", path: null as string | null, score: x.myScore, ahead: x.myScore > x.theirScore },
+    { key: "them", name: x.them.firstName, path: x.them.avatarPath, score: x.theirScore, ahead: x.theirScore > x.myScore },
+  ];
+  return (
+    <View accessible accessibilityLabel={`You ${scoreText(x.metric, x.myScore)}, ${x.them.firstName} ${scoreText(x.metric, x.theirScore)}`} style={{ flexDirection: stacked ? "column" : "row", gap: space.sm }}>
+      {sides.map((s) => (
+        <View key={s.key} style={{ flex: stacked ? undefined : 1, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.ahead ? c.accent : c.surface2 }}>
+          {s.key === "them" ? <Avatar name={s.name} path={s.path} size={32} /> : <MeDot />}
+          <Text variant="label" tone={s.ahead ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
+          <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString("en-GB")}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function MeDot() {
+  const c = useColours();
+  return <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}><Text variant="label" tone="onAccent">Me</Text></View>;
+}

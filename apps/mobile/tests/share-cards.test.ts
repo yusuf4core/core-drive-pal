@@ -2,9 +2,9 @@
 import { DEMO_CARDIO_WORKOUT } from "@4core/core/share";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { METRIC, type Units } from "@4core/core/units";
-import { leagueShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
+import { leagueShare, oneOnOneShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { describe, expect, test } from "bun:test";
-import { clip, contentBottom, fit, leagueScene, MARGIN, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
+import { clip, contentBottom, fit, leagueScene, MARGIN, oneOnOneScene, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
 
 const cores = { energy: 72, performance: 100, hydration: 88, recovery: 0 };
 const set = (weightKg: number, reps: number) => ({ weightKg, reps, rpe: 8, done: true });
@@ -225,5 +225,30 @@ describe("the league card", () => {
           const badge = s.nodes.find((n): n is Extract<Node, { kind: "badge" }> => n.kind === "badge")!;
           expect(badge.y).toBeGreaterThan(SAFE[size].top + 72);
           expect(badge.size).toBeGreaterThan(300);
+        });
+});
+
+describe("the 1v1 card", () => {
+  const cases = [
+    { metric: "cores", outcome: "win", myScore: 18, theirScore: 14 },
+    { metric: "workouts", outcome: "draw", myScore: 4, theirScore: 4 },
+    { metric: "steps", outcome: "loss", myScore: 61234, theirScore: 88410 },
+  ] as const;
+  for (const r of cases)
+    for (const style of STYLES)
+      for (const size of SIZES)
+        test(`${r.outcome}, ${style}, ${size}`, () => {
+          const s = oneOnOneScene(oneOnOneShare({ ...r, endsOn: "2026-12-23" }, { firstName: "Jake Smith", age: 30 }), { style, size });
+          expect(s).toMatchSnapshot();
+          const top = flat(s.nodes).find((n) => n.kind === "group") as Extract<Node, { kind: "group" }>;
+          for (const t of texts(s)) {
+            const w = textWidth(t.text, t.font, t.size);
+            const left = t.anchor === "end" ? t.x - w : t.anchor === "middle" ? t.x - w / 2 : t.x;
+            expect(left >= MARGIN - 1 && left + w <= 1080 - MARGIN + 1).toBe(true);
+            expect(t.y <= s.height - SAFE[size].bottom + 1).toBe(true);
+          }
+          // The friend is never named: only Me and Them.
+          expect(texts(s).map((t) => t.text)).toEqual(expect.arrayContaining(["Me", "Them"]));
+          expect(top.y).toBeGreaterThan(SAFE[size].top + 72);
         });
 });

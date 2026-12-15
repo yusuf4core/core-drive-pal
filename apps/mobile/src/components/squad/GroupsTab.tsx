@@ -5,11 +5,13 @@ import { Crown, Flag, Plus, Ticket, Users } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useChallenges } from "@/data/challenges";
+import { useOneOnOnes } from "@/data/one-on-ones";
 import { useGroupActions, useGroups } from "@/data/groups";
 import { Button, Card, fixed, EmptyState, radius, space, useColours, useToast, Text } from "@/ui";
 import { ChallengeCard } from "./ChallengeCard";
+import { OneOnOneCard } from "./OneOnOneCard";
 
-/** Groups: invites first, then challenges on now, then the member's groups. */
+/** Groups: invites first, then challenges on now (1v1s first), then the member's groups. */
 export function GroupsTab() {
   const c = useColours();
   const groups = useGroups();
@@ -17,6 +19,7 @@ export function GroupsTab() {
   const invites = (groups.data ?? []).filter((g) => g.role === "invited");
   const mine = (groups.data ?? []).filter((g) => g.role !== "invited");
   const live = challenges.data ?? [];
+  const duels = useOneOnOnes().data ?? [];
 
   return (
     <>
@@ -37,13 +40,14 @@ export function GroupsTab() {
             <Text variant="label" tone="accent">Start one</Text>
           </Pressable>
         </View>
-        {live.length ? live.map((x) => <ChallengeCard key={x.id} challenge={x} />) : (
+        {duels.map((x) => <OneOnOneCard key={x.id} item={x} />)}
+        {live.length ? live.map((x) => <ChallengeCard key={x.id} challenge={x} />) : duels.length ? null : (
           <Card style={{ padding: space.lg, gap: space.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <Flag size={18} color={c.accentText} />
               <Text variant="bodyStrong">A week, a goal, together</Text>
             </View>
-            <Text tone="muted">Start a challenge with a group or a few friends. Finish it for 20 XP.</Text>
+            <Text tone="muted">Start a challenge with a group or a few friends, or take on one friend in a 1v1. Finish it for 20 XP.</Text>
           </Card>
         )}
       </View>

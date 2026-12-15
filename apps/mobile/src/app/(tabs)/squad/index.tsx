@@ -6,6 +6,7 @@ import { Pressable, View } from "react-native";
 import { HeaderActions } from "@/components/TabStack";
 import { GroupsTab } from "@/components/squad/GroupsTab";
 import { useChallenges } from "@/data/challenges";
+import { useOneOnOnes } from "@/data/one-on-ones";
 import { useUnreadBadge } from "@/data/chats";
 import { useGroups } from "@/data/groups";
 import { useSquadNotices } from "@/data/moderation";
@@ -33,12 +34,13 @@ export default function SquadScreen() {
   const game = useGameState();
   const groups = useGroups();
   const challenges = useChallenges();
+  const duels = useOneOnOnes();
   const notices = useSquadNotices();
   const requests = (people.data ?? []).filter((p) => p.relation === "incoming").length;
-  const asked = (groups.data ?? []).filter((g) => g.role === "invited").length + (challenges.data ?? []).filter((x) => x.status === "invited").length;
+  const asked = (groups.data ?? []).filter((g) => g.role === "invited").length + (challenges.data ?? []).filter((x) => x.status === "invited").length + (duels.data ?? []).filter((x) => x.status === "invited" && !x.sent && x.expiresAt > Date.now()).length;
 
-  const load = { settings: settings.refetch, feed: feed.refetch, league: league.refetch, lastLeague: lastLeague.refetch, people: people.refetch, game: game.refetch, groups: groups.refetch, challenges: challenges.refetch, notices: notices.refetch };
-  const { feed: loadFeed, league: loadLeague, people: loadPeople, lastLeague: loadLast, game: loadGame, groups: loadGroups, challenges: loadChallenges, notices: loadNotices } = load;
+  const load = { settings: settings.refetch, feed: feed.refetch, league: league.refetch, lastLeague: lastLeague.refetch, people: people.refetch, game: game.refetch, groups: groups.refetch, challenges: challenges.refetch, duels: duels.refetch, notices: notices.refetch };
+  const { feed: loadFeed, league: loadLeague, people: loadPeople, lastLeague: loadLast, game: loadGame, groups: loadGroups, challenges: loadChallenges, duels: loadDuels, notices: loadNotices } = load;
   // Friends post while this tab is in the background, so it looks again each time it opens.
   useFocusEffect(
     useCallback(() => {
@@ -50,8 +52,9 @@ export default function SquadScreen() {
       void loadGame();
       void loadGroups();
       void loadChallenges();
+      void loadDuels();
       void loadNotices();
-    }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame, loadGroups, loadChallenges, loadNotices]),
+    }, [loadFeed, loadLeague, loadLast, loadPeople, loadGame, loadGroups, loadChallenges, loadDuels, loadNotices]),
   );
 
   const refresh = async () => {

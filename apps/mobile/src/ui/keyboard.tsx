@@ -1,11 +1,12 @@
 // One keyboard behaviour for every screen with text input (react-native-keyboard-controller, provider in the root layout).
 // - The focused field always sits above the keyboard, with clear space under it (`KEYBOARD_GAP`).
-// - Buttons pinned to the bottom of a screen join the scrolling form while the keyboard is up, so they never cover it.
+// - Buttons pinned to the bottom of a screen join the scrolling form while the keyboard is up, so they never cover it,
+//   and always at accessibility text sizes, where a pinned footer would take most of the screen (`useFooterInForm`).
 // - Tapping outside a field, or dragging the form down, puts the keyboard away.
 // - Return moves to the next field and the last one submits (`useFieldChain`). Number pads have no Return key, so
 //   screens with them add `NumberPadToolbar`: previous, next and Done above the keyboard (before iOS 26, which adds one).
 import { useRef, type ComponentRef, type ReactNode } from "react";
-import { Platform, type TextInput, type TextInputProps } from "react-native";
+import { Platform, useWindowDimensions, type TextInput, type TextInputProps } from "react-native";
 import { KeyboardAwareScrollView, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps } from "react-native-keyboard-controller";
 import { palette, space } from "./tokens";
 
@@ -32,6 +33,22 @@ export function KeyboardScroll({ children, ...props }: KeyboardAwareScrollViewPr
 /** Whether the keyboard is up (or on its way up). */
 export function useKeyboardOpen(): boolean {
   return useKeyboardState((s) => s.isVisible);
+}
+
+/** iOS reports 1.35 at the largest standard size and 1.6 and up at the accessibility sizes (Android: 1.3 to 2). */
+export const ACCESSIBILITY_FONT_SCALE = 1.6;
+
+/** Whether a font scale is one of the accessibility text sizes. */
+export const isAccessibilityTextSize = (fontScale: number) => fontScale >= ACCESSIBILITY_FONT_SCALE;
+
+/**
+ * Whether a screen's bottom buttons scroll with the form rather than stay pinned: while the keyboard is up, and at
+ * accessibility text sizes, where pinned buttons would leave the form a sliver of the screen.
+ */
+export function useFooterInForm(): boolean {
+  const typing = useKeyboardOpen();
+  const { fontScale } = useWindowDimensions();
+  return typing || isAccessibilityTextSize(fontScale);
 }
 
 export type Chained = Pick<TextInputProps, "returnKeyType" | "submitBehavior" | "onSubmitEditing"> & { ref: (input: Input | null) => void };

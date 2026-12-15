@@ -7,7 +7,7 @@ import { confirmBlock } from "@/components/squad/PostCard";
 import { useFriendActions, useSquadPeople } from "@/data/squad";
 import { Button, EmptyState, ListGroup, ListRow, radius, space, Text, useColours, useToast } from "@/ui";
 
-/** A friend's card: first name, username, photo, streak, level, league and weekly XP. Nothing else. */
+/** A friend's card: first name, username, photo, streak, level, league and weekly XP. Nothing else. A 1v1 starts here. */
 export default function FriendCard() {
   const c = useColours();
   const toast = useToast();
@@ -39,6 +39,11 @@ export default function FriendCard() {
         ))}
       </View>
       <Button label={`Message ${p.firstName}`} onPress={() => { router.back(); router.push({ pathname: "/squad/chat/[id]", params: { id: "new", friend: p.id } }); }} />
+      <Button
+        variant="secondary"
+        label={`Challenge ${p.firstName} to a 1v1`}
+        onPress={() => { router.back(); router.push({ pathname: "/squad/challenge/new", params: { kind: "one-on-one", friendId: p.id } }); }}
+      />
       <Button
         variant="secondary"
         label={p.nudged ? "Nudged today" : `Nudge ${p.firstName}`}

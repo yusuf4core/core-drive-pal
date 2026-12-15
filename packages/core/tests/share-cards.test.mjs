@@ -1,4 +1,5 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
+import { oneOnOneShare } from "../src/share-cards.ts";
 import {
   bestSetText, cardioLabel, defaultPickedStats, instagramStoriesUrl, leagueShare, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
 } from "../src/share-cards.ts";
@@ -245,5 +246,22 @@ describe("a session logged by time alone", () => {
     expect(c.stats.map((s) => s.id)).toEqual(["duration"]);
     expect(c.ids).not.toContain("perspective");
     expect(c.ids).not.toContain("route");
+  });
+});
+
+describe("the 1v1 card", () => {
+  const r = { metric: "cores", outcome: "win", myScore: 18, theirScore: 14, endsOn: "2026-12-23" };
+  test("the two counts, the member's first name, and nobody else's", () => {
+    expect(oneOnOneShare(r, { firstName: "Jake Smith", age: 30 })).toEqual({
+      firstName: "Jake", date: "23 Dec 2026", eyebrow: "My 1v1 · Cores closed", title: "1v1 won", mine: "18", theirs: "14", body: "18 cores in 7 days.", outcome: "win",
+    });
+  });
+  test("a draw and a loss say so plainly", () => {
+    expect(oneOnOneShare({ ...r, outcome: "draw", theirScore: 18 }, { firstName: "Jake", age: 30 }).title).toBe("1v1 drawn");
+    expect(oneOnOneShare({ ...r, outcome: "loss", myScore: 9 }, { firstName: "Jake", age: 30 }).title).toBe("1v1 done");
+  });
+  test("no name under 16, and steps read as a count", () => {
+    const s = oneOnOneShare({ ...r, metric: "steps", myScore: 61234, theirScore: 58010 }, { firstName: "Jake", age: 15 });
+    expect([s.firstName, s.mine, s.body]).toEqual([null, "61,234", "61,234 steps in 7 days."]);
   });
 });

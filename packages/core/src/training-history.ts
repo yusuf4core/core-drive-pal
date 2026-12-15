@@ -1,4 +1,4 @@
-import type { WorkoutEntry } from './programmes';
+import type { WorkoutEntry } from './programmes.ts';
 export function seedTwelveWeekHistory(now=new Date()):WorkoutEntry[]{
  const rows:WorkoutEntry[]=[];
  const sessions=[

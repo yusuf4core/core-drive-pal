@@ -28,13 +28,17 @@ export type ScoringRules = {
 
 const today = { xp: XP_RULES, dailyCap: DAILY_EVERYDAY_XP_CAP, milestones: STREAK_MILESTONES, levelUpXp: LEVEL_UP_XP, standards: STRENGTH_STANDARDS };
 
-/** Before version 3, closing a core earned nothing. */
-const noCores = { ...XP_RULES, core_closed: { ...XP_RULES.core_closed, xp: 0 }, perfect_day: { ...XP_RULES.perfect_day, xp: 0 } };
+/** Before version 5, a challenge win was listed at 50 XP, though nothing could earn it. */
+const oldWin = <T extends typeof XP_RULES>(xp: T): T => ({ ...xp, challenge_win: { ...xp.challenge_win, xp: 50 } });
 
-// Finishing a challenge and winning Group leader earn XP for the member's level, but never count in the league, which
-// counts consistency and personal bests. Nothing could earn either before Squad part 2, so every version can say so
-// without changing anything already earned.
-const SOCIAL: readonly XpEventType[] = ["challenge_finish", "group_leader"];
+/** Before version 3, closing a core earned nothing. */
+const noCores = { ...oldWin(XP_RULES), core_closed: { ...XP_RULES.core_closed, xp: 0 }, perfect_day: { ...XP_RULES.perfect_day, xp: 0 } };
+
+// Finishing a challenge, winning a 1v1 and winning Group leader earn XP for the member's level, but never count in the
+// league, which counts consistency and personal bests. Nothing could earn any of them before Squad part 2 (a 1v1 win
+// before version 5), so every version can say so without changing anything already earned.
+const SOCIAL: readonly XpEventType[] = ["challenge_finish", "challenge_win", "group_leader"];
+
 
 export const SCORING_VERSIONS: readonly ScoringRules[] = [
   { version: 1, from: 0, ...today, xp: noCores, notInLeague: [...SOCIAL], targets: "v1" },
@@ -42,9 +46,11 @@ export const SCORING_VERSIONS: readonly ScoringRules[] = [
   // strength standards, so their XP stays out of the league from here.
   { version: 2, from: Date.UTC(2026, 11, 12), ...today, xp: noCores, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "v1" },
   // Closing a core earns XP, and all 4 in a day earn a bonus.
-  { version: 3, from: Date.UTC(2026, 11, 13), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "v1" },
+  { version: 3, from: Date.UTC(2026, 11, 13), ...today, xp: oldWin(XP_RULES), notInLeague: ["muscle_level_up", ...SOCIAL], targets: "v1" },
   // Daily targets from the plan engine: Recover better at maintenance, fat 20 to 35%, carbs by training load.
-  { version: 4, from: Date.UTC(2026, 11, 16), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "engine" },
+  { version: 4, from: Date.UTC(2026, 11, 16), ...today, xp: oldWin(XP_RULES), notInLeague: ["muscle_level_up", ...SOCIAL], targets: "engine" },
+  // 1v1 challenges: the winner earns 30 XP on top of the 20 for finishing, so a win is worth one workout (50).
+  { version: 5, from: Date.UTC(2026, 11, 17), ...today, notInLeague: ["muscle_level_up", ...SOCIAL], targets: "engine" },
 ];
 
 /** The rules for a log recorded at this moment. */

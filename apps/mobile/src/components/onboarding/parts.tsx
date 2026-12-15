@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, fixed, fonts, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useKeyboardOpen } from "@/ui";
+import { palette, fixed, fonts, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useKeyboardOpen, useFooterInForm } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -26,12 +26,14 @@ const FADE = 28;
 
 /**
  * The frame every step sits in: progress bar, back button, scrolling content and actions pinned below. While the
- * keyboard is up the actions join the end of the form instead, so they never sit over a field.
+ * keyboard is up, and at accessibility text sizes, the actions join the end of the form instead, so they never sit
+ * over a field or take the screen from it.
  */
 export function StepFrame({ progress, onBack, onSkip, top, children, footer, numberPad = false }: Frame & { children: ReactNode; footer: ReactNode; /** Fields with a number pad: previous, next and Done above it. */ numberPad?: boolean }) {
   const c = useColours();
   const [footerHeight, setFooterHeight] = useState(0);
   const typing = useKeyboardOpen();
+  const inline = useFooterInForm();
   const actions = <View style={{ gap: space.sm, paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg, backgroundColor: c.bg }}>{footer}</View>;
   return (
     <>
@@ -58,15 +60,15 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer, num
         </View>
         <View style={{ flex: 1 }}>
           <KeyboardScroll
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: typing ? 0 : footerHeight + space.xl }}
-            scrollIndicatorInsets={{ bottom: typing ? 0 : footerHeight }}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: inline ? 0 : footerHeight + space.xl }}
+            scrollIndicatorInsets={{ bottom: inline ? 0 : footerHeight }}
           >
             {/* While typing, the actions follow the fields directly, so the clear space under a field shows them. */}
             <View style={{ flexGrow: typing ? 0 : 1, paddingHorizontal: space.xl, gap: space.xl }}>{children}</View>
-            {typing ? <View style={{ marginTop: space.sm }}>{actions}</View> : null}
+            {inline ? <View style={{ marginTop: space.sm }}>{actions}</View> : null}
           </KeyboardScroll>
-          {/* Pinned above the safe area at every text size. Content scrolls behind it, fading out above it. */}
-          {typing ? null : <View pointerEvents="box-none" onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+          {/* Pinned above the safe area up to the largest standard text size. Content scrolls behind it, fading out above it. */}
+          {inline ? null : <View pointerEvents="box-none" onLayout={(e) => setFooterHeight(Math.ceil(e.nativeEvent.layout.height))} style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
             <Svg pointerEvents="none" width="100%" height={FADE} style={{ position: "absolute", top: -FADE, left: 0, right: 0 }}>
               <Defs>
                 <LinearGradient id="footer-fade" x1="0" y1="0" x2="0" y2="1">

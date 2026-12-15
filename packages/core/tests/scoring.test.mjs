@@ -32,9 +32,10 @@ const changed = (from, change) => {
 };
 
 describe("scoring versions", () => {
-  test("challenge and Group leader XP never count in a league, in any version", () => {
+  test("challenge, 1v1 win and Group leader XP never count in a league, in any version", () => {
     for (const v of SCORING_VERSIONS) {
       expect(countsInLeague({ type: "challenge_finish", scoringVersion: v.version })).toBe(false);
+      expect(countsInLeague({ type: "challenge_win", scoringVersion: v.version })).toBe(false);
       expect(countsInLeague({ type: "group_leader", scoringVersion: v.version })).toBe(false);
       expect(countsInLeague({ type: "workout_finished", scoringVersion: v.version })).toBe(true);
     }
@@ -49,10 +50,12 @@ describe("scoring versions", () => {
       dailyCap, workout: WORKOUT_XP, milestones: milestones.map((m) => [m.days, m.xp]), levelUpXp, freezes: MAX_FREEZES, volume: VOLUME_STEPS,
       level10: levelFromXp(4500).level, standards, notInLeague, keyLifts: REGION_KEY_LIFTS,
     }).toMatchSnapshot();
-    expect(SCORING_VERSIONS.map((v) => [v.version, new Date(v.from).toISOString().slice(0, 10)])).toEqual([[1, "1970-01-01"], [2, "2026-12-12"], [3, "2026-12-13"], [4, "2026-12-16"]]);
+    expect(SCORING_VERSIONS.map((v) => [v.version, new Date(v.from).toISOString().slice(0, 10)])).toEqual([[1, "1970-01-01"], [2, "2026-12-12"], [3, "2026-12-13"], [4, "2026-12-16"], [5, "2026-12-17"]]);
+    // A challenge win was listed at 50 XP before version 5, when 1v1s made it earnable at 30.
+    const oldWin = { ...XP_RULES, challenge_win: { ...XP_RULES.challenge_win, xp: 50 } };
     // Closing a core earned nothing before version 3.
-    const noCores = { ...XP_RULES, core_closed: { ...XP_RULES.core_closed, xp: 0 }, perfect_day: { ...XP_RULES.perfect_day, xp: 0 } };
-    for (const v of SCORING_VERSIONS) expect([v.xp, v.dailyCap, v.milestones, v.levelUpXp, v.standards]).toEqual([v.version < 3 ? noCores : XP_RULES, DAILY_EVERYDAY_XP_CAP, STREAK_MILESTONES, LEVEL_UP_XP, STRENGTH_STANDARDS]);
+    const noCores = { ...oldWin, core_closed: { ...XP_RULES.core_closed, xp: 0 }, perfect_day: { ...XP_RULES.perfect_day, xp: 0 } };
+    for (const v of SCORING_VERSIONS) expect([v.xp, v.dailyCap, v.milestones, v.levelUpXp, v.standards]).toEqual([v.version < 3 ? noCores : v.version < 5 ? oldWin : XP_RULES, DAILY_EVERYDAY_XP_CAP, STREAK_MILESTONES, LEVEL_UP_XP, STRENGTH_STANDARDS]);
   });
 
   test("a log is scored by the rules in force when it was recorded", () => {

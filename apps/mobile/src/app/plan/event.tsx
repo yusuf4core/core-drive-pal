@@ -20,7 +20,7 @@ import { useActivePlan, useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
-import { Button, Card, Chip, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
+import { Button, Card, Chip, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useFooterInForm, useToast } from "@/ui";
 
 const WEEKS = [8, 10, 12, 16];
 const MAX_OWN_DAYS = 4;
@@ -101,7 +101,7 @@ function EventForm() {
     });
   };
 
-  const typing = useKeyboardOpen();
+  const inline = useFooterInForm();
   const action = <Button label={current && config && goalPlanId(current) === goalPlanId(config) ? "Save changes" : "Start this plan"} disabled={!config} loading={save.isPending} onPress={submit} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -180,10 +180,10 @@ function EventForm() {
             </View>
           </Card>
         ) : null}
-        {/* While typing, the button joins the end of the form instead of sitting over it. */}
-        {typing ? action : null}
+        {/* While typing, and at accessibility text sizes, the button joins the end of the form instead of sitting over it. */}
+        {inline ? action : null}
       </KeyboardScroll>
-      {typing ? null : <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border }}>{action}</View>}
+      {inline ? null : <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border }}>{action}</View>}
       <NumberPadToolbar />
     </View>
   );

@@ -595,6 +595,20 @@ async function squadPartTwo() {
   record("challenge_members", "joins", (await rpc(e, "join_challenge", { c: started.data })).data === true);
   record("challenges", "only friends are challenged", (await rpc(d, "start_challenge", { what: "hydration-5", friends: [f.id] })).error !== null);
 
+  // 1v1s: the two people in one read it and both scores, nobody else. Scores are written by game-sync only.
+  const duel = await rpc(d, "start_one_on_one", { friend: e.id, what: "cores" });
+  record("one_on_ones", "a friend is challenged", typeof duel.data === "string", duel.error?.message);
+  record("one_on_ones", "only friends are challenged", (await rpc(d, "start_one_on_one", { friend: f.id, what: "cores" })).error !== null);
+  record("one_on_ones", "cannot be made by hand", (await d.client.from("one_on_ones").insert({ metric: "cores", challenger_id: d.id, opponent_id: e.id })).error?.code === "42501");
+  const duelId = duel.data as string;
+  record("one_on_ones", "the pair see it, nobody else", (await rows(d, "one_on_ones", "id", duelId)).length === 1 && (await rows(e, "one_on_ones", "id", duelId)).length === 1 && (await rows(f, "one_on_ones", "id", duelId)).length === 0 && (await rows(g, "one_on_ones", "id", duelId)).length === 0);
+  record("one_on_one_scores", "the pair see both scores, nobody else", (await rows(e, "one_on_one_scores", "one_on_one_id", duelId)).length === 2 && (await rows(f, "one_on_one_scores", "one_on_one_id", duelId)).length === 0 && (await rows(g, "one_on_one_scores", "one_on_one_id", duelId)).length === 0);
+  record("one_on_one_scores", "nobody writes their own score", denied(await d.client.from("one_on_one_scores").update({ score: 99 }).eq("user_id", d.id).select()));
+  record("one_on_ones", "nobody answers for the other side", (await rpc(d, "answer_one_on_one", { c: duelId, accept: true })).error !== null && (await rpc(f, "answer_one_on_one", { c: duelId, accept: true })).error !== null);
+  record("one_on_ones", "nobody accepts by hand", denied(await e.client.from("one_on_ones").update({ status: "live" }).eq("id", duelId).select()));
+  record("one_on_ones", "members cannot run the hourly job", (await rpc(d, "run_one_on_ones")).error !== null);
+  record("one_on_ones", "blocked members cannot challenge each other", (await rpc(e, "start_one_on_one", { friend: g.id, what: "cores" })).error !== null);
+
   // The moderation queue: admins only.
   await admin.from("held_items").insert({ kind: "message", user_id: g.id, target_id: chat, content: { body: "held" }, reasons: ["harassment"] });
   for (const table of ["admins", "held_items", "moderation_actions"]) record(table, "members cannot read it", denied(await d.client.from(table).select("*")));

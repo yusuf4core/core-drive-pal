@@ -241,6 +241,7 @@ function RootStack() {
           <Stack.Screen name="music/apps" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="music/list" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="share/league" options={sheet(c, [1])} />
+          <Stack.Screen name="share/one-on-one" options={sheet(c, [1])} />
           <Stack.Screen name="share/[id]" options={sheet(c, [1])} />
           <Stack.Screen name="library/index" options={pushed(c)} />
           <Stack.Screen name="library/[id]" options={pushed(c, "Exercises")} />
@@ -286,6 +287,7 @@ function RootStack() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
+        {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />
