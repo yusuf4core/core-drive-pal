@@ -153,7 +153,7 @@ export const streakText = (days: number) => `${days}-day streak`;
 export function cardioLabel(activity: string | null | undefined, isCardio: boolean): string | null {
   if (!isCardio) return null;
   if (!activity) return "Run";
-  if (activity === "run" || activity === "walk" || activity === "ride") return gpsKind(activity as GpsKind).label;
+  if (activity === "run" || activity === "walk" || activity === "ride" || activity === "hike" || activity === "swim-open") return gpsKind(activity as GpsKind).label;
   return activityById(activity)?.label ?? "Session";
 }
 
