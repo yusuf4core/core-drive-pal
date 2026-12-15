@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { buildEnginePlan, defaultPlanAnswers } from "../src/plan-engine.ts";
-import { averageSessionMinutes, sessionLengthNote } from "../src/session-length.ts";
+import { averageSessionMinutes, plannedStrengthMinutes, sessionLengthNote } from "../src/session-length.ts";
 import { planReasoning } from "../src/train.ts";
 
 const day = (estMinutes, id = "bench-press") => ({ id: "d", dayLabel: "Mon", title: "Upper", estMinutes, exercises: [{ id, name: "x", sets: 3, reps: "8", restSec: 90, targetRpe: 8 }] });
@@ -26,6 +26,10 @@ describe("session length", () => {
   it("says nothing when the length was set from the goal, not picked", () => {
     const p = buildEnginePlan({ ...defaultPlanAnswers(), goal: "build", days: 4, sessionMinutes: 60, sessionMinutesChosen: false, experience: "intermediate", equipment: "gym", age: 32 }, { today: "2026-12-14" });
     expect(p.lengthNote).toBeNull();
+  });
+  it("plannedStrengthMinutes leaves runs out", () => {
+    expect(plannedStrengthMinutes([day(47), day(40), day(30, "run-minutes")])).toBe(45);
+    expect(plannedStrengthMinutes([day(30, "run-minutes")])).toBeNull();
   });
   it("under 18 compares with the 60 minute cap, not the answer", () => {
     expect(planReasoning({ name: "x", daysPerWeek: 1, deloadEvery: 0, summary: "", days: [day(55)] }, { age: 16, chosenMinutes: 75 }).lengthNote).toBeNull();
