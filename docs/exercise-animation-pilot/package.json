@@ -1,0 +1,12 @@
+{
+  "name": "exercise-animation-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun tools/build.ts",
+    "check": "bun tools/check.ts"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  }
+}

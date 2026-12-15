@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exercise animation pilot</title>
+<style>
+  :root { --bg: #f5f5f5; --card: #fff; --text: #000; --muted: #4a4a4a; --accent: #8e2de2; }
+  .dark { --bg: #0a0a0a; --card: #151515; --text: #fff; --muted: #a0a0a0; --accent: #bf5af2; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; }
+  section { background: var(--bg); color: var(--text); padding: 16px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border-radius: 12px; padding: 10px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pair > div, .pair video { width: 100%; aspect-ratio: 1; display: block; }
+  .name { font-weight: 700; margin-top: 6px; }
+  .tag { color: var(--accent); font-size: 12px; }
+  small { color: var(--muted); }
+</style>
+</head>
+<body>
+<!-- Serve this folder (python3 -m http.server) and open preview.html: Lottie on the left, MP4 on the right. -->
+<section id="light"><h2>Light</h2><p>Lottie (left) and MP4 (right), each looping. All clips need coach review.</p><div class="grid"></div></section>
+<section id="dark" class="dark"><h2>Dark</h2><p>Lottie (left) and MP4 (right).</p><div class="grid"></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<script>
+  const ids = ["back-squat", "romanian-deadlift", "bench-press", "overhead-press", "barbell-row", "pull-up", "lunge", "dumbbell-curl", "cable-triceps-pushdown", "plank"];
+  for (const theme of ["light", "dark"]) {
+    const grid = document.querySelector(`#${theme} .grid`);
+    for (const id of ids) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<div class="pair"><div class="lottie" data-id="${id}"></div><video src="out/mp4/${id}-${theme}.mp4" autoplay loop muted playsinline></video></div>
+        <div class="name">${id.replace(/-/g, " ")}</div><div class="tag">Needs coach review</div>`;
+      grid.appendChild(card);
+      lottie.loadAnimation({ container: card.querySelector(".lottie"), renderer: "svg", loop: true, autoplay: true, path: `out/lottie/${id}-${theme}.json?v=${Date.now()}` });
+    }
+  }
+</script>
+</body>
+</html>

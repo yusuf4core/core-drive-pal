@@ -1,0 +1,3 @@
+# Only for `video_to_keyframes.py detect`. The `angles` step needs nothing beyond Python 3.9+.
+mediapipe==1.4.0
+opencv-python-headless==5.1.0.95
