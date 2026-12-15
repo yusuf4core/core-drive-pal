@@ -2,6 +2,39 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## EAS builds (branch `eas-setup`)
+
+1. Done 15 December: the EAS project is `@fourcore-nutrition/fourcore` (owner and project ID in `app.config.ts`), and
+   `apps/mobile/eas.json` has three profiles:
+   - `development`: development client, iOS simulator, Android APK
+   - `preview`: internal, Android APK
+   - `production`: store builds, build numbers kept by EAS
+   `expo-dev-client` is added, which development builds need. The Android keystore was generated and is kept by EAS.
+
+2. Done 15 December: `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` is on EAS for development, preview and production
+   (sensitive).
+
+3. **The rest of the app’s public settings on EAS.** EAS builds don’t see `apps/mobile/.env`, so each setting a build
+   needs must be on EAS too. Missing ones change what a build can do:
+   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is read when an iOS build is made: without it the Google sign-in plugin is
+     left out, so the iOS simulator build started today has no Google sign-in.
+   - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (never the secret key): preview and
+     production builds can’t reach the back end without them. Development builds get them from Metro on the Mac.
+   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, `EXPO_PUBLIC_META_APP_ID`: Google sign-in,
+     Spotify and Instagram stay hidden in preview and production builds without them.
+   Say the word and I add them from `.env` the same way, to all three environments.
+
+4. **Development builds started 15 December** (both read the development environment):
+   - Android: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7e8dd70a-23e9-4e2d-87ea-9c2f2176c2f9
+   - iOS simulator: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/a14d1d83-5ef5-4883-8c5e-88f93296546e
+   When they finish, install them (`bunx eas-cli build:run -p ios --latest` puts the simulator build on a simulator;
+   the Android page has a QR code for a phone) and start Metro with `bunx expo start --dev-client`. They include
+   the native modules listed under “A new native build” below, and react-native-keyboard-controller (#55).
+
+5. **iOS device and store builds** need the Apple developer account. Once it is approved, `eas build -p ios` asks for
+   the Apple sign-in to make the certificates (only you can do that), and the development profile can get a device
+   variant.
+
 ## Plan engine (merged in #35, follow-up branch `plan-engine-fixes`)
 
 1. Done: `20261225090000_plan_engine.sql` applied, game-sync deployed, test:functions and test:rls passed.
@@ -63,8 +96,8 @@ Things only you can do. Everything else is built around them, behind a flag or p
    Then apply for a higher athlete limit from https://www.strava.com/settings/api with the screenshots in
    `docs/screenshots/strava/`.
 
-5. **Health Connect on Android.** Needs a native package and an Android build, which I can’t make here (no Java or
-   Android SDK). Steps: `cd apps/mobile && bunx expo install react-native-health-connect expo-health-connect`, add the
+5. **Health Connect on Android.** Needs a native package and an Android build. EAS can now make the build (no Java
+   or Android SDK needed on the Mac). Steps: `cd apps/mobile && bunx expo install react-native-health-connect expo-health-connect`, add the
    plugin to `app.config.ts`, plug the reader into `src/lib/health-connect.ts` (`setHealthConnectReader`), set
    `FEATURES.healthConnect` to true, then an EAS Android build. Google Play also asks for a Health Connect declaration
    (Play Console > App content > Health apps) before release.
@@ -74,8 +107,8 @@ Things only you can do. Everything else is built around them, behind a flag or p
 6. **Google sign-in on the simulator.** Google’s sign-in page is open in the simulator: sign in with a test-user
     Google account. Then I check onboarding, an existing account, and run the linking test.
 
-7. **EAS env var for Maps.** `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` is in `apps/mobile/.env` only. Add it to EAS
-    (expo.dev > project > Environment variables) for Android builds.
+7. Done 15 December: **EAS env var for Maps.** `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` is on EAS for all three
+    environments (see EAS builds above).
 
 ## Settings screen (branch `settings-screen`)
 
