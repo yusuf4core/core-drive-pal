@@ -3,10 +3,11 @@ import { checkUsernameRules } from "@4core/core/username";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AuthLayout } from "@/components/AuthLayout";
+import { usePutOffUsername } from "@/data/getting-started";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { Button, TextField } from "@/ui";
+import { Button, TextField, useToast } from "@/ui";
 
 type Check = { state: "idle" | "checking" } | { state: "available" } | { state: "unavailable"; reason: string } | { state: "failed" };
 
@@ -17,6 +18,10 @@ export default function UsernameScreen() {
   const [name, setName] = useState("");
   const [check, setCheck] = useState<Check>({ state: "idle" });
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const putOff = usePutOffUsername();
+  // Not needed for the account: Skip puts “Pick a username” on Getting started, and the root layout moves on.
+  const skip = () => void putOff().catch(() => toast("Could not save that. Check your connection.", "error"));
 
   // Format rules run on the phone straight away; the server confirms it is free after a short pause.
   useEffect(() => {
@@ -57,6 +62,7 @@ export default function UsernameScreen() {
     <AuthLayout title={profile?.first_name ? `Hi ${profile.first_name}` : "Pick a username"} intro="Pick a username. Your squad will see it." back={false}>
       <TextField label="Username" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} />
       <Button label="Continue" onPress={save} loading={busy} disabled={check.state !== "available"} />
+      <Button label="Skip for now" variant="secondary" onPress={skip} disabled={busy} />
       <Button label="Sign out" variant="ghost" onPress={() => void db.auth.signOut()} />
     </AuthLayout>
   );

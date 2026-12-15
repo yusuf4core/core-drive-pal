@@ -1,15 +1,18 @@
-// Fine-tune your plan: session length, best lifts and where an injury is. Opened from the card on Train and from
-// Settings > Training. Saving any answer rebuilds the plan. The rules are packages/core (fineTune).
+// Fine-tune your plan: every plan answer left for later. Skipped questions open where they are answered; session
+// length, best lifts and where an injury is are answered here. Opened from Getting started on Today and from
+// Settings > Training, and still there once Getting started is done. Saving any answer rebuilds the plan. The rules
+// are packages/core (getting-started.ts).
 import { fineTuneSessionLengths, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { knownLiftsFromForm, type KnownLiftForm } from "@4core/core/muscle-map";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { router, Stack } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckRow } from "@/components/onboarding/parts";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
-import { useFineTune, useSaveFineTune } from "@/data/fine-tune";
+import { useGettingStarted, useSaveFineTune } from "@/data/getting-started";
 import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, Chip, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
@@ -20,10 +23,10 @@ export default function FineTuneScreen() {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const state = useFineTune();
+  const state = useGettingStarted();
   const profile = useProfile();
   const save = useSaveFineTune();
-  const saved = state?.answers?.answers ?? null;
+  const saved = state?.answers ?? null;
   const [minutes, setMinutes] = useState<number | null>(null);
   const [injuryAnswer, setInjuryAnswer] = useState<"no" | "yes" | null>(null);
   const [injuries, setInjuries] = useState<Injury[] | null>(null);
@@ -40,7 +43,8 @@ export default function FineTuneScreen() {
     );
   }
 
-  const item = (id: string) => state.tune.items.find((i) => i.id === id)!;
+  const value = (id: string, fallback: string) => state.planItems.find((i) => i.id === id)?.value ?? fallback;
+  const skipped = state.planItems.filter((i) => ["goal", "training", "experience", "cardio", "body"].includes(i.id));
   const nowMinutes = minutes ?? (saved?.sessionMinutesChosen ? (saved.sessionMinutes ?? null) : null);
   const nowAnswer = injuryAnswer ?? saved?.injuryAnswer ?? null;
   const nowInjuries = injuries ?? saved?.injuries ?? [];
@@ -77,10 +81,31 @@ export default function FineTuneScreen() {
       <Stack.Screen options={{ title: "Fine-tune your plan" }} />
       <Text tone="muted">Every answer counts: each one rebuilds your plan. Your workouts, XP and levels stay.</Text>
 
+      {skipped.length ? (
+        <Card style={{ gap: space.xs }}>
+          <Text variant="heading">Skipped questions</Text>
+          {skipped.map((i) => (
+            <Pressable
+              key={i.id}
+              onPress={() => router.push({ pathname: "/plan/answer", params: { step: i.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${i.label}: ${i.value}`}
+              style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingVertical: space.xs }, pressed && { opacity: 0.6 }]}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="bodyStrong">{i.label}</Text>
+                <Text variant="caption" tone="muted">{i.value}</Text>
+              </View>
+              <ChevronRight size={18} color={c.textMuted} />
+            </Pressable>
+          ))}
+        </Card>
+      ) : null}
+
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
           <Text variant="heading">Session length</Text>
-          <Text variant="caption" tone="muted">{item("session-length").value}</Text>
+          <Text variant="caption" tone="muted">{value("session-length", "")}</Text>
         </View>
         <View accessibilityRole="radiogroup" accessibilityLabel="Session length" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {fineTuneSessionLengths(state.age).map((m) => (
@@ -93,7 +118,7 @@ export default function FineTuneScreen() {
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
           <Text variant="heading">Injuries or pain</Text>
-          <Text variant="caption" tone="muted">{item("injuries").value}</Text>
+          <Text variant="caption" tone="muted">{nowInjuries.length ? nowInjuries.map((i) => INJURY_LABELS[i]).join(", ") : nowAnswer === "yes" ? "Tell us where" : nowAnswer === "no" ? "None" : "Not answered yet"}</Text>
         </View>
         <SegmentedControl
           options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]}
@@ -120,7 +145,7 @@ export default function FineTuneScreen() {
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
           <Text variant="heading">Best lifts</Text>
-          <Text variant="caption" tone="muted">{item("best-lifts").value}. A recent best sets your first weights and fills your muscle map.</Text>
+          <Text variant="caption" tone="muted">{value("lifts", knownLiftsFromForm(saved?.bestLifts ?? {}).lifts.length ? "Added" : "None added")}. A recent best sets your first weights and fills your muscle map.</Text>
         </View>
         <BestLiftsForm value={nowLifts} onChange={(v) => { setLiftErrors({}); setLifts(v); }} errors={liftErrors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
         <Button label="Save and rebuild" variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />

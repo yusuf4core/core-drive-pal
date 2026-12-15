@@ -18,6 +18,7 @@ import { GpsSessionSync } from "@/components/GpsSessionSync";
 import { PhotoReminderSync } from "@/components/PhotoReminderSync";
 import { CalorieSync } from "@/components/CalorieSync";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
+import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
 import { useAnalyticsConsentSync } from "@/lib/analytics";
@@ -90,11 +91,14 @@ function RootStack() {
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
   const prefsReady = usePrefsReady();
   const reduceAnimations = usePrefs().reduceAnimations;
-  const booting = loading || !onboarding.ready || !prefsReady || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending));
+  // A member with no username may have skipped it: wait for that answer from the account before choosing a screen.
+  const setup = useGettingStartedState();
+  const waitingForSetup = signedIn && profile.isSuccess && !profile.data?.username && setup.isPending;
+  const booting = loading || !onboarding.ready || !prefsReady || (signedIn && !lookupFailed && !noProfile && (profile.isPending || plan.isPending || waitingForSetup));
   const invite = parseFriendCode(onboarding.pendingInvite ?? "");
   const step =
     signedIn && !booting && !lookupFailed
-      ? nextSignedInStep({ recovering, hasProfile: !noProfile, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, pendingInvite: invite !== null })
+      ? nextSignedInStep({ recovering, hasProfile: !noProfile, hasPlan: plan.data != null, hasUsername: !!profile.data?.username, usernameLater: setup.data?.state.usernameLater === true, pendingInvite: invite !== null })
       : null;
 
   // The native splash hands over to LaunchCover, which hides it and fades out once booting is done.
@@ -248,6 +252,7 @@ function RootStack() {
           <Stack.Screen name="plan/event" options={pushed(c, "Back")} />
           <Stack.Screen name="plan/benchmarks" options={pushed(c)} />
           <Stack.Screen name="plan/fine-tune" options={pushed(c)} />
+          <Stack.Screen name="plan/answer" options={{ headerShown: false }} />
           <Stack.Screen name="plan/edit" options={pushed(c, "Plans")} />
           <Stack.Screen name="progress/index" options={pushed(c, "Back")} />
           <Stack.Screen name="progress/muscle/[region]" options={sheet(c, [0.75, 1])} />

@@ -11,6 +11,8 @@ import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
 import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
 import { NextUpSkeleton } from "@/components/Skeletons";
+import { GettingStartedCard } from "@/components/today/GettingStartedCard";
+import { useGettingStarted } from "@/data/getting-started";
 import { useWeekSetting } from "@/lib/prefs";
 
 function todayLabel(now = new Date()) {
@@ -30,6 +32,7 @@ export default function TodayScreen() {
   const plan = useActivePlan();
   const workouts = useWeekWorkouts();
   const weekSetting = useWeekSetting();
+  const setup = useGettingStarted();
 
   const cores = today.cores;
   const values: Record<CoreKey, number> = {
@@ -82,6 +85,7 @@ export default function TodayScreen() {
         </View>
         {empty ? <Text variant="caption" tone="muted">Log food, water or a workout to fill your Cores.</Text> : null}
       </Card>
+      {setup?.show ? <GettingStartedCard view={setup} /> : null}
       {plan.isPending ? <NextUpSkeleton /> : <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />}
     </Screen>
   );

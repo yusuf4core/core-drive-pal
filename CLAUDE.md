@@ -83,11 +83,17 @@ bunx expo install <package>
 - New users go through onboarding in `src/app/(auth)/index.tsx` before any account. Answers live in
   AsyncStorage until sign-up, then `useSaveOnboarding` saves them through `packages/api`.
 - Onboarding asks 7 question screens ("Step n of 7", `stepLabel` in core). Session length is not asked: it comes from
-  the goal (`defaultSessionMinutes`, never over 60 under 18). Best lifts can be skipped and injuries are one No / Yes.
-  What was skipped shows as the "Fine-tune your plan" card on Train (`fineTune` in core, `plan/fine-tune.tsx`); each
-  answer rebuilds the plan (`fineTunePlan` in api). Closing the card is kept on the phone; Train settings still opens it.
+  the goal (`defaultSessionMinutes`, never over 60 under 18). Only the birthday (16+) and the account with its health-data
+  tick are required: every other question has Skip (`canSkip`, `skipStep` in core), and so does the username after
+  sign-up. A skipped goal or training days gives the Starter plan (More energy, 3 days, under-18 rules), labelled
+  `STARTER_LINE`. There is no water screen in onboarding.
+- Getting started on Today (`packages/core/src/getting-started.ts`, `components/today/GettingStartedCard.tsx`): the first
+  glass of water (+10 XP and the first-day streak), a skipped username, each skipped question, injuries and session
+  length. Plan items rebuild the plan (`answerSkippedStep`, `fineTunePlan` in api). Dismissals and a skipped username are
+  saved on the account (`settings.getting_started`). The card goes when everything is done or dismissed; plan items stay
+  in Train settings (`plan/fine-tune.tsx`). Session length shows what the plan does (`sessionLengthLabel`).
 - After sign-in, the root layout sends the member to the first unfinished step on every launch
-  (`nextSignedInStep` in core): new password, plan, username, invite, then Today. A missing plan is
+  (`nextSignedInStep` in core): new password, plan, username (unless skipped), invite, then Today. A missing plan is
   saved from the answers on the phone, or rebuilt from the profile (`regeneratePlanFromProfile`).
 - Tabs use Expo Router Native Tabs. + Log is a floating glass button in `src/app/(tabs)/_layout.tsx`.
 - Share cards: the words are `packages/core/src/share-cards.ts`, the drawing is `src/components/share/scene.ts`

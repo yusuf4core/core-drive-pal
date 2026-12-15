@@ -37,7 +37,7 @@ export default function TrainingSettingsScreen() {
       <ListGroup title="Your plan">
         <ListRow label="Your plans" {...(plan ? { detail: plan.plan.name } : {})} onPress={() => router.push("/plan")} />
         <ListRow label="Plan answers" detail="Goal, days, session length, equipment, injuries" onPress={() => router.push("/settings/plan-answers")} />
-        <ListRow label="Fine-tune your plan" detail="Session length, best lifts, injuries" onPress={() => router.push("/plan/fine-tune")} />
+        <ListRow label="Fine-tune your plan" detail="Session length, best lifts, injuries and skipped questions" onPress={() => router.push("/plan/fine-tune")} />
       </ListGroup>
 
       <ListGroup title="Rest">
