@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { showSupport } from "@/components/squad/support";
 import { useGroup, useGroupActions } from "@/data/groups";
-import { Button, fixed, radius, space, useColours, useToast, Text, TextField } from "@/ui";
+import { Button, fixed, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
 
 /** Make a group, or with an id, change its name, description or colour (owners only). */
 export default function NewGroup() {
@@ -40,10 +40,11 @@ export default function NewGroup() {
     else create.mutate(fields, { onSuccess: done, onError: failed });
   };
 
+  const field = useFieldChain(2, () => undefined);
   return (
     <SheetScreen title={id ? "Edit group" : "New group"} footer={<Button label={id ? "Save" : "Make group"} loading={saving} onPress={save} />}>
-      <TextField label="Name" value={name} onChangeText={setName} maxLength={GROUP_NAME_MAX} placeholder="Tuesday run club" autoFocus={!id} />
-      <TextField label="Description" value={description} onChangeText={setDescription} maxLength={GROUP_DESCRIPTION_MAX} multiline placeholder="Who it’s for and what you’re working on" style={{ minHeight: 88, paddingTop: space.md, textAlignVertical: "top" }} />
+      <TextField label="Name" value={name} onChangeText={setName} maxLength={GROUP_NAME_MAX} placeholder="Tuesday run club" autoFocus={!id} {...field(0)} />
+      <TextField label="Description" {...field(1)} returnKeyType="default" submitBehavior="newline" value={description} onChangeText={setDescription} maxLength={GROUP_DESCRIPTION_MAX} multiline placeholder="Who it’s for and what you’re working on" style={{ minHeight: 88, paddingTop: space.md, textAlignVertical: "top" }} />
       <View style={{ gap: space.sm }}>
         <SectionLabel>Colour</SectionLabel>
         <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>

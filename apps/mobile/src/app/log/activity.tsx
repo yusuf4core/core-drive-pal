@@ -111,7 +111,7 @@ export default function LogActivitySheet() {
   }
 
   return (
-    <SheetScreen title={act.label} subtitle="How long, and how hard?" footer={<Button label="Log activity" onPress={save} />}>
+    <SheetScreen numberPad title={act.label} subtitle="How long, and how hard?" footer={<Button label="Log activity" onPress={save} />}>
       <Chip label="Change activity" onPress={() => { haptic.selection(); setActivityId(null); setKm(""); setTried(false); }} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xl }}>
         <IconButton icon={<Minus size={22} color={c.text} />} label="5 minutes less" onPress={() => step(-5)} />
@@ -126,7 +126,7 @@ export default function LogActivitySheet() {
         <Text variant="caption" tone="muted">{ACTIVITY_EFFORTS.find((e) => e.id === effort)!.hint}.</Text>
       </View>
       {act.maxKmh ? (
-        <TextField label="Distance in km" hint="Optional." value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" maxLength={6} error={tried ? errors.distance : undefined} />
+        <TextField label="Distance in km" hint="Optional." value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} error={tried ? errors.distance : undefined} />
       ) : null}
       <TextField label="Notes" hint="Optional." value={notes} onChangeText={setNotes} maxLength={ACTIVITY_NOTES_MAX} multiline placeholder="How it went" />
       <View style={{ gap: space.sm }}>

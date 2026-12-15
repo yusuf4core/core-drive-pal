@@ -76,6 +76,7 @@ export function NumberInput({ label, value, onCommit, width, suffix, invalid = f
         accessibilityLabel={label}
         value={shown}
         keyboardType="decimal-pad"
+        returnKeyType="done"
         selectTextOnFocus
         onFocus={() => setText(shown)}
         onChangeText={(t) => {

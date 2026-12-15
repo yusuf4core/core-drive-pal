@@ -4,7 +4,7 @@ import { TEMPLATE_PROGRAMME, templateDay, templateNameError, templateSummary } f
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play, Plus } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
@@ -12,7 +12,7 @@ import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { useDeleteTemplate, useSaveTemplate, useTemplates } from "@/data/library";
 import { haptic } from "@/lib/haptics";
 import { beginDraft, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
-import { Button, EmptyState, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll } from "@/ui";
 
 const DAY_ID = "template-day";
 const asProgramme = (exercises: Programme["days"][number]["exercises"]): Programme => ({
@@ -94,7 +94,7 @@ export default function TemplateScreen() {
     ]);
 
   return (
-    <ScrollView scrollEnabled={scroll} style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
+    <KeyboardScroll scrollEnabled={scroll} style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
       <Stack.Screen options={{ title: isNew ? "New template" : saved?.name ?? "Template" }} />
       <TextField label="Name" value={name} onChangeText={setName} placeholder="For example, Push day" maxLength={60} error={nameError} />
       <SectionLabel right={<Text variant="caption" tone="muted">{exercises.length ? templateSummary({ exercises }) : ""}</Text>}>Exercises</SectionLabel>
@@ -112,6 +112,6 @@ export default function TemplateScreen() {
         <Button label="Save template" variant="secondary" disabled={save.isPending} onPress={() => persist()} />
         {saved ? <Button label="Delete template" variant="ghost" loading={remove.isPending} onPress={confirmDelete} /> : null}
       </View>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }

@@ -15,7 +15,7 @@ import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { useGettingStarted, useSaveFineTune } from "@/data/getting-started";
 import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
-import { Button, Card, Chip, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, Chip, SegmentedControl, space, Text, useColours, useToast, KeyboardScroll, NumberPadToolbar } from "@/ui";
 
 type Change = Partial<Pick<OnboardingAnswers, "sessionMinutes" | "injuryAnswer" | "injuries" | "bestLifts">>;
 
@@ -77,7 +77,8 @@ export default function FineTuneScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
+    <>
+    <KeyboardScroll style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
       <Stack.Screen options={{ title: "Fine-tune your plan" }} />
       <Text tone="muted">Every answer counts: each one rebuilds your plan. Your workouts, XP and levels stay.</Text>
 
@@ -151,6 +152,8 @@ export default function FineTuneScreen() {
         <Button label="Save and rebuild" variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />
       </Card>
       <Button label="Done" variant="secondary" onPress={() => router.back()} />
-    </ScrollView>
+    </KeyboardScroll>
+    <NumberPadToolbar />
+    </>
   );
 }

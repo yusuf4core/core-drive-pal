@@ -26,6 +26,7 @@ export function DateOfBirthField({ value, onChange, error, label = "Date of birt
             placeholder={p.placeholder}
             placeholderTextColor={c.textMuted}
             keyboardType="number-pad"
+            returnKeyType="done"
             maxLength={p.maxLength}
             // Four digits have to fit the year box at every text size.
             maxFontSizeMultiplier={2}

@@ -75,7 +75,7 @@ export default function ConfirmScreen() {
   });
 
   return (
-    <SheetScreen
+    <SheetScreen numberPad
       title={editing ? "Edit food" : `Add to ${label}`}
       subtitle={drafts.length > 1 ? `${chosen.length} of ${drafts.length} items · ${fmt.energy(kcal)}` : `${fmt.energy(kcal)}`}
       footer={<Button label={editing ? "Save changes" : chosen.length > 1 ? `Add ${chosen.length} items to ${label}` : `Add to ${label}`} onPress={save} disabled={invalid || chosen.length === 0} />}

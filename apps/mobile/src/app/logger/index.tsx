@@ -59,7 +59,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
-import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text } from "@/ui";
+import { Button, Card, fixed, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -207,10 +207,12 @@ function Logger({ w }: { w: LiveWorkout }) {
         </View>
       ) : null}
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
+      <KeyboardScroll contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
         <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
-      </ScrollView>
+      </KeyboardScroll>
+      {/* Weights and reps use a number pad, which has no Return key. */}
+      <NumberPadToolbar />
 
       {w.rest ? <RestBar w={w} now={now} onHeight={setRestHeight} /> : null}
     </View>
@@ -343,6 +345,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const prefs = usePrefs();
   const unit = prefs.units.weight;
   const labels = setInputLabels(e.exerciseId, e.name, unit);
+  // Return goes from weight to reps; Done on reps closes the pad.
+  const field = useFieldChain(labels.weight ? 2 : 1, () => undefined, "done");
   const kgStep = weightStep(e.exerciseId, e.name);
   // Pounds go up in 5s (2.5 for small steps); kilos keep the exercise's own step.
   const wStep = unit === "lb" ? (kgStep >= 2.5 ? 5 : 2.5) : kgStep;
@@ -362,14 +366,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View style={{ flexDirection: "row", gap: space.md }}>
         {labels.weight ? (
-          <Stepper label={labels.weight} value={shownWeight} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? "Pick" : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} />
+          <Stepper label={labels.weight} value={shownWeight} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? "Pick" : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">Load</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} />
+        <Stepper label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
@@ -401,7 +405,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   );
 }
 
-function Stepper({ label, value, step, decimals = false, placeholder, onChange }: { label: string; value: number; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void }) {
+function Stepper({ label, value, step, decimals = false, placeholder, onChange, chain }: { label: string; value: number; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained }) {
   const c = useColours();
   const [text, setText] = useState<string | null>(null);
   // An empty weight shows the placeholder, never a made-up number.
@@ -432,6 +436,8 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange }
           onChangeText={setText}
           onEndEditing={(e) => commit(e.nativeEvent.text)}
           keyboardType={decimals ? "decimal-pad" : "number-pad"}
+          returnKeyType="done"
+          {...chain}
           selectTextOnFocus
           placeholder={placeholder}
           placeholderTextColor={c.textMuted}

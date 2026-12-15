@@ -32,7 +32,7 @@ export default function WaterSheet() {
     router.back();
   };
   return (
-    <SheetScreen title="Water log" footer={<Button label={text ? `Add ${oz ? `${Number(text) || 0} fl oz` : `${Math.round(ml) || 0} ml`}` : "Add"} onPress={() => add(Math.round(ml))} disabled={!text} />}>
+    <SheetScreen numberPad title="Water log" footer={<Button label={text ? `Add ${oz ? `${Number(text) || 0} fl oz` : `${Math.round(ml) || 0} ml`}` : "Add"} onPress={() => add(Math.round(ml))} disabled={!text} />}>
       <View>
         <Text variant="display">{fmt.liquidTotal(total)}</Text>
         <Text tone="muted">of {fmt.liquidTotal(cores?.targets.waterMl ?? 0)} today{canMl > 0 ? `, including ${fmt.liquid(canMl)} from 4Core cans` : ""}</Text>

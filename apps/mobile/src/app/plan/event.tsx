@@ -10,7 +10,7 @@ import { goalConfigOf } from "@4core/api";
 import { router, Stack } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DateOfBirthField } from "@/components/DateOfBirthField";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
@@ -20,7 +20,7 @@ import { useActivePlan, useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
-import { Button, Card, Chip, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, Chip, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
 
 const WEEKS = [8, 10, 12, 16];
 const MAX_OWN_DAYS = 4;
@@ -101,10 +101,12 @@ function EventForm() {
     });
   };
 
+  const typing = useKeyboardOpen();
+  const action = <Button label={current && config && goalPlanId(current) === goalPlanId(config) ? "Save changes" : "Start this plan"} disabled={!config} loading={save.isPending} onPress={submit} />;
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: "Train for an event" }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+      <KeyboardScroll contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
         <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
           <SectionLabel>Your goal</SectionLabel>
           {EVENT_GOALS.map((g) => {
@@ -178,10 +180,11 @@ function EventForm() {
             </View>
           </Card>
         ) : null}
-      </ScrollView>
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border }}>
-        <Button label={current && config && goalPlanId(current) === goalPlanId(config) ? "Save changes" : "Start this plan"} disabled={!config} loading={save.isPending} onPress={submit} />
-      </View>
-    </KeyboardAvoidingView>
+        {/* While typing, the button joins the end of the form instead of sitting over it. */}
+        {typing ? action : null}
+      </KeyboardScroll>
+      {typing ? null : <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border }}>{action}</View>}
+      <NumberPadToolbar />
+    </View>
   );
 }

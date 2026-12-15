@@ -4,7 +4,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Send } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { confirmBlock } from "@/components/squad/PostCard";
 import { REACTION_ICONS } from "@/components/squad/reactions";
@@ -13,8 +13,7 @@ import { useChat, useChatActions, useMessages, useOpenDirectChat } from "@/data/
 import { useFriendActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
-import { useKeyboardHeight } from "@/lib/keyboard";
-import { Bone, EmptyState, fonts, IconButton, listReflow, radius, Skeleton, space, Text, useColours, useToast } from "@/ui";
+import { Bone, EmptyState, fonts, IconButton, listReflow, radius, Skeleton, space, Text, useColours, useToast, KeyboardAvoidingView, useKeyboardOpen } from "@/ui";
 import Animated from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 
@@ -87,7 +86,7 @@ function Chat({ id }: { id: string }) {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: chat.title, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label="Chat options" variant="plain" size={36} onPress={menu} /> }} />
       <Animated.FlatList
         inverted
@@ -174,7 +173,7 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
 function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send: ReturnType<typeof useChatActions>["send"] }) {
   const c = useColours();
   const toast = useToast();
-  const keyboard = useKeyboardHeight();
+  const keyboard = useKeyboardOpen();
   const [body, setBody] = useState("");
   const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg, gap: space.sm };
   if (!chat.canSend) {
