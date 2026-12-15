@@ -1,0 +1,747 @@
+{
+  "library": 215,
+  "notOneMovement": [
+    "mobility-flow",
+    "conditioning-round",
+    "bench-rounds-12",
+    "sport-class",
+    "sport-team",
+    "sport-other"
+  ],
+  "missing": [],
+  "bases": [
+    {
+      "name": "lying press",
+      "piloted": true,
+      "front": false,
+      "total": 11,
+      "base": 1,
+      "same": 2,
+      "reanchor": 6,
+      "tweak": 2
+    },
+    {
+      "name": "curl",
+      "piloted": true,
+      "front": false,
+      "total": 10,
+      "base": 1,
+      "same": 6,
+      "reanchor": 3,
+      "tweak": 0
+    },
+    {
+      "name": "bent row",
+      "piloted": true,
+      "front": false,
+      "total": 9,
+      "base": 1,
+      "same": 2,
+      "reanchor": 2,
+      "tweak": 4
+    },
+    {
+      "name": "squat",
+      "piloted": true,
+      "front": false,
+      "total": 9,
+      "base": 1,
+      "same": 1,
+      "reanchor": 3,
+      "tweak": 4
+    },
+    {
+      "name": "split stance",
+      "piloted": true,
+      "front": false,
+      "total": 9,
+      "base": 1,
+      "same": 0,
+      "reanchor": 2,
+      "tweak": 6
+    },
+    {
+      "name": "run",
+      "piloted": false,
+      "front": false,
+      "total": 8,
+      "base": 1,
+      "same": 5,
+      "reanchor": 0,
+      "tweak": 2
+    },
+    {
+      "name": "push-up",
+      "piloted": false,
+      "front": false,
+      "total": 7,
+      "base": 1,
+      "same": 2,
+      "reanchor": 2,
+      "tweak": 2
+    },
+    {
+      "name": "hinge",
+      "piloted": true,
+      "front": false,
+      "total": 7,
+      "base": 1,
+      "same": 2,
+      "reanchor": 1,
+      "tweak": 3
+    },
+    {
+      "name": "vertical press",
+      "piloted": true,
+      "front": false,
+      "total": 7,
+      "base": 1,
+      "same": 1,
+      "reanchor": 2,
+      "tweak": 3
+    },
+    {
+      "name": "hanging pull",
+      "piloted": true,
+      "front": false,
+      "total": 6,
+      "base": 1,
+      "same": 2,
+      "reanchor": 3,
+      "tweak": 0
+    },
+    {
+      "name": "cycle",
+      "piloted": false,
+      "front": false,
+      "total": 6,
+      "base": 1,
+      "same": 2,
+      "reanchor": 0,
+      "tweak": 3
+    },
+    {
+      "name": "chest fly",
+      "piloted": false,
+      "front": true,
+      "total": 5,
+      "base": 1,
+      "same": 0,
+      "reanchor": 2,
+      "tweak": 2
+    },
+    {
+      "name": "bridge",
+      "piloted": false,
+      "front": false,
+      "total": 5,
+      "base": 1,
+      "same": 0,
+      "reanchor": 1,
+      "tweak": 3
+    },
+    {
+      "name": "rotation",
+      "piloted": false,
+      "front": true,
+      "total": 5,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 4
+    },
+    {
+      "name": "loaded walk",
+      "piloted": false,
+      "front": false,
+      "total": 5,
+      "base": 1,
+      "same": 3,
+      "reanchor": 0,
+      "tweak": 1
+    },
+    {
+      "name": "rowing erg",
+      "piloted": false,
+      "front": false,
+      "total": 5,
+      "base": 1,
+      "same": 4,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "inverted row",
+      "piloted": false,
+      "front": false,
+      "total": 4,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 2
+    },
+    {
+      "name": "lateral raise",
+      "piloted": false,
+      "front": true,
+      "total": 4,
+      "base": 1,
+      "same": 2,
+      "reanchor": 1,
+      "tweak": 0
+    },
+    {
+      "name": "rear delt fly",
+      "piloted": false,
+      "front": true,
+      "total": 4,
+      "base": 1,
+      "same": 0,
+      "reanchor": 1,
+      "tweak": 2
+    },
+    {
+      "name": "calf raise",
+      "piloted": false,
+      "front": false,
+      "total": 4,
+      "base": 1,
+      "same": 1,
+      "reanchor": 2,
+      "tweak": 0
+    },
+    {
+      "name": "jump",
+      "piloted": false,
+      "front": false,
+      "total": 4,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 3
+    },
+    {
+      "name": "seated row",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 1,
+      "reanchor": 1,
+      "tweak": 0
+    },
+    {
+      "name": "pushdown",
+      "piloted": true,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 2,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "overhead extension",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 1,
+      "reanchor": 1,
+      "tweak": 0
+    },
+    {
+      "name": "supine core",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 2
+    },
+    {
+      "name": "hanging raise",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 2
+    },
+    {
+      "name": "burpee",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 1
+    },
+    {
+      "name": "thruster",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 1
+    },
+    {
+      "name": "walk",
+      "piloted": false,
+      "front": false,
+      "total": 3,
+      "base": 1,
+      "same": 2,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "dip",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 0,
+      "reanchor": 1,
+      "tweak": 0
+    },
+    {
+      "name": "single-leg hinge",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "leg curl",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 0,
+      "reanchor": 1,
+      "tweak": 0
+    },
+    {
+      "name": "nordic curl",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "hip abduction",
+      "piloted": false,
+      "front": true,
+      "total": 2,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 1
+    },
+    {
+      "name": "ski erg",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "sled push",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "clean",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 1
+    },
+    {
+      "name": "handstand",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 1
+    },
+    {
+      "name": "swim",
+      "piloted": false,
+      "front": false,
+      "total": 2,
+      "base": 1,
+      "same": 1,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "straight-arm pulldown",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "pullover",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "shrug",
+      "piloted": false,
+      "front": true,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "upright row",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "front raise",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "wrist curl",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "step-up",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "leg extension",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "sissy squat",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "swing",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "kickback",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "prone hold",
+      "piloted": true,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "side plank",
+      "piloted": false,
+      "front": true,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "kneeling crunch",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "rollout",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "skipping",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "world’s greatest stretch",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "cat-cow",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "90/90 hip switch",
+      "piloted": false,
+      "front": true,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "couch stretch",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "open book",
+      "piloted": false,
+      "front": true,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "shoulder pass-through",
+      "piloted": false,
+      "front": true,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "knee to wall",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "pigeon stretch",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "downward dog",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "child’s pose",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "sled pull",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "slam",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "snatch",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "mountain climber",
+      "piloted": false,
+      "front": false,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    },
+    {
+      "name": "boxing",
+      "piloted": false,
+      "front": true,
+      "total": 1,
+      "base": 1,
+      "same": 0,
+      "reanchor": 0,
+      "tweak": 0
+    }
+  ],
+  "frontView": [
+    "cable-chest-fly",
+    "low-to-high-fly",
+    "high-to-low-fly",
+    "pec-deck-fly",
+    "db-chest-fly",
+    "bb-shrug",
+    "arnold-press",
+    "lateral-raise",
+    "cable-lateral-raise",
+    "machine-lateral-raise",
+    "band-lateral-raise",
+    "face-pull",
+    "rear-delt-fly",
+    "reverse-pec-deck",
+    "band-pull-apart",
+    "hip-abduction",
+    "banded-lateral-walk",
+    "sumo-deadlift",
+    "curtsy-lunge",
+    "side-plank",
+    "pallof-press",
+    "band-pallof-press",
+    "cable-woodchop",
+    "bicycle-crunch",
+    "russian-twist",
+    "suitcase-carry",
+    "90-90-hip-switch",
+    "thoracic-open-book",
+    "band-shoulder-dislocate",
+    "med-ball-rotation",
+    "sport-boxing"
+  ]
+}

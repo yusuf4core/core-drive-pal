@@ -1,0 +1,92 @@
+{
+  "back-squat": {
+    "keyframes": 2575,
+    "lottie_light": 94603,
+    "lottie_light_gzip": 6402,
+    "mp4_light": 54359,
+    "lottie_dark": 94603,
+    "lottie_dark_gzip": 6399,
+    "mp4_dark": 56354
+  },
+  "romanian-deadlift": {
+    "keyframes": 1695,
+    "lottie_light": 60048,
+    "lottie_light_gzip": 4285,
+    "mp4_light": 57381,
+    "lottie_dark": 60048,
+    "lottie_dark_gzip": 4283,
+    "mp4_dark": 58669
+  },
+  "bench-press": {
+    "keyframes": 3238,
+    "lottie_light": 54379,
+    "lottie_light_gzip": 3626,
+    "mp4_light": 34656,
+    "lottie_dark": 54376,
+    "lottie_dark_gzip": 3629,
+    "mp4_dark": 34492
+  },
+  "overhead-press": {
+    "keyframes": 3484,
+    "lottie_light": 71947,
+    "lottie_light_gzip": 5864,
+    "mp4_light": 43615,
+    "lottie_dark": 71947,
+    "lottie_dark_gzip": 5861,
+    "mp4_dark": 42083
+  },
+  "barbell-row": {
+    "keyframes": 2105,
+    "lottie_light": 41855,
+    "lottie_light_gzip": 2561,
+    "mp4_light": 32145,
+    "lottie_dark": 41855,
+    "lottie_dark_gzip": 2559,
+    "mp4_dark": 31425
+  },
+  "pull-up": {
+    "keyframes": 2412,
+    "lottie_light": 99146,
+    "lottie_light_gzip": 8298,
+    "mp4_light": 44094,
+    "lottie_dark": 99145,
+    "lottie_dark_gzip": 8293,
+    "mp4_dark": 43395
+  },
+  "lunge": {
+    "keyframes": 1612,
+    "lottie_light": 76467,
+    "lottie_light_gzip": 5315,
+    "mp4_light": 48418,
+    "lottie_dark": 76467,
+    "lottie_dark_gzip": 5310,
+    "mp4_dark": 49939
+  },
+  "dumbbell-curl": {
+    "keyframes": 1701,
+    "lottie_light": 48096,
+    "lottie_light_gzip": 2456,
+    "mp4_light": 19456,
+    "lottie_dark": 48096,
+    "lottie_dark_gzip": 2453,
+    "mp4_dark": 19550
+  },
+  "cable-triceps-pushdown": {
+    "keyframes": 1517,
+    "lottie_light": 35554,
+    "lottie_light_gzip": 2363,
+    "mp4_light": 20248,
+    "lottie_dark": 35556,
+    "lottie_dark_gzip": 2359,
+    "mp4_dark": 20514
+  },
+  "plank": {
+    "keyframes": 466,
+    "lottie_light": 17461,
+    "lottie_light_gzip": 1249,
+    "mp4_light": 16550,
+    "lottie_dark": 17459,
+    "lottie_dark_gzip": 1245,
+    "mp4_dark": 17068
+  }
+}
