@@ -4,6 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
+import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
 import { answerOneOnOne, cancelOneOnOne, listOneOnOnes, startOneOnOne } from "../src/index";
@@ -306,7 +307,9 @@ async function oneOnOnes(a: Member, b: Member) {
   await syncGame(b.db);
   const aXp = (await xpOf(a.id)).filter((e) => e.event_key.includes(first.id));
   const bXp = (await xpOf(b.id)).filter((e) => e.event_key.includes(first.id));
-  check("1v1: the winner gets the finish and the win", aXp.map((e) => `${e.type}:${e.xp}`).sort().join() === "challenge_finish:20,challenge_win:30", aXp);
+  // Scored by the rules in force when it settled: version 5 (30) from 17 December, the old 50 before.
+  const win = scoringRulesAt(Date.now()).xp.challenge_win.xp;
+  check("1v1: the winner gets the finish and the win", aXp.map((e) => `${e.type}:${e.xp}`).sort().join() === `challenge_finish:20,challenge_win:${win}`, aXp);
   check("1v1: the other gets the finish, and loses nothing", bXp.map((e) => `${e.type}:${e.xp}`).join() === "challenge_finish:20" && (await xpOf(b.id)).reduce((n, e) => n + e.xp, 0) >= xpBefore + 20, bXp);
   const result = (await listOneOnOnes(b.db)).find((x) => x.id === first.id);
   check("1v1: the result shows from each side", result?.outcome === "loss" && (await listOneOnOnes(a.db)).find((x) => x.id === first.id)?.outcome === "win", result);
@@ -338,7 +341,7 @@ async function oneOnOnes(a: Member, b: Member) {
   }
 
   // 3 at a time.
-  const friends = await Promise.all(["Cam", "Dee", "Eli", "Fin"].map((n) => user(n)));
+  const friends = await Promise.all(["Ola", "Pat", "Rae", "Sid"].map((n) => user(n)));
   await admin.from("friendships").insert(friends.map((f) => ({ requester_id: a.id, addressee_id: f.id, status: "accepted", accepted_at: new Date().toISOString() })));
   const sent = [];
   for (const f of friends) sent.push(await startOneOnOne(a.db, f.id, "cores"));
@@ -348,7 +351,7 @@ async function oneOnOnes(a: Member, b: Member) {
   check("1v1: a place frees up when one ends", (await startOneOnOne(a.db, friends[3]!.id, "cores")).ok);
 
   // Under 18s: accepted friends only, with Squad on.
-  const young = await user("Gus", `${new Date().getUTCFullYear() - 17}-01-01`);
+  const young = await user("Tam", `${new Date().getUTCFullYear() - 17}-01-01`);
   await admin.from("settings").update({ squad_on: false }).eq("user_id", young.id);
   await admin.from("friendships").insert({ requester_id: b.id, addressee_id: young.id, status: "pending" });
   const pending = await startOneOnOne(b.db, young.id, "cores");
