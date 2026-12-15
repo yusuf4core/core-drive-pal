@@ -1,11 +1,13 @@
 // The Next up card on Today: which planned session comes next, and when. Pure.
 // Same order as getWeekSchedule: today if not done, then the next undone day this week, then a missed day.
-// A session counts as done when a workout for that day was logged this calendar week (Monday to Sunday).
+// A session counts as done when a workout for that day was logged this week (Monday to Sunday, or Sunday to Saturday).
 import { isCardioDay } from "./cardio-entry.ts";
 import { exerciseById } from "./exercises.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import { cardioPlanForDay } from "./tracking.ts";
 import { weekSchedule } from "./week-schedule.ts";
+import { addDays } from "./goal-phases.ts";
+import { MONDAY_WEEK, weekPosition, weekWindow, type WeekSetting } from "./week-start.ts";
 
 export type NextUpWhen = "Today" | "Tomorrow" | "Catch up" | "Next week" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
 export type NextUp = { day: ProgrammeDay; when: NextUpWhen; isToday: boolean; doneThisWeek: number; sessionsThisWeek: number; todayDone: boolean };
@@ -16,35 +18,38 @@ function localKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Monday and Sunday of the week holding `now`, as YYYY-MM-DD. */
-export function weekRange(now: Date): { from: string; to: string } {
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (weekdayNumber(now) - 1));
-  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-  return { from: localKey(monday), to: localKey(sunday) };
+/**
+ * The days to load workouts for this week, as YYYY-MM-DD: from the Sunday before the week's Monday (a Sunday week
+ * starts then, and after a switch it may still count), to the week's last day.
+ */
+export function weekRange(now: Date, week: WeekSetting = MONDAY_WEEK): { from: string; to: string } {
+  const w = weekWindow(localKey(now), week);
+  return { from: addDays(w.key, -1), to: w.last };
 }
 
 /** `startedAt` is when the plan began, as in weekSchedule. Every caller passes it, so this always agrees with the week view. */
-export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }>, now = new Date(), startedAt: string | null | undefined): NextUp | null {
+export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }>, now = new Date(), startedAt: string | null | undefined, week: WeekSetting = MONDAY_WEEK): NextUp | null {
   if (prog.days.length === 0) return null;
-  const today = weekdayNumber(now);
+  const today = weekPosition(weekdayNumber(now), week.weekStart);
   // Sessions on their days this week, moved forward when one was done early.
-  const items = weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now, startedAt);
+  const items = weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now, startedAt, week);
   const doneThisWeek = items.filter((i) => i.status === "done").length;
-  const todayDone = items.some((i) => i.status === "done" && i.weekday === today);
+  const todayDone = items.some((i) => i.status === "done" && i.position === today);
   const base = { doneThisWeek, sessionsThisWeek: items.filter((i) => i.status !== "before").length, todayDone };
 
-  const upcoming = items.find((i) => i.status !== "done" && i.weekday >= today);
+  const upcoming = items.find((i) => i.status !== "done" && i.position >= today);
   if (upcoming) {
-    const gap = upcoming.weekday - today;
+    const gap = upcoming.position - today;
     const when: NextUpWhen = gap === 0 ? "Today" : gap === 1 ? "Tomorrow" : WEEKDAY_NAMES[upcoming.weekday - 1]!;
     return { day: upcoming.day, when, isToday: gap === 0, ...base };
   }
   // Only "missed" sessions: one from before the plan began ("before") was never there to catch up on.
   const missed = items.find((i) => i.status === "missed");
   if (missed) return { day: missed.day, when: "Catch up", isToday: false, ...base };
-  const first = [...items].sort((a, b) => a.plannedWeekday - b.plannedWeekday)[0]!;
-  // A plan begun after this week's last session starts next week: tomorrow, when today is Sunday.
-  const when: NextUpWhen = base.sessionsThisWeek === 0 && today === 7 && first.plannedWeekday === 1 ? "Tomorrow" : "Next week";
+  const at = (i: (typeof items)[number]) => weekPosition(i.plannedWeekday, week.weekStart);
+  const first = [...items].sort((a, b) => at(a) - at(b))[0]!;
+  // A plan begun after this week's last session starts next week: tomorrow, when today is the week's last day.
+  const when: NextUpWhen = base.sessionsThisWeek === 0 && today === 7 && at(first) === 1 ? "Tomorrow" : "Next week";
   return { day: first.day, when, isToday: false, ...base };
 }
 
@@ -87,8 +92,9 @@ export function sessionSummary(day: ProgrammeDay): SessionSummary {
  * Whether today holds a session: the plan's day, or one the week moved forward to after a session done early.
  * Without workouts it reads the plan alone.
  */
-export function isTrainingDay(prog: Pick<Programme, "id" | "days"> | Pick<Programme, "days">, now = new Date(), workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }> = []): boolean {
+export function isTrainingDay(prog: Pick<Programme, "id" | "days"> | Pick<Programme, "days">, now = new Date(), workouts: Array<Pick<WorkoutEntry, "programmeId" | "dayId" | "date"> & { id?: string }> = [], week: WeekSetting = MONDAY_WEEK): boolean {
   const today = weekdayNumber(now);
   if (!workouts.length || !("id" in prog)) return prog.days.some((day) => dayLabelToWeekday(day.dayLabel) === today);
-  return weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now, null).some((i) => i.weekday === today);
+  const at = weekPosition(today, week.weekStart);
+  return weekSchedule(prog, workouts.map((w, i) => ({ id: w.id ?? `w${i}`, ...w })), now, null, week).some((i) => i.position === at);
 }

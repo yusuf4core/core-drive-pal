@@ -11,6 +11,7 @@ import { useTodayCores } from "@/data/fuel";
 import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data/queries";
 import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
 import { NextUpSkeleton } from "@/components/Skeletons";
+import { useWeekSetting } from "@/lib/prefs";
 
 function todayLabel(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -28,6 +29,7 @@ export default function TodayScreen() {
   const game = useGameState();
   const plan = useActivePlan();
   const workouts = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
 
   const cores = today.cores;
   const values: Record<CoreKey, number> = {
@@ -37,7 +39,7 @@ export default function TodayScreen() {
     recovery: cores?.recovery ?? 0,
   };
   const empty = !today.loading && values.energy + values.performance + values.hydration + values.recovery === 0;
-  const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? [], new Date(), plan.data.plan.created_at) : null;
+  const next = plan.data ? nextUpSession(plan.data.programme, workouts.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null;
 
   const refresh = async () => {
     setRefreshing(true);

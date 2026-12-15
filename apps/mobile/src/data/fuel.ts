@@ -41,6 +41,7 @@ import { db } from "@/lib/supabase";
 import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
+import { currentWeekSetting } from "@/lib/prefs";
 
 /** Recents and copy menus look back this far. */
 export const FOOD_DAYS = 15;
@@ -117,7 +118,7 @@ function coresFrom(s: CoreSources, day: string): LiveCores | null {
     age: ageOn(s.profile.date_of_birth, Date.now()),
     entries: (s.food ?? []).filter((e) => e.date === day),
     waterMl: (s.water ?? []).reduce((n, w) => n + w.amount_ml, 0),
-    trainingDay: s.plan ? isTrainingDay(s.plan.programme, new Date(), s.workouts ?? []) : false,
+    trainingDay: s.plan ? isTrainingDay(s.plan.programme, new Date(), s.workouts ?? [], currentWeekSetting()) : false,
     // Performance closes once a workout today has at least half its planned working sets. A GPS session short of the
     // plan session counts in part.
     workoutLoggedToday: (s.workouts ?? []).some((w) => w.date === day && closesPerformance(w)),

@@ -2,6 +2,7 @@
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
+import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { fmtInt } from "./simple.ts";
@@ -28,24 +29,25 @@ export type TrainWeek = {
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 /** “Your plan starts tomorrow”, or on a weekday, for a first session on `weekday` (1 Monday to 7 Sunday) next week. */
-export function planStartsLine(now: Date, weekday: number): string {
-  const gap = 7 - weekdayNumber(now) + weekday;
+export function planStartsLine(now: Date, weekday: number, week: WeekSetting = MONDAY_WEEK): string {
+  const gap = 7 - weekPosition(weekdayNumber(now), week.weekStart) + weekPosition(weekday, week.weekStart);
   return gap === 1 ? "Your plan starts tomorrow" : `Your plan starts on ${WEEKDAY_NAMES[weekday - 1]}`;
 }
 
 /**
- * The plan's sessions this calendar week (Monday to Sunday), on their days: done, today, upcoming or missed.
+ * The plan's sessions this week (Monday to Sunday, or Sunday to Saturday), on their days: done, today, upcoming or missed.
  * A session is done when a workout for it was finished this week, on any day. When one is done early, the rest of
  * the week moves forward (see week-schedule.ts). A plan begun mid-week shows only what is left, never “0 of 0 done”.
  */
-export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined): TrainWeek {
+export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined, week: WeekSetting = MONDAY_WEEK): TrainWeek {
   // Sessions from before the plan began do not count against this week, and are not shown.
-  const items = weekSchedule(prog, workouts, now, startedAt).filter((i) => i.status !== "before");
+  const items = weekSchedule(prog, workouts, now, startedAt, week).filter((i) => i.status !== "before");
   const done = items.filter((i) => i.status === "done").length;
   const total = items.length;
   if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? `${done} of ${total} done` : null, starts: null };
-  const first = [...prog.days].sort((a, b) => dayLabelToWeekday(a.dayLabel) - dayLabelToWeekday(b.dayLabel))[0]!;
-  return { items, done, total, label: null, starts: { line: planStartsLine(now, dayLabelToWeekday(first.dayLabel)), day: first } };
+  const at = (label: string) => weekPosition(dayLabelToWeekday(label), week.weekStart);
+  const first = [...prog.days].sort((a, b) => at(a.dayLabel) - at(b.dayLabel))[0]!;
+  return { items, done, total, label: null, starts: { line: planStartsLine(now, dayLabelToWeekday(first.dayLabel), week), day: first } };
 }
 
 /** One line under a session in the week: "8 exercises · 58 min", or "Outdoor · 35 min" for cardio. */
@@ -163,7 +165,10 @@ export function equipmentForPreference(pref: string | null | undefined): Equipme
   return ["barbell", "dumbbell", "kettlebell", "machine", "cable", "bodyweight", "band"];
 }
 
-/** The plan's week number: week 1 is the calendar week (Monday to Sunday) the plan started in. */
+/**
+ * The plan's week number: week 1 is the calendar week (Monday to Sunday) the plan started in. Always from Monday,
+ * whatever the member's week start: it is saved with each workout and drives the plan's progression.
+ */
 export function planWeek(createdAt: string | number, now = new Date()): number {
   const start = new Date(typeof createdAt === "number" ? createdAt : Date.parse(createdAt));
   if (Number.isNaN(start.getTime())) return 1;

@@ -21,7 +21,7 @@ import { usePrefill, useStartWorkout } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
-import { useUnits } from "@/lib/prefs";
+import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 
@@ -38,6 +38,7 @@ export default function SessionScreen() {
   const day = plan?.programme.days.find((d) => d.id === dayId) ?? null;
   const detail = useMemo(() => (day && ready ? sessionDetail(day, ctx) : null), [day, ready, ctx]);
   const week = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
   const view = useTrainingView();
   const advanced = view === "advanced";
   const today = localDateKey();
@@ -45,7 +46,7 @@ export default function SessionScreen() {
   // "Today", or the day it is planned for this week, after any move forward.
   const when = useMemo(() => {
     if (!plan || !day) return null;
-    const item = weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at).find((i) => i.day.id === day.id);
+    const item = weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id);
     return item ? sessionDayText(item) : null;
   }, [plan, day, week.data]);
 
@@ -75,7 +76,7 @@ export default function SessionScreen() {
 
   const cardio = isCardioDay(day);
   const gps = gpsKindForDay(day);
-  const doneId = plan ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
+  const doneId = plan ? (weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id)?.workoutId ?? null) : null;
   const resuming = live?.dayId === day.id;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

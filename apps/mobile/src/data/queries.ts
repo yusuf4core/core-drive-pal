@@ -4,6 +4,7 @@ import { weekRange } from "@4core/core/next-up";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
+import { useWeekSetting } from "@/lib/prefs";
 
 // Every key starts with the member's id, so one member's cache is never read as another's.
 export const queryKeys = {
@@ -44,6 +45,6 @@ export function useActivePlan() {
 
 export function useWeekWorkouts(now = new Date()) {
   const uid = useUserId();
-  const { from, to } = weekRange(now);
+  const { from, to } = weekRange(now, useWeekSetting());
   return useQuery({ queryKey: queryKeys.workouts(uid ?? "-", from, to), queryFn: () => listWorkouts(db, from, to), enabled: uid !== null });
 }

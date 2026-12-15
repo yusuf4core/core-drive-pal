@@ -1,5 +1,6 @@
 // A member's own sport sessions: a boxing class, a club run. Logged as a finished workout, so XP, streaks and the
 // plan all count it. It stands in for a matching session in this week's plan when there is one. Pure.
+import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { exerciseById } from "./exercises.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import { isCardioDay } from "./cardio-entry.ts";
@@ -32,12 +33,12 @@ const FREE = "free";
 const RUNS = /^run-|shuttle|tempo-run|hill-sprints/;
 
 /** The plan day an own session stands in for, nearest to its date and not done yet. */
-export function matchOwnSession(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, kind: OwnKind, date: Date, startedAt: string | null | undefined): ProgrammeDay | null {
+export function matchOwnSession(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, kind: OwnKind, date: Date, startedAt: string | null | undefined, week: WeekSetting = MONDAY_WEEK): ProgrammeDay | null {
   const exerciseId = OWN_KINDS.find((k) => k.id === kind)!.exerciseId;
   const suits = (d: ProgrammeDay) => d.exercises.some((e) => e.id === exerciseId) || (kind === "run" && isCardioDay(d) && d.exercises.every((e) => RUNS.test(e.id)));
-  const today = date.getDay() || 7;
-  const open = weekSchedule(prog, workouts, date, startedAt).filter((i) => i.status !== "done" && i.status !== "before" && suits(i.day));
-  return open.sort((a, b) => Math.abs(a.weekday - today) - Math.abs(b.weekday - today))[0]?.day ?? null;
+  const today = weekPosition(date.getDay() || 7, week.weekStart);
+  const open = weekSchedule(prog, workouts, date, startedAt, week).filter((i) => i.status !== "done" && i.status !== "before" && suits(i.day));
+  return open.sort((a, b) => Math.abs(a.position - today) - Math.abs(b.position - today))[0]?.day ?? null;
 }
 
 /** "Counts as Wednesday’s boxing class", for the sheet. */

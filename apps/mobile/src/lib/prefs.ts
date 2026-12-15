@@ -5,8 +5,10 @@
 import { getNotificationSettings, getSettings, updateNotificationSettings, updateSettings } from "@4core/api";
 import { barForUnit, defaultPrefs, prefsFromAccount, prefsToNotificationSettings, prefsToSettings, readPrefs, type Prefs } from "@4core/core/preferences";
 import type { Units } from "@4core/core/units";
+import { localDateKey } from "@4core/core/data";
+import { changeWeekStart, type WeekSetting } from "@4core/core/week-start";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Appearance, I18nManager, NativeModules, Platform } from "react-native";
 import { useAuth } from "./auth";
 import { db } from "./supabase";
@@ -62,6 +64,14 @@ const subscribe = (l: () => void) => {
 
 export const usePrefs = (): Prefs => useSyncExternalStore(subscribe, () => saved.prefs);
 export const useUnits = (): Units => usePrefs().units;
+/** The member's week start, and the day it last changed, for weekSchedule and friends. */
+export const useWeekSetting = (): WeekSetting => {
+  const weekStart = useSyncExternalStore(subscribe, () => saved.prefs.units.weekStart);
+  const weekStartSince = useSyncExternalStore(subscribe, () => saved.prefs.units.weekStartSince);
+  return useMemo(() => ({ weekStart, weekStartSince }), [weekStart, weekStartSince]);
+};
+/** For code outside React. */
+export const currentWeekSetting = (): WeekSetting => ({ weekStart: saved.prefs.units.weekStart, weekStartSince: saved.prefs.units.weekStartSince });
 /** True once the saved choices are read, so the splash can wait and the theme never flashes. */
 export const usePrefsReady = (): boolean => useSyncExternalStore(subscribe, () => saved.ready);
 /** For code outside React (haptics). */
@@ -70,7 +80,10 @@ export const currentPrefs = (): Prefs => saved.prefs;
 /** Changes some preferences: applies at once, PrefsSync sends them to the account. */
 export function setPrefs(change: Partial<Omit<Prefs, "units" | "notifications">> & { units?: Partial<Units>; notifications?: Partial<Prefs["notifications"]> }): void {
   const p = saved.prefs;
-  const units = { ...p.units, ...change.units };
+  const merged = { ...p.units, ...change.units };
+  // A new week start is dated, so the Sunday between the two kinds of week counts once (week-start.ts).
+  const week = changeWeekStart(p.units, merged.weekStart, localDateKey());
+  const units: Units = { ...merged, ...(week.weekStartSince ? { weekStartSince: week.weekStartSince } : {}) };
   const barWeight = change.barWeight ?? (units.weight !== p.units.weight ? barForUnit(p.barWeight, p.units.weight, units.weight) : p.barWeight);
   keep({ prefs: { ...p, ...change, units, barWeight, notifications: { ...p.notifications, ...change.notifications } }, pending: true });
 }

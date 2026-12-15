@@ -8,6 +8,7 @@ import { useCallback } from "react";
 import { endGpsSession } from "@/lib/gps-recorder";
 import { useActivePlan, useWeekWorkouts } from "./queries";
 import { useTrainActions } from "./train";
+import { currentWeekSetting } from "@/lib/prefs";
 
 export function useFinishRun() {
   const plan = useActivePlan();
@@ -25,7 +26,7 @@ export function useFinishRun() {
       // Started from a plan day: that day. Otherwise a run or ride may stand in for a matching session. Either way it
       // counts as the plan session only at 80% of its distance or time; short of that it is an extra session, in part.
       const planned = programme?.days.find((d) => d.id === run.dayId) ?? null;
-      const candidate = planned ?? (programme && run.kind !== "walk" ? matchOwnSession(programme, week.data ?? [], run.kind === "ride" ? "ride" : "run", date, plan.data?.plan.created_at) : null);
+      const candidate = planned ?? (programme && run.kind !== "walk" ? matchOwnSession(programme, week.data ?? [], run.kind === "ride" ? "ride" : "run", date, plan.data?.plan.created_at, currentWeekSetting()) : null);
       const { day, targetShare } = matchRunToPlan(candidate, runDone(run, now));
       const entry = runEntry(run, { now, date: localDateKey(date), programme, day, week: plan.data ? planWeek(plan.data.plan.created_at) : 1, targetShare });
       await endGpsSession({ entry, elevation: run.elevation ? { gainM: Math.round(run.elevation.gainM) } : null });

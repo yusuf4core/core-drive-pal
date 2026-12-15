@@ -1,5 +1,6 @@
 import { addDay, movePlanExercise, planErrors, planWarnings, removeDay, removePlanExercise, renameDay, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT } from "@4core/core/plan-editor";
 import type { ProgrammeDay } from "@4core/core/programmes";
+import { weekdaysInOrder } from "@4core/core/week-start";
 import { estimateSessionMinutes } from "@4core/core/training-plan";
 import { router, Stack } from "expo-router";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react-native";
@@ -10,6 +11,7 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { ExerciseList } from "@/components/train/PlanEditing";
 import { useSaveCustomPlan } from "@/data/library";
 import { useActivePlan } from "@/data/queries";
+import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast } from "@/ui";
@@ -117,6 +119,7 @@ export default function PlanEditorScreen() {
 
 function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
+  const { weekStart } = useWeekSetting();
   const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
   const remove = () =>
     Alert.alert(`Remove ${day.title || "this session"}?`, "Its exercises go with it.", [
@@ -138,7 +141,10 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
       <View style={{ gap: space.xs }} accessibilityRole="radiogroup" accessibilityLabel={`Day for ${day.title}`}>
         <Text variant="label" tone="muted">Day</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-          {WEEKDAY_SHORT.map((d, i) => <Chip key={d} label={d} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, i + 1))} />)}
+          {weekdaysInOrder(weekStart).map((n) => {
+            const d = WEEKDAY_SHORT[n - 1]!;
+            return <Chip key={d} label={d} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, n))} />;
+          })}
         </View>
       </View>
       <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? `${sets} ${sets === 1 ? "set" : "sets"} · about ${estimateSessionMinutes(day.exercises)} min` : ""}</Text>}>Exercises</SectionLabel>

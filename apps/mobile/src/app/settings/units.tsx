@@ -47,6 +47,7 @@ export default function UnitsScreen() {
         </ListGroup>
       ) : null}
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Your logs are kept the same way whatever you choose, so you can switch at any time.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Week starts on sets the order of your Train week. Sessions stay on their days. Leagues still close on Monday.</Text>
     </Screen>
   );
 }

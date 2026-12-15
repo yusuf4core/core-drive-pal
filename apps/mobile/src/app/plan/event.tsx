@@ -4,6 +4,7 @@ import { eventDateError, eventIn, planWeeks, PHASE_LABELS, shortDate, weeksText 
 import { cleanConfig, daysRange, defaultKit, EVENT_GOAL_INFO, EVENT_GOALS, goalPlanId, goalPlanRules, goalPlanState, KIT_FOR, KIT_LABELS, readGoalConfig, stationSwaps, type EventGoal, type GoalPlanConfig, type Kit } from "@4core/core/goal-plans";
 import { WEEKDAY_SHORT } from "@4core/core/plan-editor";
 import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
+import { inWeekOrder, weekdaysInOrder } from "@4core/core/week-start";
 import type { PlanPreferences } from "@4core/core/training-plan";
 import { goalConfigOf } from "@4core/api";
 import { router, Stack } from "expo-router";
@@ -17,6 +18,7 @@ import { PhaseBar } from "@/components/train/EventPlanCard";
 import { useSaveGoalPlan } from "@/data/goal-plan";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
+import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, Chip, space, Text, useColours, useToast } from "@/ui";
 
@@ -34,6 +36,7 @@ export default function EventScreen() {
 }
 
 function EventForm() {
+  const { weekStart } = useWeekSetting();
   const c = useColours();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -130,7 +133,7 @@ function EventForm() {
           <Card>
             <Text variant="label">Your boxing days</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              {WEEKDAY_SHORT.map((label, i) => <Chip key={label} label={label} selected={ownDays.includes(i + 1)} onPress={() => { haptic.selection(); if (ownDays.includes(i + 1) || ownDays.length < MAX_OWN_DAYS) setOwnDays(toggle(ownDays, i + 1)); }} />)}
+              {weekdaysInOrder(weekStart).map((n) => <Chip key={n} label={WEEKDAY_SHORT[n - 1]!} selected={ownDays.includes(n)} onPress={() => { haptic.selection(); if (ownDays.includes(n) || ownDays.length < MAX_OWN_DAYS) setOwnDays(toggle(ownDays, n)); }} />)}
             </View>
             <Text variant="caption" tone="muted">We train around these. Log each one and it counts.</Text>
           </Card>
@@ -167,7 +170,7 @@ function EventForm() {
             </View>
             <View style={{ gap: space.xs }}>
               <Text variant="label">This week</Text>
-              {preview.programme.days.map((d) => <Text key={d.id}>{WEEKDAY_NAMES[WEEKDAY_SHORT.indexOf(d.dayLabel as (typeof WEEKDAY_SHORT)[number])]}: {d.title}</Text>)}
+              {inWeekOrder(preview.programme.days, (d) => WEEKDAY_SHORT.indexOf(d.dayLabel as (typeof WEEKDAY_SHORT)[number]) + 1, weekStart).map((d) => <Text key={d.id}>{WEEKDAY_NAMES[WEEKDAY_SHORT.indexOf(d.dayLabel as (typeof WEEKDAY_SHORT)[number])]}: {d.title}</Text>)}
             </View>
             <View style={{ gap: space.xs }}>
               {goalPlanRules(config).map((r) => <Text key={r} variant="caption" tone="muted">{r}</Text>)}

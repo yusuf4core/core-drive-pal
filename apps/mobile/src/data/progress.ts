@@ -1,6 +1,7 @@
 // Progress on the phone: progress photos, the muscle map, typed-in best lifts and music picks. Rules live in
 // packages/core; this file only loads, saves and caches. Photos kept on the phone only are files in the app's
 // documents folder, named by photo id, and never leave the device.
+import { weekWindow } from "@4core/core/week-start";
 import {
   addProgressPhoto, deleteProgressPhoto, listKnownLifts, listMusicPicks, listProgressPhotos, saveKnownLifts, saveMusicPick,
   signedPhotoUrls, PHOTO_LINK_SECONDS,
@@ -21,6 +22,7 @@ import { db } from "@/lib/supabase";
 import { useActivePlan, useProfile, useWeekWorkouts } from "./queries";
 import { settingsKey, useSettings } from "./settings";
 import { useWorkoutHistory } from "./train";
+import { useWeekSetting } from "@/lib/prefs";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 
@@ -163,6 +165,7 @@ export function useMuscleMap() {
   const known = useKnownLifts();
   const plan = useActivePlan();
   const weekWorkouts = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
   const today = localDateKey();
   const input = useMemo((): MapInput | null => {
     if (!profile.data || !history.data) return null;
@@ -176,7 +179,7 @@ export function useMuscleMap() {
     };
   }, [profile.data, history.data, known.data, today]);
   const regions = useMemo(() => (input ? muscleMap(input) : null), [input]);
-  const week = useMemo(() => (input ? weekByRegion(input.sets, plan.data ? weekSchedule(plan.data.programme, weekWorkouts.data ?? [], new Date(), plan.data.plan.created_at) : null, today) : null), [input, plan.data, weekWorkouts.data, today]);
+  const week = useMemo(() => (input ? weekByRegion(input.sets, plan.data ? weekSchedule(plan.data.programme, weekWorkouts.data ?? [], new Date(), plan.data.plan.created_at, weekSetting) : null, today, undefined, weekWindow(today, weekSetting).countFrom) : null), [input, plan.data, weekWorkouts.data, today, weekSetting]);
   return { input, regions, week, loading: profile.isPending || history.isPending, refetch: () => Promise.all([history.refetch(), known.refetch(), plan.refetch(), weekWorkouts.refetch()]) };
 }
 

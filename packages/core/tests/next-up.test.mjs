@@ -8,10 +8,18 @@ const done = (dayId, date, programmeId = "ul") => ({ programmeId, dayId, date })
 const wed = new Date(2026, 11, 9, 9, 0);
 
 describe("weekRange", () => {
-  it("runs Monday to Sunday", () => {
-    expect(weekRange(wed)).toEqual({ from: "2026-12-07", to: "2026-12-13" });
-    expect(weekRange(new Date(2026, 11, 13))).toEqual({ from: "2026-12-07", to: "2026-12-13" });
-    expect(weekRange(new Date(2026, 11, 7))).toEqual({ from: "2026-12-07", to: "2026-12-13" });
+  it("runs Monday to Sunday, loading the Sunday before too", () => {
+    expect(weekRange(wed)).toEqual({ from: "2026-12-06", to: "2026-12-13" });
+    expect(weekRange(new Date(2026, 11, 13))).toEqual({ from: "2026-12-06", to: "2026-12-13" });
+    expect(weekRange(new Date(2026, 11, 7))).toEqual({ from: "2026-12-06", to: "2026-12-13" });
+  });
+
+  it("runs Sunday to Saturday for a Sunday week", () => {
+    const sunday = { weekStart: "sunday" };
+    expect(weekRange(wed, sunday)).toEqual({ from: "2026-12-06", to: "2026-12-12" });
+    // Sunday 13 starts the next week.
+    expect(weekRange(new Date(2026, 11, 13), sunday)).toEqual({ from: "2026-12-13", to: "2026-12-19" });
+    expect(weekRange(new Date(2026, 11, 12), sunday)).toEqual({ from: "2026-12-06", to: "2026-12-12" });
   });
 });
 
