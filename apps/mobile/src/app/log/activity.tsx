@@ -19,6 +19,7 @@ import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
 import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+import { useWeekSetting } from "@/lib/prefs";
 
 export default function LogActivitySheet() {
   const fmt = useFormat();
@@ -26,6 +27,7 @@ export default function LogActivitySheet() {
   const toast = useToast();
   const plan = useActivePlan();
   const week = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
   const profile = useProfile();
   const { finish } = useTrainActions();
   const programme = plan.data?.programme ?? null;
@@ -49,8 +51,8 @@ export default function LogActivitySheet() {
   const distanceKm = act?.maxKmh && km.trim() ? Number(km.replace(",", ".")) : null;
   const errors = act ? checkActivity({ activityId: act.id, minutes, distanceKm }) : {};
   const match = useMemo(
-    () => (act ? matchActivity(programme, week.data ?? [], act.id, minutes, date, plan.data?.plan.created_at) : null),
-    [act, programme, week.data, minutes, date, plan.data],
+    () => (act ? matchActivity(programme, week.data ?? [], act.id, minutes, date, plan.data?.plan.created_at, undefined, weekSetting) : null),
+    [act, programme, week.data, minutes, date, plan.data, weekSetting],
   );
   const weightKg = profile.data?.weight_kg ? Number(profile.data.weight_kg) : null;
   const sex = profile.data?.sex === "female" ? "female" : "male";

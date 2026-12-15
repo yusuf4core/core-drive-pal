@@ -7,7 +7,16 @@ export type HeightUnit = "cm" | "ft-in";
 export type LiquidUnit = "ml" | "fl-oz";
 export type EnergyUnit = "kcal" | "kj";
 export type WeekStart = "monday" | "sunday";
-export type Units = { weight: WeightUnit; distance: DistanceUnit; height: HeightUnit; liquid: LiquidUnit; energy: EnergyUnit; weekStart: WeekStart };
+export type Units = {
+  weight: WeightUnit;
+  distance: DistanceUnit;
+  height: HeightUnit;
+  liquid: LiquidUnit;
+  energy: EnergyUnit;
+  weekStart: WeekStart;
+  /** The day (YYYY-MM-DD) the week start last changed, so a switch mid-week counts the boundary Sunday once. */
+  weekStartSince?: string;
+};
 
 export const METRIC: Units = { weight: "kg", distance: "km", height: "cm", liquid: "ml", energy: "kcal", weekStart: "monday" };
 
@@ -52,6 +61,7 @@ export function readUnits(raw: unknown, fallback: Units = METRIC): Units {
     liquid: pick(r["liquid"], ["ml", "fl-oz"], fallback.liquid),
     energy: pick(r["energy"], ["kcal", "kj"], fallback.energy),
     weekStart: pick(r["weekStart"], ["monday", "sunday"], fallback.weekStart),
+    ...(typeof r["weekStartSince"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r["weekStartSince"]) ? { weekStartSince: r["weekStartSince"] } : {}),
   };
 }
 

@@ -115,6 +115,9 @@ bunx expo install <package>
 - Event plans (Hybrid race, Functional fitness, Boxing fight camp): phases and missed weeks are
   `packages/core/src/goal-phases.ts`, the plans are `goal-plans.ts`. `useGoalPlanSync` rebuilds the week through the
   `apply_goal_week` database function. Generic names only, no technique coaching and no weight-cut advice.
+- Week starts on (Units and formats): `packages/core/src/week-start.ts`. A Sunday start runs the Train week, plan days and
+  weekly totals Sunday to Saturday; sessions keep their weekdays, and `planWeek` and leagues stay Monday-based. The day
+  it last changed is kept with the units (`weekStartSince`), so a switch mid-week counts the boundary Sunday once.
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings

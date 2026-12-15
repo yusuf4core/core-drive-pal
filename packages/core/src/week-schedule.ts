@@ -1,8 +1,10 @@
-// This week's sessions on their days. A session counts as done when a workout for it was finished this week, on any
+// This week's sessions on their days, in the member's week (Monday to Sunday, or Sunday to Saturday). A session counts as done when a workout for it was finished this week, on any
 // day. When a session is done early, the sessions still ahead move forward into the free training days, in order,
 // as long as no two sessions that train the same muscles land on back-to-back days. Pure.
 import { isCardioDay } from "./cardio-entry.ts";
-import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import { weekdayOfDate } from "./goal-phases.ts";
+import { dayLabelToWeekday, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
+import { datePosition, MONDAY_WEEK, weekdayAtPosition, weekPosition, weekWindow, type WeekSetting } from "./week-start.ts";
 
 export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -16,6 +18,8 @@ export type ScheduledSession = {
   /** The weekday it is on now: the day it was done, or the day it moved to. */
   weekday: number;
   weekdayName: string;
+  /** Its place in the member's week: 1 for the first day to 7 for the last, 0 for the Sunday just before it. */
+  position: number;
   status: ScheduleStatus;
   /** Moved forward because a session was done early. */
   moved: boolean;
@@ -42,68 +46,76 @@ function localKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function weekStart(now: Date): Date {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - (weekdayNumber(now) - 1));
-}
-
-function weekdayOf(date: string): number {
-  const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
-  return weekdayNumber(new Date(y, m - 1, d));
-}
-
-/** `startedAt` is when the plan began (an ISO time): sessions this week before that day are "before", not "missed". */
-export function weekSchedule(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined): ScheduledSession[] {
-  const today = weekdayNumber(now);
-  const from = localKey(weekStart(now));
+/**
+ * `startedAt` is when the plan began (an ISO time): sessions this week before that day are "before", not "missed".
+ * `week` is the member's week start: the week runs Monday to Sunday or Sunday to Saturday, with every session on the
+ * same weekday either way. A workout on the Sunday between the two kinds of week counts where the setting in force
+ * that day put it (see week-start.ts).
+ */
+export function weekSchedule(
+  prog: Pick<Programme, "id" | "days">,
+  workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>,
+  now = new Date(),
+  startedAt: string | null | undefined,
+  week: WeekSetting = MONDAY_WEEK,
+): ScheduledSession[] {
+  const start = week.weekStart;
   const to = localKey(now);
+  const win = weekWindow(to, week);
+  const at = (date: string) => datePosition(date, win);
+  const planned = (label: string) => weekPosition(dayLabelToWeekday(label), start);
+  const today = at(to);
   const started = startedAt ? localKey(new Date(startedAt)) : null;
-  // The first weekday the plan was live this week: 1 when it began before this week.
-  const firstLive = started && started > from && started <= to ? weekdayOf(started) : 1;
-  const thisWeek = workouts.filter((w) => w.programmeId === prog.id && w.date >= from && w.date <= to);
+  // The first day the plan was live this week: 1 when it began before this week. After a switch to a Sunday start,
+  // this week's Sunday was still last week's last day, so its session is not due again.
+  const firstLive = Math.max(started && started > win.first && started <= to ? at(started) : 1, at(win.countFrom));
+  const thisWeek = workouts.filter((w) => w.programmeId === prog.id && w.date >= win.countFrom && w.date <= to);
   const doneToday = thisWeek.some((w) => w.date === to);
 
   const items = prog.days
     .map((day) => {
-      const plannedWeekday = dayLabelToWeekday(day.dayLabel);
+      const plannedAt = planned(day.dayLabel);
       const workout = thisWeek.find((w) => w.dayId === day.id) ?? null;
-      return { day, plannedWeekday, workout, focus: sessionFocus(day) };
+      return { day, plannedAt, workout, focus: sessionFocus(day) };
     })
-    .sort((a, b) => a.plannedWeekday - b.plannedWeekday);
+    .sort((a, b) => a.plannedAt - b.plannedAt);
 
   const done = items.filter((i) => i.workout);
-  const doneEarly = done.some((i) => weekdayOf(i.workout!.date) < i.plannedWeekday);
-  const ahead = items.filter((i) => !i.workout && i.plannedWeekday >= today);
+  const doneEarly = done.some((i) => at(i.workout!.date) < i.plannedAt);
+  const ahead = items.filter((i) => !i.workout && i.plannedAt >= today);
   const assigned = new Map<string, number>();
 
   if (doneEarly && ahead.length) {
-    const slots = [...new Set(items.map((i) => i.plannedWeekday))].filter((d) => d > today || (d === today && !doneToday)).sort((a, b) => a - b);
-    const taken: Array<{ weekday: number; focus: Focus }> = done.map((i) => ({ weekday: weekdayOf(i.workout!.date), focus: i.focus }));
-    const used = new Set<number>(done.map((i) => weekdayOf(i.workout!.date)));
+    const slots = [...new Set(items.map((i) => i.plannedAt))].filter((d) => d > today || (d === today && !doneToday)).sort((a, b) => a - b);
+    const taken: Array<{ at: number; focus: Focus }> = done.map((i) => ({ at: at(i.workout!.date), focus: i.focus }));
+    const used = new Set<number>(done.map((i) => at(i.workout!.date)));
     for (const item of ahead) {
-      const fits = (d: number) => !used.has(d) && taken.every((t) => Math.abs(t.weekday - d) >= 2 || !clash(t.focus, item.focus));
-      const free = slots.filter((d) => d <= item.plannedWeekday);
-      const pick = free.find(fits) ?? (used.has(item.plannedWeekday) ? (slots.find((d) => !used.has(d)) ?? item.plannedWeekday) : item.plannedWeekday);
+      const fits = (d: number) => !used.has(d) && taken.every((t) => Math.abs(t.at - d) >= 2 || !clash(t.focus, item.focus));
+      const free = slots.filter((d) => d <= item.plannedAt);
+      const pick = free.find(fits) ?? (used.has(item.plannedAt) ? (slots.find((d) => !used.has(d)) ?? item.plannedAt) : item.plannedAt);
       assigned.set(item.day.id, pick);
       used.add(pick);
-      taken.push({ weekday: pick, focus: item.focus });
+      taken.push({ at: pick, focus: item.focus });
     }
   }
 
   return items
     .map((i): ScheduledSession => {
-      const weekday = i.workout ? weekdayOf(i.workout.date) : (assigned.get(i.day.id) ?? i.plannedWeekday);
-      const status: ScheduleStatus = i.workout ? "done" : weekday === today ? "today" : weekday > today ? "upcoming" : weekday < firstLive ? "before" : "missed";
+      const position = i.workout ? at(i.workout.date) : (assigned.get(i.day.id) ?? i.plannedAt);
+      const weekday = i.workout ? weekdayOfDate(i.workout.date) : weekdayAtPosition(position, start);
+      const status: ScheduleStatus = i.workout ? "done" : position === today ? "today" : position > today ? "upcoming" : position < firstLive ? "before" : "missed";
       return {
         day: i.day,
-        plannedWeekday: i.plannedWeekday,
+        plannedWeekday: dayLabelToWeekday(i.day.dayLabel),
         weekday,
         weekdayName: WEEKDAY_NAMES[weekday - 1] ?? "Monday",
+        position,
         status,
-        moved: !i.workout && weekday !== i.plannedWeekday,
+        moved: !i.workout && position !== i.plannedAt,
         workoutId: i.workout?.id ?? null,
       };
     })
-    .sort((a, b) => a.weekday - b.weekday || a.plannedWeekday - b.plannedWeekday);
+    .sort((a, b) => a.position - b.position || weekPosition(a.plannedWeekday, start) - weekPosition(b.plannedWeekday, start));
 }
 
 /** The line under a session's title: "Today", "Planned for Saturday", "Done this week". */

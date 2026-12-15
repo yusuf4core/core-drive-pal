@@ -24,6 +24,7 @@ import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, Chip, immersive, EmptyState, radius, Screen, SegmentedControl, space, useColours, useScheme, useToast, Text } from "@/ui";
+import { useWeekSetting } from "@/lib/prefs";
 
 type Segment = "plan" | "history";
 const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -35,13 +36,14 @@ export default function TrainScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const plan = useActivePlan();
   const week = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
   const history = useWorkoutHistory();
   const live = useLive();
 
   const programme = plan.data?.programme ?? null;
   const startedAt = plan.data?.plan.created_at ?? null;
-  const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt) : null), [programme, week.data, startedAt]);
-  const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt) : null;
+  const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null), [programme, week.data, startedAt, weekSetting]);
+  const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null;
   const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
@@ -94,7 +96,7 @@ export default function TrainScreen() {
                   <>
                     <Text variant="bodyStrong" style={{ paddingHorizontal: space.xs }}>{thisWeek.starts.line}</Text>
                     <WeekRow
-                      item={{ day: thisWeek.starts.day, plannedWeekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekdayName: WEEKDAY_NAMES[dayLabelToWeekday(thisWeek.starts.day.dayLabel) - 1]!, status: "upcoming", moved: false, workoutId: null }}
+                      item={{ day: thisWeek.starts.day, plannedWeekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekdayName: WEEKDAY_NAMES[dayLabelToWeekday(thisWeek.starts.day.dayLabel) - 1]!, position: 1, status: "upcoming", moved: false, workoutId: null }}
                       onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: thisWeek.starts!.day.id } })}
                     />
                   </>

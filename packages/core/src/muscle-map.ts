@@ -318,9 +318,12 @@ export function weekStart(date: string): string {
   return addDays(date, -weekday);
 }
 
-/** Sets per region this week (Monday to today) against the plan's sessions, and where each region stands. */
-export function weekByRegion(sets: MapSet[], sessions: readonly WeekSession[] | null, today: string, extra?: Record<string, MuscleWeight[]>): WeekRegion[] {
-  const done = setsByRegion(sets, weekStart(today), today, extra);
+/**
+ * Sets per region this week (its first day to today) against the plan's sessions, and where each region stands.
+ * `from` is the first day that counts (weekWindow's countFrom); Monday of this week when not given.
+ */
+export function weekByRegion(sets: MapSet[], sessions: readonly WeekSession[] | null, today: string, extra?: Record<string, MuscleWeight[]>, from = weekStart(today)): WeekRegion[] {
+  const done = setsByRegion(sets, from, today, extra);
   const zero = () => Object.fromEntries(MUSCLE_REGIONS.map((r) => [r, 0])) as Record<MuscleRegion, number>;
   const planned = { done: zero(), missed: zero(), ahead: zero() };
   for (const s of sessions ?? []) {

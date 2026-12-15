@@ -2,6 +2,7 @@
 // so XP (workout_finished, at most 2 a day, inside the daily cap), streaks and the plan count it like any session.
 // Its energy is (MET - 1) x kg x hours, net of rest, with METs from the 2024 Adult Compendium of Physical
 // Activities (Herrmann et al. 2024), one code per effort. PLAN_ENGINE.md, Log activity. Pure.
+import type { WeekSetting } from "./week-start.ts";
 import { EXTRA_DAY_ID as EXTRA, matchOwnSession, OWN_MINUTES, type OwnKind } from "./own-sessions.ts";
 import { isImported } from "./activity-sources.ts";
 import { PLAN_MATCH_SHARE } from "./gps-run.ts";
@@ -136,9 +137,9 @@ export function checkActivity(input: { activityId: string; minutes: number; dist
  * time (as GPS sessions do). Short of that it is an extra session with the share it reached: that share of XP and of
  * Performance, which it never closes. With nothing to stand in for, a session under 20 minutes earns its share.
  */
-export function matchActivity(prog: Pick<Programme, "id" | "days"> | null, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, activityId: string, minutes: number, date: Date, startedAt: string | null | undefined, planned?: ProgrammeDay | null): { day: ProgrammeDay | null; targetShare: number | null; line: string } {
+export function matchActivity(prog: Pick<Programme, "id" | "days"> | null, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, activityId: string, minutes: number, date: Date, startedAt: string | null | undefined, planned?: ProgrammeDay | null, week?: WeekSetting): { day: ProgrammeDay | null; targetShare: number | null; line: string } {
   const act = activityById(activityId) ?? activityById("other")!;
-  const candidate = planned ?? (prog ? matchOwnSession(prog, workouts, act.kind, date, startedAt) : null);
+  const candidate = planned ?? (prog ? matchOwnSession(prog, workouts, act.kind, date, startedAt, week) : null);
   const floor = (x: number) => Math.floor(Math.min(1, Math.max(0, x)) * 1000) / 1000;
   if (candidate && candidate.estMinutes > 0) {
     const share = minutes / candidate.estMinutes;

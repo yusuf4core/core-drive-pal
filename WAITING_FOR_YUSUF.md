@@ -95,8 +95,8 @@ Things only you can do. Everything else is built around them, behind a flag or p
    screen) and `expo-store-review` (Rate 4Core) are new native modules, and the photo library permission is gone
    from Info.plist. Until the next EAS build, shaking does nothing and Rate 4Core opens the App Store page.
 
-6. **Week starts on.** Saved, but plans and leagues still run Monday to Sunday (leagues close on Monday by design).
-   Say if a Sunday start should reorder the Train week, and I’ll do it.
+6. Done 15 December: **Week starts on** Sunday runs the Train week, plan days and weekly totals Sunday to Saturday.
+   Sessions stay on their weekdays. Leagues still close on Monday.
 
 7. **4Core Plus.** Subscription shows a placeholder and Restore purchases (Apple requires it). It does the work once
    RevenueCat is added (`apps/mobile/src/lib/purchases.ts`).

@@ -11,6 +11,7 @@ import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+import { useWeekSetting } from "@/lib/prefs";
 
 const WITH_DISTANCE = new Set<string>(["run", "ride", "swim"]);
 
@@ -22,6 +23,7 @@ export default function LogSessionSheet() {
   const { dayId, minutes: timed } = useLocalSearchParams<{ dayId?: string; minutes?: string }>();
   const plan = useActivePlan();
   const week = useWeekWorkouts();
+  const weekSetting = useWeekSetting();
   const { finish } = useTrainActions();
   const programme = plan.data?.programme ?? null;
   const planned = programme?.days.find((d) => d.id === dayId) ?? null;
@@ -36,7 +38,7 @@ export default function LogSessionSheet() {
     if (yesterday) d.setDate(d.getDate() - 1);
     return d;
   }, [yesterday]);
-  const day = useMemo(() => planned ?? (programme ? matchOwnSession(programme, week.data ?? [], kind, date, plan.data?.plan.created_at) : null), [planned, programme, plan.data, week.data, kind, date]);
+  const day = useMemo(() => planned ?? (programme ? matchOwnSession(programme, week.data ?? [], kind, date, plan.data?.plan.created_at, weekSetting) : null), [planned, programme, plan.data, week.data, kind, date, weekSetting]);
   const exerciseId = planned ? cardioLogExercise(planned) : OWN_KINDS.find((k) => k.id === kind)!.exerciseId;
   const distance = planned ? !isOwnDay(planned) && exerciseId === "run-minutes" : WITH_DISTANCE.has(kind);
 
