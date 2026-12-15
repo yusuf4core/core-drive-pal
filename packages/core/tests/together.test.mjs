@@ -7,7 +7,7 @@ import {
   CODE_ALPHABET, CODE_LENGTH, codeFromMessage, codeFromScan, earnsTogether, JOIN_REFUSAL_TEXT, joinRefusal, joinRefusalFrom, makeCode, normaliseCode,
   poolDistanceM, qrText, sessionKind, sessionTitle, sharedRestLeft, spacedCode, stripLine, summaryLines, TOGETHER_ACTIVITIES, TOGETHER_MAX,
   TOGETHER_MIN_MINUTES, TOGETHER_XP, togetherActivity, togetherAwards, togetherDistance, togetherMeasure, togetherMinutes, togetherPushText,
-  trainedWithLabel, trainMessage,
+  indoorEntry, trainedWithLabel, trainMessage, workoutInSession,
 } from "../src/together.ts";
 
 const at = (iso) => Date.parse(iso);
@@ -170,6 +170,7 @@ describe("who may join", () => {
 
   test("under 18s: Squad on, and only accepted friends of everyone in it", () => {
     expect(joinRefusal({ ...ok, minor: true, squadOn: false })).toBe("squad-off");
+    expect(joinRefusal({ ...ok, squadOn: false })).toBe("squad-off");
     expect(joinRefusal({ ...ok, minor: true, relation: "group" })).toBe("minor-friends");
     expect(joinRefusal({ ...ok, minor: true, friendsWithAll: false })).toBe("minor-friends");
     expect(joinRefusal({ ...ok, minor: true, friendsWithAll: true })).toBeNull();
@@ -182,6 +183,7 @@ describe("who may join", () => {
     expect(joinRefusalFrom("together:full")).toBe("full");
     expect(joinRefusalFrom("ERROR: together:minor-friends")).toBe("minor-friends");
     expect(joinRefusalFrom("together:no-code")).toBe("closed");
+    expect(joinRefusalFrom("together:in-session")).toBe("in-session");
     for (const text of Object.values(JOIN_REFUSAL_TEXT)) expect(text).not.toMatch(/[—']/);
   });
 });
@@ -202,6 +204,15 @@ describe("the bonus: 20 minutes, once a day", () => {
       expect(earnsTogether(w({ minutes: togetherMinutes(60, sec) }))).toBe(true);
       expect(earnsTogether(w({ minutes: togetherMinutes(60, 1199) }))).toBe(false);
     }
+  });
+
+  test("a linked workout counts only if it started in the session", () => {
+    const start = at("2026-12-20T10:00:00Z");
+    const closes = at("2026-12-20T14:00:00Z");
+    expect(workoutInSession(at("2026-12-20T10:05:00Z"), start, closes)).toBe(true);
+    expect(workoutInSession(at("2026-12-20T09:40:00Z"), start, closes)).toBe(true);
+    expect(workoutInSession(at("2026-12-20T09:00:00Z"), start, closes)).toBe(false);
+    expect(workoutInSession(at("2026-12-20T15:00:00Z"), start, closes)).toBe(false);
   });
 
   test("leaving early is fine when the 20 minutes were done", () => {
@@ -285,5 +296,22 @@ describe("after the session", () => {
   test("pushes: invite and joined", () => {
     expect(togetherPushText("together_invite", "Sam", "ABC234")).toEqual({ title: "Train together?", body: "Sam started a session. Code ABC234. Tap to join." });
     expect(togetherPushText("together_joined", "Alex")).toEqual({ title: "Training together", body: "Alex joined your session." });
+  });
+});
+
+describe("indoor and timed activities", () => {
+  const now = at("2026-12-20T11:00:00Z");
+  test("a pool swim keeps its exact time and the distance from lengths", () => {
+    const e = indoorEntry({ id: "w1", activity: "swim-pool", sec: 1234, distanceM: poolDistanceM(40, 25), kcal: 300, date: "2026-12-20", week: 1, now });
+    expect(e.title).toBe("Pool swim");
+    expect(e.cardio).toMatchObject({ durationSec: 1234, distanceKm: 1, trackingType: "cardio", activity: "swim", source: "Manual" });
+    expect(e.startedAt).toBe(now - 1234_000);
+    expect(togetherMinutes(e.durationMin, e.cardio.durationSec)).toBeCloseTo(20.57, 1);
+  });
+  test("a treadmill run keeps its distance, a timed activity has none", () => {
+    expect(indoorEntry({ id: "w2", activity: "treadmill", sec: 1800, distanceM: 5000, kcal: 0, date: "2026-12-20", week: 1, now }).cardio.distanceKm).toBe(5);
+    const yoga = indoorEntry({ id: "w3", activity: "yoga", sec: 1500, distanceM: 999, kcal: 0, date: "2026-12-20", week: 1, now });
+    expect(yoga.cardio).toMatchObject({ distanceKm: 0, trackingType: "time", activity: "yoga" });
+    expect(yoga.title).toBe("Yoga");
   });
 });

@@ -4,6 +4,7 @@
 import { BADGES } from "../../../packages/core/src/game.ts";
 import { challengeById, challengeProgress } from "../../../packages/core/src/challenges.ts";
 import { oneOnOneScore, settlesAt, type OneOnOneDay, type OneOnOneMetric } from "../../../packages/core/src/one-on-one.ts";
+import { togetherMinutes, workoutInSession, type TogetherWorkout } from "../../../packages/core/src/together.ts";
 import { replayGame, replayInputFromRows, type GameSnapshot, type ReplayRows, type XpEventRow } from "../../../packages/core/src/game-replay.ts";
 import type { adminClient } from "./http.ts";
 
@@ -36,6 +37,29 @@ function oneOnOneResults(rows: OneOnOneRow[], userId: string) {
     const x = r.one_on_ones;
     if (x.status !== "settled" || !x.settled_at) return [];
     return [{ id: r.one_on_one_id, settled_at: x.settled_at, score: r.score, outcome: x.winner_id === null ? ("draw" as const) : x.winner_id === userId ? ("win" as const) : ("loss" as const) }];
+  });
+}
+
+type TogetherRow = { session_id: string; workout_id: string; together_sessions: { created_at: string; closes_at: string } };
+type LinkedWorkout = {
+  id: string; performed_on: string; duration_min: number; started_at: string | null; created_at: string; finished_at: string | null;
+  imported_from: string | null; cardio_sessions: Array<{ duration_sec: number; source: string }> | null;
+};
+
+/**
+ * The member's workouts linked to training-together sessions, with the minutes each counts for. Only their own
+ * workouts, and only one that started while the session was open (together.ts).
+ */
+function togetherWorkouts(rows: TogetherRow[], workouts: LinkedWorkout[]): TogetherWorkout[] {
+  const byId = new Map(workouts.map((w) => [w.id, w]));
+  return rows.flatMap((r) => {
+    const w = byId.get(r.workout_id);
+    if (!w) return [];
+    const started = Date.parse(w.started_at ?? w.created_at);
+    if (!workoutInSession(started, Date.parse(r.together_sessions.created_at), Date.parse(r.together_sessions.closes_at))) return [];
+    const cardio = w.cardio_sessions?.[0] ?? null;
+    const strava = (w.imported_from ?? "").toLowerCase() === "strava" || cardio?.source === "Strava";
+    return [{ sessionId: r.session_id, workoutId: w.id, date: w.performed_on, minutes: togetherMinutes(w.duration_min, cardio?.duration_sec), finished: w.finished_at != null, strava }];
   });
 }
 
@@ -93,11 +117,18 @@ export async function runGameSync(admin: Admin, userId: string) {
     allRows<NonNullable<ReplayRows["sleep"]>[number]>(admin, "sleep_logs", "slept_on, duration_min, quality, updated_at", userId),
     admin.from("plans").select(PLAN_COLUMNS).eq("user_id", userId).eq("is_active", true).maybeSingle(),
   ]);
-  const [challengeRows, leaderRows, oneOnOneRows] = await Promise.all([
+  const [challengeRows, leaderRows, oneOnOneRows, togetherRows] = await Promise.all([
     admin.from("challenge_members").select("challenge_id, progress, finished_at, challenges(challenge, starts_on, ends_on)").eq("user_id", userId).eq("status", "joined"),
     admin.from("group_leader_awards").select("id, window_end, group_name").eq("user_id", userId),
     admin.from("one_on_one_scores").select("one_on_one_id, score, one_on_ones!inner(metric, status, starts_on, settled_at, winner_id)").eq("user_id", userId).in("one_on_ones.status", ["live", "settled"]),
+    admin.from("together_members").select("session_id, workout_id, together_sessions!inner(created_at, closes_at)").eq("user_id", userId).eq("removed", false).not("workout_id", "is", null),
   ]);
+  if (togetherRows.error) throw new Error(togetherRows.error.message);
+  const linked = togetherRows.data as unknown as TogetherRow[];
+  const linkedWorkouts = linked.length
+    ? await admin.from("workouts").select("id, performed_on, duration_min, started_at, created_at, finished_at, imported_from, cardio_sessions(duration_sec, source)").eq("user_id", userId).in("id", linked.map((r) => r.workout_id))
+    : { data: [], error: null };
+  if (linkedWorkouts.error) throw new Error(linkedWorkouts.error.message);
   if (challengeRows.error) throw new Error(challengeRows.error.message);
   if (leaderRows.error) throw new Error(leaderRows.error.message);
   if (oneOnOneRows.error) throw new Error(oneOnOneRows.error.message);
@@ -112,6 +143,7 @@ export async function runGameSync(admin: Admin, userId: string) {
   const rows: ReplayRows = {
     profile: profile.data, leagueTier: game.data?.league_tier ?? null, level: game.data?.level ?? null, badges, foods, water, workouts, exerciseMuscles, knownLifts, xpEvents, sleep,
     plan: plan.data as ReplayRows["plan"], leaderAwards: leaderRows.data, oneOnOneResults: oneOnOneResults(oneOnOnes, userId),
+    togetherWorkouts: togetherWorkouts(linked, linkedWorkouts.data as unknown as LinkedWorkout[]),
   };
   const finishes = (list: ChallengeRow[]) => list.flatMap((r) => (r.finished_at ? [{ id: r.challenge_id, finished_at: r.finished_at, title: challengeById(r.challenges.challenge)?.title ?? null }] : []));
   let snapshot = replayGame(replayInputFromRows({ ...rows, challengeFinishes: finishes(joined) }, nowMs));

@@ -5,7 +5,8 @@
 //
 // The back end (supabase/migrations/20261231120000_together.sql) applies the same limits and rules; game-sync pays
 // the bonus through game-replay.ts. Imports use explicit .ts paths so the Deno edge runtime can bundle this file.
-import { ACTIVITIES } from "./activities.ts";
+import { ACTIVITIES, activityEntry } from "./activities.ts";
+import type { WorkoutEntry } from "./programmes.ts";
 import { XP_RULES } from "./game.ts";
 import type { DistanceUnit, GpsKind } from "./gps-run.ts";
 
@@ -221,7 +222,7 @@ export type JoinCheck = {
   minorInside: boolean;
 };
 
-export type JoinRefusal = "closed" | "full" | "not-friends" | "blocked" | "squad-off" | "minor-friends";
+export type JoinRefusal = "closed" | "full" | "not-friends" | "blocked" | "squad-off" | "minor-friends" | "in-session";
 
 /** Why a member cannot join, or null when they can. The database function checks the same, in this order. */
 export function joinRefusal(c: JoinCheck): JoinRefusal | null {
@@ -229,7 +230,7 @@ export function joinRefusal(c: JoinCheck): JoinRefusal | null {
   if (!c.open) return "closed";
   if (c.members >= TOGETHER_MAX) return "full";
   if (c.blocked) return "blocked";
-  if (c.minor && !c.squadOn) return "squad-off";
+  if (!c.squadOn) return "squad-off";
   if (c.relation === "none") return "not-friends";
   if ((c.minor || c.minorInside) && !c.friendsWithAll) return "minor-friends";
   return null;
@@ -241,12 +242,13 @@ export const JOIN_REFUSAL_TEXT: Record<JoinRefusal, string> = {
   "not-friends": "You can join friends, or people in a group with you.",
   blocked: "You can’t join that session.",
   "squad-off": "Turn on Squad in Privacy and safety to train with friends.",
+  "in-session": "You’re in a session already. Leave it first.",
   "minor-friends": "Under 18, you can train only with friends who have accepted you.",
 };
 
 /** The database's refusal words, as the app shows them. */
 export function joinRefusalFrom(message: string): JoinRefusal | null {
-  const known: JoinRefusal[] = ["closed", "full", "not-friends", "blocked", "squad-off", "minor-friends"];
+  const known: JoinRefusal[] = ["closed", "full", "not-friends", "blocked", "squad-off", "minor-friends", "in-session"];
   return known.find((k) => message.includes(`together:${k}`)) ?? (message.includes("together:no-code") ? "closed" : null);
 }
 
@@ -267,6 +269,12 @@ export type TogetherWorkout = {
 /** Whether this workout earns the bonus: finished, and 20 minutes or more. Leaving the session early is fine. */
 export const earnsTogether = (w: Pick<TogetherWorkout, "minutes" | "finished" | "strava">) => w.finished && !w.strava && w.minutes >= TOGETHER_MIN_MINUTES;
 
+/** A linked workout counts only if it started while the session was open (or up to 30 minutes before, for a warm-up
+ * logged first). */
+export function workoutInSession(startedAt: number, sessionStart: number, closesAt: number): boolean {
+  return startedAt >= sessionStart - 30 * 60_000 && startedAt <= closesAt;
+}
+
 /** The minutes a workout counts for: the cardio's time when it has one, otherwise the workout's own. */
 export const togetherMinutes = (durationMin: number, cardioSec: number | null | undefined) =>
   cardioSec != null && cardioSec > 0 ? cardioSec / 60 : durationMin;
@@ -285,7 +293,8 @@ export function togetherAwards(rows: readonly TogetherWorkout[]): Array<{ key: s
 
 /**
  * "Trained with Sam", "Trained with Sam and Alex", "Trained with Sam and 2 others", "Trained with 3 others".
- * `names` are only the people the reader may see by name (themselves and friends); `others` counts everyone else in it.
+ * `names` are only the people the reader may see by name (themselves and friends); `others` is how many trained with
+ * them in all, named or not.
  */
 export function trainedWithLabel(names: readonly string[], others: number): string | null {
   const n = Math.max(others, names.length);
@@ -345,4 +354,24 @@ export type TogetherPush = "together_invite" | "together_joined";
 export function togetherPushText(type: TogetherPush, name: string, code: string | null = null): { title: string; body: string } {
   if (type === "together_invite") return { title: "Train together?", body: `${name} started a session.${code ? ` Code ${code}.` : ""} Tap to join.` };
   return { title: "Training together", body: `${name} joined your session.` };
+}
+
+// ---------------------------------------------------------------- Indoor and timed activities
+
+/**
+ * A pool swim, indoor row, spin, treadmill or timed activity from the session's timer, saved like Log activity (so XP,
+ * streaks and the plan count it), with the exact time and the distance or lengths given.
+ */
+export function indoorEntry(input: { id: string; activity: string; sec: number; distanceM: number; kcal: number; date: string; week: number; now: number }): WorkoutEntry {
+  const a = togetherActivity(input.activity);
+  const base = activityEntry({ id: input.id, activityId: a?.activityId ?? "other", minutes: input.sec / 60, effort: "moderate", kcal: input.kcal, date: input.date, week: input.week, now: input.now, distanceKm: null, notes: null, programme: null, day: null, targetShare: null });
+  const sec = Math.max(0, Math.round(input.sec));
+  const km = a?.track === "indoor" ? Math.max(0, Math.round(input.distanceM)) / 1000 : 0;
+  return {
+    ...base,
+    title: a?.label ?? base.title,
+    durationMin: Math.max(1, Math.round(sec / 60)),
+    startedAt: input.now - sec * 1000,
+    cardio: { ...base.cardio!, trackingType: km > 0 ? "cardio" : "time", durationSec: sec, distanceKm: km, avgPaceSecKm: km > 0 ? Math.round(sec / km) : 0 },
+  };
 }
