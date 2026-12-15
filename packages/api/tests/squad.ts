@@ -6,6 +6,7 @@ import { type LeagueTier } from "@4core/core/game";
 import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
+import { answerOneOnOne, cancelOneOnOne, listOneOnOnes, startOneOnOne } from "../src/index";
 import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
 
 const url = process.env["SUPABASE_URL"]!;
@@ -17,10 +18,10 @@ const check = (name: string, pass: boolean, detail?: unknown) => results.push([n
 const users: string[] = [];
 const leagues: string[] = [];
 
-async function user(label: string) {
+async function user(label: string, dateOfBirth = "1990-01-01") {
   const email = `squad-${label}-${run}@example.com`;
   const password = `Sq-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: dateOfBirth } });
   if (error) throw error;
   users.push(data.user.id);
   const username = `${label}_${run}`.toLowerCase().slice(0, 20);
@@ -105,6 +106,7 @@ async function main() {
   const author = await admin.auth.admin.getUserById(b.id);
   check("test members are test data: their alerts are logged, never emailed", isTestData(author.data.user?.app_metadata), author.data.user?.app_metadata);
   await partTwo(a, b, posted.id);
+  await oneOnOnes(a, b);
   await admin.from("settings").update({ posts_on: false }).eq("user_id", b.id);
   check("no comments with posting off", !(await addComment(b.db, posted.id, "hi")).ok);
   await admin.from("settings").update({ posts_on: true }).eq("user_id", b.id);
@@ -254,6 +256,117 @@ async function partTwo(a: Member, b: Member, postId: string) {
   await syncGame(a.db);
   const mine = (await listChallenges(a.db)).find((x) => x.id === started.id);
   check("progress counts the workout logged today", mine?.progress === 1 && mine.people.length === 2, mine);
+}
+
+/**
+ * 1v1s: scores from each member's own logs through game-sync, a result settled by the hourly job with XP to both and the
+ * win to the winner, ties, expiry, the limits, under 18s, the pushes queued, and a block ending it.
+ */
+async function oneOnOnes(a: Member, b: Member) {
+  const job = async () => (await admin.rpc("run_one_on_ones")).error;
+  const row = async (id: string) => (await admin.from("one_on_ones").select("*").eq("id", id).single()).data as Record<string, unknown>;
+  const pushes = async (who: string, type: string) => ((await admin.from("notification_queue").select("payload").eq("user_id", who).eq("kind", "challenge")).data ?? []).filter((n) => (n.payload as { type?: string }).type === type);
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const backdate = (id: string, startedDaysAgo: number) =>
+    admin.from("one_on_ones").update({ accepted_at: new Date(Date.now() - startedDaysAgo * 86_400_000).toISOString(), starts_on: daysAgo(startedDaysAgo), ends_on: daysAgo(startedDaysAgo - 6) }).eq("id", id);
+  const xpOf = async (who: string) => ((await admin.from("xp_events").select("event_key, type, xp").eq("user_id", who)).data ?? []) as Array<{ event_key: string; type: string; xp: number }>;
+
+  // A friend, accepted, counted from the member's own logs.
+  const first = await startOneOnOne(a.db, b.id, "workouts");
+  check("1v1: a friend is challenged", first.ok, first);
+  if (!first.ok) return;
+  check("1v1: the invite is queued as a push", (await pushes(b.id, "one_on_one_invite")).length === 1);
+  const again = await startOneOnOne(a.db, b.id, "cores");
+  check("1v1: no second one with the same friend while one is on", !again.ok && again.reason === "You already have a 1v1 on with them.", again);
+  check("1v1: steps needs a health app on both phones", !(await startOneOnOne(a.db, b.id, "steps")).ok);
+  const invite = (await listOneOnOnes(b.db)).find((x) => x.id === first.id);
+  check("1v1: the friend sees the invite", invite?.status === "invited" && !invite.sent && invite.them.firstName === "Alex", invite);
+  const accepted = await answerOneOnOne(b.db, first.id, true);
+  check("1v1: accepted, it starts today", accepted.ok && accepted.status === "live" && (await row(first.id))["starts_on"] === new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }), accepted);
+  await syncGame(a.db);
+  const live = (await listOneOnOnes(b.db)).find((x) => x.id === first.id);
+  check("1v1: game-sync counts the workout logged today, and the friend sees the count", live?.theirScore === 1 && live.myScore === 0, live);
+
+  // Halfway, once.
+  await backdate(first.id, 4);
+  check("1v1: the hourly job runs", (await job()) === null);
+  await job();
+  check("1v1: halfway is queued once for each", (await pushes(a.id, "one_on_one_halfway")).length === 1 && (await pushes(b.id, "one_on_one_halfway")).length === 1);
+
+  // Settled after the 7 days and the grace: a win for Alex.
+  await backdate(first.id, 9);
+  await admin.from("one_on_one_scores").update({ score: 3 }).eq("one_on_one_id", first.id).eq("user_id", a.id);
+  await admin.from("one_on_one_scores").update({ score: 1 }).eq("one_on_one_id", first.id).eq("user_id", b.id);
+  const xpBefore = (await xpOf(b.id)).reduce((n, e) => n + e.xp, 0);
+  await job();
+  const settled = await row(first.id);
+  check("1v1: settled with the higher score winning", settled["status"] === "settled" && settled["winner_id"] === a.id, settled);
+  check("1v1: the result is queued for both", (await pushes(a.id, "one_on_one_result")).length === 1 && (await pushes(b.id, "one_on_one_result")).length === 1);
+  await syncGame(a.db);
+  await syncGame(b.db);
+  const aXp = (await xpOf(a.id)).filter((e) => e.event_key.includes(first.id));
+  const bXp = (await xpOf(b.id)).filter((e) => e.event_key.includes(first.id));
+  check("1v1: the winner gets the finish and the win", aXp.map((e) => `${e.type}:${e.xp}`).sort().join() === "challenge_finish:20,challenge_win:30", aXp);
+  check("1v1: the other gets the finish, and loses nothing", bXp.map((e) => `${e.type}:${e.xp}`).join() === "challenge_finish:20" && (await xpOf(b.id)).reduce((n, e) => n + e.xp, 0) >= xpBefore + 20, bXp);
+  const result = (await listOneOnOnes(b.db)).find((x) => x.id === first.id);
+  check("1v1: the result shows from each side", result?.outcome === "loss" && (await listOneOnOnes(a.db)).find((x) => x.id === first.id)?.outcome === "win", result);
+
+  // A tie is a draw.
+  const tie = await startOneOnOne(b.db, a.id, "cores");
+  if (tie.ok) {
+    await answerOneOnOne(a.db, tie.id, true);
+    await backdate(tie.id, 9);
+    await admin.from("one_on_one_scores").update({ score: 5 }).eq("one_on_one_id", tie.id);
+    await job();
+    const drawn = await row(tie.id);
+    check("1v1: the same score is a draw", drawn["status"] === "settled" && drawn["winner_id"] === null && (await listOneOnOnes(a.db)).find((x) => x.id === tie.id)?.outcome === "draw", drawn);
+  } else check("1v1: a second one once the first is over", false, tie);
+
+  // Expiry after 48 hours, and an invite taken back.
+  const late = await startOneOnOne(a.db, b.id, "perfect-days");
+  if (late.ok) {
+    await admin.from("one_on_ones").update({ created_at: new Date(Date.now() - 49 * 3_600_000).toISOString(), expires_at: new Date(Date.now() - 3_600_000).toISOString() }).eq("id", late.id);
+    const answered = await answerOneOnOne(b.db, late.id, true);
+    check("1v1: an invite expires after 48 hours", answered.ok && answered.status === "expired" && !(await listOneOnOnes(b.db)).some((x) => x.id === late.id), answered);
+  } else check("1v1: a new invite after the last expired", false, late);
+  const withdrawn = await startOneOnOne(a.db, b.id, "cores");
+  if (withdrawn.ok) {
+    await cancelOneOnOne(b.db, withdrawn.id);
+    check("1v1: only the challenger takes an invite back", (await row(withdrawn.id))["status"] === "invited");
+    await cancelOneOnOne(a.db, withdrawn.id);
+    check("1v1: the challenger takes it back", (await row(withdrawn.id))["status"] === "cancelled");
+  }
+
+  // 3 at a time.
+  const friends = await Promise.all(["Cam", "Dee", "Eli", "Fin"].map((n) => user(n)));
+  await admin.from("friendships").insert(friends.map((f) => ({ requester_id: a.id, addressee_id: f.id, status: "accepted", accepted_at: new Date().toISOString() })));
+  const sent = [];
+  for (const f of friends) sent.push(await startOneOnOne(a.db, f.id, "cores"));
+  check("1v1: 3 on at a time, invites sent included", sent.slice(0, 3).every((x) => x.ok) && !sent[3]!.ok && sent[3]!.reason === "You have 3 1v1s on. Finish one first.", sent);
+  const third = sent[2]!;
+  if (third.ok) await cancelOneOnOne(a.db, third.id);
+  check("1v1: a place frees up when one ends", (await startOneOnOne(a.db, friends[3]!.id, "cores")).ok);
+
+  // Under 18s: accepted friends only, with Squad on.
+  const young = await user("Gus", `${new Date().getUTCFullYear() - 17}-01-01`);
+  await admin.from("settings").update({ squad_on: false }).eq("user_id", young.id);
+  await admin.from("friendships").insert({ requester_id: b.id, addressee_id: young.id, status: "pending" });
+  const pending = await startOneOnOne(b.db, young.id, "cores");
+  check("1v1: under 18s need Squad on first", !pending.ok && pending.reason === "They need to turn Squad on first.", pending);
+  await admin.from("settings").update({ squad_on: true }).eq("user_id", young.id);
+  const asked = await startOneOnOne(b.db, young.id, "cores");
+  check("1v1: under 18s only with friends who have accepted", !asked.ok && asked.reason === "Under 18s can only challenge friends who have accepted.", asked);
+  await admin.from("friendships").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("requester_id", b.id).eq("addressee_id", young.id);
+  const youngOne = await startOneOnOne(b.db, young.id, "cores");
+  check("1v1: and then they can", youngOne.ok, youngOne);
+  check("1v1: nobody outside the pair sees it", youngOne.ok && !(await listOneOnOnes(a.db)).some((x) => x.id === youngOne.id) && ((await a.db.from("one_on_ones").select("id").eq("id", youngOne.id)).data ?? []).length === 0);
+
+  // A block ends it.
+  const blocked = await startOneOnOne(a.db, friends[0]!.id, "cores");
+  const open = blocked.ok ? blocked : { id: sent[0]!.ok ? sent[0]!.id : "" };
+  await answerOneOnOne(friends[0]!.db, open.id, true);
+  await admin.from("blocks").insert({ user_id: friends[0]!.id, blocked_id: a.id });
+  check("1v1: a block cancels it, and neither sees it", (await row(open.id))["status"] === "cancelled" && !(await listOneOnOnes(a.db)).some((x) => x.id === open.id), await row(open.id));
 }
 
 let crashed = false;

@@ -3,6 +3,7 @@
 // nothing a client sends can change the outcome.
 import { BADGES } from "../../../packages/core/src/game.ts";
 import { challengeById, challengeProgress } from "../../../packages/core/src/challenges.ts";
+import { oneOnOneScore, settlesAt, type OneOnOneDay, type OneOnOneMetric } from "../../../packages/core/src/one-on-one.ts";
 import { replayGame, replayInputFromRows, type GameSnapshot, type ReplayRows, type XpEventRow } from "../../../packages/core/src/game-replay.ts";
 import type { adminClient } from "./http.ts";
 
@@ -10,6 +11,40 @@ const PLAN_COLUMNS = "programme_id, plan_sessions(day_id, day_label, plan_exerci
 
 type Admin = ReturnType<typeof adminClient>;
 type ChallengeRow = { challenge_id: string; progress: number; finished_at: string | null; challenges: { challenge: string; starts_on: string; ends_on: string } };
+
+type OneOnOneRow = {
+  one_on_one_id: string; score: number;
+  one_on_ones: { metric: OneOnOneMetric; status: string; starts_on: string | null; settled_at: string | null; winner_id: string | null };
+};
+
+/**
+ * Each running 1v1's score from the replay's days, and steps from the member's health app. Scores stop moving once the
+ * last day and its grace for late logs are over: the hourly job settles the result from what is saved then.
+ */
+function oneOnOneUpdates(rows: OneOnOneRow[], days: Record<string, OneOnOneDay>, nowMs: number) {
+  return rows.flatMap((row) => {
+    const x = row.one_on_ones;
+    if (x.status !== "live" || !x.starts_on || nowMs >= settlesAt(x.starts_on)) return [];
+    const score = oneOnOneScore(x.metric, x.starts_on, days);
+    return score === row.score ? [] : [{ id: row.one_on_one_id, score }];
+  });
+}
+
+/** Settled 1v1s, for their XP in the replay. A missing winner is a draw. */
+function oneOnOneResults(rows: OneOnOneRow[], userId: string) {
+  return rows.flatMap((r) => {
+    const x = r.one_on_ones;
+    if (x.status !== "settled" || !x.settled_at) return [];
+    return [{ id: r.one_on_one_id, settled_at: x.settled_at, score: r.score, outcome: x.winner_id === null ? ("draw" as const) : x.winner_id === userId ? ("win" as const) : ("loss" as const) }];
+  });
+}
+
+/** Each day's steps from the member's health apps: the highest any of them saw, as one day can come from two. */
+function stepsByDay(rows: Array<{ day: string; steps: number | null }>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rows) if (r.steps != null) out[r.day] = Math.max(out[r.day] ?? 0, r.steps);
+  return out;
+}
 
 /** A day's logs can still close a challenge the day after it ends, for late logs from the last evening. */
 const GRACE_MS = 36 * 3_600_000;
@@ -58,12 +93,15 @@ export async function runGameSync(admin: Admin, userId: string) {
     allRows<NonNullable<ReplayRows["sleep"]>[number]>(admin, "sleep_logs", "slept_on, duration_min, quality, updated_at", userId),
     admin.from("plans").select(PLAN_COLUMNS).eq("user_id", userId).eq("is_active", true).maybeSingle(),
   ]);
-  const [challengeRows, leaderRows] = await Promise.all([
+  const [challengeRows, leaderRows, oneOnOneRows] = await Promise.all([
     admin.from("challenge_members").select("challenge_id, progress, finished_at, challenges(challenge, starts_on, ends_on)").eq("user_id", userId).eq("status", "joined"),
     admin.from("group_leader_awards").select("id, window_end, group_name").eq("user_id", userId),
+    admin.from("one_on_one_scores").select("one_on_one_id, score, one_on_ones!inner(metric, status, starts_on, settled_at, winner_id)").eq("user_id", userId).in("one_on_ones.status", ["live", "settled"]),
   ]);
   if (challengeRows.error) throw new Error(challengeRows.error.message);
   if (leaderRows.error) throw new Error(leaderRows.error.message);
+  if (oneOnOneRows.error) throw new Error(oneOnOneRows.error.message);
+  const oneOnOnes = oneOnOneRows.data as unknown as OneOnOneRow[];
   const joined = challengeRows.data as unknown as ChallengeRow[];
   if (profile.error) throw new Error(profile.error.message);
   if (game.error) throw new Error(game.error.message);
@@ -71,7 +109,10 @@ export async function runGameSync(admin: Admin, userId: string) {
   if (held.error) throw new Error(held.error.message);
   const badges = held.data.map((b) => (b.badges as unknown as { code: string }).code);
 
-  const rows: ReplayRows = { profile: profile.data, leagueTier: game.data?.league_tier ?? null, level: game.data?.level ?? null, badges, foods, water, workouts, exerciseMuscles, knownLifts, xpEvents, sleep, plan: plan.data as ReplayRows["plan"], leaderAwards: leaderRows.data };
+  const rows: ReplayRows = {
+    profile: profile.data, leagueTier: game.data?.league_tier ?? null, level: game.data?.level ?? null, badges, foods, water, workouts, exerciseMuscles, knownLifts, xpEvents, sleep,
+    plan: plan.data as ReplayRows["plan"], leaderAwards: leaderRows.data, oneOnOneResults: oneOnOneResults(oneOnOnes, userId),
+  };
   const finishes = (list: ChallengeRow[]) => list.flatMap((r) => (r.finished_at ? [{ id: r.challenge_id, finished_at: r.finished_at, title: challengeById(r.challenges.challenge)?.title ?? null }] : []));
   let snapshot = replayGame(replayInputFromRows({ ...rows, challengeFinishes: finishes(joined) }, nowMs));
 
@@ -86,11 +127,21 @@ export async function runGameSync(admin: Admin, userId: string) {
     if (progressError) throw new Error(progressError.message);
   }
 
+  // 1v1 scores: the same days, with steps only read when a running 1v1 counts them.
+  const countsSteps = oneOnOnes.some((r) => r.one_on_ones.status === "live" && r.one_on_ones.metric === "steps");
+  const steps = countsSteps ? stepsByDay(await allRows<{ day: string; steps: number | null }>(admin, "daily_health", "day, steps", userId)) : {};
+  const days: Record<string, OneOnOneDay> = { ...snapshot.days };
+  for (const [day, n] of Object.entries(steps)) days[day] = { ...(days[day] ?? { cores: [], workouts: 0 }), steps: n };
+  for (const u of oneOnOneUpdates(oneOnOnes, days, nowMs)) {
+    const { error: scoreError } = await admin.from("one_on_one_scores").update({ score: u.score, updated_at: new Date(nowMs).toISOString() }).eq("one_on_one_id", u.id).eq("user_id", userId);
+    if (scoreError) throw new Error(scoreError.message);
+  }
+
   // Keep the badge catalogue in step with packages/core.
   const { error: catalogueError } = await admin.from("badges").upsert(BADGES.map((b) => ({ code: b.id, name: b.name, family: b.family, how: b.how })), { onConflict: "code" });
   if (catalogueError) throw new Error(catalogueError.message);
 
-  // The days are only for challenge progress, not saved.
+  // The days are only for challenge and 1v1 scores, not saved.
   const { days: _days, ...toSave } = snapshot;
   const { data: saved, error } = await admin.rpc("apply_game_sync", { target: userId, snapshot: toSave });
   if (error) throw new Error(error.message);

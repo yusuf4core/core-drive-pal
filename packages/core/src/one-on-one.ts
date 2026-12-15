@@ -6,7 +6,7 @@
 // normal challenge finish XP (challenge_finish) and the winner also gets challenge_win, through the replay, under the
 // scoring rules of the moment it was settled. Losing never takes anything away.
 //
-// supabase/migrations/20261231090000_one_on_ones.sql keeps the same limits, and game-sync the same scores.
+// supabase/migrations/20261231091500_one_on_ones.sql keeps the same limits, and game-sync the same scores.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
 import { challengeDates, challengeEndsOn, challengeTimeLeft, type ChallengeDay } from "./challenges.ts";

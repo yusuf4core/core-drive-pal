@@ -1690,6 +1690,88 @@ export type Database = {
         }
         Relationships: []
       }
+      one_on_one_scores: {
+        Row: {
+          one_on_one_id: string
+          score: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          one_on_one_id: string
+          score?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          one_on_one_id?: string
+          score?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "one_on_one_scores_one_on_one_id_fkey"
+            columns: ["one_on_one_id"]
+            isOneToOne: false
+            referencedRelation: "one_on_ones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      one_on_ones: {
+        Row: {
+          accepted_at: string | null
+          challenger_id: string
+          created_at: string
+          ended_at: string | null
+          ends_on: string | null
+          expires_at: string
+          halfway_at: string | null
+          id: string
+          metric: string
+          opponent_id: string
+          settled_at: string | null
+          starts_on: string | null
+          status: string
+          winner_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          challenger_id: string
+          created_at?: string
+          ended_at?: string | null
+          ends_on?: string | null
+          expires_at?: string
+          halfway_at?: string | null
+          id?: string
+          metric: string
+          opponent_id: string
+          settled_at?: string | null
+          starts_on?: string | null
+          status?: string
+          winner_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          challenger_id?: string
+          created_at?: string
+          ended_at?: string | null
+          ends_on?: string | null
+          expires_at?: string
+          halfway_at?: string | null
+          id?: string
+          metric?: string
+          opponent_id?: string
+          settled_at?: string | null
+          starts_on?: string | null
+          status?: string
+          winner_id?: string | null
+        }
+        Relationships: []
+      }
       personal_records: {
         Row: {
           achieved_on: string
@@ -2962,6 +3044,9 @@ export type Database = {
       }
     }
     Functions: {
+      answer_one_on_one: { Args: { accept: boolean; c: string }; Returns: string }
+      cancel_one_on_one: { Args: { c: string }; Returns: undefined }
+      run_one_on_ones: { Args: Record<PropertyKey, never>; Returns: number }
       accept_friend_request: { Args: { requester: string }; Returns: boolean }
       accept_group_invite: { Args: { g: string }; Returns: boolean }
       am_i_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -3166,6 +3251,27 @@ export type Database = {
           unread: number
         }[]
       }
+      my_one_on_ones: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted_at: string
+          created_at: string
+          ends_on: string
+          expires_at: string
+          id: string
+          metric: string
+          my_score: number
+          outcome: string
+          sent: boolean
+          settled_at: string
+          starts_on: string
+          status: string
+          their_avatar: string
+          their_name: string
+          their_score: number
+          them: string
+        }[]
+      }
       my_groups: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3299,6 +3405,7 @@ export type Database = {
           weekly_xp: number
         }[]
       }
+      start_one_on_one: { Args: { friend: string; what: string }; Returns: string }
       start_challenge: {
         Args: { friends?: string[]; g?: string; what: string }
         Returns: string

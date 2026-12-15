@@ -17,6 +17,7 @@ export * from "./squad";
 export * from "./groups";
 export * from "./chats";
 export * from "./challenges";
+export * from "./one-on-ones";
 export * from "./moderation";
 export * from "./account";
 export * from "./auth";
