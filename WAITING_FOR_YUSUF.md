@@ -6,14 +6,11 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 1. Done: `20261225090000_plan_engine.sql` applied, game-sync deployed, test:functions and test:rls passed.
 
-2. **Go-ahead for migration `20261226090000_advanced_mode_setting.sql`.** It adds `settings.advanced_mode` (off by
-   default) so Advanced mode follows the member to a new phone. Until it is applied the app keeps it on the phone and
-   keeps trying to send it, so nothing breaks. Say “apply it” and I run `bun run db:push`, `bun run db:types` and
-   `bun run test:rls`.
+2. Done: `20261226090000_advanced_mode_setting.sql` is applied (checked 15 December: in the migration history and
+   `settings.advanced_mode` exists).
 
-3. **Go-ahead to redeploy game-sync before 16 December.** The follow-up changes the version 4 rule: for Lose fat a
-   logged extra session adds half its energy to the day’s target, not all of it. Run `bun run functions:deploy`, then
-   `bun run test:game-sync`, after the follow-up PR merges.
+3. Done 15 December: game-sync redeployed with the Lose fat rule (a logged extra session adds half its energy).
+   test:game-sync 15/15, test:functions 30/30, test:rls 477/477.
 
 4. **A new native build** for the launch splash (Part 0: the splash is the background alone, `splash-blank.png`).
    `app.config.ts` changed, so the store app only shows it after the next EAS build.
@@ -26,7 +23,10 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 ## Health imports (branch `health-imports`)
 
-1. **Google Health secret (Supabase).** Google no longer shows an existing secret, so you need the one you saved when
+1. Done 15 December: `GOOGLE_HEALTH_CLIENT_SECRET` is set in Supabase and Google Health no longer shows “Coming
+   soon” (test:functions now checks it). The steps are kept below for a new secret.
+
+   **Google Health secret (Supabase).** Google no longer shows an existing secret, so you need the one you saved when
    you made the “4Core Web (Supabase)” client, or a new one:
    - Google Cloud console, project 4Core App (signed in as yusuf@4corenutrition.com) > Google Auth Platform > Clients >
      4Core Web (Supabase). Only if you don’t have the secret: click **Add secret**, copy it. Leave the old secret
@@ -85,7 +85,8 @@ Things only you can do. Everything else is built around them, behind a flag or p
 2. Done 13 December: migration `20261228090000_who_can_find_me.sql` applied (test:rls 477/477) and `game-sync`
    redeployed (test:functions 29/29, test:game-sync 15/15).
 
-3. Done 13 December: `support@4corenutrition.com` is the real support address (Yusuf is setting up the inbox).
+3. Done 13 December: `support@4corenutrition.com` is the real support address. Done 15 December: the support@ and
+   privacy@ inboxes are set up.
    `SUPPORT_EMAIL`, `SUPPORT_FROM` and `RESEND_API_KEY` are set.
 
 4. Done 13 December: the help page has Yusuf’s text, with menu paths and facts matched to the app.
@@ -103,6 +104,5 @@ Things only you can do. Everything else is built around them, behind a flag or p
 8. **After Apple approval.** Restore the Apple Health wording in Nutrition, Privacy and safety and the steps
    challenge (they say Google Health and Health Connect until Apple Health is built). Listed under TODO in CLAUDE.md.
 
-9. **Go-ahead for migration `20261229090000_analytics_consent.sql`.** It adds `analytics` to the `consent_kind`
-   enum, nothing else. Until it is applied, turning on Usage analytics fails with “That didn’t save”. Merge the
-   analytics-consent PR only after it is applied. Then PostHog can be added, started only from `src/lib/analytics.ts`.
+9. Done: `20261229090000_analytics_consent.sql` is applied (checked 15 December: in the migration history and
+   `analytics` is in `consent_kind`). PostHog can be added, started only from `src/lib/analytics.ts`.
