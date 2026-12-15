@@ -2,8 +2,7 @@
 // history). All maths comes from packages/core.
 import type { SocialProvider } from "@4core/core/social-sign-in";
 import { SocialSignIn } from "@/components/SocialSignIn";
-import { formatLitres } from "@4core/core/cores";
-import { firstLogDrinksRemaining, TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
+import { TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
 import {
   ACTIVITY_OPTIONS,
   EQUIPMENT_OPTIONS,
@@ -29,9 +28,9 @@ import { CARDIO_CHOICES, CARDIO_LABELS, EVENTS, INJURIES, INJURY_LABELS, RUNNING
 import { DateOfBirthField } from "@/components/DateOfBirthField";
 import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
-import { Flame, MailCheck } from "lucide-react-native";
+import { MailCheck } from "lucide-react-native";
 import { useState } from "react";
-import { Share, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
@@ -41,7 +40,7 @@ import { Button, Chip, fixed, radius, SegmentedControl, Sheet, space, useColours
 import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
-import { cmToFtIn, formatLiquid, ftInToCm, weightToKg, weightValue } from "@4core/core/units";
+import { cmToFtIn, ftInToCm, weightToKg, weightValue } from "@4core/core/units";
 import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
 type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
@@ -428,12 +427,13 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
   return (
     <StepFrame
       {...frame}
+      onSkip={null}
       footer={
         <View style={{ gap: space.sm }}>
           {filled ? (
             <Button label="Continue" onPress={() => { update({ liftsSkipped: false }); next(); }} />
           ) : (
-            <Button label="Skip, work it out from my first sessions" variant="secondary" onPress={() => { update({ liftsSkipped: true }); onNext(); }} />
+            <Button label="Skip, work it out from my first sessions" variant="secondary" onPress={frame.onSkip ?? (() => { update({ liftsSkipped: true }); onNext(); })} />
           )}
         </View>
       }
@@ -470,7 +470,7 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
       <>
         <View style={{ gap: 6 }}>
           <Title>Your plan</Title>
-          <Sub>{result.plan.name}. {result.intro}</Sub>
+          <Sub>{result.starter ? result.intro : `${result.plan.name}. ${result.intro}`}</Sub>
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
           <Text variant="subheading">Your week</Text>
@@ -506,61 +506,6 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
           ))}
         </View>
       </>
-    </StepFrame>
-  );
-}
-
-export function FirstLogStep({ frame, a, waterTargetMl, onLog, onContinue }: { frame: Frame; a: OnboardingAnswers; waterTargetMl: number; onLog: () => void; onContinue: () => void }) {
-  const units = useUnits();
-  const c = useColours();
-  const logged = a.firstDrinkLogged;
-  const waterMl = logged ? 250 : 0;
-  const pct = Math.min(100, Math.round((waterMl / Math.max(1, waterTargetMl)) * 100));
-  const drinksLeft = firstLogDrinksRemaining(waterMl, waterTargetMl, 250);
-  const share = () => void Share.share({ message: "Started my Hydration core and 1-day streak on 4Core." }).catch(() => undefined);
-  return (
-    <StepFrame {...frame} footer={logged ? (
-      <>
-        <Button label="Continue" onPress={onContinue} />
-        <LinkButton label="Share" onPress={share} />
-      </>
-    ) : (
-      <Button label="Log a glass of water" onPress={onLog} />
-    )}>
-      <View style={{ alignItems: "center", gap: space.xl, paddingTop: space.md }}>
-        <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 34, lineHeight: 46 }}>
-          {logged ? "Hydration started" : "Start your first core"}
-        </Text>
-        <HexRing
-          colour={c.core.hydration}
-          value={logged ? Math.max(10, pct) : 0}
-          size={172}
-          label={`Hydration ${logged ? pct : 0} percent`}
-          lines={[{ text: `${logged ? pct : 0}%`, variant: "title" }, { text: units.liquid === "fl-oz" ? formatLiquid(waterMl, "fl-oz") : `${formatLitres(waterMl)} L`, variant: "label", tone: "muted" }, { text: `of ${units.liquid === "fl-oz" ? formatLiquid(waterTargetMl, "fl-oz") : `${formatLitres(waterTargetMl)} L`}`, variant: "caption", tone: "muted" }]}
-        />
-        {logged ? (
-          <>
-            <Text tone="muted" align="center" style={{ maxWidth: 320 }}>
-              {drinksLeft === 0
-                ? "Hydration target closed for today. Your streak starts today."
-                : drinksLeft === 1
-                  ? "1 more drink closes it today. Your streak starts today."
-                  : `${drinksLeft} more drinks closes it today. Your streak starts today.`}
-            </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
-              <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
-                <Text variant="label" tone="accent">+10 XP</Text>
-              </View>
-              <View accessible accessibilityLabel="1-day streak" style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: c.surface, flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text variant="label">1-day streak</Text>
-                <Flame size={16} color={c.core.energy} fill={c.core.energy} />
-              </View>
-            </View>
-          </>
-        ) : (
-          <Text tone="muted" align="center" style={{ maxWidth: 320 }}>Tap once to start today’s Hydration core and kick off your streak.</Text>
-        )}
-      </View>
     </StepFrame>
   );
 }

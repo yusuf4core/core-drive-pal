@@ -1,5 +1,5 @@
 import { isCardioDay } from "@4core/core/cardio-entry";
-import { chosenSessionMinutes, readEngineSetup } from "@4core/core/onboarding-flow";
+import { chosenSessionMinutes, isStarterPlan, readEngineSetup, STARTER_LINE } from "@4core/core/onboarding-flow";
 import { nextUpSession } from "@4core/core/next-up";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { loadLabel } from "@4core/core/simple";
@@ -15,10 +15,6 @@ import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { EventPlanCard } from "@/components/train/EventPlanCard";
-import { FineTuneCard } from "@/components/train/FineTuneCard";
-import { useFineTune } from "@/data/fine-tune";
-import { useAuth } from "@/lib/auth";
-import { closeFineTune, useFineTuneClosed } from "@/lib/fine-tune";
 import { useGoalPlan } from "@/data/goal-plan";
 import { useTemplates } from "@/data/library";
 import { useMemo, useState } from "react";
@@ -43,9 +39,6 @@ export default function TrainScreen() {
   const weekSetting = useWeekSetting();
   const history = useWorkoutHistory();
   const live = useLive();
-  const uid = useAuth().session?.user.id ?? null;
-  const fine = useFineTune();
-  const fineClosed = useFineTuneClosed(uid);
 
   const programme = plan.data?.programme ?? null;
   const startedAt = plan.data?.plan.created_at ?? null;
@@ -57,6 +50,9 @@ export default function TrainScreen() {
   const goal = useGoalPlan();
   const templates = useTemplates();
   const begin = useBeginWorkout();
+  const setup = plan.data ? readEngineSetup(plan.data.plan.preferences) : null;
+  // Goal or days skipped in onboarding: a starter plan until both are answered.
+  const starter = !custom && setup !== null && isStarterPlan({ goal: setup.answers.goal ?? null, skipped: setup.answers.skipped ?? [] });
   const why = plan.data ? planReasoning(plan.data.programme, { split: plan.data.plan.split as Split | null, details: null, age: 0, chosenMinutes: chosenSessionMinutes(readEngineSetup(plan.data.plan.preferences)?.answers) }) : null;
 
   const refresh = async () => {
@@ -91,8 +87,6 @@ export default function TrainScreen() {
               <TodayCard next={next} />
             ) : null}
 
-            {fine && fine.tune.open && !fineClosed && uid ? <FineTuneCard tune={fine.tune} onClose={() => closeFineTune(uid)} /> : null}
-
             {thisWeek ? (
               <Card style={{ gap: space.sm, padding: space.lg }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.xs }}>
@@ -117,11 +111,13 @@ export default function TrainScreen() {
             {plan.data && why && !goal ? (
               <Card style={{ gap: space.sm }}>
                 <SectionLabel right={<Text variant="caption" tone="muted">Week {weekNo}</Text>}>Your plan</SectionLabel>
-                <Text variant="heading">{custom ? plan.data.programme.name : why.splitName}</Text>
+                <Text variant="heading">{custom || starter ? plan.data.programme.name : why.splitName}</Text>
+                {starter ? <Text variant="bodyStrong" tone="accent">{STARTER_LINE}</Text> : null}
                 <Text tone="muted">{custom ? `Your own plan · ${plan.data.programme.days.length} ${plan.data.programme.days.length === 1 ? "day" : "days"} a week` : why.days}</Text>
                 {custom || !why.lengthNote ? null : <Text variant="caption" tone="muted">{why.lengthNote}</Text>}
                 {!custom && plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}
                 {custom ? null : <Button label="Why this plan" variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />}
+                {starter ? <Button label="Finish setting up" onPress={() => router.push("/plan/fine-tune")} /> : null}
                 <Button label="Edit or switch plan" variant="secondary" onPress={() => router.push("/plan")} />
               </Card>
             ) : null}

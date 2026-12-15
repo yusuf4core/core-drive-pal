@@ -25,3 +25,8 @@ export function sessionLengthNote(days: readonly ProgrammeDay[], chosenMinutes: 
     : "That is enough for the sets each muscle needs this week. More would add tiredness, not growth.";
   return `Your plan needs about ${avg} min a session, not the ${chosenMinutes} you chose. ${why}`;
 }
+
+/** The average strength session a week's plan holds, for “About 45 min (up to 60)”. Runs and rides are left out. */
+export function plannedStrengthMinutes(days: readonly ProgrammeDay[]): number | null {
+  return averageSessionMinutes(days.filter((d) => !isCardioDay(d)));
+}

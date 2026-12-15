@@ -1,0 +1,123 @@
+// A question skipped in onboarding, answered from Getting started: the same screen as in onboarding, without the
+// progress bar or Skip. Continue saves it and rebuilds the plan (answerSkippedStep in packages/api).
+import { currentPlanAnswers } from "@4core/api";
+import { canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
+import { useQuery } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Alert, View } from "react-native";
+import type { Frame } from "@/components/onboarding/parts";
+import { BodyStep, CardioStep, EventStep, ExperienceStep, GoalStep, TrainingStep } from "@/components/onboarding/steps";
+import { useAnswerSkipped } from "@/data/getting-started";
+import { useAuth } from "@/lib/auth";
+import { haptic } from "@/lib/haptics";
+import { db } from "@/lib/supabase";
+import { useColours, useToast } from "@/ui";
+
+const STEPS = ["goal", "training", "experience", "cardio", "body"] as const;
+type AnswerStep = (typeof STEPS)[number];
+
+/** The answers each question sets, sent to the plan as they are. */
+const FIELDS: Record<AnswerStep, Array<keyof OnboardingAnswers>> = {
+  goal: ["goal", "event"],
+  training: ["trainingDays", "split", "timeSlot"],
+  experience: ["experience", "equipment", "injuryAnswer", "injuries"],
+  cardio: ["cardio", "runningLevel"],
+  body: ["sex", "heightCm", "weightKg", "activity", "bodyResponse"],
+};
+
+export default function AnswerScreen() {
+  const c = useColours();
+  const toast = useToast();
+  const uid = useAuth().session?.user.id ?? "-";
+  const param = useLocalSearchParams<{ step?: string }>().step;
+  const step: AnswerStep = (STEPS as readonly string[]).includes(param ?? "") ? (param as AnswerStep) : "goal";
+  const saved = useQuery({ queryKey: ["plan-answers", uid], queryFn: () => currentPlanAnswers(db) });
+  const [edit, setEdit] = useState<Partial<OnboardingAnswers>>({});
+  const [event, setEvent] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<"sex" | "heightCm" | "weightKg", string>>>({});
+  const [eventError, setEventError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const answer = useAnswerSkipped();
+
+  if (!saved.data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator color={c.textMuted} />
+      </View>
+    );
+  }
+  const a: OnboardingAnswers = { ...saved.data, ...edit };
+  const update = (changes: Partial<OnboardingAnswers> | ((x: OnboardingAnswers) => Partial<OnboardingAnswers>)) => {
+    setErrors({});
+    setEventError("");
+    setEdit((e) => ({ ...e, ...(typeof changes === "function" ? changes({ ...saved.data!, ...e }) : changes) }));
+  };
+  const frame: Frame = { progress: null, onBack: event ? () => setEvent(false) : () => router.back() };
+
+  const save = async (replaceOwn = false) => {
+    if (busy) return;
+    const change = Object.fromEntries(FIELDS[step].map((k) => [k, a[k]])) as Partial<OnboardingAnswers>;
+    setBusy(true);
+    try {
+      const r = await answer(step as SkippableStep, change, replaceOwn);
+      if (r.kind === "ask") {
+        Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays in Your plans to switch back to, and your workouts, XP and levels stay.", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Replace", onPress: () => void save(true) },
+        ]);
+        return;
+      }
+      haptic.success();
+      toast("Your plan is rebuilt with that.");
+      router.back();
+    } catch {
+      toast("Could not rebuild your plan. Check your connection.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const canGo = !busy && canContinue(event ? "event" : step, a);
+
+  if (event) {
+    return (
+      <EventStep
+        frame={frame}
+        a={a}
+        update={update}
+        error={eventError}
+        canGo={canGo}
+        onNext={() => {
+          const verdict = checkEventDate(a.event);
+          if (verdict.ok) void save();
+          else setEventError(verdict.error);
+        }}
+      />
+    );
+  }
+  switch (step) {
+    case "goal":
+      return <GoalStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => (a.goal === "event" ? setEvent(true) : void save())} />;
+    case "training":
+      return <TrainingStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => void save()} />;
+    case "experience":
+      return <ExperienceStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => void save()} />;
+    case "cardio":
+      return <CardioStep frame={frame} a={a} update={update} canGo={canGo} onNext={() => void save()} />;
+    case "body":
+      return (
+        <BodyStep
+          frame={frame}
+          a={a}
+          update={update}
+          errors={errors}
+          canGo={canGo}
+          onNext={() => {
+            const verdict = checkBodyStats(a);
+            if (verdict.ok) void save();
+            else setErrors(verdict.errors);
+          }}
+        />
+      );
+  }
+}

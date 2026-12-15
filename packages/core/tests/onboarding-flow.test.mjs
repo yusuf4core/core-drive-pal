@@ -7,7 +7,10 @@ import {
   defaultOnboardingAnswers,
   FREE_LINE,
   defaultSessionMinutes,
-  fineTune,
+  canSkip,
+  skipStep,
+  answerStep,
+  isStarterPlan,
   fineTuneSessionLengths,
   questionTotal,
   stepLabel,
@@ -176,6 +179,10 @@ describe("resuming after sign-in", () => {
     expect(nextSignedInStep({ ...steps, hasUsername: false, pendingInvite: true })).toBe("username");
     expect(nextSignedInStep({ ...steps, pendingInvite: true })).toBe("join");
     expect(nextSignedInStep(steps)).toBe("home");
+  });
+  it("a skipped username no longer stops sign-in", () => {
+    expect(nextSignedInStep({ ...steps, hasUsername: false, usernameLater: true })).toBe("home");
+    expect(nextSignedInStep({ ...steps, hasUsername: false, usernameLater: true, pendingInvite: true })).toBe("join");
   });
   const profile = { date_of_birth: "2000-03-14", goal: "build", experience: "intermediate", equipment: "gym", training_days: 3, sex: "male", activity: null, height_cm: 182, weight_kg: null };
   it("rebuilds answers from a saved profile", () => {
@@ -352,34 +359,92 @@ describe("injuries: one question", () => {
   });
 });
 
-describe("Fine-tune your plan", () => {
-  const saved = (over = {}) => JSON.parse(JSON.stringify(engineAnswersToSave(answers(over))));
-  it("lists session length, best lifts and injuries, open while any is left to do", () => {
-    const t = fineTune(savedEngineAnswers(saved({ goal: "build", injuryAnswer: "yes", liftsSkipped: true })), 26);
-    expect(t.open).toBe(true);
-    expect(t.items).toEqual([
-      { id: "session-length", label: "Session length", value: "60 min, set from your goal", open: true },
-      { id: "best-lifts", label: "Best lifts", value: "Working it out from your first sessions", open: true },
-      { id: "injuries", label: "Injuries or pain", value: "Tell us where", open: true },
-    ]);
-  });
-  it("closes each item once answered", () => {
-    const t = fineTune(savedEngineAnswers(saved({ sessionMinutes: 75, sessionMinutesChosen: true, injuryAnswer: "yes", injuries: ["knee", "hip"], bestLifts: { squat: { weight: "100", reps: "5" } } })), 26);
-    expect(t.open).toBe(false);
-    expect(t.items.map((i) => i.value)).toEqual(["75 min", "1 added", "Hip, Knee"]);
-    expect(fineTune(savedEngineAnswers(saved({ injuryAnswer: "no", sessionMinutesChosen: true })), 26).open).toBe(false);
-  });
-  it("caps the length under 18, even a choice made before", () => {
-    expect(fineTune(savedEngineAnswers(saved({ sessionMinutes: 90, sessionMinutesChosen: true, injuryAnswer: "no" })), 17).items[0].value).toBe("60 min");
+describe("session lengths offered", () => {
+  it("30 to 90 in 15 minute steps, up to 60 under 18", () => {
     expect(fineTuneSessionLengths(26)).toEqual([30, 45, 60, 75, 90]);
     expect(fineTuneSessionLengths(17)).toEqual([30, 45, 60]);
   });
-  it("has nothing to do for a plan saved before it existed", () => {
+  it("a plan saved before these questions reads as chosen, with injuries answered", () => {
     const old = { goal: "build", sessionMinutes: 45, injuries: [], cardio: "run", runningLevel: "none", bestLifts: {} };
-    const back = savedEngineAnswers(old);
-    expect(back).toMatchObject({ sessionMinutesChosen: true, injuryAnswer: "no" });
-    expect(fineTune(back, 30).open).toBe(false);
-    expect(fineTune(null, 30).open).toBe(false);
+    expect(savedEngineAnswers(old)).toMatchObject({ sessionMinutesChosen: true, injuryAnswer: "no" });
+  });
+});
+
+describe("Skip", () => {
+  it("every question but the birthday can be skipped", () => {
+    expect(canSkip("birthday")).toBe(false);
+    expect(canSkip("save")).toBe(false);
+    expect(canSkip("plan")).toBe(false);
+    for (const s of ["goal", "event", "training", "experience", "cardio", "body", "lifts"]) expect(canSkip(s)).toBe(true);
+  });
+  it("clears the question's answers and remembers it was skipped, once", () => {
+    const a = answers({ goal: "build", sex: "female", heightCm: "170" });
+    const b = { ...a, ...skipStep("body", a) };
+    expect(b).toMatchObject({ sex: null, heightCm: "", weightKg: "", activity: null, bodyResponse: null, skipped: ["body"] });
+    const c = { ...b, ...skipStep("goal", b) };
+    expect(c.skipped).toEqual(["goal", "body"]);
+    expect({ ...c, ...skipStep("goal", c) }.skipped).toEqual(["goal", "body"]);
+    expect(skipStep("lifts", c)).toMatchObject({ bestLifts: {}, liftsSkipped: true });
+  });
+  it("skipping the event skips the goal", () => {
+    const a = answers({ goal: "event" });
+    expect(skipStep("event", a)).toMatchObject({ goal: null, event: null, skipped: ["goal"] });
+  });
+  it("answering a skipped question takes it off the list", () => {
+    expect(answerStep("body", { skipped: ["goal", "body"] })).toEqual({ skipped: ["goal"] });
+    expect(answerStep("body", { skipped: [] })).toEqual({});
+    expect(answerStep("event", { skipped: ["goal"] })).toEqual({ skipped: [] });
+  });
+  it("the account still needs the birthday and the health-data tick", () => {
+    expect(canContinue("birthday", answers({ dob: { d: "", m: "", y: "" } }))).toBe(false);
+    expect(stepShown("first-log", answers())).toBe(false);
+  });
+  it("skipped answers survive a restart and are saved with the plan", () => {
+    const a = { ...answers(), ...skipStep("cardio", answers()) };
+    expect(restoreOnboardingAnswers(JSON.parse(JSON.stringify(a))).skipped).toEqual(["cardio"]);
+    expect(savedEngineAnswers(JSON.parse(JSON.stringify(engineAnswersToSave(a)))).skipped).toEqual(["cardio"]);
+    expect(restoreOnboardingAnswers({ skipped: ["nope", "lifts"] }).skipped).toEqual(["lifts"]);
+  });
+  it("the profile's starter values read back as unanswered", () => {
+    const saved = engineAnswersToSave({ ...answers(), ...skipStep("goal", answers()), ...skipStep("experience", { skipped: ["goal"] }) });
+    const back = answersFromProfile({ date_of_birth: "2000-03-14", goal: "maintain", experience: "beginner", equipment: "gym", training_days: 3, sex: "male", activity: "moderate", height_cm: null, weight_kg: null }, "evening", JSON.parse(JSON.stringify(saved)));
+    expect(back).toMatchObject({ goal: null, experience: null, equipment: null, skipped: ["goal", "experience"] });
+  });
+});
+
+describe("Starter plan", () => {
+  const skipAll = () => {
+    let a = answers({ goal: null, experience: null, equipment: null, sex: null, heightCm: "", weightKg: "" });
+    for (const s of ["goal", "training", "experience", "cardio", "body", "lifts"]) a = { ...a, ...skipStep(s, a) };
+    return a;
+  };
+  it("skipping the goal or days gives More energy, 3 days a week, named Starter plan", () => {
+    const r = buildOnboardingResult(skipAll(), today);
+    expect(r.starter).toBe(true);
+    expect(r.answers.goal).toBe("maintain");
+    expect(r.answers.days).toBe(3);
+    expect(r.plan.name).toBe("Starter plan");
+    expect(r.intro).toBe("Starter plan, finish setting up to make it yours.");
+    expect(r.plan.days.length).toBe(3);
+  });
+  it("skipping only the days still makes a starter plan with the chosen goal", () => {
+    const a0 = answers({ goal: "build", trainingDays: 5 });
+    const r = buildOnboardingResult({ ...a0, ...skipStep("training", a0) }, today);
+    expect(r.starter).toBe(true);
+    expect(r.answers.goal).toBe("build");
+    expect(r.answers.days).toBe(3);
+  });
+  it("answered goal and days is not a starter plan", () => {
+    const r = buildOnboardingResult(answers({ goal: "build", trainingDays: 4 }), today);
+    expect(r.starter).toBe(false);
+    expect(r.plan.name).not.toBe("Starter plan");
+  });
+  it("under 18 rules still apply: no fat loss, sessions up to 60", () => {
+    const a = { ...skipAll(), dob: { d: "1", m: "1", y: "2009" } };
+    const r = buildOnboardingResult(a, today);
+    expect(r.age).toBe(17);
+    expect(r.answers.sessionMinutes).toBeLessThanOrEqual(60);
+    expect(isStarterPlan(a)).toBe(true);
   });
 });
 

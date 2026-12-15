@@ -4,12 +4,14 @@ import { currentPlanAnswers, rebuildPlanWithAnswers } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
+import { sessionLengthLabel } from "@4core/core/getting-started";
+import { plannedStrengthMinutes } from "@4core/core/session-length";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { queryKeys } from "@/data/queries";
+import { queryKeys, useActivePlan } from "@/data/queries";
 import { libraryKeys } from "@/data/library";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -34,6 +36,10 @@ export default function PlanAnswersScreen() {
   const age = a ? ageOn(`${a.dob.y}-${a.dob.m}-${a.dob.d}`, Date.now()) : 30;
   const minutes = a ? effectiveSessionMinutes(a, age) : 60;
   const lengths = fineTuneSessionLengths(age);
+  // What the plan's sessions take now, with the most they may take: “About 45 min (up to 60)”. A new length shows as
+  // “Up to 75 min” until the plan is rebuilt.
+  const active = useActivePlan();
+  const planned = edit.sessionMinutes === undefined && active.data ? plannedStrengthMinutes(active.data.programme.days) : null;
   const set = (patch: Partial<Editable>) => {
     haptic.selection();
     setEdit((e) => ({ ...e, ...patch }));
@@ -79,7 +85,7 @@ export default function PlanAnswersScreen() {
           </ListGroup>
           <ListGroup title="Your week">
             <ListRow label="Days a week" value={`${a.trainingDays}`} onPress={() => pickFrom("Days a week", DAYS, (d) => `${d} days`, (d) => set({ trainingDays: d }))} />
-            <ListRow label="Session length" value={`${minutes} min`} onPress={() => pickFrom("Session length", lengths, (m) => `${m} min`, (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
+            <ListRow label="Session length" value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom("Session length", lengths, (m) => `${m} min`, (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
           </ListGroup>
           <ListGroup title="Equipment">
             {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}

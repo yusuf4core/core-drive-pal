@@ -1,7 +1,9 @@
 import { bandShortfall, type BandShortfall, type PlanFix } from "@4core/core/band-shortfall";
 import { knownLiftsFromForm } from "@4core/core/muscle-map";
+import { dismissItems, readGettingStartedState, type GettingStartedId, type GettingStartedState } from "@4core/core/getting-started";
 import {
   answersFromProfile,
+  answerStep,
   buildOnboardingResult,
   engineAnswers,
   enginePreferences,
@@ -11,6 +13,7 @@ import {
   replacingNeedsAsk,
   showMarketingConsent,
   type OnboardingAnswers,
+  type SkippableStep,
 } from "@4core/core/onboarding-flow";
 import { unwrapMaybe, type Db } from "./client";
 import type { Json } from "./database.types";
@@ -103,25 +106,65 @@ export async function planShortfall(db: Db, saved: SavedPlan, opts: { today?: Da
  */
 export async function rebuildPlanWithAnswers(
   db: Db,
-  change: Partial<Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "experience" | "injuryAnswer" | "injuries" | "liftsSkipped" | "bestLifts">>,
+  change: Partial<OnboardingAnswers>,
   opts: { today?: Date; replaceOwn?: boolean; localDay?: string } = {},
 ): Promise<RegenerateOutcome> {
   const outcome = await regenerateEnginePlan(db, { ...opts, change });
   if (outcome.kind === "saved") {
-    // Best lifts from Fine-tune your plan also fill the muscle map, as they do from onboarding. They never earn XP.
+    // Best lifts from Getting started also fill the muscle map, as they do from onboarding. They never earn XP.
     if (change.bestLifts) await saveKnownLifts(db, knownLiftsFromForm(change.bestLifts).lifts, opts.localDay ?? dayKey(opts.today ?? new Date()));
+    const height = change.heightCm?.trim() ? Number(change.heightCm) : null;
+    const weight = change.weightKg?.trim() ? Number(change.weightKg) : null;
     const profile = {
+      ...(change.goal ? { goal: outcome.plan.plan.goal } : {}),
       ...(change.trainingDays ? { training_days: change.trainingDays } : {}),
       ...(change.equipment ? { equipment: change.equipment } : {}),
       ...(change.experience ? { experience: change.experience } : {}),
+      ...(change.sex ? { sex: change.sex } : {}),
+      ...(change.activity ? { activity: change.activity } : {}),
+      ...(change.bodyResponse ? { body_response: change.bodyResponse } : {}),
+      ...(height !== null && Number.isFinite(height) ? { height_cm: height } : {}),
+      ...(weight !== null && Number.isFinite(weight) ? { weight_kg: weight } : {}),
     };
     if (Object.keys(profile).length) await updateProfile(db, profile);
+    if (change.timeSlot) await updateSettings(db, { training_time_slot: change.timeSlot });
   }
   return outcome;
 }
 
 /**
- * Fine-tune your plan on Train: session length, best lifts and where an injury is. Any answer makes the plan again
+ * A question skipped in onboarding, answered from Getting started: its answers are saved, it comes off the skipped
+ * list, and the plan is made again from every answer.
+ */
+export async function answerSkippedStep(db: Db, step: SkippableStep, change: Partial<OnboardingAnswers>, opts: { today?: Date; replaceOwn?: boolean; localDay?: string } = {}): Promise<RegenerateOutcome> {
+  const now = await currentPlanAnswers(db);
+  const skipped = now ? answerStep(step, now) : {};
+  return rebuildPlanWithAnswers(db, { ...change, ...skipped, ...(step === "lifts" && change.bestLifts && knownLiftsFromForm(change.bestLifts).lifts.length ? { liftsSkipped: false } : {}) }, opts);
+}
+
+/** Getting started on Today: what the member dismissed, kept on the account. */
+export async function getGettingStarted(db: Db): Promise<{ state: GettingStartedState; waterLogged: boolean }> {
+  const [settings, water] = await Promise.all([getSettings(db), db.from("water_logs").select("id").limit(1)]);
+  return { state: readGettingStartedState(settings.getting_started), waterLogged: (water.data ?? []).length > 0 };
+}
+
+/** Skip on the username step: sign-in goes on to Today, and “Pick a username” is on Getting started. */
+export async function putOffUsername(db: Db): Promise<GettingStartedState> {
+  const settings = await getSettings(db);
+  const state = { ...readGettingStartedState(settings.getting_started), usernameLater: true };
+  await updateSettings(db, { getting_started: state as unknown as NonNullable<Json> });
+  return state;
+}
+
+export async function dismissGettingStarted(db: Db, ids: readonly GettingStartedId[]): Promise<GettingStartedState> {
+  const settings = await getSettings(db);
+  const state = dismissItems(readGettingStartedState(settings.getting_started), ids);
+  await updateSettings(db, { getting_started: state as unknown as NonNullable<Json> });
+  return state;
+}
+
+/**
+ * Getting started and Train settings: session length, best lifts and where an injury is. Any answer makes the plan again
  * (rebuildPlanWithAnswers), with the session length marked as chosen and best lifts no longer skipped.
  */
 export async function fineTunePlan(
@@ -130,8 +173,10 @@ export async function fineTunePlan(
   opts: { today?: Date; replaceOwn?: boolean; localDay?: string } = {},
 ): Promise<RegenerateOutcome> {
   const lifts = change.bestLifts ? knownLiftsFromForm(change.bestLifts).lifts.length > 0 : false;
+  const now = lifts ? await currentPlanAnswers(db) : null;
   return rebuildPlanWithAnswers(db, {
     ...change,
+    ...(now ? answerStep("lifts", now) : {}),
     ...(change.sessionMinutes ? { sessionMinutesChosen: true } : {}),
     ...(lifts ? { liftsSkipped: false } : {}),
     ...(change.injuryAnswer === "no" ? { injuries: [] } : {}),

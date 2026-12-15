@@ -2374,6 +2374,7 @@ export type Database = {
           burn_back: boolean
           created_at: string
           findable: boolean
+          getting_started: NonNullable<Json>
           haptics: boolean
           hide_in_leagues: boolean
           hide_numbers: boolean
@@ -2414,6 +2415,7 @@ export type Database = {
           burn_back?: boolean
           created_at?: string
           findable?: boolean
+          getting_started?: NonNullable<Json>
           haptics?: boolean
           hide_in_leagues?: boolean
           hide_numbers?: boolean
@@ -2453,6 +2455,7 @@ export type Database = {
           burn_back?: boolean
           created_at?: string
           findable?: boolean
+          getting_started?: NonNullable<Json>
           haptics?: boolean
           hide_in_leagues?: boolean
           hide_numbers?: boolean
