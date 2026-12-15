@@ -3044,12 +3044,13 @@ export type Database = {
       }
     }
     Functions: {
-      answer_one_on_one: { Args: { accept: boolean; c: string }; Returns: string }
-      cancel_one_on_one: { Args: { c: string }; Returns: undefined }
-      run_one_on_ones: { Args: Record<PropertyKey, never>; Returns: number }
       accept_friend_request: { Args: { requester: string }; Returns: boolean }
       accept_group_invite: { Args: { g: string }; Returns: boolean }
       am_i_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      answer_one_on_one: {
+        Args: { accept: boolean; c: string }
+        Returns: string
+      }
       apply_game_sync: {
         Args: { snapshot: Json; target: string }
         Returns: {
@@ -3104,6 +3105,7 @@ export type Database = {
           username: string
         }[]
       }
+      cancel_one_on_one: { Args: { c: string }; Returns: undefined }
       chat_info: {
         Args: { chat: string }
         Returns: {
@@ -3251,27 +3253,6 @@ export type Database = {
           unread: number
         }[]
       }
-      my_one_on_ones: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          accepted_at: string
-          created_at: string
-          ends_on: string
-          expires_at: string
-          id: string
-          metric: string
-          my_score: number
-          outcome: string
-          sent: boolean
-          settled_at: string
-          starts_on: string
-          status: string
-          their_avatar: string
-          their_name: string
-          their_score: number
-          them: string
-        }[]
-      }
       my_groups: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3318,6 +3299,27 @@ export type Database = {
           weekly_xp: number
         }[]
       }
+      my_one_on_ones: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted_at: string
+          created_at: string
+          ends_on: string
+          expires_at: string
+          id: string
+          metric: string
+          my_score: number
+          outcome: string
+          sent: boolean
+          settled_at: string
+          starts_on: string
+          status: string
+          their_avatar: string
+          their_name: string
+          their_score: number
+          them: string
+        }[]
+      }
       my_squad_notices: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3341,6 +3343,7 @@ export type Database = {
         Returns: undefined
       }
       run_league_week: { Args: Record<PropertyKey, never>; Returns: number }
+      run_one_on_ones: { Args: Record<PropertyKey, never>; Returns: number }
       search_members: {
         Args: { term: string }
         Returns: {
@@ -3405,9 +3408,12 @@ export type Database = {
           weekly_xp: number
         }[]
       }
-      start_one_on_one: { Args: { friend: string; what: string }; Returns: string }
       start_challenge: {
         Args: { friends?: string[]; g?: string; what: string }
+        Returns: string
+      }
+      start_one_on_one: {
+        Args: { friend: string; what: string }
         Returns: string
       }
       start_profile: {
