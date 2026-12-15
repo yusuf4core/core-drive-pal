@@ -1,0 +1,223 @@
+// 1v1 challenges: one member against one friend, for 7 days from when the friend accepts. Pure.
+//
+// Each side's score is counted by game-sync from that member's own logs, the same way as group challenges
+// (challenges.ts), and only the count is shared: never food, body or health data. Once the 7 days and the late-log grace
+// are over, the database settles the result: the higher score wins, the same score is a draw. Both members get the
+// normal challenge finish XP (challenge_finish) and the winner also gets challenge_win, through the replay, under the
+// scoring rules of the moment it was settled. Losing never takes anything away.
+//
+// supabase/migrations/20261231090000_one_on_ones.sql keeps the same limits, and game-sync the same scores.
+//
+// Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { challengeDates, challengeEndsOn, challengeTimeLeft, type ChallengeDay } from "./challenges.ts";
+import { XP_RULES } from "./game.ts";
+
+export type OneOnOneMetric = "cores" | "workouts" | "perfect-days" | "steps";
+
+export type OneOnOneMetricInfo = {
+  id: OneOnOneMetric;
+  title: string;
+  /** One line on what counts. */
+  how: string;
+  /** "cores", "workouts": for "18 cores". */
+  unit: string;
+  /** Only when both members have a health app connected. */
+  needsHealth?: boolean;
+};
+
+export const ONE_ON_ONE_METRICS: readonly OneOnOneMetricInfo[] = [
+  { id: "cores", title: "Cores closed", how: "Every core you close counts, up to 4 a day.", unit: "cores" },
+  { id: "workouts", title: "Workouts finished", how: "Every workout you finish counts.", unit: "workouts" },
+  { id: "perfect-days", title: "Perfect days", how: "A day you close all 4 Cores counts.", unit: "perfect days" },
+  { id: "steps", title: "Steps", how: "Every step from your health app counts.", unit: "steps", needsHealth: true },
+];
+
+export const oneOnOneMetric = (id: string): OneOnOneMetricInfo | null => ONE_ON_ONE_METRICS.find((m) => m.id === id) ?? null;
+
+/** The metrics a pair can pick: steps only when both have a health app connected. */
+export const oneOnOneMetricsFor = (bothHealth: boolean) => ONE_ON_ONE_METRICS.filter((m) => !m.needsHealth || bothHealth);
+
+/** Days a 1v1 runs, from the day the friend accepts. */
+export const ONE_ON_ONE_DAYS = 7;
+/** An invite nobody answers is gone after this. */
+export const INVITE_HOURS = 48;
+/** 1v1s a member can have on at once, invites they sent included. */
+export const ONE_ON_ONE_ACTIVE_MAX = 3;
+/** A day's logs can still count the day after a 1v1 ends, for late logs from the last evening. As game-sync. */
+export const ONE_ON_ONE_GRACE_HOURS = 36;
+/** A day of steps counts up to this, so one bad reading cannot win a week. */
+export const STEPS_DAY_MAX = 100_000;
+
+const HOUR = 3_600_000;
+
+/** What the replay knows about a day, plus steps from the member's health app. */
+export type OneOnOneDay = ChallengeDay & { steps?: number | null };
+
+/** A member's score over a 1v1's 7 days. Nothing outside them counts. */
+export function oneOnOneScore(metric: OneOnOneMetric, startsOn: string, days: Readonly<Record<string, OneOnOneDay>>): number {
+  const counted = challengeDates(startsOn).map((d) => days[d] ?? { cores: [], workouts: 0 });
+  switch (metric) {
+    case "cores": return counted.reduce((sum, d) => sum + Math.min(4, new Set(d.cores).size), 0);
+    case "workouts": return counted.reduce((sum, d) => sum + Math.max(0, d.workouts), 0);
+    case "perfect-days": return counted.filter((d) => new Set(d.cores).size >= 4).length;
+    case "steps": return counted.reduce((sum, d) => sum + Math.min(STEPS_DAY_MAX, Math.max(0, Math.round(d.steps ?? 0))), 0);
+  }
+}
+
+export type OneOnOneOutcome = "win" | "loss" | "draw";
+
+/** How it ended for the member: the higher score wins, the same score is a draw. */
+export function oneOnOneOutcome(mine: number, theirs: number): OneOnOneOutcome {
+  return mine === theirs ? "draw" : mine > theirs ? "win" : "loss";
+}
+
+/** The winner's id, or null for a draw. */
+export function oneOnOneWinner(a: { id: string; score: number }, b: { id: string; score: number }): string | null {
+  return a.score === b.score ? null : a.score > b.score ? a.id : b.id;
+}
+
+/**
+ * The XP a settled 1v1 earns the member. Both get the normal finish award and the winner also gets the win award, as long
+ * as they counted something: a week of nothing earns nothing, so a 1v1 cannot be started just for the XP. A loss or a
+ * draw only ever adds, never takes away.
+ */
+export function oneOnOneAwards(outcome: OneOnOneOutcome, mine: number): { finish: boolean; win: boolean } {
+  const counted = mine > 0;
+  return { finish: counted, win: counted && outcome === "win" };
+}
+
+/** What the awards are worth today, for the screens. The replay scores each by the rules of its moment. */
+export const ONE_ON_ONE_XP = { finish: XP_RULES.challenge_finish.xp, win: XP_RULES.challenge_win.xp } as const;
+
+/** When an invite sent at this moment stops being open. */
+export const inviteExpiresAt = (sentAt: number) => sentAt + INVITE_HOURS * HOUR;
+
+/** The 7 days, from the UK date the friend accepted. */
+export const oneOnOneEndsOn = (startsOn: string) => challengeEndsOn(startsOn);
+
+/** Halfway through the 7 days, for the push. */
+export const halfwayAt = (acceptedAt: number) => acceptedAt + (ONE_ON_ONE_DAYS / 2) * 24 * HOUR;
+
+/** When the result can be settled: the end of the last day, plus the grace for late logs. */
+export const settlesAt = (startsOn: string) => Date.parse(`${oneOnOneEndsOn(startsOn)}T23:59:59Z`) + ONE_ON_ONE_GRACE_HOURS * HOUR;
+
+/** Stored states. "settled" has a result; the rest never will. */
+export type OneOnOneStatus = "invited" | "live" | "settled" | "declined" | "expired" | "cancelled";
+/** What a member sees. "finishing" is a 1v1 past its 7 days, waiting for late logs before the result. */
+export type OneOnOneStage = "invited" | "live" | "finishing" | "settled" | "declined" | "expired" | "cancelled";
+
+export type OneOnOneRow = { status: OneOnOneStatus; createdAt: number; startsOn: string | null };
+
+/** Where a 1v1 is now. An unanswered invite past 48 hours is expired, whatever the row still says. */
+export function oneOnOneStage(row: OneOnOneRow, now: number, today: string): OneOnOneStage {
+  if (row.status === "invited") return now >= inviteExpiresAt(row.createdAt) ? "expired" : "invited";
+  if (row.status === "live" && row.startsOn && today > oneOnOneEndsOn(row.startsOn)) return "finishing";
+  return row.status;
+}
+
+/**
+ * Whether a 1v1 takes one of the member's 3 places: one on, or an invite they sent that is still open. An invite they
+ * were sent takes a place only once they accept it.
+ */
+export const holdsPlace = (stage: OneOnOneStage, sentByMe: boolean) => stage === "live" || stage === "finishing" || (stage === "invited" && sentByMe);
+
+/** "6 days left", "Ends today", "Result soon", for the live card. */
+export function oneOnOneTimeLeft(stage: OneOnOneStage, startsOn: string | null, today: string): string {
+  if (stage === "finishing") return "Result soon";
+  if (stage !== "live" || !startsOn) return "";
+  return challengeTimeLeft(startsOn, today);
+}
+
+/** "Expires in 47 hours", "Expires in 30 minutes", for an invite. */
+export function inviteTimeLeft(sentAt: number, now: number): string {
+  const ms = inviteExpiresAt(sentAt) - now;
+  if (ms <= 0) return "Expired";
+  const hours = Math.floor(ms / HOUR);
+  if (hours >= 1) return `Expires in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return `Expires in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
+
+/** "18 cores", "1 workout", "12,480 steps". */
+export function scoreText(metric: OneOnOneMetric, score: number): string {
+  const info = oneOnOneMetric(metric)!;
+  const n = score.toLocaleString("en-GB");
+  const unit = score === 1 ? info.unit.replace(/s$/, "") : info.unit;
+  return `${n} ${unit}`;
+}
+
+/** The result line on the card: "You won", "Sam won", "A draw". */
+export function resultTitle(outcome: OneOnOneOutcome, theirName: string): string {
+  return outcome === "draw" ? "A draw" : outcome === "win" ? "You won" : `${theirName} won`;
+}
+
+/** What the member earned, in one line: "+40 XP: win and finish", "+20 XP for finishing", or what to do next time. */
+export function awardLine(outcome: OneOnOneOutcome, mine: number, xp = ONE_ON_ONE_XP): string {
+  const a = oneOnOneAwards(outcome, mine);
+  if (a.win) return `+${xp.win + xp.finish} XP for the win`;
+  if (a.finish) return `+${xp.finish} XP for finishing`;
+  return "Count one to earn XP next time.";
+}
+
+export type Person = {
+  /** 18 and over, or under. */
+  minor: boolean;
+  squadOn: boolean;
+  suspended?: boolean;
+  healthConnected: boolean;
+  /** 1v1s that take one of this member's places now (holdsPlace). */
+  active: number;
+};
+
+export type ChallengeCheck = { ok: true } | { ok: false; reason: string };
+
+/**
+ * Whether a member can challenge this person to this metric now. The database asks the same questions
+ * (public.start_one_on_one); this is for the screens, so a button is never offered that would be refused.
+ */
+export function canChallenge(x: {
+  me: Person;
+  them: Person;
+  friendship: "accepted" | "pending" | "none";
+  blocked: boolean;
+  /** A 1v1 between the pair is on, or an invite between them is open. */
+  pairActive: boolean;
+  metric: OneOnOneMetric;
+}): ChallengeCheck {
+  const { me, them } = x;
+  if (x.blocked) return { ok: false, reason: "You can’t challenge this member." };
+  if (!me.squadOn) return { ok: false, reason: "Turn Squad on first." };
+  if (me.suspended) return { ok: false, reason: "Your Squad account is paused for now." };
+  if (!them.squadOn) return { ok: false, reason: me.minor || them.minor ? "They need to turn Squad on first." : "They don’t have Squad on." };
+  // Under 18s: accepted friends only. Everyone else: friends too, so nobody is challenged by a stranger.
+  if (x.friendship !== "accepted") return { ok: false, reason: me.minor || them.minor ? "Under 18s can only challenge friends who have accepted." : "You can only challenge friends." };
+  if (x.pairActive) return { ok: false, reason: "You already have a 1v1 on with them." };
+  if (me.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: `You have ${ONE_ON_ONE_ACTIVE_MAX} 1v1s on. Finish one first.` };
+  if (them.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: `They have ${ONE_ON_ONE_ACTIVE_MAX} 1v1s on already.` };
+  const info = oneOnOneMetric(x.metric);
+  if (!info) return { ok: false, reason: "That challenge isn’t available." };
+  if (info.needsHealth && !(me.healthConnected && them.healthConnected)) return { ok: false, reason: "Steps needs a health app connected on both phones." };
+  return { ok: true };
+}
+
+/** Whether the invited member can accept now. */
+export function canAccept(stage: OneOnOneStage, me: Pick<Person, "squadOn" | "suspended" | "active">): ChallengeCheck {
+  if (stage === "expired") return { ok: false, reason: "This invite has expired." };
+  if (stage !== "invited") return { ok: false, reason: "This invite isn’t open any more." };
+  if (!me.squadOn) return { ok: false, reason: "Turn Squad on first." };
+  if (me.suspended) return { ok: false, reason: "Your Squad account is paused for now." };
+  if (me.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: `You have ${ONE_ON_ONE_ACTIVE_MAX} 1v1s on. Finish one first.` };
+  return { ok: true };
+}
+
+/** The pushes a 1v1 queues, once each. Sent once push notifications are live. */
+export type OneOnOnePush = "one_on_one_invite" | "one_on_one_halfway" | "one_on_one_result";
+
+/** The words of each push, for the member it goes to. No scores beyond the two counts, no food, body or health data. */
+export function pushText(kind: OneOnOnePush, x: { from: string; metric: OneOnOneMetric; outcome?: OneOnOneOutcome; mine?: number; theirs?: number }): { title: string; body: string } {
+  const info = oneOnOneMetric(x.metric)!;
+  if (kind === "one_on_one_invite") return { title: `${x.from} challenged you`, body: `1v1, ${info.title.toLowerCase()}, 7 days. Accept within 48 hours.` };
+  if (kind === "one_on_one_halfway") return { title: "Halfway there", body: `You ${x.mine ?? 0}, ${x.from} ${x.theirs ?? 0}. ${(x.mine ?? 0) >= (x.theirs ?? 0) ? "Keep it up." : "Time to catch up."}` };
+  const outcome = x.outcome ?? "draw";
+  return { title: outcome === "draw" ? `A draw with ${x.from}` : outcome === "win" ? `You beat ${x.from}` : `${x.from} won this one`, body: `${x.mine ?? 0} to ${x.theirs ?? 0}. See the result.` };
+}

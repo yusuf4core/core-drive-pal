@@ -11,6 +11,7 @@
 // (scoring.ts). A settled event goes only when the member deletes the log behind it. Badges are never taken back.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { oneOnOneAwards, type OneOnOneOutcome } from "./one-on-one.ts";
 import { earnsXp } from "./activity-sources.ts";
 import {
   awardXp,
@@ -124,8 +125,8 @@ export type ReplayInput = {
   awards?: SocialAward[] | undefined;
 };
 
-/** An XP award from Squad, by the row behind it (challenge_members or group_leader_awards). */
-export type SocialAward = { id: string; type: "challenge_finish" | "group_leader"; label: string; date: string; at: number };
+/** An XP award from Squad, by the row behind it (challenge_members, one_on_ones or group_leader_awards). */
+export type SocialAward = { id: string; type: "challenge_finish" | "challenge_win" | "group_leader"; label: string; date: string; at: number };
 
 /** What each day held, for challenges: the cores closed and the workouts finished. */
 export type ReplayDay = { cores: CoreId[]; workouts: number };
@@ -498,6 +499,8 @@ export type ReplayRows = {
   sleep?: Array<{ slept_on: string; duration_min: number; quality: number | null; updated_at: string }> | null;
   /** Challenges the member finished (challenge_members rows with finished_at), and Group leader windows won. */
   challengeFinishes?: Array<{ id: string; finished_at: string; title?: string | null }> | null;
+  /** Settled 1v1s the member was in: their own score and how it ended for them (one-on-one.ts). */
+  oneOnOneResults?: Array<{ id: string; settled_at: string; outcome: OneOnOneOutcome; score: number }> | null;
   leaderAwards?: Array<{ id: string; window_end: string; group_name?: string | null }> | null;
   /** The active plan's days, as plan_sessions rows. */
   plan?: { programme_id: string; plan_sessions: Array<{ day_id: string; day_label: string; plan_exercises: Array<{ exercise_id: string; is_lower: boolean }> }> } | null;
@@ -670,8 +673,16 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
 }
 
 /** Squad's XP awards, by their rows' ids, so each is earned once whatever happens to the row later. */
-export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" | "leaderAwards">): SocialAward[] {
+export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" | "oneOnOneResults" | "leaderAwards">): SocialAward[] {
   return [
+    ...(rows.oneOnOneResults ?? []).flatMap((r): SocialAward[] => {
+      const at = Date.parse(r.settled_at);
+      const won = oneOnOneAwards(r.outcome, r.score);
+      return [
+        ...(won.finish ? [{ id: `one-on-one-${r.id}`, type: "challenge_finish" as const, label: "1v1 finished", date: ukDate(at), at }] : []),
+        ...(won.win ? [{ id: `one-on-one-win-${r.id}`, type: "challenge_win" as const, label: "1v1 win", date: ukDate(at), at }] : []),
+      ];
+    }),
     ...(rows.challengeFinishes ?? []).map((c): SocialAward => {
       const at = Date.parse(c.finished_at);
       return { id: `challenge-${c.id}`, type: "challenge_finish", label: c.title ? `Challenge finished: ${c.title}` : "Challenge finished", date: ukDate(at), at };
