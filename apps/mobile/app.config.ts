@@ -14,6 +14,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "4Core",
   slug: "fourcore",
+  // EAS project (builds, environment variables) belongs to the organisation account.
+  owner: "fourcore-nutrition",
   scheme: "fourcore",
   version: "1.0.0",
   orientation: "portrait",
@@ -119,6 +121,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
   ],
+  extra: {
+    ...config.extra,
+    eas: { projectId: "8430cb0c-8a6d-4a33-be2c-f04bfa5defed" },
+  },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
