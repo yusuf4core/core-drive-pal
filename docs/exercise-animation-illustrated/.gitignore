@@ -1,0 +1,5 @@
+build/
+out/
+CHECKS.md
+__pycache__/
+*.blend1

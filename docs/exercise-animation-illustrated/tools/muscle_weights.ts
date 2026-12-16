@@ -1,0 +1,24 @@
+// bun tools/muscle_weights.ts
+// Writes tools/muscle-weights.json: for each exercise the pipeline animates, the app's muscle regions it works and
+// their weights (1 primary, 0.5 secondary), straight from packages/core, so the tint matches the app's muscle map.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { exerciseById } from "../../../packages/core/src/exercises.ts";
+import { exerciseMuscleWeights, MUSCLE_REGIONS } from "../../../packages/core/src/muscle-regions.ts";
+
+// Pipeline exercise -> library exercise. There is no plain pull-up in the library: the weighted pull-up has the
+// same muscles (lats and upper back primary, biceps and forearms secondary).
+const LIBRARY: Record<string, string> = {
+  "back-squat": "back-squat",
+  "romanian-deadlift": "rdl",
+  "pull-up": "weighted-pull-up",
+};
+
+const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };
+for (const [clip, id] of Object.entries(LIBRARY)) {
+  const ex = exerciseById(id);
+  if (!ex) throw new Error(`not in the library: ${id}`);
+  out[clip] = Object.fromEntries(exerciseMuscleWeights(ex).map((w) => [w.region, w.weight]));
+}
+writeFileSync(join(import.meta.dir, "muscle-weights.json"), `${JSON.stringify(out, null, 1)}\n`);
+console.log(out);
