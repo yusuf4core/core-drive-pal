@@ -680,7 +680,9 @@ export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" 
   return [
     // Once a day, keyed by the day, so a second session that day earns nothing more.
     ...togetherAwards(rows.togetherWorkouts ?? []).map((t): SocialAward => {
-      const at = Date.parse(`${t.date}T12:00:00Z`);
+      // When the workout that earned it finished. Noon was used before, and a replay drops anything still to come, so a
+      // morning session waited until the afternoon; noon stays only for a row with no finish time.
+      const at = t.at ?? Date.parse(`${t.date}T12:00:00Z`);
       return { id: t.key, type: "train_together", label: "Trained together", date: t.date, at };
     }),
     ...(rows.oneOnOneResults ?? []).flatMap((r): SocialAward[] => {

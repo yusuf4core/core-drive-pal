@@ -59,7 +59,7 @@ function togetherWorkouts(rows: TogetherRow[], workouts: LinkedWorkout[]): Toget
     if (!workoutInSession(started, Date.parse(r.together_sessions.created_at), Date.parse(r.together_sessions.closes_at))) return [];
     const cardio = w.cardio_sessions?.[0] ?? null;
     const strava = (w.imported_from ?? "").toLowerCase() === "strava" || cardio?.source === "Strava";
-    return [{ sessionId: r.session_id, workoutId: w.id, date: w.performed_on, minutes: togetherMinutes(w.duration_min, cardio?.duration_sec), finished: w.finished_at != null, strava }];
+    return [{ sessionId: r.session_id, workoutId: w.id, date: w.performed_on, minutes: togetherMinutes(w.duration_min, cardio?.duration_sec), finished: w.finished_at != null, strava, finishedAt: w.finished_at ? Date.parse(w.finished_at) : null }];
   });
 }
 

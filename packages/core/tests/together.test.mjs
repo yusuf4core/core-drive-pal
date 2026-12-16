@@ -229,9 +229,18 @@ describe("the bonus: 20 minutes, once a day", () => {
       w({ sessionId: "s4", workoutId: "w4", minutes: 35, date: "2026-12-22" }),
     ]);
     expect(awards).toEqual([
-      { key: "together-2026-12-20", date: "2026-12-20", sessionId: "s1" },
-      { key: "together-2026-12-22", date: "2026-12-22", sessionId: "s4" },
+      { key: "together-2026-12-20", date: "2026-12-20", sessionId: "s1", at: null },
+      { key: "together-2026-12-22", date: "2026-12-22", sessionId: "s4", at: null },
     ]);
+  });
+
+  test("earned when the first qualifying workout of the day finished, so a morning session pays out straight away", () => {
+    const morning = at("2026-12-20T08:15:00Z");
+    const awards = togetherAwards([
+      w({ sessionId: "late", workoutId: "a", minutes: 40, finishedAt: at("2026-12-20T18:00:00Z") }),
+      w({ sessionId: "early", workoutId: "b", minutes: 25, finishedAt: morning }),
+    ]);
+    expect(awards).toEqual([{ key: "together-2026-12-20", date: "2026-12-20", sessionId: "early", at: morning }]);
   });
 
   test("a mixed session pays each member on their own workout", () => {
@@ -326,5 +335,18 @@ describe("add from watch or app", () => {
   test("connected apps only, never Strava, inside the session's time, not already added, newest first", () => {
     const rows = [w("watch", "Health Connect", 5), w("strava", "Strava", 10), w("early", "Google Health", -45), w("ok-early", "Google Health", -20), w("done", "Health Connect", 15, true), w("late", "Health Connect", 300)];
     expect(importChoices(rows, start, start + 4 * 3_600_000).map((r) => r.id)).toEqual(["watch", "ok-early"]);
+  });
+});
+
+describe("the bonus in the replay", () => {
+  test("a morning session's bonus is earned at its finish, not at noon, so a sync at 9 counts it", () => {
+    const finishedAt = Date.parse("2026-12-20T08:15:00Z");
+    const [award] = socialAwardsFromRows({ togetherWorkouts: [{ sessionId: "s", workoutId: "w", date: "2026-12-20", minutes: 30, finished: true, finishedAt }] });
+    expect(award).toMatchObject({ id: "together-2026-12-20", type: "train_together", at: finishedAt });
+    expect(award.at).toBeLessThan(Date.parse("2026-12-20T09:00:00Z"));
+  });
+  test("a row with no finish time keeps noon", () => {
+    const [award] = socialAwardsFromRows({ togetherWorkouts: [{ sessionId: "s", workoutId: "w", date: "2026-12-20", minutes: 30, finished: true }] });
+    expect(award.at).toBe(Date.parse("2026-12-20T12:00:00Z"));
   });
 });
