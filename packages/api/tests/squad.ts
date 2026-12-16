@@ -7,7 +7,9 @@ import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
-import { answerOneOnOne, cancelOneOnOne, listOneOnOnes, startOneOnOne } from "../src/index";
+import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, importedWorkoutsSince, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
+import { JOIN_REFUSAL_TEXT, sessionKind, trainedWithLabel } from "@4core/core/together";
+import type { CardioSummary } from "@4core/core/tracking";
 import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
 
 const url = process.env["SUPABASE_URL"]!;
@@ -171,6 +173,8 @@ async function main() {
   await admin.rpc("run_league_week");
   const { data: twice } = await admin.from("user_badges").select("count, badges(code)").eq("user_id", want[0]!.id);
   check("a second run changes nothing", (twice ?? []).every((x) => x.count === 1), twice);
+  // Last, so the members it makes earn their XP after the league checks above.
+  await together(a, b);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;
@@ -370,6 +374,170 @@ async function oneOnOnes(a: Member, b: Member) {
   await answerOneOnOne(friends[0]!.db, open.id, true);
   await admin.from("blocks").insert({ user_id: friends[0]!.id, blocked_id: a.id });
   check("1v1: a block cancels it, and neither sees it", (await row(open.id))["status"] === "cancelled" && !(await listOneOnOnes(a.db)).some((x) => x.id === open.id), await row(open.id));
+}
+
+/** Training together: joining, limits, the 20-minute bonus once a day, mixed sessions, blocks, under 18s and who sees it. */
+async function together(a: Member, b: Member) {
+  const accepted = (x: Member, y: Member) => admin.from("friendships").insert({ requester_id: x.id, addressee_id: y.id, status: "accepted", accepted_at: new Date().toISOString() });
+  const pushes = async (who: string, type: string) => ((await admin.from("notification_queue").select("payload").eq("user_id", who).eq("kind", "nudge")).data ?? []).filter((n) => (n.payload as { type?: string }).type === type);
+  // One fixed clock for the section: every workout finishes a minute before it and is dated its UK day, so the bonus
+  // checks pass whatever the time of day (the bonus is earned at the finish, on the member's UK day).
+  let clock = Date.now();
+  let today = new Date(clock).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const xpOf = async (who: string) => ((await admin.from("xp_events").select("event_key, type, xp").eq("user_id", who).eq("type", "train_together")).data ?? []) as Array<{ event_key: string; type: string; xp: number }>;
+  const cardio = (activity: string, sec: number, km: number): CardioSummary => ({
+    trackingType: "cardio", distanceKm: km, durationSec: sec, avgPaceSecKm: km ? sec / km : 0, avgHr: 0, maxHr: 0, heartRateZones: [], steps: 0, calories: 0, splits: [], route: [], source: "Manual", activity,
+  });
+  const logged = async (m: Member, session: string, minutes: number, c?: CardioSummary) => {
+    const id = crypto.randomUUID();
+    await linkTogetherWorkout(m.db, session, id);
+    await finishWorkout(m.db, {
+      id, date: today, week: 1, programmeId: "together", dayId: "together", title: c ? "Cardio" : "Strength", durationMin: minutes, volumeKg: c ? 0 : 1000, prs: [],
+      exercises: c ? [] : [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 60, reps: 8, rpe: 8, done: true }] }],
+      ...(c ? { cardio: c } : {}), startedAt: clock - 60_000 - minutes * 60_000, finishedAt: clock - 60_000,
+    }, { sync: false });
+    return id;
+  };
+
+  // Start, then join with the code, typed any way.
+  const follow = { id: "upper", title: "Upper", estMinutes: 45, exercises: [{ exerciseId: "bench-press", sets: 3, reps: 8, restSec: 90 }] };
+  const started = await startTogether(a.db, { activity: "strength", sharedRest: true, follow: follow as never });
+  check("together: a session starts with a 6-character code", started.ok && /^[A-HJ-NP-Z2-9]{6}$/.test(started.code), started);
+  if (!started.ok) return;
+  const s = started.id;
+  check("together: one session at a time", !(await startTogether(a.db, { activity: "run", sharedRest: false, follow: null })).ok);
+  const joined = await joinTogether(b.db, ` ${started.code.slice(0, 3).toLowerCase()}-${started.code.slice(3)} `, "row");
+  check("together: a friend joins with the code", joined.ok && joined.id === s, joined);
+  check("together: the host hears they joined", (await pushes(a.id, "together_joined")).length === 1);
+  check("together: a wrong code finds nothing", !(await joinTogether(b.db, "ZZZZZZ", "row")).ok);
+
+  // Friends, or group mates, only.
+  const stranger = await user("Lou");
+  const outsider = await joinTogether(stranger.db, started.code, "run");
+  check("together: not someone who is neither a friend nor in a group", !outsider.ok && outsider.reason === JOIN_REFUSAL_TEXT["not-friends"], outsider);
+  check("together: nobody outside it sees the session or the live strip",
+    ((await stranger.db.from("together_members").select("user_id").eq("session_id", s)).data ?? []).length === 0
+      && ((await stranger.db.from("together_sessions").select("id").eq("id", s)).data ?? []).length === 0
+      && (await stranger.db.rpc("together_session", { s })).data?.length === 0);
+  const mate = await user("Zed");
+  const { data: club } = await admin.from("groups").select("id").eq("name", `Run club ${run}`).single();
+  await admin.from("group_members").insert({ group_id: club!.id, user_id: mate.id });
+  const fromGroup = await joinTogether(mate.db, started.code, "swim-pool");
+  check("together: a group mate joins", fromGroup.ok, fromGroup);
+  check("together: one session can mix types", sessionKind((await togetherMembers(a.db, s)).map((m) => m.activity)) === "mixed");
+
+  // Invites, from a chat or a card.
+  const crew = await Promise.all(["Uma", "Vic", "Wes", "Xan", "Yas"].map((n) => user(n)));
+  for (const f of crew) await accepted(a, f);
+  const invited = await inviteTogether(a.db, s, crew[0]!.id);
+  check("together: a friend is invited, as a push and on Train", invited.ok && (await pushes(crew[0]!.id, "together_invite")).length === 1
+    && (await myTogether(crew[0]!.db)).some((x) => x.invited && x.id === s && x.code === started.code), invited);
+  check("together: nobody invites a stranger", !(await inviteTogether(a.db, s, stranger.id)).ok);
+
+  // Up to 8.
+  const ins = [];
+  for (const f of crew) ins.push(await joinTogether(f.db, started.code, f === crew[1] ? "swim-pool" : "strength"));
+  check("together: 8 can train together", ins.every((x) => x.ok) && (await togetherMembers(a.db, s)).length === 8, ins);
+  await accepted(a, stranger);
+  const ninth = await joinTogether(stranger.db, started.code, "run");
+  check("together: a 9th is refused", !ninth.ok && ninth.reason === JOIN_REFUSAL_TEXT.full, ninth);
+
+  // The live strip: weights only when shown.
+  await sendTogetherLive(b.db, s, { exercise: "Bench press", sets: 2, weight: "60 kg" });
+  const hidden = (await togetherMembers(a.db, s)).find((m) => m.userId === b.id);
+  check("together: the strip shows exercise and sets, and no weight unless shown", hidden?.exercise === "Bench press" && hidden.sets === 2 && hidden.weight === null, hidden);
+  check("together: weights are not even stored", ((await admin.from("together_members").select("weight").eq("session_id", s).eq("user_id", b.id).single()).data?.weight ?? null) === null);
+  await sendTogetherLive(b.db, s, { exercise: "Bench press", sets: 3, weight: "60 kg", showWeights: true });
+  check("together: with Show my weights on, it shows", (await togetherMembers(a.db, s)).find((m) => m.userId === b.id)?.weight === "60 kg");
+  await sendTogetherLive(crew[1]!.db, s, { elapsedSec: 600, distanceM: 500 });
+  check("together: cardio shows time and distance", (await togetherMembers(b.db, s)).find((m) => m.userId === crew[1]!.id)?.distanceM === 500);
+  check("together: nobody writes the strip directly", ((await b.db.from("together_members").update({ sets: 99 }).eq("session_id", s).eq("user_id", b.id).select()).data ?? []).length === 0);
+  await shareRest(b.db, s, 90);
+  check("together: the shared rest timer", ((await myTogether(a.db)).find((x) => x.id === s)?.restUntil ?? 0) > Date.now());
+
+  // A block takes someone out.
+  await admin.from("blocks").insert({ user_id: b.id, blocked_id: crew[4]!.id });
+  check("together: a block takes the blocked member out, and they no longer see it",
+    !(await togetherMembers(a.db, s)).some((m) => m.userId === crew[4]!.id) && (await crew[4]!.db.rpc("together_session", { s })).data?.length === 0);
+  const back = await joinTogether(crew[4]!.db, started.code, "strength");
+  check("together: and they can’t come back", !back.ok, back);
+
+  // The bonus: 20 minutes or more, finished, once a day. Leaving early is fine.
+  clock = Date.now(); // set again here, so the workouts sit inside the session's time however long the setup took
+  today = new Date(clock).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const strength = await logged(b, s, 25);
+  const swim = await logged(crew[1]!, s, 21, cardio("swim", 20 * 60, 1));
+  const shortRide = await logged(crew[2]!, s, 30, cardio("ride", 19 * 60, 8));
+  const row = await logged(crew[3]!, s, 22, cardio("row", 21 * 60, 5));
+  await leaveTogether(crew[3]!.db, s);
+  for (const m of [b, crew[1]!, crew[2]!, crew[3]!]) await syncGame(m.db);
+  check("together: strength for 20 minutes or more earns the bonus", (await xpOf(b.id)).map((e) => `${e.event_key}:${e.xp}`).join() === `together-${today}:20`, await xpOf(b.id));
+  check("together: a 20-minute pool swim earns it", (await xpOf(crew[1]!.id)).length === 1);
+  check("together: a 19-minute ride does not", (await xpOf(crew[2]!.id)).length === 0);
+  check("together: leaving early is fine after 20 minutes of rowing", (await xpOf(crew[3]!.id)).length === 1);
+  check("together: the summary has each member’s time and distance", (await togetherMembers(a.db, s)).find((m) => m.workoutId === swim)?.workoutM === 1000);
+  void strength; void shortRide; void row;
+
+  // Strava: a member's Strava time, distance and source never reach anyone else in the session.
+  const stravaId = crypto.randomUUID();
+  await admin.from("workouts").insert({ id: stravaId, user_id: crew[0]!.id, programme_id: "free", day_id: "import", title: "Morning ride", performed_on: today,
+    started_at: new Date(clock - 3_600_000).toISOString(), finished_at: new Date(clock - 60_000).toISOString(), duration_min: 59, imported_from: "Strava" });
+  await admin.from("cardio_sessions").insert({ user_id: crew[0]!.id, workout_id: stravaId, performed_on: today, tracking_type: "cardio", activity: "ride", duration_sec: 3540, distance_km: 31.4, source: "Strava" });
+  await admin.from("together_members").update({ workout_id: stravaId }).eq("session_id", s).eq("user_id", crew[0]!.id);
+  const raw = async (m: Member) => ((await m.db.rpc("together_session", { s })).data ?? []).find((r) => r.user_id === crew[0]!.id);
+  const seenByOthers = await Promise.all([a, b, mate, crew[1]!].map(raw));
+  check("together: another member’s Strava time, distance and source never leave the server",
+    seenByOthers.every((r) => r !== undefined && r.workout_sec === null && r.workout_m === null && r.source === "Logged"), seenByOthers);
+  const own = await raw(crew[0]!);
+  check("together: the member still sees their own Strava workout", own?.source === "Strava" && own.workout_sec === 3540 && own.workout_m === 31400, own);
+
+  // "Trained with", only naming people the reader knows.
+  const labels = await togetherLabels(a.db, [strength]);
+  const mine = labels.get(strength);
+  check("together: Trained with, in history and on posts", mine !== undefined && mine.others === 6 && mine.names[0] === "you" && trainedWithLabel(mine.names, mine.others) === "Trained with you and 5 others", mine);
+  check("together: strangers get no labels", (await togetherLabels(stranger.db, [strength])).size === 0);
+  const shared = await createPost(b.db, { workoutId: strength, title: "Upper", caption: "", visibility: "friends", photos: [] });
+  const onPost = shared.ok ? (await postTogetherLabels(a.db, [shared.id])).get(shared.id) : undefined;
+  check("together: the label shows on feed posts", onPost?.others === 6 && onPost.names[0] === "you", { shared, onPost });
+  if (shared.ok) await deletePost(b.db, shared.id);
+
+  // Ended by the host. A second session the same day earns nothing more.
+  await leaveTogether(a.db, s, true);
+  const second = await startTogether(b.db, { activity: "strength", sharedRest: false, follow: null });
+  if (second.ok) {
+    await logged(b, second.id, 25);
+    await syncGame(b.db);
+    check("together: once a day per member", (await xpOf(b.id)).length === 1, await xpOf(b.id));
+    await leaveTogether(b.db, second.id, true);
+  } else check("together: a new session after the last ended", false, second);
+
+  // Under 18s: Squad on, and accepted friends of everyone in it.
+  const young = await user("Kit", `${new Date().getUTCFullYear() - 16}-01-01`);
+  await admin.from("group_members").insert({ group_id: club!.id, user_id: young.id });
+  const kids = await startTogether(a.db, { activity: "run", sharedRest: false, follow: null });
+  if (!kids.ok) { check("together: a third session", false, kids); return; }
+  await admin.from("settings").update({ squad_on: false }).eq("user_id", young.id);
+  const off = await joinTogether(young.db, kids.code, "run");
+  check("together: under 18s need Squad on", !off.ok && off.reason === JOIN_REFUSAL_TEXT["squad-off"], off);
+  await admin.from("settings").update({ squad_on: true }).eq("user_id", young.id);
+  const groupOnly = await joinTogether(young.db, kids.code, "run");
+  check("together: under 18s not with group mates who aren’t friends", !groupOnly.ok && groupOnly.reason === JOIN_REFUSAL_TEXT["minor-friends"], groupOnly);
+  await accepted(a, young);
+  check("together: under 18s with accepted friends", (await joinTogether(young.db, kids.code, "run")).ok);
+  const adult = await joinTogether(b.db, kids.code, "run");
+  check("together: nobody joins an under 18 they aren’t friends with", !adult.ok && adult.reason === JOIN_REFUSAL_TEXT["minor-friends"], adult);
+  await leaveTogether(a.db, kids.id, true);
+
+  // Add from watch or app: workouts from connected apps are offered, Strava's never.
+  const since = Date.now() - 3_600_000;
+  const importedAt = new Date(Date.now() - 1_800_000).toISOString();
+  await admin.from("workouts").insert([
+    { user_id: a.id, programme_id: "free", day_id: "import", title: "Watch run", performed_on: today, started_at: importedAt, finished_at: new Date().toISOString(), duration_min: 30, imported_from: "Health Connect" },
+    { user_id: a.id, programme_id: "free", day_id: "import", title: "Strava run", performed_on: today, started_at: importedAt, finished_at: new Date().toISOString(), duration_min: 30, imported_from: "Strava" },
+  ]);
+  const offered = (await importedWorkoutsSince(a.db, since)).map((w) => `${w.title}:${w.source}`);
+  check("together: Add from watch or app offers connected apps, never Strava", offered.includes("Watch run:Health Connect") && !offered.some((x) => x.startsWith("Strava")), offered);
+  check("together: and only the member's own", !(await importedWorkoutsSince(b.db, since)).some((w) => w.title === "Watch run"));
 }
 
 let crashed = false;

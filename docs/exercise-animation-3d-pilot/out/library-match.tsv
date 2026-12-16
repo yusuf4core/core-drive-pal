@@ -1,0 +1,216 @@
+id	name	movekit	movekit_name
+bench-press	Barbell bench press	same	Barbell Bench Press
+incline-db	Incline dumbbell press	same	Dumbbell Incline Bench Press
+db-bench-press	Dumbbell bench press	same	Dumbbell Bench Press
+incline-bb-press	Incline barbell press	same	Barbell Incline Bench Press
+decline-bb-press	Decline barbell press	same	Decline Barbell Bench Press
+machine-chest-press	Machine chest press	same	Machine Chest Press
+incline-machine-press	Incline machine press	none	
+push-up	Push-up	same	Push Up
+incline-push-up	Incline push-up	same	Incline Push Up
+decline-push-up	Decline push-up	same	Decline Push Up
+weighted-push-up	Weighted push-up	close	Push Up
+chest-dip	Chest dip	close	Bench Dips
+cable-chest-fly	Cable chest fly	close	Cable Bench Chest Fly
+low-to-high-fly	Low-to-high cable fly	close	Cable High-to-Low Fly
+high-to-low-fly	High-to-low cable fly	same	Cable High-to-Low Fly
+pec-deck-fly	Pec deck machine fly	same	Machine Pec Fly
+db-chest-fly	Dumbbell chest fly	same	Dumbbell Chest Fly
+floor-press-db	Dumbbell floor press	close	Floor Press
+band-chest-press	Band chest press	none	
+kb-floor-press	Kettlebell floor press	close	Double Kettlebell Floor Press
+barbell-row	Barbell row	same	Barbell Bent Over Row
+lat-pulldown	Lat pulldown	same	Lat Pulldown
+weighted-pull-up	Weighted pull-up	same	Weighted Pull Ups
+neutral-pullup	Neutral-grip pull-up	same	Neutral-Grip Pull-Up
+chin-up	Chin-up	same	Chin Ups
+assisted-pullup	Machine assisted pull-up	same	Machine Assisted Pull Up
+table-row	Table inverted row	close	Inverted Row
+towel-door-row	Towel door row	same	Towel Doorframe Row
+door-frame-row	Door frame row	none	
+chest-supported-row	Chest-supported DB row	same	Chest-Supported Dumbbell Row
+single-arm-db-row	Single-arm dumbbell row	same	Dumbbell Single Arm Row
+db-bent-over-row	Dumbbell bent-over row	close	Barbell Bent Over Row
+cable-seated-row	Seated cable row	same	Machine Seated Cable Row
+t-bar-row	T-bar row	same	Landmine T Bar Rows
+pendlay-row	Pendlay row	same	Pendlay Row
+machine-row	Seated machine row	close	Machine Seated Cable Row
+straight-arm-pulldown	Straight-arm pulldown	same	Straight-Arm Lat Pulldown
+inverted-row	Inverted bodyweight row	same	Inverted Row
+kb-gorilla-row	Kettlebell gorilla row	same	Kettlebell Gorilla Row
+band-row	Seated band row	same	Band Row
+band-pulldown	Band lat pulldown	close	Lat Pulldown
+seal-row	Barbell seal row	same	Seal Row
+meadows-row	Landmine single-arm row	none	
+back-extension	45-degree back extension	same	Machine 45 Degree Back Extension
+db-pullover	Dumbbell pullover	same	Dumbbell Pullover
+bb-shrug	Barbell shrug	same	Barbell Shrug
+ohp	Overhead press	same	Barbell Overhead Press
+seated-db-press	Seated dumbbell press	same	Dumbbell Seated Overhead Press
+arnold-press	Arnold dumbbell press	same	Arnold Press
+machine-shoulder-press	Machine shoulder press	close	Single-Arm Smith Machine Shoulder Press (seated, side-on)
+landmine-press	Half-kneeling landmine press	close	Landmine Press
+push-press	Barbell push press	none	
+kb-overhead-press	Single-arm kettlebell press	none	
+pike-push-up	Pike push-up	same	Pike Push-Up
+lateral-raise	Lateral raise	same	Dumbbell Lateral Raise
+cable-lateral-raise	Cable lateral raise	close	Leaning Cable Lateral Raise
+machine-lateral-raise	Machine lateral raise	same	Machine Lateral Raise
+band-lateral-raise	Band lateral raise	same	Band Lateral Raise
+face-pull	Cable face pull	same	Cable Bar Face Pull
+rear-delt-fly	Dumbbell rear delt fly	same	Dumbbell Rear Delt Fly
+reverse-pec-deck	Reverse pec deck fly	same	Reverse Pec Deck
+band-pull-apart	Band pull-apart	none	
+upright-row-cable	Cable upright row	same	Cable Upright Row
+front-raise-db	Dumbbell front raise	same	Dumbbell Front Raise
+bb-bicep-curl	Barbell bicep curl	same	Barbell Curl
+ez-bar-curl	EZ-bar curl	close	EZ Bar Preacher Curl
+db-bicep-curl	Alternating dumbbell curl	same	Dumbbell Curl
+hammer-curl	Dumbbell hammer curl	close	Dumbbell Hammer Preacher Curl
+incline-db-curl	Incline dumbbell curl	same	Dumbbell Incline Curl
+preacher-curl	Machine preacher curl	close	Dumbbell Preacher Curl
+cable-bicep-curl	Cable bicep curl	same	Cable Bar Curl
+concentration-curl	Concentration curl	same	Dumbbell Concentration Curl
+band-bicep-curl	Band bicep curl	same	Band Curl
+cable-tricep-pushdown	Cable tricep pushdown	close	Cable Rope Pushdown
+rope-tricep-pushdown	Rope tricep pushdown	same	Cable Rope Pushdown
+overhead-cable-ext	Overhead cable tricep extension	same	Cable Rope Overhead Tricep Extension
+db-overhead-tricep	Dumbbell overhead tricep extension	same	Dumbbell Seated Overhead Tricep Extension
+skullcrusher	EZ-bar skullcrusher	same	EZ Bar Skullcrusher
+close-grip-bench	Close-grip barbell bench press	same	Barbell Close Grip Bench Press
+bench-dip	Bench tricep dip	same	Bench Dips
+diamond-push-up	Diamond push-up	none	
+band-tricep-pushdown	Band tricep pushdown	none	
+reverse-curl	Barbell reverse curl	same	Reverse Grip Barbell Curl
+wrist-curl	Dumbbell wrist curl	same	Dumbbell Wrist Curl
+back-squat	Back squat	same	Barbell Squat
+front-squat	Front squat	same	Front Squat
+goblet-squat	Goblet squat	same	Dumbbell Goblet Squat
+kb-goblet-squat	Kettlebell goblet squat	same	Kettlebell Goblet Squat
+hack-squat	Machine hack squat	same	Machine Hack Squat
+leg-press	45-degree leg press	close	Single-Leg 45° Leg Press
+pendulum-squat	Pendulum squat	same	Pendulum Squat
+bodyweight-squat	Bodyweight squat	same	Bodyweight Squat
+box-squat	Barbell box squat	close	Barbell Squat
+rdl	Romanian deadlift	same	Barbell Romanian Deadlift
+db-rdl	Dumbbell Romanian deadlift	close	Kickstand Dumbbell Romanian Deadlift
+conv-deadlift	Conventional deadlift	same	Barbell Deadlift
+trap-bar-deadlift	Trap bar deadlift	same	Trap Bar Deadlift
+single-leg-rdl	Single-leg dumbbell RDL	same	Single-Leg Dumbbell Romanian Deadlift
+split-squat	Bulgarian split squat	same	Bulgarian Split Squat
+walking-lunge	Dumbbell walking lunge	same	Dumbbell Walking Lunges
+reverse-lunge	Reverse lunge	close	Barbell Reverse Lunge
+step-up	Dumbbell step-up	same	Dumbbell Step-Up (Low)
+leg-extension	Seated leg extension	none	
+leg-curl	Seated leg curl	same	Seated Leg Curl
+lying-leg-curl	Lying leg curl	same	Lying Leg Curl
+bw-split-squat	Bodyweight split squat	close	Bodyweight Squat
+bw-reverse-lunge	Bodyweight reverse lunge	close	Bodyweight Deficit Reverse Lunge
+chair-split-squat	Rear-foot-elevated split squat	same	Bulgarian Split Squat
+sissy-squat	Assisted sissy squat	same	Sissy Squat
+bw-single-leg-rdl	Bodyweight single-leg RDL	close	Single-Leg Dumbbell Romanian Deadlift
+sliding-leg-curl	Sliding leg curl	none	
+nordic-negative	Nordic curl negative	close	Nordic Hamstring Curl
+hamstring-walkout	Hamstring walkout	none	
+nordic-curl	Nordic hamstring curl	same	Nordic Hamstring Curl
+calf-raise	Standing calf raise	same	Standing Calf Raise (Machine)
+seated-calf-raise	Seated calf raise	same	Seated Calf Raise
+single-leg-db-calf-raise	Single-leg dumbbell calf raise	same	Dumbbell Single Leg Calf Raise
+leg-press-calf-raise	Leg press calf raise	same	Leg Press Calf Raise
+hip-thrust	Barbell hip thrust	same	Barbell Hip Thrust
+glute-bridge	Bodyweight glute bridge	same	Glute Bridge
+single-leg-bridge	Single-leg glute bridge	same	Single Leg Glute Bridge
+cable-pull-through	Cable pull-through	same	Cable Pull Through
+kb-swing	Kettlebell swing	same	Kettlebell Swing
+cable-glute-kickback	Cable glute kickback	close	Glute Kickback Machine
+hip-abduction	Seated hip abduction machine	same	Machine Hip Abduction
+banded-lateral-walk	Banded monster walk	same	Banded Monster Walk
+sumo-deadlift	Sumo deadlift	same	Sumo Deadlift
+curtsy-lunge	Dumbbell curtsy lunge	close	Dumbbell Goblet Alternating Curtsy Lunge
+front-plank	Forearm plank	close	Hand Plank
+side-plank	Side plank	same	Elbow Side Plank
+dead-bug	Dead bug	same	Dead Bug
+hollow-body-hold	Hollow body hold	same	Hollow Body Hold
+hanging-knee-raise	Hanging knee raise	same	Hanging Knee Raises
+hanging-leg-raise	Hanging straight-leg raise	same	Hanging Leg Raise
+cable-crunch	Kneeling cable crunch	same	Kneeling Cable Crunch
+pallof-press	Cable Pallof press	same	Cable Pallof Press
+band-pallof-press	Band Pallof press	same	Pallof Press
+cable-woodchop	Cable woodchop	close	Cable Chop
+ab-wheel-rollout	Ab wheel rollout	close	Suspension Kneeling Rollout
+bicycle-crunch	Bicycle crunch	same	Bicycle Crunches
+russian-twist	Russian twist	same	Bodyweight Russian Twist
+farmers-carry	Dumbbell farmer’s carry	same	Dumbbell Farmer Carry
+suitcase-carry	Kettlebell suitcase carry	same	Kettlebell Suitcase Carry
+overhead-carry	Kettlebell overhead carry	none	
+run-thresh	Threshold intervals (4 x 1km)	close	Running Intervals
+run-z2	Zone 2 aerobic run	close	Treadmill Run
+tempo-run	Tempo run (20 min)	same	Tempo Run
+hill-sprints	Hill sprints	none	
+zone2-bike	Zone 2 stationary bike	close	Assault Bike
+assault-bike-intervals	Air bike intervals	close	Assault Bike
+rowing-erg	Rowing machine (2km / intervals)	same	Steady-State Rowing Machine
+ski-erg	SkiErg intervals	close	Running Intervals
+skipping-rope	Skipping rope	none	
+box-jump	Box jump	same	Box Jump
+burpee	Burpee	same	Burpee
+sled-push	Sled push	same	Sled Push
+kb-clean-press	Kettlebell clean & press	same	Kettlebell Clean & Press (Double)
+thruster-db	Dumbbell thruster	same	Dumbbell Thruster
+worlds-greatest-stretch	World’s greatest stretch	close	Spiderman Stretch
+cat-cow	Cat-cow thoracic flow	close	Cat-Camel
+90-90-hip-switch	90/90 hip switches	same	90/90 Hip Switches
+couch-stretch	Kneeling couch stretch	close	Suspension Half-Kneeling Hip Flexor Stretch
+thoracic-open-book	Side-lying thoracic open book	close	Open Book Rotation
+band-shoulder-dislocate	Band shoulder pass-through	close	Broomstick Pass-Throughs
+ankle-knee-to-wall	Knee-to-wall ankle mobilisation	close	Knee-to-Wall Test (weight-bearing ankle dorsiflexion lunge)
+pigeon-stretch	Glute pigeon stretch	none	
+downward-dog	Downward dog calf & hamstring stretch	none	
+childs-pose-lat	Child’s pose lat stretch	none	
+run-distance	Run	close	Treadmill Run
+run-minutes	Run	close	Treadmill Run
+row-distance	Row	close	Steady-State Rowing Machine
+ski-distance	Ski erg	same	Ski Erg
+row-calories	Row	close	Steady-State Rowing Machine
+bike-calories	Bike	close	Assault Bike
+shuttle-run	Shuttle run	none	
+sled-push-distance	Weighted sled push	same	Sled Push
+sled-pull-distance	Weighted sled pull	same	Sled Pull
+burpee-broad-jump	Burpee broad jump	none	
+farmers-carry-distance	Farmer’s carry	same	Kettlebell Farmers Carry
+backpack-carry	Loaded backpack carry	none	
+sandbag-lunge	Sandbag lunge	none	
+lunge-distance	Walking lunge	same	Walking Lunge
+wall-ball	Wall ball	same	Wall Ball
+med-ball-slam	Medicine ball slam	none	
+med-ball-rotation	Medicine ball rotational throw	none	
+jump-squat	Jump squat	same	Jump Squats
+broad-jump	Broad jump	same	Broad Jump
+plyo-push-up	Plyo push-up	none	
+power-clean	Power clean	close	Hang Power Clean
+db-snatch	Dumbbell snatch	same	Single-Arm DB Snatch
+box-jump-over	Box jump over	close	Box Jump
+burpee-reps	Burpee for reps	same	Burpee
+mountain-climber	Mountain climber	same	Mountain Climber
+wall-walk	Wall walk	none	
+handstand-hold	Wall handstand hold	none	
+toes-to-bar	Toes to bar	same	Toes-to-Bar
+conditioning-round	Conditioning round	none	
+ride-minutes	Bike ride	close	Assault Bike
+swim-minutes	Pool swim	close	Freestyle Swim
+walk-minutes	Brisk walk	close	Incline Treadmill Walk
+hike-minutes	Hike	none	
+row-minutes	Rowing machine	same	Steady-State Rowing Machine
+mobility-flow	Mobility flow	none	
+sport-boxing	Boxing class	none	
+sport-run	Club run	close	Treadmill Run
+sport-class	Fitness class	none	
+sport-ride	Ride	close	Steady State Ride
+sport-walk	Walk	close	Incline Treadmill Walk
+sport-swim	Swim	close	Freestyle Swim
+sport-team	Team sport	none	
+sport-other	Other sport	none	
+bench-rounds-12	Benchmark: twelve-minute rounds	none	
+bench-row-10	Benchmark: ten-minute row	none	
+bench-bike-5	Benchmark: five-minute bike	none	
+bench-thruster-8	Benchmark: eight-minute thrusters	none	

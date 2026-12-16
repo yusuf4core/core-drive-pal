@@ -59,7 +59,7 @@ export const USER_TABLES: Array<[table: string, owner: string, order?: string, t
   ["friendships", "requester_id"], ["blocks", "user_id"], ["nudges", "user_id"], ["posts", "user_id"], ["post_photos", "user_id"], ["post_likes", "user_id"], ["post_comments", "user_id"], ["hidden_items", "user_id"], ["reports", "user_id"],
   ["group_members", "user_id", "joined_at"], ["group_invites", "from_id"], ["group_leader_awards", "user_id"],
   ["chat_members", "user_id", "joined_at", "chat_id"], ["messages", "user_id"], ["message_reactions", "user_id", "created_at", "message_id"],
-  ["challenge_members", "user_id", "joined_at", "challenge_id"], ["one_on_ones", "challenger_id"], ["one_on_one_scores", "user_id", "updated_at", "one_on_one_id"], ["member_warnings", "user_id"], ["squad_suspensions", "user_id", "created_at", "user_id"],
+  ["challenge_members", "user_id", "joined_at", "challenge_id"], ["one_on_ones", "challenger_id"], ["one_on_one_scores", "user_id", "updated_at", "one_on_one_id"], ["together_sessions", "host_id"], ["together_members", "user_id", "joined_at", "session_id"], ["together_invites", "user_id", "created_at", "session_id"], ["member_warnings", "user_id"], ["squad_suspensions", "user_id", "created_at", "user_id"],
   ["feedback", "user_id"], ["error_logs", "user_id"], ["bug_reports", "user_id"],
   ["health_connections", "user_id"], ["daily_health", "user_id"],
 ];

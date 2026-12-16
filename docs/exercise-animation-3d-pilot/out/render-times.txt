@@ -1,0 +1,10 @@
+back-squat.male.three-quarter RENDERED 123 frames in 693.3 s, 5.64 s per frame
+back-squat.male.side RENDERED 123 frames in 725.3 s, 5.90 s per frame
+romanian-deadlift.male.three-quarter RENDERED 144 frames in 895.4 s, 6.22 s per frame
+romanian-deadlift.male.side RENDERED 144 frames in 985.6 s, 6.84 s per frame
+pull-up.male.three-quarter RENDERED 114 frames in 566.0 s, 4.96 s per frame
+back-squat.female.three-quarter RENDERED 123 frames in 864.0 s, 7.02 s per frame
+back-squat.female.side RENDERED 123 frames in 1005.8 s, 8.18 s per frame
+romanian-deadlift.female.three-quarter RENDERED 144 frames in 813.4 s, 5.65 s per frame
+romanian-deadlift.female.side RENDERED 144 frames in 900.7 s, 6.25 s per frame
+pull-up.female.three-quarter RENDERED 114 frames in 903.8 s, 7.93 s per frame

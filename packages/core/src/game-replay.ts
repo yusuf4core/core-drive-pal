@@ -12,6 +12,7 @@
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
 import { oneOnOneAwards, type OneOnOneOutcome } from "./one-on-one.ts";
+import { togetherAwards, type TogetherWorkout } from "./together.ts";
 import { earnsXp } from "./activity-sources.ts";
 import {
   awardXp,
@@ -33,7 +34,7 @@ import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { isTrainingDay as isPlanDay } from "./next-up.ts";
 import type { Programme } from "./programmes.ts";
 import { isBodyResponse } from "./body-response.ts";
-import { streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
+import { dayStart, DEFAULT_TIME_ZONE, streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
 import { activityById, extraActivityKcal } from "./activities.ts";
 import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
@@ -126,7 +127,7 @@ export type ReplayInput = {
 };
 
 /** An XP award from Squad, by the row behind it (challenge_members, one_on_ones or group_leader_awards). */
-export type SocialAward = { id: string; type: "challenge_finish" | "challenge_win" | "group_leader"; label: string; date: string; at: number };
+export type SocialAward = { id: string; type: "challenge_finish" | "challenge_win" | "group_leader" | "train_together"; label: string; date: string; at: number };
 
 /** What each day held, for challenges: the cores closed and the workouts finished. */
 export type ReplayDay = { cores: CoreId[]; workouts: number };
@@ -502,6 +503,8 @@ export type ReplayRows = {
   /** Settled 1v1s the member was in: their own score and how it ended for them (one-on-one.ts). */
   oneOnOneResults?: Array<{ id: string; settled_at: string; outcome: OneOnOneOutcome; score: number }> | null;
   leaderAwards?: Array<{ id: string; window_end: string; group_name?: string | null }> | null;
+  /** Workouts the member linked to a training-together session, with the minutes they count for (together.ts). */
+  togetherWorkouts?: TogetherWorkout[] | null;
   /** The active plan's days, as plan_sessions rows. */
   plan?: { programme_id: string; plan_sessions: Array<{ day_id: string; day_label: string; plan_exercises: Array<{ exercise_id: string; is_lower: boolean }> }> } | null;
   water: Array<{ id: string; logged_on: string; amount_ml: number; created_at: string }>;
@@ -673,8 +676,16 @@ export function replayInputFromRows(rows: ReplayRows, nowMs: number): ReplayInpu
 }
 
 /** Squad's XP awards, by their rows' ids, so each is earned once whatever happens to the row later. */
-export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" | "oneOnOneResults" | "leaderAwards">): SocialAward[] {
+export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" | "oneOnOneResults" | "leaderAwards" | "togetherWorkouts">): SocialAward[] {
   return [
+    // Once a day, keyed by the day, so a second session that day earns nothing more.
+    ...togetherAwards(rows.togetherWorkouts ?? []).map((t): SocialAward => {
+      // On the member's UK day (the workout's date), when the workout that earned it finished; with no finish time, the
+      // start of that UK day. Noon UTC was used before, and a replay drops anything still to come, so a morning
+      // session's bonus waited until the afternoon.
+      const at = t.at ?? dayStart(t.date, DEFAULT_TIME_ZONE);
+      return { id: t.key, type: "train_together", label: "Trained together", date: t.date, at };
+    }),
     ...(rows.oneOnOneResults ?? []).flatMap((r): SocialAward[] => {
       const at = Date.parse(r.settled_at);
       const won = oneOnOneAwards(r.outcome, r.score);

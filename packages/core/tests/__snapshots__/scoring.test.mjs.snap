@@ -92,6 +92,7 @@ exports[`scoring versions a version’s rules never change once it is out 1`] = 
     "challenge_finish",
     "challenge_win",
     "group_leader",
+    "train_together",
   ],
   "standards": {
     "ageFactor": {
@@ -160,7 +161,7 @@ exports[`scoring versions a version’s rules never change once it is out 1`] = 
     "perfect_day": "50/1/day",
     "protein_target_hit": "25/1/day/everyday",
     "rest_day_logged": "15/1/day/everyday",
-    "train_together": "20/2/day",
+    "train_together": "20/1/day",
     "water_target_hit": "10/1/day/everyday",
     "weekly_quest": "100/2/week",
     "workout_finished": "50/2/day/everyday",

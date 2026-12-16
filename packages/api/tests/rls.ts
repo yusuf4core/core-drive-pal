@@ -609,6 +609,23 @@ async function squadPartTwo() {
   record("one_on_ones", "members cannot run the hourly job", (await rpc(d, "run_one_on_ones")).error !== null);
   record("one_on_ones", "blocked members cannot challenge each other", (await rpc(e, "start_one_on_one", { friend: g.id, what: "cores" })).error !== null);
 
+  // Training together: only members of a session see it and its live strip. Every write goes through the functions.
+  const tog = await rpc(d, "start_together", { what: "strength" });
+  const togRow = (tog.data as Array<{ id: string; code: string }> | null)?.[0];
+  const togId = togRow?.id ?? "";
+  record("together_sessions", "a member starts one", togId !== "", tog.error?.message);
+  record("together_sessions", "cannot be made by hand", (await d.client.from("together_sessions").insert({ host_id: d.id, code: "ABCDEF" })).error?.code === "42501");
+  record("together_members", "a friend joins with the code", (await rpc(e, "join_together", { join_code: togRow?.code, what: "row" })).data === togId);
+  record("together_members", "a stranger cannot join", (await rpc(f, "join_together", { join_code: togRow?.code, what: "run" })).error !== null);
+  record("together_members", "blocked members cannot join", (await rpc(g, "join_together", { join_code: togRow?.code, what: "run" })).error !== null);
+  record("together_sessions", "members see it, nobody else", (await rows(d, "together_sessions", "id", togId)).length === 1 && (await rows(e, "together_sessions", "id", togId)).length === 1 && (await rows(f, "together_sessions", "id", togId)).length === 0 && (await rows(g, "together_sessions", "id", togId)).length === 0);
+  record("together_members", "only members see the live strip", (await rows(e, "together_members", "session_id", togId)).length === 2 && (await rows(f, "together_members", "session_id", togId)).length === 0 && (await rows(g, "together_members", "session_id", togId)).length === 0 && ((await rpc(f, "together_session", { s: togId })).data as unknown[] | null)?.length === 0);
+  record("together_members", "nobody writes the strip by hand", denied(await e.client.from("together_members").update({ sets: 99 }).eq("session_id", togId).select()) && (await f.client.from("together_members").insert({ session_id: togId, user_id: f.id, activity: "run" })).error?.code === "42501");
+  record("together_members", "each member writes only their own line", !(await rpc(e, "together_live", { s: togId, sets_done: 3 })).error && (await rpc(f, "together_live", { s: togId, sets_done: 3 })).error !== null);
+  record("together_invites", "nobody invites by hand", (await d.client.from("together_invites").insert({ session_id: togId, user_id: f.id, invited_by: d.id })).error?.code === "42501");
+  record("together_members", "nobody links someone else's workout", (await rpc(f, "link_together_workout", { s: togId, w: crypto.randomUUID() })).error !== null);
+  await rpc(d, "leave_together", { s: togId, end_for_all: true });
+
   // The moderation queue: admins only.
   await admin.from("held_items").insert({ kind: "message", user_id: g.id, target_id: chat, content: { body: "held" }, reasons: ["harassment"] });
   for (const table of ["admins", "held_items", "moderation_actions"]) record(table, "members cannot read it", denied(await d.client.from(table).select("*")));

@@ -2,12 +2,14 @@ import type { SquadComment } from "@4core/api";
 import { COMMENT_MAX } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
 import { setText } from "@4core/core/workout-session";
+import { trainedWithLabel } from "@4core/core/together";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Ellipsis, Send, Trophy } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePostTogetherLabels } from "@/data/together";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Avatar } from "@/components/squad/Avatar";
 import { PostCard } from "@/components/squad/PostCard";
@@ -29,6 +31,7 @@ export default function PostScreen() {
   const post = usePost(id);
   const comments = useComments(id);
   const p = post.data;
+  const label = usePostTogetherLabels(p ? [p.id] : []).data?.get(id);
   if (!p) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
@@ -41,7 +44,7 @@ export default function PostScreen() {
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: "Post" }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
-        <PostCard post={p} onGone={() => router.back()} />
+        <PostCard post={p} together={label ? trainedWithLabel(label.names, label.others) : null} onGone={() => router.back()} />
         {p.workout.prs.length ? (
           <Card style={{ backgroundColor: c.accentSoft, gap: space.xs, padding: space.lg }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

@@ -41,6 +41,8 @@ import {
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { finishAnywayTitle, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { LoggerTogether } from "@/components/together/TogetherStrip";
+import { useFormat } from "@/lib/units";
 import { useKeepAwake } from "expo-keep-awake";
 import { sessionTypeForWorkout } from "@4core/core/music";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
@@ -122,6 +124,9 @@ function Logger({ w }: { w: LiveWorkout }) {
   const music = musicOpen ?? musicApp !== null;
   // Large text does not fit between the buttons, so the time and sets take their own line under them.
   const stacked = useWindowDimensions().fontScale > 1.3;
+  // For the training-together strip: the last weight lifted on the exercise in focus (shown only if the member says so).
+  const fmt = useFormat();
+  const lastWeight = [...(focused(w).exercise?.sets ?? [])].reverse().find((s) => s.done && s.weightKg > 0)?.weightKg ?? null;
   const clock = `${formatClock(elapsedSec(w, now))} · ${done} ${done === 1 ? "set" : "sets"}`;
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
@@ -208,6 +213,8 @@ function Logger({ w }: { w: LiveWorkout }) {
       ) : null}
 
       <KeyboardScroll contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
+        {/* Training together: everyone in the session, in the theme's colours, above the sets. */}
+        <LoggerTogether workoutId={w.id} exercise={focused(w).exercise?.name ?? null} sets={workingSetsDone(w.exercises)} weight={lastWeight === null ? null : fmt.weight(lastWeight)} restEndsAt={w.rest?.endsAt ?? null} />
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
         <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </KeyboardScroll>

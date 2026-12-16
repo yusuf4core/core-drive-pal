@@ -5,9 +5,10 @@ import { Avatar } from "@/components/squad/Avatar";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { confirmBlock } from "@/components/squad/PostCard";
 import { useFriendActions, useSquadPeople } from "@/data/squad";
+import { useMyTogether, useTogetherActions } from "@/data/together";
 import { Button, EmptyState, ListGroup, ListRow, radius, space, Text, useColours, useToast } from "@/ui";
 
-/** A friend's card: first name, username, photo, streak, level, league and weekly XP. Nothing else. A 1v1 starts here. */
+/** A friend's card: first name, username, photo, streak, level, league and weekly XP. Nothing else. A 1v1 and training together start here. */
 export default function FriendCard() {
   const c = useColours();
   const toast = useToast();
@@ -15,6 +16,8 @@ export default function FriendCard() {
   const people = useSquadPeople();
   const { nudge, remove, block } = useFriendActions();
   const p = people.data?.find((x) => x.id === id && x.relation === "friend");
+  const { current } = useMyTogether();
+  const { invite } = useTogetherActions();
   const failed = () => toast("That didn’t work. Check your connection.", "error");
   if (!p) return <SheetScreen title="Friend">{people.isPending ? null : <EmptyState title="Not in your friends" body="They may have left Squad." />}</SheetScreen>;
 
@@ -43,6 +46,15 @@ export default function FriendCard() {
         variant="secondary"
         label={`Challenge ${p.firstName} to a 1v1`}
         onPress={() => { router.back(); router.push({ pathname: "/squad/challenge/new", params: { kind: "one-on-one", friendId: p.id } }); }}
+      />
+      <Button
+        variant="secondary"
+        label={current ? `Invite ${p.firstName} to train together` : `Train together with ${p.firstName}`}
+        loading={invite.isPending}
+        onPress={() => {
+          if (!current) { router.back(); router.push({ pathname: "/together", params: { invite: p.id } }); return; }
+          invite.mutate({ sessionId: current.id, friendId: p.id }, { onSuccess: (r) => toast(r.ok ? `${p.firstName} is invited.` : r.reason, r.ok ? undefined : "error"), onError: failed });
+        }}
       />
       <Button
         variant="secondary"

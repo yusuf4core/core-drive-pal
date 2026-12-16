@@ -2673,6 +2673,139 @@ export type Database = {
         }
         Relationships: []
       }
+      together_invites: {
+        Row: {
+          created_at: string
+          invited_by: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          invited_by: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          invited_by?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "together_invites_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "together_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      together_members: {
+        Row: {
+          activity: string
+          distance_m: number
+          elapsed_sec: number
+          exercise: string | null
+          finished_at: string | null
+          joined_at: string
+          left_at: string | null
+          removed: boolean
+          session_id: string
+          sets: number
+          show_weights: boolean
+          updated_at: string
+          user_id: string
+          weight: string | null
+          workout_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity: string
+          distance_m?: number
+          elapsed_sec?: number
+          exercise?: string | null
+          finished_at?: string | null
+          joined_at?: string
+          left_at?: string | null
+          removed?: boolean
+          session_id: string
+          sets?: number
+          show_weights?: boolean
+          updated_at?: string
+          user_id: string
+          weight?: string | null
+          workout_id?: string | null
+        }
+        Update: {
+          activity?: string
+          distance_m?: number
+          elapsed_sec?: number
+          exercise?: string | null
+          finished_at?: string | null
+          joined_at?: string
+          left_at?: string | null
+          removed?: boolean
+          session_id?: string
+          sets?: number
+          show_weights?: boolean
+          updated_at?: string
+          user_id?: string
+          weight?: string | null
+          workout_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "together_members_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "together_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      together_sessions: {
+        Row: {
+          closes_at: string
+          code: string
+          created_at: string
+          ended_at: string | null
+          follow: Json | null
+          host_id: string
+          id: string
+          rest_until: string | null
+          shared_rest: boolean
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at?: string
+          code: string
+          created_at?: string
+          ended_at?: string | null
+          follow?: Json | null
+          host_id: string
+          id?: string
+          rest_until?: string | null
+          shared_rest?: boolean
+          status?: string
+        }
+        Update: {
+          closes_at?: string
+          code?: string
+          created_at?: string
+          ended_at?: string | null
+          follow?: Json | null
+          host_id?: string
+          id?: string
+          rest_until?: string | null
+          shared_rest?: boolean
+          status?: string
+        }
+        Relationships: []
+      }
       user_badges: {
         Row: {
           badge_id: string
@@ -3162,11 +3295,27 @@ export type Database = {
         }[]
       }
       invite_to_group: { Args: { friend: string; g: string }; Returns: boolean }
+      invite_together: {
+        Args: { friend: string; s: string }
+        Returns: undefined
+      }
       join_challenge: { Args: { c: string }; Returns: boolean }
       join_group_by_code: { Args: { code: string }; Returns: string }
+      join_together: {
+        Args: { join_code: string; what: string }
+        Returns: string
+      }
       leave_challenge: { Args: { c: string }; Returns: undefined }
       leave_chat: { Args: { chat: string }; Returns: undefined }
       leave_group: { Args: { g: string }; Returns: undefined }
+      leave_together: {
+        Args: { end_for_all?: boolean; s: string }
+        Returns: undefined
+      }
+      link_together_workout: {
+        Args: { s: string; w: string }
+        Returns: undefined
+      }
       mark_chat_read: { Args: { chat: string }; Returns: undefined }
       member_by_code: {
         Args: { code: string }
@@ -3328,6 +3477,19 @@ export type Database = {
           warning_id: string
         }[]
       }
+      my_together: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          created_at: string
+          follow: Json
+          host_name: string
+          invited: boolean
+          rest_until: string
+          session_id: string
+          shared_rest: boolean
+        }[]
+      }
       nudge: { Args: { target: string }; Returns: boolean }
       open_direct_chat: { Args: { friend: string }; Returns: string }
       react_to_message: {
@@ -3423,6 +3585,60 @@ export type Database = {
           p_marketing_consent?: boolean
         }
         Returns: boolean
+      }
+      start_together: {
+        Args: { follow_day?: Json; rest?: boolean; what: string }
+        Returns: {
+          code: string
+          id: string
+        }[]
+      }
+      together_labels: {
+        Args: { workout_ids: string[] }
+        Returns: {
+          names: string[]
+          others: number
+          workout_id: string
+        }[]
+      }
+      together_live: {
+        Args: {
+          distance?: number
+          done?: boolean
+          elapsed?: number
+          exercise_now?: string
+          s: string
+          sets_done?: number
+          show_weight?: boolean
+          weight_now?: string
+        }
+        Returns: undefined
+      }
+      together_rest: {
+        Args: { s: string; seconds: number }
+        Returns: undefined
+      }
+      together_session: {
+        Args: { s: string }
+        Returns: {
+          activity: string
+          avatar: string
+          distance_m: number
+          elapsed_sec: number
+          exercise: string
+          finished: boolean
+          first_name: string
+          host: boolean
+          left_at: string
+          me: boolean
+          sets: number
+          source: string
+          user_id: string
+          weight: string
+          workout_id: string
+          workout_m: number
+          workout_sec: number
+        }[]
       }
       username_available: {
         Args: { candidate: string; for_user?: string }
