@@ -1,7 +1,7 @@
 // Training together: start a session, join it with its code, invite a friend, the live strip, the workout each member
 // logs for it, and "Trained with" labels. The rules are packages/core/src/together.ts; the database keeps the same
 // limits (supabase/migrations/20261231120000_together.sql).
-import { JOIN_REFUSAL_TEXT, joinRefusalFrom, type LiveMember } from "@4core/core/together";
+import { type ImportedWorkout, JOIN_REFUSAL_TEXT, joinRefusalFrom, type LiveMember } from "@4core/core/together";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { unwrap, type Db } from "./client";
 import { TRY_AGAIN } from "./squad-call";
@@ -146,6 +146,20 @@ export async function togetherLabels(db: Db, workoutIds: string[]): Promise<Map<
   if (!workoutIds.length) return new Map();
   const rows = unwrap(await db.rpc("together_labels", { workout_ids: workoutIds }));
   return new Map(rows.map((r) => [r.workout_id, { names: r.names ?? [], others: r.others }]));
+}
+
+/** The member's own workouts imported from connected apps since a time, for "Add from watch or app". Strava's are left
+ * out here too. */
+export async function importedWorkoutsSince(db: Db, since: number): Promise<ImportedWorkout[]> {
+  const rows = unwrap(await db.from("workouts").select("id, title, imported_from, started_at, duration_min, cardio_sessions(duration_sec, distance_km)")
+    .not("imported_from", "is", null).neq("imported_from", "Strava").gte("started_at", new Date(since).toISOString()).order("started_at", { ascending: false }).limit(20));
+  return rows.map((r) => {
+    const c = (r.cardio_sessions as Array<{ duration_sec: number | null; distance_km: number | null }> | null)?.[0];
+    return {
+      id: r.id, title: r.title, source: r.imported_from ?? "", startedAt: Date.parse(r.started_at ?? ""), durationMin: r.duration_min,
+      cardioSec: c?.duration_sec ?? null, distanceM: c?.distance_km != null ? Math.round(c.distance_km * 1000) : null, linked: false,
+    };
+  });
 }
 
 /** "Trained with" labels for feed posts, by post id, from each post's workout. */

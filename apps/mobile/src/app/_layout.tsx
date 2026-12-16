@@ -286,6 +286,7 @@ function RootStack() {
           <Stack.Screen name="together/index" options={sheet(c, [1])} />
           <Stack.Screen name="together/join" options={sheet(c, [1])} />
           <Stack.Screen name="together/invite" options={sheet(c, [0.75, 1])} />
+          <Stack.Screen name="together/import" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="together/indoor" options={{ ...sheet(c, [1]), gestureEnabled: false }} />
           <Stack.Screen name="together/summary" options={sheet(c, [1])} />
           <Stack.Screen name="settings/moderation" />

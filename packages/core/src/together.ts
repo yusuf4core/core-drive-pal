@@ -276,6 +276,19 @@ export function workoutInSession(startedAt: number, sessionStart: number, closes
   return startedAt >= sessionStart - 30 * 60_000 && startedAt <= closesAt;
 }
 
+/** A workout imported from a connected app (watch or phone health app), as "Add from watch or app" lists it. */
+export type ImportedWorkout = { id: string; title: string; source: string; startedAt: number; durationMin: number; cardioSec: number | null; distanceM: number | null; linked: boolean };
+
+/**
+ * The imported workouts a member may add to a session: from a connected app, never Strava (whose data earns no XP and
+ * is never shown to the group), started in the session's time and not already linked. Newest first.
+ */
+export function importChoices(rows: readonly ImportedWorkout[], sessionStart: number, closesAt: number): ImportedWorkout[] {
+  return rows
+    .filter((r) => r.source !== "Strava" && !r.linked && workoutInSession(r.startedAt, sessionStart, closesAt))
+    .sort((a, b) => b.startedAt - a.startedAt);
+}
+
 /** The minutes a workout counts for: the cardio's time when it has one, otherwise the workout's own. */
 export const togetherMinutes = (durationMin: number, cardioSec: number | null | undefined) =>
   cardioSec != null && cardioSec > 0 ? cardioSec / 60 : durationMin;

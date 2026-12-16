@@ -1,7 +1,7 @@
 // Training together on the phone: the member's open session and invites, everyone in a session (live through Supabase
 // Realtime), and what the member sends for the live strip. Rules are packages/core/src/together.ts.
 import {
-  inviteTogether, joinTogether, leaveTogether, linkTogetherWorkout, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startTogether, togetherLabels, togetherMembers,
+  importedWorkoutsSince, inviteTogether, joinTogether, leaveTogether, linkTogetherWorkout, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startTogether, togetherLabels, togetherMembers,
   watchTogether, type TogetherMember, type TogetherOpen,
 } from "@4core/api";
 import type { ProgrammeDay } from "@4core/core/programmes";
@@ -96,4 +96,10 @@ export function usePostTogetherLabels(postIds: string[]) {
     enabled: uid !== null && ids.length > 0,
     staleTime: 5 * 60_000,
   });
+}
+
+/** Workouts imported from connected apps since a time (not Strava), for "Add from watch or app". */
+export function useImportedSince(since: number | null) {
+  const uid = useUid();
+  return useQuery({ queryKey: [uid ?? "-", "together", "imported", since], queryFn: () => importedWorkoutsSince(db, since!), enabled: uid !== null && since !== null });
 }
