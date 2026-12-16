@@ -1,0 +1,644 @@
+{
+ "back-squat.female": {
+  "status": "needs coach review",
+  "rules": [
+   {
+    "rule": "Bar stays over the midfoot (cm, + is forward)",
+    "pass": true,
+    "got": "-0.0 to 0.0",
+    "want": "-5 to 5, every frame"
+   },
+   {
+    "rule": "Feet planted: ankle drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Heels and balls of the feet stay down: ball drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Knee flexion at the bottom",
+    "pass": true,
+    "got": "123",
+    "want": "peak 110 to 130"
+   },
+   {
+    "rule": "Hip flexion at the bottom (side view: thigh and trunk)",
+    "pass": true,
+    "got": "129",
+    "want": "peak 115 to 135"
+   },
+   {
+    "rule": "Ankle dorsiflexion at the bottom",
+    "pass": true,
+    "got": "31",
+    "want": "peak 20 to 38"
+   },
+   {
+    "rule": "Trunk lean never past 50\u00b0",
+    "pass": true,
+    "got": "19 to 40",
+    "want": "-5 to 50, every frame"
+   },
+   {
+    "rule": "Hip crease at or below the top of the knee at the bottom (cm, hip joint below knee joint)",
+    "pass": true,
+    "got": "1.4",
+    "want": "0 to 12 at bottom"
+   },
+   {
+    "rule": "Standing tall at the top: knee",
+    "pass": true,
+    "got": "1.8",
+    "want": "-5 to 5 at top"
+   },
+   {
+    "rule": "Knees track over the toes (\u00b0 between knee line and foot line, seen from above)",
+    "pass": true,
+    "got": "0.0 to 3.6",
+    "want": "0 to 12, every frame"
+   },
+   {
+    "rule": "Knees do not cave in at the bottom (cm the knee sits outside the ankle)",
+    "pass": true,
+    "got": "5.3",
+    "want": "0 to 15 at bottom"
+   },
+   {
+    "rule": "Grip: hands outside the shoulders (grip width / shoulder width)",
+    "pass": true,
+    "got": "2.0 to 2.0",
+    "want": "1.3 to 2.0, every frame"
+   },
+   {
+    "rule": "Bar rests on the upper back (cm gap, cloth included)",
+    "pass": true,
+    "got": "1.4 to 1.5",
+    "want": "-0.8 to 2.0, every frame"
+   },
+   {
+    "rule": "Hands closed on the bar (cm gap, palm and fingers)",
+    "pass": true,
+    "got": "-0.1 to -0.1",
+    "want": "-0.8 to 1.0, every frame"
+   },
+   {
+    "rule": "Lowering is slower than lifting",
+    "pass": true,
+    "got": "2.0 s down, 1.2 s up",
+    "want": "down at least as long as up"
+   },
+   {
+    "rule": "Nothing goes through the floor (cm)",
+    "pass": true,
+    "got": "-0.4",
+    "want": "lowest point at or above -0.6"
+   },
+   {
+    "rule": "Smooth: no bone turns faster than 400\u00b0/s",
+    "pass": true,
+    "got": "162\u00b0/s (thigh_l, frame 14)",
+    "want": "at most 400\u00b0/s"
+   },
+   {
+    "rule": "Loop closes (last frame meets the first, cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   }
+  ]
+ },
+ "back-squat.male": {
+  "status": "needs coach review",
+  "rules": [
+   {
+    "rule": "Bar stays over the midfoot (cm, + is forward)",
+    "pass": true,
+    "got": "-0.0 to 0.0",
+    "want": "-5 to 5, every frame"
+   },
+   {
+    "rule": "Feet planted: ankle drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Heels and balls of the feet stay down: ball drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Knee flexion at the bottom",
+    "pass": true,
+    "got": "123",
+    "want": "peak 110 to 130"
+   },
+   {
+    "rule": "Hip flexion at the bottom (side view: thigh and trunk)",
+    "pass": true,
+    "got": "130",
+    "want": "peak 115 to 135"
+   },
+   {
+    "rule": "Ankle dorsiflexion at the bottom",
+    "pass": true,
+    "got": "31",
+    "want": "peak 20 to 38"
+   },
+   {
+    "rule": "Trunk lean never past 50\u00b0",
+    "pass": true,
+    "got": "18 to 41",
+    "want": "-5 to 50, every frame"
+   },
+   {
+    "rule": "Hip crease at or below the top of the knee at the bottom (cm, hip joint below knee joint)",
+    "pass": true,
+    "got": "1.6",
+    "want": "0 to 12 at bottom"
+   },
+   {
+    "rule": "Standing tall at the top: knee",
+    "pass": true,
+    "got": "1.7",
+    "want": "-5 to 5 at top"
+   },
+   {
+    "rule": "Knees track over the toes (\u00b0 between knee line and foot line, seen from above)",
+    "pass": true,
+    "got": "0.0 to 2.0",
+    "want": "0 to 12, every frame"
+   },
+   {
+    "rule": "Knees do not cave in at the bottom (cm the knee sits outside the ankle)",
+    "pass": true,
+    "got": "6.2",
+    "want": "0 to 15 at bottom"
+   },
+   {
+    "rule": "Grip: hands outside the shoulders (grip width / shoulder width)",
+    "pass": true,
+    "got": "1.8 to 1.8",
+    "want": "1.3 to 2.0, every frame"
+   },
+   {
+    "rule": "Bar rests on the upper back (cm gap, cloth included)",
+    "pass": true,
+    "got": "0.4 to 0.4",
+    "want": "-0.8 to 2.0, every frame"
+   },
+   {
+    "rule": "Hands closed on the bar (cm gap, palm and fingers)",
+    "pass": true,
+    "got": "-0.6 to -0.6",
+    "want": "-0.8 to 1.0, every frame"
+   },
+   {
+    "rule": "Lowering is slower than lifting",
+    "pass": true,
+    "got": "2.0 s down, 1.2 s up",
+    "want": "down at least as long as up"
+   },
+   {
+    "rule": "Nothing goes through the floor (cm)",
+    "pass": true,
+    "got": "-0.5",
+    "want": "lowest point at or above -0.6"
+   },
+   {
+    "rule": "Smooth: no bone turns faster than 400\u00b0/s",
+    "pass": true,
+    "got": "156\u00b0/s (thigh_l, frame 97)",
+    "want": "at most 400\u00b0/s"
+   },
+   {
+    "rule": "Loop closes (last frame meets the first, cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   }
+  ]
+ },
+ "pull-up.female": {
+  "status": "needs coach review",
+  "rules": [
+   {
+    "rule": "Full hang at the bottom: elbow",
+    "pass": true,
+    "got": "6.5",
+    "want": "0 to 15 at hang"
+   },
+   {
+    "rule": "Chin clears the bar at the top (cm above the top of the bar)",
+    "pass": true,
+    "got": "2.9",
+    "want": "0.5 to 12 at top"
+   },
+   {
+    "rule": "Elbow range of motion (3D, Youdas 2010: 93 \u00b1 15 to a lower top)",
+    "pass": true,
+    "got": "158",
+    "want": "90 to 160"
+   },
+   {
+    "rule": "No kipping: hip angle change",
+    "pass": true,
+    "got": "5.3",
+    "want": "at most 10"
+   },
+   {
+    "rule": "No swinging: trunk angle change",
+    "pass": true,
+    "got": "8.7",
+    "want": "at most 15"
+   },
+   {
+    "rule": "Head and body stay clear of the bar (cm)",
+    "pass": true,
+    "got": "1.6 to 23",
+    "want": "0.5 to 999, every frame"
+   },
+   {
+    "rule": "Feet off the floor (cm)",
+    "pass": true,
+    "got": "14 to 66",
+    "want": "5 to 999, every frame"
+   },
+   {
+    "rule": "Grip a little wider than the shoulders (grip width / shoulder width)",
+    "pass": true,
+    "got": "1.3 to 1.3",
+    "want": "1.1 to 1.6, every frame"
+   },
+   {
+    "rule": "Hands stay put on the bar: knuckle drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 1.5"
+   },
+   {
+    "rule": "Hands closed on the bar (cm gap, palm and fingers)",
+    "pass": true,
+    "got": "-0.0 to -0.0",
+    "want": "-0.8 to 1.0, every frame"
+   },
+   {
+    "rule": "Lowering is slower than lifting",
+    "pass": true,
+    "got": "1.8 s down, 1.2 s up",
+    "want": "down at least as long as up"
+   },
+   {
+    "rule": "Nothing goes through the floor (cm)",
+    "pass": true,
+    "got": "14",
+    "want": "lowest point at or above -0.6"
+   },
+   {
+    "rule": "Smooth: no bone turns faster than 400\u00b0/s",
+    "pass": true,
+    "got": "230\u00b0/s (lowerarm_l, frame 19)",
+    "want": "at most 400\u00b0/s"
+   },
+   {
+    "rule": "Loop closes (last frame meets the first, cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   }
+  ]
+ },
+ "pull-up.male": {
+  "status": "needs coach review",
+  "rules": [
+   {
+    "rule": "Full hang at the bottom: elbow",
+    "pass": true,
+    "got": "6.5",
+    "want": "0 to 15 at hang"
+   },
+   {
+    "rule": "Chin clears the bar at the top (cm above the top of the bar)",
+    "pass": true,
+    "got": "3.0",
+    "want": "0.5 to 12 at top"
+   },
+   {
+    "rule": "Elbow range of motion (3D, Youdas 2010: 93 \u00b1 15 to a lower top)",
+    "pass": true,
+    "got": "155",
+    "want": "90 to 160"
+   },
+   {
+    "rule": "No kipping: hip angle change",
+    "pass": true,
+    "got": "5.2",
+    "want": "at most 10"
+   },
+   {
+    "rule": "No swinging: trunk angle change",
+    "pass": true,
+    "got": "8.8",
+    "want": "at most 15"
+   },
+   {
+    "rule": "Head and body stay clear of the bar (cm)",
+    "pass": true,
+    "got": "0.7 to 32",
+    "want": "0.5 to 999, every frame"
+   },
+   {
+    "rule": "Feet off the floor (cm)",
+    "pass": true,
+    "got": "9.3 to 69",
+    "want": "5 to 999, every frame"
+   },
+   {
+    "rule": "Grip a little wider than the shoulders (grip width / shoulder width)",
+    "pass": true,
+    "got": "1.3 to 1.3",
+    "want": "1.1 to 1.6, every frame"
+   },
+   {
+    "rule": "Hands stay put on the bar: knuckle drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 1.5"
+   },
+   {
+    "rule": "Hands closed on the bar (cm gap, palm and fingers)",
+    "pass": true,
+    "got": "-0.6 to -0.6",
+    "want": "-0.8 to 1.0, every frame"
+   },
+   {
+    "rule": "Lowering is slower than lifting",
+    "pass": true,
+    "got": "1.8 s down, 1.2 s up",
+    "want": "down at least as long as up"
+   },
+   {
+    "rule": "Nothing goes through the floor (cm)",
+    "pass": true,
+    "got": "9.3",
+    "want": "lowest point at or above -0.6"
+   },
+   {
+    "rule": "Smooth: no bone turns faster than 400\u00b0/s",
+    "pass": true,
+    "got": "193\u00b0/s (lowerarm_l, frame 22)",
+    "want": "at most 400\u00b0/s"
+   },
+   {
+    "rule": "Loop closes (last frame meets the first, cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   }
+  ]
+ },
+ "romanian-deadlift.female": {
+  "status": "needs coach review",
+  "rules": [
+   {
+    "rule": "Bar stays over the midfoot (cm)",
+    "pass": true,
+    "got": "0.8 to 3.0",
+    "want": "-4 to 8, every frame"
+   },
+   {
+    "rule": "Feet planted: ankle drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Heels and balls of the feet stay down: ball drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Knees soft and nearly fixed: knee flexion",
+    "pass": true,
+    "got": "15 to 22",
+    "want": "10 to 35, every frame"
+   },
+   {
+    "rule": "Knee angle changes little (no squatting the weight)",
+    "pass": true,
+    "got": "7.0",
+    "want": "at most 12"
+   },
+   {
+    "rule": "Hip flexion at the bottom (Lee 2018: 80 \u00b1 16)",
+    "pass": true,
+    "got": "94",
+    "want": "peak 64 to 100"
+   },
+   {
+    "rule": "Trunk lean at the bottom",
+    "pass": true,
+    "got": "74",
+    "want": "peak 55 to 80"
+   },
+   {
+    "rule": "Bar reaches between mid-shin and just above the knee (cm above the knee joint)",
+    "pass": true,
+    "got": "-3.2",
+    "want": "-22 to 6 at bottom"
+   },
+   {
+    "rule": "Arms straight: elbow",
+    "pass": true,
+    "got": "2.4 to 2.4",
+    "want": "0 to 5, every frame"
+   },
+   {
+    "rule": "Arms close to vertical (\u00b0 from vertical)",
+    "pass": true,
+    "got": "0.5 to 20",
+    "want": "0 to 30, every frame"
+   },
+   {
+    "rule": "Bar slides down the legs (cm gap to the legs, cloth included)",
+    "pass": true,
+    "got": "-0.4 to 1.4",
+    "want": "-0.5 to 4, every frame"
+   },
+   {
+    "rule": "Grip just outside the legs (cm between hand and the side of the thigh)",
+    "pass": true,
+    "got": "0.6 to 3.9",
+    "want": "0.5 to 12, every frame"
+   },
+   {
+    "rule": "Knees over the toes (\u00b0 from the foot line, seen from above)",
+    "pass": true,
+    "got": "0.0 to 0.0",
+    "want": "0 to 15, every frame"
+   },
+   {
+    "rule": "Hands closed on the bar (cm gap, palm and fingers)",
+    "pass": true,
+    "got": "-0.1 to -0.1",
+    "want": "-0.8 to 1.0, every frame"
+   },
+   {
+    "rule": "Bar clears the body elsewhere (cm)",
+    "pass": true,
+    "got": "-0.4 to 1.4",
+    "want": "-0.5 to 99, every frame"
+   },
+   {
+    "rule": "Lowering is slower than lifting",
+    "pass": true,
+    "got": "2.5 s down, 1.5 s up",
+    "want": "down at least as long as up"
+   },
+   {
+    "rule": "Nothing goes through the floor (cm)",
+    "pass": true,
+    "got": "0.1",
+    "want": "lowest point at or above -0.6"
+   },
+   {
+    "rule": "Smooth: no bone turns faster than 400\u00b0/s",
+    "pass": true,
+    "got": "76\u00b0/s (pelvis, frame 106)",
+    "want": "at most 400\u00b0/s"
+   },
+   {
+    "rule": "Loop closes (last frame meets the first, cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   }
+  ]
+ },
+ "romanian-deadlift.male": {
+  "status": "needs coach review",
+  "rules": [
+   {
+    "rule": "Bar stays over the midfoot (cm)",
+    "pass": true,
+    "got": "0.7 to 2.0",
+    "want": "-4 to 8, every frame"
+   },
+   {
+    "rule": "Feet planted: ankle drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Heels and balls of the feet stay down: ball drift (cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   },
+   {
+    "rule": "Knees soft and nearly fixed: knee flexion",
+    "pass": true,
+    "got": "15 to 22",
+    "want": "10 to 35, every frame"
+   },
+   {
+    "rule": "Knee angle changes little (no squatting the weight)",
+    "pass": true,
+    "got": "7.0",
+    "want": "at most 12"
+   },
+   {
+    "rule": "Hip flexion at the bottom (Lee 2018: 80 \u00b1 16)",
+    "pass": true,
+    "got": "94",
+    "want": "peak 64 to 100"
+   },
+   {
+    "rule": "Trunk lean at the bottom",
+    "pass": true,
+    "got": "74",
+    "want": "peak 55 to 80"
+   },
+   {
+    "rule": "Bar reaches between mid-shin and just above the knee (cm above the knee joint)",
+    "pass": true,
+    "got": "-5.0",
+    "want": "-22 to 6 at bottom"
+   },
+   {
+    "rule": "Arms straight: elbow",
+    "pass": true,
+    "got": "2.2 to 2.2",
+    "want": "0 to 5, every frame"
+   },
+   {
+    "rule": "Arms close to vertical (\u00b0 from vertical)",
+    "pass": true,
+    "got": "0.0 to 19",
+    "want": "0 to 30, every frame"
+   },
+   {
+    "rule": "Bar slides down the legs (cm gap to the legs, cloth included)",
+    "pass": true,
+    "got": "0.1 to 0.9",
+    "want": "-0.5 to 4, every frame"
+   },
+   {
+    "rule": "Grip just outside the legs (cm between hand and the side of the thigh)",
+    "pass": true,
+    "got": "1.9 to 4.1",
+    "want": "0.5 to 12, every frame"
+   },
+   {
+    "rule": "Knees over the toes (\u00b0 from the foot line, seen from above)",
+    "pass": true,
+    "got": "0.0 to 0.0",
+    "want": "0 to 15, every frame"
+   },
+   {
+    "rule": "Hands closed on the bar (cm gap, palm and fingers)",
+    "pass": true,
+    "got": "-0.6 to -0.6",
+    "want": "-0.8 to 1.0, every frame"
+   },
+   {
+    "rule": "Bar clears the body elsewhere (cm)",
+    "pass": true,
+    "got": "0.1 to 0.9",
+    "want": "-0.5 to 99, every frame"
+   },
+   {
+    "rule": "Lowering is slower than lifting",
+    "pass": true,
+    "got": "2.5 s down, 1.5 s up",
+    "want": "down at least as long as up"
+   },
+   {
+    "rule": "Nothing goes through the floor (cm)",
+    "pass": true,
+    "got": "0.1",
+    "want": "lowest point at or above -0.6"
+   },
+   {
+    "rule": "Smooth: no bone turns faster than 400\u00b0/s",
+    "pass": true,
+    "got": "76\u00b0/s (pelvis, frame 106)",
+    "want": "at most 400\u00b0/s"
+   },
+   {
+    "rule": "Loop closes (last frame meets the first, cm)",
+    "pass": true,
+    "got": "0.0",
+    "want": "at most 0.2"
+   }
+  ]
+ }
+}
