@@ -35,7 +35,12 @@ export function capabilityLine(id: AudioAppId, o: { capability: Capability; inst
   return o.capability === "control" ? "Play, pause and skip here" : "Opens the app";
 }
 
-export type NowPlaying = { title: string; artist: string; artworkUrl: string | null; isPlaying: boolean };
+/** `link` opens the track or episode in the app it came from (OPEN SPOTIFY). Null when there is none. */
+/** A control the card offers. */
+export type PlayerControl = "play" | "pause" | "next" | "previous";
+
+/** `blocked`: controls the app says it will not do for this track or account. The card greys them out. */
+export type NowPlaying = { title: string; artist: string; artworkUrl: string | null; isPlaying: boolean; link: string | null; blocked: PlayerControl[] };
 
 export type PlaylistRow = { playlist: Playlist; label: string };
 
@@ -63,16 +68,21 @@ export function playableId(p: Playlist, via: MusicProvider): string | null {
 // ---------------------------------------------------------------- Spotify
 
 export const SPOTIFY_REDIRECT = "fourcore://spotify-callback";
-/** Exactly what the member is asked for. user-read-private is only for spotifyAccount. A test fails if this changes. */
-export const SPOTIFY_SCOPES = ["user-read-playback-state", "user-modify-playback-state", "user-read-currently-playing", "playlist-read-private", "user-read-private"] as const;
+/**
+ * Exactly what the member is asked for, and only what the music card uses: GET /me/player (what is playing) and the
+ * controls, which also start a 4Core playlist by its link. No profile, email, playlists, library or streaming. Premium
+ * shows up when a control is refused. A test fails if this changes.
+ */
+export const SPOTIFY_SCOPES = ["user-read-playback-state", "user-modify-playback-state"] as const;
 
 const form = (fields: Record<string, string>) => Object.entries(fields).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 
 /** Base64 as PKCE wants it: no padding, safe in a link. */
 export const base64Url = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
+/** show_dialog: the member always sees what 4Core asks for, even after agreeing once. */
 export function spotifyAuthorizeUrl(o: { clientId: string; challenge: string; state: string }): string {
-  return `https://accounts.spotify.com/authorize?${form({ client_id: o.clientId, response_type: "code", redirect_uri: SPOTIFY_REDIRECT, state: o.state, scope: SPOTIFY_SCOPES.join(" "), code_challenge_method: "S256", code_challenge: o.challenge })}`;
+  return `https://accounts.spotify.com/authorize?${form({ client_id: o.clientId, response_type: "code", redirect_uri: SPOTIFY_REDIRECT, state: o.state, scope: SPOTIFY_SCOPES.join(" "), code_challenge_method: "S256", code_challenge: o.challenge, show_dialog: "true" })}`;
 }
 
 /** The sign-in code from the link Spotify sends back. Null if it was refused, or the link is not the one asked for. */
@@ -110,22 +120,33 @@ export const spotifyExpired = (t: Pick<SpotifyTokens, "expiresAt">, nowMs: numbe
 /** A failed refresh only signs the member out when Spotify says the sign-in itself is no good. */
 export const spotifySignInLost = (status: number, json: unknown) => (status === 400 || status === 401) && (json as { error?: unknown } | null)?.error === "invalid_grant";
 
+/** A link back to Spotify, only ever to Spotify's own site. */
+export const spotifyLink = (url: unknown): string | null => (typeof url === "string" && /^https:\/\/open\.spotify\.com\//.test(url) ? url : null);
+
+/** Spotify's own wording for a link back: approved by its design guidelines, in its capitals. Get Spotify Free when
+ * the app is not on the phone, which goes to the store. */
+export const spotifyLinkLabel = (installed: boolean) => (installed ? "OPEN SPOTIFY" : "GET SPOTIFY FREE");
+
+/** Where Get Spotify Free goes. */
+export const SPOTIFY_STORE = { ios: "https://apps.apple.com/app/id324684580", android: "https://play.google.com/store/apps/details?id=com.spotify.music" } as const;
+
+const DISALLOWS: Record<string, PlayerControl> = { resuming: "play", pausing: "pause", skipping_next: "next", skipping_prev: "previous" };
+
+/** Spotify's `actions.disallows`: what it will not do right now (a free account, an advert, the end of a queue). */
+export function spotifyBlocked(json: unknown): PlayerControl[] {
+  const d = (json as { actions?: { disallows?: Record<string, unknown> } } | null)?.actions?.disallows ?? {};
+  return (["resuming", "pausing", "skipping_next", "skipping_prev"] as const).filter((k) => d[k] === true).map((k) => DISALLOWS[k]!);
+}
+
 /** GET /v1/me/player. Null when nothing is playing, or Spotify does not say what (an advert). */
 export function spotifyNowPlaying(json: unknown): NowPlaying | null {
-  const j = (json ?? {}) as { is_playing?: boolean; item?: { name?: string; artists?: Array<{ name?: string }>; show?: { name?: string; images?: Array<{ url?: string }> }; album?: { images?: Array<{ url?: string; width?: number | null }> }; images?: Array<{ url?: string; width?: number | null }> } | null };
+  const j = (json ?? {}) as { is_playing?: boolean; item?: { name?: string; external_urls?: { spotify?: string }; artists?: Array<{ name?: string }>; show?: { name?: string; images?: Array<{ url?: string }> }; album?: { images?: Array<{ url?: string; width?: number | null }> }; images?: Array<{ url?: string; width?: number | null }> } | null };
   if (!j.item?.name) return null;
   const artist = j.item.artists?.map((a) => a.name).filter(Boolean).join(", ") || j.item.show?.name || "";
   // Largest first: the smallest that is still sharp at the size the panel shows.
   const images: Array<{ url?: string; width?: number | null }> = j.item.album?.images ?? j.item.images ?? j.item.show?.images ?? [];
   const art = images.filter((i) => (i.width ?? 0) >= 200).at(-1) ?? images[0];
-  return { title: j.item.name, artist, artworkUrl: art?.url ?? null, isPlaying: j.is_playing === true };
-}
-
-/** Whether GET /v1/me says the account is Premium. Spotify leaves `product` out for Personal tier apps: then nobody knows until a control is refused. */
-export function spotifyAccount(json: unknown): "premium" | "free" | "unknown" {
-  const product = (json as { product?: unknown } | null)?.product;
-  if (typeof product !== "string" || !product) return "unknown";
-  return product === "premium" ? "premium" : "free";
+  return { title: j.item.name, artist, artworkUrl: art?.url ?? null, isPlaying: j.is_playing === true, link: spotifyLink(j.item.external_urls?.spotify), blocked: spotifyBlocked(json) };
 }
 
 /** Why a player could not do as asked. */

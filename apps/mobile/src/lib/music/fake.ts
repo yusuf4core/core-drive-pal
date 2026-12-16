@@ -29,7 +29,7 @@ export function fakePlayer(mode: string): MusicPlayer {
       if (mode === "not-invited") throw new MusicProblem("not-invited");
     },
     disconnect: async () => void (connected = false),
-    nowPlaying: async () => (mode === "no-device" ? null : { ...TRACKS[at]!, ...(list ? { artist: `4Core ${list}` } : {}), artworkUrl: ART, isPlaying }),
+    nowPlaying: async () => (mode === "no-device" ? null : { ...TRACKS[at]!, ...(list ? { artist: `4Core ${list}` } : {}), artworkUrl: ART, isPlaying, link: `https://open.spotify.com/search/${encodeURIComponent(TRACKS[at]!.title)}`, blocked: [] }),
     play: () => command(() => void (isPlaying = true)),
     pause: () => command(() => void (isPlaying = false)),
     next: () => command(() => void (at = (at + 1) % TRACKS.length)),

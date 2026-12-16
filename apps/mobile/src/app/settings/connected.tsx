@@ -1,14 +1,18 @@
 // Settings > Connected apps: Strava, Google Health and, on Android, Health Connect. Connecting opens the app's own
-// sign-in page. Disconnecting removes access and deletes what came from it.
+// sign-in page. Disconnecting removes access and deletes what came from it. Spotify is here too, for the music card:
+// its sign-in stays on this phone, so disconnecting forgets it here.
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
+import { AppIcon } from "@/components/music/AppIcon";
+import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { ConnectWithStrava, PoweredByStrava } from "@/components/strava/StravaBrand";
 import { useConnectedApps, useConnectionActions, type ConnectResult } from "@/data/connections";
 import { haptic } from "@/lib/haptics";
 import { healthConnectReady } from "@/lib/health-connect";
+import { capability, chooseApp, disconnectApp, useMusic } from "@/lib/music";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 
 const NAMES: Record<Provider, string> = { strava: "Strava", google_health: "Google Health", health_connect: "Health Connect" };
@@ -25,8 +29,33 @@ export default function ConnectedAppsScreen() {
   const toast = useToast();
   const apps = useConnectedApps();
   const { connect, disconnect, syncNow } = useConnectionActions();
-  const [busy, setBusy] = useState<Provider | "sync" | null>(null);
+  const [busy, setBusy] = useState<Provider | "sync" | "spotify" | null>(null);
+  const music = useMusic();
+  const musicProblem = useMusicProblem();
+  const spotifyOn = music.active === "spotify" && music.connected;
   const now = Date.now();
+
+  async function onConnectSpotify() {
+    haptic.selection();
+    setBusy("spotify");
+    const kind = await chooseApp("spotify");
+    setBusy(null);
+    musicProblem(kind, "spotify");
+  }
+
+  function onDisconnectSpotify() {
+    Alert.alert("Disconnect Spotify?", "4Core forgets your Spotify sign-in on this phone. Nothing from Spotify is kept.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Disconnect",
+        style: "destructive",
+        onPress: async () => {
+          await disconnectApp("spotify");
+          toast("Spotify disconnected.");
+        },
+      },
+    ]);
+  }
 
   const shown = (apps.data ?? []).filter((a) => (a.provider === "health_connect" ? healthConnectReady() : Platform.OS !== "web"));
   const anyConnected = shown.some((a) => a.status === "connected");
@@ -110,6 +139,22 @@ export default function ConnectedAppsScreen() {
               );
             })}
           </ListGroup>
+          {capability("spotify") === "control" ? (
+            <>
+              <ListGroup title="Music">
+                <ListRow
+                  label="Spotify"
+                  icon={<AppIcon id="spotify" size={24} />}
+                  detail={`Music in your workouts.\n${spotifyOn ? "Connected" : music.unavailable ? "Not available for your account yet" : "Not connected"}`}
+                  value={busy === "spotify" ? "..." : spotifyOn ? "Disconnect" : "Connect"}
+                  onPress={busy ? undefined : spotifyOn ? onDisconnectSpotify : () => void onConnectSpotify()}
+                />
+              </ListGroup>
+              <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
+                4Core uses only what is playing. Nothing is stored or used for recommendations or marketing. Disconnect any time.
+              </Text>
+            </>
+          ) : null}
           {shown.some((a) => a.provider === "strava" && a.available && a.status !== "connected") ? (
             <ConnectWithStrava disabled={busy !== null} onPress={() => void onConnect("strava")} style={{ marginHorizontal: space.xs }} />
           ) : null}

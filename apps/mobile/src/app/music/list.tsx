@@ -1,17 +1,26 @@
-import { PROVIDER_LABELS, SESSION_TYPES, SESSION_TYPE_LABELS, isPlaceholderLink, type MusicProvider, type Playlist, type SessionType } from "@4core/core/music";
-import { playlistProvider, playlistRows } from "@4core/core/music-player";
+import { PROVIDER_LABELS, SESSION_TYPES, SESSION_TYPE_LABELS, isPlaceholderLink, playlistLink, type MusicProvider, type Playlist, type SessionType } from "@4core/core/music";
+import { playlistProvider, playlistRows, spotifyLinkLabel } from "@4core/core/music-player";
 import { router, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useState } from "react";
+import { Linking, Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { useMusicPicks, useSaveMusicPick } from "@/data/progress";
+import { FEATURES } from "@/lib/features";
 import { canControl, startPlaylist, useMusic } from "@/lib/music";
 import { Button, Card, space, Text, useColours } from "@/ui";
 
-/** "Show list": today's 4Core playlist, and the one picked last time for this kind of session. */
+/** Off until every playlist has a real link (`FEATURES.musicPlaylists`): an old link to this sheet just closes it. */
 export default function MusicListScreen() {
+  useEffect(() => {
+    if (!FEATURES.musicPlaylists && router.canGoBack()) router.back();
+  }, []);
+  return FEATURES.musicPlaylists ? <PlaylistList /> : null;
+}
+
+/** "Show list": today's 4Core playlist, and the one picked last time for this kind of session. */
+function PlaylistList() {
   const c = useColours();
   const { type: raw } = useLocalSearchParams<{ type?: string }>();
   const type: SessionType = SESSION_TYPES.find((t) => t === raw) ?? "upper";
@@ -33,7 +42,7 @@ export default function MusicListScreen() {
   };
   const label = (p: Playlist, provider: MusicProvider) => {
     const plays = provider === active && canControl(music) && !isPlaceholderLink(provider === "spotify" ? p.spotify : p.appleMusic);
-    return plays ? "Play" : `Open in ${PROVIDER_LABELS[provider]}`;
+    return plays ? "Play" : provider === "spotify" ? spotifyLinkLabel(true) : `Open in ${PROVIDER_LABELS[provider]}`;
   };
 
   return (
@@ -43,6 +52,12 @@ export default function MusicListScreen() {
           <View>
             <Text variant="caption" tone="muted">{why}</Text>
             <Text variant="subheading">4Core {playlist.name}</Text>
+            {/* Spotify's rules: a playlist played from here also links back to it. */}
+            {active && label(playlist, active) === "Play" ? (
+              <Pressable onPress={() => void Linking.openURL(playlistLink(playlist, active))} accessibilityRole="link" hitSlop={8} style={{ alignSelf: "flex-start", paddingVertical: space.xs }}>
+                <Text variant="label" tone="accent">{active === "spotify" ? spotifyLinkLabel(true) : `Open in ${PROVIDER_LABELS[active]}`}</Text>
+              </Pressable>
+            ) : null}
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {via.map((v) => {

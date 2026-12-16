@@ -139,3 +139,14 @@ Things only you can do. Everything else is built around them, behind a flag or p
 
 9. Done: `20261229090000_analytics_consent.sql` is applied (checked 15 December: in the migration history and
    `analytics` is in `consent_kind`). PostHog can be added, started only from `src/lib/analytics.ts`.
+
+## Spotify Business resubmission (branch `claude/spotify-business-resubmission-34647c`)
+
+1. **Tick the same two scopes on the Spotify application:** `user-read-playback-state` and
+   `user-modify-playback-state`. Nothing else. Redirect URI `fourcore://spotify-callback`, iOS bundle ID and Android
+   package `com.fourcorenutrition.app`. Everything for the form is in `docs/spotify-review/README.md`.
+
+2. **Real links for the 4Core playlists.** Every playlist in `packages/core/src/music-playlists.ts` still has a
+   `PLACEHOLDER` link, so the playlist list (Show list on the music card) is off behind `FEATURES.musicPlaylists` in
+   `apps/mobile/src/lib/features.ts`. Make the playlists on Spotify and Apple Music, paste each link in, then set the
+   flag to true. Until then the card offers only the member’s own music.
