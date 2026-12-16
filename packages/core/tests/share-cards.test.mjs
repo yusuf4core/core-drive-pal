@@ -1,5 +1,6 @@
 import { describe, expect, it, test } from "bun:test";
 import { oneOnOneShare, togetherShare } from "../src/share-cards.ts";
+import { summaryLines } from "../src/together.ts";
 import {
   bestSetText, cardioLabel, defaultPickedStats, instagramStoriesUrl, leagueShare, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
 } from "../src/share-cards.ts";
@@ -288,5 +289,17 @@ describe("training together share card", () => {
     expect(s.rows).toHaveLength(4);
     expect(s.more).toBe(3);
     expect(s.title).toBe("Strength together");
+  });
+});
+
+describe("training together share card units", () => {
+  const row = (firstName, me, activity, sec, distanceM, source = "GPS") => ({ firstName, me, activity, sec, distanceM, source, finished: true });
+  test("a miles user shares in miles, as the summary shows; swims and rows stay in metres", () => {
+    const rows = [row("Jake", true, "run", 1910, 5200), row("Sam", false, "ride", 3000, 20000), row("Alex", false, "swim-pool", 1500, 1000, "Manual"), row("Kit", false, "row", 1260, 5000, "Manual")];
+    const s = togetherShare({ rows, date: null, unit: "mi" }, { firstName: "Jake", age: 30 });
+    const lines = summaryLines(rows, "mi");
+    expect(s.rows.map((r) => r.value)).toEqual(["31:50 · 3.23 mi", "50:00 · 12.43 mi", "25:00 · 1,000 m", "21:00 · 5,000 m"]);
+    for (const [i, r] of s.rows.entries()) expect(r.value).toContain(lines[i].distance);
+    expect(togetherShare({ rows, date: null, unit: "km" }, { firstName: "Jake", age: 30 }).rows[0].value).toBe("31:50 · 5.20 km");
   });
 });

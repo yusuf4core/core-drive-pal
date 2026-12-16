@@ -100,7 +100,8 @@ function Session({ id, code }: { id: string; code: string }) {
       <ListGroup title={`In this session · ${members.filter((m) => !m.left).length} of ${TOGETHER_MAX}`}>
         {members.map((m) => (
           <ListRow key={m.userId} label={m.me ? "You" : m.firstName} detail={`${togetherActivity(m.activity)?.label ?? ""}${m.host ? " · Started it" : ""}${m.left ? " · Left" : ""}`}
-            icon={<Avatar name={m.firstName} path={m.avatarPath} size={32} />} />
+            icon={<Avatar name={m.firstName} path={m.avatarPath} size={32} />}
+            {...(m.me ? { value: m.workoutId ? "Added" : "Add from watch or app", onPress: () => router.push("/together/import"), accessibilityHint: "Adds a workout from a connected watch or app" } : {})} />
         ))}
       </ListGroup>
       <Button label="See the summary" variant="secondary" onPress={() => router.push({ pathname: "/together/summary", params: { id } })} />

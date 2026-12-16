@@ -7,7 +7,7 @@ import {
   CODE_ALPHABET, CODE_LENGTH, codeFromMessage, codeFromScan, earnsTogether, JOIN_REFUSAL_TEXT, joinRefusal, joinRefusalFrom, makeCode, normaliseCode,
   poolDistanceM, qrText, sessionKind, sessionTitle, sharedRestLeft, spacedCode, stripLine, summaryLines, TOGETHER_ACTIVITIES, TOGETHER_MAX,
   TOGETHER_MIN_MINUTES, TOGETHER_XP, togetherActivity, togetherAwards, togetherDistance, togetherMeasure, togetherMinutes, togetherPushText,
-  indoorEntry, trainedWithLabel, trainMessage, workoutInSession,
+  importChoices, indoorEntry, trainedWithLabel, trainMessage, workoutInSession,
 } from "../src/together.ts";
 
 const at = (iso) => Date.parse(iso);
@@ -286,12 +286,14 @@ describe("after the session", () => {
     ]);
   });
 
-  test("Strava data is never shown, and someone who logged nothing says so", () => {
-    const [strava, none] = summaryLines([
+  test("Strava data is never shown, friends aren't told someone used Strava, and someone who logged nothing says so", () => {
+    const [mine, strava, none] = summaryLines([
+      { firstName: "Jake", me: true, activity: "ride", sec: 3600, distanceM: 30000, source: "Strava", finished: true },
       { firstName: "Sam", me: false, activity: "run", sec: 1800, distanceM: 6000, source: "Strava", finished: true },
       { firstName: "Alex", me: false, activity: "run", sec: 0, distanceM: 0, source: null, finished: false },
     ], "km");
-    expect(strava).toEqual({ name: "Sam", activity: "Run", time: null, distance: null, measure: null, note: "Tracked on Strava" });
+    expect(mine).toEqual({ name: "You", activity: "Ride", time: null, distance: null, measure: null, note: "Tracked on Strava" });
+    expect(strava).toEqual({ name: "Sam", activity: "Run", time: null, distance: null, measure: null, note: "Logged" });
     expect(none.note).toBe("Didn’t log");
   });
 
@@ -315,5 +317,14 @@ describe("indoor and timed activities", () => {
     const yoga = indoorEntry({ id: "w3", activity: "yoga", sec: 1500, distanceM: 999, kcal: 0, date: "2026-12-20", week: 1, now });
     expect(yoga.cardio).toMatchObject({ distanceKm: 0, trackingType: "time", activity: "yoga" });
     expect(yoga.title).toBe("Yoga");
+  });
+});
+
+describe("add from watch or app", () => {
+  const start = at("2026-12-20T10:00:00Z");
+  const w = (id, source, minutesAfter, linked = false) => ({ id, title: "Run", source, startedAt: start + minutesAfter * 60_000, durationMin: 30, cardioSec: 1800, distanceM: 5000, linked });
+  test("connected apps only, never Strava, inside the session's time, not already added, newest first", () => {
+    const rows = [w("watch", "Health Connect", 5), w("strava", "Strava", 10), w("early", "Google Health", -45), w("ok-early", "Google Health", -20), w("done", "Health Connect", 15, true), w("late", "Health Connect", 300)];
+    expect(importChoices(rows, start, start + 4 * 3_600_000).map((r) => r.id)).toEqual(["watch", "ok-early"]);
   });
 });

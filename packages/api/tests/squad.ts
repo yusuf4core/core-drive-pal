@@ -7,7 +7,7 @@ import { rankLeague, tierAfter } from "@4core/core/league-week";
 import { scoringRulesAt } from "@4core/core/scoring";
 import { isTestData, KEEP_FRIENDLY, TEST_DATA } from "@4core/core/moderation";
 import { TOPIC_COPY } from "@4core/core/safety-words";
-import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
+import { answerOneOnOne, cancelOneOnOne, finishWorkout, inviteTogether, joinTogether, leaveTogether, importedWorkoutsSince, linkTogetherWorkout, listOneOnOnes, myTogether, postTogetherLabels, sendTogetherLive, shareRest, startOneOnOne, startTogether, togetherLabels, togetherMembers } from "../src/index";
 import { JOIN_REFUSAL_TEXT, sessionKind, trainedWithLabel } from "@4core/core/together";
 import type { CardioSummary } from "@4core/core/tracking";
 import { acceptFriendRequest, addComment, createFourCoreClient, createGroup, getChat, getMessages, joinChallenge, joinGroupByCode, listChallenges, listChats, listGroups, markChatRead, getModerationLog, getModerationQueue, moderate, openDirectChat, reactToMessage, reportItem, sendMessage, startChallenge, syncGame, createPost, deletePost, getLastLeague, getMyLeague, getPost, listComments, listFeed, listSquadPeople, memberByCode, nudgeFriend, saveWorkout, searchMembers, sendFriendRequest, setLiked, signPaths, uploadPostPhoto } from "../src/index";
@@ -509,6 +509,17 @@ async function together(a: Member, b: Member) {
   const adult = await joinTogether(b.db, kids.code, "run");
   check("together: nobody joins an under 18 they aren’t friends with", !adult.ok && adult.reason === JOIN_REFUSAL_TEXT["minor-friends"], adult);
   await leaveTogether(a.db, kids.id, true);
+
+  // Add from watch or app: workouts from connected apps are offered, Strava's never.
+  const since = Date.now() - 3_600_000;
+  const importedAt = new Date(Date.now() - 1_800_000).toISOString();
+  await admin.from("workouts").insert([
+    { user_id: a.id, programme_id: "free", day_id: "import", title: "Watch run", performed_on: today, started_at: importedAt, finished_at: new Date().toISOString(), duration_min: 30, imported_from: "Health Connect" },
+    { user_id: a.id, programme_id: "free", day_id: "import", title: "Strava run", performed_on: today, started_at: importedAt, finished_at: new Date().toISOString(), duration_min: 30, imported_from: "Strava" },
+  ]);
+  const offered = (await importedWorkoutsSince(a.db, since)).map((w) => `${w.title}:${w.source}`);
+  check("together: Add from watch or app offers connected apps, never Strava", offered.includes("Watch run:Health Connect") && !offered.some((x) => x.startsWith("Strava")), offered);
+  check("together: and only the member's own", !(await importedWorkoutsSince(b.db, since)).some((w) => w.title === "Watch run"));
 }
 
 let crashed = false;
