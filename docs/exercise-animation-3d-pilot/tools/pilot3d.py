@@ -536,13 +536,16 @@ def solve_back_squat(P, B, kf, bar, female):
     return pose
 
 
+RDL_GRIP_OUT = {"male": 0.14, "female": 0.13}  # hand outside the hip joint (m): just outside the thighs
+
+
 def solve_romanian_deadlift(P, B, kf, bar, female, front):
     toe_out = 6
     half = B.hip.x * 1.05
     al, ar, _ = stance(B, half, toe_out)
     al.y = ar.y = 0.0
     mid_y = midfoot_y(B, al.y)
-    grip_x = B.hip.x + (0.14 if not female else 0.13)
+    grip_x = B.hip.x + RDL_GRIP_OUT["female" if female else "male"]
     arm = (B.upper + B.fore) - 0.002
 
     def pose(frame, swing=None):
@@ -1170,8 +1173,8 @@ def rounded(x, nd=5):
     return x
 
 
-def build_clip(body_name, ex_id, save=True):
-    bpy.ops.wm.open_mainfile(filepath=os.path.join(BUILD, f"{body_name}.blend"))
+def build_clip(body_name, ex_id, save=True, source=None):
+    bpy.ops.wm.open_mainfile(filepath=source or os.path.join(BUILD, f"{body_name}.blend"))
     female = body_name == "female"
     B = Body(body_name)
     P = Poser(B.rig)

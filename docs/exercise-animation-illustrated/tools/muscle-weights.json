@@ -1,0 +1,45 @@
+{
+ "_regions": [
+  "chest",
+  "front-deltoids",
+  "back-deltoids",
+  "trapezius",
+  "upper-back",
+  "lower-back",
+  "biceps",
+  "triceps",
+  "forearm",
+  "abs",
+  "obliques",
+  "gluteal",
+  "quadriceps",
+  "hamstring",
+  "adductor",
+  "abductors",
+  "calves"
+ ],
+ "_library": {
+  "back-squat": "back-squat",
+  "romanian-deadlift": "rdl",
+  "pull-up": "weighted-pull-up"
+ },
+ "back-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "lower-back": 0.5,
+  "abs": 0.5,
+  "hamstring": 0.5,
+  "adductor": 0.5
+ },
+ "romanian-deadlift": {
+  "gluteal": 1,
+  "hamstring": 1,
+  "lower-back": 0.5,
+  "forearm": 0.5
+ },
+ "pull-up": {
+  "upper-back": 1,
+  "biceps": 0.5,
+  "forearm": 0.5
+ }
+}

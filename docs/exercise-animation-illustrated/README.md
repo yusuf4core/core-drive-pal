@@ -1,0 +1,243 @@
+# Exercise animations: illustrated pipeline
+
+**Status:** the pipeline is ready; the characters are not. The MakeHuman (MPFB) characters used so far are too far
+from the reference sheets, so they will be replaced by **commissioned rigged models built from the two sheets in
+`reference/`**. This README is the format those models must be delivered in.
+
+What stays: the 3D pilot’s rig and solvers (`../exercise-animation-3d-pilot/tools/pilot3d.py`), its form specs and
+per-frame checks, and the illustrated render pipeline here (flat colour, one shade tone, ink lines, light and dark
+versions, animated WebP). Nothing in the app uses this yet. Every clip will need coach review.
+
+## For 3D artists: character spec
+
+### What to deliver
+
+- **Two Blender files, one per character:** `male.blend` and `female.blend`, matching `reference/male-sheet.webp`
+  and `reference/female-sheet.webp` (look, build, proportions, clothing, colours). They go in `characters/`.
+- **Blender version:** author in Blender 4.2 or newer. The pipeline runs Blender 5.3.1 headless, and files from
+  older versions open in it. Do not use add-on-only data that needs an add-on to load: plain armature, meshes,
+  vertex groups and materials only.
+- **Acceptance:** `tools/check_character.py` must report `OK` (see Commands), and all six clips (pull-up, back squat,
+  Romanian deadlift, both bodies) must pass `tools/checks.py`.
+
+### File layout
+
+One armature and separate meshes, each parented to the armature with an Armature modifier. Object names are
+`<body>.<part>`, where `<body>` is `male` or `female`:
+
+| Object | Required | What |
+| --- | --- | --- |
+| `<body>.rig` | Yes | The armature (any name works, but there must be exactly one). |
+| `<body>.body` | Yes | Skin: the whole body, head, hands and face. Carries the muscle groups (below). Skin under clothes may be deleted. |
+| `<body>.hair` | Yes | Hair as one solid shape (no alpha cards: cards draw as spiky ink lines). |
+| `<body>.top` | Yes | Male: fitted short-sleeve crew-neck top. Female: fitted long-sleeve quarter-zip top that covers the midriff in every pose, arms overhead included. |
+| `<body>.shorts` | Yes | Training shorts. Male: 7-inch inseam. Female: ending mid-thigh. |
+| `<body>.shoes` | Yes | Trainers. The pipeline reads the sole and heel from this mesh to plant the feet. |
+| `<body>.socks` | No | Crew socks, if not part of the shoes or body. |
+| `<body>.eyes`, `<body>.brows` | No | If the face is not part of the body mesh. Brows draw no ink outline. |
+
+Any other mesh is treated as a plain prop (drawn, but never tinted). Nothing may poke through anything else in the
+deep squat, the RDL hinge or the pull-up hang: the pipeline tests these poses.
+
+### Scale, axes, origin and rest pose
+
+| | |
+| --- | --- |
+| Units | Metres, 1 Blender unit = 1 m, real adult heights (the placeholders are 1.82 m and 1.60 m). All transforms applied: every object at location 0, rotation 0, scale 1. |
+| Up | +Z |
+| Forward | The character faces **-Y** (toes point to -Y). |
+| Left and right | The character’s left side is +X. Bones ending `_l` are on the left, `_r` on the right. |
+| Origin | The world origin, on the floor between the feet. Soles rest flat on Z = 0. The body is symmetric about X = 0. |
+| Rest pose | **A-pose**: arms straight, 35 to 55 degrees below horizontal (the placeholders are about 49), palms facing the thighs, fingers straight; legs straight, feet hip-width apart and pointing forward. |
+
+### Rig and bone names
+
+The pipeline uses the **Unreal Engine mannequin** bone names and hierarchy (`pelvis`, `spine_01`, `thigh_l`,
+`index_01_l` and so on), a standard humanoid convention that most rigging tools can export or be renamed to. Use
+these names exactly. Rigify `DEF-` names are not accepted as they are: rename to the names below before delivery.
+
+- Blender’s bone convention: each bone points from its head (the joint) to its tail along its local Y axis, and a
+  child’s head sits on its parent’s tail along the limbs.
+- The solvers aim bones by their head and tail positions, so bone roll is free, except the **thumbs**: they curl on
+  their local X axis, and a positive rotation about X must close the thumb towards the palm.
+- Every mesh is weighted only to these bones (vertex groups named as the bones, weights normalised). Up to 4
+  influences per vertex.
+- Extra bones (a ponytail chain, for example) are allowed. They are not animated: they follow their parent rigidly.
+  The female ponytail must stay clear of a bar resting across the upper back with the head upright (the
+  “bar clears the body” checks include the hair).
+
+All 53 deform bones (`check_character.py` holds this table and checks it):
+
+| Bone | Parent | Controls | Used by the pipeline for |
+| --- | --- | --- | --- |
+| `Root` | (none) | Root at the origin, on the floor between the feet | Not posed: everything hangs from it |
+| `pelvis` | `Root` | Hips | Placed every frame from the hip solve; trunk lean |
+| `spine_01` | `pelvis` | Lower back | Trunk lean share |
+| `spine_02` | `spine_01` | Mid back | Trunk lean share |
+| `spine_03` | `spine_02` | Upper back and chest | Trunk lean share; bar on the back check |
+| `neck_01` | `spine_03` | Neck | Head position; squat bar placement |
+| `head` | `neck_01` | Head | Head angle; the chin point for the pull-up check |
+| `clavicle_l` | `spine_03` | Left collarbone | Pull-up: shrugged at the hang, pulled down at the top; counts as trunk in the bar checks |
+| `upperarm_l` | `clavicle_l` | Left upper arm | Arm IK (shoulder joint); grip width and pull-up checks |
+| `lowerarm_l` | `upperarm_l` | Left forearm | Arm IK (elbow); elbow angle checks |
+| `hand_l` | `lowerarm_l` | Left hand (wrist joint) | Hand placed on the bar; wrist bends on the pull-up |
+| `thumb_01_l` | `hand_l` | Left thumb base | Curled round the bar on its local X axis |
+| `thumb_02_l` | `thumb_01_l` | Left thumb middle | Curled round the bar on its local X axis |
+| `thumb_03_l` | `thumb_02_l` | Left thumb tip | Curled round the bar on its local X axis |
+| `index_01_l` | `hand_l` | Left index finger base | Wrapped round the bar; its head is a knuckle point for the hands-stay-put check |
+| `index_02_l` | `index_01_l` | Left index finger middle | Wrapped round the bar |
+| `index_03_l` | `index_02_l` | Left index finger tip | Wrapped round the bar |
+| `middle_01_l` | `hand_l` | Left middle finger base | Wrapped round the bar; knuckle point |
+| `middle_02_l` | `middle_01_l` | Left middle finger middle | Wrapped round the bar |
+| `middle_03_l` | `middle_02_l` | Left middle finger tip | Wrapped round the bar |
+| `ring_01_l` | `hand_l` | Left ring finger base | Wrapped round the bar; knuckle point |
+| `ring_02_l` | `ring_01_l` | Left ring finger middle | Wrapped round the bar |
+| `ring_03_l` | `ring_02_l` | Left ring finger tip | Wrapped round the bar |
+| `pinky_01_l` | `hand_l` | Left little finger base | Wrapped round the bar; knuckle point |
+| `pinky_02_l` | `pinky_01_l` | Left little finger middle | Wrapped round the bar |
+| `pinky_03_l` | `pinky_02_l` | Left little finger tip | Wrapped round the bar |
+| `thigh_l` | `pelvis` | Left thigh (hip joint) | Leg IK (hip); hip angle, knee-over-toes and grip-outside-legs checks |
+| `calf_l` | `thigh_l` | Left shin (knee joint) | Leg IK (knee); knee angle checks |
+| `foot_l` | `calf_l` | Left foot (ankle joint) | Foot planted flat; ankle angle and feet-stay-put checks |
+| `ball_l` | `foot_l` | Left toes (ball of the foot); its tail is the toe tip | Feet-stay-put check; toe direction |
+| `clavicle_r` | `spine_03` | Right collarbone | Pull-up: shrugged at the hang, pulled down at the top; counts as trunk in the bar checks |
+| `upperarm_r` | `clavicle_r` | Right upper arm | Arm IK (shoulder joint); grip width and pull-up checks |
+| `lowerarm_r` | `upperarm_r` | Right forearm | Arm IK (elbow); elbow angle checks |
+| `hand_r` | `lowerarm_r` | Right hand (wrist joint) | Hand placed on the bar; wrist bends on the pull-up |
+| `thumb_01_r` | `hand_r` | Right thumb base | Curled round the bar on its local X axis |
+| `thumb_02_r` | `thumb_01_r` | Right thumb middle | Curled round the bar on its local X axis |
+| `thumb_03_r` | `thumb_02_r` | Right thumb tip | Curled round the bar on its local X axis |
+| `index_01_r` | `hand_r` | Right index finger base | Wrapped round the bar; its head is a knuckle point for the hands-stay-put check |
+| `index_02_r` | `index_01_r` | Right index finger middle | Wrapped round the bar |
+| `index_03_r` | `index_02_r` | Right index finger tip | Wrapped round the bar |
+| `middle_01_r` | `hand_r` | Right middle finger base | Wrapped round the bar; knuckle point |
+| `middle_02_r` | `middle_01_r` | Right middle finger middle | Wrapped round the bar |
+| `middle_03_r` | `middle_02_r` | Right middle finger tip | Wrapped round the bar |
+| `ring_01_r` | `hand_r` | Right ring finger base | Wrapped round the bar; knuckle point |
+| `ring_02_r` | `ring_01_r` | Right ring finger middle | Wrapped round the bar |
+| `ring_03_r` | `ring_02_r` | Right ring finger tip | Wrapped round the bar |
+| `pinky_01_r` | `hand_r` | Right little finger base | Wrapped round the bar; knuckle point |
+| `pinky_02_r` | `pinky_01_r` | Right little finger middle | Wrapped round the bar |
+| `pinky_03_r` | `pinky_02_r` | Right little finger tip | Wrapped round the bar |
+| `thigh_r` | `pelvis` | Right thigh (hip joint) | Leg IK (hip); hip angle, knee-over-toes and grip-outside-legs checks |
+| `calf_r` | `thigh_r` | Right shin (knee joint) | Leg IK (knee); knee angle checks |
+| `foot_r` | `calf_r` | Right foot (ankle joint) | Foot planted flat; ankle angle and feet-stay-put checks |
+| `ball_r` | `foot_r` | Right toes (ball of the foot); its tail is the toe tip | Feet-stay-put check; toe direction |
+
+### Muscle groups
+
+The app’s muscle map has 17 regions (`MUSCLE_REGIONS` in `packages/core/src/muscle-regions.ts`; the IDs are the
+react-native-body-highlighter slugs the app draws). Make **one vertex group per region on `<body>.body`, named
+`muscle.<id>`** (for example `muscle.quadriceps`), weights 0 to 1 with soft edges. Groups may overlap. All 17 are
+required, so any exercise can be tinted later, not only the three piloted.
+
+| ID | Label in the app | Region on the body |
+| --- | --- | --- |
+| `chest` | Chest | Pectorals: the front of the chest, collarbone to the bottom of the pecs |
+| `front-deltoids` | Front shoulders | Front and side of the shoulder cap |
+| `back-deltoids` | Rear shoulders | Back of the shoulder cap |
+| `trapezius` | Traps | Top of the shoulders and neck, down the upper back between the shoulder blades |
+| `upper-back` | Upper back and lats | Lats (the sides of the back, armpit to waist) and the muscles round the shoulder blades |
+| `lower-back` | Lower back | The two columns either side of the spine, waist to mid-back |
+| `biceps` | Biceps | Front of the upper arm |
+| `triceps` | Triceps | Back of the upper arm |
+| `forearm` | Forearms | Elbow to wrist, all round |
+| `abs` | Abs | Front of the belly, ribs to pelvis |
+| `obliques` | Obliques | Sides of the waist |
+| `gluteal` | Glutes | Buttocks |
+| `quadriceps` | Quads | Front of the thigh, hip to knee |
+| `hamstring` | Hamstrings | Back of the thigh, glutes to knee |
+| `adductor` | Inner thighs | Inner thigh, groin to knee |
+| `abductors` | Outer hips | Outer hip, below the waist and above the thigh |
+| `calves` | Calves | Back of the lower leg, knee to Achilles |
+
+How the pipeline uses them: `tools/muscle_weights.ts` reads each exercise’s regions and weights from packages/core
+(primary 1, secondary 0.5) into `tools/muscle-weights.json`. For a clip, each skin vertex gets a mask: the highest
+of (region weight x group weight) over the exercise’s regions. Clothing takes the mask of the nearest skin vertex,
+lightly blurred. The base colour and its shade tone are then mixed towards Performance (`#BF5AF2`) by the mask
+times 0.24 on skin and 0.08 on clothing (`TINT` in `tools/illustrated.py`), before the cel step, so both tones keep
+the tint and it reads as a soft glow through the fabric. Only the working muscles are tinted, and secondary ones at
+half strength.
+
+### Materials and line work
+
+- **One material per flat colour**, with the colour in the Principled BSDF’s Base Color (or the viewport colour). The
+  pipeline replaces each with its toon version: that colour, plus one shade tone where the light falls off. To
+  choose the shade tone, add a custom property `shade` to the material with a hex colour (for example `#3A3B40`);
+  otherwise it is worked out. Image textures are ignored.
+- Suggested materials: `skin`, `hair`, `top`, `shorts`, `sock`, `shoe`, `sole`, `accent` (the trainers’ violet,
+  `#5802AE`), `eye_white`, `iris`, `brows`. No logos anywhere.
+- **Ink lines are drawn from geometry**, with Freestyle:
+  - Outlines: silhouettes, open edges and contours, automatically.
+  - Wherever two materials meet, automatically.
+  - Sharp creases (over about 60 degrees), automatically.
+  - **Every other line on the sheets must be marked**: select the edges and use Edge > Mark Freestyle Edge for
+    seams, hems, the zip, fabric folds, laces, the face, and the muscle definition lines on the male’s arms and legs.
+  - Optional: Freestyle face marks (Face > Mark Freestyle Face) where softer, view-dependent muscle lines may
+    appear.
+  - A material whose name starts `noline` draws no outline.
+- Keep the mesh clean where no line is wanted: the crease rule draws any edge sharper than about 60 degrees.
+
+## Light and dark versions
+
+Each frame is rendered twice on a transparent background (`tools/render_clip.py`): once with the fills (flat colour
+and shade, no lines), once with only the ink lines (every surface made transparent). `tools/composite.py` lays the
+lines over the fills twice: dark ink `#1C1A1F` for light mode, light ink `#EEEBF2` for dark mode (`INK` in
+`composite.py`). The fills are the same in both. So one render gives both versions, and the ink colours can change
+without rendering again.
+
+## Pipeline
+
+1. `tools/build_clip.py` opens the character (`characters/<body>.blend`, or the placeholder), runs the 3D pilot’s
+   solver from the form specs (feet planted, hands wrapped round the bar, the RDL bar on the legs), applies the look
+   from `tools/illustrated.py` (EEVEE toon materials, the muscle tint, Freestyle line sets), measures every frame on
+   the deformed meshes and saves `build/<exercise>.<body>.blend` and `out/measures/`.
+2. `tools/checks.py` runs the 3D pilot’s rules on the measures (`CHECKS.md`).
+3. `tools/render_all.sh` renders, composites and encodes every clip: `tools/render_clip.py`, `tools/composite.py`,
+   then `tools/make_webp.py` (animated WebP with alpha, trying sizes and frame rates until each is under 200 KB, and
+   a poster PNG).
+4. `tools/make_grids.sh` puts the clips next to the reference sheets on the app’s light (`#F5F5F5`) and dark
+   (`#151515`) backgrounds.
+
+Measured on the placeholders: about 1.5 s a frame to render on an M5 (fills 0.5 s, lines 1 s), so the six clips take
+about 20 minutes. Rendering runs overnight, never while another session uses the simulator.
+
+## Commands
+
+Run from this folder on a Mac, after the 3D pilot’s setup (`../exercise-animation-3d-pilot/tools/setup.sh`) and
+`brew install webp`.
+
+Check a delivered character:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b characters/male.blend -P tools/check_character.py -- male
+```
+
+Build a clip and run the checks:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/build_clip.py -- male back-squat
+```
+
+```bash
+python3 tools/checks.py
+```
+
+Render everything (overnight):
+
+```bash
+sh tools/render_all.sh
+```
+
+```bash
+bash tools/make_grids.sh
+```
+
+Refresh the muscle weights after a change to the exercise library:
+
+```bash
+bun tools/muscle_weights.ts
+```
+
+The MPFB placeholder characters (for testing the pipeline only) are built with
+`tools/make_bodies.py`; see `LICENCES.md`.
