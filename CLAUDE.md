@@ -140,7 +140,10 @@ bunx expo install <package>
   (Supabase Realtime) shows exercise and sets, or time and distance; weights only with Show my weights on, never
   stored otherwise. Swims and rows always show metres. A linked workout of 20 minutes or more earns `train_together`
   (20 XP, once a day, scoring version 6, not in leagues). The share card names only the member. Pushes are queued as
-  `nudge` with a `together_invite` or `together_joined` type until push is live.
+  `nudge` with a `together_invite` or `together_joined` type until push is live. The strip uses theme colours (the GPS
+  screen excepted); your row comes first and is never cut. A Strava workout shows as "Logged" to others, and only you
+  see "Tracked on Strava" (Strava's API Agreement). "Add from watch or app" on your row links a Google Health or Health
+  Connect workout, never a Strava one (`importChoices`).
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
 - League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
