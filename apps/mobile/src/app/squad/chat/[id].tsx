@@ -11,6 +11,8 @@ import { REACTION_ICONS } from "@/components/squad/reactions";
 import { showSupport } from "@/components/squad/support";
 import { useChat, useChatActions, useMessages, useOpenDirectChat } from "@/data/chats";
 import { useFriendActions } from "@/data/squad";
+import { useMyTogether } from "@/data/together";
+import { codeFromMessage, trainMessage } from "@4core/core/together";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
 import { Bone, EmptyState, fonts, IconButton, listReflow, radius, Skeleton, space, Text, useColours, useToast, KeyboardAvoidingView, useKeyboardOpen } from "@/ui";
@@ -150,6 +152,13 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
         })}
       >
         <Text variant={quick ? "bodyStrong" : "body"} style={{ color: quick ? c.accentText : mine ? c.onAccent : c.text }}>{m.body}</Text>
+        {/* "Train together?" with a session's code: friends join from here. */}
+        {m.kind === "train" && !mine && codeFromMessage(m.body) ? (
+          <Pressable onPress={() => router.push({ pathname: "/together/join", params: { code: codeFromMessage(m.body)! } })} accessibilityRole="button" accessibilityLabel="Join the session" hitSlop={6}
+            style={{ marginTop: space.sm, alignSelf: "flex-start", paddingHorizontal: space.md, minHeight: 36, justifyContent: "center", borderRadius: radius.pill, backgroundColor: c.accent }}>
+            <Text variant="label" style={{ color: c.onAccent }}>Join</Text>
+          </Pressable>
+        ) : null}
       </Pressable>
       {reactions.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, justifyContent: mine ? "flex-end" : "flex-start" }}>
@@ -171,6 +180,8 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
 }
 
 function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send: ReturnType<typeof useChatActions>["send"] }) {
+  // In a training-together session, "Train together?" carries its code, so friends can join from the chat.
+  const together = useMyTogether().current;
   const c = useColours();
   const toast = useToast();
   const keyboard = useKeyboardOpen();
@@ -198,7 +209,7 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
     <View style={frame}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {QUICK_ACTIONS.map((q) => (
-          <Pressable key={q.kind} onPress={() => go(q.kind, q.body)} accessibilityRole="button" accessibilityLabel={`Send ${q.label}`} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
+          <Pressable key={q.kind} onPress={() => go(q.kind, q.kind === "train" && together ? trainMessage(together.code) : q.body)} accessibilityRole="button" accessibilityLabel={`Send ${q.label}`} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
             <Text variant="label">{q.label}</Text>
           </Pressable>
         ))}

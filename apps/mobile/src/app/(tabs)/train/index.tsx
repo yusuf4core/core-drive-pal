@@ -10,12 +10,14 @@ import type { Split } from "@4core/core/training-plan";
 import { exerciseById } from "@4core/core/exercises";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
-import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy } from "lucide-react-native";
+import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { EventPlanCard } from "@/components/train/EventPlanCard";
 import { useGoalPlan } from "@/data/goal-plan";
+import { useMyTogether, useTogetherLabels } from "@/data/together";
+import { trainedWithLabel } from "@4core/core/together";
 import { useTemplates } from "@/data/library";
 import { useMemo, useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -45,11 +47,13 @@ export default function TrainScreen() {
   const thisWeek = useMemo(() => (programme ? trainWeek(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null), [programme, week.data, startedAt, weekSetting]);
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), startedAt, weekSetting) : null;
   const rows = useMemo(() => historyRows(history.data ?? []), [history.data]);
+  const trainedWith = useTogetherLabels(segment === "history" ? rows.map((r) => r.id) : []).data;
   const weekNo = plan.data ? planWeek(plan.data.plan.created_at) : 1;
   const custom = plan.data?.plan.source !== undefined && plan.data.plan.source !== "generated";
   const goal = useGoalPlan();
   const templates = useTemplates();
   const begin = useBeginWorkout();
+  const together = useMyTogether();
   const setup = plan.data ? readEngineSetup(plan.data.plan.preferences) : null;
   // Goal or days skipped in onboarding: a starter plan until both are answered.
   const starter = !custom && setup !== null && isStarterPlan({ goal: setup.answers.goal ?? null, skipped: setup.answers.skipped ?? [] });
@@ -85,6 +89,19 @@ export default function TrainScreen() {
               </Card>
             ) : next ? (
               <TodayCard next={next} />
+            ) : null}
+
+            {together.current || together.invites.length ? (
+              <Card onPress={() => router.push("/together")} accessibilityLabel={together.current ? "Training together. Open the session" : `${together.invites[0]!.hostName} asked you to train together. Open`}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                  <Users size={22} color={c.accentText} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text variant="heading">{together.current ? "Training together" : "Train together?"}</Text>
+                    <Text tone="muted">{together.current ? "Your session is open. Tap to see who is in." : `${together.invites[0]!.hostName} asked you to join.`}</Text>
+                  </View>
+                  <ChevronRight size={18} color={c.textMuted} />
+                </View>
+              </Card>
             ) : null}
 
             {thisWeek ? (
@@ -138,6 +155,7 @@ export default function TrainScreen() {
             <Card style={{ gap: space.xs, padding: space.lg }}>
               <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>Workouts</Text>
               <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
+              <LinkRow icon={<Users size={16} color={c.accentText} />} label="Train together" detail="With up to 7 friends" onPress={() => router.push("/together")} />
               <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log activity" detail="Swim, padel, yoga and more" onPress={() => router.push("/log/activity")} />
               <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
               <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
@@ -156,6 +174,7 @@ export default function TrainScreen() {
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text variant="subheading">{r.title}</Text>
                   <Text variant="caption" tone="muted">{r.detail}</Text>
+                  {trainedWith?.get(r.id) ? <Text variant="caption" tone="accent">{trainedWithLabel(trainedWith.get(r.id)!.names, trainedWith.get(r.id)!.others)}</Text> : null}
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 2 }}>
                   {r.volume ? <Text variant="data">{r.volume}</Text> : null}

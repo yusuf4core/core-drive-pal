@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from "bun:test";
-import { oneOnOneShare } from "../src/share-cards.ts";
+import { oneOnOneShare, togetherShare } from "../src/share-cards.ts";
 import {
   bestSetText, cardioLabel, defaultPickedStats, instagramStoriesUrl, leagueShare, muscleLine, musclesTrained, shareCards, shareFileName, shareName, toggleStat,
 } from "../src/share-cards.ts";
@@ -263,5 +263,30 @@ describe("the 1v1 card", () => {
   test("no name under 16, and steps read as a count", () => {
     const s = oneOnOneShare({ ...r, metric: "steps", myScore: 61234, theirScore: 58010 }, { firstName: "Jake", age: 15 });
     expect([s.firstName, s.mine, s.body]).toEqual([null, "61,234", "61,234 steps in 7 days."]);
+  });
+});
+
+describe("training together share card", () => {
+  const row = (firstName, me, activity, sec, distanceM, source = "GPS") => ({ firstName, me, activity, sec, distanceM, source, finished: true });
+  test("names only the member, with each activity, time and distance", () => {
+    const s = togetherShare({ rows: [row("Sam", false, "ride", 3600, 30000), row("Jake", true, "swim-pool", 1500, 1000, "Manual")], date: "2026-12-20", unit: "km" }, { firstName: "Jake Smith", age: 30 });
+    expect(s.title).toBe("Cardio together");
+    expect(s.eyebrow).toBe("Trained together");
+    expect(s.rows.map((r) => r.who)).toEqual(["Me", "Friend"]);
+    expect(s.rows[0]).toEqual({ who: "Me", activity: "Pool swim", value: "25:00 · 1,000 m" });
+    expect(JSON.stringify(s)).not.toContain("Sam");
+    expect(s.body).toBe("2 of us, each with our own workout.");
+  });
+  test("Strava rows show nothing of the activity", () => {
+    const s = togetherShare({ rows: [row("Jake", true, "run", 1800, 5000), row("Sam", false, "run", 1700, 5000, "Strava")], date: null, unit: "km" }, { firstName: "Jake", age: 30 });
+    expect(s.title).toBe("Run together");
+    expect(s.rows[1]).toEqual({ who: "Friend", activity: "Run", value: "Logged" });
+  });
+  test("up to 4 rows, then how many more", () => {
+    const rows = Array.from({ length: 7 }, (_, i) => row(`P${i}`, i === 0, "strength", 1800, 0));
+    const s = togetherShare({ rows, date: null, unit: "km" }, { firstName: "Jake", age: 30 });
+    expect(s.rows).toHaveLength(4);
+    expect(s.more).toBe(3);
+    expect(s.title).toBe("Strength together");
   });
 });

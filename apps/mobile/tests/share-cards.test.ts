@@ -2,9 +2,9 @@
 import { DEMO_CARDIO_WORKOUT } from "@4core/core/share";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { METRIC, type Units } from "@4core/core/units";
-import { leagueShare, oneOnOneShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
+import { leagueShare, oneOnOneShare, togetherShare, SHARE_CARD_IDS, SHARE_SIZES, shareCards, type ShareCardId, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { describe, expect, test } from "bun:test";
-import { clip, contentBottom, fit, leagueScene, MARGIN, oneOnOneScene, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
+import { clip, contentBottom, fit, leagueScene, MARGIN, oneOnOneScene, togetherScene, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
 
 const cores = { energy: 72, performance: 100, hydration: 88, recovery: 0 };
 const set = (weightKg: number, reps: number) => ({ weightKg, reps, rpe: 8, done: true });
@@ -250,5 +250,30 @@ describe("the 1v1 card", () => {
           // The friend is never named: only Me and Them.
           expect(texts(s).map((t) => t.text)).toEqual(expect.arrayContaining(["Me", "Them"]));
           expect(top.y).toBeGreaterThan(SAFE[size].top + 72);
+        });
+});
+
+describe("the training together card", () => {
+  const row = (firstName: string, me: boolean, activity: string, sec: number, distanceM: number, source = "GPS") => ({ firstName, me, activity, sec, distanceM, source, finished: true });
+  const cases = {
+    strength: [row("Jake", true, "strength", 3300, 0, "Manual"), row("Sam", false, "strength", 3000, 0, "Manual"), row("Alex", false, "strength", 2900, 0, "Manual")],
+    ride: [row("Jake", true, "ride", 5400, 42300), row("Sam", false, "ride", 5300, 41900)],
+    mixed: [row("Jake", true, "swim-pool", 1500, 1000, "Manual"), row("Sam", false, "strength", 3600, 0, "Manual"), row("Alex", false, "row", 1260, 5000, "Manual"), row("Kit", false, "run", 1800, 5100), row("Lou", false, "yoga", 2700, 0, "Manual"), row("Uma", false, "ride", 3000, 20000, "Strava")],
+  };
+  for (const [name, rows] of Object.entries(cases))
+    for (const style of STYLES)
+      for (const size of SIZES)
+        test(`${name}, ${style}, ${size}`, () => {
+          const s = togetherScene(togetherShare({ rows, date: "2026-12-20", unit: "km" }, { firstName: "Jake Smith", age: 30 }), { style, size });
+          expect(s).toMatchSnapshot();
+          for (const t of texts(s)) {
+            const w = textWidth(t.text, t.font, t.size);
+            const left = t.anchor === "end" ? t.x - w : t.anchor === "middle" ? t.x - w / 2 : t.x;
+            expect(left >= MARGIN - 1 && left + w <= 1080 - MARGIN + 1).toBe(true);
+            expect(t.y <= s.height - SAFE[size].bottom + 1).toBe(true);
+          }
+          // Only the member is named.
+          const all = texts(s).map((t) => t.text).join(" ");
+          for (const other of ["Sam", "Alex", "Kit", "Lou", "Uma"]) expect(all).not.toContain(other);
         });
 });

@@ -9,13 +9,16 @@ import { cardioLogExercise } from "./own-sessions.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import { pauseSessionTimer, resumeSessionTimer, startSessionTimer, timerElapsedSeconds, type CardioSplit, type CardioSummary, type SessionTimer } from "./tracking.ts";
 
-export type GpsKind = "run" | "walk" | "ride";
+export type GpsKind = "run" | "walk" | "ride" | "hike" | "swim-open";
 export type DistanceUnit = "km" | "mi";
 
 export const GPS_KINDS: ReadonlyArray<{ id: GpsKind; label: string; verb: string; exerciseId: string }> = [
   { id: "run", label: "Run", verb: "Running", exerciseId: "run-minutes" },
   { id: "walk", label: "Walk", verb: "Walking", exerciseId: "sport-walk" },
   { id: "ride", label: "Ride", verb: "Riding", exerciseId: "sport-ride" },
+  { id: "hike", label: "Hike", verb: "Hiking", exerciseId: "sport-walk" },
+  // Open water only: the phone goes in a dry bag on a tow float. Pool swims have no GPS (together.ts counts lengths).
+  { id: "swim-open", label: "Open-water swim", verb: "Swimming", exerciseId: "sport-swim" },
 ];
 export const gpsKind = (id: GpsKind) => GPS_KINDS.find((k) => k.id === id)!;
 
@@ -31,9 +34,9 @@ export const MAX_ACCURACY_M = 35;
 /** Moves smaller than this are GPS noise, not progress. */
 export const MIN_STEP_M = 3;
 /** Faster than this is a GPS jump, not the member. */
-export const MAX_SPEED_MS: Record<GpsKind, number> = { run: 12, walk: 4, ride: 25 };
+export const MAX_SPEED_MS: Record<GpsKind, number> = { run: 12, walk: 4, ride: 25, hike: 4, "swim-open": 3 };
 /** Below this speed the session is standing still. */
-export const STILL_SPEED_MS: Record<GpsKind, number> = { run: 0.9, walk: 0.4, ride: 1.6 };
+export const STILL_SPEED_MS: Record<GpsKind, number> = { run: 0.9, walk: 0.4, ride: 1.6, hike: 0.3, "swim-open": 0.2 };
 /** Still for this long (or no fixes for this long) and the clock stops until they move again. */
 export const AUTO_PAUSE_AFTER_MS = 8_000;
 /** How far back current pace looks. */

@@ -20,6 +20,7 @@ import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGp
 import { haptic } from "@/lib/haptics";
 import { useMusic } from "@/lib/music";
 import { useUnits } from "@/lib/prefs";
+import { TogetherStrip } from "@/components/together/TogetherStrip";
 import { fixed, immersive, touch, radius, space, useColours, Text } from "@/ui";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent, line: "rgba(255,255,255,0.24)" };
@@ -222,6 +223,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
       {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} /> : null}
+      <TogetherStrip onDark workoutId={run.id} line={{ elapsedSec: sec, distanceM: run.distanceM }} />
 
       <View style={{ flex: 1, justifyContent: "center", gap: space.xxl }}>
         {big(formatDuration(sec), "Time", 96)}
