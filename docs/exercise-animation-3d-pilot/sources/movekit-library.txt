@@ -1,0 +1,673 @@
+Barbell Bench Press
+Barbell Squat
+Pull Ups
+Barbell Overhead Press
+Dumbbell Single Arm Row
+Barbell Curl
+Lat Pulldown
+Dumbbell Bench Press
+Barbell Incline Bench Press
+Bodyweight Squat
+Dumbbell Lateral Raise
+Seated Leg Curl
+Push Up
+Glute Bridge
+Arnold Press
+Dumbbell Incline Bench Press
+Lying Leg Curl
+Machine Assisted Pull Up
+Floor Press
+Machine Leg Press
+Dead Bug
+Barbell Romanian Deadlift
+Barbell Deadlift
+Dumbbell Goblet Squat
+Barbell Hip Thrust
+Kettlebell Swing
+Machine Hip Thrust
+Incline Push Up
+Front Plank on Elbows
+Backpack Row
+Assault Bike
+Reverse Pec Deck
+Kettlebell Gorilla Row
+Cable High-to-Low Fly
+Machine Hip Abduction
+Sled Push
+Bird Dog
+Dumbbell Curl
+Straight-Arm Lat Pulldown
+Machine Leg Extension
+Machine Pulldown
+Elbow Side Plank
+Machine Seated Cable Row
+Kettlebell Goblet Squat
+Cable Rope Pushdown
+Incline Treadmill Walk
+Chest-Supported T-Bar Row
+Steady-State Rowing Machine
+Arm Circles (Front & Back)
+Archer Push-Up
+Bodyweight Russian Twist
+Freestyle Swim
+Bodyweight Knee Push Ups
+Frog Pump
+Barbell Bent Over Row
+Dumbbell Seated Overhead Press
+Barbell Clean And Press
+Hand Plank
+Machine Hack Squat
+Weighted Pull Ups
+Machine Pec Fly
+Bayesian Curl
+Bulgarian Split Squat
+Glute Kickback Machine
+Bodyweight Box Squat
+Abdominals Stretch Variation One
+Treadmill Run
+Single Leg Glute Bridge
+Cable Bar Pushdown
+Machine Plate Loaded Front Military Press
+Arc Trainer
+Barbell Bent Over Row - Overhand
+Cable Low Single Arm Lateral Raise
+Running Intervals
+Machine Chest Press
+Dumbbell Step-Up (Low)
+Machine Lat Pullover
+Jump Squats
+Forward Lunge
+Dumbbell Tricep Kickback
+Bicycle Crunches
+Nordic Hamstring Curl
+Dumbbell Front Raise
+Backstroke Swim
+Single Legged Romanian Deadlifts
+Butterfly Swim
+Bodyweight Alternating Lateral Lunge
+Standing Dumbbell Press
+Mountain Climber
+Walking Lunge
+Band Kneeling Pulldown
+Scapular Pull-up
+Single-Arm Lat Pulldown
+Single-Arm Tricep Extension
+Broad Jump
+Cable Rope Pullover
+Hip Hinge Drill
+Kettlebell Calf Raise
+Band Glute Bridge
+Box Jump
+Prone Y-T Raises
+Band Hip Abduction
+Machine Neutral Row
+Half-Kneeling Hip Flexor Rock
+Cable Hip Abduction
+Smith Machine Squat
+V-Up
+Parallel Bar Dips
+Dead Hang
+Suspension Row
+Band External Rotation
+Dumbbell Upright Row
+Dumbbell Suitcase Carry
+Cable Rope Hammer Curl
+Machine Horizontal Leg Press
+Single-Leg Step-Down
+Barbell Split Squat
+90/90 Hip Switches
+Jumping Jack
+Zottman Curl
+Cable Bar Curl
+Dumbbell Seated Overhead Tricep Extension
+Single-Leg Standing Calf Raise
+Ski Erg
+Standing Calf Raise (Machine)
+Wall Ball
+Cat-Camel
+Standing Wall Shoulder Opening Stretch
+Dumbbell Wrist Curl
+Trap Bar Deadlift
+Kettlebell Single Arm Row
+Dumbbell Deadlift
+Indoor Cycling (Spin Bike)
+Bodyweight Hip Abduction
+Dumbbell Russian Twist
+Quadruped Thoracic Rotation
+Burpee
+Stair Climber
+Wide-Grip Lat Pulldown
+Machine Plate Loaded Leg Extension
+Bent Over Two-Dumbbell Row Palms In
+Banded Clamshell
+Band Row
+Machine Tricep Extension
+Dumbbell Rear Delt Fly
+Battle Ropes
+Dumbbell Row Unilateral
+Cable Wrist Curl
+Pike Push-Up
+Band Leg Curl
+Snatch Pull
+Chin Ups
+Dumbbell Goblet Split Squat
+Band Lateral Raise
+Seated Chin Tuck / Neck Retraction
+Barbell Close Grip Bench Press
+Hamstring Curl
+Bench Dips
+Dumbbell Chest Fly
+Walking Knee Hugs
+Cable Chest Press
+Romanian Deadlift Hamstring Sweeps
+Muscle-up
+Selectorized Overhead Press Machine
+Decline Push-Up Depth Jump
+Bent-Knee Soleus Raise
+Chest-Supported Dumbbell Row
+Standing Cable Hip Abduction
+Band Overhead Press
+Band Pullover
+Narrow Pulldown
+Barbell Wrist Curl
+Backpack Curls
+Decline Sit-Up
+Neutral-Grip Dumbbell Bench Press
+Rowing Sprint
+Leg Swings (Front-to-Back)
+Cable Bench Straight Leg Kickback
+Dumbbell Preacher Curl
+Pogo Hops
+Chest-Supported Dumbbell Rear-Delt Row
+Frog Rock-Backs
+Machine Dips
+Dumbbell Single Leg Calf Raise
+Single-Leg Dumbbell Romanian Deadlift
+Neutral-Grip Lat Pulldown
+Smith Machine Sumo Romanian Deadlift
+Incline Push-Up Close-Grip
+Seated Dumbbell Curl
+Man Maker
+Power Clean - no overhead press
+Dumbbell Sumo Squat
+Barbell Upright Row
+Kettlebell Clean & Press (Double)
+Alternate Hammer Curl
+Machine Crunch
+Steady State Ride
+Belt Squat
+Kickstand Dumbbell Romanian Deadlift
+Sumo Deadlift
+EZ Bar Preacher Curl
+EZ Bar Reverse Preacher Curl
+Machine Plate Loaded T Bar Row
+Dumbbell Side Bend
+Dumbbell Single Arm Chest Press
+Adductor / Groin Stretch
+Open Book Rotation
+Seated Pelvic Tilt (Anterior / Posterior)
+Straight Arm Rope Pulldown (Light)
+Kettlebell Farmers Carry
+Single-Leg Back Extension
+Barbell High Incline Bench Press
+Decline Push Up
+Hip Circles
+Machine Lateral Raise
+Sissy Squat
+Running Cooldown
+Band Romanian Deadlift
+Push Jerk
+B-Stance Hip Thrust
+Dumbbell Concentration Curl
+Barbell Snatch
+Dumbbell Lateral Lunge
+Selectorized Torso Rotation Machine
+Single-Leg Press
+Smith Machine Bent-Over Row
+Dumbbell Standing Single Arm Hammer Curl
+Long Run
+Hip Hinge Speed Romanian Deadlift
+Fire Hydrants
+Seated Thoracic Extension (Chest Opener)
+Cable Standing Single Arm Chest Press
+Leg Press Calf Raise
+Push-Up Wide
+Smith Machine Bench Press
+Dead Bug (Weighted)
+Machine Single Leg Lying Leg Curl
+Seated Scapular Retraction
+Behind-the-Neck Press
+Bodyweight Elevated Push Up
+Cycling Warmup
+Dumbbell Step-Up (High)
+Cycling Cooldown
+Dumbbell Farmer Carry
+Good Mornings
+Tempo Run
+Dumbbell Squat
+Cable Chop
+Cable Standing Low To High Wood Chopper
+Kettlebell Renegade Rows
+Band Curl
+Band Wood Chopper
+Landmine T Bar Rows
+Kettlebell Romanian Deadlift
+Bodyweight Deadlift
+Leaning Cable Lateral Raise
+Barbell Reverse Lunge
+Reverse Grip Barbell Curl
+Bodyweight Deficit Reverse Lunge
+Dumbbell Spinal Jefferson Curl
+Sit-Up
+Seated Calf Raise
+Crunches
+Dumbbell Row Bilateral
+Dumbbell Single Arm Clean And Press
+Kettlebell Suitcase Carry
+One-Arm Kettlebell Military Press To Side
+Swim Kick Drill
+Hammer Strength High Row
+Kettlebell Curl
+Cross-Body Hammer Curl
+Spiderman Stretch
+Supermans
+Breaststroke Swim
+Neck Curl
+Cable Rope Overhead Tricep Extension
+Yates Row
+Barbell Shrug
+Dumbbell Shrug
+JM Press
+Trap Bar Shrug
+Dumbbell Seated Rear Delt Fly
+Cable External Rotation
+Dumbbell Halo
+Decline Crunch
+Cable Bench Chest Fly
+Cable Pull Through
+Band Squat
+Hanging Knee Raises
+Front Squat
+Pallof Press
+Decline Machine Chest Press
+Snatch-Grip Deadlift
+Kettlebell Turkish Get-Up
+Dumbbell Wrist Extension
+Dumbbell Leg Curl
+Split Squat Isometric Hold
+Single-Leg Balance (Ankle Proprioception)
+Pause Squat
+Kettlebell Hip Thrust
+Kneeling Cable Crunch
+Snap-Down Landing
+Band Assisted Pull-Up
+Hammer Strength Iso-Lateral Row
+Dumbbell Pullover
+Towel Isometric Curls
+Single-Leg Hip Thrust
+Close-Grip Push-Up off a Dumbbell
+Standing Palms-In Dumbbell Press
+Dumbbell Incline Row
+Back Extension
+Dumbbell Back Extension
+Smith Machine Calf Raise
+Dumbbell Tibialis Raise
+Broomstick Pass-Throughs
+Cossack Squat
+Decline Barbell Bench Press
+Wide-Grip Pull-Up
+Kettlebell Halo
+Reverse Hyperextension
+Cycling Intervals
+Meadows Row
+Wide Push-Ups
+Inverted Row
+Walking Lunge with Twist
+Dumbbell Rear Lunge
+Cable Pallof Press
+Barbell Rear Delt Row
+Towel Slide Leg Curl
+Dumbbell Overhead Squat
+Standing Alternating Dumbbell Press
+Plate Front Raise
+Wrist Roller
+Reverse Hack Squat
+Banded Ankle Dorsiflexion Mobilization
+Landmine Press
+Copenhagen Plank
+Dumbbell Thruster
+Z Press
+Zercher Squat
+Bent Over One-Arm Long Bar Row
+Cable Tricep Kickback
+Single-Arm Landmine Press
+Neck Extension
+Kettlebell Thruster
+Incline Push-Up Reverse Grip
+Sled Pull
+Barbell Drag Curl
+Seal Row
+Lunge Sprint
+Dumbbell Decline Crunch (Behind Head)
+MB Throw
+Bear Crawl
+Dumbbell Decline Bench Press
+Cable Overhead Straight Bar Extensions
+Kettlebell Alternating Curtsy Lunge
+Smith Machine Standing Shrugs
+Machine Underhand Row
+Plate Forward Lunge
+Barbell Power Snatch
+Spider Curl
+Smith Machine Overhead Press
+Reverse-Grip Tricep Pushdown
+Barbell Behind The Back 30 Degree Shrug
+Single-Arm Cable Fly
+Slider Leg Curl
+Captain's Chair Knee Raise
+Single-Leg Kettlebell Romanian Deadlift (Deficit)
+Kettlebell Shrug
+Cable Rope Kneeling Face Pull
+Cable Side Bend
+Dumbbell Front Squat
+Barbell Pullover
+Neutral-Grip Pull-Up
+Kettlebell Row (Single)
+Cuban Press
+Lying Cambered Barbell Row
+Single-Arm Dumbbell Preacher Curl on an Incline Bench Backrest
+Barbell Thruster
+Dumbbell Cross Body Romanian Deadlift
+Heel and Toe Walks
+Wide-Grip Seated Cable Row
+Cable Bar Face Pull
+Dumbbell Feet Elevated Glute Bridge
+Dumbbell Feet-Elevated Hip Thrust
+Barbell Glute Bridge
+Cable Front Raise
+Romanian Deadlift from Deficit
+Dumbbell Seated Lateral Raises
+Bounds
+Thoracic Extension over Foam Roller
+Cable Row Bar Standing Row
+Cycling Sprint
+Stiff-Legged Dumbbell Deadlift
+Dumbbell Decline Skullcrusher
+Dumbbell Single Leg Hip Thrust
+Kettlebell Seated Overhead Press
+Cable Bench Press
+Single-Arm Overhead Cable Extension
+Prone Lateral Raises
+Smith Machine Front Squat
+Cable Seated Rope Face Pull
+Dumbbell Push Press
+Kettlebell Front Raise
+Kettlebell Push Press
+Barbell Step Up Knee Drive
+Close-Grip Barbell Curl
+Kettlebell Assisted Bulgarian Split Squat
+VersaClimber
+Barbell Banded Back Squat
+Dumbbell Situp
+Hill Climb Repeats
+Leaning Single Arm Lateral Raise
+Pistol Squat (Assisted)
+Dumbbell Cossack Squat
+Snatch-Grip High Pull
+Pendulum Squat
+Single-Leg Balance Reach
+Dumbbell Superman
+Barbell Hack Squat
+Barbell Landmine Row
+Bodyweight Donkey Calf Raise
+Stability Ball Leg Curl
+Dumbbell Seated Full Lateral Raise
+Wide-Grip Barbell Curl
+Deficit Dumbbell Romanian Deadlift
+Dumbbell Single Arm Neutral Overhead Press
+Cross-Body Cable Tricep Extension
+Smith Machine Close Grip Bench Press
+Band Seated Pulldown
+Deficit Deadlift
+Dumbbell Hammer Preacher Curl
+Hang Power Clean
+Barbell Spinal Jefferson Curl
+Cable Single Arm Underhand Grip Row
+Hiking
+Kettlebell Row
+Dumbbell Single Arm Upright Row
+Goblet Squat Prying Hold
+Band Single Arm Lateral Raise
+Bodyweight Spinal Jefferson Curl
+Cable Supinating Row
+Kettlebell Walking Lunges
+One Arm Dumbbell Bench Press
+Dumbbell Neutral High Incline Bench Press
+Kettlebell Incline Bench Press
+Dumbbell Goblet Reverse Lunge
+Single-Leg Bound
+Tuck Jumps
+Barbell Floor Press
+EZ Bar Skullcrusher
+Front-Foot-Elevated Split Squat
+Dumbbell Goblet Alternating Curtsy Lunge
+Split Jerk
+Dumbbell Lying One-Arm Rear Lateral Raise
+Cable Pec Fly
+Kettlebell Spinal Jefferson Curl
+Lying One-Arm Lateral Raise
+Cable Overhead Press
+Cable Single Arm Rear Delt Row
+Reverse-Grip Barbell Bench Press
+Toes-to-Bar
+Wide-Grip Barbell Bench Press
+Cable 30 Degree Shrug
+Cable Incline Bench Press
+Loaded Wrist-Extensor Eccentric
+Open Book Rotations
+Single-Leg Hop
+Swim Sprint Intervals
+Underhand Barbell Row
+Bodyweight Alternating Reverse Lunges
+Dumbbell Incline Front Raise
+Kettlebell Bench Press
+One-Hand Plate Hold
+Side Plank Lateral Raise
+Hang Snatch
+Kettlebell Windmill
+Towel Doorframe Row
+Barbell Rack Pull
+Dumbbell Windmill
+Hang Clean
+Incline Dumbbell Flyes With A Twist
+Pendlay Row
+Running
+Seated Wrist Extensor Stretch
+Smith Machine Seated Overhead Press
+Band Good Morning
+Side Laterals to Front Raise
+Dumbbell Alternating Forward Lunge
+Dumbbell Decline Chest Fly
+Lever Lateral Wide Pulldown
+Turkish Get-Up
+Band Pull-Through
+Eccentric Calf Lowers
+Pistol Squat
+Swim Pull Drill
+Weighted Parallel-Bar Straight-Leg Raise
+Barbell Stiff Leg Deadlifts
+Bodyweight Squat to Stand
+Dumbbell Side Plank
+One-Arm Incline Lateral Raise
+Turkish Get-Up (Dumbbell)
+Dumbbell Front Squat (Tempo)
+Machine Back Extension
+Plyo Kettlebell Pushups
+Seated Lateral Neck Flexion (Hold)
+Suspension Squat
+Barbell Clean And Jerk
+Dumbbell Standing Single Arm Curl
+Dumbbell Walking Lunges
+Prying Goblet Squat
+Rowing Intervals
+Skater Bound
+Band Straight Arm Pulldown
+Bradford/Rocky Presses
+Dumbbell Goblet Bulgarian Split Squat
+Seated Ankle Circles
+Single-Arm Dumbbell Overhead Press
+Band High Face Pull
+Barbell Muscle Snatch
+Barbell Walking Lunge
+Cable Wood Chopper
+Dumbbell Figure Four Heels Elevated Hip Thrust
+Dumbbell Incline Chest Fly
+Dumbbell Incline Hammer Curl
+Dumbbell Seated Shrug
+Front Raise And Pullover
+Loaded Wrist-Flexor Eccentric
+Step-Down to Balance
+Band Shoulder Dislocates
+Barbell Front Rack Step Up Knee Drive
+Cable Single Arm Neutral Grip Row
+Machine Goblet Sissy Squat
+One Leg Barbell Squat
+RKC Plank
+Seated Barbell Military Press
+Smith Machine Decline Bench Press
+Trap Bar Carry
+Box Squats
+Controlled Forearm Pronation and Supination
+Dumbbell Goblet Forward Lunge
+Machine 45 Degree Back Extension
+Machine Cable V Bar Push Downs
+Press Sit-Up
+Seated Cable Decline Press
+Seated Wrist Flexor Stretch
+Squat Thrusts
+Straight Bar Bench Mid Rows
+Tate Press
+Two-Arm Kettlebell Military Press
+Adductor Slide (slider adduction test)
+Band Shrug
+Band Tricep Kickbacks
+Banded Eccentric Tibialis Raise
+Banded Monster Walk
+Barbell Bulgarian Split Squat
+Barbell Front Raise
+Barbell Lunge
+Barbell Lunges
+Barbell Skullcrusher
+Body Saw
+Bodyweight Step-Up
+Cable Bar Reverse Grip Curl
+Cable Overhead Tricep Press
+Cable Rear Delt Fly (crossover, shoulder height)
+Cable Rope Upright Row
+Cable Upright Row
+Devil Press
+Dip-Bar Knee Raise
+Double Kettlebell Floor Press
+Dragon Flag (bench-anchored)
+Dumbbell Good Morning
+Dumbbell Incline Curl
+Eccentric Nordic (Assisted)
+EZ-Bar Upright Row
+Foot-Assisted Pull-Up
+Hanging Leg Raise
+Heel Elevated Dumbbell Front Squat
+High-Knees Running
+Hip Extension Test (Thomas Test)
+Hollow Body Hold
+Incline Push-Up Wide
+Iso-Lateral Bench Press (Hammer Strength)
+Knee Flexion / Extension Range of Motion
+Knee-to-Wall Test (weight-bearing ankle dorsiflexion lunge)
+L-Sit Hold (parallel bars)
+L-Sit Pull-Up
+Leg Swings
+Lever Incline Single Arm Chest Press
+Lever Lying Chest Press (plate loaded)
+Lying Leg Raise, straight legs
+Machine Romanian Deadlift (plate-loaded lever)
+Machine Seated Calf Raise
+Machine Seated Calf Raises
+Mermaid
+Overhead Hold with Load
+Parallel Support Hold (chairs or parallel bars)
+Plyometric Push-Up Test (hands off the floor)
+Push-Up Plus on the Floor: Repetitions
+Push-Ups Feet On Exercise Ball
+Quadruped Bent-Knee Hip Extension
+Rotator Cuff Endurance Test (internal rotation, resistance band)
+Seated Hip Rotation (internal/external rotation range)
+Seated Single-Arm Cable Row
+Shrug on a standing calf raise machine
+Single-Arm DB Snatch
+Single-Arm Hammer Strength High Row
+Single-Arm Hammer Strength Iso-Lateral Row
+Single-Arm High Cable Row, Seated on a Bench (chest-supported)
+Single-Arm Smith Machine Shoulder Press (seated, side-on)
+Single-Leg 45° Leg Press
+Smith Machine Bulgarian Split Squat (rear foot on bench)
+Spinal Extension Mobility (prone press-up)
+Squat to Calf Raise
+Standing Cable Chop
+Step Up
+Supine Shoulder Flexion (arms overhead to the floor)
+Timed Side Hop Test
+Towel Hang
+Suspension Assisted Hip Hinge
+Suspension Assisted Jump Squat
+Suspension Assisted Lateral Lunge
+Suspension Assisted Reverse Lunge
+Suspension Assisted Single-Leg Hinge
+Suspension Assisted Single-Leg Squat
+Suspension Atomic Push-Up
+Suspension Biceps Curl
+Suspension Body Saw
+Suspension Chest Fly
+Suspension Chest Press
+Suspension Chest Stretch
+Suspension Clock Press
+Suspension Crossing Balance Lunge
+Suspension Face Pull
+Suspension Feet-Elevated Push-Up
+Suspension Half-Kneeling Hip Flexor Stretch
+Suspension Hamstring Curl
+Suspension Hamstring Stretch
+Suspension I Raise
+Suspension Inverted Biceps Curl
+Suspension Inverted Row
+Suspension Inverted Shoulder Press
+Suspension Kneeling Rollout
+Suspension Kneeling Triceps Extension
+Suspension Pike
+Suspension Power Pull
+Suspension Resisted Rotation
+Suspension Reverse Biceps Curl
+Suspension Shoulder Scarecrow
+Suspension Single-Arm Row
+Suspension Single-Arm Biceps Curl
+Suspension Single-Arm Chest Press
+Suspension Single-Leg Chest Press
+Suspension Split Fly
+Suspension Sprinter Start
+Suspension Squat Row
+Suspension Standing Triceps Extension
+Suspension Burpee
+Suspension High Plank
+Suspension Hip Press
+Suspension Knee Tuck
+Suspension Lunge
+Suspension Mountain Climber
+Suspension Side Plank
+Suspension T Fly
+Suspension W Fly
+Suspension Y Raise
+Vertical Jump
+2-to-1 Landing
+45° Roman Chair Side Bend (oblique hyperextension)
+Abdominals Stretch Variation Three
+Abdominals Stretch Variation Two
+Anti-Gravity Press
