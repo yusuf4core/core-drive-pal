@@ -11884,6 +11884,7 @@ exports[`the training together card ride, light, post 1`] = `
 }
 `;
 
+
 exports[`the training together card mixed, dark, story 1`] = `
 {
   "height": 1920,
@@ -11970,7 +11971,7 @@ exports[`the training together card mixed, dark, story 1`] = `
       "font": "Saira_700Bold",
       "kind": "text",
       "size": 64,
-      "text": "25:00 · 1.00 km",
+      "text": "25:00 · 1,000 m",
       "x": 132,
       "y": 707.98,
     },
@@ -12192,7 +12193,7 @@ exports[`the training together card mixed, dark, post 1`] = `
       "font": "Saira_700Bold",
       "kind": "text",
       "size": 52,
-      "text": "25:00 · 1.00 km",
+      "text": "25:00 · 1,000 m",
       "x": 132,
       "y": 507.96000000000004,
     },
@@ -12414,7 +12415,7 @@ exports[`the training together card mixed, light, story 1`] = `
       "font": "Saira_700Bold",
       "kind": "text",
       "size": 64,
-      "text": "25:00 · 1.00 km",
+      "text": "25:00 · 1,000 m",
       "x": 132,
       "y": 707.98,
     },
@@ -12636,7 +12637,7 @@ exports[`the training together card mixed, light, post 1`] = `
       "font": "Saira_700Bold",
       "kind": "text",
       "size": 52,
-      "text": "25:00 · 1.00 km",
+      "text": "25:00 · 1,000 m",
       "x": 132,
       "y": 507.96000000000004,
     },

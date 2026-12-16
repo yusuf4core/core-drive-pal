@@ -117,7 +117,9 @@ describe("each activity’s own measure", () => {
     expect(togetherDistance(850, "swim-pool", "km")).toBe("850 m");
     expect(togetherDistance(850, "row", "mi")).toBe("850 m");
     expect(togetherDistance(4200, "run", "km")).toBe("4.20 km");
-    expect(togetherDistance(1500, "swim-open", "km")).toBe("1.50 km");
+    expect(togetherDistance(1500, "swim-open", "km")).toBe("1,500 m");
+    expect(togetherDistance(5000, "row", "mi")).toBe("5,000 m");
+    expect(togetherDistance(1600, "swim-pool", "mi")).toBe("1,600 m");
   });
 });
 
@@ -278,9 +280,9 @@ describe("after the session", () => {
       { firstName: "Alex", me: false, activity: "row", sec: 1200, distanceM: 5000, source: "Manual", finished: true },
     ], "km");
     expect(lines.map((l) => [l.name, l.activity, l.time, l.distance, l.measure?.value ?? null])).toEqual([
-      ["You", "Pool swim", "20:00", "1.00 km", "2:00 /100 m"],
+      ["You", "Pool swim", "20:00", "1,000 m", "2:00 /100 m"],
       ["Sam", "Ride", "1:00:00", "30.00 km", "30.0 km/h"],
-      ["Alex", "Indoor row", "20:00", "5.00 km", "2:00 /500 m"],
+      ["Alex", "Indoor row", "20:00", "5,000 m", "2:00 /500 m"],
     ]);
   });
 

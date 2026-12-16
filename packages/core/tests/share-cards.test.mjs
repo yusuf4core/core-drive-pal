@@ -273,7 +273,7 @@ describe("training together share card", () => {
     expect(s.title).toBe("Cardio together");
     expect(s.eyebrow).toBe("Trained together");
     expect(s.rows.map((r) => r.who)).toEqual(["Me", "Friend"]);
-    expect(s.rows[0]).toEqual({ who: "Me", activity: "Pool swim", value: "25:00 · 1.00 km" });
+    expect(s.rows[0]).toEqual({ who: "Me", activity: "Pool swim", value: "25:00 · 1,000 m" });
     expect(JSON.stringify(s)).not.toContain("Sam");
     expect(s.body).toBe("2 of us, each with our own workout.");
   });

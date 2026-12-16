@@ -138,7 +138,8 @@ const MILE = 1609.344;
 export function togetherDistance(distanceM: number, activityId: string, unit: DistanceUnit): string {
   const m = Math.max(0, distanceM);
   const measure = togetherActivity(activityId)?.measure;
-  if ((measure === "per100" || measure === "per500") && m < 1000) return `${Math.round(m)} m`;
+  // Swims and rows are counted in metres, whatever the member's distance unit.
+  if (measure === "per100" || measure === "per500") return `${Math.round(m).toLocaleString("en-GB")} m`;
   return unit === "mi" ? `${(m / MILE).toFixed(2)} mi` : `${(m / 1000).toFixed(2)} km`;
 }
 
