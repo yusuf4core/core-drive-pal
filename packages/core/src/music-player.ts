@@ -138,6 +138,10 @@ export function spotifyBlocked(json: unknown): PlayerControl[] {
   return (["resuming", "pausing", "skipping_next", "skipping_prev"] as const).filter((k) => d[k] === true).map((k) => DISALLOWS[k]!);
 }
 
+/** The card straight after play or pause, before Spotify answers. Spotify always disallows the action that matches the
+ * current state (resuming while playing), so the old restrictions would grey out the button just pressed. */
+export const toggledNowPlaying = (now: NowPlaying, playing: boolean): NowPlaying => ({ ...now, isPlaying: playing, blocked: now.blocked.filter((c) => c !== "play" && c !== "pause") });
+
 /** GET /v1/me/player. Null when nothing is playing, or Spotify does not say what (an advert). */
 export function spotifyNowPlaying(json: unknown): NowPlaying | null {
   const j = (json ?? {}) as { is_playing?: boolean; item?: { name?: string; external_urls?: { spotify?: string }; artists?: Array<{ name?: string }>; show?: { name?: string; images?: Array<{ url?: string }> }; album?: { images?: Array<{ url?: string; width?: number | null }> }; images?: Array<{ url?: string; width?: number | null }> } | null };

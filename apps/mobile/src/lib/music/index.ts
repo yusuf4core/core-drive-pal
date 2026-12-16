@@ -1,6 +1,6 @@
 // The music player's state: which audio app the member uses, whether it is connected and what is playing. The app is
 // remembered on this phone. Nothing about what the member listens to is saved or sent anywhere.
-import { AUDIO_APPS, SPOTIFY_STORE, audioApp, capabilityOf, isAudioAppId, playlistProvider, type AudioAppId, type MusicProblemKind, type NowPlaying } from "@4core/core/music-player";
+import { AUDIO_APPS, SPOTIFY_STORE, toggledNowPlaying, audioApp, capabilityOf, isAudioAppId, playlistProvider, type AudioAppId, type MusicProblemKind, type NowPlaying } from "@4core/core/music-player";
 import { playlistLink, type MusicProvider, type Playlist } from "@4core/core/music";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -142,7 +142,7 @@ export async function command(what: Command): Promise<MusicProblemKind | null> {
   if (!player) return null;
   const before = state.now;
   // The button answers at once, and goes back if the app says no.
-  if (before && (what === "play" || what === "pause")) set({ now: { ...before, isPlaying: what === "play" } });
+  if (before && (what === "play" || what === "pause")) set({ now: toggledNowPlaying(before, what === "play") });
   try {
     await player[what]();
     // Spotify takes a moment to know its own new track.

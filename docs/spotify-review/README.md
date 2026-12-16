@@ -53,9 +53,11 @@ stored, never used for recommendations or marketing, disconnect any time.
 
 ## Demo
 
-- `demo.mp4` (69 s, iPhone 17 simulator, development build): Profile > Privacy and safety > Connected apps > Spotify >
-  Connect, the Spotify consent screen, Agree, the music card in a workout (track info with the Spotify logo and full
-  artwork, pause, play, skip, the 4Core playlist list, Open in Spotify), then Disconnect. Spotify was playing on a
-  phone on the same account; the card controls it through the Web API. The simulator recorder does not capture the
-  system sign-in sheet, so the consent screen is shown as a 4 second still of `2-consent.png`, taken at that moment.
+- `demo.mp4` (89 s, iPhone 17 simulator, development build): Profile > Privacy and safety > Connected apps > Spotify >
+  Connect, the Spotify consent screen, Agree, then the music card in a workout: the full Spotify logo, the track with
+  its artwork, pause, play, skip, and a tap on the track that opens it on Spotify (open.spotify.com, as the simulator
+  has no Spotify app). Then Disconnect. Spotify was playing on a phone on the same account; the card controls it
+  through the Web API. The simulator recorder does not capture the system sign-in sheet, so the consent screen is
+  shown as a 4 second still of `2-consent.png`, taken at that moment. The simulator has no App Store either, so the
+  demo does not tap GET SPOTIFY FREE; on a phone it opens Spotify’s App Store or Google Play listing.
 - `1-connected-apps.png`, `2-consent.png`, `3-music-card.png`, `4-disconnect.png`.

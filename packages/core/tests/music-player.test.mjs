@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { PLAYLISTS } from "../src/music.ts";
 import {
   AUDIO_APPS, SPOTIFY_REDIRECT, SPOTIFY_SCOPES, audioApp, base64Url, capabilityLine, capabilityOf, isAudioAppId, playableId, playlistProvider, playlistRows, problemText,
-  SPOTIFY_STORE, spotifyAuthorizeUrl, spotifyBlocked, spotifyCallbackCode, spotifyLinkLabel, spotifyLink, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
+  SPOTIFY_STORE, toggledNowPlaying, spotifyAuthorizeUrl, spotifyBlocked, spotifyCallbackCode, spotifyLinkLabel, spotifyLink, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
 } from "../src/music-player.ts";
 
 describe("audio apps", () => {
@@ -102,6 +102,11 @@ describe("Spotify player", () => {
     expect(spotifyBlocked({ actions: {} })).toEqual([]);
     expect(spotifyBlocked(null)).toEqual([]);
     expect(spotifyNowPlaying({ is_playing: true, actions: { disallows: { skipping_next: true } }, item: { name: "S" } })?.blocked).toEqual(["next"]);
+  });
+  test("play and pause answer at once without the old restrictions", () => {
+    const playing = { title: "S", artist: "A", artworkUrl: null, isPlaying: true, link: null, blocked: ["play", "next"] };
+    expect(toggledNowPlaying(playing, false)).toEqual({ ...playing, isPlaying: false, blocked: ["next"] });
+    expect(toggledNowPlaying({ ...playing, isPlaying: false, blocked: ["pause"] }, true).blocked).toEqual([]);
   });
   test("links back in Spotify's approved words", () => {
     expect(spotifyLinkLabel(true)).toBe("OPEN SPOTIFY");
