@@ -265,6 +265,8 @@ export type TogetherWorkout = {
   finished: boolean;
   /** Imported from Strava: like any Strava workout, it earns no XP. */
   strava?: boolean;
+  /** When it finished: the bonus is earned then, so a morning session pays out straight away. */
+  finishedAt?: number | null;
 };
 
 /** Whether this workout earns the bonus: finished, and 20 minutes or more. Leaving the session early is fine. */
@@ -294,11 +296,13 @@ export const togetherMinutes = (durationMin: number, cardioSec: number | null | 
   cardioSec != null && cardioSec > 0 ? cardioSec / 60 : durationMin;
 
 /** One bonus a day, from the first workout that earns it. Keyed by day, so it is paid once however many sessions. */
-export function togetherAwards(rows: readonly TogetherWorkout[]): Array<{ key: string; date: string; sessionId: string }> {
-  const days = new Map<string, { key: string; date: string; sessionId: string }>();
-  for (const w of [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.workoutId.localeCompare(b.workoutId))) {
+export function togetherAwards(rows: readonly TogetherWorkout[]): Array<{ key: string; date: string; sessionId: string; at: number | null }> {
+  const days = new Map<string, { key: string; date: string; sessionId: string; at: number | null }>();
+  // Each day's first workout to finish earns it: by finish time, then id, so a replay always picks the same one.
+  const order = (w: TogetherWorkout) => w.finishedAt ?? Number.MAX_SAFE_INTEGER;
+  for (const w of [...rows].sort((a, b) => a.date.localeCompare(b.date) || order(a) - order(b) || a.workoutId.localeCompare(b.workoutId))) {
     if (!earnsTogether(w) || days.has(w.date)) continue;
-    days.set(w.date, { key: `together-${w.date}`, date: w.date, sessionId: w.sessionId });
+    days.set(w.date, { key: `together-${w.date}`, date: w.date, sessionId: w.sessionId, at: w.finishedAt ?? null });
   }
   return [...days.values()];
 }
@@ -343,7 +347,8 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
       const name = r.me ? "You" : r.firstName;
       // Strava's API Agreement: a member's Strava data is shown only to them. So friends see "Logged", with no
       // mention of Strava; the member sees a plain, factual "Tracked on Strava" and no numbers.
-      if (r.source === "Strava") return { name, activity: label, time: null, distance: null, measure: null, note: r.me ? "Tracked on Strava" : "Logged" };
+      // "Logged" is how the server sends another member's Strava workout: no numbers at all.
+      if (r.source === "Strava" || r.source === "Logged") return { name, activity: label, time: null, distance: null, measure: null, note: r.me && r.source === "Strava" ? "Tracked on Strava" : "Logged" };
       if (!r.finished && r.sec <= 0) return { name, activity: label, time: null, distance: null, measure: null, note: "Didn’t log" };
       return {
         name,
