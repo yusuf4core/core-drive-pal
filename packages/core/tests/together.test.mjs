@@ -286,12 +286,14 @@ describe("after the session", () => {
     ]);
   });
 
-  test("Strava data is never shown, and someone who logged nothing says so", () => {
-    const [strava, none] = summaryLines([
+  test("Strava data is never shown, friends aren't told someone used Strava, and someone who logged nothing says so", () => {
+    const [mine, strava, none] = summaryLines([
+      { firstName: "Jake", me: true, activity: "ride", sec: 3600, distanceM: 30000, source: "Strava", finished: true },
       { firstName: "Sam", me: false, activity: "run", sec: 1800, distanceM: 6000, source: "Strava", finished: true },
       { firstName: "Alex", me: false, activity: "run", sec: 0, distanceM: 0, source: null, finished: false },
     ], "km");
-    expect(strava).toEqual({ name: "Sam", activity: "Run", time: null, distance: null, measure: null, note: "Tracked on Strava" });
+    expect(mine).toEqual({ name: "You", activity: "Ride", time: null, distance: null, measure: null, note: "Tracked on Strava" });
+    expect(strava).toEqual({ name: "Sam", activity: "Run", time: null, distance: null, measure: null, note: "Logged" });
     expect(none.note).toBe("Didn’t log");
   });
 

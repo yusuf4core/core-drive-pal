@@ -308,7 +308,7 @@ export function trainedWithLabel(names: readonly string[], others: number): stri
   return `Trained with ${shown[0]} and ${rest} ${rest === 1 ? "other" : "others"}`;
 }
 
-/** One row of the combined summary card. Strava data is never shown, not even to the group. */
+/** One row of the combined summary card. Strava data is never shown, and only the member is told theirs came from Strava. */
 export type SummaryRow = {
   firstName: string;
   me: boolean;
@@ -328,7 +328,9 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
     .map((r) => {
       const label = togetherActivity(r.activity)?.label ?? "Workout";
       const name = r.me ? "You" : r.firstName;
-      if (r.source === "Strava") return { name, activity: label, time: null, distance: null, measure: null, note: "Tracked on Strava" };
+      // Strava's API Agreement: a member's Strava data is shown only to them. So friends see "Logged", with no
+      // mention of Strava; the member sees a plain, factual "Tracked on Strava" and no numbers.
+      if (r.source === "Strava") return { name, activity: label, time: null, distance: null, measure: null, note: r.me ? "Tracked on Strava" : "Logged" };
       if (!r.finished && r.sec <= 0) return { name, activity: label, time: null, distance: null, measure: null, note: "Didn’t log" };
       return {
         name,
