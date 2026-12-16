@@ -1,10 +1,10 @@
 // The music player's state: which audio app the member uses, whether it is connected and what is playing. The app is
 // remembered on this phone. Nothing about what the member listens to is saved or sent anywhere.
-import { AUDIO_APPS, audioApp, capabilityOf, isAudioAppId, playlistProvider, type AudioAppId, type MusicProblemKind, type NowPlaying } from "@4core/core/music-player";
+import { AUDIO_APPS, SPOTIFY_STORE, toggledNowPlaying, audioApp, capabilityOf, isAudioAppId, playlistProvider, type AudioAppId, type MusicProblemKind, type NowPlaying } from "@4core/core/music-player";
 import { playlistLink, type MusicProvider, type Playlist } from "@4core/core/music";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AppState, Linking } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import { services } from "@/lib/env";
 import { FEATURES } from "@/lib/features";
 import { appleMusic } from "./apple-music";
@@ -142,7 +142,7 @@ export async function command(what: Command): Promise<MusicProblemKind | null> {
   if (!player) return null;
   const before = state.now;
   // The button answers at once, and goes back if the app says no.
-  if (before && (what === "play" || what === "pause")) set({ now: { ...before, isPlaying: what === "play" } });
+  if (before && (what === "play" || what === "pause")) set({ now: toggledNowPlaying(before, what === "play") });
   try {
     await player[what]();
     // Spotify takes a moment to know its own new track.
@@ -178,6 +178,17 @@ export async function startPlaylist(playlist: Playlist, via: MusicProvider): Pro
 const WEB: Partial<Record<AudioAppId, string>> = { spotify: "https://open.spotify.com", "apple-music": "https://music.apple.com" };
 
 /** Opens an audio app. False when it is not there. */
+/** OPEN SPOTIFY: what is playing, in the app it came from, or the app itself when there is no link. */
+export async function openNowPlaying(id: AudioAppId, link: string | null): Promise<boolean> {
+  if (link && (await Linking.openURL(link).then(() => true, () => false))) return true;
+  return openApp(id);
+}
+
+/** Get Spotify Free: the store, where Spotify asks a link back to go when its app is not on the phone. */
+export async function openSpotifyStore(): Promise<boolean> {
+  return Linking.openURL(Platform.OS === "android" ? SPOTIFY_STORE.android : SPOTIFY_STORE.ios).then(() => true, () => false);
+}
+
 export async function openApp(id: AudioAppId): Promise<boolean> {
   for (const url of [audioApp(id).scheme, WEB[id]]) {
     if (url && (await Linking.openURL(url).then(() => true, () => false))) return true;

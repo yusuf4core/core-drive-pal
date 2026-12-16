@@ -1,6 +1,6 @@
 // Spotify through its Web API, signed in with PKCE. The tokens stay in this phone's secure store: they never go to
 // 4Core's server, and there is no client secret. The rules are in packages/core/src/music-player.ts.
-import { SPOTIFY_REDIRECT, base64Url, playableId, spotifyAccount, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens, type SpotifyTokens } from "@4core/core/music-player";
+import { SPOTIFY_REDIRECT, base64Url, playableId, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens, type SpotifyTokens } from "@4core/core/music-player";
 import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync, getRandomBytes } from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { services } from "@/lib/env";
@@ -108,8 +108,10 @@ export const spotify: MusicPlayer = {
     return true;
   },
 
+  // Asks what is playing, within the scopes: an account Spotify has not let in is refused here. Premium is not known
+  // until a control is used (403 PREMIUM_REQUIRED).
   async checkAccount() {
-    if (spotifyAccount(await call("GET", "")) === "free") throw new MusicProblem("premium");
+    await call("GET", "/player");
   },
 
   disconnect: forget,

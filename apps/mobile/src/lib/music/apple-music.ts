@@ -24,7 +24,7 @@ export const appleMusic: MusicPlayer = {
   disconnect: async () => undefined,
   nowPlaying: async () => {
     const t = await ask(native().nowPlaying());
-    return t ? { title: t.title, artist: t.artist, artworkUrl: t.artworkUrl ?? null, isPlaying: t.isPlaying } : null;
+    return t ? { title: t.title, artist: t.artist, artworkUrl: t.artworkUrl ?? null, isPlaying: t.isPlaying, link: null, blocked: [] } : null;
   },
   play: () => ask(native().play()),
   pause: () => ask(native().pause()),

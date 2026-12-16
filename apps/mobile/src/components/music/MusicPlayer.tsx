@@ -1,7 +1,7 @@
 // The round music button and what it opens, for the logger and the run screen: a slim bar, which a tap expands into
 // the full panel.
 import type { SessionType } from "@4core/core/music";
-import { audioApp, problemText, unavailableText, type MusicProblemKind } from "@4core/core/music-player";
+import { audioApp, problemText, spotifyLinkLabel, unavailableText, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { ChevronDown, ChevronUp, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
@@ -10,9 +10,17 @@ import { Pressable, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 import { haptic } from "@/lib/haptics";
-import { canConnect, canControl, chooseApp, command, openApp, useMusic, useNowPlayingPolling, type Command } from "@/lib/music";
+import { FEATURES } from "@/lib/features";
+import { canConnect, canControl, chooseApp, command, openNowPlaying, openSpotifyStore, useInstalledApps, useMusic, useNowPlayingPolling, type Command } from "@/lib/music";
 import { fixed, IconButton, immersive, touch, radius, space, useToast, Text } from "@/ui";
 import { AppIcon } from "./AppIcon";
+import { SpotifyLogo } from "./SpotifyLogo";
+
+// Spotify's design guidelines (developer.spotify.com/documentation/design): the full logo beside anything from Spotify,
+// the icon alone (never under 21 points) only where there is no room, as on the slim bar; artwork whole, 4 point corners,
+// nothing on top; the artwork and track link back to Spotify, and the button says OPEN SPOTIFY, or GET SPOTIFY FREE when
+// the app is not on the phone. Controls Spotify says it will not do are greyed out. Nothing here reaches a share card.
+const LOGO = 21;
 
 // Always dark, like the logger's header, so it reads the same over either theme.
 const D = { panel: immersive.surface, raised: immersive.raised, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
@@ -45,9 +53,9 @@ export function MusicButton({ open, onPress, size = 40 }: ButtonProps) {
   );
 }
 
-function Pill({ label, icon, onPress }: { label: string; icon?: ReactNode; onPress: () => void }) {
+function Pill({ label, icon, onPress, a11y }: { label: string; icon?: ReactNode; onPress: () => void; a11y?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, flexDirection: "row", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, flexDirection: "row", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
       {icon}
       <Text variant="label" align="center" style={{ color: D.text, flexShrink: 1 }}>{label}</Text>
     </Pressable>
@@ -94,6 +102,7 @@ function SlimBar({ onExpand }: { onExpand: () => void }) {
           </View>
         )}
         <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ color: D.text, flex: 1 }}>{track}</Text>
+        {control && app ? <AppIcon id={app.id} size={LOGO} /> : null}
         <ChevronDown size={18} color={D.muted} />
       </Pressable>
       {control ? (
@@ -122,13 +131,16 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
   const { active, now } = music;
   const app = active ? audioApp(active) : null;
   const control = canControl(music);
+  const installed = useInstalledApps();
+  const spotifyHere = installed === null || installed.includes("spotify");
+  const blocked = (c: PlayerControl) => control && (now?.blocked.includes(c) ?? false);
 
   const tell = async (what: Command) => {
     haptic.tap();
     problem(await command(what));
   };
   const open = async () => {
-    if (app && !(await openApp(app.id))) toast(`${app.label} is not on this phone.`, "error");
+    if (app && !(await openNowPlaying(app.id, control ? (now?.link ?? null) : null))) toast(`${app.label} is not on this phone.`, "error");
   };
 
   return (
@@ -140,9 +152,27 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
         </View>
       ) : control ? (
         <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+          {app.id === "spotify" ? (
+            // Clear space of half the icon's height: the panel's padding gives the rest.
+            <View style={{ alignSelf: "flex-start", paddingBottom: space.xs }}>
+              <SpotifyLogo />
+            </View>
+          ) : (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+              <AppIcon id={app.id} size={LOGO} />
+              <Text variant="caption" style={{ color: D.muted, flexShrink: 1 }}>{app.label}</Text>
+            </View>
+          )}
+          {/* The track links back to where it plays. */}
+          <Pressable
+            onPress={() => void open()}
+            disabled={!now}
+            accessibilityRole="link"
+            accessibilityLabel={now ? `${now.title}${now.artist ? `, ${now.artist}` : ""}` : "Nothing playing"}
+            accessibilityHint={now ? `Opens in ${app.label}` : undefined}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, opacity: pressed ? 0.75 : 1 })}
+          >
             {now?.artworkUrl ? (
-              // Artwork is shown whole, with small corners, as Spotify asks.
               <Image source={{ uri: now.artworkUrl }} style={{ width: 64, height: 64, borderRadius: 4, backgroundColor: D.raised }} contentFit="contain" accessibilityIgnoresInvertColors />
             ) : (
               <View style={{ width: 64, height: 64, borderRadius: 4, backgroundColor: D.raised, alignItems: "center", justifyContent: "center" }}>
@@ -150,24 +180,21 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
               </View>
             )}
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-                <AppIcon id={app.id} size={16} />
-                <Text variant="caption" style={{ color: D.muted, flexShrink: 1 }}>{app.label}</Text>
-              </View>
               <Text variant="subheading" numberOfLines={2} style={{ color: D.text }}>{now?.title ?? "Nothing playing"}</Text>
-              <Text variant="caption" numberOfLines={1} style={{ color: D.muted }}>{now?.artist || "Start a song, or pick a 4Core playlist."}</Text>
+              <Text variant="caption" numberOfLines={1} style={{ color: D.muted }}>{now?.artist || (FEATURES.musicPlaylists ? "Start a song, or pick a 4Core playlist." : `Start a song in ${app.label}.`)}</Text>
             </View>
-          </View>
+          </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xxl }}>
-            <IconButton icon={<SkipBack size={24} color={D.text} fill={D.text} />} label="Previous" onPress={() => void tell("previous")} style={{ backgroundColor: D.raised }} />
+            <IconButton icon={<SkipBack size={24} color={D.text} fill={D.text} />} label="Previous" disabled={blocked("previous")} onPress={() => void tell("previous")} style={{ backgroundColor: D.raised }} />
             <IconButton
               icon={now?.isPlaying ? <Pause size={26} color={fixed.black} fill={fixed.black} /> : <Play size={26} color={fixed.black} fill={fixed.black} />}
               label={now?.isPlaying ? "Pause" : "Play"}
               size={touch + 8}
+              disabled={blocked(now?.isPlaying ? "pause" : "play")}
               onPress={() => void tell(now?.isPlaying ? "pause" : "play")}
               style={{ backgroundColor: D.text }}
             />
-            <IconButton icon={<SkipForward size={24} color={D.text} fill={D.text} />} label="Next" onPress={() => void tell("next")} style={{ backgroundColor: D.raised }} />
+            <IconButton icon={<SkipForward size={24} color={D.text} fill={D.text} />} label="Next" disabled={blocked("next")} onPress={() => void tell("next")} style={{ backgroundColor: D.raised }} />
           </View>
         </>
       ) : (
@@ -181,10 +208,14 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
       )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {app && canConnect(music) ? <Pill label={`Connect ${app.label}`} onPress={() => void chooseApp(app.id).then((k) => problem(k, app.id))} /> : null}
-        {app ? <Pill label={`Open ${app.label}`} onPress={() => void open()} /> : null}
+        {app?.id === "spotify" ? (
+          spotifyHere ? <Pill label={spotifyLinkLabel(true)} a11y="Open Spotify" onPress={() => void open()} /> : <Pill label={spotifyLinkLabel(false)} a11y="Get Spotify free" onPress={() => void openSpotifyStore()} />
+        ) : app ? (
+          <Pill label={`Open ${app.label}`} onPress={() => void open()} />
+        ) : null}
         <Pill label="Audio apps" onPress={() => router.push("/music/apps")} />
         {app ? <Pill label="Show less" icon={<ChevronUp size={16} color={D.text} />} onPress={onCollapse} /> : null}
-        <Pill label="Show list" onPress={() => router.push({ pathname: "/music/list", params: { type: sessionType } })} />
+        {FEATURES.musicPlaylists ? <Pill label="Show list" onPress={() => router.push({ pathname: "/music/list", params: { type: sessionType } })} /> : null}
       </View>
     </Animated.View>
   );

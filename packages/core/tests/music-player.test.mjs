@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { PLAYLISTS } from "../src/music.ts";
 import {
   AUDIO_APPS, SPOTIFY_REDIRECT, SPOTIFY_SCOPES, audioApp, base64Url, capabilityLine, capabilityOf, isAudioAppId, playableId, playlistProvider, playlistRows, problemText,
-  spotifyAccount, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
+  SPOTIFY_STORE, toggledNowPlaying, spotifyAuthorizeUrl, spotifyBlocked, spotifyCallbackCode, spotifyLinkLabel, spotifyLink, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens,
 } from "../src/music-player.ts";
 
 describe("audio apps", () => {
@@ -52,11 +52,11 @@ describe("show list", () => {
 describe("Spotify sign-in", () => {
   test("the authorise link", () => {
     const u = new URL(spotifyAuthorizeUrl({ clientId: "cid", challenge: "ch", state: "st" }));
-    expect(Object.fromEntries(u.searchParams)).toEqual({ client_id: "cid", response_type: "code", redirect_uri: "fourcore://spotify-callback", state: "st", scope: "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private user-read-private", code_challenge_method: "S256", code_challenge: "ch" });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ client_id: "cid", response_type: "code", redirect_uri: "fourcore://spotify-callback", state: "st", scope: "user-read-playback-state user-modify-playback-state", code_challenge_method: "S256", code_challenge: "ch", show_dialog: "true" });
   });
   test("asks for exactly these scopes, and nothing else", () => {
     // What 4Core told Spotify it would ask for. Changing the list needs the owner's say, not just a new test.
-    const agreed = ["playlist-read-private", "user-modify-playback-state", "user-read-currently-playing", "user-read-playback-state", "user-read-private"];
+    const agreed = ["user-modify-playback-state", "user-read-playback-state"];
     expect([...SPOTIFY_SCOPES].sort()).toEqual(agreed);
     const asked = new URL(spotifyAuthorizeUrl({ clientId: "c", challenge: "h", state: "s" })).searchParams.get("scope");
     expect(asked.split(" ").sort()).toEqual(agreed);
@@ -94,20 +94,36 @@ describe("Spotify sign-in", () => {
 
 describe("Spotify player", () => {
   test("a track", () => {
-    expect(spotifyNowPlaying({ is_playing: true, item: { name: "Song", artists: [{ name: "A" }, { name: "B" }], album: { images: [{ url: "l", width: 640 }, { url: "m", width: 300 }, { url: "s", width: 64 }] } } })).toEqual({ title: "Song", artist: "A, B", artworkUrl: "m", isPlaying: true });
+    expect(spotifyNowPlaying({ is_playing: true, item: { name: "Song", external_urls: { spotify: "https://open.spotify.com/track/1" }, artists: [{ name: "A" }, { name: "B" }], album: { images: [{ url: "l", width: 640 }, { url: "m", width: 300 }, { url: "s", width: 64 }] } } })).toEqual({ title: "Song", artist: "A, B", artworkUrl: "m", isPlaying: true, link: "https://open.spotify.com/track/1", blocked: [] });
+  });
+  test("controls Spotify will not do are blocked", () => {
+    expect(spotifyBlocked({ actions: { disallows: { resuming: true, skipping_prev: true, pausing: false } } })).toEqual(["play", "previous"]);
+    expect(spotifyBlocked({ actions: { disallows: { skipping_next: true, pausing: true } } })).toEqual(["pause", "next"]);
+    expect(spotifyBlocked({ actions: {} })).toEqual([]);
+    expect(spotifyBlocked(null)).toEqual([]);
+    expect(spotifyNowPlaying({ is_playing: true, actions: { disallows: { skipping_next: true } }, item: { name: "S" } })?.blocked).toEqual(["next"]);
+  });
+  test("play and pause answer at once without the old restrictions", () => {
+    const playing = { title: "S", artist: "A", artworkUrl: null, isPlaying: true, link: null, blocked: ["play", "next"] };
+    expect(toggledNowPlaying(playing, false)).toEqual({ ...playing, isPlaying: false, blocked: ["next"] });
+    expect(toggledNowPlaying({ ...playing, isPlaying: false, blocked: ["pause"] }, true).blocked).toEqual([]);
+  });
+  test("links back in Spotify's approved words", () => {
+    expect(spotifyLinkLabel(true)).toBe("OPEN SPOTIFY");
+    expect(spotifyLinkLabel(false)).toBe("GET SPOTIFY FREE");
+    expect(SPOTIFY_STORE.ios).toMatch(/^https:\/\/apps\.apple\.com\/app\/id324684580$/);
+    expect(SPOTIFY_STORE.android).toContain("id=com.spotify.music");
+  });
+  test("links back only to Spotify", () => {
+    expect(spotifyLink("https://open.spotify.com/episode/2")).toBe("https://open.spotify.com/episode/2");
+    expect(spotifyLink("https://evil.example/open.spotify.com/")).toBe(null);
+    expect(spotifyLink("http://open.spotify.com/track/1")).toBe(null);
+    expect(spotifyLink(undefined)).toBe(null);
   });
   test("a podcast, an advert and nothing", () => {
-    expect(spotifyNowPlaying({ item: { name: "Ep", show: { name: "Show" }, images: [{ url: "i", width: 64 }] } })).toEqual({ title: "Ep", artist: "Show", artworkUrl: "i", isPlaying: false });
+    expect(spotifyNowPlaying({ item: { name: "Ep", show: { name: "Show" }, images: [{ url: "i", width: 64 }] } })).toEqual({ title: "Ep", artist: "Show", artworkUrl: "i", isPlaying: false, link: null, blocked: [] });
     expect(spotifyNowPlaying({ is_playing: true, item: null })).toBe(null);
     expect(spotifyNowPlaying(null)).toBe(null);
-  });
-  test("Premium, free, or not said", () => {
-    expect(spotifyAccount({ product: "premium" })).toBe("premium");
-    expect(spotifyAccount({ product: "free" })).toBe("free");
-    expect(spotifyAccount({ product: "open" })).toBe("free");
-    // Personal tier apps are not told. That must not lock a Premium member out.
-    expect(spotifyAccount({ id: "x" })).toBe("unknown");
-    expect(spotifyAccount(null)).toBe("unknown");
   });
   test("an account that is not on the allowlist", () => {
     const said = "Check settings on https://developer.spotify.com/dashboard, the user may not be registered.";
