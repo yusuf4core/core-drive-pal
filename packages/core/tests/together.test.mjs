@@ -303,6 +303,9 @@ describe("after the session", () => {
     ], "km");
     expect(mine).toEqual({ name: "You", activity: "Ride", time: null, distance: null, measure: null, note: "Tracked on Strava" });
     expect(strava).toEqual({ name: "Sam", activity: "Run", time: null, distance: null, measure: null, note: "Logged" });
+    // As the server sends it to others: source "Logged", and the live strip's last numbers are not shown either.
+    const [fromServer] = summaryLines([{ firstName: "Sam", me: false, activity: "run", sec: 1750, distanceM: 5900, source: "Logged", finished: true }], "km");
+    expect(fromServer).toEqual({ name: "Sam", activity: "Run", time: null, distance: null, measure: null, note: "Logged" });
     expect(none.note).toBe("Didn’t log");
   });
 
@@ -345,8 +348,15 @@ describe("the bonus in the replay", () => {
     expect(award).toMatchObject({ id: "together-2026-12-20", type: "train_together", at: finishedAt });
     expect(award.at).toBeLessThan(Date.parse("2026-12-20T09:00:00Z"));
   });
-  test("a row with no finish time keeps noon", () => {
-    const [award] = socialAwardsFromRows({ togetherWorkouts: [{ sessionId: "s", workoutId: "w", date: "2026-12-20", minutes: 30, finished: true }] });
-    expect(award.at).toBe(Date.parse("2026-12-20T12:00:00Z"));
+  test("a row with no finish time counts from the start of the member's UK day, never noon UTC", () => {
+    const [winter] = socialAwardsFromRows({ togetherWorkouts: [{ sessionId: "s", workoutId: "w", date: "2026-12-20", minutes: 30, finished: true }] });
+    expect(winter).toMatchObject({ date: "2026-12-20", at: Date.parse("2026-12-20T00:00:00Z") });
+    const [summer] = socialAwardsFromRows({ togetherWorkouts: [{ sessionId: "s", workoutId: "w", date: "2026-07-01", minutes: 30, finished: true }] });
+    expect(summer.at).toBe(Date.parse("2026-06-30T23:00:00Z"));
+  });
+  test("a session just after UK midnight in summer pays out on that UK day", () => {
+    const finishedAt = Date.parse("2026-07-01T23:40:00Z"); // 00:40 on 2 July in the UK
+    const [award] = socialAwardsFromRows({ togetherWorkouts: [{ sessionId: "s", workoutId: "w", date: "2026-07-02", minutes: 30, finished: true, finishedAt }] });
+    expect(award).toMatchObject({ id: "together-2026-07-02", date: "2026-07-02", at: finishedAt });
   });
 });

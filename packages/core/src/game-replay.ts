@@ -34,7 +34,7 @@ import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { isTrainingDay as isPlanDay } from "./next-up.ts";
 import type { Programme } from "./programmes.ts";
 import { isBodyResponse } from "./body-response.ts";
-import { streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
+import { dayStart, DEFAULT_TIME_ZONE, streakDay, ukDate, ukWeekStart, wallClock, zoneAt, zoneChanges, zonesOver, type ZoneChange } from "./time-zones.ts";
 import { workingSetsDone, workoutCredit } from "./workout-credit.ts";
 import { activityById, extraActivityKcal } from "./activities.ts";
 import { daysBetween, earnedLevels, LEVEL_BADGES, LEVEL_INDEX, muscleMap, STRENGTH_WINDOW_DAYS, type KnownLift, type MapSet, type RegionResult } from "./muscle-map.ts";
@@ -680,9 +680,10 @@ export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" 
   return [
     // Once a day, keyed by the day, so a second session that day earns nothing more.
     ...togetherAwards(rows.togetherWorkouts ?? []).map((t): SocialAward => {
-      // When the workout that earned it finished. Noon was used before, and a replay drops anything still to come, so a
-      // morning session waited until the afternoon; noon stays only for a row with no finish time.
-      const at = t.at ?? Date.parse(`${t.date}T12:00:00Z`);
+      // On the member's UK day (the workout's date), when the workout that earned it finished; with no finish time, the
+      // start of that UK day. Noon UTC was used before, and a replay drops anything still to come, so a morning
+      // session's bonus waited until the afternoon.
+      const at = t.at ?? dayStart(t.date, DEFAULT_TIME_ZONE);
       return { id: t.key, type: "train_together", label: "Trained together", date: t.date, at };
     }),
     ...(rows.oneOnOneResults ?? []).flatMap((r): SocialAward[] => {

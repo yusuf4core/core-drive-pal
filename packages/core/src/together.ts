@@ -347,7 +347,8 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
       const name = r.me ? "You" : r.firstName;
       // Strava's API Agreement: a member's Strava data is shown only to them. So friends see "Logged", with no
       // mention of Strava; the member sees a plain, factual "Tracked on Strava" and no numbers.
-      if (r.source === "Strava") return { name, activity: label, time: null, distance: null, measure: null, note: r.me ? "Tracked on Strava" : "Logged" };
+      // "Logged" is how the server sends another member's Strava workout: no numbers at all.
+      if (r.source === "Strava" || r.source === "Logged") return { name, activity: label, time: null, distance: null, measure: null, note: r.me && r.source === "Strava" ? "Tracked on Strava" : "Logged" };
       if (!r.finished && r.sec <= 0) return { name, activity: label, time: null, distance: null, measure: null, note: "Didn’t log" };
       return {
         name,

@@ -380,7 +380,10 @@ async function oneOnOnes(a: Member, b: Member) {
 async function together(a: Member, b: Member) {
   const accepted = (x: Member, y: Member) => admin.from("friendships").insert({ requester_id: x.id, addressee_id: y.id, status: "accepted", accepted_at: new Date().toISOString() });
   const pushes = async (who: string, type: string) => ((await admin.from("notification_queue").select("payload").eq("user_id", who).eq("kind", "nudge")).data ?? []).filter((n) => (n.payload as { type?: string }).type === type);
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  // One fixed clock for the section: every workout finishes a minute before it and is dated its UK day, so the bonus
+  // checks pass whatever the time of day (the bonus is earned at the finish, on the member's UK day).
+  let clock = Date.now();
+  let today = new Date(clock).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   const xpOf = async (who: string) => ((await admin.from("xp_events").select("event_key, type, xp").eq("user_id", who).eq("type", "train_together")).data ?? []) as Array<{ event_key: string; type: string; xp: number }>;
   const cardio = (activity: string, sec: number, km: number): CardioSummary => ({
     trackingType: "cardio", distanceKm: km, durationSec: sec, avgPaceSecKm: km ? sec / km : 0, avgHr: 0, maxHr: 0, heartRateZones: [], steps: 0, calories: 0, splits: [], route: [], source: "Manual", activity,
@@ -391,7 +394,7 @@ async function together(a: Member, b: Member) {
     await finishWorkout(m.db, {
       id, date: today, week: 1, programmeId: "together", dayId: "together", title: c ? "Cardio" : "Strength", durationMin: minutes, volumeKg: c ? 0 : 1000, prs: [],
       exercises: c ? [] : [{ exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 60, reps: 8, rpe: 8, done: true }] }],
-      ...(c ? { cardio: c } : {}), startedAt: Date.now() - minutes * 60_000, finishedAt: Date.now(),
+      ...(c ? { cardio: c } : {}), startedAt: clock - 60_000 - minutes * 60_000, finishedAt: clock - 60_000,
     }, { sync: false });
     return id;
   };
@@ -460,6 +463,8 @@ async function together(a: Member, b: Member) {
   check("together: and they can’t come back", !back.ok, back);
 
   // The bonus: 20 minutes or more, finished, once a day. Leaving early is fine.
+  clock = Date.now(); // set again here, so the workouts sit inside the session's time however long the setup took
+  today = new Date(clock).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   const strength = await logged(b, s, 25);
   const swim = await logged(crew[1]!, s, 21, cardio("swim", 20 * 60, 1));
   const shortRide = await logged(crew[2]!, s, 30, cardio("ride", 19 * 60, 8));
@@ -472,6 +477,19 @@ async function together(a: Member, b: Member) {
   check("together: leaving early is fine after 20 minutes of rowing", (await xpOf(crew[3]!.id)).length === 1);
   check("together: the summary has each member’s time and distance", (await togetherMembers(a.db, s)).find((m) => m.workoutId === swim)?.workoutM === 1000);
   void strength; void shortRide; void row;
+
+  // Strava: a member's Strava time, distance and source never reach anyone else in the session.
+  const stravaId = crypto.randomUUID();
+  await admin.from("workouts").insert({ id: stravaId, user_id: crew[0]!.id, programme_id: "free", day_id: "import", title: "Morning ride", performed_on: today,
+    started_at: new Date(clock - 3_600_000).toISOString(), finished_at: new Date(clock - 60_000).toISOString(), duration_min: 59, imported_from: "Strava" });
+  await admin.from("cardio_sessions").insert({ user_id: crew[0]!.id, workout_id: stravaId, performed_on: today, tracking_type: "cardio", activity: "ride", duration_sec: 3540, distance_km: 31.4, source: "Strava" });
+  await admin.from("together_members").update({ workout_id: stravaId }).eq("session_id", s).eq("user_id", crew[0]!.id);
+  const raw = async (m: Member) => ((await m.db.rpc("together_session", { s })).data ?? []).find((r) => r.user_id === crew[0]!.id);
+  const seenByOthers = await Promise.all([a, b, mate, crew[1]!].map(raw));
+  check("together: another member’s Strava time, distance and source never leave the server",
+    seenByOthers.every((r) => r !== undefined && r.workout_sec === null && r.workout_m === null && r.source === "Logged"), seenByOthers);
+  const own = await raw(crew[0]!);
+  check("together: the member still sees their own Strava workout", own?.source === "Strava" && own.workout_sec === 3540 && own.workout_m === 31400, own);
 
   // "Trained with", only naming people the reader knows.
   const labels = await togetherLabels(a.db, [strength]);
@@ -487,7 +505,7 @@ async function together(a: Member, b: Member) {
   await leaveTogether(a.db, s, true);
   const second = await startTogether(b.db, { activity: "strength", sharedRest: false, follow: null });
   if (second.ok) {
-    await logged(b, second.id, 40);
+    await logged(b, second.id, 25);
     await syncGame(b.db);
     check("together: once a day per member", (await xpOf(b.id)).length === 1, await xpOf(b.id));
     await leaveTogether(b.db, second.id, true);
