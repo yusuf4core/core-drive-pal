@@ -129,6 +129,18 @@ bunx expo install <package>
   Only the pair can read it, and only the counts are shared. game-sync writes the scores; the hourly `run_one_on_ones`
   expires invites, queues the halfway push and settles 36 hours after the last day. Both get `challenge_finish`
   (20 XP), the winner also `challenge_win` (30, scoring version 5); a score of 0 earns nothing and losing takes nothing.
+- Training together: rules in `packages/core/src/together.ts`, calls in `packages/api/src/together.ts`, screens in
+  `src/app/together` and `components/together` (every view at `fourcore://dev/together?view=start`, `strip`, `ride`,
+  `pool`, `mixed` or `share`). Train > Train together starts a session with a QR code and a 6-character code; friends
+  join by scanning (expo-camera, as the can scanner) or typing it, or from an invite (a friend's card, or "Train
+  together?" in a chat, which carries the code). Joining by code is the proof of being together: no location is used.
+  Up to 8, friends or group mates only, under 18s only with accepted friends of everyone in it and Squad on, and a
+  block takes someone out. Each member logs on their own phone and picks their own activity: strength, GPS (run, walk,
+  hike, ride, open-water swim), indoor (pool lengths, row, spin, treadmill) or anything in Log activity. The live strip
+  (Supabase Realtime) shows exercise and sets, or time and distance; weights only with Show my weights on, never
+  stored otherwise. Swims and rows always show metres. A linked workout of 20 minutes or more earns `train_together`
+  (20 XP, once a day, scoring version 6, not in leagues). The share card names only the member. Pushes are queued as
+  `nudge` with a `together_invite` or `together_joined` type until push is live.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
 - League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
