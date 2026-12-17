@@ -12,6 +12,16 @@ const LIBRARY: Record<string, string> = {
   "back-squat": "back-squat",
   "romanian-deadlift": "rdl",
   "pull-up": "weighted-pull-up",
+  "bench-press": "bench-press",
+  "overhead-press": "ohp",
+  "barbell-row": "barbell-row",
+  "push-up": "push-up",
+  // No forward lunge in the library: the bodyweight reverse lunge is the same position and muscles.
+  "forward-lunge": "bw-reverse-lunge",
+  plank: "front-plank",
+  "dumbbell-curl": "db-bicep-curl",
+  "hip-thrust": "hip-thrust",
+  "lat-pulldown": "lat-pulldown",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

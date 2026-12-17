@@ -1,0 +1,1634 @@
+# Exercises beyond the 3D pilot's three (back squat, Romanian deadlift, pull-up), for the Meshy characters: timing,
+# pose solvers, simple equipment, cameras and per-frame measures. Form comes from specs/<exercise>.md.
+#
+#   blender -b --factory-startup -P tools/meshy_textured.py -- build <body> <exercise> <character .blend>
+#
+# builds any exercise in EXERCISES here (the pilot's three still go through its own build_clip). Each solver is a
+# function of progress u, 0 to 1 between the clip's two end positions, eased in time by the Timeline, so no part
+# moves at constant speed or stops dead. Every frame is solved on its own: frame N equals frame 0 and the loop closes.
+#
+# World axes as in the pilot: x to the body's left, y backwards (the body faces -y), z up. Metres.
+import json
+import math
+import os
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+import illustrated
+import meshy_solver as ms
+
+p = illustrated.pilot3d
+D = math.radians
+R2D = math.degrees
+FPS = p.FPS
+KIT = {"steel": illustrated.COMMON["steel"], "plate": illustrated.COMMON["plate"], "frame": illustrated.COMMON["frame"],
+       "pad": "#7D8494", "mat": "#9AA0AC"}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Timing
+
+def smoother(t):
+    """Zero speed and zero acceleration at both ends (minimum jerk): how a controlled rep starts and stops."""
+    t = max(0.0, min(1.0, t))
+    return t * t * t * (t * (6 * t - 15) + 10)
+
+
+def smoothstep(x, a, b):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+class Timeline:
+    """steps: (phase name, seconds, kind, progress at its end). Progress starts where the last step ends."""
+
+    def __init__(self, steps):
+        self.phases, self.seg = [], []
+        t, u = 0.0, steps[-1][3]
+        for name, sec, kind, to in steps:
+            self.phases.append((name, round(t, 4), round(t + sec, 4), kind))
+            self.seg.append((t, t + sec, u, to))
+            t, u = t + sec, to
+        self.frames = round(t * FPS)
+        self.seconds = t
+
+    def u(self, frame):
+        t = (frame % self.frames) / FPS
+        for t0, t1, a, b in self.seg:
+            if t0 - 1e-9 <= t <= t1 + 1e-9:
+                return a + (b - a) * smoother((t - t0) / (t1 - t0))
+        return self.seg[-1][3]
+
+    def phase(self, frame):
+        t = (frame % self.frames) / FPS
+        for (name, t0, t1, kind) in self.phases:
+            if t0 - 1e-9 <= t <= t1 + 1e-9:
+                return name, (t - t0) / (t1 - t0)
+        return self.phases[-1][0], 1.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Shared pieces
+
+class Ctx:
+    def __init__(self, body):
+        self.name = body
+        self.female = body == "female"
+        self.B = p.Body(body)
+        self.P = p.Poser(self.B.rig)
+        self.parts = p.tag_vertices(self.B)
+        self.props = {}
+        self.ank_z = self.B.ankle.z - self.B.sole_z
+        self.reach = self.B.upper + self.B.fore
+        # The legs are not a mirror pair: each foot's own joint heights, for exercises where a few millimetres show.
+        self.ankle_z = {s: self.P.rest[f"foot_{s}"].translation.z - self.B.sole_z for s in "lr"}
+        self.ball_z = {s: self.P.rest[f"ball_{s}"].translation.z - self.B.sole_z for s in "lr"}
+
+
+def eval_points(c):
+    """World positions of every vertex as posed now, with its body part and the mesh it belongs to."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    pts, cats, kinds = [], [], []
+    for o in c.B.meshes:
+        e = o.evaluated_get(dg)
+        m = e.to_mesh()
+        n = len(m.vertices)
+        co = np.empty(n * 3)
+        m.vertices.foreach_get("co", co)
+        co = co.reshape(n, 3)
+        vid = np.empty(n, dtype=np.int32)
+        m.attributes["vid"].data.foreach_get("value", vid)
+        mw = np.array(e.matrix_world)
+        pts.append(co @ mw[:3, :3].T + mw[:3, 3])
+        cats.append(c.parts[o.name][vid])
+        kinds.append(np.full(n, o.name.split(".")[-1], dtype=object))
+        e.to_mesh_clear()
+    return np.concatenate(pts), np.concatenate(cats), np.concatenate(kinds)
+
+
+def points(c):
+    """The same, for the pose held in the Poser (applied without keying)."""
+    c.P.apply()
+    bpy.context.view_layer.update()
+    return eval_points(c)
+
+
+def settle(c, pose):
+    """Solve one pose with the shoulder rhythm: the clavicles follow each arm's elevation from the pass before."""
+    ms.RHYTHM["l"] = ms.RHYTHM["r"] = None
+    for _ in range(ms.RHYTHM_PASSES):
+        pose()
+        for s in "lr":
+            ms.RHYTHM[s] = ms.arm_elevation(c.P, s)
+    return pose()
+
+
+def shoulders(P):
+    return (P.head("upperarm_l") + P.head("upperarm_r")) / 2
+
+
+def legs_standing(c, al, ar, toe_out):
+    for side, ank in (("l", al), ("r", ar)):
+        p.leg_ik(c.P, side, ank, None, track=toe_out)
+        p.place_foot(c.P, c.B, side, ank, toe_out)
+
+
+def straight_reach(c, inner_deg):
+    """Shoulder to wrist with the elbow at this inside angle."""
+    l1, l2 = c.B.upper, c.B.fore
+    return math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(D(inner_deg)))
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def depress_shoulders(P, deg):
+    """Draw the shoulder blades down (and a little back) after the trunk is posed: the collarbones drop `deg`
+    degrees from wherever the shoulder rhythm left them."""
+    rot = ms.trunk_rot(P)
+    for s, sx in (("l", 1), ("r", -1)):
+        m = P.follow(f"clavicle_{s}")
+        down = Matrix.Rotation(math.radians(sx * deg), 3, rot @ Vector((0, 1, 0)))
+        back = Matrix.Rotation(math.radians(-sx * deg * 0.4), 3, rot @ Vector((0, 0, 1)))
+        P.set(f"clavicle_{s}", back @ down @ m.to_3x3())
+
+
+def elbow_flex(P, s):
+    return 180.0 - p.angle3(P.head(f"upperarm_{s}"), P.head(f"lowerarm_{s}"), P.head(f"hand_{s}"))
+
+
+def lockout(c, at, bent, far, flex, span=0.008):
+    """Where two arms on one bar are both `flex` degrees short of straight. at(v, tilt) poses the body with the bar at
+    v, between `bent` (arms bent) and `far` (out of reach), and one hand `tilt` metres off the other (a body's
+    shoulders are not a mirror pair, so a level bar would leave one arm straighter). Returns (v, tilt)."""
+    P = c.P
+    tilt, v = 0.0, bent
+
+    def short(x):
+        settle(c, lambda: at(x, tilt))
+        return min(elbow_flex(P, "l"), elbow_flex(P, "r")) - flex
+
+    def uneven(t):
+        settle(c, lambda: at(v, t))
+        return elbow_flex(P, "l") - elbow_flex(P, "r")
+
+    for i in range(4):
+        v = p.bisect(short, bent, far, iters=14) if short(bent) > 0 and short(far) < 0 else bent
+        if i < 3 and uneven(-span) * uneven(span) < 0:
+            tilt = p.bisect(uneven, -span, span, iters=14)
+    return v, tilt
+
+
+def bar_hands(c, b, grip_x, tilt, bar_r, palm_hint, pole):
+    """Both hands closed on a bar along x at b. pole: the elbows' direction, for the left arm."""
+    for side, sx in (("l", 1), ("r", -1)):
+        g = Vector((sx * grip_x, b.y, b.z + sx * tilt))
+        p.hand_on_bar(c.P, side, g, palm_hint=palm_hint, elbow_pole=(sx * pole[0], pole[1], pole[2]), bar_r=bar_r)
+
+
+def bar_matrix(b, grip_x, tilt):
+    return Matrix.Translation(b) @ Matrix.Rotation(-math.atan2(tilt, grip_x), 4, "Y")
+
+
+def body_like(kinds):
+    return np.isin(kinds, ["body", "top", "shorts", "hands"])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Equipment: plain shapes in the kit colours, like the pilot's bar and rack.
+
+def tag(o, kind):
+    o["kit"] = kind
+    return o
+
+
+def box(name, size, loc, kind):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.scale = size
+    return tag(o, kind)
+
+
+def cyl(name, r, length, loc, axis, kind, verts=32):
+    return tag(p.cylinder(name, r, length, loc, axis=axis, verts=verts), kind)
+
+
+def make_bench(y0, y1, top, width=0.30, thick=0.07):
+    """A flat bench along y: the pad from y0 to y1 with its top at `top`, on a beam and two feet."""
+    yc, ln = (y0 + y1) / 2, y1 - y0
+    box("bench_pad", (width, ln, thick), (0, yc, top - thick / 2), "pad")
+    box("bench_beam", (0.06, ln - 0.16, 0.05), (0, yc, top - thick - 0.025), "frame")
+    for i, y in enumerate((y0 + 0.14, y1 - 0.14)):
+        box(f"bench_post{i}", (0.06, 0.06, top - thick - 0.03), (0, y, (top - thick - 0.03) / 2 + 0.03), "frame")
+        box(f"bench_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
+
+
+def flatten_onto(c, plane_z, cat="head"):
+    """A shape key that lifts whatever part of `cat` lies below a pad's surface up onto it, for the pose held now:
+    hair (a ponytail) under a head that is lying down. Returns how many vertices it moved."""
+    P, B = c.P, c.B
+    P.apply()
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    posed = B.rig.matrix_world @ B.rig.pose.bones["head"].matrix @ B.rig.data.bones["head"].matrix_local.inverted()
+    back = posed.to_3x3().inverted()
+    moved = 0
+    for o in B.meshes:
+        if o.name.split(".")[-1] not in ("hair", "body"):
+            continue
+        e = o.evaluated_get(dg)
+        m = e.to_mesh()
+        n = len(m.vertices)
+        co = np.empty(n * 3)
+        m.vertices.foreach_get("co", co)
+        vid = np.empty(n, dtype=np.int32)
+        m.attributes["vid"].data.foreach_get("value", vid)
+        mw = np.array(e.matrix_world)
+        w = co.reshape(n, 3) @ mw[:3, :3].T + mw[:3, 3]
+        e.to_mesh_clear()
+        sel = np.nonzero((c.parts[o.name][vid] == cat) & (w[:, 2] < plane_z))[0]
+        if not len(sel):
+            continue
+        if o.data.shape_keys is None:
+            o.shape_key_add(name="Basis")
+        key = o.shape_key_add(name="on_pad", from_mix=False)
+        key.value = 1.0
+        basis = o.data.shape_keys.key_blocks[0].data
+        for i in sel:
+            v = int(vid[i])
+            key.data[v].co = basis[v].co + back @ Vector((0, 0, plane_z - w[i, 2]))
+        moved += len(sel)
+    return moved
+
+
+def kit_materials():
+    """Flat kit colours for everything tagged here (the pilot's bar and rack get theirs by name)."""
+    mats = {}
+    for o in bpy.data.objects:
+        k = o.get("kit") if o.type == "MESH" else None
+        if k:
+            if k not in mats:
+                mats[k] = illustrated.toon(k, KIT[k])
+            illustrated.assign(o, [mats[k]])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Bench press
+
+def make_bench_press(c):
+    P, B = c.P, c.B
+    bar = p.Barbell(c.female)
+    H, padw = 0.43, 0.30
+    toe_out, half = 15.0, B.hip.x * 2.6
+    grip_x = B.shoulder.x * 1.58
+    TOUCH = 0.13  # the bar touches this far from the shoulder joints, towards the feet
+    st = {"lean": -90.0, "hz": 1.0, "neck": 0.0, "tilt": 0.0, "arch": 0.07}
+    # The back of the skull under its hair, as a point in the head's frame: where a head this size rests on a pad.
+    # (The woman's ponytail hangs further back than that; it is flattened onto the pad below.)
+    occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
+
+    def trunk():
+        P.reset()
+        # Chest up: a little of the lean is taken in the upper back, which leaves the natural arch over the pad.
+        p.trunk_pose(P, B, Vector((0, 0, st["hz"])), st["lean"], neck=st["neck"], spine_share=(0.0, st["arch"], st["arch"]))
+        hip = P.head("thigh_l")
+        # Knees at a right angle, feet flat and wider than the hips.
+        d2 = B.thigh ** 2 + B.shank ** 2 - (half - hip.x) ** 2 - (hip.z - c.ank_z) ** 2
+        ay = hip.y - math.sqrt(max(d2, 0.04))
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, ay, c.ank_z))
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+
+    def lows():
+        pts, cats, kinds = points(c)
+        on = (np.abs(pts[:, 0]) < padw / 2 - 0.01) & np.isin(kinds, ["body", "top", "shorts"])
+        hy = P.head("thigh_l").y
+        up = on & (cats == "trunk") & (pts[:, 1] > hy + 0.28)
+        gl = on & (cats == "trunk") & (pts[:, 1] < hy + 0.10)
+        hd = (np.abs(pts[:, 0]) < padw / 2) & (cats == "head") & (kinds == "body")
+        return pts, float(pts[up, 2].min()), float(pts[gl, 2].min()), float(pts[hd, 2].min()), gl, hd
+
+    # Upper back and glutes both on the pad (the lower back keeps its arch), then the head.
+    def tilt(lean):
+        st["lean"] = lean
+        trunk()
+        _, zu, zg, _, _, _ = lows()
+        return zu - zg
+
+    def nod(neck):
+        st["neck"] = neck
+        trunk()
+        return (P.matrix("head") @ occiput).z - (H + 0.004)
+
+    # As much arch as leaves the back of the head on the pad (on its hair) with the neck in line, or extended.
+    for arch in (0.07, 0.05, 0.03, 0.015, 0.0):
+        st["arch"], st["hz"], st["neck"] = arch, H + 0.11, 0.0
+        for _ in range(2):
+            st["lean"] = p.bisect(tilt, -102.0, -80.0, iters=10)
+            trunk()
+            pts, zu, zg, zh, gl, hd = lows()
+            st["hz"] -= min(zu, zg) - H + 0.006
+        if nod(0.0) >= 0:
+            break
+    if nod(-35.0) * nod(30.0) < 0:
+        st["neck"] = p.bisect(nod, -35.0, 30.0, iters=12)
+    else:
+        st["neck"] = min((abs(nod(n)), n) for n in range(-35, 31, 5))[1]
+    trunk()
+    flat = flatten_onto(c, H + 0.002)
+    trunk()
+    pts, zu, zg, zh, gl, hd = lows()
+    allp, allc, _ = eval_points(c)
+    make_bench(float(pts[gl, 1].min()) - 0.10, float(allp[allc == "head", 1].max()) + 0.05, H, padw)
+    c.props["barbell"] = p.make_barbell(bar)
+    print("BENCH lean %.1f arch %.2f neck %.1f back %.1f hips %.1f cm over the pad, hair flattened at %d points" % (
+        st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
+
+    def arms(b):
+        bar_hands(c, b, grip_x, st["tilt"], bar.r, (0, -1, 0.15), (0.9, -0.6, -1))
+
+    # Lockout: over the shoulder joints, elbows a few degrees short of straight.
+    go = p.grip_out(bar.r)
+    d = straight_reach(c, 172.0)
+
+    def top_bar():
+        sh = shoulders(P)
+        dx = grip_x - P.head("upperarm_l").x
+        return Vector((0, sh.y, sh.z + math.sqrt(d * d - dx * dx - go * go) + p.GRIP_ALONG))
+
+    def at_top(z=None, tilt=None):
+        if tilt is not None:
+            st["tilt"] = tilt
+        trunk()
+        b = top_bar()
+        if z is not None:
+            b.z = z
+        arms(b)
+        return b
+
+    top = settle(c, at_top)
+    zt, st["tilt"] = lockout(c, at_top, top.z - 0.05, top.z + 0.015, 5.0)
+    top = settle(c, lambda: at_top(zt))
+    y_bot = shoulders(P).y - TOUCH
+    bot = Vector((0, y_bot, top.z - 0.30))
+    for _ in range(3):
+        def at_bot():
+            trunk()
+            arms(bot)
+        settle(c, at_bot)
+        pts, cats, kinds = points(c)
+        chest = (np.abs(pts[:, 0]) < 0.12) & (np.abs(pts[:, 1] - y_bot) < 0.03) & np.isin(kinds, ["body", "top"]) & (cats == "trunk")
+        bot.z = float(pts[chest, 2].max()) + bar.r + 0.012
+    print("BENCH bar top %.3f bottom %.3f tilt %.4f" % (top.z, bot.z, st["tilt"]))
+
+    def pose(u, f=None):
+        trunk()
+        b = Vector((0, lerp(top.y, bot.y, math.sin(u * math.pi / 2)), lerp(top.z, bot.z, u)))
+        arms(b)
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))],
+                "props": {"barbell": bar_matrix(b, grip_x, st["tilt"])}, "pad_top": H, "pad_half": padw / 2, "tilt": st["tilt"]}
+
+    def extra(info, pts, cats, kinds):
+        on = (np.abs(pts[:, 0]) < padw / 2 - 0.01) & np.isin(kinds, ["body", "top", "shorts"])
+        hy = (B.rig.matrix_world @ B.rig.pose.bones["thigh_l"].head).y
+        up = on & (cats == "trunk") & (pts[:, 1] > hy + 0.28)
+        g = on & (cats == "trunk") & (pts[:, 1] < hy + 0.10)
+        h = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
+        return {"bench_back_cm": (pts[up, 2].min() - H) * 100, "bench_hips_cm": (pts[g, 2].min() - H) * 100,
+                "bench_head_cm": (pts[h, 2].min() - H) * 100}
+
+    return pose, extra, bar.r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Overhead press (standing, barbell)
+
+def rigid_points(c, bones, kinds=("body",)):
+    """Rest points of the meshes in `kinds` mostly weighted to `bones`, and a function giving them as posed (rigidly)."""
+    P, B = c.P, c.B
+    pts = p.dominant_bone_points(type("X", (), {"meshes": [o for o in B.meshes if o.name.split(".")[-1] in kinds]})(), bones)
+    inv = {n: np.array(P.rest[n].inverted()) for n in pts}
+
+    def posed():
+        out = []
+        for n, q in pts.items():
+            m = np.array(P.matrix(n)) @ inv[n]
+            out.append(q @ m[:3, :3].T + m[:3, 3])
+        return np.concatenate(out)
+
+    return posed
+
+
+def make_overhead_press(c):
+    P, B = c.P, c.B
+    bar = p.Barbell(c.female)
+    toe_out, half = 10.0, B.hip.x * 1.45
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    grip_x = B.shoulder.x * 1.22
+    go = p.grip_out(bar.r)
+    st = {"ankle": 3.0, "lean0": -5.5, "tilt": 0.0, "dz": 0.03}
+    face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
+    d = straight_reach(c, 173.0)
+    chin = lambda: (P.matrix("head") @ B.chin_local)
+
+    PASS = -9.0  # the lean back while the bar passes the face
+
+    def body(u, back):
+        """u: 0 in the rack position, 1 at lockout. back: 0 to 1, the head drawn back for the bar to pass."""
+        P.reset()
+        hc = p.sagittal_hip(B, al, 1.5, st["ankle"], toe_out)
+        lean = lerp(lerp(st["lean0"], PASS, smoothstep(u, 0.0, 0.15)), -0.5, smoothstep(u, 0.5, 0.95))
+        p.trunk_pose(P, B, hc, lean, neck=-9.0 * back, head=-5.0 * back)
+        legs_standing(c, al, ar, toe_out)
+
+    def arms(b):
+        bar_hands(c, b, grip_x, st["tilt"], bar.r, (0, -1, 0.1), (0.55, -0.6, -1))
+
+    # Lockout over the shoulder joints, 3 cm behind the midfoot: lean the whole body from the ankles until it is.
+    def over(ankle):
+        st["ankle"] = ankle
+        body(1.0, 0.0)
+        return shoulders(P).y - (mid_y + 0.03)
+
+    st["ankle"] = p.bisect(over, -3.0, 10.0, iters=12)
+
+    def top_bar():
+        sh = shoulders(P)
+        dx = grip_x - P.head("upperarm_l").x
+        return Vector((0, sh.y - go * 0.5, sh.z + math.sqrt(d * d - dx * dx - go * go) + p.GRIP_ALONG))
+
+    def at_top(z=None, tilt=None):
+        if tilt is not None:
+            st["tilt"] = tilt
+        body(1.0, 0.0)
+        b = top_bar()
+        if z is not None:
+            b.z = z
+        arms(b)
+        return b
+
+    top = settle(c, at_top)
+    zt, st["tilt"] = lockout(c, at_top, top.z - 0.05, top.z + 0.015, 4.5)
+    top = settle(c, lambda: at_top(zt))
+    # Rack position: the bar on the collarbones under the chin, at the height where it sits furthest back.
+    rack = Vector((0, mid_y - 0.03, 0))
+
+    def at_rack():
+        body(0.0, 0.0)
+        rack.z = shoulders(P).z + st["dz"]
+        arms(rack)
+
+    def seat_bar():
+        for _ in range(3):
+            settle(c, at_rack)
+            pts, cats, kinds = points(c)
+            front = (np.abs(pts[:, 0]) < grip_x - 0.07) & (np.abs(pts[:, 2] - rack.z) < bar.r + 0.012) & np.isin(kinds, ["body", "top"]) \
+                & np.isin(cats, ["trunk", "head"])
+            rack.y = float(pts[front, 1].min()) - bar.r - 0.006
+        return rack.y
+
+    best = max((seat_bar(), dz) for dz in (0.03, 0.045, 0.06, 0.075, 0.09, 0.105) if not st.update(dz=dz))
+    st["dz"] = best[1]
+    # Lean back from the hips, as far as it takes to bring the bar within 5.5 cm of the midfoot (9 degrees at most).
+    for _ in range(4):
+        fwd = mid_y - seat_bar() - 0.055
+        if fwd < 0.002:
+            break
+        st["lean0"] = max(-9.0, st["lean0"] - R2D(fwd / (B.shoulder_centre.z - B.hip_centre.z)))
+    seat_bar()
+    settle(c, at_rack)
+    print("OHP rack %.3f %.3f (shoulders +%.3f, lean %.1f) top %.3f %.3f midfoot %.3f ankle %.1f tilt %.4f" % (
+        rack.y, rack.z, st["dz"], st["lean0"], top.y, top.z, mid_y, st["ankle"], st["tilt"]))
+
+    # The bar's line, and the head's move back while the bar passes the face. Tabulated over u, then smoothed.
+    N = 60
+    us = [i / N for i in range(N + 1)]
+    line = [Vector((0, lerp(rack.y, top.y, smoothstep(u, 0.25, 0.95)), lerp(rack.z, top.z, u))) for u in us]
+    backs = [smoothstep(u, 0.0, 0.10) * (1 - smoothstep(u, 0.5, 0.85)) for u in us]
+    ys = []
+    for u, b, back in zip(us, line, backs):
+        body(u, back)
+        f = face()
+        near = f[np.abs(f[:, 2] - b.z) < bar.r + 0.012]
+        y = b.y if not len(near) else min(b.y, float(near[:, 1].min()) - bar.r - 0.012)
+        ys.append(y)
+    for _ in range(2):
+        ys = [min(ys[i], sum(ys[max(0, min(N, k))] for k in range(i - 2, i + 3)) / 5) for i in range(N + 1)]
+    ys[0], ys[N] = min(ys[0], rack.y), top.y
+    print("OHP bar at most %.1f cm in front of the midfoot, %.1f behind" % ((mid_y - min(ys)) * 100, (max(ys) - mid_y) * 100))
+
+    def table(vals, u):
+        x = max(0.0, min(1.0, u)) * N
+        i = min(int(x), N - 1)
+        return lerp(vals[i], vals[i + 1], x - i)
+
+    def pose(u, f=None):
+        body(u, table(backs, u))
+        b = Vector((0, table(ys, u), lerp(rack.z, top.z, u)))
+        arms(b)
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
+                "props": {"barbell": bar_matrix(b, grip_x, st["tilt"])}, "tilt": st["tilt"]}
+
+    def extra(info, pts, cats, kinds):
+        b = info["bar"]
+        hd = (cats == "head") & (np.abs(pts[:, 0]) < grip_x - 0.07)
+        gap = float(np.hypot(pts[hd, 1] - b.y, pts[hd, 2] - b.z).min() - bar.r) * 100
+        return {"bar_head_cm": gap}
+
+    c.props["barbell"] = p.make_barbell(bar)
+    return pose, extra, bar.r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Bent-over row (barbell)
+
+def make_barbell_row(c):
+    P, B = c.P, c.B
+    bar = p.Barbell(c.female)
+    toe_out, half = 8.0, B.hip.x * 1.3
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    grip_x = B.shoulder.x * 1.3
+    # Hips well back (the shins a few degrees behind upright, like the bottom of a Romanian deadlift), so the
+    # shoulders and the hanging bar stay near the midfoot.
+    LEAN, KNEE, TOUCH = 63.0, 33.0, 0.56
+    BAR_FWD = 0.05  # the hanging bar, in front of the midfoot
+    d = straight_reach(c, 174.0)
+    st = {"tilt": 0.0, "ankle": -3.0}
+
+    def body():
+        P.reset()
+        hc = p.sagittal_hip(B, al, KNEE, st["ankle"], toe_out)
+        p.trunk_pose(P, B, hc, LEAN, neck=-0.3 * LEAN, head=-0.1 * LEAN)
+        legs_standing(c, al, ar, toe_out)
+
+    def arms(b):
+        bar_hands(c, b, grip_x, st["tilt"], bar.r, (0, 1, 0.2), (0.5, 1, 0.45))
+
+    go = p.grip_out(bar.r)
+
+    def hang_bar():
+        sh = shoulders(P)
+        dx = grip_x - P.head("upperarm_l").x
+        wy = mid_y - BAR_FWD - go  # the wrist sits in front of the bar: the palm faces back
+        return Vector((0, mid_y - BAR_FWD, sh.z - math.sqrt(d * d - dx * dx - (wy - sh.y) ** 2) - p.GRIP_ALONG))
+
+    def at_hang(z=None, tilt=None):
+        if tilt is not None:
+            st["tilt"] = tilt
+        body()
+        b = hang_bar()
+        if z is not None:
+            b.z = z
+        arms(b)
+        return b
+
+    # The top: the bar against the upper abdomen, 56% of the way from the hips to the shoulders. The shins tip back
+    # until that point is no more than 4.5 cm in front of the midfoot.
+    def find_top():
+        body()
+        hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
+        sc = shoulders(P)
+        along = (sc - hc).normalized()
+        out = Vector((0, along.z, -along.y))  # the front of the trunk
+        if out.z > 0:
+            out = -out
+        stn = hc + (sc - hc) * TOUCH
+        high = stn + out * 0.20
+        for _ in range(3):
+            def at_high():
+                body()
+                arms(high)
+            settle(c, at_high)
+            pts, cats, kinds = points(c)
+            rel = pts - np.array(stn)
+            s = rel @ np.array(along)
+            near = (np.abs(pts[:, 0]) < grip_x - 0.07) & (np.abs(s) < 0.03) & np.isin(kinds, ["body", "top"]) & (cats == "trunk")
+            depth = float((rel[near] @ np.array(out)).max())
+            high = stn + out * (depth + bar.r + 0.012)
+        return high
+
+    high = find_top()
+    for _ in range(4):
+        over = mid_y - high.y - 0.045
+        if over <= 0.001 or st["ankle"] <= -8.0:
+            break
+        st["ankle"] = max(-8.0, st["ankle"] - R2D(over / B.shank))
+        high = find_top()
+    low = settle(c, at_hang)
+    zl, st["tilt"] = lockout(c, at_hang, low.z + 0.05, low.z - 0.015, 6.0)
+    low = settle(c, lambda: at_hang(zl))
+    print("ROW low %.3f %.3f high %.3f %.3f midfoot %.3f shins %.1f tilt %.4f" % (low.y, low.z, high.y, high.z, mid_y, st["ankle"], st["tilt"]))
+
+    def pose(u, f=None):
+        body()
+        b = low.lerp(high, u)
+        arms(b)
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
+                "props": {"barbell": bar_matrix(b, grip_x, st["tilt"])}, "tilt": st["tilt"]}
+
+    c.props["barbell"] = p.make_barbell(bar)
+    return pose, None, bar.r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Hands and feet on the floor, and relaxed hands
+
+def hand_frames(c):
+    """Per side, in the hand bone's frame: the palm's normal (the wrist and the four knuckles lie in the palm's
+    plane), the way the fingers point, and how far the palm's skin lies from the wrist joint along that normal."""
+    B, P = c.B, c.P
+    c.palm = {}
+    for side in "lr":
+        hm = P.rest[f"hand_{side}"]
+        inv = hm.inverted()
+        k = {f: inv @ P.rest[f"{f}_01_{side}"].translation for f in p.FINGERS}
+        along = (sum(k.values(), Vector()) / 4).normalized()
+        n = (k["pinky"] - k["index"]).normalized().cross(along).normalized()
+        if n.z < 0:
+            n = -n
+        along = (along - n * along.dot(n)).normalized()
+        q = p.dominant_bone_points(B, [f"hand_{side}"]).get(f"hand_{side}")
+        loc = (q - np.array(hm.translation)) @ np.array(hm.to_3x3())
+        c.palm[side] = (n, along, float(np.percentile(loc @ np.array(n), 97)))
+    print("SET palm normal %s depth %.3f %.3f" % (tuple(round(v, 2) for v in c.palm["l"][0]), c.palm["l"][2], c.palm["r"][2]))
+
+
+def flat_hand(c, side, yaw_out=8.0, floor=0.0):
+    """The hand flat on the floor where the arm has put the wrist: palm down, fingers straight, forward and turned
+    out a little, each fingertip resting on the floor."""
+    P = c.P
+    sx = 1 if side == "l" else -1
+    n, along, _ = c.palm[side]
+    fwd = Vector((sx * math.sin(D(yaw_out)), -math.cos(D(yaw_out)), 0))
+    down = Vector((0, 0, -1))
+    local = Matrix((along.cross(n), along, n)).transposed()
+    world = Matrix((fwd.cross(down), fwd, down)).transposed()
+    P.set(f"hand_{side}", world @ local.transposed())
+    wrist = P.head(f"hand_{side}")
+    for f in p.FINGERS + ["thumb"]:
+        bones = [f"{f}_0{i}_{side}" for i in (1, 2, 3)]
+        for b in bones:
+            P.pose.pop(b, None)
+        h = P.head(bones[0])
+        out = Vector((h.x - wrist.x, h.y - wrist.y, 0)).normalized()
+        d = (fwd * 0.6 + out * 0.4) if f != "thumb" else (fwd * 0.55 + Vector((-sx, 0, 0)) * 0.6)
+        d.normalize()
+        ln = sum(P.length[b] for b in bones)
+        dz = h.z - floor - (0.012 if f == "thumb" else p.FINGER_R)
+        dz = max(-0.5 * ln, min(0.8 * ln, dz))
+        aim = d * math.sqrt(ln * ln - dz * dz) + Vector((0, 0, -dz))
+        for b in bones:
+            P.pose.pop(b, None)
+            P.aim(b, P.follow(b).translation + aim)
+
+
+def curl_fingers(P, side, degs=(18, 24, 16), thumb=8):
+    """A relaxed, slightly closed hand."""
+    palm = P.matrix(f"hand_{side}").to_3x3().col[2]
+    for f in p.FINGERS:
+        bones = [f"{f}_0{i}_{side}" for i in (1, 2, 3)]
+        axis = P.follow(bones[0]).to_3x3().col[1].cross(palm).normalized()
+        for b, deg in zip(bones, degs):
+            P.set(b, Matrix.Rotation(D(deg), 3, axis) @ P.follow(b).to_3x3())
+    for i in (1, 2, 3):
+        P.local(f"thumb_0{i}_{side}", Matrix.Rotation(D(thumb), 3, "X"))
+
+
+def foot_offset(c, side, pitch=0.0):
+    """Ankle joint to the ball of the foot, for a foot pointing straight ahead with its heel raised `pitch` degrees."""
+    P = c.P
+    sx = 1 if side == "l" else -1
+    rz = p.rot_z(sx * -ms.rest_yaw(P, side))
+    return p.rot_x(pitch) @ rz @ (P.rest[f"ball_{side}"].translation - P.rest[f"foot_{side}"].translation)
+
+
+def toe_stance(c, side, ball, pitch):
+    """The foot on its toes: the ball joint at `ball`, the toes flat on the floor pointing straight ahead, the heel
+    raised by `pitch` degrees (0 is the foot flat). Returns the ankle."""
+    P = c.P
+    sx = 1 if side == "l" else -1
+    rz = p.rot_z(sx * -ms.rest_yaw(P, side))
+    r = p.rot_x(pitch) @ rz @ P.rest[f"foot_{side}"].to_3x3()
+    # Set directly: Poser.set would cache the leg above the foot at its rest pose, before the leg is solved.
+    ankle = Vector(ball) - foot_offset(c, side, pitch)
+    P.pose[f"foot_{side}"] = Matrix.Translation(ankle) @ r.to_4x4()
+    P.pose[f"ball_{side}"] = Matrix.Translation(Vector(ball)) @ (rz @ P.rest[f"ball_{side}"].to_3x3()).to_4x4()
+    return ankle
+
+
+def ball_height(c):
+    return c.B.ball.z - c.B.sole_z
+
+
+def straight_leg(c, inner=177.0):
+    t, s = c.B.thigh, c.B.shank
+    return math.sqrt(t * t + s * s - 2 * t * s * math.cos(D(inner)))
+
+
+def leg_len(P, s, inner):
+    """Hip to ankle on this side's own bones (the legs are not a mirror pair), the knee at this inside angle."""
+    l1 = (P.rest[f"calf_{s}"].translation - P.rest[f"thigh_{s}"].translation).length
+    l2 = (P.rest[f"foot_{s}"].translation - P.rest[f"calf_{s}"].translation).length
+    return math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(D(inner)))
+
+
+def even_toes(c, half, pitch, theta=8.0):
+    """Both feet on their toes for a prone body: (ball joints, heel pitches). The right foot's pitch and place are
+    set so that its ankle is level with the left one and both legs are equally straight."""
+    P = c.P
+    balls = {"l": Vector((half, 0, c.ball_z["l"])), "r": Vector((-half, 0, c.ball_z["r"]))}
+    az = balls["l"].z - foot_offset(c, "l", pitch).z
+    pr = p.bisect(lambda q: balls["r"].z - foot_offset(c, "r", q).z - az, pitch - 20.0, pitch + 20.0, iters=20)
+    pitches = {"l": pitch, "r": pr}
+    prone(c, theta, balls, pitches)
+    hip, a = P.head("thigh_r"), P.head("foot_r")
+    d2 = leg_len(P, "r", 178.5) ** 2 - (a.x - hip.x) ** 2 - (a.z - hip.z) ** 2
+    balls["r"].y += hip.y + math.sqrt(d2) - a.y
+    return balls, pitches
+
+
+def prone(c, theta, balls, pitch, neck=-8.0, lean=None):
+    """Face down on the toes, the legs raised `theta` degrees from the floor and the trunk in line with them (or
+    leaning `lean` from upright)."""
+    P, B = c.P, c.B
+    P.reset()
+    ank = {s: toe_stance(c, s, balls[s], pitch[s]) for s in "lr"}
+    a = ank["l"]
+    L = leg_len(P, "l", 178.5)
+    dx = abs(ank["l"].x) - B.hip.x
+    Ls = math.sqrt(max(L * L - dx * dx, 0.01))
+    hc = Vector((0, a.y - math.cos(D(theta)) * Ls, a.z + math.sin(D(theta)) * Ls))
+    p.trunk_pose(P, B, hc, 90.0 - theta if lean is None else lean, neck=neck, head=neck * 0.4)
+    for s in "lr":
+        p.leg_ik(P, s, ank[s], Vector((0, -0.2, -1)))
+    return ank
+
+
+def make_mat(y0, y1, width):
+    box("mat", (width, y1 - y0, 0.008), (0, (y0 + y1) / 2, -0.0045), "mat")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Push-up
+
+def make_push_up(c):
+    P, B = c.P, c.B
+    hand_frames(c)
+    hand_x = B.shoulder.x * 1.38
+    balls, PITCH = even_toes(c, B.hip.x * 1.1, 62.0)
+    wz = {s: c.palm[s][2] - 0.001 for s in "lr"}
+    d_top = straight_reach(c, 172.0)
+    st = {"theta": 15.0, "wy": 0.0, "shift": 0.0}
+
+    def body_at(z):
+        def f(theta):
+            prone(c, theta, balls, PITCH)
+            return shoulders(P).z - z
+        st["theta"] = p.bisect(f, -8.0, 45.0, iters=18)
+        prone(c, st["theta"], balls, PITCH)
+
+    def arms():
+        for side, sx in (("l", 1), ("r", -1)):
+            w = Vector((sx * hand_x + st["shift"], st["wy"], wz[side]))
+            p.arm_ik(P, side, w, Vector((sx * 0.75, 0.7, 0.3)))
+            flat_hand(c, side)
+
+    # Top: arms a few degrees short of straight, hands under the shoulders. One hand sits a little further out than
+    # the other, so both elbows are alike (the shoulders are not a mirror pair).
+    dx = hand_x - B.shoulder.x
+    z0 = wz["l"] + math.sqrt(d_top * d_top - dx * dx)
+
+    def at_top(z, shift):
+        st["shift"] = shift
+        body_at(z)
+        st["wy"] = shoulders(P).y + 0.01
+        arms()
+
+    def at(z):
+        def go():
+            body_at(z)
+            st["wy"] = wy
+            arms()
+        return go
+
+    # Bottom: the chest 5 cm off the floor.
+    def chest(z):
+        settle(c, at(z))
+        pts, cats, kinds = points(c)
+        return float(pts[(cats == "trunk") & body_like(kinds), 2].min()) - 0.05
+
+    for rnd in range(3):
+        z_top, st["shift"] = lockout(c, at_top, z0 - 0.03, z0 + 0.02, 5.0, span=0.03)
+        settle(c, lambda: at_top(z_top, st["shift"]))
+        wy = st["wy"]
+        z_bot = p.bisect(chest, 0.10, z_top, iters=9)
+        if rnd == 2:
+            break
+        # The wrists as high as puts the lowest point of each hand on the floor, at the top and at the bottom.
+        low = {"l": 1.0, "r": 1.0}
+        for z in (z_top, z_bot):
+            settle(c, at(z))
+            pts, cats, kinds = points(c)
+            for side, sx in (("l", 1), ("r", -1)):
+                low[side] = min(low[side], float(pts[(cats == "hand") & (pts[:, 0] * sx > 0), 2].min()))
+        for side in "lr":
+            wz[side] -= low[side] + 0.002
+    print("PUSH shoulder top %.3f bottom %.3f hands y %.3f shift %.4f" % (z_top, z_bot, wy, st["shift"]))
+
+    def pose(u, f=None):
+        at(lerp(z_top, z_bot, u))()
+        return {"hands": 1.0}
+
+    make_mat(-1.75 * B.height / 1.8, 0.35, 0.62)
+    return pose, None, 0.014
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Forearm plank
+
+def make_plank(c):
+    P, B = c.P, c.B
+    hand_frames(c)
+    balls, PITCH = even_toes(c, B.hip.x * 1.1, 62.0)
+    st = {"eh": 0.045, "theta": 8.0, "wh": c.palm["l"][2] + 0.002}
+
+    def body(rise):
+        """rise: degrees the legs lift at the hips with a breath in; the shoulders stay over the elbows."""
+        z = st["eh"] + B.upper * 0.995
+
+        def f(theta):
+            prone(c, theta, balls, PITCH)
+            return shoulders(P).z - z
+        if not rise:
+            st["theta"] = p.bisect(f, -8.0, 40.0, iters=18)
+            prone(c, st["theta"], balls, PITCH)
+            return
+
+        def g(lean):
+            prone(c, st["theta"] + rise, balls, PITCH, lean=lean)
+            return shoulders(P).z - z
+        mid = 90.0 - st["theta"]
+        prone(c, st["theta"] + rise, balls, PITCH, lean=p.bisect(g, mid - 1.0, mid + 8.0, iters=18))
+
+    def arms(fixed):
+        for side, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{side}")
+            e = fixed[side] if fixed else Vector((sh.x + sx * 0.01, sh.y, st["eh"]))
+            wh = st["wh"]
+            w = Vector((e.x - sx * 0.03, e.y - math.sqrt(B.fore ** 2 - (st["eh"] - wh) ** 2 - 0.03 ** 2), wh))
+            p.aim_child(P, f"upperarm_{side}", f"lowerarm_{side}", e)
+            p.aim_child(P, f"lowerarm_{side}", f"hand_{side}", w)
+            flat_hand(c, side, yaw_out=-4.0)
+
+    def at(rise, fixed=None):
+        def go():
+            body(rise)
+            arms(fixed)
+        return go
+
+    # The elbow joint sits as high as the forearm is thick: lower the arm until the forearm lies on the floor.
+    # The wrist end is the same: the heel of the hand rests on the floor, the palm arches a little over it.
+    for _ in range(8):
+        settle(c, at(0.0))
+        pts, cats, kinds = points(c)
+        fa = pts[cats == "forearm"]
+        mid = P.head("lowerarm_l").y - B.fore / 2
+        st["eh"] -= 0.7 * (float(fa[fa[:, 1] > mid, 2].min()) + 0.002)
+        st["wh"] = max(c.palm["l"][2] - 0.001, st["wh"] - 0.7 * (float(fa[fa[:, 1] <= mid, 2].min()) + 0.002))
+    settle(c, at(0.0))
+    fixed = {s: P.head(f"lowerarm_{s}").copy() for s in "lr"}
+    theta0 = st["theta"]
+    print("PLANK elbow height %.3f wrist %.3f theta %.1f" % (st["eh"], st["wh"], st["theta"]))
+
+    def pose(u, f=None):
+        st["theta"] = theta0
+        at(0.45 * u, fixed)()
+        return {"hands": 1.0}
+
+    make_mat(-1.6 * B.height / 1.8, 0.35, 0.62)
+    return pose, None, 0.014
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Forward lunge (bodyweight): step out, lower, push back to standing. The left leg leads.
+
+def window(t, a, b):
+    return smoother((t - a) / (b - a))
+
+
+LUNGE_STEPS = [("step", 0.8, "step", 0.0), ("descent", 1.0, "eccentric", 1.0), ("bottom", 0.2, "hold", 1.0),
+               ("ascent", 0.78, "concentric", 0.0), ("return", 0.77, "step", 0.0), ("stand", 0.45, "hold", 0.0)]
+
+
+def make_forward_lunge(c):
+    P, B = c.P, c.B
+    fx = B.hip.x * 1.2
+    # The bottom, from the form spec: front shin 29 degrees forward, front knee bent 122, trunk 6 degrees forward,
+    # back heel raised 60 degrees, back thigh 10 degrees behind upright. The step length follows from the body.
+    KNEE, ANKLE, LEAN, PITCH, REAR_THIGH = 122.0, 29.0, 6.0, 60.0, 10.0
+    a0 = Vector((fx, 0, c.ankle_z["l"]))
+    r0 = Vector((-fx, 0, c.ankle_z["r"]))
+    rear_ball = r0 + foot_offset(c, "r")
+    L = {s: leg_len(P, s, 178.5) for s in "lr"}
+    SWING = leg_len(P, "l", 150.0)  # the stepping leg keeps its knee bent in the air
+    H0 = p.sagittal_hip(B, Vector((0, 0, c.ank_z)), 3.0, 1.5, 0.0)
+    # Standing: both knees at least 3 degrees short of locked.
+    H0.z = min(c.ankle_z[s] + math.sqrt(leg_len(P, s, 177.0) ** 2 - (fx - abs(P.rest[f"thigh_{s}"].translation.x)) ** 2 - H0.y ** 2)
+               for s in "lr")
+    rel = p.sagittal_hip(B, Vector((0, 0, 0)), KNEE, ANKLE, 0.0)  # hip joint from the front ankle at the bottom
+    z2 = a0.z + rel.z
+    off = foot_offset(c, "r", PITCH)
+    knee_z = z2 - B.thigh * math.cos(D(REAR_THIGH))
+    run = math.sqrt(max(B.shank ** 2 - (rear_ball.z - off.z - knee_z) ** 2, 0.01))
+    y2 = rear_ball.y - off.y - run - B.thigh * math.sin(D(REAR_THIGH))
+    a1 = Vector((fx, y2 - rel.y, a0.z))
+
+    def rear_ankle(pitch):
+        return rear_ball - foot_offset(c, "r", pitch)
+
+    def solve(hc, front, pitch, lean, front_pitch=0.0, air=0.0):
+        """air: 0 with the front foot on the floor, 1 in mid-step."""
+        P.reset()
+        p.trunk_pose(P, B, hc, lean, neck=-0.4 * lean, head=-0.2 * lean)
+        hip_r, hip_l = P.head("thigh_r"), P.head("thigh_l")
+        # The back heel lifts as far as the leg needs to reach.
+        g = lambda q: (rear_ankle(q) - hip_r).length - L["r"]
+        if g(pitch) > 0:
+            q = next((x for x in range(int(pitch) + 1, 86) if g(x) <= 0), None)
+            pitch = p.bisect(g, max(pitch, q - 1.0), q, iters=10) if q is not None else min(range(0, 86, 5), key=g)
+        ra = toe_stance(c, "r", rear_ball, pitch)
+        p.leg_ik(P, "r", ra, Vector((0, -1, -0.25)))
+        # The swinging foot stays in reach of its hip.
+        v = Vector(front) - hip_l
+        far = lerp(L["l"], SWING, air)
+        if v.length > far:
+            front = hip_l + v * (far / v.length)
+        p.leg_ik(P, "l", front, Vector((0, -1, 0.1)))
+        r = p.rot_z(-ms.rest_yaw(P, "l")) @ P.rest["foot_l"].to_3x3()
+        P.set("foot_l", p.rot_x(front_pitch) @ r, head=front)
+        hang_arms(c)
+        return pitch
+
+    def reach_z(y, ankle, s):
+        """The highest a hip joint can be at y and still reach this ankle."""
+        d2 = (L["r"] if s == "r" else SWING) ** 2 - (y - ankle.y) ** 2 - (abs(ankle.x) - B.hip.x) ** 2
+        return ankle.z + math.sqrt(d2) if d2 > 0 else 0.0
+
+    frames = Timeline(LUNGE_STEPS).frames
+
+    def path(f):
+        t = (f % frames) / FPS
+        s = window(t, 0.0, 0.8) - window(t, 2.78, 3.55)   # the front foot's travel
+        h = window(t, 0.0, 1.3) - window(t, 2.43, 3.55)   # the hips' travel forward
+        d = window(t, 0.2, 1.8) - window(t, 2.0, 3.38)    # depth
+        y, z = lerp(H0.y, y2, h), lerp(H0.z, z2, d)
+        rear = max(reach_z(y, rear_ankle(q), "r") for q in (0.0, 15.0, 30.0, 45.0, 60.0, 75.0)) - z
+        front = reach_z(y, a1, "l") - z if s > 0.9999 else 9.0
+        return s, h, d, y, z, min(rear, front)
+
+    worst = min(path(f)[5] for f in range(frames))
+    solve(Vector((0, y2, z2)), a1, PITCH, LEAN)
+    print("LUNGE step %.2f m, bottom hip %.3f %.3f (standing %.3f), reach to spare %.1f cm" % (
+        a0.y - a1.y, y2, z2, H0.z, worst * 100))
+
+    def pose(u, f=0):
+        s, h, d, y, z, spare = path(f)
+        z += min(0.0, spare)  # never out of reach of a planted foot (none of the timing above needs it)
+        moving = 0.0 < s < 1.0
+        lift = 0.06 * math.sin(math.pi * s) ** 1.2 if moving else 0.0
+        front = a0.lerp(a1, s) + Vector((0, 0, lift))
+        pitch = solve(Vector((0, y, z)), front, PITCH * smoothstep(h, 0.15, 0.9), lerp(1.0, LEAN, max(h, d)),
+                      front_pitch=-10.0 * math.sin(math.pi * s) if moving else 0.0,
+                      air=smoothstep(s, 0.0, 0.12) * (1 - smoothstep(s, 0.88, 1.0)))
+        return {"swing": s, "depth": d, "rear_pitch": pitch}
+
+    def extra(info, pts, cats, kinds):
+        k = B.rig.matrix_world @ B.rig.pose.bones["calf_r"].head
+        near = (cats == "leg") & (pts[:, 0] < 0) & (np.linalg.norm(pts - np.array(k), axis=1) < 0.09)
+        return {"rear_knee_cm": float(pts[near, 2].min()) * 100 if near.any() else 99.0}
+
+    return pose, extra, 0.014
+
+
+def hang_arms(c, out=0.055, bend=0.975):
+    """Arms hanging by the sides under gravity, hands relaxed."""
+    P, B = c.P, c.B
+    for side, sx in (("l", 1), ("r", -1)):
+        sh = P.head(f"upperarm_{side}")
+        w = sh + Vector((sx * out, -0.035, -c.reach * bend))
+        p.arm_ik(P, side, w, Vector((sx * 0.3, 1, 0)))
+        curl_fingers(P, side)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell curl (standing, both arms, palms forward)
+
+def make_dumbbell(name, r, female):
+    head_r, head_l, handle = (0.050, 0.045, 0.125) if female else (0.058, 0.05, 0.135)
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    parts = [cyl(f"{name}_handle", r, handle + 0.02, (0, 0, 0), "X", "steel")]
+    for sx in (1, -1):
+        parts.append(cyl(f"{name}_head{sx}", head_r, head_l, (sx * (handle / 2 + head_l / 2), 0, 0), "X", "plate"))
+    for o in parts:
+        o.parent = root
+    return root, handle / 2 + head_l
+
+
+def make_dumbbell_curl(c):
+    P, B = c.P, c.B
+    toe_out, half = 8.0, B.hip.x * 1.35
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    r = 0.015
+    for s in "lr":
+        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+    go = p.grip_out(r)
+    BOTTOM, TOP, FWD = 8.0, 138.0, 9.0
+    st = {"grip_x": B.shoulder.x + 0.03}
+
+    def body():
+        P.reset()
+        hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
+        p.trunk_pose(P, B, hc, 0.0, neck=0.0)
+        legs_standing(c, al, ar, toe_out)
+
+    def arms(u):
+        flex = lerp(BOTTOM, TOP, u)
+        fwd = FWD * smoothstep(u, 0.35, 1.0)
+        out = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{side}")
+            lat = (st["grip_x"] - abs(sh.x)) / c.reach
+            du = p.rot_x(-fwd) @ Vector((sx * lat, 0, -math.sqrt(1 - lat * lat)))
+            e = sh + du * B.upper
+            df = p.rot_x(-flex) @ du
+            w = e + df * B.fore
+            hd = Vector((0, df.y, df.z)).normalized()
+            pn = p.rot_x(-flex - fwd) @ Vector((0, -1, 0))
+            g = w + hd * p.GRIP_ALONG + pn * go
+            p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=e - (sh + w) / 2, bar_r=r)
+            out[side] = g
+        return out
+
+    # The dumbbells hang just outside the thighs.
+    body()
+    arms(0.0)
+    pts, cats, kinds = points(c)
+    hz = P.head("hand_l").z
+    legs = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - hz + 0.05) < 0.12)
+    st["grip_x"] = max(B.shoulder.x + 0.02, float(np.abs(pts[legs, 0]).max()) + reach_in + 0.02)
+    print("CURL grip x %.3f (shoulder %.3f)" % (st["grip_x"], B.shoulder.x))
+    # The hands close on the handles once and stay closed: the fingers as wrapped at the bottom, for every frame.
+    body()
+    arms(0.0)
+    held = {n: P.matrix(f"hand_{n[-1]}").inverted() @ m for n, m in P.pose.items()
+            if n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))}
+
+    def pose(u, f=None):
+        body()
+        g = arms(u)
+        for n, m in held.items():
+            P.pose[n] = P.matrix(f"hand_{n[-1]}") @ m
+        return {"bar": Vector((0, g["l"].y, g["l"].z)), "grip": [g["l"], g["r"]],
+                "props": {"db_l": Matrix.Translation(g["l"]), "db_r": Matrix.Translation(g["r"])}}
+
+    head_r = 0.050 if c.female else 0.058
+
+    def extra(info, pts, cats, kinds):
+        hand, body_gap = [], []
+        for side, sx in (("l", 1), ("r", -1)):
+            g = info["grip"][0 if side == "l" else 1]
+            dyz = np.hypot(pts[:, 1] - g.y, pts[:, 2] - g.z)
+            hs = (cats == "hand") & (pts[:, 0] * sx > 0) & (np.abs(pts[:, 0] - g.x) < 0.05)
+            hand.append(float(dyz[hs].min() - r) * 100)
+            ends = (np.abs(pts[:, 0] - g.x) > reach_in - 0.05) & (np.abs(pts[:, 0] - g.x) < reach_in) & (cats != "hand")
+            body_gap.append(float(dyz[ends].min() - head_r) * 100 if ends.any() else 99.0)
+        return {"hand_db_cm": min(hand), "db_body_cm": min(body_gap)}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Barbell hip thrust
+
+def make_bench_across(y0, y1, top, length=1.2, thick=0.08):
+    yc, w = (y0 + y1) / 2, y1 - y0
+    box("bench_pad", (length, w, thick), (0, yc, top - thick / 2), "pad")
+    box("bench_beam", (length - 0.16, 0.06, 0.05), (0, yc, top - thick - 0.025), "frame")
+    for i, x in enumerate((-length / 2 + 0.14, length / 2 - 0.14)):
+        box(f"bench_post{i}", (0.06, 0.06, top - thick - 0.03), (x, yc, (top - thick - 0.03) / 2 + 0.03), "frame")
+        box(f"bench_foot{i}", (0.07, 0.46, 0.03), (x, yc, 0.015), "frame")
+
+
+def make_hip_thrust(c):
+    P, B = c.P, c.B
+    bar = p.Barbell(c.female)
+    H = 0.40 * B.height / 1.8 + 0.02
+    PAD_R = 0.042
+    toe_out, half = 10.0, B.hip.x * 2.0
+    BOTTOM, SHIN, TUCK = -48.0, 2.0, 6.0  # head and neck stay in line with the spine (Contreras et al. 2011)
+    EDGE_Y = 0.0
+    grip_x = B.hip.x + 0.24
+    # Where the back meets the bench: just under the shoulder blades, in the upper trunk's frame.
+    back = p.mesh_world(B.body)
+    zc = B.shoulder.z - 0.15 * B.height / 1.8
+    band = back[(np.abs(back[:, 0]) < 0.10) & (np.abs(back[:, 2] - zc) < 0.02)]
+    c_local = P.rest["spine_03"].inverted() @ Vector((0, float(band[:, 1].max()), zc))
+    kz = c.ank_z + B.shank * math.cos(D(SHIN))  # knee height with the shins upright
+    st = {"ay": 0.0, "top": -90.0}
+
+    def trunk(lean, tuck, shift=Vector((0, 0, 0))):
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, 0)), lean, neck=tuck)
+        cw = P.matrix("spine_03") @ c_local
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, EDGE_Y + 0.025, H + 0.003)) + shift - cw, lean, neck=tuck, head=tuck * 0.3)
+
+    def pad_gap(pts, cats, kinds):
+        """From the side: how far the upper back is from the bench pad (m, negative is inside it), and the way
+        out (or in) for the point that is deepest (or nearest)."""
+        m = np.isin(kinds, ["body", "top"]) & (cats == "trunk") & (pts[:, 1] > EDGE_Y - 0.06)
+        y, z = pts[m, 1], pts[m, 2]
+        y0, y1, z0, z1 = EDGE_Y, EDGE_Y + 0.30, H - 0.08, H
+        oy = np.where(y < y0, y0 - y, np.where(y > y1, y1 - y, 0.0))
+        oz = np.where(z < z0, z0 - z, np.where(z > z1, z1 - z, 0.0))
+        out = np.hypot(oy, oz)
+        front, top = y - y0, z1 - z
+        sd = np.where(out > 0, out, -np.minimum(front, top))
+        i = int(np.argmin(sd))
+        if out[i] > 0:
+            return float(sd[i]), Vector((0, float(oy[i]), float(oz[i])))
+        return float(sd[i]), (Vector((0, -float(front[i]), 0)) if front[i] < top[i] else Vector((0, 0, float(top[i]))))
+
+    def run_of(hip):
+        return math.sqrt(max(B.thigh ** 2 - (kz - hip.z) ** 2 - (half - hip.x) ** 2, 0.01))
+
+    def legs():
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, st["ay"], c.ank_z))
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+
+    def arms(b):
+        bar_hands(c, b, grip_x, 0.0, bar.r, (0, 0.2, -1), (1, 0.5, 0.4))
+
+    # Top: shoulders, hips and knees in one line (the hips 2 degrees short of locked), shins upright.
+    ms.RHYTHM["l"] = ms.RHYTHM["r"] = None
+
+    N = 24
+    shifts = [Vector((0, 0, 0)) for _ in range(N + 1)]
+
+    def line(lean):
+        trunk(lean, TUCK, shifts[0])
+        hip = P.head("thigh_l")
+        st["ay"] = hip.y - run_of(hip) + B.shank * math.sin(D(SHIN))
+        legs()
+        worst = -99.0
+        for s in "lr":
+            hip, knee, sh = P.head(f"thigh_{s}"), P.head(f"calf_{s}"), P.head(f"upperarm_{s}")
+            worst = max(worst, R2D(math.atan2(knee.z - hip.z, hip.y - knee.y)) - R2D(math.atan2(hip.z - sh.z, sh.y - hip.y)))
+        return worst - 2.0
+
+    def body(u):
+        x = max(0.0, min(1.0, u)) * N
+        i = min(int(x), N - 1)
+        trunk(lerp(st["top"], BOTTOM, u), lerp(TUCK, 6.0, u), shifts[i].lerp(shifts[i + 1], x - i))
+        legs()
+
+    # The upper back stays on the pad as the trunk turns over its edge: 4 mm into it, at steps through the movement.
+    # The top position is found again with the body where the pad puts it.
+    for rnd in range(3):
+        st["top"] = p.bisect(line, -108.0, -75.0, iters=16)
+        line(st["top"])
+        if rnd == 2:
+            break
+        raw = [Vector(v) for v in shifts]
+        for i in range(N + 1):
+            for _ in range(4):
+                shifts[i] = raw[i]
+                body(i / N)
+                sd, way = pad_gap(*points(c))
+                raw[i] = raw[i] + way * ((abs(sd) + (0.004 if sd > 0 else -0.004)) / max(way.length, 1e-6))
+            shifts[i] = raw[i]
+        for _ in range(2):
+            shifts = [(shifts[max(i - 1, 0)] + shifts[i] * 2 + shifts[min(i + 1, N)]) / 4 for i in range(N + 1)]
+    # The padded bar lies in the crease of the hips: found from the body in the same steps.
+    tab = []
+    for i in range(N + 1):
+        body(i / N)
+        pts, cats, kinds = points(c)
+        hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
+        soft = np.isin(kinds, ["body", "top", "shorts"]) & np.isin(cats, ["trunk", "leg"]) & (np.abs(pts[:, 0]) < 0.2)
+        q = pts[soft]
+        t_ = shoulders(P) - hc
+        k_ = (P.head("calf_l") + P.head("calf_r")) / 2 - hc
+        front = P.matrix("pelvis").to_3x3() @ P.rest["pelvis"].to_3x3().inverted() @ Vector((0, -1, 0))
+        e = Vector((0, t_.y, t_.z)).normalized() + Vector((0, k_.y, k_.z)).normalized() + front * 0.6
+        e = Vector((0, e.y, e.z)).normalized()
+        rho = 0.32
+        while rho > 0.03:
+            n = rho - 0.002
+            if float(np.hypot(q[:, 1] - (hc.y + e.y * n), q[:, 2] - (hc.z + e.z * n)).min()) < PAD_R - 0.004:
+                break
+            rho = n
+        tab.append(P.matrix("pelvis").inverted() @ (hc + e * rho))
+    for _ in range(2):
+        tab = [(tab[max(i - 1, 0)] + tab[i] * 2 + tab[min(i + 1, N)]) / 4 for i in range(N + 1)]
+
+    def bar_at(u):
+        x = max(0.0, min(1.0, u)) * N
+        i = min(int(x), N - 1)
+        b = P.matrix("pelvis") @ tab[i].lerp(tab[i + 1], x - i)
+        b.x = 0.0
+        return b
+
+    body(0.0)
+    b0 = bar_at(0.0)
+    print("THRUST bench %.2f top lean %.1f feet y %.3f bar over hips %.3f" % (H, st["top"], st["ay"], b0.z - P.head("thigh_l").z))
+
+    def pose(u, f=None):
+        body(u)
+        b = bar_at(u)
+        arms(b)
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))],
+                "props": {"barbell": Matrix.Translation(b)}, "bench_top": H}
+
+    def extra(info, pts, cats, kinds):
+        b = info["bar"]
+        soft = np.isin(kinds, ["body", "top", "shorts"]) & np.isin(cats, ["trunk", "leg"]) & (np.abs(pts[:, 0]) < 0.2)
+        gap = float(np.hypot(pts[soft, 1] - b.y, pts[soft, 2] - b.z).min() - PAD_R) * 100
+        return {"bench_back_cm": pad_gap(pts, cats, kinds)[0] * 100, "pad_body_cm": gap}
+
+    make_bench_across(EDGE_Y, EDGE_Y + 0.30, H)
+    root = p.make_barbell(bar)
+    pad = cyl("barpad", PAD_R, 0.42, (0, 0, 0), "X", "pad")
+    pad.parent = root
+    c.props["barbell"] = root
+    return pose, extra, bar.r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Lat pulldown (seated, wide overhand grip, to the collarbones)
+
+def make_lat_pulldown(c):
+    P, B = c.P, c.B
+    r = 0.014
+    toe_out, half = 6.0, B.hip.x * 1.7
+    go = p.grip_out(r)
+    hip_z = c.ank_z + B.shank + 0.01
+    UP, DOWN, FOREARM, ELBOW, DEPRESS = -4.0, -14.0, 23.0, 138.0, 7.0
+    UNDER_CHIN = 0.06
+    d = straight_reach(c, 166.0)
+    face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
+    st = {"tilt": 0.0, "grip_x": B.shoulder.x * 1.6}
+
+    def body(u):
+        P.reset()
+        lean = lerp(UP, DOWN, smoothstep(u, 0.0, 1.0))
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), lean, neck=0.0)  # head in line with the spine
+        # Shoulders down and back as the bar comes down: the pull starts from the shoulder blades.
+        depress_shoulders(P, DEPRESS * smoothstep(u, 0.0, 0.7))
+        hip = P.head("thigh_l")
+        ay = hip.y - math.sqrt(max(B.thigh ** 2 - (hip.z - c.ank_z - B.shank) ** 2 - (half - hip.x) ** 2, 0.01))
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, ay, c.ank_z))
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+        return ay
+
+    def arms(b, u):
+        # Elbows out to the sides while the arms are long, then as low as the grip allows, which is what keeps the
+        # forearms upright under the bar.
+        k = smoothstep(u, 0.3, 1.0)
+        bar_hands(c, b, st["grip_x"], st["tilt"], r, (0, -1, 0), (lerp(0.7, 0.12, k), 0.0, -1))
+
+    # Bottom: as low as keeps the forearms close to upright under the bar and the elbows short of fully bent, with the
+    # bar just clear of the chest (or of the face, if it cannot get under the chin).
+    body(1.0)
+    sz = shoulders(P).z
+    chin_z = (P.matrix("head") @ B.chin_local).z
+    pts, cats, kinds = points(c)
+    strip = (np.abs(pts[:, 0]) < B.shoulder.x * 1.6 - 0.07) & np.isin(kinds, ["body", "top", "hair"]) & np.isin(cats, ["trunk", "head"])
+    ZS = [sz - 0.06 + 0.01 * i for i in range(40)]
+    clear = []
+    for z in ZS:
+        band = strip & (np.abs(pts[:, 2] - z) < r + 0.012)
+        clear.append(float(pts[band, 1].min()) - r - 0.010 if band.any() else None)
+    clear = [v if v is not None else min(w for w in clear if w is not None) for v in clear]
+
+    def low_at(z, away=0.0):
+        x = max(0.0, min(len(ZS) - 1.001, (z - ZS[0]) / 0.01))
+        i = int(x)
+        return Vector((0, lerp(clear[i], clear[i + 1], x - i) - away, z))
+
+    def strain(z, away):
+        def go():
+            body(1.0)
+            arms(low_at(z, away), 1.0)
+        settle(c, go)
+        tilt = max(R2D((P.head(f"hand_{s}") - P.head(f"lowerarm_{s}")).angle(Vector((0, 0, 1)))) for s in "lr")
+        return max(tilt - FOREARM, max(elbow_flex(P, s) for s in "lr") - ELBOW)
+
+    def lowest(away):
+        """The lowest the bar comes at this grip and distance from the chest, or None if it cannot be held at all."""
+        z = sz + 0.30
+        if strain(z, away) > 0:
+            return None
+        while z > sz - 0.05 and strain(z - 0.015, away) <= 0:
+            z -= 0.015
+        lo, hi = z - 0.015, z
+        for _ in range(7):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if strain(mid, away) <= 0 else (mid, hi)
+        return hi
+
+    # Grip: a little wider than the shoulders, and as much wider as it takes for the bar to finish under the chin
+    # (these bodies' upper arms are short for their forearms, so a narrow grip stops the bar at the face). The bar
+    # stays close to the chest if it can.
+    best = None
+    for away in (0.0, 0.01, 0.02, 0.025):
+        for mult in (1.6, 1.7, 1.8, 1.9):
+            st["grip_x"] = B.shoulder.x * mult
+            z = lowest(away)
+            if os.environ.get("LIB_DEBUG"):
+                print("PULLDOWN try grip %.1f away %.2f: %s" % (mult, away, "no" if z is None else "%.1f cm under the chin" % ((chin_z - z) * 100)))
+            if z is not None and (best is None or chin_z - z > best[0] + 0.004):
+                best = (chin_z - z, mult, away, z)
+            if best and best[0] >= UNDER_CHIN:
+                break
+        if best and best[0] >= UNDER_CHIN:
+            break
+    under, mult, away, z = best
+    st["grip_x"] = grip_x = B.shoulder.x * mult
+    low = low_at(z, away)
+    print("PULLDOWN grip %.1f x the shoulder joints (%.2f m), bar %.1f cm under the chin, %.1f cm off the chest" % (
+        mult, 2 * grip_x, under * 100, (away + 0.010) * 100))
+
+    def at_top(z=None, tilt=None):
+        if tilt is not None:
+            st["tilt"] = tilt
+        body(0.0)
+        sh = shoulders(P)
+        dx = grip_x - P.head("upperarm_l").x
+        y = sh.y - 0.05
+        b = Vector((0, y, sh.z + math.sqrt(d * d - dx * dx - (y + go - sh.y) ** 2) + p.GRIP_ALONG))
+        if z is not None:
+            b.z = z
+        arms(b, 0.0)
+        return b
+
+    # Top: arms long, 12 degrees short of straight.
+    top = settle(c, at_top)
+    zt, st["tilt"] = lockout(c, at_top, top.z - 0.07, top.z + 0.02, 12.0)
+    top = settle(c, lambda: at_top(zt))
+
+    def at_low(z):
+        body(1.0)
+        arms(Vector((0, low.y, z)), 1.0)
+
+    # Seat and thigh pads from the seated body.
+    ay = body(0.5)
+    pts, cats, kinds = points(c)
+    hipy = P.head("thigh_l").y
+    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+    seat = float(pts[under, 2].min()) + 0.006
+    pad_y = ay + 0.17
+    over = (np.abs(np.abs(pts[:, 0]) - half * 0.8) < 0.08) & (np.abs(pts[:, 1] - pad_y) < 0.04) & (cats == "leg")
+    pad_z = float(pts[over, 2].max()) + 0.045
+    settle(c, lambda: at_low(low.z))
+    print("PULLDOWN top %.3f %.3f low %.3f %.3f (shoulders %.3f, chin %.3f, elbows %.0f) seat %.3f tilt %.4f" % (
+        top.y, top.z, low.y, low.z, shoulders(P).z, (P.matrix("head") @ B.chin_local).z, elbow_flex(P, "l"), seat, st["tilt"]))
+
+    # The bar's line, kept clear of the face and hair on the way. Tabulated over u, then smoothed.
+    N = 60
+    ys = []
+    for i in range(N + 1):
+        u = i / N
+        body(u)
+        b = top.lerp(low, u)
+        f = face()
+        near = f[np.abs(f[:, 2] - b.z) < r + 0.02]
+        ys.append(b.y if not len(near) else min(b.y, float(near[:, 1].min()) - r - 0.02))
+    for _ in range(2):
+        ys = [min(ys[i], sum(ys[max(0, min(N, k))] for k in range(i - 2, i + 3)) / 5) for i in range(N + 1)]
+
+    def table(vals, u):
+        x = max(0.0, min(1.0, u)) * N
+        i = min(int(x), N - 1)
+        return lerp(vals[i], vals[i + 1], x - i)
+
+    pulley = Vector((0, top.y, top.z + 0.42))
+
+    def pose(u, f=None):
+        body(u)
+        b = Vector((0, table(ys, u), lerp(top.z, low.z, u)))
+        arms(b, u)
+        v = pulley - b
+        rot = Vector((0, 0, 1)).rotation_difference(v.normalized()).to_matrix().to_4x4()
+        cable = Matrix.Translation((b + pulley) / 2) @ rot @ Matrix.Diagonal((1, 1, v.length, 1))
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))],
+                "props": {"latbar": bar_matrix(b, grip_x, st["tilt"]), "cable": cable}, "seat_top": seat, "tilt": st["tilt"]}
+
+    def extra(info, pts, cats, kinds):
+        b = info["bar"]
+        hd = (cats == "head") & (np.abs(pts[:, 0]) < grip_x - 0.07)
+        gap = float(np.hypot(pts[hd, 1] - b.y, pts[hd, 2] - b.z).min() - r) * 100
+        under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+        return {"bar_head_cm": gap, "seat_cm": (float(pts[under, 2].min()) - seat) * 100}
+
+    # The machine: seat, thigh pads, an upright in front and a beam over the top to the pulley.
+    box("seat_pad", (0.36, 0.36, 0.06), (0, hipy - 0.04, seat - 0.03), "pad")
+    box("seat_post", (0.07, 0.07, seat - 0.06), (0, hipy - 0.04, (seat - 0.06) / 2), "frame")
+    for sx in (1, -1):
+        cyl(f"thigh_pad{sx}", 0.045, 0.20, (sx * half * 0.8, pad_y, pad_z), "X", "pad")
+    box("pad_arm", (0.05, 0.05, pad_z), (0, pad_y, pad_z / 2), "frame")
+    cyl("pad_bar", 0.015, half * 1.6, (0, pad_y, pad_z), "X", "steel")
+    post_y = ay - 0.42
+    box("machine_post", (0.09, 0.09, pulley.z + 0.10), (0, post_y, (pulley.z + 0.10) / 2), "frame")
+    box("machine_beam", (0.08, pulley.y - post_y + 0.12, 0.08), (0, (pulley.y + post_y) / 2, pulley.z + 0.08), "frame")
+    box("machine_base", (0.5, hipy - post_y + 0.3, 0.03), (0, (hipy + post_y) / 2, 0.015), "frame")
+    cyl("pulley", 0.045, 0.03, tuple(pulley), "X", "steel")
+    root = bpy.data.objects.new("latbar_root", None)
+    bpy.context.scene.collection.objects.link(root)
+    cyl("latbar", r, 1.24, (0, 0, 0), "X", "steel").parent = root
+    c.props["latbar"] = root
+    c.props["cable"] = tag(p.cylinder("cable", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
+
+EXERCISES = {
+    "bench-press": {
+        "make": make_bench_press,
+        "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
+    },
+    "overhead-press": {
+        "make": make_overhead_press,
+        "steps": [("press", 1.2, "concentric", 1.0), ("top", 0.4, "hold", 1.0), ("lower", 1.6, "eccentric", 0.0),
+                  ("rack", 0.4, "hold", 0.0)],
+        "camera": (36, 8, 4.6, 50), "target": (0, 0, 1.12), "poster": 0.3,
+    },
+    "barbell-row": {
+        "make": make_barbell_row,
+        "steps": [("pull", 0.9, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 1.4, "eccentric", 0.0),
+                  ("bottom", 0.4, "hold", 0.0)],
+        "camera": (48, 10, 3.6, 50), "target": (0, -0.15, 0.80), "poster": 0.3,
+    },
+}
+EXERCISES.update({
+    "push-up": {
+        "make": make_push_up,
+        "steps": [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.2, "hold", 1.0), ("press", 1.1, "concentric", 0.0),
+                  ("top", 0.4, "hold", 0.0)],
+        "camera": (62, 12, 3.9, 50), "target": (0, -0.72, 0.30), "poster": 0.5,
+    },
+    "plank": {
+        "make": make_plank,
+        "steps": [("hold", 1.5, "hold", 1.0), ("hold-out", 1.5, "hold", 0.0)],
+        "camera": (62, 12, 3.7, 50), "target": (0, -0.72, 0.26), "poster": 0.0,
+    },
+    "forward-lunge": {
+        "make": make_forward_lunge,
+        "steps": LUNGE_STEPS,
+        "camera": (58, 8, 4.3, 50), "target": (0, -0.42, 0.88), "poster": 0.47,
+    },
+    "dumbbell-curl": {
+        "make": make_dumbbell_curl,
+        "steps": [("curl", 1.0, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.3, "hold", 0.0)],
+        "camera": (36, 8, 3.7, 50), "target": (0, 0, 0.95), "poster": 0.3,
+    },
+    "hip-thrust": {
+        "make": make_hip_thrust,
+        "steps": [("thrust", 1.0, "concentric", 0.0), ("top", 0.6, "hold", 0.0), ("lower", 1.6, "eccentric", 1.0),
+                  ("bottom", 0.3, "hold", 1.0)],
+        "camera": (40, 16, 4.0, 50), "target": (0, -0.30, 0.50), "poster": 0.3,
+    },
+    "lat-pulldown": {
+        "make": make_lat_pulldown,
+        "steps": [("pull", 1.1, "concentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("return", 1.8, "eccentric", 0.0),
+                  ("top", 0.4, "hold", 0.0)],
+        "camera": (40, 6, 5.0, 50), "target": (0, -0.2, 1.10), "poster": 0.3,
+    },
+})
+for _k, _v in EXERCISES.items():
+    _v["timeline"] = Timeline(_v["steps"])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# One clip
+
+def measure(c, ex_id, info, bar_r, extra):
+    i2 = dict(info)
+    has_bar = "bar" in info
+    if not has_bar:
+        i2["bar"] = Vector((0, 50, 50))
+        i2["grip"] = [Vector((1, 50, 50)), Vector((-1, 50, 50))]
+    m = p.measure_frame(c.B, c.parts, ex_id, i2, bar_r)
+    if not has_bar:
+        for k in ("hand_bar_cm", "bar_body_cm", "bar_back_cm", "bar_legs_cm", "bar", "grip_x", "grip_outside_legs_cm"):
+            m.pop(k, None)
+    pts, cats, kinds = eval_points(c)
+    if has_bar and info.get("tilt"):
+        # The bar is not quite level (see lockout): measure each hand against the bar where that hand holds it.
+        gaps = []
+        for g, sx in zip(info["grip"], (1, -1)):
+            hs = (cats == "hand") & (np.abs(pts[:, 0] - g.x) < 0.06)
+            gaps.append(float(np.hypot(pts[hs, 1] - g.y, pts[hs, 2] - (g.z + sx * info["tilt"])).min() - bar_r) * 100)
+        m["hand_bar_cm"] = min(gaps)
+    x = {}
+    for cat in ("head", "trunk", "leg", "foot", "hand", "forearm", "upperarm"):
+        s = cats == cat
+        x[f"low_{cat}_cm"] = float(pts[s, 2].min()) * 100 if s.any() else 999.0
+    pb = c.B.rig.pose.bones
+    mw = c.B.rig.matrix_world
+    for s in "lr":
+        m["joints"][f"heel_{s}"] = list(mw @ (pb[f"foot_{s}"].matrix @ c.heel_local[s]))
+        m["joints"][f"hand_{s}"] = list(mw @ pb[f"middle_01_{s}"].head)
+    m["joints"]["head"] = list(mw @ pb["head"].head)
+    m["joints"]["neck"] = list(mw @ pb["neck_01"].head)
+    m["joints"]["pelvis"] = list(mw @ pb["pelvis"].head)
+    m["head_dir"] = list((mw.to_3x3() @ pb["head"].matrix.to_3x3() @ c.head_up_local).normalized())
+    if extra:
+        x.update({k: float(v) for k, v in extra(info, pts, cats, kinds).items()})
+    for k, v in info.items():
+        if isinstance(v, (int, float)) and k not in ("toe_out",):
+            x[k] = float(v)
+    m["x"] = x
+    return m
+
+
+def heel_points(c):
+    """The back-bottom corner of each shoe in its foot bone's frame, and the head's up direction, at rest."""
+    B = c.B
+    shoe = next(o for o in B.meshes if "shoes" in o.name)
+    s = p.mesh_world(shoe)
+    c.heel_local = {}
+    for side, sx in (("l", 1), ("r", -1)):
+        q = s[s[:, 0] * sx > 0]
+        heel = Vector((float(np.median(q[q[:, 1] > q[:, 1].max() - 0.02, 0])), float(q[:, 1].max()), float(q[:, 2].min())))
+        c.heel_local[side] = B.rig.data.bones[f"foot_{side}"].matrix_local.inverted() @ heel
+    c.head_up_local = B.rig.data.bones["head"].matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))
+
+
+def build_clip(body, ex_id, source):
+    bpy.ops.wm.open_mainfile(filepath=source)
+    ex = EXERCISES[ex_id]
+    tl = ex["timeline"]
+    c = Ctx(body)
+    heel_points(c)
+    B, P = c.B, c.P
+    solve, extra, bar_r = ex["make"](c)
+    p.PHASES[ex_id] = tl.phases
+    p.paint_working(B, ex_id)
+    p.set_materials(B)
+    sc = bpy.context.scene
+    infos = []
+    for f in range(tl.frames + 1):
+        u = tl.u(f)
+        info = settle(c, lambda: solve(u, f))
+        P.key(f)
+        for name, m in info.get("props", {}).items():
+            o = c.props[name]
+            o.rotation_mode = "QUATERNION"
+            loc, rot, scl = m.decompose()
+            o.location, o.rotation_quaternion, o.scale = loc, rot, scl
+            for path in ("location", "rotation_quaternion", "scale"):
+                o.keyframe_insert(path, frame=f)
+        info["u"] = u
+        infos.append(info)
+    sc.frame_start, sc.frame_end = 0, tl.frames - 1
+    frames = []
+    for f in range(tl.frames + 1):
+        sc.frame_set(f)
+        m = measure(c, ex_id, infos[f], bar_r, extra)
+        m["f"], m["t"] = f, f / FPS
+        frames.append(m)
+    meta = {"body": body, "exercise": ex_id, "fps": FPS, "frames": tl.frames, "phases": tl.phases, "bar_r": bar_r,
+            "shoulder_x": B.shoulder.x, "height": B.height, "status": "needs coach review",
+            "tint": list(illustrated.MUSCLE_WEIGHTS[ex_id]), "thigh": B.thigh, "shank": B.shank, "upper": B.upper,
+            "fore": B.fore}
+    tgt = bpy.data.objects.new("look", None)
+    sc.collection.objects.link(tgt)
+    tgt.location = Vector(ex["target"]) * (B.height / 1.80) if ex.get("scale_target", True) else Vector(ex["target"])
+    p.studio(tgt, {"three-quarter": ex["camera"]})
+    kit_materials()
+    os.makedirs(os.path.join(p.ROOT, "out", "measures"), exist_ok=True)
+    with open(os.path.join(p.ROOT, "out", "measures", f"{ex_id}.{body}.json"), "w") as fh:
+        json.dump(p.rounded({"meta": meta, "frames": frames}), fh, separators=(",", ":"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(p.BUILD, f"{ex_id}.{body}.blend"))
+    print("CLIP", ex_id, body, "frames", tl.frames)

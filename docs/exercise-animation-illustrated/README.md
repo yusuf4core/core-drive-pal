@@ -4,6 +4,11 @@
 from the reference sheets, so they will be replaced by **commissioned rigged models built from the two sheets in
 `reference/`**. This README is the format those models must be delivered in.
 
+**December 2026:** while the commission is open, two characters generated with Meshy from the same sheets are on
+trial. They run through the same rig, solvers and checks, with twelve exercises animated so far. See
+“Generated characters (Meshy) and the exercise library” at the end, `LIBRARY.md` for every exercise’s status, and
+`specs/` for the form each clip is held to.
+
 What stays: the 3D pilot’s rig and solvers (`../exercise-animation-3d-pilot/tools/pilot3d.py`), its form specs and
 per-frame checks, and the illustrated render pipeline here (flat colour, one shade tone, ink lines, light and dark
 versions, animated WebP). Nothing in the app uses this yet. Every clip will need coach review.
@@ -241,3 +246,85 @@ bun tools/muscle_weights.ts
 
 The MPFB placeholder characters (for testing the pipeline only) are built with
 `tools/make_bodies.py`; see `LICENCES.md`.
+
+## Generated characters (Meshy) and the exercise library
+
+A second route to the characters, tried in December 2026: generate each body with Meshy from its reference sheet, then
+convert it in code to the layout above. The models, textures and renders are git-ignored (`characters/meshy/`,
+`build/`, `out/`). Licence terms are in `LICENCES.md`. Every clip still needs coach review.
+
+### From a Meshy model to a character
+
+| Step | Tool | What it does |
+| --- | --- | --- |
+| Reference panels | `tools/meshy_reference.py` | Crops rest, T-pose, arms-up and hand panels, with silhouette masks, from the 4K sheets into `reference/panels/` (git-ignored, like the 4K sheets themselves). |
+| Convert | `tools/meshy_to_character.py` | Fits the 53-bone rig, splits the fused mesh into body, hair, top, shorts, socks and shoes, estimates the muscle groups. |
+| Texture and hair | `tools/meshy_textured.py texture`, `hair`, `prep` | Keeps Meshy’s painted texture, makes the hair one solid shape, evens the arm lengths, swaps in the placeholder’s hands and shoulder weights. |
+| Reshape | `tools/meshy_fit.py overlay`, `reshape` (`tools/meshy_reshape.py`) | Overlays the model on the sheet pose by pose and scales body parts through the rig to match, then sets the height (1.80 m and 1.68 m). |
+| Rig additions | `tools/meshy_rig.py` (`tools/meshy_correctives.py`) | Adds 16 bones (twist bones for upper arm, forearm and thigh, a shoulder blade bone, an elevation reference) and corrective shape keys for the armpits and lats. The 53 pipeline bones keep their names, parents and places. |
+| Solve | `tools/meshy_solver.py` | Changes to the pilot’s solver for these bodies, applied without editing it: shoulder rhythm (the collarbone follows the arm), twist spread along the limbs, feet placed by each foot’s own shape. |
+| Look | `tools/meshy_textured.py build`, `render` | The painted texture, unlit, with the muscle tint over working skin and an outline round the silhouette. Light and dark frames at 1024 px. |
+
+The bodies are not mirror images of themselves (leg lengths, ankle heights and shoulder heights differ by a few
+millimetres from side to side), so the solvers measure each side on its own.
+
+### Exercises
+
+`tools/library.py` holds the exercises beyond the pilot’s three: timing, pose solvers, simple equipment in the style
+of the bar and rack (flat bench, dumbbells, mat, pulldown machine, hip thrust bench and bar pad), cameras and
+per-frame measures. `tools/library_checks.py` holds their rules, and `tools/checks.py` runs them with the pilot’s.
+
+Each exercise has a form spec in `specs/<exercise>.md`: positions, bar or hand path, tempo, breathing cue points,
+common faults, sources, and the table of rules with what both bodies measure. The table is written by
+`tools/spec_checks.py`, so a spec always shows the rules its clip is held to.
+
+`LIBRARY.md` lists every exercise in the app’s library with its status. `tools/library_table.ts` writes it.
+
+### Looking at the result
+
+- `tools/range_of_motion.py`: one character through twelve positions (arms out, overhead and behind, spine twist,
+  side bend, wrists and grip, deep squat, hip hinge, lunge, push-up, seated pull, lying on a bench), front and back.
+- `tools/contact_sheet.py`: any frames as one sheet, on the light or dark background.
+- `tools/frame_flicker.py`: looks for pops between rendered frames (shape and colour) that the bone checks cannot see.
+
+### Commands for this route
+
+Build one clip (the character file is the round 4 one):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/meshy_textured.py -- build male bench-press characters/meshy/male.r4.blend
+```
+
+Run every check, then write the tables into the specs:
+
+```bash
+python3 tools/checks.py
+```
+
+```bash
+python3 tools/spec_checks.py
+```
+
+Render every frame of a clip, light and dark (about 2 s a frame on an M5):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b build/textured/bench-press.male.blend -P tools/meshy_textured.py -- render "$PWD/out/frames/bench-press.male" 0-122
+```
+
+Encode the WebPs and posters for the clips in `out/frames` (or only the ones named):
+
+```bash
+python3 tools/make_webp.py bench-press.male
+```
+
+Range-of-motion frames for one character:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/range_of_motion.py -- male characters/meshy/male.r4.blend "$PWD/out/range-of-motion/male"
+```
+
+Refresh the library table:
+
+```bash
+bun tools/library_table.ts
+```

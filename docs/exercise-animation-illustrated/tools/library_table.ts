@@ -1,0 +1,79 @@
+// bun tools/library_table.ts
+// Writes LIBRARY.md: every exercise in the app's library (packages/core), and where its animation stands.
+//   done         a clip exists for both bodies and every frame check passes (out/checks.json)
+//   failed       a clip exists and a check fails; the reason is the failing rule
+//   not started  no clip yet; the last column says which finished clip it could be built from
+// A clip counts for a library exercise only where tools/muscle-weights.json maps it (`_library`).
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { EXERCISES, type Exercise } from "../../../packages/core/src/exercises.ts";
+
+const root = join(import.meta.dir, "..");
+const library: Record<string, string> = JSON.parse(readFileSync(join(root, "tools", "muscle-weights.json"), "utf8"))._library;
+const checksPath = join(root, "out", "checks.json");
+type Check = { rule: string; pass: boolean; got: string; want: string };
+const checks: Record<string, { rules: Check[] }> = existsSync(checksPath)
+  ? JSON.parse(readFileSync(checksPath, "utf8"))
+  : {};
+const clipOf = new Map(Object.entries(library).map(([clip, id]) => [id, clip]));
+
+// How a finished clip stands in for a library exercise that is not quite the same.
+const NOTES: Record<string, string> = {
+  "weighted-pull-up": "Shown without the added weight. The library has no plain pull-up.",
+  "bw-reverse-lunge": "The clip steps forward, not back: the same bottom position and muscles. The library has no forward lunge.",
+};
+
+// What is modelled so far, and the finished clip each pose family could start from.
+const BASE: Record<string, string> = {
+  bench: "bench-press", press: "overhead-press", pushup: "push-up", row: "barbell-row", pulldown: "lat-pulldown",
+  pullup: "pull-up", curl: "dumbbell-curl", squat: "back-squat", hinge: "romanian-deadlift", lunge: "forward-lunge",
+  plank: "plank",
+};
+const MODELLED = new Set(["barbell", "dumbbell", "bodyweight"]);
+
+function results(clip: string, body: string): Check[] | null {
+  return checks[`${clip}.${body}`]?.rules ?? null;
+}
+
+function status(ex: Exercise): [string, string] {
+  const clip = clipOf.get(ex.id);
+  if (clip) {
+    const failed: string[] = [];
+    let seen = 0;
+    for (const body of ["male", "female"]) {
+      const r = results(clip, body);
+      if (!r) continue;
+      seen += 1;
+      for (const c of r) if (!c.pass) failed.push(`${body}: ${c.rule} (${c.got}, must be ${c.want})`);
+    }
+    if (seen < 2) return ["not started", `Clip \`${clip}\` is mapped but has not been built for both bodies.`];
+    if (failed.length) return ["failed", failed.join("; ")];
+    return ["done", `Clip \`${clip}\`. ${NOTES[ex.id] ?? ""}`.trim()];
+  }
+  if (ex.type !== "strength") return ["not started", "Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show."];
+  const base = BASE[ex.pose];
+  const kit = MODELLED.has(ex.equipment) ? "" : ` Needs ${ex.equipment === "other" ? "its own" : `a ${ex.equipment}`} kit modelled.`;
+  if (!base) return ["not started", `No finished clip in this family (${ex.pose}) to start from.${kit}`];
+  return ["not started", `Could start from \`${base}\`.${kit}`];
+}
+
+const rows = EXERCISES.map((ex) => ({ ex, s: status(ex) }));
+const count = (s: string) => rows.filter((r) => r.s[0] === s).length;
+const lines = [
+  "# Exercise library: animation status",
+  "",
+  "Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in",
+  "`tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.",
+  "",
+  `${rows.length} exercises: ${count("done")} done, ${count("failed")} failed, ${count("not started")} not started.`,
+  "",
+  "The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read",
+  "as the big compound lifts and the bodyweight basics, which is the proving set.",
+  "",
+  "| Exercise | Library id | Kit | Status | Notes |",
+  "| --- | --- | --- | --- | --- |",
+  ...rows.map(({ ex, s }) => `| ${ex.name} | \`${ex.id}\` | ${ex.equipment} | ${s[0]} | ${s[1]} |`),
+  "",
+];
+writeFileSync(join(root, "LIBRARY.md"), lines.join("\n"));
+console.log(`${rows.length} exercises: ${count("done")} done, ${count("failed")} failed, ${count("not started")} not started`);

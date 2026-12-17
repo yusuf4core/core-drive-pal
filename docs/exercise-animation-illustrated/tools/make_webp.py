@@ -1,10 +1,14 @@
-# python3 tools/make_webp.py
+# python3 tools/make_webp.py [clip ...]
 # Animated WebP with alpha for every clip and theme, under 200 KB each, plus a poster PNG.
-# Tries settings from best to smallest and keeps the first that fits; writes out/webp/sizes.json.
+# Tries settings from best to smallest and keeps the first that fits; writes out/webp/sizes.json. If even the
+# smallest setting is over the limit, that one is kept and the clip is marked as not fitting (the painted Meshy
+# characters do not fit: see the report). With REVIEW=1 a second copy is written to out/webp/review/ at REVIEW's
+# size, frame rate and quality whatever its size, for looking at the motion.
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -12,8 +16,23 @@ LIMIT = 200 * 1024
 # (size px, frames per second, quality)
 LADDER = [(540, 30, 80), (540, 30, 70), (480, 30, 70), (480, 15, 75), (480, 15, 65), (420, 15, 65), (360, 15, 65),
           (360, 15, 50), (320, 10, 50)]
-# Poster: the hardest position of each lift (the bottom of the squat and RDL, chin over the bar).
+# Poster: the hardest position of each lift (the bottom of the squat and RDL, chin over the bar). For any other
+# clip it is the middle of its first hold, read from the clip's measures.
+REVIEW = (480, 30, 70)
 POSTER = {"back-squat": 66, "romanian-deadlift": 80, "pull-up": 40}
+
+
+def poster_frame(clip, count):
+    ex = clip.split(".")[0]
+    if ex in POSTER:
+        return POSTER[ex]
+    try:
+        with open(os.path.join(ROOT, "out", "measures", clip + ".json")) as f:
+            meta = json.load(f)["meta"]
+        hold = next(ph for ph in meta["phases"] if ph[3] == "hold")
+        return min(count - 1, round((hold[1] + hold[2]) / 2 * meta["fps"]))
+    except (OSError, StopIteration, KeyError):
+        return 0
 
 
 def encode(frames, out, px, fps, q, tmp):
@@ -26,7 +45,7 @@ def encode(frames, out, px, fps, q, tmp):
                         "-pix_fmt", "rgba", s], check=True)
         scaled.append(s)
     d = round(1000 / fps)
-    args = ["img2webp", "-loop", "0", "-min_size", "-lossy", "-q", str(q), "-m", "6", "-d", str(d)] + scaled + ["-o", out]
+    args = ["img2webp", "-loop", "0", "-min_size", "-lossy", "-q", str(q), "-m", "4", "-d", str(d)] + scaled + ["-o", out]
     subprocess.run(args, check=True, capture_output=True)
     for s in scaled:
         os.remove(s)
@@ -37,24 +56,42 @@ def main():
     fdir = os.path.join(ROOT, "out", "frames")
     os.makedirs(os.path.join(ROOT, "out", "webp"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "out", "poster"), exist_ok=True)
+    sizes_path = os.path.join(ROOT, "out", "webp", "sizes.json")
+    only = sys.argv[1:]
     sizes = {}
+    if only and os.path.exists(sizes_path):
+        with open(sizes_path) as f:
+            sizes = json.load(f)
     for clip in sorted(os.listdir(fdir)):
+        if only and clip not in only:
+            continue
         for theme in ("light", "dark"):
             src = os.path.join(fdir, clip, theme)
             frames = sorted(os.path.join(src, f) for f in os.listdir(src) if f.endswith(".png"))
             out = os.path.join(ROOT, "out", "webp", f"{clip}-{theme}.webp")
             tried = []
             with tempfile.TemporaryDirectory() as tmp:
-                for px, fps, q in LADDER:
-                    n = encode(frames, out, px, fps, q, tmp)
-                    tried.append({"px": px, "fps": fps, "q": q, "bytes": n})
-                    if n <= LIMIT:
-                        break
-            sizes[f"{clip}-{theme}"] = {"chosen": tried[-1], "fits": tried[-1]["bytes"] <= LIMIT, "tried": tried}
-            print(clip, theme, tried[-1])
-            ex = clip.split(".")[0]
-            shutil.copy(frames[POSTER[ex]], os.path.join(ROOT, "out", "poster", f"{clip}-{theme}.png"))
-    with open(os.path.join(ROOT, "out", "webp", "sizes.json"), "w") as f:
+                # The smallest setting first: if that is over the limit, nothing above it can fit.
+                px, fps, q = LADDER[-1]
+                n = encode(frames, out, px, fps, q, tmp)
+                tried.append({"px": px, "fps": fps, "q": q, "bytes": n})
+                if n <= LIMIT:
+                    tried = []
+                    for px, fps, q in LADDER:
+                        n = encode(frames, out, px, fps, q, tmp)
+                        tried.append({"px": px, "fps": fps, "q": q, "bytes": n})
+                        if n <= LIMIT:
+                            break
+                entry = {"chosen": tried[-1], "fits": tried[-1]["bytes"] <= LIMIT, "tried": tried}
+                if os.environ.get("REVIEW"):
+                    os.makedirs(os.path.join(ROOT, "out", "webp", "review"), exist_ok=True)
+                    px, fps, q = REVIEW
+                    n = encode(frames, os.path.join(ROOT, "out", "webp", "review", f"{clip}-{theme}.webp"), px, fps, q, tmp)
+                    entry["review"] = {"px": px, "fps": fps, "q": q, "bytes": n}
+            sizes[f"{clip}-{theme}"] = entry
+            print(clip, theme, entry["chosen"], "fits" if entry["fits"] else "OVER THE LIMIT", entry.get("review", ""), flush=True)
+            shutil.copy(frames[poster_frame(clip, len(frames))], os.path.join(ROOT, "out", "poster", f"{clip}-{theme}.png"))
+    with open(sizes_path, "w") as f:
         json.dump(sizes, f, indent=1)
 
 

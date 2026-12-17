@@ -21,7 +21,16 @@
  "_library": {
   "back-squat": "back-squat",
   "romanian-deadlift": "rdl",
-  "pull-up": "weighted-pull-up"
+  "pull-up": "weighted-pull-up",
+  "bench-press": "bench-press",
+  "overhead-press": "ohp",
+  "barbell-row": "barbell-row",
+  "push-up": "push-up",
+  "forward-lunge": "bw-reverse-lunge",
+  "plank": "front-plank",
+  "dumbbell-curl": "db-bicep-curl",
+  "hip-thrust": "hip-thrust",
+  "lat-pulldown": "lat-pulldown"
  },
  "back-squat": {
   "gluteal": 1,
@@ -41,5 +50,51 @@
   "upper-back": 1,
   "biceps": 0.5,
   "forearm": 0.5
+ },
+ "bench-press": {
+  "chest": 1,
+  "front-deltoids": 0.5,
+  "triceps": 0.5
+ },
+ "overhead-press": {
+  "front-deltoids": 1,
+  "back-deltoids": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "barbell-row": {
+  "upper-back": 1,
+  "trapezius": 0.5,
+  "lower-back": 0.5,
+  "biceps": 0.5
+ },
+ "push-up": {
+  "chest": 1,
+  "front-deltoids": 0.5,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "forward-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5
+ },
+ "plank": {
+  "abs": 1,
+  "front-deltoids": 0.5,
+  "obliques": 0.5
+ },
+ "dumbbell-curl": {
+  "biceps": 1,
+  "forearm": 0.5
+ },
+ "hip-thrust": {
+  "gluteal": 1,
+  "quadriceps": 0.5,
+  "hamstring": 0.5
+ },
+ "lat-pulldown": {
+  "upper-back": 1,
+  "biceps": 0.5
  }
 }
