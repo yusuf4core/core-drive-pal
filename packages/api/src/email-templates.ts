@@ -4,6 +4,8 @@
 // {{ .Token }} and {{ .Email }} are Supabase template variables, filled in when the email is sent.
 // Applied by packages/api/scripts/auth-config.ts.
 
+import { FALLBACK_LANGUAGE, isRtl, translate, type LanguageCode } from "@4core/core/i18n";
+
 export const APP_ORIGIN = "https://app.4corefuel.com";
 const LOGO_URL = `${APP_ORIGIN}/icon-192.png`;
 
@@ -16,33 +18,21 @@ const BODY_FONT = "Geist, Helvetica Neue, Helvetica, Arial, sans-serif";
 
 export type AuthEmailKind = "signup" | "recovery";
 
-type Copy = { subject: string; preheader: string; heading: string; intro: string; ignore: string };
+// The words are in packages/core/languages/<language>/emails.json. Supabase Auth sends one template for everyone, so
+// auth:config applies English (UK); a second language needs its own sender first (docs/languages.md).
+// Supabase's own variables go in as values, so the language files use plain {{token}} and {{email}} slots.
+const SUPABASE = { token: "{{ .Token }}", email: "{{ .Email }}" };
 
-const COPY: Record<AuthEmailKind, Copy> = {
-  signup: {
-    subject: "Your 4Core code: {{ .Token }}",
-    preheader: "Enter this code in 4Core to confirm your email.",
-    heading: "Confirm your email",
-    intro: "Enter this code in 4Core to finish setting up your account.",
-    ignore: "Didn’t sign up for 4Core? You can ignore this email.",
-  },
-  recovery: {
-    subject: "Your 4Core reset code: {{ .Token }}",
-    preheader: "Enter this code in 4Core to choose a new password.",
-    heading: "Reset your password",
-    intro: "Enter this code in 4Core to choose a new password.",
-    ignore: "Didn’t ask to reset your password? You can ignore this email. Your password stays the same.",
-  },
-};
-
-export function authEmailSubject(kind: AuthEmailKind): string {
-  return COPY[kind].subject;
+export function authEmailSubject(kind: AuthEmailKind, lang: LanguageCode = FALLBACK_LANGUAGE): string {
+  return translate(lang, `emails:auth.${kind}.subject`, SUPABASE);
 }
 
-export function authEmailHtml(kind: AuthEmailKind): string {
-  const copy = COPY[kind];
+export function authEmailHtml(kind: AuthEmailKind, lang: LanguageCode = FALLBACK_LANGUAGE): string {
+  const say = (key: string) => translate(lang, `emails:auth.${kind}.${key}`, SUPABASE);
+  const copy = { preheader: say("preheader"), heading: say("heading"), intro: say("intro"), ignore: say("ignore") };
+  const dir = isRtl(lang) ? "rtl" : "ltr";
   return `<!doctype html>
-<html lang="en-GB">
+<html lang="${lang}" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,8 +52,8 @@ export function authEmailHtml(kind: AuthEmailKind): string {
       <tr><td style="padding:0 32px 8px;">
         <div style="background:#f3ecfb;border-radius:16px;padding:20px 12px;text-align:center;font-family:${FONT};font-size:40px;line-height:44px;font-weight:700;letter-spacing:10px;color:${BRAND};">{{ .Token }}</div>
       </td></tr>
-      <tr><td style="padding:8px 32px 28px;font-family:${BODY_FONT};font-size:14px;line-height:20px;color:${MUTED};text-align:center;">The code works for one hour.</td></tr>
-      <tr><td style="padding:20px 32px 28px;border-top:1px solid #ececec;font-family:${BODY_FONT};font-size:13px;line-height:19px;color:${MUTED};">${copy.ignore}<br>Sent to {{ .Email }}.</td></tr>
+      <tr><td style="padding:8px 32px 28px;font-family:${BODY_FONT};font-size:14px;line-height:20px;color:${MUTED};text-align:center;">${translate(lang, "emails:auth.codeWorks")}</td></tr>
+      <tr><td style="padding:20px 32px 28px;border-top:1px solid #ececec;font-family:${BODY_FONT};font-size:13px;line-height:19px;color:${MUTED};">${copy.ignore}<br>${translate(lang, "emails:auth.sentTo", SUPABASE)}</td></tr>
     </table>
   </td></tr>
 </table>

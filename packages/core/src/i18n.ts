@@ -47,6 +47,9 @@ export function needsFallbackFont(lang: LanguageCode): boolean {
 /** The language every key exists in, and the one used when a key or a language is missing. */
 export const FALLBACK_LANGUAGE = "en-GB";
 
+/** The request header the app sends its language in, so edge functions answer in it. */
+export const LANGUAGE_HEADER = "x-app-language";
+
 /** The development pseudo-language: every string about 40% longer, with accents, in brackets. */
 export const PSEUDO_LANGUAGE = "en-XA";
 

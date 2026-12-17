@@ -13,6 +13,7 @@ import { alertSetup, alertTeam } from "../_shared/alerts.ts";
 import { adminClient, caller, corsHeaders, json, userClient } from "../_shared/http.ts";
 import { checkWords, hold, isUuid, member, no, PAUSED, raiseSupport, refuseWords, text, type Admin, type Body, type Checked, type Me, type Who } from "./common.ts";
 import { sendMessage } from "./messages.ts";
+import { t, speaks } from "../_shared/i18n.ts";
 
 const BUCKET = "post-photos";
 const POSTS_A_DAY = 20;
@@ -24,10 +25,10 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   const { workoutId, photos } = body;
   const visibility = body["visibility"] === "private" ? "private" : body["visibility"] === "groups" ? "groups" : "friends";
   const paths = Array.isArray(photos) ? photos : [];
-  if (!isUuid(workoutId)) return json({ error: "Which workout?" }, 400);
+  if (!isUuid(workoutId)) return json({ error: t("errors:server.whichWorkout") }, 400);
   // Only the caller's own uploads, by the only name they can have.
   const own = new RegExp(`^${me.id}/in-[0-9a-f-]{36}\\.jpg$`);
-  if (paths.length > MAX_POST_PHOTOS || new Set(paths).size !== paths.length || !paths.every((p) => typeof p === "string" && own.test(p))) return json({ error: "Those photos can’t be used." }, 400);
+  if (paths.length > MAX_POST_PHOTOS || new Set(paths).size !== paths.length || !paths.every((p) => typeof p === "string" && own.test(p))) return json({ error: t("errors:server.photosCantBeUsed") }, 400);
   const files = paths as string[];
   const clearUploads = async () => {
     if (files.length) await admin.storage.from(BUCKET).remove(files);
@@ -38,12 +39,12 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   };
 
   const who = await member(admin, me.id);
-  if (!who.squadOn) return refuse("Turn Squad on in Settings first.");
-  if (who.suspended) return refuse(PAUSED);
-  if (!who.postsOn) return refuse("Posting is off. Turn it on in Settings, Squad.");
+  if (!who.squadOn) return refuse(t("errors:server.turnSquadOn"));
+  if (who.suspended) return refuse(PAUSED());
+  if (!who.postsOn) return refuse(t("errors:server.postingOff"));
   if (files.length && who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16());
   const { count } = await admin.from("posts").select("id", { count: "exact", head: true }).eq("user_id", me.id).gt("created_at", new Date(Date.now() - 86_400_000).toISOString());
-  if ((count ?? 0) >= POSTS_A_DAY) return refuse("That’s a lot of posts for one day. Try again tomorrow.");
+  if ((count ?? 0) >= POSTS_A_DAY) return refuse(t("errors:server.tooManyPosts"));
 
   const rawTitle = text(body["title"]);
   const rawCaption = text(body["caption"]);
@@ -60,11 +61,11 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
     admin.from("exercise_muscles").select("exercise_id, region, weight").eq("user_id", me.id),
   ]);
   if (workout.error || muscles.error) throw new Error(workout.error?.message ?? muscles.error?.message);
-  if (!workout.data) return refuse("That workout hasn’t saved yet. Try again in a moment.");
+  if (!workout.data) return refuse(t("errors:server.workoutNotSaved"));
   // Strava's terms: its data is shown only to the member it belongs to.
   if (!sharedWithOthers((workout.data as { imported_from: string | null }).imported_from)) {
     await clearUploads();
-    return no("Activities from Strava stay private to you, so they can’t be posted.");
+    return no(t("errors:server.stravaPrivate"));
   }
   const row = workout.data as unknown as SharedWorkoutRows;
   // A workout or exercise name is the member's own words too, and friends would see it.
@@ -72,7 +73,7 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   if (!named.ok) {
     await clearUploads();
     if (named.held) await hold(admin, { kind: "post", userId: me.id, targetId: workoutId, content: { names: row.title }, verdict: named.held });
-    return no("This workout has a name that can’t be shared. Rename it and try again.", named.support ? { support: named.support } : {});
+    return no(t("errors:server.workoutNameNotShared"), named.support ? { support: named.support } : {});
   }
 
   // Photos, before the post: a post never shows with one that did not pass.
@@ -80,9 +81,9 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   for (const path of files) {
     const file = await admin.storage.from(BUCKET).download(path);
     const stripped = file.data ? stripJpeg(new Uint8Array(await file.data.arrayBuffer())) : { ok: false as const };
-    if (!stripped.ok) return refuse("One of those photos couldn’t be read. Try another.");
+    if (!stripped.ok) return refuse(t("errors:server.onePhotoUnreadable"));
     const ai = await checkImageWithAi(stripped.bytes);
-    if (ai.unavailable) return refuse("We couldn’t check that photo just now. Try again in a minute.");
+    if (ai.unavailable) return refuse(t("errors:server.photoCheckFailed"));
     if (ai.held) {
       // A copy for the queue, stripped, where no member can reach it. Never for anything that may involve a child.
       const kept = ai.urgent ? null : `held/${crypto.randomUUID()}.jpg`;
@@ -110,7 +111,7 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   if (post.error) {
     await undo();
     // One post for each workout.
-    if (post.error.code === "23505") return refuse("You’ve already posted this workout.");
+    if (post.error.code === "23505") return refuse(t("errors:server.alreadyPosted"));
     throw new Error(post.error.message);
   }
   if (clean.length) {
@@ -129,21 +130,21 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
 
 async function addComment(admin: Admin, me: Me, body: Body): Promise<Response> {
   const postId = body["postId"];
-  if (!isUuid(postId)) return json({ error: "Which post?" }, 400);
+  if (!isUuid(postId)) return json({ error: t("errors:server.whichPost") }, 400);
   // As the member: if they cannot see the post, it is not there.
   const post = await userClient(me.token).from("posts").select("id, user_id").eq("id", postId).maybeSingle();
   if (post.error) throw new Error(post.error.message);
-  if (!post.data) return no("That post isn’t there any more.");
+  if (!post.data) return no(t("errors:server.postGone"));
   const who = await member(admin, me.id);
-  if (!who.squadOn) return no("Turn Squad on in Settings first.");
-  if (who.suspended) return no(PAUSED);
-  if (!who.postsOn) return no("Comments are off. Turn posting on in Settings, Squad.");
+  if (!who.squadOn) return no(t("errors:server.turnSquadOn"));
+  if (who.suspended) return no(PAUSED());
+  if (!who.postsOn) return no(t("errors:server.commentsOff"));
   const { count } = await admin.from("post_comments").select("id", { count: "exact", head: true }).eq("user_id", me.id).gt("created_at", new Date(Date.now() - 60_000).toISOString());
-  if ((count ?? 0) >= COMMENTS_A_MINUTE) return no("Slow down a little. Try again in a minute.");
+  if ((count ?? 0) >= COMMENTS_A_MINUTE) return no(t("errors:server.slowDown"));
   const raw = text(body["body"]);
   const words = await checkWords(raw, COMMENT_MAX, who.age, "comment");
   if (!words.ok) return refuseWords(admin, me, words, "comment", postId, { body: raw, post: postId });
-  if (!words.text) return no("Write something first.");
+  if (!words.text) return no(t("errors:server.writeSomething"));
   const { data, error } = await admin.from("post_comments").insert({ user_id: me.id, post_id: postId, body: words.text, moderation: words.mark }).select("id").single();
   if (error) throw new Error(error.message);
   if (post.data.user_id !== me.id) await admin.from("notification_queue").insert({ user_id: post.data.user_id, kind: "comment", payload: { from: me.id, post: postId } });
@@ -153,7 +154,7 @@ async function addComment(admin: Admin, me: Me, body: Body): Promise<Response> {
 
 async function deletePost(admin: Admin, me: Me, body: Body): Promise<Response> {
   const postId = body["postId"];
-  if (!isUuid(postId)) return json({ error: "Which post?" }, 400);
+  if (!isUuid(postId)) return json({ error: t("errors:server.whichPost") }, 400);
   const photos = await admin.from("post_photos").select("path").eq("post_id", postId).eq("user_id", me.id);
   if (photos.error) throw new Error(photos.error.message);
   const { error } = await admin.from("posts").delete().eq("id", postId).eq("user_id", me.id);
@@ -167,7 +168,7 @@ async function deletePost(admin: Admin, me: Me, body: Body): Promise<Response> {
 /** A group's name and description, checked as one, so a description cannot carry what a name could not. */
 async function groupWords(admin: Admin, me: Me, who: Who, body: Body, groupId: string | null) {
   const name = tidyGroupName(text(body["name"]));
-  if (!name) return { refusal: no("Give the group a name.") };
+  if (!name) return { refusal: no(t("errors:server.nameTheGroup")) };
   const description = tidyGroupDescription(text(body["description"]));
   const n = await checkWords(name, GROUP_NAME_MAX, who.age, "group");
   const d: Checked = !n.ok ? n : description ? await checkWords(description, GROUP_DESCRIPTION_MAX, who.age, "group") : { ok: true, text: "", mark: n.mark, support: null };
@@ -178,14 +179,14 @@ async function groupWords(admin: Admin, me: Me, who: Who, body: Body, groupId: s
 
 async function createGroup(admin: Admin, me: Me, body: Body): Promise<Response> {
   const who = await member(admin, me.id);
-  if (!who.squadOn) return no("Turn Squad on in Settings first.");
-  if (who.suspended) return no(PAUSED);
+  if (!who.squadOn) return no(t("errors:server.turnSquadOn"));
+  if (who.suspended) return no(PAUSED());
   const [made, mine] = await Promise.all([
     admin.from("groups").select("id", { count: "exact", head: true }).eq("created_by", me.id).gt("created_at", new Date(Date.now() - 86_400_000).toISOString()),
     admin.from("group_members").select("id", { count: "exact", head: true }).eq("user_id", me.id),
   ]);
-  if ((made.count ?? 0) >= GROUPS_A_DAY) return no("That’s a lot of new groups for one day. Try again tomorrow.");
-  if ((mine.count ?? 0) >= GROUPS_PER_MEMBER) return no("You’re in 10 groups already. Leave one to make another.");
+  if ((made.count ?? 0) >= GROUPS_A_DAY) return no(t("errors:server.tooManyGroups"));
+  if ((mine.count ?? 0) >= GROUPS_PER_MEMBER) return no(t("errors:server.tenGroups"));
   const words = await groupWords(admin, me, who, body, null);
   if ("refusal" in words) return words.refusal!;
   const group = await admin.from("groups").insert({ name: words.name, description: words.description, colour: words.colour, created_by: me.id, moderation: words.mark }).select("id").single();
@@ -200,12 +201,12 @@ async function createGroup(admin: Admin, me: Me, body: Body): Promise<Response> 
 
 async function updateGroup(admin: Admin, me: Me, body: Body): Promise<Response> {
   const groupId = body["groupId"];
-  if (!isUuid(groupId)) return json({ error: "Which group?" }, 400);
+  if (!isUuid(groupId)) return json({ error: t("errors:server.whichGroup") }, 400);
   const owner = await admin.from("group_members").select("id").eq("group_id", groupId).eq("user_id", me.id).eq("role", "owner").maybeSingle();
   if (owner.error) throw new Error(owner.error.message);
-  if (!owner.data) return no("Only the owner can change the group.");
+  if (!owner.data) return no(t("errors:server.onlyOwner"));
   const who = await member(admin, me.id);
-  if (who.suspended) return no(PAUSED);
+  if (who.suspended) return no(PAUSED());
   const words = await groupWords(admin, me, who, body, groupId);
   if ("refusal" in words) return words.refusal!;
   const { error } = await admin.from("groups").update({ name: words.name, description: words.description, colour: words.colour, moderation: words.mark }).eq("id", groupId);
@@ -221,7 +222,7 @@ async function updateGroup(admin: Admin, me: Me, body: Body): Promise<Response> 
 async function setBio(admin: Admin, me: Me, body: Body): Promise<Response> {
   const raw = text(body["bio"]);
   const who = await member(admin, me.id);
-  if (who.suspended) return no(PAUSED);
+  if (who.suspended) return no(PAUSED());
   if (raw) {
     const checked = await checkWords(raw, BIO_MAX, who.age, "profile");
     if (!checked.ok) return refuseWords(admin, me, checked as Extract<Checked, { ok: false }>, "profile", null, { bio: raw });
@@ -243,20 +244,20 @@ async function setBio(admin: Admin, me: Me, body: Body): Promise<Response> {
 async function setAvatar(admin: Admin, me: Me, body: Body): Promise<Response> {
   const path = body["path"];
   const own = new RegExp(`^${me.id}/in-[0-9a-f-]{36}\\.jpg$`);
-  if (typeof path !== "string" || !own.test(path)) return json({ error: "That photo can’t be used." }, 400);
+  if (typeof path !== "string" || !own.test(path)) return json({ error: t("errors:server.photoCantBeUsed") }, 400);
   const avatars = admin.storage.from("avatars");
   const refuse = async (reason: string, extra: Record<string, unknown> = {}) => {
     await avatars.remove([path]);
     return no(reason, extra);
   };
   const who = await member(admin, me.id);
-  if (who.suspended) return refuse(PAUSED);
+  if (who.suspended) return refuse(PAUSED());
   if (who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16());
   const file = await avatars.download(path);
   const stripped = file.data ? stripJpeg(new Uint8Array(await file.data.arrayBuffer())) : { ok: false as const };
-  if (!stripped.ok) return refuse("That photo couldn’t be read. Try another.");
+  if (!stripped.ok) return refuse(t("errors:server.photoUnreadable"));
   const ai = await checkImageWithAi(stripped.bytes);
-  if (ai.unavailable) return refuse("We couldn’t check that photo just now. Try again in a minute.");
+  if (ai.unavailable) return refuse(t("errors:server.photoCheckFailed"));
   if (ai.held) {
     // A copy for the queue, where no member can reach it. Never for anything that may involve a child.
     const kept = ai.urgent ? null : `held/${crypto.randomUUID()}.jpg`;
@@ -281,14 +282,14 @@ async function setAvatar(admin: Admin, me: Me, body: Body): Promise<Response> {
 /** A short link to a held photo, for an admin reviewing it. Never for anything that may involve a child. */
 async function heldPhoto(admin: Admin, me: Me, body: Body): Promise<Response> {
   const isAdmin = await admin.from("admins").select("user_id").eq("user_id", me.id).maybeSingle();
-  if (!isAdmin.data) return json({ error: "Not allowed." }, 403);
+  if (!isAdmin.data) return json({ error: t("errors:server.notAllowed") }, 403);
   const id = body["itemId"];
-  if (!isUuid(id)) return json({ error: "Which item?" }, 400);
+  if (!isUuid(id)) return json({ error: t("errors:server.whichItem") }, 400);
   const item = await admin.from("held_items").select("content, urgent").eq("id", id).maybeSingle();
   const path = (item.data?.content as { path?: string } | undefined)?.path;
-  if (!item.data || item.data.urgent || !path) return json({ ok: false, reason: "No photo to show." });
+  if (!item.data || item.data.urgent || !path) return json({ ok: false, reason: t("errors:server.noPhoto") });
   const link = await admin.storage.from(BUCKET).createSignedUrl(path, 300);
-  return json(link.error ? { ok: false, reason: "No photo to show." } : { ok: true, url: link.data.signedUrl });
+  return json(link.error ? { ok: false, reason: t("errors:server.noPhoto") } : { ok: true, url: link.data.signedUrl });
 }
 
 /**
@@ -297,7 +298,7 @@ async function heldPhoto(admin: Admin, me: Me, body: Body): Promise<Response> {
  */
 async function moderationSetup(admin: Admin, me: Me, body: Body): Promise<Response> {
   const isAdmin = await admin.from("admins").select("user_id").eq("user_id", me.id).maybeSingle();
-  if (!isAdmin.data) return json({ error: "Not allowed." }, 403);
+  if (!isAdmin.data) return json({ error: t("errors:server.notAllowed") }, 403);
   const setup = { openAiKey: aiConfigured(), ...alertSetup() };
   if (body["send"] !== true) return json({ ok: true, ...setup });
   const name = (await admin.from("profiles").select("first_name").eq("id", me.id).maybeSingle()).data?.first_name ?? "an admin";
@@ -306,11 +307,11 @@ async function moderationSetup(admin: Admin, me: Me, body: Body): Promise<Respon
   return json({ ok: true, ...setup, sent });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(speaks(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   const me = await caller(req);
-  if (!me) return json({ error: "Sign in to use Squad." }, 401);
+  if (!me) return json({ error: t("errors:server.signInSquad") }, 401);
   const body = (await req.json().catch(() => null)) as Body | null;
   const admin = adminClient();
   try {
@@ -329,6 +330,6 @@ Deno.serve(async (req) => {
     }
   } catch (error) {
     console.error(error);
-    return json({ error: "That didn’t work. Try again." }, 500);
+    return json({ error: t("errors:server.tryAgain") }, 500);
   }
-});
+}));

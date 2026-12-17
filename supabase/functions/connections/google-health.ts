@@ -2,6 +2,7 @@
 // server. Field names from https://developers.google.com/health/reference/rest (v4).
 import { googleHealthKind, isAccountNotLinked, type ImportedActivity } from "../../../packages/core/src/activity-sources.ts";
 import type { DayFigures } from "../_shared/health-import.ts";
+import { t } from "../_shared/i18n.ts";
 
 /** The 4Core Web client (public). Its secret is GOOGLE_HEALTH_CLIENT_SECRET, entered in Supabase by hand. */
 export const GOOGLE_WEB_CLIENT_ID = "793274450023-lubnu1ie99ks98anc0mjt02j293uj6rp.apps.googleusercontent.com";
@@ -68,7 +69,7 @@ export async function revoke(token: string): Promise<void> {
 
 export class NotLinkedError extends Error {
   constructor() {
-    super("The Google account is not linked to Google Health.");
+    super(t("errors:server.googleNotLinked"));
   }
 }
 

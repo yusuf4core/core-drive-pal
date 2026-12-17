@@ -4,9 +4,10 @@ import { ageOn } from "../../../packages/core/src/signup.ts";
 import { checkTextWithAi } from "../_shared/ai-moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
 import { adminClient, json } from "../_shared/http.ts";
+import { t } from "../_shared/i18n.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const PAUSED = "Your Squad account is paused for now. You can still log and train as usual.";
+export const PAUSED = () => t("errors:server.squadPaused");
 
 export type Admin = ReturnType<typeof adminClient>;
 export type Body = Record<string, unknown>;
@@ -44,7 +45,7 @@ export async function checkWords(raw: string, max: number, age: number, kind: He
   const basic = moderateText(raw.slice(0, max * 2), age);
   // A topic Squad never carries (eating disorders, weight cuts, steroids) is held for the queue, not just refused.
   if (!basic.ok) return basic.hold ? { ok: false, reason: basic.reason, support: basic.support ?? null, held: topicVerdict(basic.hold, basic.support) } : basic;
-  if (basic.text.length > max) return { ok: false, reason: `Keep it under ${max} characters.` };
+  if (basic.text.length > max) return { ok: false, reason: t("errors:server.keepItUnder", { max }) };
   const ai = await checkTextWithAi(basic.text);
   if (ai.held) return { ok: false, reason: HELD_COPY[kind], support: ai.support, held: ai };
   return { ok: true, text: basic.text, mark: ai.mark, support: basic.support };

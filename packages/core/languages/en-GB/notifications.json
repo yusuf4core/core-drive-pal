@@ -2,5 +2,85 @@
   "progressPhotos": {
     "title": "Progress photos",
     "body": "A month since your last photos. Same poses, same light."
+  },
+  "push": {
+    "friendRequest": {
+      "title": "Friend request",
+      "body": "{{name}} wants to be friends on 4Core."
+    },
+    "friendAccepted": {
+      "title": "New friend",
+      "body": "{{name}} accepted your friend request."
+    },
+    "nudge": {
+      "title": "{{name}} nudged you",
+      "body": "Time to train?"
+    },
+    "comment": {
+      "title": "New comment",
+      "body": "{{name}} commented on your post."
+    },
+    "leagueResult": {
+      "promoted": {
+        "title": "Up to {{tier}}",
+        "body": "You finished in the top places. See your new league."
+      },
+      "stayed": {
+        "title": "Held in {{tier}}",
+        "body": "Your league week is over. See where you finished."
+      },
+      "relegated": {
+        "title": "Back to {{tier}}",
+        "body": "A fresh week starts now."
+      }
+    },
+    "groupInvite": {
+      "title": "Group invite",
+      "body": "{{name}} invited you to {{group}}."
+    },
+    "groupJoined": {
+      "title": "{{group}}",
+      "body": "{{name}} joined the group."
+    },
+    "groupLeader": {
+      "title": "{{group}}",
+      "body": "You lead the group this week."
+    },
+    "message": {
+      "title": "{{name}}",
+      "body": "Sent you a message."
+    },
+    "messagePhoto": {
+      "title": "{{name}}",
+      "body": "Sent you a photo."
+    },
+    "challenge": {
+      "title": "New challenge",
+      "body": "{{name}} started a challenge."
+    },
+    "warning": {
+      "title": "A note from 4Core",
+      "body": "Open Squad to read it."
+    },
+    "together_invite": {
+      "title": "Train together?",
+      "body": "{{name}} started a session. Tap to join."
+    },
+    "together_joined": {
+      "title": "Training together",
+      "body": "{{name}} joined your session."
+    },
+    "one_on_one_invite": {
+      "title": "1v1 challenge",
+      "body": "{{name}} challenged you to a 1v1."
+    },
+    "one_on_one_halfway": {
+      "title": "Halfway there",
+      "body": "Your 1v1 with {{name}} is halfway through."
+    },
+    "one_on_one_result": {
+      "title": "1v1 finished",
+      "body": "See how your 1v1 with {{name}} went."
+    }
   }
 }
