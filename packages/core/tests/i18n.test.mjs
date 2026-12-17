@@ -126,3 +126,23 @@ describe("fonts", () => {
     for (const l of LANGUAGES) expect(l.script).toBeDefined();
   });
 });
+
+describe("saved text", () => {
+  it("shows a saved engine name in the language in use, from English or the pseudo-language", async () => {
+    const { currentSavedText, savedTextKey, setLanguage, pseudoLocalise, PSEUDO_LANGUAGE, FALLBACK_LANGUAGE } = await import("../src/i18n.ts");
+    expect(savedTextKey("Fight camp rounds")).toMatch(/^plan:/);
+    setLanguage(PSEUDO_LANGUAGE);
+    try {
+      for (const name of ["Power", "Boxing class", "Fight camp rounds"]) expect(currentSavedText(name)).toBe(pseudoLocalise(name));
+    } finally {
+      setLanguage(FALLBACK_LANGUAGE);
+    }
+    expect(currentSavedText(pseudoLocalise("Power"))).toBe("Power");
+  });
+
+  it("keeps the member's own words as they are", async () => {
+    const { currentSavedText } = await import("../src/i18n.ts");
+    expect(currentSavedText("Tuesday with Sam")).toBe("Tuesday with Sam");
+    expect(currentSavedText("")).toBe("");
+  });
+});

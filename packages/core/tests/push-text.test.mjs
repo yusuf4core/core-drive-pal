@@ -21,6 +21,13 @@ describe("push text", () => {
     expect(pushText("message", { kind: "photo" }, { from: "Sam" }, "en-GB").body).toBe("Sent you a photo.");
   });
 
+  it("words 1v1 pushes as the 1v1 rules always have, not as a group challenge", () => {
+    expect(pushText("challenge", { type: "one_on_one_invite", metric: "cores" }, { from: "Sam" }, "en-GB")).toEqual({ title: "Sam challenged you", body: "1v1, cores closed, 7 days. Accept within 48 hours." });
+    expect(pushText("challenge", { type: "one_on_one_halfway", metric: "workouts", mine: 8, theirs: 10 }, { from: "Sam" }, "en-GB")).toEqual({ title: "Halfway there", body: "You 8, Sam 10. Time to catch up." });
+    expect(pushText("challenge", { type: "one_on_one_result", metric: "steps", outcome: "loss", mine: 9, theirs: 12 }, { from: "Sam" }, "en-GB")).toEqual({ title: "Sam won this one", body: "9 to 12. See the result." });
+    expect(pushText("challenge", {}, { from: "Sam" }, "en-GB").body).toBe("Sam started a challenge.");
+  });
+
   it("names someone it cannot look up as a friend", () => {
     expect(pushText("friend_request", {}, {}, "en-GB").body).toBe(`${translate("en-GB", "common:people.aFriend")} wants to be friends on 4Core.`);
   });

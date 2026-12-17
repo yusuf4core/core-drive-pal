@@ -9,7 +9,7 @@
 // supabase/migrations/20261231091500_one_on_ones.sql keeps the same limits, and game-sync the same scores.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
-import { t, locale } from "./i18n.ts";
+import { t, locale, type Translate } from "./i18n.ts";
 import { challengeDates, challengeEndsOn, challengeTimeLeft, type ChallengeDay } from "./challenges.ts";
 import { XP_RULES } from "./game.ts";
 
@@ -214,11 +214,14 @@ export function canAccept(stage: OneOnOneStage, me: Pick<Person, "squadOn" | "su
 /** The pushes a 1v1 queues, once each. Sent once push notifications are live. */
 export type OneOnOnePush = "one_on_one_invite" | "one_on_one_halfway" | "one_on_one_result";
 
-/** The words of each push, for the member it goes to. No scores beyond the two counts, no food, body or health data. */
-export function pushText(kind: OneOnOnePush, x: { from: string; metric: OneOnOneMetric; outcome?: OneOnOneOutcome; mine?: number; theirs?: number }): { title: string; body: string } {
-  const info = oneOnOneMetric(x.metric)!;
-  if (kind === "one_on_one_invite") return { title: t("squad:oneOnOne.challengedYou", { from: x.from }), body: t("squad:oneOnOne.n1v17DaysAcceptWithin", { title: info.title.toLowerCase() }) };
-  if (kind === "one_on_one_halfway") return { title: t("squad:oneOnOne.halfwayThere"), body: ((x.mine ?? 0) >= (x.theirs ?? 0) ? t("squad:oneOnOne.youKeepItUp", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0 }) : t("squad:oneOnOne.youTimeToCatch", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0 })) };
+const METRIC_TITLE: Record<OneOnOneMetric, string> = { cores: "coresClosed", workouts: "workoutsFinished", "perfect-days": "perfectDays", steps: "steps" };
+
+/** The words of each push, for the member it goes to, in the language `tr` gives (the receiver's, from push-text.ts).
+ * No scores beyond the two counts, no food, body or health data. */
+export function pushText(kind: OneOnOnePush, x: { from: string; metric: OneOnOneMetric; outcome?: OneOnOneOutcome; mine?: number; theirs?: number }, tr: Translate = t): { title: string; body: string } {
+  const title = tr(`squad:oneOnOne.${METRIC_TITLE[x.metric] ?? "coresClosed"}`);
+  if (kind === "one_on_one_invite") return { title: tr("squad:oneOnOne.challengedYou", { from: x.from }), body: tr("squad:oneOnOne.n1v17DaysAcceptWithin", { title: title.toLowerCase() }) };
+  if (kind === "one_on_one_halfway") return { title: tr("squad:oneOnOne.halfwayThere"), body: ((x.mine ?? 0) >= (x.theirs ?? 0) ? tr("squad:oneOnOne.youKeepItUp", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0 }) : tr("squad:oneOnOne.youTimeToCatch", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0 })) };
   const outcome = x.outcome ?? "draw";
-  return { title: outcome === "draw" ? t("squad:oneOnOne.aDrawWith", { from: x.from }) : outcome === "win" ? t("squad:oneOnOne.youBeat", { from: x.from }) : t("squad:oneOnOne.wonThisOne", { from: x.from }), body: t("squad:oneOnOne.toSeeTheResult", { value: x.mine ?? 0, value2: x.theirs ?? 0 }) };
+  return { title: outcome === "draw" ? tr("squad:oneOnOne.aDrawWith", { from: x.from }) : outcome === "win" ? tr("squad:oneOnOne.youBeat", { from: x.from }) : tr("squad:oneOnOne.wonThisOne", { from: x.from }), body: tr("squad:oneOnOne.toSeeTheResult", { value: x.mine ?? 0, value2: x.theirs ?? 0 }) };
 }

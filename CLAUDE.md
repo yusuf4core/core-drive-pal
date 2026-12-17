@@ -79,6 +79,9 @@ bunx expo install <package>
   `formatDate`, `formatNumber`, `weekdayName` or `locale()`, never `"en-GB"` written in. Layouts use start and end;
   pointing icons come from `@/ui`. The picker hides while English (UK) is the only language. Profile > Developer >
   Language tools has the pseudo-language and Force right to left in development builds.
+- Updates over the air: EAS Update (`docs/updates.md`). Channels `development`, `preview`, `production`, one per build
+  profile; runtime version is the native `fingerprint`. Text, language files and JavaScript ship as an update (preview
+  first); native changes need a build. Never publish to production without the go-ahead.
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - Google sign-in is native (`@react-native-google-signin/google-signin`), ID token to `signInWithIdToken`
   (`src/lib/social-sign-in.ts`, rules in `packages/core/src/social-sign-in.ts`). A new Google account has no profile

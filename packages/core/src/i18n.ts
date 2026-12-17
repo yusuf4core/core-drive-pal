@@ -347,6 +347,43 @@ export function languageResources(lang: LanguageCode): Record<string, Strings> {
   return RESOURCES[lang] ?? {};
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Saved text. Plans and workouts keep their session titles and plan names as text, in the language that was in use
+// when they were built. These turn such a name back into its key, from any language's files, and show it in the
+// language in use now. Text that is not one of ours (a name the member typed) comes back as it was saved.
+
+/** The namespaces whose short, slot-free names the plan engine saves: session titles, plan names. */
+const SAVED_NAMESPACES = ["plan", "train"] as const;
+let savedIndex: Map<string, string> | null = null;
+
+function indexStrings(prefix: string, strings: Strings, into: Map<string, string>): void {
+  for (const [k, v] of Object.entries(strings)) {
+    const key = prefix.endsWith(":") ? `${prefix}${k}` : `${prefix}.${k}`;
+    if (typeof v === "string") {
+      if (v && v.length <= 60 && !v.includes("{{") && !v.includes("<") && !into.has(v)) into.set(v, key);
+    } else if (!Array.isArray(v)) indexStrings(key, v, into);
+  }
+}
+
+/** The key of a saved name, from any language's files (the pseudo-language too), or null for the member's own words. */
+export function savedTextKey(text: string): string | null {
+  if (!savedIndex) {
+    savedIndex = new Map();
+    // English (UK) first, so a name two keys share resolves the same way in every language.
+    for (const code of [FALLBACK_LANGUAGE, ...LANGUAGES.map((l) => l.code).filter((c) => c !== FALLBACK_LANGUAGE)]) {
+      const files = languageResources(code);
+      for (const ns of SAVED_NAMESPACES) if (files[ns]) indexStrings(`${ns}:`, files[ns]!, savedIndex);
+    }
+  }
+  return savedIndex.get(text) ?? null;
+}
+
+/** A saved session title or plan name in the language in use. The member's own words are kept as they are. */
+export function currentSavedText(text: string): string {
+  const key = savedTextKey(text);
+  return key ? t(key) : text;
+}
+
 /** All languages’ files, the pseudo-language included, for i18next. */
 export function allResources(dev: boolean): Resources {
   return Object.fromEntries(pickableLanguages(dev).map((l) => [l.code, languageResources(l.code)]));

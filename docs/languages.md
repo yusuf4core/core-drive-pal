@@ -1,7 +1,8 @@
 # Languages
 
 4Core launches in English (UK) only. Every word the app shows comes from language files, so adding a language is a
-translation job: new files, a line of code, and a store build (see “What ships how” below). Screens need no changes.
+translation job: new files and a line of code, shipped over the air (see “What ships how” below). Screens need no
+changes.
 
 ## How it works
 
@@ -81,10 +82,11 @@ is cut off means the text has no room to grow. Go through every screen with it a
 3. Add it to `LANGUAGES` in `packages/core/src/i18n.ts`: its name in itself, `rtl`, the locale for dates and numbers,
    and its script. The pickers appear on their own once there are two languages.
 4. Add it to `supportedLocales` for the `expo-localization` plugin in `apps/mobile/app.config.ts`, so iOS and Android
-   offer it in the phone’s per-app language settings.
+   offer it in the phone’s per-app language settings. This one is native: it reaches members with the next store
+   build. Until then the language is there in the app’s own pickers, just not in the phone’s settings.
 5. If its script is not Latin, fill the fallback font slot (above). If it reads right to left, test with it on a phone.
 6. Run `bun test`, then go through the app in the new language and in the pseudo-language.
-7. Make a store build (the language files ship inside the app), and translate the other pieces below.
+7. Publish an update (`docs/updates.md`), preview first, and translate the other pieces below.
 
 ### What else needs translating for each language
 
@@ -135,6 +137,11 @@ Messages for the team and logs stay in English.
 
 ## What ships how
 
-The language files are bundled into the app, so a new language or a wording change ships in the next store build.
-Once expo-updates is set up, it can ship over the air instead, with no native rebuild. The first build with this
-work needs a new native build (expo-localization).
+The language files are part of the app’s JavaScript, so a new language or a wording change ships over the air with
+EAS Update (`docs/updates.md`), to every build on the same runtime. No store build and no review. Only native changes
+need a build: `supportedLocales` (step 4), a font added through a config plugin, a new native module. The first build
+with this work is a new native build anyway (expo-localization and expo-updates).
+
+Saved names follow the language too: plans and workouts store session titles and plan names as text, and
+`currentSavedText` in core turns any of ours, saved in any language, back into the one in use. A name the member typed
+stays as they typed it.

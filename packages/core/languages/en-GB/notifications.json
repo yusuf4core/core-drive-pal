@@ -69,18 +69,6 @@
     "together_joined": {
       "title": "Training together",
       "body": "{{name}} joined your session."
-    },
-    "one_on_one_invite": {
-      "title": "1v1 challenge",
-      "body": "{{name}} challenged you to a 1v1."
-    },
-    "one_on_one_halfway": {
-      "title": "Halfway there",
-      "body": "Your 1v1 with {{name}} is halfway through."
-    },
-    "one_on_one_result": {
-      "title": "1v1 finished",
-      "body": "See how your 1v1 with {{name}} went."
     }
   }
 }

@@ -255,7 +255,7 @@ describe("every plan", () => {
         }
       }
     });
-  });
+  }, 30_000); // Every plan and choice: slow by design.
   it("stays inside the session limit", () => {
     each((p, c) => {
       for (const d of p.days) expect({ day: d.id, over: d.estMinutes > sessionCap(c) }).toEqual({ day: d.id, over: false });
