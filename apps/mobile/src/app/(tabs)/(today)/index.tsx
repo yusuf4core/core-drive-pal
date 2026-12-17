@@ -1,5 +1,5 @@
 import { nextUpSession } from "@4core/core/next-up";
-import { router, Stack, useIsFocused } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { useState } from "react";
 import { tileColumns } from "@4core/core/display";
 import { Pressable, useWindowDimensions, View } from "react-native";
@@ -12,6 +12,7 @@ import { useActivePlan, useGameState, useProfile, useWeekWorkouts } from "@/data
 import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useToast, type CoreKey } from "@/ui";
 import { NextUpSkeleton } from "@/components/Skeletons";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
+import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { useGettingStarted } from "@/data/getting-started";
 import { useWeekSetting } from "@/lib/prefs";
 
@@ -51,16 +52,11 @@ export default function TodayScreen() {
     if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast("Could not refresh. Check your connection.", "error");
   };
 
-  const firstName = profile.data?.first_name;
   // At accessibility text sizes the tiles go one to a row, so no label is cut off. Screen keeps the button's lane clear.
   const columns = tileColumns(fontScale);
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
-      <Stack.Screen
-        options={{
-          title: firstName ? `Hi ${firstName}` : "Today",
-        }}
-      />
+      <GreetingTitle firstName={profile.data?.first_name} />
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{todayLabel()}</Text>
       <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
         <Text variant="heading">Your 4 Cores</Text>
