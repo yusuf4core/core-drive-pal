@@ -18,8 +18,8 @@ import type { ScheduledSession } from "./week-schedule.ts";
 import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type StrengthStandards, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
-export const VOLUME_BASIS_NOTE = tx("train:muscleMap.volumeBasisNote");
-export const NOT_ENOUGH_DATA = tx("train:muscleMap.notEnoughData");
+export const VOLUME_BASIS_NOTE = () => tx("train:muscleMap.volumeBasisNote");
+export const NOT_ENOUGH_DATA = () => tx("train:muscleMap.notEnoughData");
 export const STRENGTH_WINDOW_DAYS = 90;
 export const MIN_TRAINING_DAYS = 14;
 export { MAX_REPS_FOR_1RM };
@@ -245,7 +245,7 @@ export const VOLUME_STEPS = { intermediate: 3, advanced: 6, elite: 10 } as const
 function volumeRegion(input: MapInput, region: MuscleRegion, span: { days: number; enough: boolean }): RegionResult {
   const base = { region, label: REGION_LABELS[region], basis: "volume" as const, lifts: [], typedInOnly: false, estimated: false };
   const weekly = setsByRegion(input.sets, addDays(input.today, -27), input.today, input.weights)[region] / 4;
-  if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, weeklySets: weekly, next: NOT_ENOUGH_DATA };
+  if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, weeklySets: weekly, next: NOT_ENOUGH_DATA() };
   const up = progressing(input, region);
   const longEnough = span.days >= 56;
   let level: StrengthLevel = "beginner";
@@ -270,7 +270,7 @@ function strengthRegion(input: MapInput, region: MuscleRegion, lifts: Map<Standa
   // Typed-in lifts fill the map on day one. Logged sets need 2 weeks of training first.
   const usable = span.enough ? found : found.filter((l) => l.typedIn);
   if (!usable.length) {
-    if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, lifts: [], next: NOT_ENOUGH_DATA, typedInOnly: false };
+    if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, lifts: [], next: NOT_ENOUGH_DATA(), typedInOnly: false };
     const first = LIFT_LABELS[keys[0]!];
     return { ...base, status: "needs-lift", level: null, score: 0, lifts: [], next: tx("train:muscleMap.logAToSeeYour", { first: first.toLowerCase() }), typedInOnly: false };
   }

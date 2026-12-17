@@ -90,8 +90,8 @@ export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
 /** Days a week and goal when either was skipped: a starter plan anyone can follow. */
 export const STARTER_DAYS = 3;
 export const STARTER_GOAL: EngineGoal = "maintain";
-export const STARTER_NAME = t("plan:onboardingFlow.starterName");
-export const STARTER_LINE = t("plan:onboardingFlow.starterLine");
+export const STARTER_NAME = () => t("plan:onboardingFlow.starterName");
+export const STARTER_LINE = () => t("plan:onboardingFlow.starterLine");
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
   { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.underAYearOfRegular"); } },
@@ -128,7 +128,7 @@ export const WEIGHT_RANGE_KG = [30, 300] as const;
 export const NATIVE_QUESTION_COUNT = 7;
 
 /** On the first screen. Never says it stays free forever. */
-export const FREE_LINE = t("plan:onboardingFlow.freeLine");
+export const FREE_LINE = () => t("plan:onboardingFlow.freeLine");
 
 /** Session length until the member chooses one: 45 to 60 minutes by goal, never over 60 for under 18s. */
 export function defaultSessionMinutes(goal: EngineGoal | null, age: number): SessionLength {
@@ -372,7 +372,7 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   if (!answers) return null;
   const engine = buildEnginePlan(answers, { today: dayKey(today), ...(opts.startDate ? { startDate: opts.startDate } : {}) });
   const starter = isStarterPlan(a);
-  const plan = starter ? { ...engine.programme, name: STARTER_NAME } : engine.programme;
+  const plan = starter ? { ...engine.programme, name: STARTER_NAME() } : engine.programme;
   const targets = engine.targets.training;
   const goal = profileGoalOf(answers);
   const sessions = engine.week.filter((d) => d.session);
@@ -382,7 +382,7 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   return {
     age: answers.age,
     goal,
-    intro: starter ? `${STARTER_LINE}.` : t("plan:onboardingFlow.builtForDaysAWeek", { what, days: plan.days.length }),
+    intro: starter ? t("plan:onboardingFlow.starterLineSentence", { line: STARTER_LINE() }) : t("plan:onboardingFlow.builtForDaysAWeek", { what, days: plan.days.length }),
     starter,
     plan,
     preferences: onboardingPlanPreferences(a, answers.age),

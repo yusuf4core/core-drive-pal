@@ -41,7 +41,7 @@ async function addPost(admin: Admin, me: Me, body: Body): Promise<Response> {
   if (!who.squadOn) return refuse("Turn Squad on in Settings first.");
   if (who.suspended) return refuse(PAUSED);
   if (!who.postsOn) return refuse("Posting is off. Turn it on in Settings, Squad.");
-  if (files.length && who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16);
+  if (files.length && who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16());
   const { count } = await admin.from("posts").select("id", { count: "exact", head: true }).eq("user_id", me.id).gt("created_at", new Date(Date.now() - 86_400_000).toISOString());
   if ((count ?? 0) >= POSTS_A_DAY) return refuse("That’s a lot of posts for one day. Try again tomorrow.");
 
@@ -251,7 +251,7 @@ async function setAvatar(admin: Admin, me: Me, body: Body): Promise<Response> {
   };
   const who = await member(admin, me.id);
   if (who.suspended) return refuse(PAUSED);
-  if (who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16);
+  if (who.age < PHOTOS_MIN_AGE) return refuse(NO_PHOTOS_UNDER_16());
   const file = await avatars.download(path);
   const stripped = file.data ? stripJpeg(new Uint8Array(await file.data.arrayBuffer())) : { ok: false as const };
   if (!stripped.ok) return refuse("That photo couldn’t be read. Try another.");

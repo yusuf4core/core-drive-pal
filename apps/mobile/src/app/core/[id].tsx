@@ -10,7 +10,7 @@ import { useTodayCores } from "@/data/fuel";
 import { Button, space, Text, useColours, type CoreKey } from "@/ui";
 
 const CORES: Record<CoreKey, { name: string; fills: string; action: string; go: () => void }> = {
-  energy: { get name() { return t("screens:core.id.energy"); }, fills: ENERGY_FILLS, get action() { return t("screens:core.id.logFood"); }, go: () => router.replace("/log") },
+  energy: { get name() { return t("screens:core.id.energy"); }, get fills() { return ENERGY_FILLS(); }, get action() { return t("screens:core.id.logFood"); }, go: () => router.replace("/log") },
   performance: {
     get name() { return t("screens:core.id.performance"); },
     get fills() { return t("screens:core.id.closesWhenYouFinishAt"); },

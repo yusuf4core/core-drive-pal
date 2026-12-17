@@ -30,6 +30,7 @@ import { DateOfBirthField } from "@/components/DateOfBirthField";
 import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { MailCheck } from "lucide-react-native";
+import { LanguageList, languagePickerShown, useLanguageName } from "@/components/LanguageList";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
@@ -48,11 +49,21 @@ type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => 
 
 export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame; invite: InviteProfile | null; onStart: () => void; onSignIn: () => void }) {
   const c = useColours();
+  const [languages, setLanguages] = useState(false);
+  const languageName = useLanguageName();
   return (
     <StepFrame {...frame} footer={(
       <>
         <Button label={tx("screens:onboarding.steps.getStarted")} onPress={onStart} />
         <LinkButton label={tx("screens:onboarding.steps.iAlreadyHaveAnAccount")} onPress={onSignIn} />
+        {languagePickerShown() ? (
+          <>
+            <LinkButton label={tx("screens:onboarding.steps.languageLink", { language: languageName })} onPress={() => setLanguages(true)} />
+            <Sheet visible={languages} onClose={() => setLanguages(false)} title={tx("screens:language.choose")}>
+              <LanguageList onChosen={() => setLanguages(false)} />
+            </Sheet>
+          </>
+        ) : null}
       </>
     )}>
       <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", gap: space.xl }}>
@@ -69,7 +80,7 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
         <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
           {invite ? tx("screens:onboarding.steps.setUpInAMinute", { inviterName: invite.inviterName }) : tx("screens:onboarding.steps.everyAngleOneApp")}
         </Text>
-        <Text variant="bodyStrong" tone="accent" align="center">{FREE_LINE}</Text>
+        <Text variant="bodyStrong" tone="accent" align="center">{FREE_LINE()}</Text>
       </View>
     </StepFrame>
   );
@@ -410,7 +421,7 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
         <View style={{ gap: 10 }}>
           <BodyResponseHeading />
           <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalSkipItIfYou")}</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel={BODY_RESPONSE_QUESTION} style={{ gap: 10 }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={BODY_RESPONSE_QUESTION()} style={{ gap: 10 }}>
             {BODY_RESPONSES.map((o) => (
               <PillRow key={o.id} label={o.label} selected={a.bodyResponse === o.id} onPress={() => update({ bodyResponse: a.bodyResponse === o.id ? null : o.id })} />
             ))}

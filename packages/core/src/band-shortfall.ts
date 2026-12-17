@@ -11,7 +11,7 @@ export type ShortMuscle = { muscle: PlanMuscle; label: string; sets: number; flo
 export type PlanFix = { sessionMinutes?: SessionLength; days?: number; label: string };
 /** upgrade: for bodyweight plans, the cheapest kit that adds more. */
 export type BandShortfall = { muscles: ShortMuscle[]; fixes: PlanFix[]; fixText: string; upgrade?: string };
-export const BAND_UPGRADE = t("plan:bandShortfall.upgrade");
+export const BAND_UPGRADE = () => t("plan:bandShortfall.upgrade");
 
 const setsText = (n: number) => t("fuel:bandShortfall.sets", { value: Math.round(n * 2) / 2 });
 /** Shoulders get, back gets. */
@@ -62,5 +62,5 @@ export function bandShortfall(a: PlanAnswers, opts: { today: string; startDate?:
     : a.equipment === "bodyweight" ? t("fuel:bandShortfall.thisIsAsMuchAs")
     : a.age < 18 ? t("fuel:bandShortfall.sessionsStopAt60Minutes")
     : t("fuel:bandShortfall.yourWeekIsAsFull");
-  return { muscles, fixes, fixText, ...(a.equipment === "bodyweight" ? { upgrade: BAND_UPGRADE } : {}) };
+  return { muscles, fixes, fixText, ...(a.equipment === "bodyweight" ? { upgrade: BAND_UPGRADE() } : {}) };
 }

@@ -1014,7 +1014,8 @@
       "finishYourAccount": "Finish your account",
       "useADifferentEmail": "Use a different email",
       "checkYourEmail": "Check your email",
-      "yourPlanIsSavedOn": "Your plan is saved on this phone until then."
+      "yourPlanIsSavedOn": "Your plan is saved on this phone until then.",
+      "languageLink": "Language: {{language}}"
     },
     "join": {
       "youAndAreFriends": "You and {{firstName}} are friends.",
@@ -2536,5 +2537,18 @@
   "dateOfBirth": {
     "label": "Date of birth",
     "hint": "4Core is for ages 16 and up."
+  },
+  "language": {
+    "title": "Language",
+    "back": "Back",
+    "phone": "Phone’s language",
+    "note": "Dates, numbers and units follow the language. Your units and week start stay as you set them.",
+    "row": "Language",
+    "choose": "Choose a language"
+  },
+  "dev": {
+    "developer": "Developer",
+    "languageTools": "Language tools",
+    "languageToolsDetail": "Pseudo-language and right to left. Development builds only."
   }
 }

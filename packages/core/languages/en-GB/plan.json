@@ -526,7 +526,8 @@
     "starterName": "Starter plan",
     "starterLine": "Starter plan, finish setting up to make it yours",
     "freeLine": "Free to use. No card needed.",
-    "howLongIsTheEvent": "How long is the event?"
+    "howLongIsTheEvent": "How long is the event?",
+    "starterLineSentence": "{{line}}."
   },
   "planEditor": {
     "session": "Session {{fromCharCode}}",

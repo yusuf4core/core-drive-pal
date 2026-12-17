@@ -14,7 +14,7 @@ export function HowLink({ topic, centred = false }: { topic: HowTopic; centred?:
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", alignSelf: centred ? "center" : "flex-start", gap: space.xs, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
     >
       <CircleHelp size={16} color={c.accentText} />
-      <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>{HOW_TITLE}</Text>
+      <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>{HOW_TITLE()}</Text>
     </Pressable>
   );
 }

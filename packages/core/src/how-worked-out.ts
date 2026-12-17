@@ -16,7 +16,7 @@ import { CLOSE_SHARE } from "./workout-credit.ts";
 export const HOW_TOPICS = ["energy", "performance", "hydration", "recovery", "xp", "streak", "leagues", "muscles", "week"] as const;
 export type HowTopic = (typeof HOW_TOPICS)[number];
 
-export const HOW_TITLE = tx("train:howWorkedOut.title");
+export const HOW_TITLE = () => tx("train:howWorkedOut.title");
 
 export type HowTable = { title?: string; head?: string[]; rows: string[][] };
 export type HowSheet = {
@@ -61,7 +61,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
   switch (topic) {
     case "energy":
       return sheet({
-        lines: [ENERGY_FILLS, tx("train:howWorkedOut.theRingIsTheTwo"), tx("train:howWorkedOut.itClosesWhenYouReach")],
+        lines: [ENERGY_FILLS(), tx("train:howWorkedOut.theRingIsTheTwo"), tx("train:howWorkedOut.itClosesWhenYouReach")],
         tables: t ? [{ title: tx("train:howWorkedOut.yourTargetsToday"), rows: [["Calories", tx("train:howWorkedOut.kcal", { kcal: fmtInt(t.kcal) })], ["Protein", `${fmtInt(t.protein)} g`]] }] : [],
         notes: [tx("train:howWorkedOut.yourTargetsComeFromYour")],
       });

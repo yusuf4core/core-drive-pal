@@ -22,7 +22,7 @@ export async function sendReport(db: Db, r: { id: string; kind: ReportKind; body
   });
   if (saved.error) {
     if (screenshotPath) await db.storage.from("bug-screenshots").remove([screenshotPath]);
-    throw new Error(/rate|a lot of reports/i.test(saved.error.message) ? RATE_LIMITED : t("errors:api.notSent"));
+    throw new Error(/rate|a lot of reports/i.test(saved.error.message) ? RATE_LIMITED() : t("errors:api.notSent"));
   }
   const { data } = await db.functions.invoke<{ ok: boolean; emailed: boolean }>("bug-report", { body: { id: r.id } });
   return { id: r.id, emailed: data?.emailed ?? false };

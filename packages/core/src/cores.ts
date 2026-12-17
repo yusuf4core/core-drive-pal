@@ -11,7 +11,7 @@ export const RECOVERY_READY = 60;
 export const RECOVERY_SHARE = { sleep: 0.65, readiness: 0.35 } as const;
 
 /** What fills the Energy core, as the Fuel card and the Energy sheet both say it. */
-export const ENERGY_FILLS = t("fuel:cores.energyFills");
+export const ENERGY_FILLS = () => t("fuel:cores.energyFills");
 
 export type CoreId = "energy" | "performance" | "hydration" | "recovery";
 

@@ -110,7 +110,7 @@ export default function FuelScreen() {
         {targets ? (
           <View style={{ gap: space.xs }}>
             <EnergyOverNote kcal={day.total.kcal} kcalTarget={targets.kcal} />
-            <Text variant="caption" tone="muted">{ENERGY_FILLS}</Text>
+            <Text variant="caption" tone="muted">{ENERGY_FILLS()}</Text>
           </View>
         ) : null}
         {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}

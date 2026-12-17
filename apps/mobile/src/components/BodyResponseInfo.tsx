@@ -11,10 +11,10 @@ export function BodyResponseHeading() {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-      <Text variant="subheading" accessibilityRole="header" style={{ flex: 1 }}>{BODY_RESPONSE_QUESTION}</Text>
+      <Text variant="subheading" accessibilityRole="header" style={{ flex: 1 }}>{BODY_RESPONSE_QUESTION()}</Text>
       <IconButton icon={<Info size={20} color={c.accentText} />} label={t("screens:components.bodyResponseInfo.aboutThisQuestion")} onPress={() => setOpen(true)} />
       <Sheet visible={open} onClose={() => setOpen(false)} title={t("screens:components.bodyResponseInfo.aRoughGuide")}>
-        <Text>{BODY_RESPONSE_INFO}</Text>
+        <Text>{BODY_RESPONSE_INFO()}</Text>
         <Button label={t("screens:components.bodyResponseInfo.gotIt")} onPress={() => setOpen(false)} />
       </Sheet>
     </View>

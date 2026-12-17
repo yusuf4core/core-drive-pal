@@ -30,7 +30,7 @@ export default function MuscleDetail() {
   const levelText = r?.level ? LEVEL_LABELS[r.level] : r?.status === "needs-lift" ? t("screens:progress.muscleRegion.noLevelYet") : t("screens:progress.muscleRegion.notEnoughDataYet");
 
   return (
-    <SheetScreen title={REGION_LABELS[region]} subtitle={r?.basis === "volume" ? VOLUME_BASIS_NOTE : t("screens:progress.muscleRegion.fromYourBestLiftsIn")}>
+    <SheetScreen title={REGION_LABELS[region]} subtitle={r?.basis === "volume" ? VOLUME_BASIS_NOTE() : t("screens:progress.muscleRegion.fromYourBestLiftsIn")}>
       <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.inner, padding: space.lg, gap: space.xs }}>
         <Text variant="label" tone="muted">{r?.estimated ? t("screens:progress.muscleRegion.estimatedLevel") : t("screens:progress.muscleRegion.level")}</Text>
         <Text variant="title" tone="accent">{levelText}</Text>

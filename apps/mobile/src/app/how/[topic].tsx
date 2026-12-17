@@ -25,7 +25,7 @@ export default function HowSheetScreen() {
   });
 
   return (
-    <SheetScreen fit title={HOW_TITLE} subtitle={sheet.about}>
+    <SheetScreen fit title={HOW_TITLE()} subtitle={sheet.about}>
       <View style={{ gap: space.sm }}>
         {sheet.lines.map((line) => <Text key={line}>{line}</Text>)}
       </View>

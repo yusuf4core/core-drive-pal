@@ -80,7 +80,7 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
         <MuscleBody side={side} gender={gender} shades={shades} muted={empty} selected={picked} onPress={setPicked} />
         <Callout region={picked} colour={pickedRow?.level ? shadesFor[LEVEL_INDEX[pickedRow.level] - 1]! : null} text={pickedRow ? levelName(pickedRow) : ""} />
         {empty ? (
-          <Text tone="muted" align="center">{NOT_ENOUGH_DATA}</Text>
+          <Text tone="muted" align="center">{NOT_ENOUGH_DATA()}</Text>
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.md, rowGap: space.xs }}>
             {STRENGTH_LEVELS.map((l, i) => (
@@ -103,7 +103,7 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
         </View>
       </Card>
       <RegionList title={t("screens:progress.index.strength")} rows={strength} onOpen={open} />
-      <RegionList title={t("screens:progress.index.training")} note={VOLUME_BASIS_NOTE} rows={volume} onOpen={open} />
+      <RegionList title={t("screens:progress.index.training")} note={VOLUME_BASIS_NOTE()} rows={volume} onOpen={open} />
     </>
   );
 }

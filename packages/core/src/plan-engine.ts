@@ -1102,7 +1102,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
 }
 
 /** A deload week's programme summary, which is how the app knows the week is one. */
-export const DELOAD_SUMMARY = tx("plan:planEngine.deloadSummary");
+export const DELOAD_SUMMARY = () => tx("plan:planEngine.deloadSummary");
 /** The deload summary in every language, so a plan made in one is still recognised after a switch. */
 export const DELOAD_SUMMARIES = (): string[] => LANGUAGES.map((l) => translate(l.code, "plan:planEngine.deloadSummary"));
 

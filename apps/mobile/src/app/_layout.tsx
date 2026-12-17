@@ -207,6 +207,7 @@ function RootStack() {
           <Stack.Screen name="settings/index" />
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/units" />
+          <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/nutrition" />
           <Stack.Screen name="settings/notifications" />
           <Stack.Screen name="settings/help" />
@@ -304,6 +305,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
+        {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />

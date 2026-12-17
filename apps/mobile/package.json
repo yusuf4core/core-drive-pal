@@ -1,7 +1,7 @@
 {
   "name": "@4core/mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@4core/api": "workspace:*",
     "@4core/core": "workspace:*",

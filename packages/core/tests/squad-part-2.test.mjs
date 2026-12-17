@@ -226,8 +226,8 @@ describe("AI moderation verdicts", () => {
   });
 
   test("the sender reads a kind line", () => {
-    expect(HELD_COPY.message).toBe(KEEP_FRIENDLY);
-    expect(KEEP_FRIENDLY).toBe("That message wasn’t sent. Keep it friendly.");
+    expect(HELD_COPY.message).toBe(KEEP_FRIENDLY());
+    expect(KEEP_FRIENDLY()).toBe("That message wasn’t sent. Keep it friendly.");
     for (const line of Object.values(HELD_COPY)) expect(line).not.toMatch(/—|'/);
   });
 

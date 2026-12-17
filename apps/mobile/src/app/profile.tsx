@@ -8,7 +8,7 @@ import { THEME_LABEL } from "@4core/core/preferences";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Bell, ChevronLeft, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils } from "lucide-react-native";
+import { Bell, ChevronLeft, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { SettingsIcon } from "@/components/settings/SettingsIcon";
 import { ProfileSkeleton } from "@/components/Skeletons";
@@ -22,6 +22,7 @@ import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 import { locale } from "@4core/core/i18n";
+import { languagePickerShown, useLanguageName } from "@/components/LanguageList";
 
 export default function ProfileScreen() {
   const c = useColours();
@@ -33,6 +34,7 @@ export default function ProfileScreen() {
   const email = useAuth().session?.user.email ?? "";
   const photo = useProfilePhoto();
   const prefs = usePrefs();
+  const languageName = useLanguageName();
   const advanced = useAdvancedMode();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
@@ -78,13 +80,14 @@ export default function ProfileScreen() {
       <ListGroup title={t("screens:app.profile.progress")}>
         <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
-        {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
-        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
+        {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
+        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE()} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
       </ListGroup>
 
       <ListGroup title={t("screens:app.profile.settings")}>
         <ListRow icon={<SettingsIcon icon={User} />} label={t("screens:app.profile.account")} detail={email || t("screens:app.profile.emailPasswordAndYourData")} onPress={() => router.push("/settings/account")} />
         <ListRow icon={<SettingsIcon icon={Palette} />} label={t("screens:app.profile.appearance")} value={THEME_LABEL[prefs.theme]} onPress={() => router.push("/settings/appearance")} />
+        {languagePickerShown() ? <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:language.row")} value={languageName} onPress={() => router.push("/settings/language")} /> : null}
         <ListRow icon={<SettingsIcon icon={Ruler} />} label={t("screens:app.profile.unitsAndFormats")} value={`${u.weight}, ${u.distance}`} onPress={() => router.push("/settings/units")} />
         <ListRow icon={<SettingsIcon icon={Dumbbell} />} label={t("screens:app.profile.training")} detail={advanced ? t("screens:app.profile.advancedModeOn") : t("screens:app.profile.planRestAndWarmUps")} onPress={() => router.push("/settings/training")} />
         <ListRow icon={<SettingsIcon icon={Utensils} />} label={t("screens:app.profile.nutrition")} detail={t("screens:app.profile.targetsAndWater")} onPress={() => router.push("/settings/nutrition")} />
@@ -97,6 +100,12 @@ export default function ProfileScreen() {
         <ListRow icon={<SettingsIcon icon={CreditCard} />} label={t("screens:app.profile.subscription")} detail={t("screens:app.profile.n4corePlus")} onPress={() => router.push("/settings/subscription")} />
         <ListRow icon={<SettingsIcon icon={Info} />} label={t("screens:app.profile.about")} detail={t("screens:app.profile.versionTermsAndLicences")} onPress={() => router.push("/settings/about")} />
       </ListGroup>
+
+      {__DEV__ ? (
+        <ListGroup title={t("screens:dev.developer")}>
+          <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:dev.languageTools")} detail={t("screens:dev.languageToolsDetail")} onPress={() => router.push("/dev/language")} />
+        </ListGroup>
+      ) : null}
 
       <ListGroup>
         <ListRow label={t("screens:app.profile.signOut")} destructive onPress={() => confirmSignOut(() => toast(t("errors:app.profile.couldNotSignOutTry"), "error"))} />

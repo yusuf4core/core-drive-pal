@@ -61,6 +61,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "expo-router",
+    // The languages the app has, so iOS and Android offer them per app. Add each new one here (docs/languages.md).
+    ["expo-localization", { supportedLocales: { ios: ["en"], android: ["en"] } }],
     [
       "expo-image-picker",
       {

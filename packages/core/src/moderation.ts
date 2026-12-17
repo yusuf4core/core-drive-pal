@@ -11,8 +11,8 @@ export const CAPTION_MAX = 500;
 export const TITLE_MAX = 80;
 export const COMMENT_MAX = 300;
 
-export const KEEP_FRIENDLY = t("errors:squad.keepFriendly");
-export const NO_CONTACT_DETAILS = t("errors:squad.noContactDetails");
+export const KEEP_FRIENDLY = () => t("errors:squad.keepFriendly");
+export const NO_CONTACT_DETAILS = () => t("errors:squad.noContactDetails");
 
 /** Shown to someone whose words suggest they may hurt themself. Free, UK, at any hour. */
 export const SUPPORT_NOTE = {
@@ -82,14 +82,14 @@ export function moderateText(raw: string, age: number): TextVerdict {
   const text = raw.normalize("NFKC").replace(/[­​-‏‪-‮⁠﻿]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   const lower = text.toLowerCase();
   const words = text.split(/[^\p{L}\p{N}@$!*'’]+/u).filter(Boolean);
-  if (words.some((w) => isWord(w, STRONG_SET)) || spelledOut(text).some((w) => isWord(w, STRONG_SET)) || PHRASES.some((p) => p.test(lower))) return { ok: false, reason: KEEP_FRIENDLY };
+  if (words.some((w) => isWord(w, STRONG_SET)) || spelledOut(text).some((w) => isWord(w, STRONG_SET)) || PHRASES.some((p) => p.test(lower))) return { ok: false, reason: KEEP_FRIENDLY() };
   const selfHarm = SELF_HARM.some((p) => p.test(lower));
   const safety = safetyCheck(lower);
   // Self-harm help comes first when both apply: Samaritans is on both notes.
   const support: SupportKind | null = selfHarm ? "self-harm" : safety.support;
   const first = safety.held[0];
   if (first) return { ok: false, reason: TOPIC_COPY[first], hold: safety.held, ...(support ? { support } : {}) };
-  if (age < 18 && CONTACT.some((p) => p.test(text))) return { ok: false, reason: NO_CONTACT_DETAILS };
+  if (age < 18 && CONTACT.some((p) => p.test(text))) return { ok: false, reason: NO_CONTACT_DETAILS() };
   const out = text.replace(/[\p{L}\p{N}@$!]+/gu, (w) => (isWord(w, MILD_SET) ? `${w[0]}${"*".repeat(w.length - 1)}` : w));
   return { ok: true, text: out, masked: out !== text, support };
 }
@@ -160,7 +160,7 @@ export function topicVerdict(hold: readonly SafetyTopic[], support: SupportKind 
 
 /** What the sender reads when their words are held. Kind, short and never accusing. */
 export const HELD_COPY = {
-  message: KEEP_FRIENDLY,
+  get message() { return KEEP_FRIENDLY(); },
   get post() { return t("squad:moderation.thatPostWasnTShared"); },
   get comment() { return t("squad:moderation.thatCommentWasnTPosted"); },
   get group() { return t("squad:moderation.thatNameOrDescriptionCan"); },
@@ -173,7 +173,7 @@ export type HeldKind = keyof typeof HELD_COPY;
 
 /** Under 16s can't post photos, whatever their settings say. */
 export const PHOTOS_MIN_AGE = 16;
-export const NO_PHOTOS_UNDER_16 = t("errors:squad.noPhotosUnder16");
+export const NO_PHOTOS_UNDER_16 = () => t("errors:squad.noPhotosUnder16");
 
 // ---------------------------------------------------------------- The moderation queue
 

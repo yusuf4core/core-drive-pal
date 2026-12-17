@@ -13,8 +13,8 @@ export const BODY_RESPONSES: ReadonlyArray<{ id: BodyResponse; label: string }> 
   { id: "not-sure", get label() { return t("train:bodyResponse.notSure"); } },
 ];
 
-export const BODY_RESPONSE_QUESTION = t("train:bodyResponse.question");
-export const BODY_RESPONSE_INFO = t("train:bodyResponse.info");
+export const BODY_RESPONSE_QUESTION = () => t("train:bodyResponse.question");
+export const BODY_RESPONSE_INFO = () => t("train:bodyResponse.info");
 
 export const isBodyResponse = (x: unknown): x is BodyResponse => BODY_RESPONSES.some((r) => r.id === x);
 

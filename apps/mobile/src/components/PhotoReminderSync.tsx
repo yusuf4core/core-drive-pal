@@ -20,7 +20,7 @@ export async function schedulePhotoReminder(on: boolean, lastPhotoDay: string | 
   const date = new Date(`${nextReminderDate(lastPhotoDay, localDateKey())}T09:00:00`);
   await Notifications.scheduleNotificationAsync({
     identifier: ID,
-    content: { title: REMINDER_TITLE, body: REMINDER_BODY, data: { url: "/progress?tab=photos" } },
+    content: { title: REMINDER_TITLE(), body: REMINDER_BODY(), data: { url: "/progress?tab=photos" } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
   }).catch(() => undefined);
 }

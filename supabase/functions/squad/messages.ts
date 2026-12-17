@@ -49,7 +49,7 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
 
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const sent = await admin.from("messages").select("id", { count: "exact", head: true }).eq("user_id", me.id).gte("created_at", hourAgo);
-  if ((sent.count ?? 0) >= MESSAGES_AN_HOUR) return no(TOO_MANY_MESSAGES);
+  if ((sent.count ?? 0) >= MESSAGES_AN_HOUR) return no(TOO_MANY_MESSAGES());
 
   let words: string;
   let mark: string;

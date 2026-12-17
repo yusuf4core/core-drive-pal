@@ -19,5 +19,6 @@ export * from "./keyboard";
 export * from "./motion";
 export * from "./PressableScale";
 export * from "./Skeleton";
+export * from "./direction";
 export * from "./ListItem";
 export * from "./CountUp";
