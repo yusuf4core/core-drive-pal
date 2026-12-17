@@ -3,7 +3,7 @@
 Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in
 `tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.
 
-215 exercises: 23 done, 0 failed, 192 not started.
+215 exercises: 25 done, 0 failed, 190 not started.
 
 The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read
 as the big compound lifts and the bodyweight basics, which is the proving set.
@@ -87,7 +87,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Rope tricep pushdown | `rope-tricep-pushdown` | cable | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
 | Overhead cable tricep extension | `overhead-cable-ext` | cable | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
 | Dumbbell overhead tricep extension | `db-overhead-tricep` | dumbbell | not started | No finished clip in this family (tricep) to start from. |
-| EZ-bar skullcrusher | `skullcrusher` | barbell | not started | No finished clip in this family (tricep) to start from. |
+| EZ-bar skullcrusher | `skullcrusher` | barbell | done | Clip `lying-triceps-extension`. |
 | Close-grip barbell bench press | `close-grip-bench` | barbell | done | Clip `close-grip-bench`. |
 | Bench tricep dip | `bench-dip` | bodyweight | not started | No finished clip in this family (dip) to start from. |
 | Diamond push-up | `diamond-push-up` | bodyweight | not started | Could start from `push-up`. |
@@ -129,7 +129,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | dumbbell | not started | No finished clip in this family (calf) to start from. |
 | Leg press calf raise | `leg-press-calf-raise` | machine | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
 | Barbell hip thrust | `hip-thrust` | barbell | done | Clip `hip-thrust`. |
-| Bodyweight glute bridge | `glute-bridge` | bodyweight | not started | Could start from `romanian-deadlift`. |
+| Bodyweight glute bridge | `glute-bridge` | bodyweight | done | Clip `glute-bridge`. |
 | Single-leg glute bridge | `single-leg-bridge` | bodyweight | not started | Could start from `romanian-deadlift`. |
 | Cable pull-through | `cable-pull-through` | cable | not started | Could start from `romanian-deadlift`. Needs a cable kit modelled. |
 | Kettlebell swing | `kb-swing` | kettlebell | not started | Could start from `romanian-deadlift`. Needs a kettlebell kit modelled. |

@@ -254,6 +254,27 @@ def rules(ck):
         slower_down,
     ]
 
+    upper_arm_upright = sides(lambda x, s: from_vertical(sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}"))))
+    R["lying-triceps-extension"] = [
+        key("Lockout over the shoulder joints (cm, + towards the head)", "top", lambda x: (x["bar"][1] - sh_y(x)) * 100, -4, 4),
+        key("Elbows straight at the top", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        key("Elbows bend past a right angle at the bottom", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 90, 130),
+        key("Bar comes down to the forehead or just behind the head (cm gap)", "bottom", lambda x: X(x, "bar_head_cm"), 1, 6),
+        every("Bar clears the head (cm)", lambda x: X(x, "bar_head_cm"), 1, 999),
+        every("Upper arms stay close to upright (° from vertical)", upper_arm_upright, 0, 20),
+        every("Elbows shoulder width apart (cm outside the shoulder joints)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -6, 6),
+        moved("Only the forearms move: shoulder joints stay put (cm)", ["shoulder_l", "shoulder_r"], 3.0),
+        every("Upper back on the bench (cm)", lambda x: X(x, "bench_back_cm"), -1.5, 1.0),
+        every("Hips on the bench (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
+        every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
+        *feet,
+        every("Knees bent, feet under them", sides(lambda x, s: A(x, f"knee_{s}")), 75, 105),
+        every("Hands in line with the shoulders (grip width / shoulder width)", grip_ratio, 0.9, 1.15),
+        closed,
+        slower_down,
+    ]
+
     R["goblet-squat"] = [
         key("Hips below the knees at the bottom (° the thighs sit above level: below 0 is past level)", "bottom", thigh_level, -15, 0),
         peak("Knee flexion at the bottom", sides(lambda x, s: A(x, f"knee_{s}")), 115, 140),
@@ -311,6 +332,26 @@ def rules(ck):
         every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
         *feet,
         every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
+    R["glute-bridge"] = [
+        key("Shoulders, hips and knees in one line at the top: hip angle", "top", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
+        every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
+        key("Hips lifted at the top (cm off the floor)", "top", lambda x: X(x, "hips_floor_cm"), 10, 999),
+        key("Hips back on the floor at the bottom (cm gap)", "bottom", lambda x: X(x, "hips_floor_cm"), -0.8, 1.5),
+        every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
+        every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
+        key("Shins upright at the top (° from vertical)", "top",
+            sides(lambda x, s: from_vertical(sub(J(x, f"knee_{s}"), J(x, f"ankle_{s}")))), 0, 10),
+        # No knee angle rule. The first draft copied the hip thrust's "knees near a right angle at the top", which cannot
+        # hold with the shoulders on the floor: the line from shoulders to knees slopes about 30 degrees, so upright shins
+        # put the knees about 30 degrees past a right angle. No source gives a knee angle for this exercise.
+        every("Feet hip width apart (ankle width / shoulder joint width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / 2 / META["shoulder_x"], 0.4, 0.8),
+        *feet,
+        every("Knees stay over the feet (cm outside the ankle)", sides(lambda x, s: A(x, f"knee_out_{s}")), -4, 6),
+        moved("Hands stay put on the floor: wrist and knuckle drift (cm)", ["wrist_l", "wrist_r", "hand_l", "hand_r"], 0.3),
+        every("Palms flat on the floor (cm, lowest point of the hands)", lambda x: X(x, "low_hand_cm"), -0.6, 0.5),
         slower_down,
     ]
     R["chin-up"] = [

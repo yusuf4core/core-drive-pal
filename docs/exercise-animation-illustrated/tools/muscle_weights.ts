@@ -30,6 +30,8 @@ const LIBRARY: Record<string, string> = {
   "goblet-squat": "goblet-squat",
   "lateral-raise": "lateral-raise",
   "chin-up": "chin-up",
+  "lying-triceps-extension": "skullcrusher",
+  "glute-bridge": "glute-bridge",
   "seated-dumbbell-press": "seated-db-press",
   "front-raise": "front-raise-db",
   "dumbbell-bench-press": "db-bench-press",

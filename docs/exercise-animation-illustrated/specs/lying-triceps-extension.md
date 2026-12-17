@@ -1,0 +1,77 @@
+# Lying triceps extension (skullcrusher)
+
+Status: **needs coach review**. Clip id: `lying-triceps-extension`. Library entry: `skullcrusher`. Bodies: male and female.
+Evidence: written guidance (ACE) and measured muscle activity in the dumbbell version (Alves 2018, abstract). Neither gives joint angles.
+
+## Positions
+
+- **Start:** lying on a flat bench, feet flat on the floor, head, shoulders and hips on the bench. The bar is held overhand (palms towards the feet) above the face, elbows straight.
+- **Lower:** the elbows bend and the bar comes down towards the forehead, or just behind the head. The upper arms stay upright and the elbows stay shoulder width apart.
+- **Press:** the elbows straighten until the bar is back over the face. Only the forearms move.
+
+## Bar or hand path
+
+An arc about the elbows, from over the shoulder joints down to just behind the top of the head.
+
+## Tempo
+
+1.8 s down, 0.3 s at the bottom, 1.2 s up, 0.5 s at the top. Loop 3.8 s. Every move eases in and out. Lowering is never faster than lifting. ACE gives no numbers: these are mine.
+
+## Breathing cue points
+
+- In on the way down (frame 0 to 1.8 s).
+- Out on the press (2.1 to 3.3 s).
+
+From ACE: breathe in while lowering, out while pressing back up.
+
+## Common faults the clip avoids
+
+- Elbows flaring wider than the shoulders.
+- Upper arms swinging, which turns it into a pullover or a press.
+- Dropping the bar towards the face.
+- Hips or head lifting off the bench.
+
+## On these characters
+
+- **The bar.** The library entry is the EZ-bar skullcrusher. Only a straight bar is modelled, with the same plates as the bench press, and ACE’s page is the straight-bar version. An EZ bar and smaller plates would look more like what people use.
+- **Where the bar stops.** 2.5 cm (him) and 2.6 cm (her) off the top of the head, 34 to 36 cm towards the head from the shoulder joints and 18 to 19 cm above the pad. That is ACE’s “slightly behind the head”, not the forehead.
+- **Elbows.** 5° to 6° short of straight at the top, bent 111° to 115° at the bottom. The bottom is set by the bar reaching the head, with a stop at 118°.
+- **Upper arms.** They tip 10° to 11° towards the head as the bar comes down. ACE asks for upright. My rule allows 20°.
+- **Grip.** Shoulder width, as the close-grip bench press. ACE gives the elbows’ width, not the hands’.
+- **How the path is solved.** The bar swings about the elbows, and its distance from them is set frame by frame so both elbows bend evenly. Drawn as a plain arc, his left arm ran out of reach for seven frames near the top and then jumped 11 mm, which the no-joint-jumps rule caught. The rule was not changed.
+- Alves 2018 measured the triceps in the lying and overhead dumbbell versions in 21 trained men. According to PubMed, the first and middle thirds of the lift were more active than the last, and the two exercises loaded the muscle alike. It gives no positions.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| Lockout over the shoulder joints (cm, + towards the head) | 0.0 | 0.0 | -4 to 4 at top |
+| Elbows straight at the top | 4.8 to 5.9 | 5.0 to 5.4 | 0 to 12 at top |
+| Elbows bend past a right angle at the bottom | 111 to 113 | 113 to 115 | 90 to 130 at bottom |
+| Bar comes down to the forehead or just behind the head (cm gap) | 2.5 | 2.6 | 1 to 6 at bottom |
+| Bar clears the head (cm) | 2.5 to 49 | 2.6 to 44 | 1 to 999, every frame |
+| Upper arms stay close to upright (° from vertical) | 0.4 to 11 | 1.4 to 11 | 0 to 20, every frame |
+| Elbows shoulder width apart (cm outside the shoulder joints) | 0.1 to 1.4 | 0.4 to 1.7 | -6 to 6, every frame |
+| Only the forearms move: shoulder joints stay put (cm) | 1.0 | 0.7 | at most 3.0 |
+| Upper back on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Hips on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
+| Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Knees bent, feet under them | 90 to 90 | 90 to 90 | 75 to 105, every frame |
+| Hands in line with the shoulders (grip width / shoulder width) | 1.0 to 1.0 | 1.0 to 1.0 | 0.9 to 1.15, every frame |
+| Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
+| Lowering is slower than lifting | 1.8 s down, 1.2 s up | 1.8 s down, 1.2 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 185°/s (lowerarm_r, frame 81) | 188°/s (lowerarm_l, frame 81) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+<!-- checks:end -->
+
+## Sources
+
+- ACE Exercise Library: lying barbell triceps extensions. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/36/lying-barbell-triceps-extensions/). Read 17 December 2026.
+- Alves D, Matta T, Oliveira L. Effect of shoulder position on triceps brachii heads activity in dumbbell elbow extension exercises. *J Sports Med Phys Fitness* 2018;58(9):1247-1252. [PubMed](https://pubmed.ncbi.nlm.nih.gov/28677940/), [doi:10.23736/S0022-4707.17.06849-9](https://doi.org/10.23736/S0022-4707.17.06849-9). Abstract read.

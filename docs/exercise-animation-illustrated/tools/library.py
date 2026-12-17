@@ -290,9 +290,11 @@ def kit_materials():
 # ---------------------------------------------------------------------------------------------------------------------
 # Bench press
 
-def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None):
+def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None, skull=False):
     """dumbbells: (grip at the top, grip at the bottom) as multiples of the shoulder joints' width, for a dumbbell in
-    each hand instead of the bar. The hands come together a little as they rise."""
+    each hand instead of the bar. The hands come together a little as they rise.
+    skull: the lying triceps extension. From the same lockout the elbows bend and the bar comes down towards the
+    forehead, the upper arms staying close to upright."""
     P, B = c.P, c.B
     bar = p.Barbell(c.female)
     if dumbbells:
@@ -370,8 +372,16 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
     print("BENCH lean %.1f arch %.2f neck %.1f back %.1f hips %.1f cm over the pad, hair flattened at %d points" % (
         st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
 
+    # The palms face the feet under a bar held over the chest. In the triceps extension they stay square to the
+    # forearms, so they turn to face the ceiling as the forearms come down (st["k"]: how far down, 0 to 1).
+    st["k"] = 0.0
+
     def arms(b, gx=None):
-        bar_hands(c, b, gx or grip_x, st["tilt"], bar.r, (0, -1, 0.15), pole)
+        hint = (0, -1, 0.15)
+        if skull and "th1" in st:
+            th = lerp(st["th0"], st["th1"], st["k"])
+            hint = (0, -math.cos(th), math.sin(th) + 0.15)
+        bar_hands(c, b, gx or grip_x, st["tilt"], bar.r, hint, pole)
 
     def db_at(b, gx):
         return {f"db_{sd}": Matrix.Translation((sx * gx, b.y, b.z + sx * st["tilt"])) for sd, sx in (("l", 1), ("r", -1))}
@@ -400,7 +410,75 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
     top = settle(c, lambda: at_top(zt))
     y_bot = shoulders(P).y - TOUCH
     bot = Vector((0, y_bot, top.z - 0.30))
-    for _ in range(3):
+    if skull:
+        # The bar swings about the elbows, which stay over the shoulders: from the side, the elbow joint sits `a` from
+        # the shoulder joint and the bar `R` from the elbow. The upper arms tip 10 degrees towards the head as the
+        # bar comes down, and the forearms fold until the bar is 2.5 cm off the head or the elbows reach 118 degrees.
+        S0 = shoulders(P)
+        E0 = (P.head("lowerarm_l") + P.head("lowerarm_r")) / 2
+        a, al0 = math.hypot(E0.y - S0.y, E0.z - S0.z), math.atan2(E0.y - S0.y, E0.z - S0.z)
+        R, th0 = math.hypot(top.y - E0.y, top.z - E0.z), math.atan2(top.y - E0.y, top.z - E0.z)
+        AL1 = D(10.0)
+
+        def bar_at(k, th1):
+            # Towards the head it is measured from the shoulder joints as they are now, and its height from where
+            # they were at the lockout: exactly how the lockout itself was solved. The shoulder rhythm shifts the
+            # joints a few millimetres as it settles, and nearly straight arms are at their limit within that.
+            al, th, sh = lerp(al0, AL1, k), lerp(th0, th1, k), shoulders(P)
+            return Vector((0, sh.y + a * math.sin(al) + R * math.sin(th), S0.z + a * math.cos(al) + R * math.cos(th)))
+
+        st["th0"] = th0
+
+        def head_gap(th):
+            st["th1"], st["k"] = th, 1.0
+
+            def go():
+                trunk()
+                b = bar_at(1.0, th)
+                arms(b)
+                return b
+            b = settle(c, go)
+            pts, cats, kinds = points(c)
+            hd = (cats == "head") & (np.abs(pts[:, 0]) < grip_x - 0.05)
+            return float(np.hypot(pts[hd, 1] - b.y, pts[hd, 2] - b.z).min()) - bar.r
+
+        th1, step = th0, D(2.0)
+        for _ in range(90):
+            gap = head_gap(th1 + step)
+            if gap < 0.025 or elbow_flex(P, "l") > 118.0:
+                if step < D(0.3):
+                    break
+                step /= 2
+                continue
+            th1 += step
+        gap = head_gap(th1)
+        bot = bar_at(1.0, th1)
+        st["f1"] = min(elbow_flex(P, "l"), elbow_flex(P, "r"))
+        st["k"] = 0.0
+        settle(c, lambda: at_top(zt))
+        st["f0"] = min(elbow_flex(P, "l"), elbow_flex(P, "r"))
+
+        def skull_bar(k):
+            """The bar on that swing, at the distance from the elbows that bends them evenly from the lockout to the
+            bottom. (Arms 5 degrees short of straight have half a millimetre of reach to spare: on the drawn arc
+            alone, one arm ran out of it for a few frames and then caught up in a jump.)"""
+            al, th, sh = lerp(al0, AL1, k), lerp(th0, th1, k), shoulders(P)
+            ey, ez = sh.y + a * math.sin(al), S0.z + a * math.cos(al)
+            want = lerp(st["f0"], st["f1"], k)
+            at = lambda r: Vector((0, ey + r * math.sin(th), ez + r * math.cos(th)))
+
+            def short(r):
+                trunk()
+                arms(at(r))
+                return min(elbow_flex(P, "l"), elbow_flex(P, "r")) - want
+
+            lo, hi = R - 0.03, R + 0.01
+            r = p.bisect(short, lo, hi, iters=16) if short(lo) > 0 and short(hi) < 0 else R
+            trunk()
+            return at(r)
+        print("SKULL upper arm %.3f at %.1f to %.1f degrees, bar %.3f from the elbows at %.1f to %.1f degrees, elbows %.0f, "
+              "bar %.1f cm off the head" % (a, R2D(al0), R2D(AL1), R, R2D(th0), R2D(st["th1"]), st["f1"], gap * 100))
+    for _ in range(0 if skull else 3):
         def at_bot():
             trunk()
             arms(bot, wide_x)
@@ -420,6 +498,9 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
     def pose(u, f=None):
         trunk()
         b = Vector((0, lerp(top.y, bot.y, math.sin(u * math.pi / 2)), lerp(top.z, bot.z, u)))
+        if skull:
+            st["k"] = u
+            b = skull_bar(u)
         if dumbbells:
             gx = lerp(grip_x, wide_x, smoothstep(u, 0.0, 1.0))
             arms(b, gx)
@@ -437,6 +518,10 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
         h = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
         out = {"bench_back_cm": (pts[up, 2].min() - H) * 100, "bench_hips_cm": (pts[g, 2].min() - H) * 100,
                "bench_head_cm": (pts[h, 2].min() - H) * 100}
+        if skull:
+            bb = info["bar"]
+            hd = (cats == "head") & (np.abs(pts[:, 0]) < grip_x - 0.05)
+            out["bar_head_cm"] = (float(np.hypot(pts[hd, 1] - bb.y, pts[hd, 2] - bb.z).min()) - bar.r) * 100
         if dumbbells:
             both = [dumbbell_gaps(m, pts, cats, bar.r, head_r, head_l, reach_in) for m in info["props"].values()]
             bb = info["bar"]
@@ -2060,6 +2145,178 @@ def make_seated_dumbbell_press(c):
     return pose, extra, r
 
 
+def make_glute_bridge(c):
+    """Glute bridge (ACE): lying on the back, knees bent, feet flat and hip width apart, arms by the sides. The hips
+    are pressed up until shoulders, hips and knees are in one line, and no higher."""
+    P, B = c.P, c.B
+    hand_frames(c)
+    toe_out, half = 4.0, B.hip.x * 1.3
+    SHIN, IN = -6.0, 0.005  # the knees this far behind the ankles at the top; the body sinks this far into the mat
+    kz = c.ank_z + B.shank * math.cos(D(SHIN))
+    occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
+    st = {"ay": 0.0}
+
+    def trunk(lean, neck, hz, head=None):
+        """Lying back: the shoulder joints stay over y = 0 while the hips rise and fall."""
+        head = neck * 0.3 if head is None else head
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hz)), lean, neck=neck, head=head)
+        sy = shoulders(P).y
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, -sy, hz)), lean, neck=neck, head=head)
+
+    def lows():
+        pts, cats, kinds = points(c)
+        on = (cats == "trunk") & np.isin(kinds, ["body", "top", "shorts"])
+        hy = P.head("thigh_l").y
+        up, gl = on & (pts[:, 1] > hy + 0.28), on & (pts[:, 1] < hy + 0.10)
+        hd = (cats == "head") & (kinds == "body")
+        return float(pts[up, 2].min()), float(pts[gl, 2].min()), float(pts[on, 2].min()), float(pts[hd, 2].min())
+
+    def legs():
+        # Knees straight up from the line of hip and ankle: lying down, the standing solver's forward is the ceiling.
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, st["ay"], c.ank_z))
+            p.leg_ik(P, side, ank, Vector((0, 0, 1)))
+            p.place_foot(P, B, side, ank, toe_out)
+
+    def rest(lean, flat, rounds=3):
+        """The hip height that keeps the lowest point of the trunk in the mat's surface at this trunk angle, and the
+        neck bend that keeps the back of the head on it (each moves the other a little). Lying flat, the head takes
+        its share of the bend; from there the head keeps the angle to the floor it had lying flat, so it rests on the
+        same patch of hair throughout. Returns (hip height, neck, head)."""
+        hz, neck = 0.3, 0.0
+        nose = (lambda n: None) if flat else (lambda n: st["nose"] - lean - n)
+        for _ in range(rounds):
+            trunk(lean, neck, hz, nose(neck))
+            legs()
+            hz -= lows()[2] + IN
+
+            def nod(n):
+                trunk(lean, n, hz, nose(n))
+                return (P.matrix("head") @ occiput).z - 0.004
+
+            neck = p.bisect(nod, -30.0, 50.0, iters=12) if nod(-30.0) * nod(50.0) < 0 else \
+                min((abs(nod(n)), n) for n in range(-30, 51, 5))[1]
+        if flat:
+            st["nose"] = lean + neck * 1.3
+        return hz, neck, neck * 0.3 if flat else nose(neck)
+
+    # Flat: upper back and hips both on the mat.
+    def tilt(lean):
+        trunk(lean, 0.0, 0.3)
+        legs()
+        zu, zg, _, _ = lows()
+        return zu - zg
+
+    def line(lean):
+        lying(lean)
+        hip = P.head("thigh_l")
+        run = math.sqrt(max(B.thigh ** 2 - (kz - hip.z) ** 2 - (half - hip.x) ** 2, 0.01))
+        st["ay"] = hip.y - run + B.shank * math.sin(D(SHIN))
+        legs()
+        worst = -99.0
+        for sd in "lr":
+            hip, knee, sh = P.head(f"thigh_{sd}"), P.head(f"calf_{sd}"), P.head(f"upperarm_{sd}")
+            worst = max(worst, R2D(math.atan2(knee.z - hip.z, hip.y - knee.y)) - R2D(math.atan2(hip.z - sh.z, sh.y - hip.y)))
+        return worst - 2.0
+
+    # The feet are placed from the top position and the body's rest on the mat is found with the legs bent, so the two
+    # are solved in turn. Top: shoulders, hips and knees in one line (the hips 2 degrees short of it).
+    trunk(-88.0, 0.0, 0.1)
+    st["ay"] = P.head("thigh_l").y - B.thigh * 0.75
+    for rnd in range(3):
+        FLAT = p.bisect(tilt, -100.0, -78.0, iters=10)
+        grid = [FLAT - 4.0 * i for i in range(12)]
+        tab = [rest(lean, i == 0) for i, lean in enumerate(grid)]
+        xs, tab_h, tab_n, tab_d = [-g for g in grid], [t[0] for t in tab], [t[1] for t in tab], [t[2] for t in tab]
+
+        def lying(lean):
+            trunk(lean, float(np.interp(-lean, xs, tab_n)), float(np.interp(-lean, xs, tab_h)), float(np.interp(-lean, xs, tab_d)))
+
+        ay = st["ay"]
+        TOP = p.bisect(line, grid[-1], FLAT, iters=16)
+        line(TOP)
+        if abs(st["ay"] - ay) < 0.004:
+            break
+
+    # Hands flat on the mat beside the hips, where the arms reach with the elbows a little bent; they stay there.
+    lying(FLAT)
+    legs()
+    pts, cats, kinds = points(c)
+    sh = {sd: P.head(f"upperarm_{sd}") for sd in "lr"}
+    d = straight_reach(c, 150.0)
+    wz = {sd: c.palm[sd][2] - 0.001 for sd in "lr"}
+    wrist = {}
+
+    st["lift"] = 8.0  # the elbows point out to the sides and this far up, so the arms lie on the mat, not in it
+
+    def arms():
+        a = D(st["lift"])
+        for side, sx in (("l", 1), ("r", -1)):
+            p.arm_ik(P, side, wrist[side], Vector((sx * math.cos(a), 0, math.sin(a))))
+            flat_hand(c, side, yaw_out=0.0)
+
+    for rnd in range(2):
+        for side, sx in (("l", 1), ("r", -1)):
+            wy = sh[side].y - d * 0.97
+            near = np.isin(cats, ["trunk", "leg"]) & (np.abs(pts[:, 1] - (wy - 0.08)) < 0.12) & (pts[:, 2] < 0.12)
+            wx = max(abs(sh[side].x), float(np.abs(pts[near, 0]).max()) + 0.065)
+            dx, dz = wx - abs(sh[side].x), sh[side].z - wz[side]
+            wrist[side] = Vector((sx * wx, sh[side].y - math.sqrt(d * d - dx * dx - dz * dz), wz[side]))
+        lying(FLAT)
+        legs()
+        arms()
+        hp, hc, _ = points(c)
+        for side, sx in (("l", 1), ("r", -1)):
+            wz[side] -= float(hp[(hc == "hand") & (hp[:, 0] * sx > 0), 2].min()) + 0.002
+
+    # Hair under the head is pressed flat on the mat: where it lies lying flat, then what is still under at the top.
+    lying(FLAT)
+    flat = flatten_onto(c, 0.002)
+    lying(TOP)
+    flat += flatten_onto(c, 0.002)
+    lying(FLAT)
+    allp, allc, _ = eval_points(c)
+    make_mat(st["ay"] - 0.30, float(allp[allc == "head", 1].max()) + 0.12, 0.66)
+
+    def body(u):
+        lying(lerp(FLAT, TOP, u))
+        legs()
+        arms()
+
+    for lift in (8.0, 16.0, 24.0, 32.0, 40.0, 50.0, 60.0, 70.0):
+        st["lift"], low = lift, 1.0
+        for u in (0.0, 0.5, 1.0):
+            body(u)
+            ap, ac, _ = points(c)
+            low = min(low, float(ap[np.isin(ac, ["upperarm", "forearm"]), 2].min()))
+        if low >= -0.003:
+            break
+    print("BRIDGE elbows %.0f degrees up, arms' lowest point %.1f cm" % (st["lift"], low * 100))
+    body(0.0)
+    k0 = 180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l"))
+    body(1.0)
+    print("BRIDGE flat %.1f top %.1f (%.0f degrees up), hips %.3f to %.3f, neck %.0f to %.0f, knees %.0f to %.0f, hair "
+          "flattened at %d points" % (FLAT, TOP, FLAT - TOP, float(np.interp(-FLAT, xs, tab_h)), float(np.interp(-TOP, xs, tab_h)),
+                                      float(np.interp(-FLAT, xs, tab_n)), float(np.interp(-TOP, xs, tab_n)), k0,
+                                      180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")), flat))
+
+    def pose(u, f=None):
+        body(u)
+        return {"hands": 1.0}
+
+    def extra(info, pts, cats, kinds):
+        on = (cats == "trunk") & np.isin(kinds, ["body", "top", "shorts"])
+        hy = P.head("thigh_l").y
+        hd = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
+        return {"back_floor_cm": float(pts[on & (pts[:, 1] > hy + 0.28), 2].min()) * 100,
+                "hips_floor_cm": float(pts[on & (pts[:, 1] < hy + 0.10), 2].min()) * 100,
+                "head_floor_cm": float(pts[hd, 2].min()) * 100}
+
+    return pose, extra, 0.014
+
+
 def make_chin_up(c):
     """Chin-up: the pilot's pull-up (its bar, hang, rise, drift behind the bar and legs) with an underhand grip at
     shoulder width, palms facing the lifter, and the elbows coming down in front of the body."""
@@ -2146,6 +2403,10 @@ def make_dumbbell_bench_press(c):
 
 def make_close_grip_bench(c):
     return make_bench_press(c, grip=1.0, touch=0.22, pole=(0.05, -0.8, -1))
+
+
+def make_lying_triceps_extension(c):
+    return make_bench_press(c, grip=1.0, pole=(0.05, -0.5, 1.0), skull=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2366,6 +2627,12 @@ EXERCISES.update({
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
     },
+    "lying-triceps-extension": {
+        "make": make_lying_triceps_extension,
+        "steps": [("lower", 1.8, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.2, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
+    },
     "goblet-squat": {
         "make": make_goblet_squat,
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("ascent", 1.3, "concentric", 0.0),
@@ -2377,6 +2644,12 @@ EXERCISES.update({
         "steps": [("press", 1.2, "concentric", 1.0), ("top", 0.4, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
                   ("bottom", 0.4, "hold", 0.0)],
         "camera": (40, 10, 4.1, 50), "target": (0, -0.05, 0.92), "poster": 0.3,
+    },
+    "glute-bridge": {
+        "make": make_glute_bridge,
+        "steps": [("lift", 1.2, "concentric", 1.0), ("top", 0.6, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
+                  ("bottom", 0.4, "hold", 0.0)],
+        "camera": (58, 14, 3.9, 50), "target": (0, -0.35, 0.28), "poster": 0.3,
     },
     "chin-up": {
         "make": make_chin_up,
