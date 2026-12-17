@@ -271,10 +271,11 @@ millimetres from side to side), so the solvers measure each side on its own.
 ### Exercises
 
 `tools/library.py` holds the exercises beyond the pilot’s three: timing, pose solvers, simple equipment in the style
-of the bar and rack (flat bench, dumbbells, mat, pulldown machine, hip thrust bench and bar pad), cameras and
+of the bar and rack (flat bench, dumbbells, mat, pulldown machine, hip thrust bench and bar pad, seat with a back), cameras and
 per-frame measures. `tools/library_checks.py` holds their rules, and `tools/checks.py` runs them with the pilot’s.
-Sixteen exercises so far: the proving set of twelve, then bodyweight squat, barbell curl, close-grip bench press and
-conventional deadlift.
+Twenty-three exercises so far: the proving set of twelve, then bodyweight squat, barbell curl, close-grip bench
+press, conventional deadlift, hammer curl, dumbbell bench press, front raise, goblet squat, lateral raise, chin-up and
+seated dumbbell press.
 
 Every clip is also held to “no joint jumps” (`no_jumps` in `tools/library_checks.py`): no joint may move more than
 8 mm in a frame and more than twice as far as in the frames either side. It found the back squat’s knees stepping

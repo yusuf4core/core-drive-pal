@@ -1,0 +1,82 @@
+# Goblet squat (one dumbbell)
+
+Status: **needs coach review**. Clip id: `goblet-squat`. Bodies: male and female.
+Evidence: written guidance (ACE) and a review of squat mechanics (Schoenfeld 2010, abstract only read for this spec).
+
+## Positions
+
+- **Start:** standing tall, feet about shoulder width apart. One dumbbell held upright against the chest in both hands, cupping its top end, elbows down and close to the ribs.
+- **Descent:** hips go back and down as the knees bend. Back straight, chest up, the dumbbell staying on the chest.
+- **Bottom:** hips below the knees.
+- **Ascent:** push back up to standing, the dumbbell still on the chest.
+
+## Bar or hand path
+
+The dumbbell does not move on the chest: it travels with the trunk. The shoulders stay over the feet all the way.
+
+## Tempo
+
+2.0 s down, 0.3 s at the bottom, 1.3 s up, 0.5 s standing. Loop 4.1 s. Every move eases in and out. Lowering is never faster than lifting. ACE gives no tempo: this one is the back squat’s.
+
+## Breathing cue points
+
+- In on the way down (frame 0 to 2.0 s).
+- Out on the way up (2.3 to 3.6 s).
+
+ACE gives no breathing cue for the goblet squat. These are from ACE’s bodyweight squat.
+
+## Common faults the clip avoids
+
+- The back rounding.
+- Elbows flaring out.
+- Heels lifting or feet shifting.
+- Knees caving in.
+
+## On these characters
+
+- **Depth.** The thighs finish 5° (her) and 7° (him) past level, with the knees bent 125°. That is the least that puts the hip joints below the knee joints: ACE gives no number.
+- **Feet.** The ankles are 0.85 of the shoulder joint width apart (39 cm for him, 30 cm for her), toes turned out 15°. ACE says “shoulder-width”: the first build had the ankles exactly under the shoulder joints, and his thighs then turned too fast as he stood up (431°/s against the 400°/s limit) and his shoulders sat 6.6 cm behind the midfoot against the 6 cm allowed. I narrowed the stance instead of changing either rule. The toe angle is mine.
+- **Trunk.** Leans 23° (her) and 26° (him) at the bottom, and leans early on the way down so the shoulders stay over the feet. Standing, his shoulders are 5.1 cm behind the midfoot.
+- **Standing knees.** With the feet this wide, the legs run outwards to them and reach their full length before the body has finished rising. The clip stands with the more bent knee 4.8° off straight (her knees 1.9° and 4.8°, his both 1.8°). Her legs differ by a few millimetres, which is what makes the two knees differ: evening them is an artist’s job.
+- **Knee tracking rule.** I first wrote “knees track over the toes” for every frame. It cannot be measured when the leg is nearly straight (the knee has no direction then, and the measure reads up to 124°), so the rule here covers frames with the knees bent 30° or more, as the deadlift’s covers 20° or more. This is a rule I wrote and then narrowed before the clip passed: for you to accept or not.
+- **Hands.** The heels of the hands sit under the top end, the fingers run up its sides and curl over it, thumbs open. The first build had flat palms with the fingers standing up past the dumbbell, which read badly, so I changed it. The fingers are placed by angle, not solved onto the surface: they sit within 1 mm of the top end at their closest, and an artist should check the grip close up.
+- **Elbows.** Bent 116° (him) and 124° (her) throughout, pointing down and a little back, 2 cm inside to 5 cm outside the shoulder joints. At the bottom they stay 2.5 cm (him) and 6.7 cm (her) clear of the thighs, so they do not touch the inside of the knees as some coaches teach.
+- **Dumbbell.** 1.2 to 1.3 cm off the chest, 3° from the line of the trunk, its top level with the shoulder joints.
+- Schoenfeld 2010 reviews the barbell squat, not the goblet squat. It supports the general points (knees over the toes, heels down, a neutral spine), not the numbers.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| Hips below the knees at the bottom (° the thighs sit above level: below 0 is past level) | -7.5 to -6.5 | -5.4 to -4.8 | -15 to 0 at bottom |
+| Knee flexion at the bottom | 125 to 125 | 126 to 126 | peak 115 to 140 |
+| Back straight, trunk lean never past 45° | 3.0 to 26 | 3.2 to 23 | -5 to 45, every frame |
+| Weight over the feet: shoulders in front of the midfoot (cm) | -5.6 to 1.5 | -3.6 to 1.6 | -6 to 10, every frame |
+| Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Knees track over the toes while they are bent 30° or more (° from the foot line, seen from above) | 0.0 to 1.4 | 0.0 to 5.5 | 0 to 12, every frame |
+| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 5.0 to 5.1 | 4.9 to 5.0 | 0 to 15 at bottom |
+| Feet about shoulder width apart (ankle width / shoulder joint width) | 0.9 to 0.9 | 0.8 to 0.8 | 0.8 to 1.3, every frame |
+| Standing tall at the top: knee | 1.8 to 4.8 | 1.9 to 4.8 | -5 to 5 at top |
+| Head in line with the spine (° between head and trunk) | 1.4 to 14 | 0.5 to 11 | 0 to 25, every frame |
+| Dumbbell upright against the chest (° between dumbbell and trunk) | 3.1 to 3.1 | 3.3 to 3.3 | 0 to 10, every frame |
+| Dumbbell held at the chest (cm gap) | 1.2 | 1.3 | 0.3 to 4 at top |
+| Dumbbell clears the body (cm) | 1.2 to 1.2 | 1.3 to 1.3 | 0.3 to 999, every frame |
+| Both hands on the dumbbell (cm gap, palms to the top head) | -0.1 to -0.1 | -0.0 to -0.0 | -0.8 to 1.0, every frame |
+| Elbows close to the ribs (cm outside the shoulder joints) | -1.8 to 2.5 | 1.5 to 4.8 | -10 to 6, every frame |
+| Arms clear the legs (cm) | 2.5 to 15 | 6.7 to 15 | 0.3 to 999, every frame |
+| Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 200°/s (thigh_l, frame 99) | 148°/s (thigh_r, frame 98) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+<!-- checks:end -->
+
+## Sources
+
+- ACE Exercise Library: goblet squat. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat/). Read 17 December 2026.
+- ACE Exercise Library: bodyweight squat (breathing only). [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/). Read 17 December 2026.
+- Schoenfeld BJ. Squatting kinematics and kinetics and their application to exercise performance. *J Strength Cond Res* 2010;24(12):3497-3506. [PubMed](https://pubmed.ncbi.nlm.nih.gov/20182386/), [doi:10.1519/JSC.0b013e3181bac2d7](https://doi.org/10.1519/JSC.0b013e3181bac2d7). A review of the loaded barbell squat: only the abstract was read for this spec.

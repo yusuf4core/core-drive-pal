@@ -1,0 +1,81 @@
+# Dumbbell bench press (flat)
+
+Status: **needs coach review**. Clip id: `dumbbell-bench-press`. Bodies: male and female.
+Evidence: written guidance (ACE, “chest press”) and measured muscle activity against the barbell bench press (Welsch 2005 and van den Tillaar 2012, abstracts).
+Builds on `specs/bench-press.md`: the same bench, set-up and tempo.
+
+## Positions
+
+- **Start:** lying on the bench with head, shoulders and hips on the pad and both feet flat on the floor. Shoulder blades down and back. A dumbbell in each hand at arm’s length, palms towards the feet, thumbs round the handles, wrists straight.
+- **Descent:** slowly down towards the middle of the chest, the hands moving a little wider, towards the armpits.
+- **Bottom:** handles level with the chest. No bounce.
+- **Press:** back up to straight elbows. Head, shoulders, hips and feet keep their contact. The lower back does not arch further.
+
+## Bar or hand path
+
+Down and a little towards the feet and outwards; up and a little inwards. Never over the face.
+
+## Tempo
+
+2.0 s down, 0.3 s at the bottom, 1.3 s up, 0.5 s at the top. Loop 4.1 s. Every move eases in and out. Lowering is never faster than lifting. ACE says “slowly” and “controlled” and gives no numbers: these are the bench press clip’s.
+
+## Breathing cue points
+
+- In on the way down (frame 0 to 2.0 s).
+- Out on the press (from 2.3 s).
+
+From ACE: breathe in while lowering, out while pressing.
+
+## Common faults the clip avoids
+
+- Bouncing the dumbbells off the chest.
+- Arching the lower back or lifting the hips.
+- Wrists bending back.
+- Dumbbells drifting over the face.
+
+## On these characters
+
+- **Top position.** ACE puts the dumbbells “level with or just below the eyes” at the top. The clip finishes over the shoulder joints, with the arms upright, as the barbell bench press spec does. That is roughly 20 to 25 cm nearer the feet than ACE’s words (my estimate from the head joint: the eyes are not measured). For the coach to decide.
+- **Depth.** ACE says the dumbbells touch the chest. With the hands this wide, a dumbbell’s head sits outside the chest, and lowering until it touched took his hands 9 cm below his chest and his elbows far under the bench. So the handles stop level with the chest, 1.2 cm above it, where a bar would touch. The heads are then 5 cm (her) and 10 cm (him) from the body.
+- **Elbows.** ACE allows elbows close (more triceps) or flared (more chest). The clip is between: upper arms about 55° from the trunk, inside the bench press’s 45 to 75°.
+- **Hand width.** 1.25 times the shoulder joints at the top and 1.6 at the bottom. My numbers, for ACE’s “slightly wider toward the armpits”.
+- **No spotter** is drawn. ACE describes one.
+- Welsch 2005 found chest and front-shoulder activity alike in the barbell and dumbbell bench press and called them interchangeable in a programme. van den Tillaar 2012 found lifters pressed about 16% less with dumbbells than with a bar. Neither describes positions.
+- As in the bench press, the woman’s ponytail is pressed flat against the pad so her head rests on the bench.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| Handles come down level with the chest (cm above the chest, as a bar would touch it) | 1.2 | 1.2 | 0 to 3 at bottom |
+| Handles level with the middle of the chest: from the shoulder joints, towards the feet (cm) | 11 | 11 | 6 to 18 at bottom |
+| Lockout over the shoulder joints (cm, + towards the head) | -0.0 | 0.0 | -4 to 4 at top |
+| Elbows at lockout | 5.0 to 5.0 | 5.0 to 5.0 | 0 to 12 at top |
+| Dumbbells never over the face (cm towards the head from the shoulder joints) | -11 to 0.1 | -11 to 0.0 | -99 to 3, every frame |
+| Forearms upright at the bottom (° from vertical) | 12 to 15 | 14 to 15 | 0 to 20 at bottom |
+| Elbows tucked at the bottom (° between upper arm and trunk) | 56 to 57 | 54 to 55 | 45 to 75 at bottom |
+| Hands a little wider than the shoulders at the top (hand width / shoulder width) | 1.3 | 1.2 | 1.1 to 1.4 at top |
+| Hands wider at the bottom, towards the armpits (hand width / shoulder width) | 1.6 | 1.6 | 1.4 to 1.8 at bottom |
+| Upper back on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Hips on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
+| Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Knees bent, feet under them | 90 to 90 | 90 to 90 | 75 to 105, every frame |
+| Hands closed on the handles (cm gap, palm and fingers) | -0.7 to -0.7 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
+| Dumbbells clear the body (cm) | 10 to 35 | 4.8 to 38 | 0.5 to 999, every frame |
+| Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 136°/s (upperarm_twist_01_l, frame 89) | 140°/s (upperarm_twist_01_r, frame 88) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+<!-- checks:end -->
+
+## Sources
+
+- ACE Exercise Library: chest press. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/). Read 17 December 2026.
+- Welsch EA, Bird M, Mayhew JL. Electromyographic activity of the pectoralis major and anterior deltoid muscles during three upper-body lifts. *J Strength Cond Res* 2005;19(2):449-452. [PubMed](https://pubmed.ncbi.nlm.nih.gov/15903389/), [doi:10.1519/14513.1](https://doi.org/10.1519/14513.1). Abstract read.
+- van den Tillaar R, Sæterbakken A. The sticking region in three chest-press exercises with increasing degrees of freedom. *J Strength Cond Res* 2012;26(11):2962-2969. [PubMed](https://pubmed.ncbi.nlm.nih.gov/22158100/), [doi:10.1519/JSC.0b013e3182443430](https://doi.org/10.1519/JSC.0b013e3182443430). Abstract read.

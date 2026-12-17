@@ -3,7 +3,7 @@
 Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in
 `tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.
 
-215 exercises: 16 done, 0 failed, 199 not started.
+215 exercises: 23 done, 0 failed, 192 not started.
 
 The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read
 as the big compound lifts and the bodyweight basics, which is the proving set.
@@ -12,7 +12,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | --- | --- | --- | --- | --- |
 | Barbell bench press | `bench-press` | barbell | done | Clip `bench-press`. |
 | Incline dumbbell press | `incline-db` | dumbbell | not started | Could start from `bench-press`. |
-| Dumbbell bench press | `db-bench-press` | dumbbell | not started | Could start from `bench-press`. |
+| Dumbbell bench press | `db-bench-press` | dumbbell | done | Clip `dumbbell-bench-press`. |
 | Incline barbell press | `incline-bb-press` | barbell | not started | Could start from `bench-press`. |
 | Decline barbell press | `decline-bb-press` | barbell | not started | Could start from `bench-press`. |
 | Machine chest press | `machine-chest-press` | machine | not started | Could start from `bench-press`. Needs a machine kit modelled. |
@@ -34,7 +34,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Lat pulldown | `lat-pulldown` | cable | done | Clip `lat-pulldown`. |
 | Weighted pull-up | `weighted-pull-up` | bodyweight | done | Clip `pull-up`. Shown without the added weight. The library has no plain pull-up. |
 | Neutral-grip pull-up | `neutral-pullup` | bodyweight | not started | Could start from `pull-up`. |
-| Chin-up | `chin-up` | bodyweight | not started | Could start from `pull-up`. |
+| Chin-up | `chin-up` | bodyweight | done | Clip `chin-up`. |
 | Machine assisted pull-up | `assisted-pullup` | machine | not started | Could start from `pull-up`. Needs a machine kit modelled. |
 | Table inverted row | `table-row` | bodyweight | not started | Could start from `barbell-row`. |
 | Towel door row | `towel-door-row` | bodyweight | not started | Could start from `barbell-row`. |
@@ -57,14 +57,14 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Dumbbell pullover | `db-pullover` | dumbbell | not started | No finished clip in this family (fly) to start from. |
 | Barbell shrug | `bb-shrug` | barbell | not started | No finished clip in this family (carry) to start from. |
 | Overhead press | `ohp` | barbell | done | Clip `overhead-press`. |
-| Seated dumbbell press | `seated-db-press` | dumbbell | not started | Could start from `overhead-press`. |
+| Seated dumbbell press | `seated-db-press` | dumbbell | done | Clip `seated-dumbbell-press`. |
 | Arnold dumbbell press | `arnold-press` | dumbbell | not started | Could start from `overhead-press`. |
 | Machine shoulder press | `machine-shoulder-press` | machine | not started | Could start from `overhead-press`. Needs a machine kit modelled. |
 | Half-kneeling landmine press | `landmine-press` | barbell | not started | Could start from `overhead-press`. |
 | Barbell push press | `push-press` | barbell | not started | Could start from `overhead-press`. |
 | Single-arm kettlebell press | `kb-overhead-press` | kettlebell | not started | Could start from `overhead-press`. Needs a kettlebell kit modelled. |
 | Pike push-up | `pike-push-up` | bodyweight | not started | Could start from `push-up`. |
-| Lateral raise | `lateral-raise` | dumbbell | not started | No finished clip in this family (fly) to start from. |
+| Lateral raise | `lateral-raise` | dumbbell | done | Clip `lateral-raise`. |
 | Cable lateral raise | `cable-lateral-raise` | cable | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
 | Machine lateral raise | `machine-lateral-raise` | machine | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
 | Band lateral raise | `band-lateral-raise` | band | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
@@ -73,11 +73,11 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Reverse pec deck fly | `reverse-pec-deck` | machine | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
 | Band pull-apart | `band-pull-apart` | band | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
 | Cable upright row | `upright-row-cable` | cable | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
-| Dumbbell front raise | `front-raise-db` | dumbbell | not started | Could start from `overhead-press`. |
+| Dumbbell front raise | `front-raise-db` | dumbbell | done | Clip `front-raise`. |
 | Barbell bicep curl | `bb-bicep-curl` | barbell | done | Clip `barbell-curl`. |
 | EZ-bar curl | `ez-bar-curl` | barbell | not started | Could start from `dumbbell-curl`. |
 | Alternating dumbbell curl | `db-bicep-curl` | dumbbell | done | Clip `dumbbell-curl`. |
-| Dumbbell hammer curl | `hammer-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
+| Dumbbell hammer curl | `hammer-curl` | dumbbell | done | Clip `hammer-curl`. |
 | Incline dumbbell curl | `incline-db-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
 | Machine preacher curl | `preacher-curl` | machine | not started | Could start from `dumbbell-curl`. Needs a machine kit modelled. |
 | Cable bicep curl | `cable-bicep-curl` | cable | not started | Could start from `dumbbell-curl`. Needs a cable kit modelled. |
@@ -96,7 +96,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Dumbbell wrist curl | `wrist-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
 | Back squat | `back-squat` | barbell | done | Clip `back-squat`. |
 | Front squat | `front-squat` | barbell | not started | Could start from `back-squat`. |
-| Goblet squat | `goblet-squat` | dumbbell | not started | Could start from `back-squat`. |
+| Goblet squat | `goblet-squat` | dumbbell | done | Clip `goblet-squat`. |
 | Kettlebell goblet squat | `kb-goblet-squat` | kettlebell | not started | Could start from `back-squat`. Needs a kettlebell kit modelled. |
 | Machine hack squat | `hack-squat` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
 | 45-degree leg press | `leg-press` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |

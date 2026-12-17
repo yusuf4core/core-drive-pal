@@ -440,6 +440,11 @@ p.GROUPS["trunk"] = lambda n: _trunk_group(n) or n.startswith("scapula_")
 #     as it leaves and reaches the top). With TRACK_NEAREST on, the knee goes as near the line as it can, so it
 #     moves smoothly into it. Off by default: clips whose legs never straighten are not touched.
 TRACK_NEAREST = False
+# With a wide stance a straight leg is far from being able to track, and the pole that comes nearest swings the
+# thigh's roll round quickly while the knee hardly moves. TRACK_BLEND = (a, b): below a degrees of knee bend the knee
+# points along the foot, as the pilot has it; by b degrees it tracks; in between it moves smoothly from one to the
+# other.
+TRACK_BLEND = None
 _leg_ik = p.leg_ik
 
 
@@ -460,8 +465,24 @@ def leg_ik(P, side, ankle, pole, track=None):
     lo, hi = track - 30.0, track + 70.0
     if off(lo) * off(hi) < 0:
         az = p.bisect(off, lo, hi)
+    elif TRACK_BLEND:
+        # No pole puts the knee on the line: the one that comes nearest, searched over the whole range (taking the
+        # nearer end, as below, can flip from one end to the other between frames).
+        n = 20
+        vals = [abs(off(lo + (hi - lo) * i / n)) for i in range(n + 1)]
+        i = min(range(n + 1), key=lambda k: vals[k])
+        a, b = lo + (hi - lo) * max(i - 1, 0) / n, lo + (hi - lo) * min(i + 1, n) / n
+        for _ in range(12):
+            m1, m2 = a + (b - a) / 3, b - (b - a) / 3
+            a, b = (a, m2) if abs(off(m1)) < abs(off(m2)) else (m1, b)
+        az = (a + b) / 2
     else:
         az = lo if abs(off(lo)) < abs(off(hi)) else hi
+    if TRACK_BLEND:
+        d = (Vector(ankle) - hip).length
+        flex = 180.0 - math.degrees(math.acos(max(-1.0, min(1.0, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)))))
+        t = max(0.0, min(1.0, (flex - TRACK_BLEND[0]) / (TRACK_BLEND[1] - TRACK_BLEND[0])))
+        az = track + (az - track) * t * t * (3 - 2 * t)
     return _leg_ik(P, side, ankle, aim_at(az))
 
 

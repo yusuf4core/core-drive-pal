@@ -254,6 +254,133 @@ def rules(ck):
         slower_down,
     ]
 
+    R["goblet-squat"] = [
+        key("Hips below the knees at the bottom (° the thighs sit above level: below 0 is past level)", "bottom", thigh_level, -15, 0),
+        peak("Knee flexion at the bottom", sides(lambda x, s: A(x, f"knee_{s}")), 115, 140),
+        every("Back straight, trunk lean never past 45°", lambda x: A(x, "trunk"), -5, 45),
+        every("Weight over the feet: shoulders in front of the midfoot (cm)", lambda x: X(x, "balance_cm"), -6, 10),
+        *feet,
+        every("Knees track over the toes while they are bent 30° or more (° from the foot line, seen from above)",
+              sides(lambda x, s: A(x, f"knee_track_{s}") if A(x, f"knee_{s}") >= 30 else 0.0), 0, 12),
+        key("Knees do not cave in at the bottom (cm the knee sits outside the ankle)", "bottom",
+            sides(lambda x, s: A(x, f"knee_out_{s}")), 0, 15),
+        every("Feet about shoulder width apart (ankle width / shoulder joint width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / 2 / META["shoulder_x"], 0.8, 1.3),
+        key("Standing tall at the top: knee", "top", sides(lambda x, s: A(x, f"knee_{s}")), -5, 5),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        every("Dumbbell upright against the chest (° between dumbbell and trunk)", lambda x: X(x, "db_trunk_deg"), 0, 10),
+        key("Dumbbell held at the chest (cm gap)", "top", lambda x: X(x, "db_body_cm"), 0.3, 4),
+        every("Dumbbell clears the body (cm)", lambda x: X(x, "db_body_cm"), 0.3, 999),
+        every("Both hands on the dumbbell (cm gap, palms to the top head)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Elbows close to the ribs (cm outside the shoulder joints)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -10, 6),
+        every("Arms clear the legs (cm)", lambda x: X(x, "arms_legs_cm"), 0.3, 999),
+        slower_down,
+    ]
+    arm_up = sides(lambda x, s: math.degrees(math.atan2(J(x, f"shoulder_{s}")[1] - J(x, f"wrist_{s}")[1],
+                                                         J(x, f"shoulder_{s}")[2] - J(x, f"wrist_{s}")[2])))
+    R["front-raise"] = [
+        every("No swinging: trunk", lambda x: A(x, "trunk"), -3, 3),
+        key("Arms level with the shoulders at the top (° the arm is raised from hanging, 90 is level)", "top", arm_up, 80, 100),
+        key("Dumbbells start in front of the thighs (cm gap)", "bottom", lambda x: X(x, "db_body_cm"), 0.3, 3),
+        every("Elbows straight or a little bent", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 20),
+        every("Hands about shoulder width apart (hand width / shoulder width)", hand_ratio, 0.85, 1.25),
+        key("Handles level at the bottom, palms to the thighs (° of tilt)", "bottom", lambda x: X(x, "handle_tilt_deg"), 0, 6),
+        key("Hands turned out a little at the top, inner ends of the dumbbells up (° of tilt)", "top", lambda x: X(x, "handle_tilt_deg"), 8, 30),
+        every("Wrists neutral, from the side (° of bend between hand and forearm)", wrist_bend, 0, 10),
+        moved("Shoulders stay down and back: shoulder joints move little (cm)", ["shoulder_l", "shoulder_r"], 3.0),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.3, 999),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
+    R["seated-dumbbell-press"] = [
+        key("Dumbbells start at shoulder level (cm the handles sit above the shoulder joints)", "bottom",
+            lambda x: (x["bar"][2] - mid(x, "shoulder")[2]) * 100, 0, 15),
+        key("Lockout over the shoulder joints (cm)", "top", lambda x: (x["bar"][1] - sh_y(x)) * 100, -5, 5),
+        key("Elbows straight at lockout", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 10),
+        key("Forearms upright at the bottom (° from vertical)", "bottom", forearm_vertical, 0, 25),
+        every("Hands shoulder width or a little wider (grip width / shoulder width)", grip_ratio, 1.0, 1.6),
+        every("Palms face forward (° from facing straight ahead)", lambda x: X(x, "palm_fwd_deg"), 0, 25),
+        every("Trunk upright, no arch: trunk", lambda x: A(x, "trunk"), -5, 5),
+        every("Back against the bench back (cm gap)", lambda x: X(x, "back_cm"), -0.6, 1.5),
+        every("Seated on the bench (cm gap)", lambda x: X(x, "seat_cm"), -0.6, 1.5),
+        every("Dumbbells clear the head and shoulders (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        *feet,
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
+    R["chin-up"] = [
+        key("Full hang at the bottom: elbow", "hang", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        key("Chin clears the bar at the top (cm above the top of the bar)", "top",
+            lambda x: (x["chin"][2] - x["bar"][2] - META["bar_r"]) * 100, 0.5, 12),
+        spread("Elbow range of motion (3D, Youdas 2010: 101 ± 15 to a lower top)", sides(lambda x, s: A(x, f"elbow_{s}")), 160, 90),
+        every("Underhand grip: palms face the lifter (° from facing straight back)", lambda x: X(x, "palm_back_deg"), 0, 25),
+        every("Hands shoulder width apart (grip width / shoulder width)", grip_ratio, 0.85, 1.25),
+        key("Elbows in front of the body at the top, not flared (cm outside the shoulder joints)", "top",
+            sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -8, 8),
+        spread("No kipping: hip angle change", sides(lambda x, s: A(x, f"hip_{s}")), 10),
+        spread("No swinging: trunk angle change", lambda x: A(x, "trunk"), 15),
+        every("Head and body stay clear of the bar (cm)", lambda x: x["bar_body_cm"], 0.5, 999),
+        every("Feet off the floor (cm)", lambda x: x["floor_cm"], 5, 999),
+        planted("Hands stay put on the bar: knuckle drift (cm)", "knuckle", 1.5),
+        every("Hands closed on the bar (cm gap, palm and fingers)", lambda x: x["hand_bar_cm"], -0.8, 1.0),
+        slower_down,
+    ]
+    arm_out = sides(lambda x, s: math.degrees(math.atan2(abs(J(x, f"wrist_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0]),
+                                                          J(x, f"shoulder_{s}")[2] - J(x, f"wrist_{s}")[2])))
+    front_view = lambda v: [v[0], 0.0, v[2]]
+    wrist_bend_front = sides(lambda x, s: ang(front_view(yaxis(x["world_rot"][f"hand_{s}"])),
+                                              front_view(yaxis(x["world_rot"][f"lowerarm_{s}"]))))
+    R["lateral-raise"] = [
+        every("No swinging: trunk", lambda x: A(x, "trunk"), -3, 3),
+        key("Arms level with the shoulders at the top (° the arm is raised out from hanging, 90 is level)", "top", arm_out, 80, 100),
+        key("Dumbbells start beside the thighs (cm gap)", "bottom", lambda x: X(x, "db_body_cm"), 0.3, 3),
+        every("Elbows straight or a little bent", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 20),
+        every("Arms rise out to the sides: wrists in front of the shoulder joints (cm)",
+              sides(lambda x, s: (J(x, f"shoulder_{s}")[1] - J(x, f"wrist_{s}")[1]) * 100), -3, 12),
+        key("Palms face the body at the bottom: handles level (° of tilt)", "bottom", lambda x: X(x, "handle_tilt_deg"), 0, 6),
+        every("Handles point front to back (° off, seen from above)", lambda x: X(x, "handle_yaw_deg"), 0, 15),
+        key("Front ends of the dumbbells a little up at the top (° of tilt)", "top", lambda x: X(x, "front_up_deg"), 8, 30),
+        every("Wrists neutral, from the front (° of bend between hand and forearm)", wrist_bend_front, 0, 10),
+        moved("Shoulders stay down and back: shoulder joints move little (cm)", ["shoulder_l", "shoulder_r"], 3.0),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.3, 999),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
+    # Hammer curl: the dumbbell curl's rules, and the palms face each other all the way.
+    R["hammer-curl"] = R["dumbbell-curl"] + [
+        every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),
+    ]
+    # Dumbbell bench press (ACE's chest press): the bench press's rules where they apply to two dumbbells.
+    R["dumbbell-bench-press"] = [
+        key("Handles come down level with the chest (cm above the chest, as a bar would touch it)", "bottom",
+            lambda x: X(x, "handle_chest_cm"), 0, 3),
+        key("Handles level with the middle of the chest: from the shoulder joints, towards the feet (cm)", "bottom",
+            lambda x: (sh_y(x) - x["bar"][1]) * 100, 6, 18),
+        key("Lockout over the shoulder joints (cm, + towards the head)", "top", lambda x: (x["bar"][1] - sh_y(x)) * 100, -4, 4),
+        key("Elbows at lockout", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        every("Dumbbells never over the face (cm towards the head from the shoulder joints)", lambda x: (x["bar"][1] - sh_y(x)) * 100, -99, 3),
+        key("Forearms upright at the bottom (° from vertical)", "bottom", forearm_vertical, 0, 20),
+        key("Elbows tucked at the bottom (° between upper arm and trunk)", "bottom", sides(tuck), 45, 75),
+        key("Hands a little wider than the shoulders at the top (hand width / shoulder width)", "top", grip_ratio, 1.1, 1.4),
+        key("Hands wider at the bottom, towards the armpits (hand width / shoulder width)", "bottom", grip_ratio, 1.4, 1.8),
+        every("Upper back on the bench (cm)", lambda x: X(x, "bench_back_cm"), -1.5, 1.0),
+        every("Hips on the bench (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
+        every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
+        *feet,
+        every("Knees bent, feet under them", sides(lambda x, s: A(x, f"knee_{s}")), 75, 105),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        slower_down,
+    ]
+
     def rise_together(rule, hi):
         """From the floor to the knees, the trunk keeps its angle: hips and shoulders rise at the same rate."""
         def r(fr, meta):

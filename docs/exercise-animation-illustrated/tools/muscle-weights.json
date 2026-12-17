@@ -34,7 +34,14 @@
   "bodyweight-squat": "bodyweight-squat",
   "barbell-curl": "bb-bicep-curl",
   "close-grip-bench": "close-grip-bench",
-  "deadlift": "conv-deadlift"
+  "deadlift": "conv-deadlift",
+  "hammer-curl": "hammer-curl",
+  "goblet-squat": "goblet-squat",
+  "lateral-raise": "lateral-raise",
+  "chin-up": "chin-up",
+  "seated-dumbbell-press": "seated-db-press",
+  "front-raise": "front-raise-db",
+  "dumbbell-bench-press": "db-bench-press"
  },
  "back-squat": {
   "gluteal": 1,
@@ -124,5 +131,38 @@
   "forearm": 0.5,
   "quadriceps": 0.5,
   "adductor": 0.5
+ },
+ "hammer-curl": {
+  "biceps": 1,
+  "forearm": 1
+ },
+ "goblet-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "abs": 0.5,
+  "adductor": 0.5
+ },
+ "lateral-raise": {
+  "front-deltoids": 1,
+  "back-deltoids": 1,
+  "upper-back": 0.5
+ },
+ "chin-up": {
+  "upper-back": 1,
+  "biceps": 1
+ },
+ "seated-dumbbell-press": {
+  "front-deltoids": 1,
+  "back-deltoids": 1,
+  "triceps": 0.5
+ },
+ "front-raise": {
+  "front-deltoids": 1,
+  "back-deltoids": 0.5
+ },
+ "dumbbell-bench-press": {
+  "chest": 1,
+  "front-deltoids": 0.5,
+  "triceps": 0.5
  }
 }

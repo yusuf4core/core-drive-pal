@@ -135,14 +135,15 @@ def legs_standing(c, al, ar, toe_out):
         p.place_foot(c.P, c.B, side, ank, toe_out)
 
 
-def legs_tracked(c, al, ar, toe_out):
+def legs_tracked(c, al, ar, toe_out, blend=None):
     """legs_standing for legs that bend from straight: the knees move smoothly onto the line of the feet
-    (meshy_solver, 12) instead of jumping there."""
+    (meshy_solver, 12) instead of jumping there. blend: see meshy_solver.TRACK_BLEND, for wide stances."""
     was, ms.TRACK_NEAREST = ms.TRACK_NEAREST, True
+    ms.TRACK_BLEND = blend
     try:
         legs_standing(c, al, ar, toe_out)
     finally:
-        ms.TRACK_NEAREST = was
+        ms.TRACK_NEAREST, ms.TRACK_BLEND = was, None
 
 
 def straight_reach(c, inner_deg):
@@ -156,8 +157,8 @@ def lerp(a, b, t):
 
 
 def depress_shoulders(P, deg):
-    """Draw the shoulder blades down (and a little back) after the trunk is posed: the collarbones drop `deg`
-    degrees from wherever the shoulder rhythm left them."""
+    """Draw the shoulder blades down (and a little back) after the trunk is posed: the collarbones sit `deg` degrees
+    below their rest line. This replaces the lift the shoulder rhythm gave them (0 holds them at rest)."""
     rot = ms.trunk_rot(P)
     for s, sx in (("l", 1), ("r", -1)):
         m = P.follow(f"clavicle_{s}")
@@ -289,12 +290,18 @@ def kit_materials():
 # ---------------------------------------------------------------------------------------------------------------------
 # Bench press
 
-def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1)):
+def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None):
+    """dumbbells: (grip at the top, grip at the bottom) as multiples of the shoulder joints' width, for a dumbbell in
+    each hand instead of the bar. The hands come together a little as they rise."""
     P, B = c.P, c.B
     bar = p.Barbell(c.female)
+    if dumbbells:
+        bar.r = 0.015
+        head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     H, padw = 0.43, 0.30
     toe_out, half = 15.0, B.hip.x * 2.6
-    grip_x = B.shoulder.x * grip
+    grip_x = B.shoulder.x * (dumbbells[0] if dumbbells else grip)
+    wide_x = B.shoulder.x * (dumbbells[1] if dumbbells else grip)
     TOUCH = touch  # the bar touches this far from the shoulder joints, towards the feet
     st = {"lean": -90.0, "hz": 1.0, "neck": 0.0, "tilt": 0.0, "arch": 0.07}
     # The back of the skull under its hair, as a point in the head's frame: where a head this size rests on a pad.
@@ -355,12 +362,19 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1)):
     pts, zu, zg, zh, gl, hd = lows()
     allp, allc, _ = eval_points(c)
     make_bench(float(pts[gl, 1].min()) - 0.10, float(allp[allc == "head", 1].max()) + 0.05, H, padw)
-    c.props["barbell"] = p.make_barbell(bar)
+    if dumbbells:
+        for sd in "lr":
+            c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", bar.r, c.female)
+    else:
+        c.props["barbell"] = p.make_barbell(bar)
     print("BENCH lean %.1f arch %.2f neck %.1f back %.1f hips %.1f cm over the pad, hair flattened at %d points" % (
         st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
 
-    def arms(b):
-        bar_hands(c, b, grip_x, st["tilt"], bar.r, (0, -1, 0.15), pole)
+    def arms(b, gx=None):
+        bar_hands(c, b, gx or grip_x, st["tilt"], bar.r, (0, -1, 0.15), pole)
+
+    def db_at(b, gx):
+        return {f"db_{sd}": Matrix.Translation((sx * gx, b.y, b.z + sx * st["tilt"])) for sd, sx in (("l", 1), ("r", -1))}
 
     # Lockout: over the shoulder joints, elbows a few degrees short of straight.
     go = p.grip_out(bar.r)
@@ -389,16 +403,28 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1)):
     for _ in range(3):
         def at_bot():
             trunk()
-            arms(bot)
+            arms(bot, wide_x)
         settle(c, at_bot)
         pts, cats, kinds = points(c)
         chest = (np.abs(pts[:, 0]) < 0.12) & (np.abs(pts[:, 1] - y_bot) < 0.03) & np.isin(kinds, ["body", "top"]) & (cats == "trunk")
+        was = bot.z
         bot.z = float(pts[chest, 2].max()) + bar.r + 0.012
+        if dumbbells:
+            # The handles come down level with the chest, as a bar would, unless a dumbbell's head meets the chest or
+            # shoulder first: it stops 1 cm off. (Stopping only when the heads touch took the hands 9 cm below the
+            # chest on the man, the elbows far under the bench.)
+            gap = min(dumbbell_gaps(m, pts, cats, bar.r, head_r, head_l, reach_in)[1] for m in db_at(Vector((0, y_bot, was)), wide_x).values())
+            bot.z = max(bot.z, was + 0.010 - gap)
     print("BENCH bar top %.3f bottom %.3f tilt %.4f" % (top.z, bot.z, st["tilt"]))
 
     def pose(u, f=None):
         trunk()
         b = Vector((0, lerp(top.y, bot.y, math.sin(u * math.pi / 2)), lerp(top.z, bot.z, u)))
+        if dumbbells:
+            gx = lerp(grip_x, wide_x, smoothstep(u, 0.0, 1.0))
+            arms(b, gx)
+            return {"bar": b, "grip": [Vector((gx, b.y, b.z)), Vector((-gx, b.y, b.z))], "props": db_at(b, gx),
+                    "pad_top": H, "pad_half": padw / 2, "tilt": st["tilt"]}
         arms(b)
         return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))],
                 "props": {"barbell": bar_matrix(b, grip_x, st["tilt"])}, "pad_top": H, "pad_half": padw / 2, "tilt": st["tilt"]}
@@ -409,8 +435,15 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1)):
         up = on & (cats == "trunk") & (pts[:, 1] > hy + 0.28)
         g = on & (cats == "trunk") & (pts[:, 1] < hy + 0.10)
         h = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
-        return {"bench_back_cm": (pts[up, 2].min() - H) * 100, "bench_hips_cm": (pts[g, 2].min() - H) * 100,
-                "bench_head_cm": (pts[h, 2].min() - H) * 100}
+        out = {"bench_back_cm": (pts[up, 2].min() - H) * 100, "bench_hips_cm": (pts[g, 2].min() - H) * 100,
+               "bench_head_cm": (pts[h, 2].min() - H) * 100}
+        if dumbbells:
+            both = [dumbbell_gaps(m, pts, cats, bar.r, head_r, head_l, reach_in) for m in info["props"].values()]
+            bb = info["bar"]
+            chest = (np.abs(pts[:, 0]) < 0.12) & (np.abs(pts[:, 1] - bb.y) < 0.03) & np.isin(kinds, ["body", "top"]) & (cats == "trunk")
+            out.update({"hand_db_cm": min(a for a, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                        "handle_chest_cm": (bb.z - bar.r - float(pts[chest, 2].max())) * 100})
+        return out
 
     return pose, extra, bar.r
 
@@ -1054,7 +1087,24 @@ def make_dumbbell(name, r, female):
     return root, handle / 2 + head_l
 
 
-def make_dumbbell_curl(c):
+def dumbbell_gaps(M, pts, cats, r, head_r, head_l, half_len):
+    """(hand to handle, body to the heads) in metres, for a dumbbell placed by matrix M with its handle along its x."""
+    q = (pts - np.array(M.translation)) @ np.array(M.to_3x3())
+    ax, rad = np.abs(q[:, 0]), np.hypot(q[:, 1], q[:, 2])
+    hs = (cats == "hand") & (ax < 0.05)
+    hand = float(rad[hs].min() - r) if hs.any() else 0.99
+    other = cats != "hand"
+    side = other & (ax > half_len - head_l) & (ax < half_len)
+    end = other & (ax >= half_len) & (rad < head_r)
+    gaps = [0.99]
+    if side.any():
+        gaps.append(float(rad[side].min() - head_r))
+    if end.any():
+        gaps.append(float(ax[end].min() - half_len))
+    return hand, min(gaps)
+
+
+def make_dumbbell_curl(c, neutral=False):
     P, B = c.P, c.B
     toe_out, half = 8.0, B.hip.x * 1.35
     al, ar, _ = p.stance(B, half, toe_out)
@@ -1064,7 +1114,8 @@ def make_dumbbell_curl(c):
         c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
     go = p.grip_out(r)
     BOTTOM, TOP, FWD = 8.0, 138.0, 9.0
-    st = {"grip_x": B.shoulder.x + 0.03}
+    st = {"grip_x": B.shoulder.x + 0.03, "top": TOP}
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
 
     def body():
         P.reset()
@@ -1073,7 +1124,7 @@ def make_dumbbell_curl(c):
         legs_standing(c, al, ar, toe_out)
 
     def arms(u):
-        flex = lerp(BOTTOM, TOP, u)
+        flex = lerp(BOTTOM, st["top"], u)
         fwd = FWD * smoothstep(u, 0.35, 1.0)
         out = {}
         for side, sx in (("l", 1), ("r", -1)):
@@ -1086,18 +1137,57 @@ def make_dumbbell_curl(c):
             hd = Vector((0, df.y, df.z)).normalized()
             pn = p.rot_x(-flex - fwd) @ Vector((0, -1, 0))
             g = w + hd * p.GRIP_ALONG + pn * go
-            p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=e - (sh + w) / 2, bar_r=r)
-            out[side] = g
+            wr = p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=e - (sh + w) / 2, bar_r=r)
+            m = Matrix.Translation(g)
+            if neutral:
+                # Hammer grip: the same hold, turned a quarter turn about the hand's own line so the palms face each
+                # other and the handle points fore and aft.
+                wr = P.head(f"hand_{side}")
+                axis = P.matrix(f"hand_{side}").to_3x3().col[1]
+                turn = Matrix.Translation(wr) @ Matrix.Rotation(sx * math.pi / 2, 4, axis) @ Matrix.Translation(-wr)
+                P.pose[f"hand_{side}"] = turn @ P.matrix(f"hand_{side}")
+                for n in list(P.pose):
+                    if n.endswith(f"_{side}") and n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_")):
+                        P.pose[n] = turn @ P.pose[n]
+                m = turn @ m
+            out[side] = m
         return out
+
+    def gaps():
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] for m in (g["l"], g["r"]))
 
     # The dumbbells hang just outside the thighs.
     body()
-    arms(0.0)
-    pts, cats, kinds = points(c)
-    hz = P.head("hand_l").z
-    legs = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - hz + 0.05) < 0.12)
-    st["grip_x"] = max(B.shoulder.x + 0.02, float(np.abs(pts[legs, 0]).max()) + reach_in + 0.02)
-    print("CURL grip x %.3f (shoulder %.3f)" % (st["grip_x"], B.shoulder.x))
+    g = arms(0.0)
+    if neutral:
+        # Handles fore and aft: the hands as near the body as leaves the heads 1.5 cm clear of the legs all the way
+        # past them, and the curl as high as leaves them 1.5 cm clear of the shoulders and chest.
+        st["grip_x"] = B.shoulder.x - 0.02
+        for _ in range(40):
+            tight = 1.0
+            for u in (0.0, 0.07, 0.14, 0.21, 0.28, 0.35):
+                body()
+                g = arms(u)
+                tight = min(tight, gaps())
+            if tight >= 0.015:
+                break
+            st["grip_x"] += 0.005
+        for _ in range(8):
+            def top():
+                body()
+                return arms(1.0)
+            g = settle(c, top)
+            if gaps() >= 0.015:
+                break
+            st["top"] -= 3.0
+        print("HAMMER wrist x %.3f (shoulder %.3f), top %.0f" % (st["grip_x"], B.shoulder.x, st["top"]))
+    else:
+        pts, cats, kinds = points(c)
+        hz = P.head("hand_l").z
+        legs = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - hz + 0.05) < 0.12)
+        st["grip_x"] = max(B.shoulder.x + 0.02, float(np.abs(pts[legs, 0]).max()) + reach_in + 0.02)
+        print("CURL grip x %.3f (shoulder %.3f)" % (st["grip_x"], B.shoulder.x))
     # The hands close on the handles once and stay closed: the fingers as wrapped at the bottom, for every frame.
     body()
     arms(0.0)
@@ -1109,12 +1199,17 @@ def make_dumbbell_curl(c):
         g = arms(u)
         for n, m in held.items():
             P.pose[n] = P.matrix(f"hand_{n[-1]}") @ m
-        return {"bar": Vector((0, g["l"].y, g["l"].z)), "grip": [g["l"], g["r"]],
-                "props": {"db_l": Matrix.Translation(g["l"]), "db_r": Matrix.Translation(g["r"])}}
-
-    head_r = 0.050 if c.female else 0.058
+        gl, gr = g["l"].translation, g["r"].translation
+        return {"bar": Vector((0, gl.y, gl.z)), "grip": [gl, gr], "props": {"db_l": g["l"], "db_r": g["r"]}}
 
     def extra(info, pts, cats, kinds):
+        if neutral:
+            both = [dumbbell_gaps(info["props"][f"db_{s}"], pts, cats, r, head_r, head_l, reach_in) for s in "lr"]
+            pb, mw = B.rig.pose.bones, B.rig.matrix_world.to_3x3()
+            palm = max(math.degrees((mw @ pb[f"hand_{s}"].matrix.to_3x3().col[2]).angle(Vector((-sx, 0, 0))))
+                       for s, sx in (("l", 1), ("r", -1)))
+            return {"hand_db_cm": min(h for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                    "palm_in_deg": palm}
         hand, body_gap = [], []
         for side, sx in (("l", 1), ("r", -1)):
             g = info["grip"][0 if side == "l" else 1]
@@ -1482,32 +1577,145 @@ def make_lat_pulldown(c):
 # ---------------------------------------------------------------------------------------------------------------------
 # Bodyweight squat (arms hanging by the sides, as ACE describes the start)
 
-def make_bodyweight_squat(c):
+def make_bodyweight_squat(c, goblet=False):
+    """goblet: ACE's goblet squat. Feet under the shoulders, one dumbbell held upright against the chest in both
+    hands, elbows down by the ribs, and deeper: the hips finish below the knees."""
     P, B = c.P, c.B
-    toe_out, half = 10.0, B.hip.x * 1.5
+    toe_out, half = (15.0, B.shoulder.x * 0.85) if goblet else (10.0, B.hip.x * 1.5)
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
     mid_y = p.midfoot_y(B, 0.0)
     # The bottom, from the form spec: thighs 5 degrees above level, shins 30 degrees forward, and the trunk leaning
     # until the shoulders are 2 cm in front of the midfoot (the weight stays over the feet).
     KNEE, ANKLE, FWD, TOP_LEAN = 115.0, 30.0, 0.02, 3.0
+    if goblet:
+        KNEE, ANKLE = 127.0, 33.0  # thighs 4 degrees past level: the hip joints below the knee joints
+    A_TOP = 6.0 if goblet else 4.0  # standing: the lean from the ankles that puts the shoulders over the feet
+    BLEND = (3.0, 40.0) if goblet else None
+    LEAN_EXP = 1.6 if goblet else 1.0  # over 1: the trunk leans early, so the shoulders stay over the feet on the way
+    st_k = {"k0": 6.0}
     st = {"lean": 35.0, "out0": 0.055, "out": 0.055}
 
     def body(u, lean):
         # Standing with the knees 6 degrees off straight in the side view: the legs, which run outwards to the feet,
         # then never reach their full length, so the knees do not snap as the squat starts.
-        hc = p.sagittal_hip(B, al, lerp(6.0, KNEE, u), lerp(4.0, ANKLE, u), toe_out)
+        hc = p.sagittal_hip(B, al, lerp(st_k["k0"], KNEE, u), lerp(A_TOP, ANKLE, u), toe_out)
         P.reset()
         p.trunk_pose(P, B, hc, lean, neck=-0.45 * lean, head=-0.1 * lean)
         return shoulders(P).y
 
     st["lean"] = p.bisect(lambda l: body(1.0, l) - (mid_y - FWD), -10, 70)
 
+    if goblet:
+        # With the feet this wide the legs run further out to them, and "6 degrees" in the side view leaves both legs at
+        # their full length well before the body has finished rising: the knees then lock in one frame. Stand with
+        # the more bent knee 4.8 degrees off straight, measured on the leg itself. (The legs differ by a few
+        # millimetres, which near straight is several degrees: the other knee still reaches its full length a frame
+        # or two early. Evening the legs is an artist's job.)
+        def stand_knee(k):
+            st_k["k0"] = k
+            body(0.0, TOP_LEAN)
+            legs_tracked(c, al, ar, toe_out, BLEND)
+            return max(180.0 - p.angle3(P.head(f"thigh_{sd}"), P.head(f"calf_{sd}"), P.head(f"foot_{sd}")) for sd in "lr") - 4.8
+        st_k["k0"] = p.bisect(stand_knee, 4.0, 30.0, iters=20)
+        print("GOBLET standing knee: %.1f in the side view" % st_k["k0"])
+
     def pose(u, f=None):
-        body(u, lerp(TOP_LEAN, st["lean"], u))
-        legs_tracked(c, al, ar, toe_out)
+        body(u, lerp(TOP_LEAN, st["lean"], 1 - (1 - u) ** LEAN_EXP))
+        legs_tracked(c, al, ar, toe_out, BLEND)
+        if goblet:
+            m = hold()
+            return {"balance_cm": (mid_y - shoulders(P).y) * 100, "midfoot_y": mid_y, "props": {"db": m}}
         hang_arms(c, out=lerp(st["out0"], st["out"], smoothstep(u, 0.0, 0.4)))
         return {"balance_cm": (mid_y - shoulders(P).y) * 100, "midfoot_y": mid_y}
+
+    if goblet:
+        r = 0.015
+        hand_frames(c)
+        c.props["db"], reach_in = make_dumbbell("db", r, c.female)
+        head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+        # The dumbbell stands upright against the chest, its top level with the shoulder joints, and stays where it
+        # is on the chest as the trunk leans.
+        body(0.0, TOP_LEAN)
+        legs_tracked(c, al, ar, toe_out, BLEND)
+        pts, cats, kinds = points(c)
+        cz = shoulders(P).z - reach_in + 0.01
+        strip = (np.abs(pts[:, 0]) < head_r) & (np.abs(pts[:, 2] - cz) < reach_in) & (cats == "trunk")
+        centre = Vector((0, float(pts[strip, 1].min()) - head_r - 0.012, cz))
+        # As close as leaves the heads 1.2 cm and the handle 1 cm off the chest (the chest is not flat).
+        for _ in range(30):
+            m = Matrix.Translation(centre - Vector((0, -0.003, 0))) @ Matrix.Rotation(D(-90), 4, "Y")
+            q = (pts - np.array(m.translation)) @ np.array(m.to_3x3())
+            mid = (np.abs(q[:, 0]) < reach_in - head_l) & (cats == "trunk")
+            handle = float(np.hypot(q[mid, 1], q[mid, 2]).min() - r) if mid.any() else 0.99
+            if dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] < 0.012 or handle < 0.010:
+                break
+            centre.y += 0.003
+        local = P.matrix("spine_03").inverted() @ Matrix.Translation(centre) @ Matrix.Rotation(D(-90), 4, "Y")
+        top_off = Vector((reach_in - head_l / 2, 0, 0))
+        # The heels of the hands under the top end, the fingers up its sides and curling over it.
+        WRIST_DOWN = 0.065
+        grip = {"out": 0.0, "curl": (22, 42, 30), "thumb": 8}
+
+        def hold():
+            m = P.matrix("spine_03") @ local
+            top = m @ top_off
+            axis = (top - m.translation).normalized()
+            for side, sx in (("l", 1), ("r", -1)):
+                n, along, depth = c.palm[side]
+                nw = Vector((-sx, 0, 0))
+                nw = (nw - axis * nw.dot(axis)).normalized()
+                # Palms on the sides of the top head, fingers up along it.
+                wrist = top - nw * (head_r + depth + grip["out"]) - axis * WRIST_DOWN
+                p.arm_ik(P, side, wrist, Vector((sx * 0.35, 0.25, -1)))
+                lf = Matrix((along.cross(n), along, n)).transposed()
+                wf = Matrix((axis.cross(nw), axis, nw)).transposed()
+                P.set(f"hand_{side}", wf @ lf.transposed())
+                curl_fingers(P, side, degs=grip["curl"], thumb=grip["thumb"])
+            return m
+
+        def extra_goblet(info, pts, cats, kinds):
+            m = info["props"]["db"]
+            q = (pts - np.array(m.translation)) @ np.array(m.to_3x3())
+            # Hands to the top end, as a distance to that cylinder (sides and end faces): below 0 is inside it.
+            hq = q[cats == "hand"]
+            da = np.abs(hq[:, 0] - top_off.x) - head_l / 2
+            dr = np.hypot(hq[:, 1], hq[:, 2]) - head_r
+            dist = np.where((da < 0) & (dr < 0), np.maximum(da, dr), np.hypot(np.maximum(da, 0), np.maximum(dr, 0)))
+            hand = float(dist.min()) if len(hq) else 0.99
+            arm = pts[np.isin(cats, ["forearm", "upperarm"])]
+            leg = pts[cats == "leg"]
+            d = np.linalg.norm(arm[::3, None, :] - leg[None, ::3, :], axis=2)
+            ax = (m.to_3x3().col[0]).normalized()
+            tr = (shoulders_now() - hips_now()).normalized()
+            return {"hand_db_cm": hand * 100, "db_body_cm": dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] * 100,
+                    "arms_legs_cm": float(d.min()) * 100,
+                    "db_trunk_deg": min(math.degrees(ax.angle(tr)), 180 - math.degrees(ax.angle(tr)))}
+
+        def shoulders_now():
+            pb, mw = B.rig.pose.bones, B.rig.matrix_world
+            return (mw @ pb["upperarm_l"].head + mw @ pb["upperarm_r"].head) / 2
+
+        def hips_now():
+            pb, mw = B.rig.pose.bones, B.rig.matrix_world
+            return (mw @ pb["thigh_l"].head + mw @ pb["thigh_r"].head) / 2
+
+        # The thumbs and curled fingers bite into the top end's rim: the thumbs open, then the first knuckles, then
+        # the hands move out a little, until nothing is more than 4 mm in.
+        def bite():
+            info = pose(0.0)
+            pts, cats, kinds = points(c)
+            return extra_goblet(info, pts, cats, kinds)["hand_db_cm"]
+        for thumb, first, out in [(8, 22, 0.0), (0, 22, 0.0), (-8, 22, 0.0), (-16, 22, 0.0), (-16, 14, 0.0),
+                                  (-16, 14, 0.004), (-24, 8, 0.004), (-24, 8, 0.008)]:
+            grip["thumb"], grip["curl"], grip["out"] = thumb, (first, 42, 30), out
+            b = bite()
+            if b >= -0.4:
+                break
+        print("GOBLET bottom lean %.1f, dumbbell %.3f in front of the shoulder joints, thumbs %d, first knuckles %d, "
+              "hands %.3f out, %.1f cm into the top end" % (st["lean"], shoulders(P).y - centre.y, grip["thumb"],
+                                                            grip["curl"][0], grip["out"], -b))
+        return pose, extra_goblet, r
 
     def hands_legs(pts, cats):
         gaps = []
@@ -1619,6 +1827,322 @@ def make_barbell_curl(c):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Close-grip bench press: the bench press with the hands in line with the shoulders and the elbows by the ribs
+
+def make_front_raise(c, lateral=False):
+    """Dumbbell front raise (ACE): from in front of the thighs, palms towards them, to arms level with the shoulders,
+    elbows a little bent. Past 60 degrees the hands turn out a little, so each dumbbell's inner end comes up.
+    lateral: ACE's lateral raise. The same arm, turned a quarter turn about the upright line through the shoulder:
+    from beside the thighs, palms towards them, out to the sides; past 60 degrees each dumbbell's front end comes
+    up."""
+    P, B = c.P, c.B
+    toe_out, half = 8.0, B.hip.x * 1.35
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    r = 0.015
+    for sd in "lr":
+        c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", r, c.female)
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    go = p.grip_out(r)
+    TOP, BEND, TURN, DEPRESS = 90.0, 170.0, 20.0, 2.0
+    d_arm = straight_reach(c, BEND)
+    grip_x = max(B.shoulder.x, reach_in + 0.015)
+    st = {"low": 0.0}
+    ARM = ("clavicle_", "upperarm_", "lowerarm_", "hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
+
+    def body(u=0.0):
+        P.reset()
+        hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
+        p.trunk_pose(P, B, hc, 0.0, neck=0.0)
+        # Shoulder blades down and back throughout (ACE): the collarbones stay on their rest line, a touch lower as
+        # the arms rise. The shoulder rhythm would shrug them 4 to 6 cm.
+        depress_shoulders(P, DEPRESS * smoothstep(u, 0.1, 0.9))
+        legs_standing(c, al, ar, toe_out)
+
+    def arms(u):
+        th = lerp(st["low"], TOP, u)
+        turn_deg = TURN * smoothstep(th, 55.0, 85.0)
+        out = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{side}")
+            lat = 0.0 if lateral else (grip_x - abs(sh.x)) / d_arm
+            d = p.rot_x(-th) @ Vector((sx * lat, 0, -math.sqrt(1 - lat * lat)))
+            w = sh + d * d_arm
+            hd = Vector((0, d.y, d.z)).normalized()
+            pn = p.rot_x(-th) @ Vector((0, 1, 0))  # palms face the thighs at the bottom, the floor at the top
+            g = w + hd * p.GRIP_ALONG + pn * go
+            # Elbows point out and a little up: the slight bend ACE describes, with the elbows leading.
+            p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=Vector((sx * 1.0, 0, 0)) - d * 0.3 - pn * 0.3, bar_r=r)
+            m = Matrix.Translation(g)
+            wr = P.head(f"hand_{side}")
+            axis = P.matrix(f"hand_{side}").to_3x3().col[1]
+            turn = Matrix.Translation(wr) @ Matrix.Rotation(-sx * D(turn_deg), 4, axis) @ Matrix.Translation(-wr)
+            P.pose[f"hand_{side}"] = turn @ P.matrix(f"hand_{side}")
+            for n in list(P.pose):
+                if n.endswith(f"_{side}") and n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_")):
+                    P.pose[n] = turn @ P.pose[n]
+            out[side] = turn @ m
+            if lateral:
+                # Forwards becomes outwards: the arm, hand and dumbbell turn a quarter turn about the shoulder.
+                q = Matrix.Translation(sh) @ Matrix.Rotation(sx * math.pi / 2, 4, "Z") @ Matrix.Translation(-sh)
+                for n in list(P.pose):
+                    if n.endswith(f"_{side}") and n.startswith(ARM[1:]):
+                        P.pose[n] = q @ P.pose[n]
+                out[side] = q @ out[side]
+        return out
+
+    def gap(u):
+        def go_():
+            body(u)
+            return arms(u)
+        g = settle(c, go_)
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] for m in g.values())
+
+    # The dumbbells start in front of the thighs, 8 mm off them: found coming in from the front (from behind, a
+    # dumbbell inside the thigh can measure as clear).
+    for low in range(40, -1, -1):
+        st["low"] = float(low)
+        if gap(0.0) < 0.008:
+            st["low"] = float(low + 1)
+            break
+    print("RAISE starts %.0f degrees %s, hands %.2f m apart" % (st["low"], "out" if lateral else "forward", 2 * grip_x))
+    body()
+    arms(0.0)
+    held = {n: P.matrix(f"hand_{n[-1]}").inverted() @ m for n, m in P.pose.items()
+            if n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))}
+
+    def pose(u, f=None):
+        body(u)
+        g = arms(u)
+        for n, m in held.items():
+            P.pose[n] = P.matrix(f"hand_{n[-1]}") @ m
+        gl, gr = g["l"].translation, g["r"].translation
+        return {"bar": Vector((0, gl.y, gl.z)), "grip": [gl, gr], "props": {"db_l": g["l"], "db_r": g["r"]}}
+
+    def extra(info, pts, cats, kinds):
+        ms_ = [info["props"][f"db_{sd}"] for sd in "lr"]
+        both = [dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in) for m in ms_]
+        tilt = max(abs(math.degrees(math.asin(max(-1.0, min(1.0, m.to_3x3().col[0].z))))) for m in ms_)
+        out = {"hand_db_cm": min(h for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+               "handle_tilt_deg": tilt}
+        if lateral:
+            # How far the front end of each handle sits above its back end, and how far the handles are from pointing
+            # front to back, seen from above.
+            ax = [m.to_3x3().col[0].normalized() for m in ms_]
+            ax = [a if a.y < 0 else -a for a in ax]
+            out["front_up_deg"] = min(math.degrees(math.asin(a.z)) for a in ax)
+            out["handle_yaw_deg"] = max(abs(math.degrees(math.atan2(a.x, -a.y))) for a in ax)
+        return out
+
+    return pose, extra, r
+
+
+def make_lateral_raise(c):
+    return make_front_raise(c, lateral=True)
+
+
+def make_seated_dumbbell_press(c):
+    """Seated overhead press with dumbbells (ACE): on a bench with an upright back, feet flat, a dumbbell in each hand
+    beside the shoulders with the palms forward; pressed overhead together until the elbows are straight."""
+    P, B = c.P, c.B
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for sd in "lr":
+        c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", r, c.female)
+    toe_out, half = 8.0, B.hip.x * 1.6
+    hip_z = c.ank_z + B.shank + 0.01
+    go = p.grip_out(r)
+    TOP_X, LOW_X, FWD = 1.15, 1.5, 0.06  # hand width (of the shoulder joints') at the top and bottom; bottom, in front
+    POLE = (0.8, -0.45, -1)  # elbows out to the sides and a little in front
+    d = straight_reach(c, 173.0)
+    st = {"tilt": 0.0}
+
+    def body():
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), 0.0, neck=0.0)
+        hip = P.head("thigh_l")
+        ay = hip.y - math.sqrt(max(B.thigh ** 2 - (hip.z - c.ank_z - B.shank) ** 2 - (half - hip.x) ** 2, 0.01))
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, ay, c.ank_z))
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+        return ay
+
+    def arms(b, gx):
+        bar_hands(c, b, gx, st["tilt"], r, (0, -1, 0.1), POLE)
+
+    def db_at(b, gx):
+        return {f"db_{sd}": Matrix.Translation((sx * gx, b.y, b.z + sx * st["tilt"])) for sd, sx in (("l", 1), ("r", -1))}
+
+    top_x, low_x = B.shoulder.x * TOP_X, B.shoulder.x * LOW_X
+
+    def at_top(z=None, tilt=None):
+        if tilt is not None:
+            st["tilt"] = tilt
+        body()
+        sh = shoulders(P)
+        dx = top_x - P.head("upperarm_l").x
+        b = Vector((0, sh.y, sh.z + math.sqrt(d * d - dx * dx - go * go) + p.GRIP_ALONG))
+        if z is not None:
+            b.z = z
+        arms(b, top_x)
+        return b
+
+    top = settle(c, at_top)
+    zt, st["tilt"] = lockout(c, at_top, top.z - 0.05, top.z + 0.015, 5.0)
+    top = settle(c, lambda: at_top(zt))
+    # Bottom: the dumbbells beside the shoulders. The handles sit 14 cm above the shoulder joints, which puts the wrists
+    # about 5 cm above them and the dumbbells' lower edges just over the shoulders (the hand is 10 cm long from wrist to
+    # handle, and with the handles any lower the elbows fold past 150 degrees). Higher if a dumbbell would touch.
+    HANDLE_UP = 0.14
+    bot = Vector((0, 0, 0))
+
+    def at_bot():
+        body()
+        arms(bot, low_x)
+
+    body()
+    sh = shoulders(P)
+    for _ in range(3):
+        bot.y, bot.z = sh.y - FWD, sh.z + HANDLE_UP
+        settle(c, at_bot)
+        sh = shoulders(P)  # the shoulder joints sit lower here than at the top: the shoulder rhythm
+
+    def gap():
+        settle(c, at_bot)
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] for m in db_at(bot, low_x).values())
+
+    for _ in range(20):
+        if gap() >= 0.015:
+            break
+        bot.z += 0.01
+    bot = bot.copy()
+    print("SEATED top %.3f bottom %.3f (shoulder joints at the bottom %.3f) tilt %.4f, elbows at the bottom %.0f" % (
+        top.z, bot.z, sh.z, st["tilt"], elbow_flex(P, "l")))
+
+    # Seat and back pad from the seated body: the back stops at the shoulders.
+    settle(c, at_bot)
+    sh = shoulders(P)
+    pts, cats, kinds = points(c)
+    hipy = P.head("thigh_l").y
+    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+    seat = float(pts[under, 2].min()) + 0.006
+    back_top = sh.z + 0.02
+    behind = (np.abs(pts[:, 0]) < 0.15) & (pts[:, 2] > seat + 0.05) & (pts[:, 2] < back_top) & np.isin(kinds, ["body", "top", "shorts"]) \
+        & (cats == "trunk")
+    back_y = float(pts[behind, 1].max()) - 0.004
+    box("seat_pad", (0.36, back_y - hipy + 0.26, 0.06), (0, (back_y + hipy - 0.26) / 2, seat - 0.03), "pad")
+    box("back_pad", (0.30, 0.06, back_top - seat - 0.02), (0, back_y + 0.03, (back_top + seat + 0.02) / 2), "pad")
+    box("back_post", (0.06, 0.05, back_top - 0.10), (0, back_y + 0.085, (back_top - 0.10) / 2 + 0.03), "frame")
+    box("seat_post", (0.06, 0.06, seat - 0.09), (0, hipy - 0.12, (seat - 0.09) / 2 + 0.03), "frame")
+    for i, y in enumerate((hipy - 0.12, back_y + 0.085)):
+        box(f"seat_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
+    box("seat_beam", (0.06, back_y - hipy + 0.2, 0.05), (0, (back_y + 0.085 + hipy - 0.12) / 2, seat - 0.085), "frame")
+
+    def pose(u, f=None):
+        body()
+        b = lerp(bot, top, u)
+        gx = lerp(low_x, top_x, smoothstep(u, 0.0, 1.0))
+        arms(b, gx)
+        palm = max(math.degrees(P.matrix(f"hand_{sd}").to_3x3().col[2].angle(Vector((0, -1, 0)))) for sd in "lr")
+        return {"bar": b, "grip": [Vector((gx, b.y, b.z)), Vector((-gx, b.y, b.z))], "props": db_at(b, gx),
+                "tilt": st["tilt"], "palm_fwd_deg": palm}
+
+    def extra(info, pts, cats, kinds):
+        both = [dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in) for m in info["props"].values()]
+        under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+        behind = (np.abs(pts[:, 0]) < 0.15) & (pts[:, 2] > seat + 0.05) & (pts[:, 2] < back_top) & np.isin(kinds, ["body", "top", "shorts"]) \
+            & (cats == "trunk")
+        return {"hand_db_cm": min(h for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "seat_cm": (float(pts[under, 2].min()) - seat) * 100, "back_cm": (back_y - float(pts[behind, 1].max())) * 100}
+
+    return pose, extra, r
+
+
+def make_chin_up(c):
+    """Chin-up: the pilot's pull-up (its bar, hang, rise, drift behind the bar and legs) with an underhand grip at
+    shoulder width, palms facing the lifter, and the elbows coming down in front of the body."""
+    P, B = c.P, c.B
+    r = p.PullUpBar.r
+    bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + 0.18
+    p.make_pullup_rig(bar_z)
+    grip_x = B.shoulder.x
+    hd = Vector((0, 0.05, 1)).normalized()  # the hand's line: up, tipped a little back over the bar
+    pn = (Vector((0, 1, 0)) - hd * hd.y).normalized()  # the palm faces back, towards the lifter
+    chin_target = bar_z + r + 0.03
+    l1, l2 = B.upper, B.fore
+
+    def body(rise, hc):
+        P.reset()
+        elev = 16 - 22 * rise  # clavicles: shrugged at the hang, pulled down at the top
+        lean = -4 - 8 * rise  # a slight lean back as the chest comes up
+        p.trunk_pose(P, B, hc, lean, neck=-14 * rise, head=-4 * rise)
+        for side, sx in (("l", 1), ("r", -1)):
+            cl = P.head(f"clavicle_{side}")
+            P.aim(f"clavicle_{side}", cl + Vector((sx * math.cos(D(elev)), 0.01, math.sin(D(elev)))) * P.length[f"clavicle_{side}"])
+        # Legs together, a little hip and knee bend, as the pull-up has them.
+        hip, knee = lerp(8.0, 13.0, rise), lerp(9.0, 13.0, rise)
+        for side in "lr":
+            th = P.head(f"thigh_{side}")
+            k = th + p.rot_x(lean - hip) @ Vector((0, 0, -1)) * B.thigh
+            k.x = th.x * 0.8
+            P.aim(f"thigh_{side}", k)
+            a = k + p.rot_x(lean - hip + knee) @ Vector((0, 0, -1)) * B.shank
+            a.x = th.x * 0.7
+            P.aim(f"calf_{side}", a)
+            P.rotate(f"foot_{side}", p.rot_x(lerp(0.0, 9.0, rise)))
+
+    def pose(u, f=None):
+        rise = u
+        body(rise, Vector((0, 0, 0)))
+        sc = shoulders(P)
+        sh = P.head("upperarm_l")
+        w = Vector((grip_x, 0, bar_z)) - hd * p.GRIP_ALONG - pn * p.grip_out(r)
+        chin_rel = ((P.matrix("head") @ B.chin_local) - sh).z
+        top_z = chin_target - chin_rel  # shoulder height with the chin over the bar
+
+        def shoulder_z(drift):
+            d_top = (w - Vector((sh.x, drift, top_z))).length
+            cs = (l1 * l1 + l2 * l2 - d_top * d_top) / (2 * l1 * l2)
+            inner_top = math.degrees(math.acos(max(-1, min(1, cs))))
+            inner = p.HANG_ELBOW + (inner_top - p.HANG_ELBOW) * rise
+            d = math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(D(inner)))
+            return w.z - math.sqrt(max(d * d - (w.x - sh.x) ** 2 - (w.y - drift) ** 2, 0))
+
+        # Shoulders drift behind the bar as they rise, and further while the chin passes it, so the face clears.
+        drift = 0.075 * rise
+        for _ in range(3):
+            v = shoulder_z(drift) + chin_rel - (bar_z + r)
+            drift = 0.075 * rise + 0.055 * math.exp(-((v + 0.08) ** 2) / (2 * 0.06 ** 2))
+        body(rise, Vector((0, drift, shoulder_z(drift) + (sc.z - sh.z))) - sc)
+        palm = 0.0
+        for side, sx in (("l", 1), ("r", -1)):
+            g = Vector((sx * grip_x, 0, bar_z))
+            p.hand_on_bar(P, side, g, palm_hint=(0, 1, 0), elbow_pole=(sx * 0.25, -1, -0.3), bar_r=r, hand_dir=tuple(hd))
+            # The side of the hand that is on the bar (the hand bone's z, which every bar grip is posed with). The
+            # plane of the knuckles is no use on a closed hand: on these hands it sits 37 to 44 degrees round from it.
+            n = P.matrix(f"hand_{side}").to_3x3().col[2]
+            palm = max(palm, math.degrees(n.angle(Vector((0, 1, 0)))))
+        return {"bar": Vector((0, 0, bar_z)), "grip": [Vector((grip_x, 0, bar_z)), Vector((-grip_x, 0, bar_z))],
+                "rise": rise, "palm_back_deg": palm}
+
+    return pose, None, r
+
+
+def make_goblet_squat(c):
+    return make_bodyweight_squat(c, goblet=True)
+
+
+def make_hammer_curl(c):
+    return make_dumbbell_curl(c, neutral=True)
+
+
+def make_dumbbell_bench_press(c):
+    """ACE's chest press: a dumbbell in each hand, palms towards the feet, down towards the middle of the chest and a
+    little wider, towards the armpits."""
+    return make_bench_press(c, touch=0.13, dumbbells=(1.25, 1.6))
+
 
 def make_close_grip_bench(c):
     return make_bench_press(c, grip=1.0, touch=0.22, pole=(0.05, -0.8, -1))
@@ -1841,6 +2365,48 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
+    },
+    "goblet-squat": {
+        "make": make_goblet_squat,
+        "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("ascent", 1.3, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (40, 10, 3.6, 50), "target": (0, -0.05, 0.85), "poster": 0.45,
+    },
+    "seated-dumbbell-press": {
+        "make": make_seated_dumbbell_press,
+        "steps": [("press", 1.2, "concentric", 1.0), ("top", 0.4, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
+                  ("bottom", 0.4, "hold", 0.0)],
+        "camera": (40, 10, 4.1, 50), "target": (0, -0.05, 0.92), "poster": 0.3,
+    },
+    "chin-up": {
+        "make": make_chin_up,
+        "steps": [("pull", 1.2, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
+                  ("hang", 0.5, "hold", 0.0)],
+        "camera": (36, 8, 4.65, 50), "target": (0, 0.0, 1.19), "poster": 0.35,
+    },
+    "lateral-raise": {
+        "make": make_lateral_raise,
+        "steps": [("raise", 1.2, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.3, "hold", 0.0)],
+        "camera": (25, 8, 4.7, 50), "target": (0, 0.0, 0.98), "poster": 0.35,
+    },
+    "front-raise": {
+        "make": make_front_raise,
+        "steps": [("raise", 1.2, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.3, "hold", 0.0)],
+        "camera": (40, 8, 3.9, 50), "target": (0, -0.15, 0.98), "poster": 0.35,
+    },
+    "hammer-curl": {
+        "make": make_hammer_curl,
+        "steps": [("curl", 1.0, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.3, "hold", 0.0)],
+        "camera": (36, 8, 3.7, 50), "target": (0, 0, 0.95), "poster": 0.3,
+    },
+    "dumbbell-bench-press": {
+        "make": make_dumbbell_bench_press,
+        "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
     },
     "deadlift": {
         "make": make_deadlift,
