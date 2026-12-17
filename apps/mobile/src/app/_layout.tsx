@@ -12,6 +12,7 @@ import { deepLinkRoute } from "@4core/core/deep-links";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LaunchCover } from "@/components/LaunchCover";
 import { Celebrations } from "@/components/celebrate/Celebrations";
+import { PlayFair } from "@/components/PlayFair";
 import { GoalPlanSync } from "@/components/train/GoalPlanSync";
 import { LiveWorkoutSync } from "@/components/LiveWorkoutSync";
 // Also defines the background location task, which must exist before the OS delivers any fix.
@@ -296,6 +297,7 @@ function RootStack() {
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
+        {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
@@ -308,6 +310,7 @@ function RootStack() {
       {step === "home" && uid ? <PhotoReminderSync /> : null}
       {step === "home" && uid ? <CalorieSync /> : null}
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
+      {step === "home" && uid && !cover ? <PlayFair /> : null}
       <PrefsSync />
       <ScreenTracker />
       <ShakeToReport enabled={step === "home" && !!uid} />

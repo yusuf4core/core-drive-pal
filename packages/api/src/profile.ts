@@ -3,7 +3,7 @@ import { currentUserId, unwrap, unwrapMaybe, type Db, type Tables, type TablesUp
 export type Profile = Tables<"profiles">;
 export type PublicProfile = { id: string; firstName: string; username: string | null; avatarPath: string | null; level: number; streak: number };
 /** Fields a user may change. Age band, avatar status and timestamps are set by the database. */
-export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "friend_code" | "kcal_adjust" | "time_zones" | "username_changed_at" | "created_at" | "updated_at">;
+export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "avatar_status" | "friend_code" | "kcal_adjust" | "play_fair_at" | "time_zones" | "username_changed_at" | "created_at" | "updated_at">;
 
 /** A signed-in account with no profile row: a new Google or Apple account that has not finished onboarding. */
 export class NoProfileError extends Error {

@@ -13,6 +13,7 @@ import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useTo
 import { NextUpSkeleton } from "@/components/Skeletons";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { useGettingStarted } from "@/data/getting-started";
+import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
 
 function todayLabel(now = new Date()) {
@@ -33,6 +34,8 @@ export default function TodayScreen() {
   const workouts = useWeekWorkouts();
   const weekSetting = useWeekSetting();
   const setup = useGettingStarted();
+  // Play fair: on the second or later day of use, after 2 logged sessions, once per account.
+  usePlayFairOnToday(focused);
 
   const cores = today.cores;
   const values: Record<CoreKey, number> = {

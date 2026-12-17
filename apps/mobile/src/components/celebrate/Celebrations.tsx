@@ -13,6 +13,7 @@ import { useGameState } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
 import { celebrated, loadCelebrations, notice, setUp, useCelebrations } from "@/lib/celebrations";
 import { getFinished, useLiveState } from "@/lib/live-workout";
+import { usePlayFairAsk } from "@/lib/play-fair";
 import { db } from "@/lib/supabase";
 import { CelebrationScreen } from "./CelebrationScreen";
 import { CorePop } from "./CorePop";
@@ -85,7 +86,9 @@ function Show() {
   // One that is up stays up, whatever joins the queue behind it.
   const next = all.find((x) => x.id === shown) ?? all[0] ?? null;
   const id = next?.id ?? null;
-  const allowed = ready && liveReady && mayCelebrate({ route, liveWorkout: live !== null, summary });
+  // The Play fair pledge goes first: nothing lands on top of it.
+  const pledge = usePlayFairAsk() !== null;
+  const allowed = ready && liveReady && !pledge && mayCelebrate({ route, liveWorkout: live !== null, summary });
   useEffect(() => {
     if (!allowed || !id) {
       setShown(null);

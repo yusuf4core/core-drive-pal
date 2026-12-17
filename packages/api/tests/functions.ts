@@ -2,6 +2,7 @@
 // delete-account, and removes everything it made. Usage: bun packages/api/tests/functions.ts
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
+import { promisePlayFair } from "../src/play-fair";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -59,11 +60,16 @@ async function main() {
   check("progress photo rows save, on the server and phone only", photoRows.error === null, photoRows.error?.message);
   await b.client.from("food_logs").insert({ user_id: b.id, logged_on: today, logged_time: "09:00", meal: "breakfast", name: "B's eggs", serving_label: "2" });
 
+  // The Play fair pledge, so the export and the delete both have it to cover.
+  const promised = await promisePlayFair(a.client);
+  check("A promises to play fair", promised !== null);
+
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
   check("export-data: returns every table", Object.keys(tables).length === 60, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, and the 3 together tables
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
+  check("export-data: includes the Play fair promise with its date", tables.profiles?.[0]?.play_fair_at === promised, tables.profiles?.[0]?.play_fair_at);
   check("export-data: contains none of B's rows", !JSON.stringify(exp.data).includes(b.id) && !JSON.stringify(exp.data).includes("B's eggs"));
   const exportFiles: Array<{ bucket: string; url: string | null }> = exp.data?.files ?? [];
   check("export-data: lists A's files, the progress photo with a working link", exportFiles.length === 2 && exportFiles.some((f) => f.bucket === "progress-photos" && f.url), exportFiles);
@@ -83,6 +89,8 @@ async function main() {
   check("delete-account: files are gone, progress photos included", (files ?? []).length === 0 && (photos ?? []).length === 0);
   const { count: photoRowsLeft } = await admin.from("progress_photos").select("*", { count: "exact", head: true }).eq("user_id", a.id);
   check("delete-account: progress photo rows are gone", photoRowsLeft === 0);
+  const { count: profileLeft } = await admin.from("profiles").select("*", { count: "exact", head: true }).eq("id", a.id);
+  check("delete-account: the profile and its Play fair promise are gone", profileLeft === 0);
   const { count: bCount } = await admin.from("food_logs").select("*", { count: "exact", head: true }).eq("user_id", b.id);
   check("delete-account: B is untouched", bCount === 1);
 

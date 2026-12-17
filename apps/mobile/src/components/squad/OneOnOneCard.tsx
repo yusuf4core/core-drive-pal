@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { Share2, Swords } from "lucide-react-native";
 import { useWindowDimensions, View } from "react-native";
 import { useOneOnOneActions } from "@/data/one-on-ones";
+import { usePlayFairFirst } from "@/data/play-fair";
 import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
 
@@ -16,6 +17,7 @@ export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
   const c = useColours();
   const toast = useToast();
   const { answer, cancel } = useOneOnOneActions();
+  const playFairFirst = usePlayFairFirst();
   const metric = oneOnOneMetric(x.metric);
   if (!metric) return null;
   const now = Date.now();
@@ -40,7 +42,7 @@ export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             <Button label="Accept" style={{ flexGrow: 1 }} loading={answer.isPending && answer.variables?.accept === true} disabled={busy}
-              onPress={() => answer.mutate({ id: x.id, accept: true }, { onSuccess: (r) => (r.ok ? toast(r.status === "live" ? "You’re on. 7 days from today." : "This invite has expired.", r.status === "live" ? "default" : "error") : toast(r.reason, "error")), onError: failed })} />
+              onPress={() => playFairFirst("one-on-one", () => answer.mutate({ id: x.id, accept: true }, { onSuccess: (r) => (r.ok ? toast(r.status === "live" ? "You’re on. 7 days from today." : "This invite has expired.", r.status === "live" ? "default" : "error") : toast(r.reason, "error")), onError: failed }))} />
             <Button label="Not this time" variant="secondary" style={{ flexGrow: 1 }} disabled={busy}
               onPress={() => answer.mutate({ id: x.id, accept: false }, { onError: failed })} />
           </View>

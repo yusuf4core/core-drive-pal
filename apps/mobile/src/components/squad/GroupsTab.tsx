@@ -7,6 +7,7 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useChallenges } from "@/data/challenges";
 import { useOneOnOnes } from "@/data/one-on-ones";
 import { useGroupActions, useGroups } from "@/data/groups";
+import { usePlayFairFirst } from "@/data/play-fair";
 import { Button, Card, fixed, EmptyState, radius, space, useColours, useToast, Text } from "@/ui";
 import { ChallengeCard } from "./ChallengeCard";
 import { OneOnOneCard } from "./OneOnOneCard";
@@ -93,6 +94,7 @@ function GroupRow({ group: g }: { group: GroupSummary }) {
 function Invite({ group: g }: { group: GroupSummary }) {
   const toast = useToast();
   const { accept, decline } = useGroupActions();
+  const playFairFirst = usePlayFairFirst();
   const busy = accept.isPending || decline.isPending;
   const failed = () => toast("That didn’t work. Check your connection.", "error");
   return (
@@ -106,7 +108,7 @@ function Invite({ group: g }: { group: GroupSummary }) {
       </View>
       {g.description ? <Text tone="muted">{g.description}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Button label="Join" style={{ flexGrow: 1 }} disabled={busy} onPress={() => accept.mutate(g.id, { onSuccess: (r) => (r.ok ? toast(`You’re in ${g.name}.`) : toast(r.reason, "error")), onError: failed })} />
+        <Button label="Join" style={{ flexGrow: 1 }} disabled={busy} onPress={() => playFairFirst("squad", () => accept.mutate(g.id, { onSuccess: (r) => (r.ok ? toast(`You’re in ${g.name}.`) : toast(r.reason, "error")), onError: failed }))} />
         <Button label="Decline" variant="secondary" style={{ flexGrow: 1 }} disabled={busy} onPress={() => decline.mutate(g.id, { onError: failed })} />
       </View>
     </Card>

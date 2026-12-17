@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { GroupDot } from "@/components/squad/GroupsTab";
 import { useGroupActions, useGroupByCode } from "@/data/groups";
+import { usePlayFairFirst } from "@/data/play-fair";
 import { Button, Card, EmptyState, space, Text, TextField, useToast } from "@/ui";
 
 /** Join a group with its code or link. A link opens here with the code filled in. */
@@ -15,10 +16,11 @@ export default function JoinGroup() {
   const code = parseGroupCode(typed);
   const preview = useGroupByCode(code);
   const { joinByCode } = useGroupActions();
+  const playFairFirst = usePlayFairFirst();
   const g = preview.data;
   const join = () => {
     if (!code) return;
-    joinByCode.mutate(code, {
+    playFairFirst("squad", () => joinByCode.mutate(code, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
         router.back();
@@ -26,7 +28,7 @@ export default function JoinGroup() {
         setTimeout(() => router.push({ pathname: "/squad/group/[id]", params: { id: r.id } }), 350);
       },
       onError: (e) => toast(e.message, "error"),
-    });
+    }));
   };
   return (
     <SheetScreen title="Join a group" footer={g && !g.isMember ? <Button label={`Join ${g.name}`} loading={joinByCode.isPending} onPress={join} /> : undefined}>

@@ -7,6 +7,7 @@ import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { showSupport } from "@/components/squad/support";
 import { useGroup, useGroupActions } from "@/data/groups";
+import { usePlayFairFirst } from "@/data/play-fair";
 import { Button, fixed, radius, space, useColours, useToast, Text, TextField, useFieldChain } from "@/ui";
 
 /** Make a group, or with an id, change its name, description or colour (owners only). */
@@ -16,6 +17,7 @@ export default function NewGroup() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const existing = useGroup(id ?? "").data;
   const { create, update } = useGroupActions();
+  const playFairFirst = usePlayFairFirst();
   const [name, setName] = useState(existing?.name ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
   const [colour, setColour] = useState<GroupColour>(existing?.colour ?? DEFAULT_GROUP_COLOUR);
@@ -37,7 +39,7 @@ export default function NewGroup() {
     };
     const failed = (e: Error) => toast(e.message, "error");
     if (id) update.mutate({ id, ...fields }, { onSuccess: done, onError: failed });
-    else create.mutate(fields, { onSuccess: done, onError: failed });
+    else playFairFirst("squad", () => create.mutate(fields, { onSuccess: done, onError: failed }));
   };
 
   const field = useFieldChain(2, () => undefined);
