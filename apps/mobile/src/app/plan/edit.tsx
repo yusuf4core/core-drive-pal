@@ -16,6 +16,7 @@ import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll } from "@/ui";
+import { weekdayName } from "@4core/core/i18n";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
 export default function PlanEditorScreen() {
@@ -144,7 +145,7 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
           {weekdaysInOrder(weekStart).map((n) => {
             const d = WEEKDAY_SHORT[n - 1]!;
-            return <Chip key={d} label={d} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, n))} />;
+            return <Chip key={d} label={weekdayName(n, "short")} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, n))} />;
           })}
         </View>
       </View>

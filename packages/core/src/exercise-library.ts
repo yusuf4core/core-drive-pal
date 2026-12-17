@@ -1,5 +1,5 @@
 // The exercise library: what an exercise works, how to do it, and the member's own history with it. Pure.
-import { t, locale } from "./i18n.ts";
+import { t, locale, monthName } from "./i18n.ts";
 import { cuesFor } from "./custom-exercises.ts";
 import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
@@ -75,7 +75,7 @@ export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; gener
 export function lastDoneText(date: string, today: string): string {
   if (date === today) return t("train:exerciseLibrary.lastDoneToday");
   const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
-  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+  const month = monthName(m, "short");
   const sameYear = today.slice(0, 4) === String(y);
   return t("train:exerciseLibrary.lastDone", { d, month, value: sameYear ? "" : ` ${y}` });
 }

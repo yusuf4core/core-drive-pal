@@ -1,5 +1,5 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
-import { t, locale } from "./i18n.ts";
+import { t, locale, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
@@ -32,7 +32,7 @@ const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "
 /** “Your plan starts tomorrow”, or on a weekday, for a first session on `weekday` (1 Monday to 7 Sunday) next week. */
 export function planStartsLine(now: Date, weekday: number, week: WeekSetting = MONDAY_WEEK): string {
   const gap = 7 - weekPosition(weekdayNumber(now), week.weekStart) + weekPosition(weekday, week.weekStart);
-  return t("train:train.yourPlanStartsTomorrow", { count: gap, value: WEEKDAY_NAMES[weekday - 1] });
+  return t("train:train.yourPlanStartsTomorrow", { count: gap, value: weekdayName(weekday) });
 }
 
 /**

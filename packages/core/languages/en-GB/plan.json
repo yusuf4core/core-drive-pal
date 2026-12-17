@@ -120,7 +120,8 @@
   },
   "weekSchedule": {
     "doneThisWeek": "Done this week",
-    "plannedFor": "Planned for {{weekdayName}}"
+    "plannedFor": "Planned for {{weekdayName}}",
+    "today": "Today"
   },
   "ownSessions": {
     "boxingClass": "Boxing class",

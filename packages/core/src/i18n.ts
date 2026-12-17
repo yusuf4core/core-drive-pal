@@ -225,6 +225,25 @@ export function formatDate(date: Date | number, options: Intl.DateTimeFormatOpti
   return new Intl.DateTimeFormat(locale(), options).format(date);
 }
 
+const DAY_CODES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** A weekday's name, 1 for Monday to 7 for Sunday: Monday, Mon or M in English (UK). */
+export function weekdayName(weekday: number, width: "long" | "short" | "narrow" = "long"): string {
+  // 1 January 2024 was a Monday.
+  return formatDate(Date.UTC(2024, 0, ((weekday - 1) % 7 + 7) % 7 + 1, 12), { weekday: width, timeZone: "UTC" });
+}
+
+/** A month's name, 1 for January: January or Jan in English (UK). */
+export function monthName(month: number, width: "long" | "short" = "long"): string {
+  return formatDate(Date.UTC(2024, month - 1, 15, 12), { month: width, timeZone: "UTC" });
+}
+
+/** The name for a plan day's stored label ("Mon" to "Sun"), in the language in use. Other labels come back as they are. */
+export function dayLabelName(label: string, width: "long" | "short" | "narrow" = "short"): string {
+  const i = DAY_CODES.indexOf(label as (typeof DAY_CODES)[number]);
+  return i < 0 ? label : weekdayName(i + 1, width);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Right to left.
 

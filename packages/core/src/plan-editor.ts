@@ -1,12 +1,12 @@
 // The custom plan editor, as pure changes to a Programme: days, sessions, exercises, sets, rep range, rest and RIR,
 // with checks that block a broken plan and warnings, never blocks, for one that looks unbalanced. The training engine
 // still suggests weights and progression for every exercise (workout-session.ts prefillSets). Pure.
-import { t } from "./i18n.ts";
+import { t, weekdayName } from "./i18n.ts";
 import { exerciseById, type Exercise } from "./exercises.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
 import { repRange, targetEffortOf, targetRirOf, targetText } from "./workout-session.ts";
-import { sessionFocus, WEEKDAY_NAMES } from "./week-schedule.ts";
+import { sessionFocus } from "./week-schedule.ts";
 
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const MAX_PLAN_EXERCISES = 12;
@@ -140,7 +140,7 @@ export function planErrors(p: Programme): string[] {
   const errors: string[] = [];
   if (!p.name.trim()) errors.push(t("plan:planEditor.giveThePlanAName"));
   if (p.days.length === 0) errors.push(t("plan:planEditor.addAtLeastOneSession"));
-  for (const d of p.days) if (d.exercises.length === 0) errors.push(t("plan:planEditor.addAnExerciseToS", { value: WEEKDAY_NAMES[weekdayOf(d) - 1] }));
+  for (const d of p.days) if (d.exercises.length === 0) errors.push(t("plan:planEditor.addAnExerciseToS", { value: weekdayName(weekdayOf(d)) }));
   const labels = p.days.map((d) => d.dayLabel);
   if (new Set(labels).size !== labels.length) errors.push(t("plan:planEditor.twoSessionsAreOnThe"));
   return errors;

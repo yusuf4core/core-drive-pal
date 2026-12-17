@@ -4,7 +4,6 @@ import { chosenSessionMinutes, isStarterPlan, readEngineSetup, STARTER_LINE } fr
 import { nextUpSession, nextUpWhenLabel } from "@4core/core/next-up";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { loadLabel } from "@4core/core/simple";
-import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
 import { historyRows, planReasoning, planWeek, trainWeek, weekItemDetail, type WeekItem } from "@4core/core/train";
 import { doneSets, formatSetsDone, targetText } from "@4core/core/workout-session";
 import type { Split } from "@4core/core/training-plan";
@@ -28,9 +27,9 @@ import { useWorkoutHistory } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
 import { Button, Card, Chip, immersive, EmptyState, radius, Screen, SegmentedControl, space, useColours, useScheme, useToast, Text } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
+import { weekdayName } from "@4core/core/i18n";
 
 type Segment = "plan" | "history";
-const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function TrainScreen() {
   const c = useColours();
@@ -117,7 +116,7 @@ export default function TrainScreen() {
                   <>
                     <Text variant="bodyStrong" style={{ paddingHorizontal: space.xs }}>{thisWeek.starts.line}</Text>
                     <WeekRow
-                      item={{ day: thisWeek.starts.day, plannedWeekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekdayName: WEEKDAY_NAMES[dayLabelToWeekday(thisWeek.starts.day.dayLabel) - 1]!, position: 1, status: "upcoming", moved: false, workoutId: null }}
+                      item={{ day: thisWeek.starts.day, plannedWeekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekday: dayLabelToWeekday(thisWeek.starts.day.dayLabel), weekdayName: weekdayName(dayLabelToWeekday(thisWeek.starts.day.dayLabel)), position: 1, status: "upcoming", moved: false, workoutId: null }}
                       onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: thisWeek.starts!.day.id } })}
                     />
                   </>
@@ -251,7 +250,7 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   const Icon = isOwnDay(item.day) ? Timer : cardio ? Footprints : Dumbbell;
   const today = item.status === "today";
   // "before" sessions are left out of the week (trainWeek), so this is only a fallback.
-  const status = { done: t("screens:tabs.train.done"), today: "Today", upcoming: item.weekdayName, missed: "Missed", before: item.weekdayName }[item.status];
+  const status = { done: t("screens:tabs.train.done"), today: t("screens:tabs.train.statusToday"), upcoming: item.weekdayName, missed: t("screens:tabs.train.statusMissed"), before: item.weekdayName }[item.status];
   return (
     <Pressable
       onPress={onPress}
@@ -263,14 +262,14 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
         pressed && { opacity: 0.75 },
       ]}
     >
-      <Text variant="label" style={{ width: stacked ? undefined : 36, color: item.status === "done" || today ? c.accentText : c.textMuted }}>{stacked ? item.weekdayName : WEEKDAY_SHORT[item.weekday - 1]}</Text>
+      <Text variant="label" style={{ width: stacked ? undefined : 36, color: item.status === "done" || today ? c.accentText : c.textMuted }}>{stacked ? item.weekdayName : weekdayName(item.weekday, "short")}</Text>
       <View style={stacked ? { alignSelf: "stretch", gap: 2 } : { flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <Icon size={14} color={c.textMuted} />
           <Text variant="bodyStrong" numberOfLines={2} style={{ flexShrink: 1 }}>{item.day.title}</Text>
         </View>
         <Text variant="caption" tone="muted">{weekItemDetail(item.day)}</Text>
-        {item.moved ? <Text variant="caption" tone="accent">{t("screens:tabs.train.movedUpFrom", { value: WEEKDAY_NAMES[item.plannedWeekday - 1] })}</Text> : null}
+        {item.moved ? <Text variant="caption" tone="accent">{t("screens:tabs.train.movedUpFrom", { value: weekdayName(item.plannedWeekday) })}</Text> : null}
       </View>
       {item.status === "done" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>

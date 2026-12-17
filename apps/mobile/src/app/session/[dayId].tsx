@@ -25,6 +25,7 @@ import { useLive } from "@/lib/live-workout";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
+import { dayLabelName } from "@4core/core/i18n";
 
 /** A planned session: every exercise with its sets, reps, rest and target RIR, and Start workout. */
 export default function SessionScreen() {
@@ -45,11 +46,12 @@ export default function SessionScreen() {
   const today = localDateKey();
   const muscles = useMemo(() => (advanced && plan ? weeklySetsByMuscle(plan.programme).slice(0, 6) : []), [advanced, plan]);
   // "Today", or the day it is planned for this week, after any move forward.
-  const when = useMemo(() => {
+  const scheduled = useMemo(() => {
     if (!plan || !day) return null;
-    const item = weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id);
-    return item ? sessionDayText(item) : null;
+    return weekSchedule(plan.programme, week.data ?? [], new Date(), plan.plan.created_at, weekSetting).find((i) => i.day.id === day.id) ?? null;
   }, [plan, day, week.data]);
+  const when = scheduled ? sessionDayText(scheduled) : null;
+  const isToday = scheduled?.status === "today";
 
   const begin = () => {
     if (!day || !plan) return;
@@ -86,7 +88,7 @@ export default function SessionScreen() {
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 + insets.bottom }}>
         {cardio && music ? <MusicPanel sessionType={sessionTypeFor(day)} /> : null}
         <View style={{ gap: space.xs }}>
-          <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
+          <Text variant="label" tone={isToday ? "accent" : "muted"}>{when ?? dayLabelName(day.dayLabel, "long")}</Text>
           <Text variant="caption" tone="muted">
             {detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
           </Text>
@@ -139,7 +141,7 @@ export default function SessionScreen() {
               {advanced ? <AdvancedLines e={e} history={ctx.history} today={today} /> : null}
               {!advanced && failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain") ? <Text variant="caption">{failureGuidance({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, "plain")}</Text> : null}
               <View style={{ gap: space.xxs, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
-                <SectionLabel>{when === "Today" ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
+                <SectionLabel>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
                 {e.plannedSets.map((s, n) => (
                   <View key={n} style={{ flexDirection: "row", gap: space.md }}>
                     <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.set")}{" "}{n + 1}</Text>

@@ -9,7 +9,7 @@ import { useFuelActions, useSleep } from "@/data/fuel";
 import { haptic } from "@/lib/haptics";
 import { Button, Chip, IconButton, space, Text, useColours, useToast } from "@/ui";
 
-const QUALITY = ["Poor", "Fair", "OK", "Good", "Great"];
+const QUALITY = ["poor", "fair", "ok", "good", "great"] as const;
 
 /** Last night's sleep. It fills the Recovery core. */
 export default function SleepSheet() {
@@ -37,7 +37,7 @@ export default function SleepSheet() {
       <View style={{ gap: space.sm }}>
         <Text variant="label">{t("screens:log.sleep.howDidYouSleep")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {QUALITY.map((q, i) => <Chip key={q} label={q} selected={quality === i + 1} onPress={() => { haptic.selection(); setQuality(quality === i + 1 ? null : i + 1); }} />)}
+          {QUALITY.map((q, i) => <Chip key={q} label={t(`screens:log.sleep.quality.${q}`)} selected={quality === i + 1} onPress={() => { haptic.selection(); setQuality(quality === i + 1 ? null : i + 1); }} />)}
         </View>
       </View>
     </SheetScreen>
