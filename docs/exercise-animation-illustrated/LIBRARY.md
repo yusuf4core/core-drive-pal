@@ -3,7 +3,7 @@
 Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in
 `tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.
 
-215 exercises: 25 done, 0 failed, 190 not started.
+215 exercises: 31 done, 0 failed, 184 not started.
 
 The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read
 as the big compound lifts and the bodyweight basics, which is the proving set.
@@ -18,8 +18,8 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Machine chest press | `machine-chest-press` | machine | not started | Could start from `bench-press`. Needs a machine kit modelled. |
 | Incline machine press | `incline-machine-press` | machine | not started | Could start from `bench-press`. Needs a machine kit modelled. |
 | Push-up | `push-up` | bodyweight | done | Clip `push-up`. |
-| Incline push-up | `incline-push-up` | bodyweight | not started | Could start from `push-up`. |
-| Decline push-up | `decline-push-up` | bodyweight | not started | Could start from `push-up`. |
+| Incline push-up | `incline-push-up` | bodyweight | done | Clip `incline-push-up`. |
+| Decline push-up | `decline-push-up` | bodyweight | done | Clip `decline-push-up`. |
 | Weighted push-up | `weighted-push-up` | bodyweight | not started | Could start from `push-up`. |
 | Chest dip | `chest-dip` | bodyweight | not started | No finished clip in this family (dip) to start from. |
 | Cable chest fly | `cable-chest-fly` | cable | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
@@ -55,7 +55,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Landmine single-arm row | `meadows-row` | barbell | not started | Could start from `barbell-row`. |
 | 45-degree back extension | `back-extension` | bodyweight | not started | Could start from `romanian-deadlift`. |
 | Dumbbell pullover | `db-pullover` | dumbbell | not started | No finished clip in this family (fly) to start from. |
-| Barbell shrug | `bb-shrug` | barbell | not started | No finished clip in this family (carry) to start from. |
+| Barbell shrug | `bb-shrug` | barbell | done | Clip `barbell-shrug`. |
 | Overhead press | `ohp` | barbell | done | Clip `overhead-press`. |
 | Seated dumbbell press | `seated-db-press` | dumbbell | done | Clip `seated-dumbbell-press`. |
 | Arnold dumbbell press | `arnold-press` | dumbbell | not started | Could start from `overhead-press`. |
@@ -90,9 +90,9 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | EZ-bar skullcrusher | `skullcrusher` | barbell | done | Clip `lying-triceps-extension`. |
 | Close-grip barbell bench press | `close-grip-bench` | barbell | done | Clip `close-grip-bench`. |
 | Bench tricep dip | `bench-dip` | bodyweight | not started | No finished clip in this family (dip) to start from. |
-| Diamond push-up | `diamond-push-up` | bodyweight | not started | Could start from `push-up`. |
+| Diamond push-up | `diamond-push-up` | bodyweight | done | Clip `diamond-push-up`. |
 | Band tricep pushdown | `band-tricep-pushdown` | band | not started | No finished clip in this family (tricep) to start from. Needs a band kit modelled. |
-| Barbell reverse curl | `reverse-curl` | barbell | not started | Could start from `dumbbell-curl`. |
+| Barbell reverse curl | `reverse-curl` | barbell | done | Clip `reverse-curl`. |
 | Dumbbell wrist curl | `wrist-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
 | Back squat | `back-squat` | barbell | done | Clip `back-squat`. |
 | Front squat | `front-squat` | barbell | not started | Could start from `back-squat`. |
@@ -140,7 +140,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Dumbbell curtsy lunge | `curtsy-lunge` | dumbbell | not started | Could start from `forward-lunge`. |
 | Forearm plank | `front-plank` | bodyweight | done | Clip `plank`. |
 | Side plank | `side-plank` | bodyweight | not started | Could start from `plank`. |
-| Dead bug | `dead-bug` | bodyweight | not started | No finished clip in this family (crunch) to start from. |
+| Dead bug | `dead-bug` | bodyweight | done | Clip `dead-bug`. |
 | Hollow body hold | `hollow-body-hold` | bodyweight | not started | No finished clip in this family (crunch) to start from. |
 | Hanging knee raise | `hanging-knee-raise` | bodyweight | not started | Could start from `pull-up`. |
 | Hanging straight-leg raise | `hanging-leg-raise` | bodyweight | not started | Could start from `pull-up`. |

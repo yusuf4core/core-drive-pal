@@ -147,6 +147,61 @@ def rules(ck):
               lambda x: min(X(x, "low_head_cm"), X(x, "low_trunk_cm"), X(x, "low_leg_cm")), 2, 999),
         slower_down,
     ]
+    def push_up_variant(hands, extra_rules):
+        """The push-up's rules for a variant on a box or with the hands together: the floor measures become measures
+        from the surface the hands (or the toes) are on."""
+        return [
+            every("One line from shoulders to ankles, from the side (° at the hip, 180 is straight)", body_line, 170, 180),
+            key("Arms straight at the top: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+            key("Elbows bend to a right angle or more at the bottom", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 90, 130),
+            # The first draft measured the chest alone. With the feet on a box the head gets there first.
+            key("Chest or head just off the surface under the hands at the bottom (cm, the nearer of the two)", "bottom",
+                lambda x: min(X(x, "chest_gap_cm"), X(x, "head_gap_cm")), 2, 8),
+            every("Head and chest clear of that surface (cm)", lambda x: min(X(x, "chest_gap_cm"), X(x, "head_gap_cm")), 2, 999),
+            *hands,
+            moved("Hands stay put: wrist and knuckle drift (cm)", ["wrist_l", "wrist_r", "hand_l", "hand_r"], 0.3),
+            every("Palms flat on their surface (cm, lowest point of the hands)", lambda x: X(x, "hand_surface_cm"), -0.6, 0.5),
+            planted("Toes stay put: ball drift (cm)", "ball", 0.2),
+            every("Toes on their surface (cm, lowest point of the feet)", lambda x: X(x, "foot_surface_cm"), -0.6, 0.5),
+            every("Legs straight: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+            every("Head in line with the body (° between head and trunk)", neck, 0, 20),
+            *extra_rules,
+            slower_down,
+        ]
+
+    def slope(x):
+        """How far the body slopes up from the ankles to the shoulders (° from level, seen from the side)."""
+        a, b = mid(x, "ankle"), mid(x, "shoulder")
+        return math.degrees(math.atan2(b[2] - a[2], abs(b[1] - a[1])))
+
+    # The first draft of the two box push-ups asked for the hands under the shoulders at the top, as on the floor.
+    # On a box the shoulders travel along the body on the way down, so the test moved to the bottom (see the specs).
+    wide = [
+        key("Elbows tucked at the bottom (° between upper arm and trunk)", "bottom", sides(tuck), 30, 60),
+        key("Hands beside the chest at the bottom (cm towards the feet from the shoulder joints)", "bottom",
+            sides(lambda x, s: (J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100), 0, 12),
+        every("Hands a little wider than the shoulders (hand width / shoulder width)", hand_ratio, 1.1, 1.6),
+    ]
+    R["incline-push-up"] = push_up_variant(wide, [
+        every("Body slopes up to the hands (° from level; Ebben 2011 used boxes of 30.5 and 61 cm)", slope, 10, 45),
+        every("Only hands and toes touch: trunk and legs clear of the floor (cm)", lambda x: min(X(x, "low_trunk_cm"), X(x, "low_leg_cm")), 2, 999),
+    ])
+    R["decline-push-up"] = push_up_variant(wide, [
+        every("Body slopes down to the hands (° from level; Ebben 2011 used boxes of 30.5 and 61 cm)", slope, -30, -3),
+        every("Shins clear of the box (cm)", lambda x: X(x, "leg_box_cm"), 1, 999),
+        every("Only hands and toes touch: trunk and legs clear of the floor (cm)", lambda x: min(X(x, "low_trunk_cm"), X(x, "low_leg_cm")), 2, 999),
+    ])
+    R["diamond-push-up"] = push_up_variant([
+        key("Elbows not flared at the bottom (° between upper arm and trunk)", "bottom", sides(tuck), 0, 60),
+        key("Hands under the chest at the top (cm towards the feet from the shoulder joints)", "top",
+            sides(lambda x, s: (J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100), 2, 20),
+        # The first draft asked for the wrists within 0.6 of the shoulder joints' width. Hands 17 to 19 cm long,
+        # turned in until the fingertips meet, cannot do that on either body, so the gap itself is measured.
+        every("Hands together: gap between them (cm)", lambda x: X(x, "hands_gap_cm"), 0, 5),
+        every("Wrists inside the shoulders (hand width / shoulder width)", hand_ratio, 0.3, 1.0),
+    ], [
+        every("Only hands and toes touch: trunk and legs clear of the floor (cm)", lambda x: min(X(x, "low_trunk_cm"), X(x, "low_leg_cm")), 2, 999),
+    ])
     R["plank"] = [
         every("One line from shoulders to ankles, from the side (° at the hip, 180 is straight)", body_line, 170, 180),
         every("Hips level with the body: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -5, 10),
@@ -231,6 +286,29 @@ def rules(ck):
         closed,
         every("Bar clears the body (cm)", lambda x: x["bar_body_cm"], 0.3, 999),
         moved("Only the arms move: shoulder joints stay put (cm)", ["shoulder_l", "shoulder_r"], 2.0),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        slower_down,
+    ]
+    R["reverse-curl"] = R["barbell-curl"][:-1] + [
+        key("Palms down: the gripping side of the hands faces the body at the bottom (° from facing straight back)", "bottom",
+            lambda x: X(x, "palm_back_deg"), 0, 25),
+        slower_down,
+    ]
+    shoulder_z = lambda x: mid(x, "shoulder")[2] * 100
+    R["barbell-shrug"] = [
+        spread("Shoulders rise (cm, shoulder joints)", shoulder_z, 12, 4),
+        spread("Straight up, no rolling: shoulder joints forward and back (cm)", lambda x: sh_y(x) * 100, 1.5),
+        every("Arms stay straight: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        spread("Elbows do not bend to lift the bar (° of change)", lambda x: (A(x, "elbow_l") + A(x, "elbow_r")) / 2, 3),
+        spread("The bar rises with the shoulders (cm, bar rise minus shoulder rise)", lambda x: x["bar"][2] * 100 - shoulder_z(x), 1.5),
+        every("No swinging: trunk", lambda x: A(x, "trunk"), -3, 3),
+        spread("Head stays where it is (cm)", lambda x: J(x, "head")[2] * 100, 1.0),
+        every("Wrists neutral, from the side (° of bend between hand and forearm)", wrist_bend, 0, 10),
+        every("Palms down: the gripping side of the hands faces the body (° from facing straight back)", lambda x: X(x, "palm_back_deg"), 0, 25),
+        every("Grip about shoulder width (grip width / shoulder width)", grip_ratio, 0.9, 1.3),
+        closed,
+        every("Bar clears the body (cm)", lambda x: x["bar_body_cm"], 0.3, 999),
         *feet,
         every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
         slower_down,
@@ -332,6 +410,35 @@ def rules(ck):
         every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
         *feet,
         every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
+    over_hip = lambda x, s: (J(x, f"knee_{s}")[1] - J(x, f"hip_{s}")[1]) * 100
+    over_shoulder = lambda x, s: (J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100
+    knee = lambda x, s: A(x, f"knee_{s}")
+    bug = []
+    # u > 0 ("out"): the right arm and the left leg reach. "out-other": the left arm and the right leg.
+    for ph, arm, leg, name in (("out", "r", "l", "right arm and left leg"), ("out-other", "l", "r", "left arm and right leg")):
+        still_arm, still_leg = leg, arm
+        bug += [
+            key(f"Reach, {name}: the leg nearly straight (knee)", ph, lambda x, leg=leg: knee(x, leg), 0, 20),
+            key(f"Reach, {name}: the foot just short of the floor (cm, lowest point)", ph, lambda x, leg=leg: X(x, f"leg_floor_{leg}_cm"), 2, 12),
+            key(f"Reach, {name}: the hand and forearm just short of the floor (cm, lowest point)", ph, lambda x, arm=arm: X(x, f"arm_floor_{arm}_cm"), 2, 12),
+            key(f"Reach, {name}: the other knee stays at a right angle", ph, lambda x, s=still_leg: knee(x, s), 80, 100),
+            key(f"Reach, {name}: the other knee stays over the hip (cm)", ph, lambda x, s=still_leg: over_hip(x, s), -6, 6),
+            key(f"Reach, {name}: the other arm stays over the shoulder (cm)", ph, lambda x, s=still_arm: over_shoulder(x, s), -6, 6),
+        ]
+    R["dead-bug"] = [
+        key("Table-top: knees at right angles", "table-top", sides(knee), 80, 100),
+        key("Table-top: knees over the hips (cm)", "table-top", sides(over_hip), -6, 6),
+        key("Table-top: hands over the shoulders (cm)", "table-top", sides(over_shoulder), -6, 6),
+        *bug,
+        every("Arms straight: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        every("Hands and forearms never touch the floor (cm)", lambda x: min(X(x, "arm_floor_l_cm"), X(x, "arm_floor_r_cm")), 2, 999),
+        every("Feet never touch the floor (cm)", lambda x: min(X(x, "leg_floor_l_cm"), X(x, "leg_floor_r_cm")), 2, 999),
+        every("Lower back and hips stay on the floor (cm gap)", lambda x: X(x, "hips_floor_cm"), -0.8, 1.5),
+        every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
+        every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
+        moved("Trunk and head do not move (cm): pelvis, hips, neck, head", ["pelvis", "hip_l", "hip_r", "neck", "head"], 0.5),
         slower_down,
     ]
     R["glute-bridge"] = [

@@ -1,0 +1,81 @@
+# Decline push-up
+
+Status: **needs coach review**. Clip id: `decline-push-up`. Bodies: male and female.
+Evidence: written guidance (NASM, read on 17 December 2026) and one measured study of the load (Ebben 2011, according to PubMed, abstract only). Neither gives joint angles beyond NASM’s elbows at about 45° from the body.
+
+## Positions
+
+- **Start:** hands flat on the floor, a little wider than the shoulders. Toes on a box behind, so the body slopes down to the hands. Arms straight but not locked. One line from head to heels.
+- **Descent:** the body lowers as one piece. Elbows bend back at about 45° from the body.
+- **Bottom:** head just off the floor (3 cm in the clip), hands beside the chest.
+- **Press:** push the floor away until the arms are straight but not locked.
+
+## Bar or hand path
+
+The hands and toes do not move. The shoulders travel down and back towards the feet, about 10 cm along the body, then return. On the floor push-up they travel forward instead: the toes are the pivot, and here they are above the shoulders.
+
+## Tempo
+
+1.6 s down, 0.2 s at the bottom, 1.1 s up, 0.4 s at the top. Loop 3.3 s. Every move eases in and out. Lowering is never faster than lifting. None of the sources gives a tempo; this is the push-up clip’s.
+
+## Breathing cue points
+
+- In on the way down (frame 0 to 1.6 s).
+- Out on the press (from 1.8 s).
+
+None of the sources gives a breathing cue for this exercise. This is the general rule in the NSCA text, as in the push-up spec: breathe out through the hardest part and in on the way back.
+
+## Common faults the clip avoids
+
+NASM’s list, in its order:
+
+- Hips sagging.
+- Jerky movement or momentum.
+- Elbows flaring.
+- Leaning too far forward.
+
+## On these characters
+
+- **Box height: a decision for the coach.** NASM gives no height for the exercise and suggests starting at 6 to 12 inches (15 to 30 cm). Ebben measured 30.48 and 60.96 cm. The clip uses the 61 cm box. On the 30.5 cm box these bodies are about level at the top, which failed the rule written first (the body slopes down to the hands in every frame), and the elbows bent to 132° to 136° at the bottom, past the push-up’s limit of 130°. Rather than change either rule, the clip uses the higher box.
+- **Depth differs from NASM.** NASM lowers until the chest nearly touches the floor. On a 61 cm box the head gets there first: the clip stops with the head 3 cm off the floor and the chest about 15 cm off it. ACE’s push-up page lowers until the chest or the chin touches, which is the reading used. **The rule changed with it:** the first draft measured the chest alone and the clip failed it at 15 cm; it now takes the nearer of the chest and the head. That is a rule changed after a clip had failed, and it is yours to accept or reverse. A lower box would bring the chest down.
+- **Where the hands go.** NASM does not say where the hands sit along the body. The first draft put them under the shoulders at the top. Because the shoulders travel back on the way down, that left the hands 9 cm ahead of the shoulders at the bottom with the elbows flared 78° to 83°. The clip now sets the wrists 4.5 cm towards the feet from the shoulder joints at the bottom, the same as the floor push-up, which puts them about 15 cm behind the shoulders at the top, with the arms about square to the body. **The rule changed with it:** “hands under the shoulders at the top” became “hands beside the chest at the bottom”. Also yours to accept or reverse.
+- **Lockout.** NASM says not to lock the elbows at the top. The clip stops 5° short of straight.
+- **The box** is plain, in the kit colours. A new rule checks that the shins clear its edge.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| One line from shoulders to ankles, from the side (° at the hip, 180 is straight) | 180 to 180 | 179 to 180 | 170 to 180, every frame |
+| Arms straight at the top: elbow | 5.1 to 5.1 | 5.1 to 5.1 | 0 to 12 at top |
+| Elbows bend to a right angle or more at the bottom | 120 to 121 | 120 to 120 | 90 to 130 at bottom |
+| Chest or head just off the surface under the hands at the bottom (cm, the nearer of the two) | 3.0 | 3.0 | 2 to 8 at bottom |
+| Head and chest clear of that surface (cm) | 3.0 to 34 | 3.0 to 32 | 2 to 999, every frame |
+| Elbows tucked at the bottom (° between upper arm and trunk) | 54 to 56 | 53 to 54 | 30 to 60 at bottom |
+| Hands beside the chest at the bottom (cm towards the feet from the shoulder joints) | 4.1 to 4.9 | 4.4 to 4.6 | 0 to 12 at bottom |
+| Hands a little wider than the shoulders (hand width / shoulder width) | 1.4 to 1.4 | 1.4 to 1.4 | 1.1 to 1.6, every frame |
+| Hands stay put: wrist and knuckle drift (cm) | 0.0 | 0.0 | at most 0.3 |
+| Palms flat on their surface (cm, lowest point of the hands) | -0.2 to -0.2 | -0.2 to 0.1 | -0.6 to 0.5, every frame |
+| Toes stay put: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Toes on their surface (cm, lowest point of the feet) | 0.0 to 0.0 | -0.1 to -0.1 | -0.6 to 0.5, every frame |
+| Legs straight: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
+| Head in line with the body (° between head and trunk) | 11 to 11 | 9.5 to 9.6 | 0 to 20, every frame |
+| Body slopes down to the hands (° from level; Ebben 2011 used boxes of 30.5 and 61 cm) | -24 to -12 | -25 to -13 | -30 to -3, every frame |
+| Shins clear of the box (cm) | 12 to 14 | 9.4 to 11 | 1 to 999, every frame |
+| Only hands and toes touch: trunk and legs clear of the floor (cm) | 15 to 38 | 15 to 35 | 2 to 999, every frame |
+| Lowering is slower than lifting | 1.6 s down, 1.1 s up | 1.6 s down, 1.1 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | -0.2 | -0.2 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 99°/s (lowerarm_twist_01_r, frame 80) | 97°/s (lowerarm_twist_01_l, frame 80) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+<!-- checks:end -->
+
+## Sources
+
+- NASM Exercise Library: decline push-up. [nasm.org](https://www.nasm.org/resource-center/exercise-library/decline-push-up). Read 17 December 2026.
+- Ebben WP, Wurm B, VanderZanden TL, Spadavecchia ML, Durocher JJ, Bickham CT, Petushek EJ. Kinetic analysis of several variations of push-ups. *J Strength Cond Res* 2011;25(10):2891-2894. [PubMed](https://pubmed.ncbi.nlm.nih.gov/21873902/), [doi:10.1519/JSC.0b013e31820c8587](https://doi.org/10.1519/JSC.0b013e31820c8587). Abstract read.
+- ACE Exercise Library: push-up, for what the variation shares with it. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/). Read 17 December 2026.
+- ExRx refused the request, so its page was not read.

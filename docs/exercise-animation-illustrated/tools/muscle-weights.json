@@ -39,6 +39,12 @@
   "goblet-squat": "goblet-squat",
   "lateral-raise": "lateral-raise",
   "chin-up": "chin-up",
+  "dead-bug": "dead-bug",
+  "reverse-curl": "reverse-curl",
+  "barbell-shrug": "bb-shrug",
+  "incline-push-up": "incline-push-up",
+  "decline-push-up": "decline-push-up",
+  "diamond-push-up": "diamond-push-up",
   "lying-triceps-extension": "skullcrusher",
   "glute-bridge": "glute-bridge",
   "seated-dumbbell-press": "seated-db-press",
@@ -152,6 +158,35 @@
  "chin-up": {
   "upper-back": 1,
   "biceps": 1
+ },
+ "dead-bug": {
+  "abs": 1,
+  "obliques": 0.5
+ },
+ "reverse-curl": {
+  "biceps": 1,
+  "forearm": 1
+ },
+ "barbell-shrug": {
+  "trapezius": 1,
+  "upper-back": 1,
+  "forearm": 0.5
+ },
+ "incline-push-up": {
+  "chest": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "decline-push-up": {
+  "chest": 1,
+  "front-deltoids": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "diamond-push-up": {
+  "chest": 1,
+  "triceps": 1,
+  "front-deltoids": 0.5
  },
  "lying-triceps-extension": {
   "triceps": 1,
