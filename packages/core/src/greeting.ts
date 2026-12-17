@@ -40,10 +40,27 @@ export function msUntilGreetingChanges(now: Date): number {
   return tomorrow.getTime() - now.getTime();
 }
 
+/** The short form, for when the time greeting with the name is too long: "Hi Jake", no comma. */
+export function hiGreeting(firstName: string): string {
+  return `Hi ${firstName.trim()}`;
+}
+
+/** Which forms of the title fit on one line, measured by the app. */
+export interface TitleFit {
+  /** "Good afternoon, Jake" fits. */
+  full: boolean;
+  /** "Hi Jake" fits. */
+  hi: boolean;
+}
+
 /**
- * The Today title. The native large title is one line and cannot wrap, so when the greeting with the name would be
- * cut off (`nameFits` false) it shows the greeting alone rather than a clipped name.
+ * The Today title. The native large title is one line and cannot wrap, so a name is never cut off:
+ * "Good afternoon, Jake" if it fits, else "Hi Jake", else the time greeting alone ("Good afternoon").
  */
-export function greetingTitle(now: Date, firstName: string | null | undefined, nameFits: boolean): string {
-  return nameFits ? greeting(now, firstName) : greeting(now);
+export function greetingTitle(now: Date, firstName: string | null | undefined, fit: TitleFit): string {
+  const name = firstName?.trim();
+  if (!name) return greeting(now);
+  if (fit.full) return greeting(now, name);
+  if (fit.hi) return hiGreeting(name);
+  return greeting(now);
 }
