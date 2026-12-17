@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { SquadPerson } from "@4core/api";
 import { placeText, spokenPlace, type Place } from "@4core/core/league-week";
 import { friendsTable } from "@4core/core/squad";
@@ -30,27 +31,27 @@ export function FriendsTab() {
 
   return (
     <>
-      <Button label="Add friends" icon={<UserPlus size={18} color={c.onAccent} />} onPress={() => router.push("/squad/add")} />
+      <Button label={t("screens:squad.friendsTab.addFriends")} icon={<UserPlus size={18} color={c.onAccent} />} onPress={() => router.push("/squad/add")} />
       {incoming.length ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>Friend requests</SectionLabel>
+          <SectionLabel>{t("screens:squad.friendsTab.friendRequests")}</SectionLabel>
           {incoming.map((p) => <Request key={p.id} person={p} />)}
         </View>
       ) : null}
       {friends.length ? (
         <Card style={{ padding: space.lg, gap: space.xs }}>
-          <Text variant="heading">This week</Text>
-          <Text variant="caption" tone="muted">By weekly XP</Text>
+          <Text variant="heading">{t("screens:squad.friendsTab.thisWeek")}</Text>
+          <Text variant="caption" tone="muted">{t("screens:squad.friendsTab.byWeeklyXp")}</Text>
           {table.map((p) => <Row key={p.id} p={p} />)}
         </Card>
       ) : people.isPending || incoming.length ? null : people.isError ? (
-        <EmptyState title="Could not load your friends" body="Check your connection." action={{ label: "Try again", onPress: () => void people.refetch() }} />
+        <EmptyState title={t("screens:squad.friendsTab.couldNotLoadYourFriends")} body={t("screens:squad.friendsTab.checkYourConnection")} action={{ label: t("screens:squad.friendsTab.tryAgain"), onPress: () => void people.refetch() }} />
       ) : (
-        <EmptyState icon={<Users size={40} color={c.accentText} />} title="No friends yet" body="Add someone by their username, or send them your invite link." />
+        <EmptyState icon={<Users size={40} color={c.accentText} />} title={t("screens:squad.friendsTab.noFriendsYet")} body={t("screens:squad.friendsTab.addSomeoneByTheirUsername")} />
       )}
       {outgoing.length ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>Waiting for a reply</SectionLabel>
+          <SectionLabel>{t("screens:squad.friendsTab.waitingForAReply")}</SectionLabel>
           {outgoing.map((p) => <Waiting key={p.id} person={p} />)}
         </View>
       ) : null}
@@ -63,22 +64,22 @@ type TableRow = { id: string; firstName: string; username: string | null; avatar
 function Row({ p }: { p: TableRow }) {
   const c = useColours();
   const large = useWindowDimensions().fontScale >= 1.35;
-  const xp = <Text variant="data">{p.weeklyXp.toLocaleString("en-GB")} XP</Text>;
+  const xp = <Text variant="data">{t("screens:squad.friendsTab.xp", { weeklyXp: p.weeklyXp.toLocaleString("en-GB") })}</Text>;
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: p.id } })}
       disabled={p.me}
       accessibilityRole={p.me ? undefined : "button"}
-      accessibilityLabel={`${spokenPlace(p)}. ${p.me ? "You" : p.firstName}, ${p.weeklyXp} XP, ${p.streak} day streak${p.nudgedMe ? ", nudged you" : ""}`}
+      accessibilityLabel={t("screens:squad.friendsTab.xpDayStreak", { spokenPlace: spokenPlace(p), value: p.me ? "You" : p.firstName, weeklyXp: p.weeklyXp, streak: p.streak, value2: p.nudgedMe ? ", nudged you" : "" })}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: p.me ? c.accentSoft : pressed ? c.pressed : "transparent" })}
     >
       <Text variant="data" tone="muted" style={{ minWidth: 20 }} align="center">{placeText(p)}</Text>
       <Avatar name={p.firstName} username={p.username} path={p.avatarPath} size={40} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{p.me ? "You" : p.firstName}</Text>
+        <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{p.me ? t("screens:squad.friendsTab.you") : p.firstName}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <Flame size={14} color={p.streak ? c.core.energy : c.textMuted} fill={p.streak ? c.core.energy : "transparent"} />
-          <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{p.streak}{p.nudgedMe ? " · Nudged you" : ""}</Text>
+          <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{p.streak}{p.nudgedMe ? t("screens:squad.friendsTab.nudgedYou") : ""}</Text>
         </View>
         {large ? xp : null}
       </View>
@@ -91,13 +92,13 @@ function Request({ person: p }: { person: SquadPerson }) {
   const toast = useToast();
   const { accept, remove } = useFriendActions();
   const busy = accept.isPending || remove.isPending;
-  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const failed = () => toast(t("errors:squad.friendsTab.thatDidnTWorkCheck"), "error");
   return (
     <Card style={{ padding: space.lg }}>
       <Person p={p} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Button label="Accept" style={{ flexGrow: 1 }} disabled={busy} onPress={() => accept.mutate(p.id, { onSuccess: (ok) => toast(ok ? `You and ${p.firstName} are friends.` : "That request has gone."), onError: failed })} />
-        <Button label="Decline" variant="secondary" style={{ flexGrow: 1 }} disabled={busy} onPress={() => remove.mutate(p.id, { onError: failed })} />
+        <Button label={t("screens:squad.friendsTab.accept")} style={{ flexGrow: 1 }} disabled={busy} onPress={() => accept.mutate(p.id, { onSuccess: (ok) => toast(ok ? t("screens:squad.friendsTab.youAndAreFriends", { firstName: p.firstName }) : t("screens:squad.friendsTab.thatRequestHasGone")), onError: failed })} />
+        <Button label={t("screens:squad.friendsTab.decline")} variant="secondary" style={{ flexGrow: 1 }} disabled={busy} onPress={() => remove.mutate(p.id, { onError: failed })} />
       </View>
     </Card>
   );
@@ -109,7 +110,7 @@ function Waiting({ person: p }: { person: SquadPerson }) {
   return (
     <Card style={{ padding: space.lg }}>
       <Person p={p} />
-      <Button label="Cancel request" variant="secondary" disabled={remove.isPending} onPress={() => remove.mutate(p.id, { onError: () => toast("That didn’t work. Check your connection.", "error") })} />
+      <Button label={t("screens:squad.friendsTab.cancelRequest")} variant="secondary" disabled={remove.isPending} onPress={() => remove.mutate(p.id, { onError: () => toast(t("errors:squad.friendsTab.thatDidnTWorkCheck"), "error") })} />
     </Card>
   );
 }

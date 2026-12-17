@@ -1,15 +1,16 @@
 // “How does your body usually respond?” and how calories adapt to what the scales say. Pure.
 // The answer only sets where calories start. After 14 days of weigh-ins, the member’s own weight decides.
+import { t } from "./i18n.ts";
 import type { GoalType, ProfileGoalType, Sex } from "./goals.ts";
 import { dayNumber } from "./days.ts";
 
 export type BodyResponse = "hard-gain" | "between" | "easy-gain" | "not-sure";
 
 export const BODY_RESPONSES: ReadonlyArray<{ id: BodyResponse; label: string }> = [
-  { id: "hard-gain", label: "I find it hard to gain weight (often called ectomorph)" },
-  { id: "between", label: "Somewhere in between (mesomorph)" },
-  { id: "easy-gain", label: "I gain fat easily (endomorph)" },
-  { id: "not-sure", label: "Not sure" },
+  { id: "hard-gain", get label() { return t("train:bodyResponse.iFindItHardTo"); } },
+  { id: "between", get label() { return t("train:bodyResponse.somewhereInBetweenMesomorph"); } },
+  { id: "easy-gain", get label() { return t("train:bodyResponse.iGainFatEasilyEndomorph"); } },
+  { id: "not-sure", get label() { return t("train:bodyResponse.notSure"); } },
 ];
 
 export const BODY_RESPONSE_QUESTION = "How does your body usually respond?";
@@ -109,7 +110,7 @@ export function adaptCalories(i: AdaptInput): CalorieChange | null {
   kcal = Math.trunc(kcal / 10) * 10;
   if (Math.abs(kcal) < SMALLEST_CHANGE) return null;
 
-  const moved = Math.abs(share) < STEADY ? "has held steady" : share > 0 ? (gap > 0 ? "has gone up slowly" : "has gone up") : gap < 0 ? "has gone down slowly" : "has gone down";
-  const message = `Your weight ${moved} for 2 weeks, so we’ve ${kcal > 0 ? "raised" : "lowered"} your calories by ${Math.abs(kcal)} kcal.`;
+  const moved = Math.abs(share) < STEADY ? t("train:bodyResponse.hasHeldSteady") : share > 0 ? (gap > 0 ? t("train:bodyResponse.hasGoneUpSlowly") : t("train:bodyResponse.hasGoneUp")) : gap < 0 ? t("train:bodyResponse.hasGoneDownSlowly") : t("train:bodyResponse.hasGoneDown");
+  const message = t("train:bodyResponse.yourWeightFor2Weeks", { moved, value: kcal > 0 ? "raised" : "lowered", kcal: Math.abs(kcal) });
   return { date: i.today, kcal, message };
 }

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS } from "@4core/core/exercises";
 import { exerciseStats, howTo, lastDoneText, musclesWorked } from "@4core/core/exercise-library";
 import { localDateKey } from "@4core/core/data";
@@ -31,28 +32,28 @@ export default function ExerciseScreen() {
   if (!ex) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Exercise" }} />
-        {custom.isPending ? null : <EmptyState title="Exercise not found" body="It may have been deleted." action={{ label: "Back", onPress: () => router.back() }} />}
+        <Stack.Screen options={{ title: t("screens:library.id.exercise") }} />
+        {custom.isPending ? null : <EmptyState title={t("screens:library.id.exerciseNotFound")} body={t("screens:library.id.itMayHaveBeenDeleted")} action={{ label: t("screens:library.id.back"), onPress: () => router.back() }} />}
       </View>
     );
   }
   const muscles = musclesWorked(ex);
   const how = howTo(ex);
-  const kind = ex.unit ? { metres: "Distance", minutes: "Minutes", rounds: "Rounds", calories: "Calories" }[ex.unit] : ex.assisted ? "Assisted" : ex.trackingType === "bodyweight" ? "Bodyweight" : ex.trackingType === "time" ? "Time" : ex.type === "cardio" ? "Cardio" : "Weight and reps";
+  const kind = ex.unit ? { metres: "Distance", minutes: "Minutes", rounds: "Rounds", calories: "Calories" }[ex.unit] : ex.assisted ? "Assisted" : ex.trackingType === "bodyweight" ? "Bodyweight" : ex.trackingType === "time" ? "Time" : ex.type === "cardio" ? "Cardio" : t("screens:library.id.weightAndReps");
 
   const confirmDelete = () =>
-    Alert.alert(`Delete ${ex.name}?`, "Past workouts keep their sets. Plans and templates that use it show its name.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("screens:library.id.delete", { name: ex.name }), t("screens:library.id.pastWorkoutsKeepTheirSets"), [
+      { text: t("screens:library.id.cancel"), style: "cancel" },
       {
-        text: "Delete",
+        text: t("screens:library.id.delete2"),
         style: "destructive",
         onPress: () =>
           remove.mutate(ex.id, {
             onSuccess: () => {
-              toast("Exercise deleted.");
+              toast(t("screens:library.id.exerciseDeleted"));
               router.back();
             },
-            onError: () => toast("Could not delete. Check your connection.", "error"),
+            onError: () => toast(t("errors:library.id.couldNotDeleteCheckYour"), "error"),
           }),
       },
     ]);
@@ -60,38 +61,38 @@ export default function ExerciseScreen() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
       <Stack.Screen options={{ title: ex.name }} />
-      <Text variant="caption" tone="muted">{[ex.custom ? "Your exercise" : null, label(EQUIPMENT_TYPES, ex.equipment), label(MOVEMENT_PATTERNS, ex.movementPattern), kind].filter(Boolean).join(" · ")}</Text>
+      <Text variant="caption" tone="muted">{[ex.custom ? t("screens:library.id.yourExercise") : null, label(EQUIPMENT_TYPES, ex.equipment), label(MOVEMENT_PATTERNS, ex.movementPattern), kind].filter(Boolean).join(" · ")}</Text>
 
       <Card style={{ gap: space.sm }}>
-        <SectionLabel>Your history</SectionLabel>
+        <SectionLabel>{t("screens:library.id.yourHistory")}</SectionLabel>
         {stats ? (
           <>
-            <Stat label="Best set" value={stats.bestSet} />
-            {stats.est1RM ? <Stat label="Estimated 1RM" value={fmt.weight(stats.est1RM, 0)} /> : null}
-            <Stat label="Sessions" value={String(stats.sessions)} />
+            <Stat label={t("screens:library.id.bestSet")} value={stats.bestSet} />
+            {stats.est1RM ? <Stat label={t("screens:library.id.estimated1rm")} value={fmt.weight(stats.est1RM, 0)} /> : null}
+            <Stat label={t("screens:library.id.sessions")} value={String(stats.sessions)} />
             <Text variant="caption" tone="muted">{lastDoneText(stats.lastDone, localDateKey())}</Text>
           </>
         ) : (
-          <Text tone="muted">Not done yet. Your best set and estimated 1RM show here once you log it.</Text>
+          <Text tone="muted">{t("screens:library.id.notDoneYetYourBest")}</Text>
         )}
       </Card>
 
       <Card style={{ gap: space.sm }}>
-        <SectionLabel>Muscles worked</SectionLabel>
-        <Text variant="bodyStrong">{muscles.primary.join(", ") || "Full body"}</Text>
-        {muscles.secondary.length ? <Text tone="muted">Also: {muscles.secondary.join(", ")}</Text> : null}
+        <SectionLabel>{t("screens:library.id.musclesWorked")}</SectionLabel>
+        <Text variant="bodyStrong">{muscles.primary.join(", ") || t("screens:library.id.fullBody")}</Text>
+        {muscles.secondary.length ? <Text tone="muted">{t("screens:library.id.also", { secondary: muscles.secondary.join(", ") })}</Text> : null}
       </Card>
 
       <Card style={{ gap: space.sm }}>
-        <SectionLabel>How to do it</SectionLabel>
-        {how.general ? <Text variant="caption" tone="muted">General cues for this kind of movement.</Text> : null}
+        <SectionLabel>{t("screens:library.id.howToDoIt")}</SectionLabel>
+        {how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}
         {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
         {how.own && how.cues.length === 0 ? (
-          <Button label="Add your own cues" variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
+          <Button label={t("screens:library.id.addYourOwnCues")} variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
         ) : null}
         {how.mistakes.length ? (
           <>
-            <Text variant="label" tone="muted" style={{ marginTop: space.sm }}>Watch out for</Text>
+            <Text variant="label" tone="muted" style={{ marginTop: space.sm }}>{t("screens:library.id.watchOutFor")}</Text>
             {how.mistakes.map((m) => <Text key={m} tone="muted">{m}</Text>)}
           </>
         ) : null}
@@ -99,8 +100,8 @@ export default function ExerciseScreen() {
 
       {ex.custom ? (
         <View style={{ gap: space.sm }}>
-          <Button label="Edit exercise" variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
-          <Button label="Delete exercise" variant="ghost" loading={remove.isPending} onPress={confirmDelete} />
+          <Button label={t("screens:library.id.editExercise")} variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
+          <Button label={t("screens:library.id.deleteExercise")} variant="ghost" loading={remove.isPending} onPress={confirmDelete} />
         </View>
       ) : null}
     </ScrollView>

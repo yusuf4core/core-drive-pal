@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { View, type DimensionValue, type ViewStyle } from "react-native";
 import Animated, { type CSSStyle } from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
@@ -40,7 +41,7 @@ export function Skeleton({ children, style }: { children: React.ReactNode; style
   return (
     <View
       accessible
-      accessibilityLabel="Loading"
+      accessibilityLabel={t("screens:ui.skeleton.loading")}
       accessibilityRole="progressbar"
       style={[{ gap: space.md }, style]}
     >

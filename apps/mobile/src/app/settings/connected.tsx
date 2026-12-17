@@ -1,6 +1,7 @@
 // Settings > Connected apps: Strava, Google Health and, on Android, Health Connect. Connecting opens the app's own
 // sign-in page. Disconnecting removes access and deletes what came from it. Spotify is here too, for the music card:
 // its sign-in stays on this phone, so disconnecting forgets it here.
+import { t } from "@/lib/i18n";
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
@@ -15,13 +16,13 @@ import { healthConnectReady } from "@/lib/health-connect";
 import { capability, chooseApp, disconnectApp, useMusic } from "@/lib/music";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 
-const NAMES: Record<Provider, string> = { strava: "Strava", google_health: "Google Health", health_connect: "Health Connect" };
+const NAMES: Record<Provider, string> = { strava: "Strava", get google_health() { return t("screens:settings.connected.googleHealth"); }, get health_connect() { return t("screens:settings.connected.healthConnect"); } };
 
 const RESULT_COPY: Partial<Record<ConnectResult, string>> = {
-  ok: "Connected. Your recent activity is coming in.",
-  denied: "Not connected. 4Core needs to read your activities to bring them in.",
-  error: "That didn’t work. Try again in a minute.",
-  full: "Google Health is full for the beta. We’ll let you know when there’s room.",
+  get ok() { return t("screens:settings.connected.connectedYourRecentActivityIs"); },
+  get denied() { return t("screens:settings.connected.notConnected4coreNeedsTo"); },
+  get error() { return t("screens:settings.connected.thatDidnTWorkTry"); },
+  get full() { return t("screens:settings.connected.googleHealthIsFullFor"); },
 };
 
 export default function ConnectedAppsScreen() {
@@ -44,14 +45,14 @@ export default function ConnectedAppsScreen() {
   }
 
   function onDisconnectSpotify() {
-    Alert.alert("Disconnect Spotify?", "4Core forgets your Spotify sign-in on this phone. Nothing from Spotify is kept.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("screens:settings.connected.disconnectSpotify"), t("screens:settings.connected.n4coreForgetsYourSpotifySign"), [
+      { text: t("screens:settings.connected.cancel"), style: "cancel" },
       {
-        text: "Disconnect",
+        text: t("screens:settings.connected.disconnect"),
         style: "destructive",
         onPress: async () => {
           await disconnectApp("spotify");
-          toast("Spotify disconnected.");
+          toast(t("screens:settings.connected.spotifyDisconnected"));
         },
       },
     ]);
@@ -66,9 +67,9 @@ export default function ConnectedAppsScreen() {
     try {
       const { result, setupUrl } = await connect(provider);
       if (result === "not_linked") {
-        Alert.alert("Set up Google Health first", "Your Google account isn’t set up in the Google Health app yet. Set it up with your Fitbit or Pixel Watch, then connect again.", [
-          { text: "Not now", style: "cancel" },
-          { text: "Set up Google Health", onPress: () => void Linking.openURL(setupUrl ?? "https://fitbit.google.com/auth/signup") },
+        Alert.alert(t("screens:settings.connected.setUpGoogleHealthFirst"), t("screens:settings.connected.yourGoogleAccountIsnT"), [
+          { text: t("screens:settings.connected.notNow"), style: "cancel" },
+          { text: t("screens:settings.connected.setUpGoogleHealth"), onPress: () => void Linking.openURL(setupUrl ?? "https://fitbit.google.com/auth/signup") },
         ]);
       } else if (RESULT_COPY[result]) toast(RESULT_COPY[result]!);
     } catch (e) {
@@ -80,16 +81,16 @@ export default function ConnectedAppsScreen() {
 
   function onDisconnect(provider: Provider) {
     const name = NAMES[provider];
-    Alert.alert(`Disconnect ${name}?`, `4Core stops reading ${name} and deletes everything it brought in from it. Your own logs stay.`, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("screens:settings.connected.disconnect2", { name }), t("screens:settings.connected.n4coreStopsReadingAndDeletes", { name }), [
+      { text: t("screens:settings.connected.cancel"), style: "cancel" },
       {
-        text: "Disconnect",
+        text: t("screens:settings.connected.disconnect"),
         style: "destructive",
         onPress: async () => {
           setBusy(provider);
           try {
             await disconnect(provider);
-            toast(`${name} disconnected.`);
+            toast(t("screens:settings.connected.disconnected", { name }));
           } catch {
             toast(RESULT_COPY.error!);
           } finally {
@@ -104,7 +105,7 @@ export default function ConnectedAppsScreen() {
     setBusy("sync");
     try {
       await syncNow();
-      toast("Up to date.");
+      toast(t("screens:settings.connected.upToDate"));
     } catch {
       toast(RESULT_COPY.error!);
     } finally {
@@ -113,19 +114,19 @@ export default function ConnectedAppsScreen() {
   }
 
   return (
-    <Screen header={<Header title="Connected apps" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title={t("screens:settings.connected.connectedApps")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.connected.back")} onPress={() => router.back()} />} />}>
       {apps.isPending ? (
         <View style={{ padding: space.xl, alignItems: "center" }}>
           <ActivityIndicator color={c.textMuted} />
         </View>
       ) : apps.isError ? (
-        <Text variant="body" tone="muted" style={{ paddingHorizontal: space.xs }}>Couldn’t load connected apps. Check your connection and try again.</Text>
+        <Text variant="body" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.connected.couldnTLoadConnectedApps")}</Text>
       ) : (
         <>
-          <ListGroup title="Apps">
+          <ListGroup title={t("screens:settings.connected.apps")}>
             {shown.map((a) => {
               const connected = a.status === "connected";
-              const line = !a.available && !a.status ? "Coming soon" : connectionLine(a.provider, a.status, a.lastSyncedAt ? Date.parse(a.lastSyncedAt) : null, now);
+              const line = !a.available && !a.status ? t("screens:settings.connected.comingSoon") : connectionLine(a.provider, a.status, a.lastSyncedAt ? Date.parse(a.lastSyncedAt) : null, now);
               // Strava connects only through its own button, below.
               const stravaButton = a.provider === "strava" && !connected;
               return (
@@ -133,7 +134,7 @@ export default function ConnectedAppsScreen() {
                   key={a.provider}
                   label={a.name}
                   detail={`${a.what}\n${line}`}
-                  value={busy === a.provider ? "..." : connected ? "Disconnect" : a.available && !stravaButton ? "Connect" : undefined}
+                  value={busy === a.provider ? "..." : connected ? t("screens:settings.connected.disconnect") : a.available && !stravaButton ? t("screens:settings.connected.connect") : undefined}
                   onPress={busy ? undefined : connected ? () => onDisconnect(a.provider) : a.available && !stravaButton ? () => void onConnect(a.provider) : undefined}
                 />
               );
@@ -141,18 +142,17 @@ export default function ConnectedAppsScreen() {
           </ListGroup>
           {capability("spotify") === "control" ? (
             <>
-              <ListGroup title="Music">
+              <ListGroup title={t("screens:settings.connected.music")}>
                 <ListRow
-                  label="Spotify"
+                  label={t("screens:settings.connected.spotify")}
                   icon={<AppIcon id="spotify" size={24} />}
-                  detail={`Music in your workouts.\n${spotifyOn ? "Connected" : music.unavailable ? "Not available for your account yet" : "Not connected"}`}
-                  value={busy === "spotify" ? "..." : spotifyOn ? "Disconnect" : "Connect"}
+                  detail={t("screens:settings.connected.musicInYourWorkouts", { value: spotifyOn ? "Connected" : music.unavailable ? "Not available for your account yet" : "Not connected" })}
+                  value={busy === "spotify" ? "..." : spotifyOn ? t("screens:settings.connected.disconnect") : t("screens:settings.connected.connect")}
                   onPress={busy ? undefined : spotifyOn ? onDisconnectSpotify : () => void onConnectSpotify()}
                 />
               </ListGroup>
               <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-                4Core uses only what is playing. Nothing is stored or used for recommendations or marketing. Disconnect any time.
-              </Text>
+                {t("screens:settings.connected.n4coreUsesOnlyWhatIs")}</Text>
             </>
           ) : null}
           {shown.some((a) => a.provider === "strava" && a.available && a.status !== "connected") ? (
@@ -160,15 +160,13 @@ export default function ConnectedAppsScreen() {
           ) : null}
           {anyConnected ? (
             <ListGroup>
-              <ListRow label={busy === "sync" ? "Syncing..." : "Sync now"} onPress={busy ? undefined : () => void onSync()} />
+              <ListRow label={busy === "sync" ? t("screens:settings.connected.syncing") : t("screens:settings.connected.syncNow")} onPress={busy ? undefined : () => void onSync()} />
             </ListGroup>
           ) : null}
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-            Runs, walks and rides come in as sessions and count for Performance. Sleep and resting heart rate feed Recovery. If 4Core recorded the same session, we keep 4Core’s.
-          </Text>
+            {t("screens:settings.connected.runsWalksAndRidesCome")}</Text>
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-            Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service.
-          </Text>
+            {t("screens:settings.connected.stravaActivitiesArePrivateTo")}</Text>
           {shown.some((a) => a.provider === "strava") ? <PoweredByStrava style={{ paddingHorizontal: space.xs }} /> : null}
         </>
       )}

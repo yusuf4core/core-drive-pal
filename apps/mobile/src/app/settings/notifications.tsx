@@ -1,4 +1,5 @@
 // Notifications: a switch for each kind and quiet hours. Saved now; sending comes with push in an update.
+import { t as tx } from "@/lib/i18n";
 import { NOTIFICATION_TYPES } from "@4core/core/preferences";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
@@ -19,22 +20,22 @@ export default function NotificationsScreen() {
     setPrefs({ notifications: patch });
   };
   return (
-    <Screen header={<Header title="Notifications" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
-      <ListGroup title="Send me">
+    <Screen header={<Header title={tx("screens:settings.notifications.notifications")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={tx("screens:settings.notifications.back")} onPress={() => router.back()} />} />}>
+      <ListGroup title={tx("screens:settings.notifications.sendMe")}>
         {NOTIFICATION_TYPES.map((t) => (
           <ListRow key={t.id} label={t.label} detail={t.detail} toggle={{ value: n[t.id], onChange: (v) => set({ [t.id]: v }) }} />
         ))}
       </ListGroup>
-      <ListGroup title="Quiet hours">
-        <ListRow label="Quiet hours" detail="Nothing arrives in these hours" toggle={{ value: n.quietHours, onChange: (v) => set({ quietHours: v }) }} />
+      <ListGroup title={tx("screens:settings.notifications.quietHours")}>
+        <ListRow label={tx("screens:settings.notifications.quietHours")} detail={tx("screens:settings.notifications.nothingArrivesInTheseHours")} toggle={{ value: n.quietHours, onChange: (v) => set({ quietHours: v }) }} />
         {n.quietHours ? (
           <>
-            <ListRow label="From" value={n.quietStart} onPress={() => pickFrom("Quiet from", STARTS, (t) => t, (t) => set({ quietStart: t }))} />
-            <ListRow label="Until" value={n.quietEnd} onPress={() => pickFrom("Quiet until", ENDS, (t) => t, (t) => set({ quietEnd: t }))} />
+            <ListRow label={tx("screens:settings.notifications.from")} value={n.quietStart} onPress={() => pickFrom(tx("screens:settings.notifications.quietFrom"), STARTS, (t) => t, (t) => set({ quietStart: t }))} />
+            <ListRow label={tx("screens:settings.notifications.until")} value={n.quietEnd} onPress={() => pickFrom(tx("screens:settings.notifications.quietUntil"), ENDS, (t) => t, (t) => set({ quietEnd: t }))} />
           </>
         ) : null}
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Your choices are saved now. Notifications start arriving in an update.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{tx("screens:settings.notifications.yourChoicesAreSavedNow")}</Text>
     </Screen>
   );
 }

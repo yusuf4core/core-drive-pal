@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { cleanEmailCode, EMAIL_CODE_LENGTH } from "@4core/core/email-code";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -73,8 +74,8 @@ export function CodeField({ value, onChange, onComplete, error = false, autoFocu
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         importantForAutofill="yes"
-        accessibilityLabel={`${EMAIL_CODE_LENGTH}-digit code`}
-        accessibilityValue={{ text: value ? value.split("").join(" ") : "Empty" }}
+        accessibilityLabel={tx("screens:components.codeField.digitCode", { EMAIL_CODE_LENGTH })}
+        accessibilityValue={{ text: value ? value.split("").join(" ") : tx("screens:components.codeField.empty") }}
         caretHidden
         contextMenuHidden={false}
         selectionColor="transparent"

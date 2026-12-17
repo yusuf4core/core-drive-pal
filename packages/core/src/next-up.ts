@@ -1,6 +1,7 @@
 // The Next up card on Today: which planned session comes next, and when. Pure.
 // Same order as getWeekSchedule: today if not done, then the next undone day this week, then a missed day.
 // A session counts as done when a workout for that day was logged this week (Monday to Sunday, or Sunday to Saturday).
+import { t } from "./i18n.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { exerciseById } from "./exercises.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
@@ -55,8 +56,8 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
 
 /** The line under Next up: the week so far, or when the plan starts, never “0 of 0 done”. */
 export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek" | "when">, planName: string): string {
-  if (next.sessionsThisWeek > 0) return `${planName}. ${next.doneThisWeek} of ${next.sessionsThisWeek} done this week.`;
-  return `${planName}. Your plan starts ${next.when === "Tomorrow" ? "tomorrow" : "next week"}.`;
+  if (next.sessionsThisWeek > 0) return t("plan:nextUp.ofDoneThisWeek", { planName, doneThisWeek: next.doneThisWeek, sessionsThisWeek: next.sessionsThisWeek });
+  return t("plan:nextUp.yourPlanStarts", { planName, value: next.when === "Tomorrow" ? "tomorrow" : "next week" });
 }
 
 export type SessionSummary = { kind: "cardio" | "strength"; title: string; detail: string };
@@ -77,14 +78,14 @@ function titleWithout(title: string, { distance, time }: { distance: boolean; ti
 export function sessionSummary(day: ProgrammeDay): SessionSummary {
   if (isCardioDay(day)) {
     // Event plans set the work in their exercises, so the minutes are what there is to say.
-    if (day.exercises.some((e) => exerciseById(e.id)?.event)) return { kind: "cardio", title: day.title, detail: day.estMinutes > 0 ? `About ${day.estMinutes} min` : "" };
+    if (day.exercises.some((e) => exerciseById(e.id)?.event)) return { kind: "cardio", title: day.title, detail: day.estMinutes > 0 ? t("plan:nextUp.aboutMin", { estMinutes: day.estMinutes }) : "" };
     const km = cardioPlanForDay(day).targetDistanceKm;
-    const distance = `${Number.isInteger(km) ? km : km.toFixed(1)} km`;
+    const distance = t("plan:nextUp.km", { value: Number.isInteger(km) ? km : km.toFixed(1) });
     const title = titleWithout(day.title, { distance: true, time: day.estMinutes > 0 });
-    return { kind: "cardio", title, detail: day.estMinutes > 0 ? `${distance} · about ${day.estMinutes} min` : distance };
+    return { kind: "cardio", title, detail: day.estMinutes > 0 ? t("plan:nextUp.aboutMin2", { distance, estMinutes: day.estMinutes }) : distance };
   }
   const n = day.exercises.length;
-  const parts = [n > 0 ? `${n} ${n === 1 ? "exercise" : "exercises"}` : null, day.estMinutes > 0 ? `${day.estMinutes} min` : null].filter(Boolean);
+  const parts = [n > 0 ? t("plan:nextUp.exercise", { count: n }) : null, day.estMinutes > 0 ? t("plan:nextUp.min", { estMinutes: day.estMinutes }) : null].filter(Boolean);
   return { kind: "strength", title: titleWithout(day.title, { distance: false, time: day.estMinutes > 0 }), detail: parts.join(" · ") };
 }
 

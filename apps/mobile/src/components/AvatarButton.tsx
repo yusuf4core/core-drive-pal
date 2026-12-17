@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { router } from "expo-router";
 import { Pressable } from "react-native";
 import { useProfile } from "@/data/queries";
@@ -12,7 +13,7 @@ export function AvatarButton() {
     <Pressable
       onPress={() => router.push("/profile")}
       accessibilityRole="button"
-      accessibilityLabel="Profile"
+      accessibilityLabel={t("screens:components.avatarButton.profile")}
       hitSlop={2}
       style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }, pressed && { opacity: 0.8 }]}
     >

@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import type { Member } from "@4core/api";
 import { formatFriendCode, inviteMessage, parseFriendCode, SEARCH_MIN, searchTerm } from "@4core/core/squad";
 import { router, useLocalSearchParams } from "expo-router";
@@ -28,21 +29,21 @@ export default function AddFriends() {
   const ready = parseFriendCode(asked) !== null || searchTerm(asked).length >= SEARCH_MIN;
   const code = profile?.friend_code;
 
-  if (on === false) return <SheetScreen title="Add friends"><SquadOff /></SheetScreen>;
+  if (on === false) return <SheetScreen title={tx("screens:squad.add.addFriends")}><SquadOff /></SheetScreen>;
   return (
-    <SheetScreen title="Add friends">
-      <TextField label="Username or friend code" value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} autoComplete="off" returnKeyType="search" placeholder="Search" />
-      {ready && found.isError ? <Text tone="muted">Could not search. Check your connection.</Text> : null}
-      {ready && found.data?.length === 0 ? <Text tone="muted">No one found. Check the spelling.</Text> : null}
+    <SheetScreen title={tx("screens:squad.add.addFriends")}>
+      <TextField label={tx("screens:squad.add.usernameOrFriendCode")} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} autoComplete="off" returnKeyType="search" placeholder={tx("screens:squad.add.search")} />
+      {ready && found.isError ? <Text tone="muted">{tx("screens:squad.add.couldNotSearchCheckYour")}</Text> : null}
+      {ready && found.data?.length === 0 ? <Text tone="muted">{tx("screens:squad.add.noOneFoundCheckThe")}</Text> : null}
       {ready ? found.data?.map((m) => <Found key={m.id} m={m} />) : null}
       {code ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>Your friend code</SectionLabel>
+          <SectionLabel>{tx("screens:squad.add.yourFriendCode")}</SectionLabel>
           <Card style={{ backgroundColor: c.surface2 }}>
-            <Text variant="title" align="center" selectable accessibilityLabel={`Your friend code: ${code.split("").join(" ")}`}>{formatFriendCode(code)}</Text>
-            <Button label="Send an invite" icon={<Share2 size={18} color={c.onAccent} />} onPress={() => void Share.share({ message: inviteMessage(code) }).catch(() => undefined)} />
+            <Text variant="title" align="center" selectable accessibilityLabel={tx("screens:squad.add.yourFriendCode2", { split: code.split("").join(" ") })}>{formatFriendCode(code)}</Text>
+            <Button label={tx("screens:squad.add.sendAnInvite")} icon={<Share2 size={18} color={c.onAccent} />} onPress={() => void Share.share({ message: inviteMessage(code) }).catch(() => undefined)} />
           </Card>
-          <Text variant="caption" tone="muted">Friends see your first name, username, photo, streak, level, league and weekly XP, and any workouts you post.</Text>
+          <Text variant="caption" tone="muted">{tx("screens:squad.add.friendsSeeYourFirstName")}</Text>
         </View>
       ) : null}
     </SheetScreen>
@@ -57,11 +58,11 @@ function Found({ m }: { m: Member }) {
   return (
     <Card style={{ padding: space.lg, backgroundColor: c.surface2 }}>
       <Person p={m} />
-      {m.relation === "none" ? <Button label="Add friend" loading={ask.isPending} onPress={() => ask.mutate(m.id, { onSuccess: (s) => toast(s === "accepted" ? `You and ${m.firstName} are friends.` : "Request sent."), onError: failed })} /> : null}
-      {m.relation === "incoming" ? <Button label="Accept request" loading={accept.isPending} onPress={() => accept.mutate(m.id, { onSuccess: () => toast(`You and ${m.firstName} are friends.`), onError: failed })} /> : null}
-      {m.relation === "outgoing" ? <Text tone="muted">Request sent</Text> : null}
-      {m.relation === "friend" ? <Button label="View friend" onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: m.id } })} /> : null}
-      {m.relation === "self" ? <Text tone="muted">That’s you.</Text> : null}
+      {m.relation === "none" ? <Button label={tx("screens:squad.add.addFriend")} loading={ask.isPending} onPress={() => ask.mutate(m.id, { onSuccess: (s) => toast(s === "accepted" ? tx("screens:squad.add.youAndAreFriends", { firstName: m.firstName }) : tx("screens:squad.add.requestSent")), onError: failed })} /> : null}
+      {m.relation === "incoming" ? <Button label={tx("screens:squad.add.acceptRequest")} loading={accept.isPending} onPress={() => accept.mutate(m.id, { onSuccess: () => toast(tx("screens:squad.add.youAndAreFriends", { firstName: m.firstName })), onError: failed })} /> : null}
+      {m.relation === "outgoing" ? <Text tone="muted">{tx("screens:squad.add.requestSent2")}</Text> : null}
+      {m.relation === "friend" ? <Button label={tx("screens:squad.add.viewFriend")} onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: m.id } })} /> : null}
+      {m.relation === "self" ? <Text tone="muted">{tx("screens:squad.add.thatSYou")}</Text> : null}
     </Card>
   );
 }

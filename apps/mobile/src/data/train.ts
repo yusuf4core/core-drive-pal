@@ -2,6 +2,7 @@
 // packages/api, update the cache first so Today moves at once, and wait offline: paused writes are saved with the
 // cache and replay in order when the phone is back online. Live saves and the finish share one queue, so a finish
 // never lands before the sets it follows.
+import { t } from "@/lib/i18n";
 import { discardLiveWorkout, finishWorkout, getWorkoutXp, goalConfigOf, listSessionFeedback, listWorkoutHistory, saveLiveWorkout, saveSessionFeedback, syncGame, type GameSyncResult, type SavedPlan } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { ageOn } from "@4core/core/game-replay";
@@ -154,7 +155,7 @@ export function useTrainActions() {
   return {
     saveLive,
     finish: (entry: WorkoutEntry, links: Links) => {
-      crumbSave(`workout x${entry.exercises.length}`);
+      crumbSave(t("screens:data.train.workoutX", { exercises: entry.exercises.length }));
       // The finish writes the whole workout too, so any live save still queued for it is skipped.
       liveSaves.stamp(entry.id);
       finish({ uid, entry, ...links });

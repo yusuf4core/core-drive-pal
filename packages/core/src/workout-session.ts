@@ -9,6 +9,7 @@
 //   time from Start set to its tick.
 // - A set ticked without Start set gets no duration, and the rest before it is not counted.
 // - No set for 30 minutes: ask to finish, ending at the last set.
+import { t as tx } from "./i18n.ts";
 import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
@@ -112,7 +113,7 @@ export function trackingFor(exerciseId: string, name: string): TrackingType {
 export function setInputLabels(exerciseId: string, name: string, unit: WeightUnit = "kg"): { weight: string | null; reps: string; bodyweight: string | null } {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
-  const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? `Assist ${unit}` : type === "weighted-bodyweight" ? `+${unit}` : unit) : null;
+  const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? tx("train:workoutSession.assist", { unit }) : type === "weighted-bodyweight" ? `+${unit}` : unit) : null;
   const bodyweight = weight || meta?.unit ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
   return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
 }
@@ -122,9 +123,9 @@ export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: s
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
   if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${weightValue(set.weightKg, unit, unit === "lb" ? 1 : 2)} ${unit}` : ""}`;
-  if (type === "time" || type === "cardio" || type === "intervals") return `${set.reps} sec`;
-  if (type === "bodyweight") return `${set.reps} reps · bodyweight`;
-  if (type === "band") return `${set.reps} reps · band`;
+  if (type === "time" || type === "cardio" || type === "intervals") return tx("train:workoutSession.sec", { reps: set.reps });
+  if (type === "bodyweight") return tx("train:workoutSession.repsBodyweight", { reps: set.reps });
+  if (type === "band") return tx("train:workoutSession.repsBand", { reps: set.reps });
   return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta), unit)}`;
 }
 
@@ -189,9 +190,9 @@ export function targetRirOf(t: Target): number | null {
 }
 
 export const TARGET_EFFORTS = [
-  { label: "Easy", rpe: 5 },
-  { label: "Steady", rpe: 7 },
-  { label: "Hard", rpe: 8 },
+  { get label() { return tx("train:workoutSession.easy"); }, rpe: 5 },
+  { get label() { return tx("train:workoutSession.steady"); }, rpe: 7 },
+  { get label() { return tx("train:workoutSession.hard"); }, rpe: 8 },
 ] as const;
 export type TargetEffort = (typeof TARGET_EFFORTS)[number]["label"];
 
@@ -213,24 +214,24 @@ export type TrainingView = "plain" | "advanced";
 
 /** Reps in reserve in plain words: "Stop with 2 reps left". */
 export function plainRir(rir: number): string {
-  if (rir <= 0) return "All you’ve got, with good form";
-  if (rir >= 4) return "Easy, plenty left";
-  return `Stop with ${rir} ${rir === 1 ? "rep" : "reps"} left`;
+  if (rir <= 0) return tx("train:workoutSession.allYouVeGotWith");
+  if (rir >= 4) return tx("train:workoutSession.easyPlentyLeft");
+  return tx("train:workoutSession.stopWithRepLeft", { count: rir });
 }
 
 /** How hard to go, whatever the exercise: "Stop with 2 reps left" (plain), "2 RIR · RPE 8" (advanced) or "Steady". */
 export function targetHint(t: Target, view: TrainingView = "plain"): string | null {
   const rir = targetRirOf(t);
   if (rir === null) return targetEffortOf(t);
-  return view === "advanced" ? `${rir} RIR · RPE ${10 - rir}` : plainRir(rir);
+  return view === "advanced" ? tx("train:workoutSession.rirRpe", { rir, value: 10 - rir }) : plainRir(rir);
 }
 
 /** How hard to go, for a screen reader. */
 export function targetHintSpoken(t: Target, view: TrainingView = "plain"): string {
   const rir = targetRirOf(t);
-  if (rir !== null) return view === "advanced" ? `Keep ${rir} ${rir === 1 ? "rep" : "reps"} in reserve, RPE ${10 - rir}.` : `${plainRir(rir)}.`;
+  if (rir !== null) return view === "advanced" ? tx("train:workoutSession.keepRepInReserveRpe", { count: rir, value: 10 - rir }) : `${plainRir(rir)}.`;
   const effort = targetEffortOf(t);
-  return effort ? `${effort} effort.` : "";
+  return effort ? tx("train:workoutSession.effort", { effort }) : "";
 }
 
 /** The hint for an exercise in a workout under way. Its sets hold the plan's RPE, so a swap keeps the target. */
@@ -252,7 +253,7 @@ export function exerciseTitle(exerciseId: string, name: string, reps: string): s
 export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain"): string {
   const titled = exerciseTitle(t.id, t.name, t.reps) !== t.name;
   const rest = t.restSec <= 0 && t.sets === 1 ? null : restText(t.restSec);
-  return [t.sets === undefined ? null : `${t.sets} ${t.sets === 1 ? "set" : "sets"}`, titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t, view)].filter(Boolean).join(" · ");
+  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t, view)].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- History and progression
@@ -324,22 +325,22 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
     if (meta?.event && (meta.unit || !showsRepsInput(type))) {
       // Distances, rounds and timed work follow the event plan. Weights carry over from last time.
       reps = reps.map(() => hi);
-      suggestion = loadable ? "Same weight as last time." : null;
+      suggestion = loadable ? tx("train:workoutSession.sameWeightAsLastTime") : null;
     } else if (!showsRepsInput(type)) {
-      suggestion = "Same as last time.";
+      suggestion = tx("train:workoutSession.sameAsLastTime");
     } else if (doubleProgression(lastReps.slice(0, template.sets), hi, rirFor(template.targetRpe) ?? 2) === "add-load") {
       if (loadable && !(assisted && weights.every((w) => w <= 0))) {
         // Assisted work gets lighter help instead of more load.
         weights = weights.map((w) => Math.max(0, roundTo(w + (assisted ? -step : step), 0.5)));
         reps = reps.map(() => lo);
-        suggestion = assisted ? `Less help: ${step} kg off after ${hi} reps on every set.` : `Up ${step} kg after ${hi} reps on every set.`;
+        suggestion = assisted ? tx("train:workoutSession.lessHelpKgOffAfter", { step, hi }) : tx("train:workoutSession.upKgAfterRepsOn", { step, hi });
       } else {
         reps = reps.map((r) => r + 1);
-        suggestion = "Top of the range. Add a rep or slow the lowering.";
+        suggestion = tx("train:workoutSession.topOfTheRangeAdd");
       }
     } else {
       reps = reps.map((r) => Math.min(hi, Math.max(lo, r + 1)));
-      suggestion = `Same weight. One more rep a set, up to ${hi}.`;
+      suggestion = tx("train:workoutSession.sameWeightOneMoreRep", { hi });
     }
   }
 
@@ -360,7 +361,7 @@ export function prefillSets(template: Pick<ExerciseTemplate, "id" | "name" | "se
 
   if (ctx.week > 0 && ctx.deloadEvery > 0 && ctx.week % ctx.deloadEvery === 0 && loadable) {
     weights = weights.map((w) => (w > 0 ? roundTo(w * 0.75, 2.5) : w));
-    suggestion = "Deload week: about 25% lighter, same reps.";
+    suggestion = tx("train:workoutSession.deloadWeekAbout25Lighter");
   }
 
   return { sets: weights.map((weightKg, i) => ({ weightKg, reps: reps[i] ?? lo })), hasHistory: last !== null, suggestion, pickWeight, ...(replacement ? { replacement } : {}) };
@@ -412,8 +413,8 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
 
 /** "2 min rest", "90 s rest". */
 export function restText(sec: number): string {
-  if (sec <= 0) return "No rest";
-  return sec % 60 === 0 ? `${sec / 60} min rest` : `${sec} s rest`;
+  if (sec <= 0) return tx("train:workoutSession.noRest");
+  return sec % 60 === 0 ? tx("train:workoutSession.minRest", { value: sec / 60 }) : tx("train:workoutSession.sRest", { sec });
 }
 
 // ---------------------------------------------------------------- Starting
@@ -828,7 +829,7 @@ export function setsLeft(w: LiveWorkout): number {
 export function pickWeightPrompt(w: LiveWorkout, setId: string): string {
   const found = findSet(w, setId);
   const times = firstTimeReps(found?.set.reps ?? 8, found?.exercise.targetRir);
-  return `Choose a weight you could lift about ${times} times, then tick the set.`;
+  return tx("train:workoutSession.chooseAWeightYouCould", { times });
 }
 
 export function needsWeight(w: LiveWorkout, setId: string): boolean {
@@ -886,7 +887,7 @@ export function workoutPrs(exercises: LoggedExercise[], history: WorkoutEntry[],
     if (!today.length || !before.length) continue;
     if (type === "bodyweight") {
       const best = Math.max(...today.map((s) => s.reps));
-      if (best > Math.max(...before.map((s) => s.reps))) prs.push(`${ex.name} ${meta?.unit ? unitAmount(best, meta.unit) : `${best} reps`}`);
+      if (best > Math.max(...before.map((s) => s.reps))) prs.push(`${ex.name} ${meta?.unit ? unitAmount(best, meta.unit) : tx("train:workoutSession.reps", { best })}`);
       continue;
     }
     if (type !== "strength" && type !== "weighted-bodyweight") continue;
@@ -973,5 +974,5 @@ export function timingSummary(entry: Pick<WorkoutEntry, "exercises">): { timedSe
 /** "1 set done", "4 sets done". */
 export function formatSetsDone(count: number): string {
   const safe = Math.max(0, Math.round(Number.isFinite(count) ? count : 0));
-  return safe === 1 ? "1 set done" : `${safe} sets done`;
+  return tx("train:workoutSession.n1SetDone", { count: safe });
 }

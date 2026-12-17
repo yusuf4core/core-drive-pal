@@ -1,3 +1,4 @@
+import { t as tx } from "./i18n.ts";
 import { moderateChatMessage } from "./chat";
 import type { WorkoutPost, FeedVisibility } from "./feed";
 import { groupLeaderWindow, previousLeaderWindow, type GroupXp, type GroupLeaderAward } from "./game";
@@ -202,7 +203,7 @@ export function friendsLeaderboard(
       weeklyXp: f.weeklyXp,
       isUser: false,
     })),
-    { id: "self", name: `${user.name.split(" ")[0] ?? "You"} (You)`, initials: user.initials, weeklyXp: user.weeklyXp, isUser: true },
+    { id: "self", name: tx("squad:social.you", { value: user.name.split(" ")[0] ?? "You" }), initials: user.initials, weeklyXp: user.weeklyXp, isUser: true },
   ];
   return list
     .sort((a, b) => b.weeklyXp - a.weeklyXp || a.name.localeCompare(b.name))
@@ -267,11 +268,11 @@ const DEFAULT_PRIVACY: PrivacySettings = {
 export const DEMO_DIRECTORY: SocialPerson[] = [
   {
     id: "dir-rory",
-    name: "Rory Campbell",
+    get name() { return tx("squad:social.roryCampbell"); },
     handle: "@roryc",
     initials: "RC",
     level: 10,
-    title: "Contender",
+    get title() { return tx("squad:social.contender"); },
     streak: 14,
     weeklyXp: 640,
     badges: ["consistency-7", "strength-first"],
@@ -283,11 +284,11 @@ export const DEMO_DIRECTORY: SocialPerson[] = [
   },
   {
     id: "dir-maya",
-    name: "Maya Lin",
+    get name() { return tx("squad:social.mayaLin"); },
     handle: "@mayalin",
     initials: "ML",
     level: 14,
-    title: "Contender",
+    get title() { return tx("squad:social.contender"); },
     streak: 29,
     weeklyXp: 790,
     badges: ["consistency-7", "consistency-14", "fuel-perfect"],
@@ -299,11 +300,11 @@ export const DEMO_DIRECTORY: SocialPerson[] = [
   },
   {
     id: "dir-sam",
-    name: "Sam Taylor",
+    get name() { return tx("squad:social.samTaylor"); },
     handle: "@samtaylor",
     initials: "ST",
     level: 8,
-    title: "Rookie",
+    get title() { return tx("squad:social.rookie"); },
     streak: 6,
     weeklyXp: 420,
     badges: ["strength-first"],
@@ -316,114 +317,114 @@ export const DEMO_DIRECTORY: SocialPerson[] = [
 ];
 
 export const DEMO_CONTACTS: DemoContact[] = [
-  { id: "ct-1", name: "Rory Campbell", initials: "RC", phoneMask: "07700 900142", on4Core: true, person: DEMO_DIRECTORY[0]! },
-  { id: "ct-2", name: "Maya Lin", initials: "ML", phoneMask: "07700 900288", on4Core: true, person: DEMO_DIRECTORY[1]! },
-  { id: "ct-3", name: "Dan Hughes", initials: "DH", phoneMask: "07700 900419", on4Core: false },
-  { id: "ct-4", name: "Sophie Clarke", initials: "SC", phoneMask: "07700 900571", on4Core: false },
+  { id: "ct-1", get name() { return tx("squad:social.roryCampbell"); }, initials: "RC", phoneMask: "07700 900142", on4Core: true, person: DEMO_DIRECTORY[0]! },
+  { id: "ct-2", get name() { return tx("squad:social.mayaLin"); }, initials: "ML", phoneMask: "07700 900288", on4Core: true, person: DEMO_DIRECTORY[1]! },
+  { id: "ct-3", get name() { return tx("squad:social.danHughes"); }, initials: "DH", phoneMask: "07700 900419", on4Core: false },
+  { id: "ct-4", get name() { return tx("squad:social.sophieClarke"); }, initials: "SC", phoneMask: "07700 900571", on4Core: false },
 ];
 
 export function seedJakeSocialState(nowMs = Date.now()): SocialState {
   const friends: SocialPerson[] = [
     {
       id: "fr-callum",
-      name: "Callum Reid",
+      name: tx("squad:social.callumReid"),
       handle: "@callumr",
       initials: "CR",
       level: 13,
-      title: "Contender",
+      title: tx("squad:social.contender"),
       streak: 19,
       weeklyXp: 890,
       badges: ["consistency-7", "consistency-14", "strength-first", "strength-10", "strength-pr"],
-      recentWorkouts: ["Upper B · 48 min", "Lower A · 52 min"],
-      recentPrs: ["Bench Press 95 kg x 6"],
-      mutualCrews: ["Cambridge Lifters"],
+      recentWorkouts: [tx("squad:social.upperB48Min"), tx("squad:social.lowerA52Min")],
+      recentPrs: [tx("squad:social.benchPress95KgX")],
+      mutualCrews: [tx("squad:social.cambridgeLifters")],
       activeToday: true,
       privacy: DEFAULT_PRIVACY,
     },
     {
       id: "fr-priya",
-      name: "Priya Shah",
+      name: tx("squad:social.priyaShah"),
       handle: "@priyas",
       initials: "PS",
       level: 15,
-      title: "Contender",
+      title: tx("squad:social.contender"),
       streak: 34,
       weeklyXp: 960,
       badges: ["consistency-7", "consistency-30", "fuel-perfect", "strength-pr", "social-crew"],
-      recentWorkouts: ["Lower B · 50 min"],
-      recentPrs: ["Romanian deadlift 90 kg x 8"],
-      mutualCrews: ["Cambridge Lifters"],
+      recentWorkouts: [tx("squad:social.lowerB50Min")],
+      recentPrs: [tx("squad:social.romanianDeadlift90KgX")],
+      mutualCrews: [tx("squad:social.cambridgeLifters")],
       activeToday: true,
       privacy: DEFAULT_PRIVACY,
     },
     {
       id: "fr-theo",
-      name: "Theo Brooks",
+      name: tx("squad:social.theoBrooks"),
       handle: "@theob",
       initials: "TB",
       level: 9,
-      title: "Rookie",
+      title: tx("squad:social.rookie"),
       streak: 11,
       weeklyXp: 610,
       badges: ["consistency-7", "strength-first"],
-      recentWorkouts: ["Push · 42 min"],
-      recentPrs: ["Overhead press 55 kg x 6"],
-      mutualCrews: ["Cambridge Lifters"],
+      recentWorkouts: [tx("squad:social.push42Min")],
+      recentPrs: [tx("squad:social.overheadPress55KgX")],
+      mutualCrews: [tx("squad:social.cambridgeLifters")],
       activeToday: false,
       privacy: DEFAULT_PRIVACY,
     },
     {
       id: "fr-hannah",
-      name: "Hannah Patel",
+      name: tx("squad:social.hannahPatel"),
       handle: "@hannahp",
       initials: "HP",
       level: 12,
-      title: "Contender",
+      title: tx("squad:social.contender"),
       streak: 21,
       weeklyXp: 780,
       badges: ["consistency-7", "consistency-14", "fuel-protein-7"],
-      recentWorkouts: ["Upper A · 45 min"],
-      recentPrs: ["Weighted pull-up +10 kg x 5"],
-      mutualCrews: ["Cambridge Lifters"],
+      recentWorkouts: [tx("squad:social.upperA45Min")],
+      recentPrs: [tx("squad:social.weightedPullUp10Kg")],
+      mutualCrews: [tx("squad:social.cambridgeLifters")],
       activeToday: true,
       privacy: DEFAULT_PRIVACY,
     },
     {
       id: "fr-owen",
-      name: "Owen Davies",
+      name: tx("squad:social.owenDavies"),
       handle: "@owend",
       initials: "OD",
       level: 11,
-      title: "Contender",
+      title: tx("squad:social.contender"),
       streak: 16,
       weeklyXp: 720,
       badges: ["consistency-7", "strength-10"],
-      recentWorkouts: ["Legs · 54 min"],
-      recentPrs: ["Front squat 85 kg x 6"],
+      recentWorkouts: [tx("squad:social.legs54Min")],
+      recentPrs: [tx("squad:social.frontSquat85KgX")],
       mutualCrews: [],
       activeToday: true,
       privacy: DEFAULT_PRIVACY,
     },
     {
       id: "fr-nadia",
-      name: "Nadia Khan",
+      name: tx("squad:social.nadiaKhan"),
       handle: "@nadiak",
       initials: "NK",
       level: 10,
-      title: "Contender",
+      title: tx("squad:social.contender"),
       streak: 8,
       weeklyXp: 540,
       badges: ["consistency-7", "explorer-wearable"],
-      recentWorkouts: ["Upper B · 40 min"],
+      recentWorkouts: [tx("squad:social.upperB40Min")],
       recentPrs: [],
-      mutualCrews: ["Cambridge Lifters"],
+      mutualCrews: [tx("squad:social.cambridgeLifters")],
       activeToday: false,
       privacy: DEFAULT_PRIVACY,
     },
   ];
 
-  for (const [id, name, initials] of [['fr-sam','Sam Taylor','ST'],['fr-jas','Jas Patel','JP'],['fr-maya','Maya Lin','ML']]) {
-    if (id && name && initials && !friends.some(f=>f.id===id)) friends.push({id,name,initials,handle:`@${name.toLowerCase().replace(/ /g,'')}`,level:12,title:'Contender',streak:12,weeklyXp:820,badges:['strength-first'],recentWorkouts:['Easy run · 32 min'],recentPrs:[],mutualCrews:['Leg Day Legends'],activeToday:true,privacy:DEFAULT_PRIVACY});
+  for (const [id, name, initials] of [['fr-sam',tx("squad:social.samTaylor"),'ST'],['fr-jas',tx("squad:social.jasPatel"),'JP'],['fr-maya',tx("squad:social.mayaLin"),'ML']]) {
+    if (id && name && initials && !friends.some(f=>f.id===id)) friends.push({id,name,initials,handle:`@${name.toLowerCase().replace(/ /g,'')}`,level:12,title:tx("squad:social.contender"),streak:12,weeklyXp:820,badges:['strength-first'],recentWorkouts:[tx("squad:social.easyRun32Min")],recentPrs:[],mutualCrews:[tx("squad:social.legDayLegends")],activeToday:true,privacy:DEFAULT_PRIVACY});
   }
   const incoming: FriendRequest = {
     id: "req-kieran",
@@ -431,17 +432,17 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     createdAt: new Date(nowMs - 3 * 3_600_000).toISOString(),
     person: {
       id: "fr-kieran",
-      name: "Kieran Bell",
+      name: tx("squad:social.kieranBell"),
       handle: "@kieranb",
       initials: "KB",
       level: 11,
-      title: "Contender",
+      title: tx("squad:social.contender"),
       streak: 12,
       weeklyXp: 670,
       badges: ["consistency-7", "strength-first"],
-      recentWorkouts: ["Upper A · 45 min"],
-      recentPrs: ["Deadlift 150 kg x 3"],
-      mutualCrews: ["Cambridge Lifters"],
+      recentWorkouts: [tx("squad:social.upperA45Min")],
+      recentPrs: [tx("squad:social.deadlift150KgX3")],
+      mutualCrews: [tx("squad:social.cambridgeLifters")],
       activeToday: true,
       privacy: DEFAULT_PRIVACY,
     },
@@ -451,11 +452,11 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     {
       id: "feed-1",
       authorId: "fr-priya",
-      authorName: "Priya Shah",
+      authorName: tx("squad:social.priyaShah"),
       authorInitials: "PS",
       kind: "pr",
-      headline: "Set a new Romanian deadlift PR",
-      detail: "90 kg x 8 · Lower B",
+      headline: tx("squad:social.setANewRomanianDeadlift"),
+      detail: tx("squad:social.n90KgX8Lower"),
       createdAt: new Date(nowMs - 45 * 60_000).toISOString(),
       reactions: { highFive: 4, fire: 6, flex: 3 },
       userReactions: [],
@@ -463,11 +464,11 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     {
       id: "feed-2",
       authorId: "fr-callum",
-      authorName: "Callum Reid",
+      authorName: tx("squad:social.callumReid"),
       authorInitials: "CR",
       kind: "workout",
-      headline: "Finished Upper B",
-      detail: "48 min · 8,420 kg volume",
+      headline: tx("squad:social.finishedUpperB"),
+      detail: tx("squad:social.n48Min8420Kg"),
       createdAt: new Date(nowMs - 2 * 3_600_000).toISOString(),
       reactions: { highFive: 3, fire: 2, flex: 1 },
       userReactions: ["highFive"],
@@ -475,11 +476,11 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     {
       id: "feed-3",
       authorId: "fr-hannah",
-      authorName: "Hannah Patel",
+      authorName: tx("squad:social.hannahPatel"),
       authorInitials: "HP",
       kind: "perfect_day",
-      headline: "Closed all 4 Cores",
-      detail: "Perfect day · 21-day streak",
+      headline: tx("squad:social.closedAll4Cores"),
+      detail: tx("squad:social.perfectDay21DayStreak"),
       createdAt: new Date(nowMs - 5 * 3_600_000).toISOString(),
       reactions: { highFive: 5, fire: 4, flex: 2 },
       userReactions: [],
@@ -487,11 +488,11 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     {
       id: "feed-4",
       authorId: "fr-owen",
-      authorName: "Owen Davies",
+      authorName: tx("squad:social.owenDavies"),
       authorInitials: "OD",
       kind: "level",
-      headline: "Reached Level 11",
-      detail: "Contender",
+      headline: tx("squad:social.reachedLevel11"),
+      detail: tx("squad:social.contender"),
       createdAt: new Date(nowMs - 9 * 3_600_000).toISOString(),
       reactions: { highFive: 2, fire: 1, flex: 1 },
       userReactions: [],
@@ -505,9 +506,9 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     {
       id: "ch-live-duel",
       type: "duel",
-      title: "1v1 XP duel with Callum",
+      title: tx("squad:social.n1v1XpDuelWithCallum"),
       opponentIds: ["fr-callum"],
-      opponentNames: ["Callum Reid"],
+      opponentNames: [tx("squad:social.callumReid")],
       lengthDays: 7,
       status: "live",
       startDate: today,
@@ -519,9 +520,9 @@ export function seedJakeSocialState(nowMs = Date.now()): SocialState {
     {
       id: "ch-hist-1",
       type: "streak_together",
-      title: "7-day streak with Priya",
+      title: tx("squad:social.n7DayStreakWithPriya"),
       opponentIds: ["fr-priya"],
-      opponentNames: ["Priya Shah"],
+      opponentNames: [tx("squad:social.priyaShah")],
       lengthDays: 7,
       status: "finished",
       startDate: "2026-11-16",
@@ -568,8 +569,8 @@ export function freshSocialState(handle = "@alex"): SocialState {
 
 export const GROUP_CAP = 20;
 export function joinGroup(group: Crew, member: CrewMember, now: number): { ok: boolean; group: Crew; reason?: string } {
-  if (group.members.some((m) => m.id === member.id)) return { ok: false, group, reason: "You are already in this group" };
-  if (group.members.length >= GROUP_CAP) return { ok: false, group, reason: "This group is full" };
+  if (group.members.some((m) => m.id === member.id)) return { ok: false, group, reason: tx("squad:social.youAreAlreadyInThis") };
+  if (group.members.length >= GROUP_CAP) return { ok: false, group, reason: tx("squad:social.thisGroupIsFull") };
   return { ok: true, group: { ...group, maxMembers: GROUP_CAP, members: [...group.members, { ...member, joinedAt: now }] } };
 }
 export function leaveGroup(group: Crew, memberId: string): Crew | null {
@@ -585,19 +586,19 @@ export function seedDemoGroups(now = Date.now()): Crew[] {
   const window = previousLeaderWindow(now);
   const current = groupLeaderWindow(now);
   const people: CrewMember[] = [
-    { id: "self", name: "Jake", initials: "JM", weeklyXp: 840, activeToday: true, isUser: true },
-    { id: "fr-sam", name: "Sam", initials: "ST", weeklyXp: 820, activeToday: true },
-    { id: "fr-jas", name: "Jas", initials: "JP", weeklyXp: 540, activeToday: true },
-    { id: "fr-maya", name: "Maya", initials: "ML", weeklyXp: 710, activeToday: true },
-    { id: "fr-priya", name: "Priya", initials: "PS", weeklyXp: 960, activeToday: true },
-    { id: "fr-callum", name: "Callum", initials: "CR", weeklyXp: 890, activeToday: true },
-    { id: "fr-hannah", name: "Hannah", initials: "HP", weeklyXp: 780, activeToday: false },
-    { id: "fr-owen", name: "Owen", initials: "OD", weeklyXp: 720, activeToday: true },
+    { id: "self", name: tx("squad:social.jake"), initials: "JM", weeklyXp: 840, activeToday: true, isUser: true },
+    { id: "fr-sam", name: tx("squad:social.sam"), initials: "ST", weeklyXp: 820, activeToday: true },
+    { id: "fr-jas", name: tx("squad:social.jas"), initials: "JP", weeklyXp: 540, activeToday: true },
+    { id: "fr-maya", name: tx("squad:social.maya"), initials: "ML", weeklyXp: 710, activeToday: true },
+    { id: "fr-priya", name: tx("squad:social.priya"), initials: "PS", weeklyXp: 960, activeToday: true },
+    { id: "fr-callum", name: tx("squad:social.callum"), initials: "CR", weeklyXp: 890, activeToday: true },
+    { id: "fr-hannah", name: tx("squad:social.hannah"), initials: "HP", weeklyXp: 780, activeToday: false },
+    { id: "fr-owen", name: tx("squad:social.owen"), initials: "OD", weeklyXp: 720, activeToday: true },
   ].map((m,i) => ({ ...m, joinedAt: window.start - (10-i) * 86_400_000 }));
-  return [{ id: "crew-leg-day-legends", name: "Leg Day Legends", inviteCode: "sam", description: "Strong sessions, good company.", iconColour: "purple", ownerId: "self", maxMembers: 20, partnerBadgeSlot: null, streakDays: 14, members: people, lastLeaderEnd: window.end,
-    leader: { ...window, id: `leader-leg-${window.end}`, groupId: "crew-leg-day-legends", groupName: "Leg Day Legends", memberId: "self", name: "Jake", xp: 420, seen: false, inviteCode: "jake" },
+  return [{ id: "crew-leg-day-legends", name: tx("squad:social.legDayLegends"), inviteCode: "sam", description: tx("squad:social.strongSessionsGoodCompany"), iconColour: "purple", ownerId: "self", maxMembers: 20, partnerBadgeSlot: null, streakDays: 14, members: people, lastLeaderEnd: window.end,
+    leader: { ...window, id: `leader-leg-${window.end}`, groupId: "crew-leg-day-legends", groupName: tx("squad:social.legDayLegends"), memberId: "self", name: tx("squad:social.jake"), xp: 420, seen: false, inviteCode: "jake" },
     xpEvents: people.flatMap((m,i) => [{ memberId: m.id, xp: i === 0 ? 420 : 340 - i * 20, at: window.start + 3_600_000 + i * 60_000 }, ...(m.id === "self" ? [] : [{ memberId: m.id, xp: 40 + i * 10, at: current.start + 1 }])]) },
-    { id: "group-sunday-run", name: "Sunday Run Club", inviteCode: "sunday", description: "A friendly Sunday 5K.", iconColour: "grey", ownerId: "fr-sam", maxMembers: 20, partnerBadgeSlot: null, streakDays: 6, members: people.slice(0,5), xpEvents: [], lastLeaderEnd: window.end }];
+    { id: "group-sunday-run", name: tx("squad:social.sundayRunClub"), inviteCode: "sunday", description: tx("squad:social.aFriendlySunday5k"), iconColour: "grey", ownerId: "fr-sam", maxMembers: 20, partnerBadgeSlot: null, streakDays: 6, members: people.slice(0,5), xpEvents: [], lastLeaderEnd: window.end }];
 }
 
 /** Local-demo invite snapshots carry only the public group fields, never food or body data. */
@@ -620,5 +621,5 @@ export function groupFromInviteToken(token: string): Crew | null {
 export function visibleWorkoutPosts(posts:WorkoutPost[],args:{age:number;friendIds:string[];groupIds:string[];blockedIds:string[];hiddenIds:string[]}):WorkoutPost[]{
  return posts.filter(p=>{if(args.blockedIds.includes(p.authorId)||args.hiddenIds.includes(p.id))return false;if(p.authorId==='self')return true;if(p.visibility==='private')return false;const friend=args.friendIds.includes(p.authorId);if(args.age<16)return friend&&p.visibility==='friends';return p.visibility==='friends'?friend:p.groupIds.some(id=>args.groupIds.includes(id));}).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
 }
-export function validateWorkoutPost(age:number,photos:Array<{checked:boolean}>,visibility:FeedVisibility){if(photos.length>4)return {ok:false,reason:'Choose up to 4 photos.'};if(age<16&&photos.length)return {ok:false,reason:'Photos unlock at 16.'};if(age<16&&visibility==='groups')return {ok:false,reason:'Groups unlock at 16.'};if(photos.some(p=>p.checked!==true))return {ok:false,reason:'Every photo needs to pass the safety check.'};return {ok:true,reason:''};}
-export function moderateFeedComment(text:string,age:number){if(age<16)return {ok:false as const,reason:'Comments unlock at 16.'};return moderateChatMessage(text.slice(0,500),age);}
+export function validateWorkoutPost(age:number,photos:Array<{checked:boolean}>,visibility:FeedVisibility){if(photos.length>4)return {ok:false,reason:tx("squad:social.chooseUpTo4Photos")};if(age<16&&photos.length)return {ok:false,reason:tx("squad:social.photosUnlockAt16")};if(age<16&&visibility==='groups')return {ok:false,reason:tx("squad:social.groupsUnlockAt16")};if(photos.some(p=>p.checked!==true))return {ok:false,reason:tx("squad:social.everyPhotoNeedsToPass")};return {ok:true,reason:''};}
+export function moderateFeedComment(text:string,age:number){if(age<16)return {ok:false as const,reason:tx("squad:social.commentsUnlockAt16")};return moderateChatMessage(text.slice(0,500),age);}

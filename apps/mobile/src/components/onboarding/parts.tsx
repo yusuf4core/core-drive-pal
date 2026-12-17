@@ -1,4 +1,5 @@
 // Building blocks for the onboarding screens, matching the retired web demo (apps/web, in git history).
+import { t } from "@/lib/i18n";
 import { Check, ChevronLeft, Info } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
@@ -43,7 +44,7 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer, num
           {progress ? <ProgressBar {...progress} /> : null}
           <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             {onBack ? (
-              <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={{ width: 44, height: 44, marginLeft: -10, alignItems: "center", justifyContent: "center" }}>
+              <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("screens:onboarding.parts.back")} hitSlop={8} style={{ width: 44, height: 44, marginLeft: -10, alignItems: "center", justifyContent: "center" }}>
                 <ChevronLeft size={24} color={c.text} />
               </Pressable>
             ) : (
@@ -51,8 +52,8 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer, num
             )}
             {progress?.label ? <Text variant="label" tone="muted" style={onSkip ? { flex: 1, textAlign: "center" } : undefined}>{progress.label}</Text> : null}
             {onSkip ? (
-              <Pressable onPress={onSkip} accessibilityRole="button" accessibilityLabel="Skip this question" hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, marginRight: -6, paddingHorizontal: 6, alignItems: "flex-end", justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
-                <Text variant="bodyStrong" tone="accent">Skip</Text>
+              <Pressable onPress={onSkip} accessibilityRole="button" accessibilityLabel={t("screens:onboarding.parts.skipThisQuestion")} hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, marginRight: -6, paddingHorizontal: 6, alignItems: "flex-end", justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+                <Text variant="bodyStrong" tone="accent">{t("screens:onboarding.parts.skip")}</Text>
               </Pressable>
             ) : null}
             {top}
@@ -95,7 +96,7 @@ export function ProgressBar({ value, total, label }: { value: number; total: num
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={label ?? `Step ${value} of ${total}`}
+      accessibilityLabel={label ?? t("screens:onboarding.parts.stepOf", { value, total })}
       accessibilityValue={{ min: 1, max: total, now: value }}
       style={{ flexDirection: "row", gap: 5 }}
     >
@@ -168,7 +169,7 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
             onPress={() => onChange(n)}
             accessibilityRole="radio"
             accessibilityState={{ selected, checked: selected }}
-            accessibilityLabel={`${n} days`}
+            accessibilityLabel={t("screens:onboarding.parts.days", { n })}
             style={({ pressed }) => [
               { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accent : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
               pressed && { opacity: 0.85 },

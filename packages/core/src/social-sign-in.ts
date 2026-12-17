@@ -6,6 +6,7 @@
 //   (they include a checked date of birth and the consent), the profile is made from them. Without (Sign in tapped
 //   first), the account is kept, signed in, and onboarding finishes the profile: date of birth, the 16+ check and
 //   consent. It is deleted only if they are under 16 or cancel onboarding (keepNewAccount).
+import { t } from "./i18n.ts";
 
 export type SocialProvider = "google" | "apple";
 
@@ -31,7 +32,7 @@ export function providerFirstName(givenName: string | null | undefined, fullName
 /** Words for the person, by outcome. Null when nothing needs saying. */
 export function socialSignInMessage(step: SocialSignInStep, provider: SocialProvider): string | null {
   if (step !== "finish-profile") return null;
-  return `Your ${provider === "google" ? "Google" : "Apple"} account is new to 4Core. Answer a few questions to finish.`;
+  return t("errors:socialSignIn.yourAccountIsNewTo", { value: provider === "google" ? "Google" : "Apple" });
 }
 
 /** How onboarding ended for an account that has no profile yet. */
@@ -45,15 +46,15 @@ export function keepNewAccount(exit: NewAccountExit): boolean {
 /** A friendly message for a provider sign-in that went wrong, from the error text. */
 export function socialSignInError(message: string, provider: SocialProvider): string {
   const name = provider === "google" ? "Google" : "Apple";
-  if (/network|fetch|offline|timed? ?out/i.test(message)) return "That didn’t work. Check your connection and try again.";
-  if (/provider is not enabled|unsupported provider/i.test(message)) return `${name} sign-in isn’t switched on yet.`;
-  if (/16 or over/i.test(message)) return "You must be 16 or over to use 4Core.";
-  return `Couldn’t sign in with ${name}. Try again, or use your email.`;
+  if (/network|fetch|offline|timed? ?out/i.test(message)) return t("errors:socialSignIn.thatDidnTWorkCheck");
+  if (/provider is not enabled|unsupported provider/i.test(message)) return t("errors:socialSignIn.signInIsnTSwitched", { name });
+  if (/16 or over/i.test(message)) return t("errors:socialSignIn.youMustBe16Or");
+  return t("errors:socialSignIn.couldnTSignInWith", { name });
 }
 
 /** Finishing a new account's profile went wrong: what to say, and whether it was the server's 16+ check. */
 export function finishProfileError(message: string): { message: string; underAge: boolean } {
-  if (/16 or over/i.test(message)) return { message: "You must be 16 or over to use 4Core.", underAge: true };
-  if (/network|fetch|offline|timed? ?out/i.test(message)) return { message: "That didn’t work. Check your connection and try again.", underAge: false };
-  return { message: "Couldn’t finish your account. Try again.", underAge: false };
+  if (/16 or over/i.test(message)) return { message: t("errors:socialSignIn.youMustBe16Or"), underAge: true };
+  if (/network|fetch|offline|timed? ?out/i.test(message)) return { message: t("errors:socialSignIn.thatDidnTWorkCheck"), underAge: false };
+  return { message: t("errors:socialSignIn.couldnTFinishYourAccount"), underAge: false };
 }

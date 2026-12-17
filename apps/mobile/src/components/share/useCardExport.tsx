@@ -1,5 +1,6 @@
 // Makes the picture of a share card and hands it on. The card is drawn a second time off screen, at the size that comes
 // out at exactly its pixels, and saved once its logo and photo have loaded.
+import { t } from "@/lib/i18n";
 import type { ShareSize, ShareStyle } from "@4core/core/share-cards";
 import { Download, Share2 } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -97,12 +98,12 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
       if (kind === "save") {
         if (await saveToPhotos(uri)) {
           haptic.success();
-          toast("Saved to Photos.");
-        } else toast("4Core needs permission to save to Photos.", "error", { action: { label: "Settings", onPress: () => void Linking.openSettings() } });
+          toast(t("screens:share.useCardExport.savedToPhotos"));
+        } else toast(t("errors:share.useCardExport.n4coreNeedsPermissionToSave"), "error", { action: { label: t("screens:share.useCardExport.settings"), onPress: () => void Linking.openSettings() } });
       } else if (kind === "share") await openShareSheet(uri);
       else await shareToInstagram(uri, { sticker: card.sticker === true, style: card.style });
     } catch {
-      toast(kind === "instagram" ? "Could not open Instagram." : "Could not make the picture. Try again.", "error");
+      toast(kind === "instagram" ? t("errors:share.useCardExport.couldNotOpenInstagram") : t("errors:share.useCardExport.couldNotMakeThePicture"), "error");
     } finally {
       setBusy(null);
     }
@@ -114,9 +115,9 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   return {
     buttons: (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        {instagram ? <Button label={preparing ? PREPARING : "Instagram Stories"} onPress={() => void run("instagram")} waiting={preparing} disabled={disabled} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
-        <Button label={preparing ? PREPARING : "Save image"} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={disabled} style={half} />
-        <Button label={preparing ? PREPARING : "Share"} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={disabled} style={half} />
+        {instagram ? <Button label={preparing ? PREPARING : t("screens:share.useCardExport.instagramStories")} onPress={() => void run("instagram")} waiting={preparing} disabled={disabled} style={{ flexGrow: 1, flexBasis: "100%" }} /> : null}
+        <Button label={preparing ? PREPARING : t("screens:share.useCardExport.saveImage")} variant="secondary" icon={preparing ? undefined : <Download size={18} color={c.text} />} onPress={() => void run("save")} waiting={preparing} disabled={disabled} style={half} />
+        <Button label={preparing ? PREPARING : t("screens:share.useCardExport.share")} variant={instagram ? "secondary" : "primary"} icon={preparing ? undefined : <Share2 size={18} color={instagram ? c.text : c.onAccent} />} onPress={() => void run("share")} waiting={preparing} disabled={disabled} style={half} />
       </View>
     ),
     picture: (

@@ -1,4 +1,5 @@
 // The exercise library: what an exercise works, how to do it, and the member's own history with it. Pure.
+import { t } from "./i18n.ts";
 import { cuesFor } from "./custom-exercises.ts";
 import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
@@ -46,7 +47,7 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[]): ExerciseSt
   if (isAssistedExercise(ex)) {
     // Less help is better; then more reps.
     const top = done.reduce((a, b) => (b.set.weightKg < a.set.weightKg || (b.set.weightKg === a.set.weightKg && b.set.reps > a.set.reps) ? b : a)).set;
-    return { bestSet: `${top.reps} reps · ${top.weightKg} kg help`, est1RM: null, lastDone, sessions: dates.size };
+    return { bestSet: t("train:exerciseLibrary.repsKgHelp", { reps: top.reps, weightKg: top.weightKg }), est1RM: null, lastDone, sessions: dates.size };
   }
   const most = Math.max(...done.map((d) => d.set.reps));
   const unit = type === "time" || type === "cardio" || type === "intervals" ? " sec" : " reps";
@@ -72,9 +73,9 @@ export function howTo(ex: Exercise): { cues: string[]; mistakes: string[]; gener
 
 /** "Last done today", "Last done 3 Dec". */
 export function lastDoneText(date: string, today: string): string {
-  if (date === today) return "Last done today";
+  if (date === today) return t("train:exerciseLibrary.lastDoneToday");
   const [y = 2000, m = 1, d = 1] = date.split("-").map(Number);
   const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
   const sameYear = today.slice(0, 4) === String(y);
-  return `Last done ${d} ${month}${sameYear ? "" : ` ${y}`}`;
+  return t("train:exerciseLibrary.lastDone", { d, month, value: sameYear ? "" : ` ${y}` });
 }

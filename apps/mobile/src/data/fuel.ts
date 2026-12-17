@@ -1,6 +1,7 @@
 // Fuel data on the phone: food, water, saved meals and foods, sleep, and the day's 4 Cores worked out from them.
 // Every write goes through packages/api (which runs game-sync), updates the cache first so the screen moves at once,
 // and waits offline: paused writes are saved with the cache and replay when the phone is back online.
+import { t } from "@/lib/i18n";
 import {
   addFoodLogs,
   addWater,
@@ -296,60 +297,60 @@ export function useFuelActions() {
   const saveMealM = useMutation<SavedMeal, Error, MealVars>({ mutationKey: K.saveMeal });
   const deleteMealM = useMutation<void, Error, MealVars>({ mutationKey: K.deleteMeal });
   const sleepM = useMutation<SleepRow, Error, SleepVars>({ mutationKey: K.sleep });
-  const failed = useCallback((what: string) => ({ onError: () => toast(`Could not ${what}. Try again.`, "error") }), [toast]);
+  const failed = useCallback((what: string) => ({ onError: () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error") }), [toast]);
 
   return {
     logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
-      crumbSave(`food x${entries.length}`);
-      addFood.mutate({ uid, entries, ownFoods }, failed("save that"));
+      crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
+      addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
       haptic.success();
     },
     updateFood: (entry: LogEntry) => {
-      crumbSave("food edit");
-      updateFood.mutate({ uid, entry }, failed("save that change"));
+      crumbSave(t("screens:data.fuel.foodEdit"));
+      updateFood.mutate({ uid, entry }, failed(t("screens:data.fuel.saveThatChange")));
       haptic.success();
     },
     removeFood: (entry: LogEntry) => {
-      deleteFood.mutate({ uid, entry }, failed("remove that"));
+      deleteFood.mutate({ uid, entry }, failed(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast("Removed from Fuel", "default", { action: { label: "Undo", onPress: () => addFood.mutate({ uid, entries: [entry] }, failed("restore that")) } });
+      toast(t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addFood.mutate({ uid, entries: [entry] }, failed(t("screens:data.fuel.restoreThat"))) } });
     },
     addWater: (ml: number) => {
       crumbSave("water");
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
-      addWaterM.mutate({ uid, row }, failed("add water"));
+      addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.addWater")));
       haptic.tap();
-      toast(`Added ${row.amount_ml} ml water`, "default", { action: { label: "Undo", onPress: () => deleteWaterM.mutate({ uid, row }, failed("undo that")) } });
+      toast(t("screens:data.fuel.addedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.undoThat"))) } });
     },
     removeWater: (row: WaterRow) => {
-      deleteWaterM.mutate({ uid, row }, failed("remove that"));
+      deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(`Removed ${row.amount_ml} ml water`, "default", { action: { label: "Undo", onPress: () => addWaterM.mutate({ uid, row }, failed("restore that")) } });
+      toast(t("screens:data.fuel.removedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.restoreThat"))) } });
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */
     saveOwnFood: (food: FoodItem & { basedOn?: string }): FoodItem => {
       const id = randomUUID();
-      addFood.mutate({ uid, entries: [], ownFoods: [{ id, food }] }, failed("save that food"));
+      addFood.mutate({ uid, entries: [], ownFoods: [{ id, food }] }, failed(t("screens:data.fuel.saveThatFood")));
       queryClient.setQueryData<FoodItem[]>(fuelKeys.savedFoods(uid), (old) => [...(old ?? []), { ...food, id: `saved:${id}` }]);
       return { ...food, id: `saved:${id}` };
     },
     saveMeal: (meal: Omit<SavedMeal, "id">) => {
-      crumbSave("saved meal");
+      crumbSave(t("screens:data.fuel.savedMeal"));
       const saved = { ...meal, id: randomUUID() };
-      saveMealM.mutate({ uid, meal: saved }, failed("save the meal"));
+      saveMealM.mutate({ uid, meal: saved }, failed(t("screens:data.fuel.saveTheMeal")));
       haptic.success();
-      toast(`Saved ${saved.name}`);
+      toast(t("screens:data.fuel.saved", { name: saved.name }));
       return saved;
     },
     deleteMeal: (meal: SavedMeal) => {
-      deleteMealM.mutate({ uid, meal }, failed("delete the meal"));
+      deleteMealM.mutate({ uid, meal }, failed(t("screens:data.fuel.deleteTheMeal")));
       haptic.warning();
-      toast(`Deleted ${meal.name}`, "default", { action: { label: "Undo", onPress: () => saveMealM.mutate({ uid, meal }, failed("restore the meal")) } });
+      toast(t("screens:data.fuel.deleted", { name: meal.name }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => saveMealM.mutate({ uid, meal }, failed(t("screens:data.fuel.restoreTheMeal"))) } });
     },
     saveSleep: (minutes: number, quality: number | null) => {
       crumbSave("sleep");
-      sleepM.mutate({ uid, day: localDateKey(), minutes, quality }, failed("save your sleep"));
+      sleepM.mutate({ uid, day: localDateKey(), minutes, quality }, failed(t("screens:data.fuel.saveYourSleep")));
       haptic.success();
     },
   };

@@ -1,6 +1,7 @@
 // The rest timer outside the app: a local notification when rest ends, so the phone buzzes in a pocket or with the
 // app in the background. In the app the logger shows the countdown and plays a haptic itself, so the notification
 // stays quiet while the app is open.
+import { t } from "@/lib/i18n";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -46,8 +47,8 @@ export async function scheduleRestEnd(endsAt: number, nextUp: string | null): Pr
   try {
     scheduledId = await Notifications.scheduleNotificationAsync({
       content: {
-        title: "Rest over",
-        body: nextUp ? `Next: ${nextUp}. Tap Start set when you go.` : "Time for your next set.",
+        title: t("screens:lib.restTimer.restOver"),
+        body: nextUp ? t("screens:lib.restTimer.nextTapStartSetWhen", { nextUp }) : t("screens:lib.restTimer.timeForYourNextSet"),
         sound: "default",
         data: { kind: REST_KIND },
         interruptionLevel: "timeSensitive",

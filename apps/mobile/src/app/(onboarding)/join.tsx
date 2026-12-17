@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { parseFriendCode } from "@4core/core/squad";
 import { View } from "react-native";
 import { InfoNote, LinkButton, StepFrame, Sub, Title } from "@/components/onboarding/parts";
@@ -27,10 +28,10 @@ export default function JoinScreen() {
       // A member who starts with Squad off is turning it on by choosing to add a friend, as the note says.
       if (on === false) await update.mutateAsync({ squad_on: true });
       const status = await ask.mutateAsync(friend.id);
-      toast(status === "accepted" ? `You and ${friend.firstName} are friends.` : "Request sent.");
+      toast(status === "accepted" ? t("screens:onboarding.join.youAndAreFriends", { firstName: friend.firstName }) : t("screens:onboarding.join.requestSent"));
       clearInvite();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That didn’t work. Try again.", "error");
+      toast(e instanceof Error ? e.message : t("errors:onboarding.join.thatDidnTWorkTry"), "error");
     }
   };
 
@@ -39,22 +40,22 @@ export default function JoinScreen() {
       progress={null}
       footer={
         <>
-          {friend ? <Button label={`Add ${friend.firstName}`} loading={ask.isPending || update.isPending} onPress={() => void add()} /> : null}
-          <LinkButton label={missing ? "Carry on" : "Not now"} onPress={clearInvite} />
+          {friend ? <Button label={t("screens:onboarding.join.add", { firstName: friend.firstName })} loading={ask.isPending || update.isPending} onPress={() => void add()} /> : null}
+          <LinkButton label={missing ? t("screens:onboarding.join.carryOn") : t("screens:onboarding.join.notNow")} onPress={clearInvite} />
         </>
       }
     >
       <View style={{ gap: 6 }}>
-        <Title>{friend ? `Add ${friend.firstName} as a friend?` : missing ? "We couldn’t find that friend" : "Finding your friend"}</Title>
-        <Sub>{missing ? "You can add friends any time in Squad." : "Train together, and see each other’s streak and weekly XP."}</Sub>
+        <Title>{friend ? t("screens:onboarding.join.addAsAFriend", { firstName: friend.firstName }) : missing ? t("screens:onboarding.join.weCouldnTFindThat") : t("screens:onboarding.join.findingYourFriend")}</Title>
+        <Sub>{missing ? t("screens:onboarding.join.youCanAddFriendsAny") : t("screens:onboarding.join.trainTogetherAndSeeEach")}</Sub>
       </View>
       {friend ? (
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg }}>
           <Person p={friend} />
         </View>
       ) : null}
-      {friend ? <InfoNote plain>{on === false ? "This turns Squad on. " : ""}Friends see your first name, username, photo, streak, level, league and weekly XP. Nothing else.</InfoNote> : null}
-      {found.isPending ? <Text tone="muted">One moment.</Text> : null}
+      {friend ? <InfoNote plain>{on === false ? t("screens:onboarding.join.thisTurnsSquadOn") : ""}{t("screens:onboarding.join.friendsSeeYourFirstName")}</InfoNote> : null}
+      {found.isPending ? <Text tone="muted">{t("screens:onboarding.join.oneMoment")}</Text> : null}
     </StepFrame>
   );
 }

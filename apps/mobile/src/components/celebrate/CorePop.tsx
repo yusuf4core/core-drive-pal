@@ -1,5 +1,6 @@
 // A core closing: its ring finishes and the XP pops up. Small, at the top, and gone on its own. Closing all four is the
 // full moment: the same pop, a success haptic and a burst of confetti in the four core colours.
+import { t as tx } from "@/lib/i18n";
 import { corePopText, type CorePop as Pop } from "@4core/core/celebrations";
 import { useEffect } from "react";
 import { AccessibilityInfo, View } from "react-native";
@@ -23,7 +24,7 @@ export function CorePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
   const text = corePopText(pop);
   const all = pop.core === "all";
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${text}. ${pop.xp} XP.`);
+    AccessibilityInfo.announceForAccessibility(tx("screens:celebrate.corePop.xp", { text, xp: pop.xp }));
     if (all) haptic.success();
     else haptic.tap();
     const t = setTimeout(onDone, all ? ALL_SHOWN_MS : SHOWN_MS);
@@ -61,7 +62,7 @@ export function CorePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
             backgroundColor: c.surface,
             borderWidth: 1,
             borderColor: c.border,
-            boxShadow: "0 6px 20px rgba(0,0,0,0.18)",
+            boxShadow: tx("screens:celebrate.corePop.n06px20pxRgba0"),
           }}
         >
           <HexRing
@@ -83,8 +84,7 @@ export function CorePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
             {text}
           </Text>
           <Text variant="data" tone="accent" maxFontSizeMultiplier={1.5}>
-            +{pop.xp} XP
-          </Text>
+            {tx("screens:celebrate.corePop.xp2", { xp: pop.xp })}</Text>
         </Animated.View>
       </View>
     </>

@@ -1,13 +1,14 @@
+import { t } from "./i18n.ts";
 import type { Nutrients } from "./foods.ts";
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snacks" | "before-training" | "after-training";
 export const MEALS: Array<{ id: MealType; label: string }> = [
-  { id: "breakfast", label: "Breakfast" },
-  { id: "lunch", label: "Lunch" },
-  { id: "dinner", label: "Dinner" },
-  { id: "snacks", label: "Snacks" },
-  { id: "before-training", label: "Before training" },
-  { id: "after-training", label: "After training" },
+  { id: "breakfast", get label() { return t("fuel:log.breakfast"); } },
+  { id: "lunch", get label() { return t("fuel:log.lunch"); } },
+  { id: "dinner", get label() { return t("fuel:log.dinner"); } },
+  { id: "snacks", get label() { return t("fuel:log.snacks"); } },
+  { id: "before-training", get label() { return t("fuel:log.beforeTraining"); } },
+  { id: "after-training", get label() { return t("fuel:log.afterTraining"); } },
 ];
 
 export function normalizeMealType(raw: unknown): MealType {

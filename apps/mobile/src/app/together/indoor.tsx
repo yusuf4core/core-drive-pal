@@ -1,5 +1,6 @@
 // The timer for an indoor or timed activity in a training-together session: pool swim (lengths), indoor row, spin and
 // treadmill (distance), or anything else from Log activity (time alone). Saved like Log activity when finished.
+import { t as tx } from "@/lib/i18n";
 import { activityKcal } from "@4core/core/activities";
 import { localDateKey } from "@4core/core/data";
 import { indoorEntry, POOL_LENGTHS, poolDistanceM, togetherActivity, togetherClock, togetherDistance } from "@4core/core/together";
@@ -63,32 +64,32 @@ export default function IndoorTogether() {
     finish(entry, { planId: null, planSessionId: null });
     void AsyncStorage.removeItem(KEY);
     haptic.success();
-    toast(`${act.label} logged`);
+    toast(tx("screens:together.indoor.logged", { label: act.label }));
     router.replace({ pathname: "/together/summary", params: { id: run.sessionId } });
   };
 
   return (
-    <SheetScreen title={act?.label ?? "Training together"} footer={<Button label="Finish" onPress={done} disabled={!run || sec < 60} />} numberPad={act?.input === "distance"}>
+    <SheetScreen title={act?.label ?? tx("screens:together.indoor.trainingTogether")} footer={<Button label={tx("screens:together.indoor.finish")} onPress={done} disabled={!run || sec < 60} />} numberPad={act?.input === "distance"}>
       <TogetherStrip workoutId={run?.id ?? null} line={{ elapsedSec: sec, distanceM }} />
-      <Text variant="display" align="center" style={{ fontSize: 64 }} accessibilityLabel={`Time ${togetherClock(sec)}`}>{togetherClock(sec)}</Text>
+      <Text variant="display" align="center" style={{ fontSize: 64 }} accessibilityLabel={tx("screens:together.indoor.time", { togetherClock: togetherClock(sec) })}>{togetherClock(sec)}</Text>
       {act?.input === "lengths" ? (
         <View style={{ gap: space.md, alignItems: "center" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xl }}>
-            <IconButton icon={<Minus size={22} />} label="One length less" onPress={() => setLengths((n) => Math.max(0, n - 1))} />
+            <IconButton icon={<Minus size={22} />} label={tx("screens:together.indoor.oneLengthLess")} onPress={() => setLengths((n) => Math.max(0, n - 1))} />
             <View style={{ alignItems: "center", minWidth: 96 }}>
               <Text variant="display">{lengths}</Text>
-              <Text tone="muted">lengths · {togetherDistance(distanceM, "swim-pool", unit)}</Text>
+              <Text tone="muted">{tx("screens:together.indoor.lengths", { togetherDistance: togetherDistance(distanceM, "swim-pool", unit) })}</Text>
             </View>
-            <IconButton icon={<Plus size={22} />} label="One length more" size={64} variant="accent" onPress={() => { haptic.tap(); setLengths((n) => n + 1); }} />
+            <IconButton icon={<Plus size={22} />} label={tx("screens:together.indoor.oneLengthMore")} size={64} variant="accent" onPress={() => { haptic.tap(); setLengths((n) => n + 1); }} />
           </View>
           <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap", justifyContent: "center" }}>
-            {POOL_LENGTHS.map((p) => <Chip key={p} label={`${p} m pool`} selected={pool === p} onPress={() => setPool(p)} />)}
+            {POOL_LENGTHS.map((p) => <Chip key={p} label={tx("screens:together.indoor.mPool", { p })} selected={pool === p} onPress={() => setPool(p)} />)}
           </View>
         </View>
       ) : act?.input === "distance" ? (
-        <TextField label="Distance in metres" value={metres} onChangeText={setMetres} keyboardType="number-pad" placeholder="5000" />
+        <TextField label={tx("screens:together.indoor.distanceInMetres")} value={metres} onChangeText={setMetres} keyboardType="number-pad" placeholder="5000" />
       ) : (
-        <Text tone="muted" align="center">Time only. Your friends see it on their strip.</Text>
+        <Text tone="muted" align="center">{tx("screens:together.indoor.timeOnlyYourFriendsSee")}</Text>
       )}
     </SheetScreen>
   );

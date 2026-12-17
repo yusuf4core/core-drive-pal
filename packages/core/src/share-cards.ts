@@ -1,6 +1,7 @@
 // What goes on each share card: the words and numbers, worked out from a workout. How a card is drawn lives in the app
 // (apps/mobile/src/components/share). Two privacy rules hold everywhere: a first name only (none under 16), and
 // never the member's bodyweight. Progress photos are never offered as a default. Pure.
+import { t } from "./i18n.ts";
 import { oneOnOneMetric, scoreText, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 import { exerciseById, canonicalExerciseId } from "./exercises.ts";
 import { weightsForExercise } from "./muscle-map.ts";
@@ -21,18 +22,18 @@ import { finishedText, LEAGUE_SIZE, leagueCuts, resultTier, type LeagueResult } 
 export const SHARE_CARD_IDS = ["summary", "route", "exercises", "muscles", "perspective", "cores", "photo", "sticker"] as const;
 export type ShareCardId = (typeof SHARE_CARD_IDS)[number];
 export const SHARE_CARD_LABELS: Record<ShareCardId, string> = {
-  summary: "Summary",
+  get summary() { return t("share:shareCards.summary"); },
   route: "Route",
   exercises: "Exercises",
-  muscles: "Muscle map",
+  get muscles() { return t("share:shareCards.muscleMap"); },
   perspective: "Perspective",
-  cores: "4 Cores",
+  get cores() { return t("share:shareCards.n4Cores"); },
   photo: "Photo",
   sticker: "Sticker",
 };
 
 /** The sign-off at the foot of every card: these words, then the 4Core logo, with the tagline under them. */
-export const SHARE_SIGN_OFF = { lead: "Train with", tagline: "Fuel, train and recover." } as const;
+export const SHARE_SIGN_OFF = { get lead() { return t("share:shareCards.trainWith"); }, get tagline() { return t("share:shareCards.fuelTrainAndRecover"); } } as const;
 
 /** A card's date, short enough for the top row: "1 Dec 2026". */
 export const shareDate = (date: string): string =>
@@ -50,8 +51,8 @@ export function weekEndDate(weekKey: string): string {
 export type ShareStyle = "dark" | "light";
 export type ShareSize = "story" | "post";
 export const SHARE_SIZES: Record<ShareSize, { width: number; height: number; label: string }> = {
-  story: { width: 1080, height: 1920, label: "Story" },
-  post: { width: 1080, height: 1350, label: "Post" },
+  story: { width: 1080, height: 1920, get label() { return t("share:shareCards.story"); } },
+  post: { width: 1080, height: 1350, get label() { return t("share:shareCards.post"); } },
 };
 export const STICKER_SIZE = { width: 1080, height: 720 };
 
@@ -111,9 +112,9 @@ export function bestSetText(e: LoggedExercise, unit: WeightUnit = "kg"): string 
   const meta = exerciseById(canonicalExerciseId(e.exerciseId, e.name));
   const type = meta?.trackingType ?? "strength";
   if (meta?.unit) return unitAmount(s.reps, meta.unit);
-  if (type === "time" || type === "cardio" || type === "intervals") return `${s.reps} sec`;
-  if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return `${s.reps} ${s.reps === 1 ? "rep" : "reps"}`;
-  const load = isAssistedExercise(meta) ? `${weightValue(s.weightKg, unit, unit === "lb" ? 1 : 2)} ${unit} assist` : formatTrackedWeight(s.weightKg, type, false, unit);
+  if (type === "time" || type === "cardio" || type === "intervals") return t("share:shareCards.sec", { reps: s.reps });
+  if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return t("share:shareCards.rep", { count: s.reps });
+  const load = isAssistedExercise(meta) ? t("share:shareCards.assist", { weightValue: weightValue(s.weightKg, unit, unit === "lb" ? 1 : 2), unit }) : formatTrackedWeight(s.weightKg, type, false, unit);
   return `${load} × ${s.reps}${type === "loaded-time" ? " sec" : ""}`;
 }
 
@@ -138,17 +139,17 @@ export function musclesTrained(w: Pick<WorkoutEntry, "exercises">, extra?: Recor
 /** "Chest, triceps and 2 more". */
 export function muscleLine(regions: readonly MuscleRegion[], n = 3): string {
   const names = regions.map((r, i) => (i ? REGION_LABELS[r].toLowerCase() : REGION_LABELS[r]));
-  if (names.length > n) return `${names.slice(0, n).join(", ")} and ${names.length - n} more`;
-  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
+  if (names.length > n) return t("share:shareCards.andMore", { names: names.slice(0, n).join(", "), value: names.length - n });
+  return names.length > 1 ? t("share:shareCards.and", { names: names.slice(0, -1).join(", "), value: names[names.length - 1] }) : (names[0] ?? "");
 }
 
 /** Older records were saved as "80kg x 8". */
 const tidyPr = (p: string) => p.replace(/(\d)\s*kg\s*[x×]\s*(\d)/g, "$1 kg × $2");
 /** A saved personal best ("80 kg × 8") in the member's weight unit. */
 export const prInUnit = (p: string, unit: WeightUnit) =>
-  unit === "kg" ? tidyPr(p) : tidyPr(p).replace(/(\d+(?:\.\d+)?) kg/g, (_m, kg: string) => `${weightValue(Number(kg), "lb", 1)} lb`);
+  unit === "kg" ? tidyPr(p) : tidyPr(p).replace(/(\d+(?:\.\d+)?) kg/g, (_m, kg: string) => t("share:shareCards.lb", { weightValue: weightValue(Number(kg), "lb", 1) }));
 
-export const streakText = (days: number) => `${days}-day streak`;
+export const streakText = (days: number) => t("share:shareCards.dayStreak", { days });
 
 /** What a cardio session was, for "Swim complete". Older rows have no activity and were runs. */
 export function cardioLabel(activity: string | null | undefined, isCardio: boolean): string | null {
@@ -185,18 +186,18 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
   const add = (id: ShareStatId, label: string, value: string | null) => {
     if (value) stats.push({ id, label, value });
   };
-  add("duration", "Duration", w.cardio ? formatDuration(w.cardio.durationSec) : w.durationMin > 0 ? `${w.durationMin} min` : null);
+  add("duration", "Duration", w.cardio ? formatDuration(w.cardio.durationSec) : w.durationMin > 0 ? t("share:shareCards.min", { durationMin: w.durationMin }) : null);
   if (w.cardio) {
     // A swim or class logged by time alone has no distance: left out, never "0 km".
-    add("distance", "Distance", w.cardio.distanceKm <= 0 ? null : units.distance === "mi" ? formatDistanceIn(w.cardio.distanceKm, "mi") : `${formatDistance(w.cardio.distanceKm)} km`);
+    add("distance", "Distance", w.cardio.distanceKm <= 0 ? null : units.distance === "mi" ? formatDistanceIn(w.cardio.distanceKm, "mi") : t("share:shareCards.km", { distance: formatDistance(w.cardio.distanceKm) }));
     add("pace", "Pace", w.cardio.avgPaceSecKm > 0 ? formatPace(w.cardio.avgPaceSecKm, units.distance) : null);
   } else {
     add("volume", "Volume", volumeKg > 0 ? formatTonnage(volumeKg, units.weight) : null);
     add("sets", "Sets", sets ? String(sets) : null);
     add("exercises", "Exercises", list.length ? String(list.length) : null);
   }
-  add("prs", w.prs.length === 1 ? "Personal best" : "Personal bests", w.prs.length ? String(w.prs.length) : null);
-  add("streak", "Streak", streakDays > 0 ? `${streakDays} ${streakDays === 1 ? "day" : "days"}` : null);
+  add("prs", t("share:shareCards.personalBest", { count: w.prs.length }), w.prs.length ? String(w.prs.length) : null);
+  add("streak", "Streak", streakDays > 0 ? t("share:shareCards.day", { count: streakDays }) : null);
   const closed = Object.values(cores ?? {}).filter((v) => v >= 100).length;
   // Strava's terms: its routes are shown only to the member, so never drawn on a card.
   const shared = w.cardio?.route.length && sharedWithOthers(w.cardio.source) ? trimRouteEnds(w.cardio.route) : [];
@@ -216,13 +217,13 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     firstName: shareName(firstName, age),
     title: w.title,
     date: shareDate(w.date),
-    done: `${activity ?? "Workout"} complete`,
+    done: t("share:shareCards.complete", { value: activity ?? "Workout" }),
     stats,
     prs: w.prs.map((p) => prInUnit(p, units.weight)),
-    exercises: list.map((e) => ({ name: e.name, sets: `${working(e).length} ${working(e).length === 1 ? "set" : "sets"}`, best: bestSetText(e, units.weight) })),
+    exercises: list.map((e) => ({ name: e.name, sets: t("share:shareCards.set", { count: working(e).length }), best: bestSetText(e, units.weight) })),
     muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
     comparison: describeComparison({ ...w, volumeKg }),
-    cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? "4 Cores today" : `4 Cores, ${new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`, line: closed === 4 ? "All 4 closed" : `${closed} of 4 closed` } : null,
+    cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? t("share:shareCards.n4CoresToday") : t("share:shareCards.n4Cores2", { localeDateString: new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) }), line: closed === 4 ? t("share:shareCards.all4Closed") : t("share:shareCards.of4Closed", { closed }) } : null,
     streakDays,
     // The streak is today's, so the 4 Cores card only shows it with today's rings.
     coresStreakDays: w.date === today ? streakDays : 0,
@@ -237,11 +238,11 @@ export type LeagueShare = { firstName: string | null; date: string | null; eyebr
 /** A week in a league, as the member would say it. The same privacy rules: a first name only, and nobody else's. */
 export function leagueShare(r: Omit<LeagueResult, "weekKey"> & { weekKey?: string }, who: { firstName: string | null | undefined; age: number }): LeagueShare {
   const tier = resultTier(r);
-  const said = { firstName: shareName(who.firstName, who.age), date: r.weekKey ? shareDate(weekEndDate(r.weekKey)) : null, eyebrow: "My league", tier };
-  if (r.outcome === "promoted") return { ...said, title: `Up to ${tier}`, body: `${finishedText(r)} in ${r.tier}.` };
-  if (r.outcome === "stayed") return { ...said, title: `Held ${tier}`, body: `${finishedText(r)}.` };
+  const said = { firstName: shareName(who.firstName, who.age), date: r.weekKey ? shareDate(weekEndDate(r.weekKey)) : null, eyebrow: t("share:shareCards.myLeague"), tier };
+  if (r.outcome === "promoted") return { ...said, title: t("share:shareCards.upTo", { tier }), body: t("share:shareCards.in", { finishedText: finishedText(r), tier: r.tier }) };
+  if (r.outcome === "stayed") return { ...said, title: t("share:shareCards.held", { tier }), body: `${finishedText(r)}.` };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
-  return { ...said, title: `Back to ${tier}`, body: `${up > 1 ? `Top ${up}` : "First place"} next week moves me up.` };
+  return { ...said, title: t("share:shareCards.backTo", { tier }), body: t("share:shareCards.nextWeekMovesMeUp", { value: up > 1 ? `Top ${up}` : "First place" }) };
 }
 
 /** A settled 1v1, as the member would share it. The two counts only: never the friend's name, food, body or health data. */
@@ -249,16 +250,16 @@ export type OneOnOneShare = { firstName: string | null; date: string | null; eye
 
 export function oneOnOneShare(r: { metric: OneOnOneMetric; outcome: OneOnOneOutcome; myScore: number; theirScore: number; endsOn: string | null }, who: { firstName: string | null | undefined; age: number }): OneOnOneShare {
   const info = oneOnOneMetric(r.metric)!;
-  const title = r.outcome === "win" ? "1v1 won" : r.outcome === "draw" ? "1v1 drawn" : "1v1 done";
+  const title = r.outcome === "win" ? t("share:shareCards.n1v1Won") : r.outcome === "draw" ? t("share:shareCards.n1v1Drawn") : t("share:shareCards.n1v1Done");
   const n = (x: number) => x.toLocaleString("en-GB");
   return {
     firstName: shareName(who.firstName, who.age),
     date: r.endsOn ? shareDate(r.endsOn) : null,
-    eyebrow: `My 1v1 · ${info.title}`,
+    eyebrow: t("share:shareCards.my1v1", { title: info.title }),
     title,
     mine: n(r.myScore),
     theirs: n(r.theirScore),
-    body: `${scoreText(r.metric, r.myScore)} in 7 days.`,
+    body: t("share:shareCards.in7Days", { scoreText: scoreText(r.metric, r.myScore) }),
     outcome: r.outcome,
   };
 }
@@ -277,17 +278,17 @@ export function togetherShare(r: { rows: readonly SummaryRow[]; date: string | n
   const shown = lines.slice(0, TOGETHER_SHARE_ROWS).map((l) => ({
     who: l.name === "You" ? "Me" : "Friend",
     activity: l.activity,
-    value: l.note === "Tracked on Strava" ? "Logged" : (l.note ?? [l.time, l.distance].filter(Boolean).join(" · ")),
+    value: l.note === "Tracked on Strava" ? t("share:shareCards.logged") : (l.note ?? [l.time, l.distance].filter(Boolean).join(" · ")),
   }));
   const n = r.rows.length;
   return {
     firstName: shareName(who.firstName, who.age),
     date: r.date ? shareDate(r.date) : null,
-    eyebrow: "Trained together",
+    eyebrow: t("share:shareCards.trainedTogether"),
     title: sessionTitle(r.rows.map((x) => x.activity)),
     rows: shown,
     more: Math.max(0, lines.length - shown.length),
-    body: mine && n > 1 ? `${n} of us, each with our own workout.` : "Trained together.",
+    body: mine && n > 1 ? t("share:shareCards.ofUsEachWithOur", { n }) : t("share:shareCards.trainedTogether2"),
   };
 }
 

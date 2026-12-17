@@ -2,6 +2,7 @@
 // so they work whichever device the email is opened on.
 
 /** Must match mailer_otp_length in packages/api/scripts/auth-config.ts. */
+import { t } from "./i18n.ts";
 export const EMAIL_CODE_LENGTH = 6;
 
 /** Supabase refuses a second email to the same address within a minute. */
@@ -31,9 +32,9 @@ export function resendSecondsLeft(sentAtMs: number | null, nowMs: number): numbe
 }
 
 export function resendLabel(secondsLeft: number): string {
-  return secondsLeft > 0 ? `Resend code in ${secondsLeft} s` : "Resend code";
+  return secondsLeft > 0 ? t("errors:emailCode.resendCodeInS", { secondsLeft }) : t("errors:emailCode.resendCode");
 }
 
 export function codeSentLine(email: string): string {
-  return `We sent a ${EMAIL_CODE_LENGTH}-digit code to ${email}.`;
+  return t("errors:emailCode.weSentADigitCode", { EMAIL_CODE_LENGTH, email });
 }

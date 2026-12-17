@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { canFluidMl } from "@4core/core/cores";
 import { liquidToMl } from "@4core/core/units";
 import { useFormat } from "@/lib/units";
@@ -32,16 +33,16 @@ export default function WaterSheet() {
     router.back();
   };
   return (
-    <SheetScreen numberPad title="Water log" footer={<Button label={text ? `Add ${oz ? `${Number(text) || 0} fl oz` : `${Math.round(ml) || 0} ml`}` : "Add"} onPress={() => add(Math.round(ml))} disabled={!text} />}>
+    <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={text ? tx("screens:log.water.add", { value: oz ? `${Number(text) || 0} fl oz` : `${Math.round(ml) || 0} ml` }) : tx("screens:log.water.add2")} onPress={() => add(Math.round(ml))} disabled={!text} />}>
       <View>
         <Text variant="display">{fmt.liquidTotal(total)}</Text>
-        <Text tone="muted">of {fmt.liquidTotal(cores?.targets.waterMl ?? 0)} today{canMl > 0 ? `, including ${fmt.liquid(canMl)} from 4Core cans` : ""}</Text>
+        <Text tone="muted">{tx("screens:log.water.of")}{" "}{fmt.liquidTotal(cores?.targets.waterMl ?? 0)} {" "}{tx("screens:log.water.today")}{canMl > 0 ? tx("screens:log.water.includingFrom4coreCans", { liquid: fmt.liquid(canMl) }) : ""}</Text>
       </View>
-      <TextField label={`Custom amount (${oz ? "fl oz" : "ml"})`} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
+      <TextField label={tx("screens:log.water.customAmount", { value: oz ? "fl oz" : "ml" })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => <Chip key={v} label={oz ? `${v} fl oz` : `${v} ml`} onPress={() => add(oz ? liquidToMl(v, "fl-oz") : v)} />)}
+        {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => <Chip key={v} label={oz ? tx("screens:log.water.flOz", { v }) : tx("screens:log.water.ml", { v })} onPress={() => add(oz ? liquidToMl(v, "fl-oz") : v)} />)}
       </View>
-      <Text variant="caption" tone="muted">Each 4Core can adds {fmt.liquid(330)} of fluid. Caffeine never fills a core.</Text>
+      <Text variant="caption" tone="muted">{tx("screens:log.water.each4coreCanAddsOf", { liquid: fmt.liquid(330) })}</Text>
     </SheetScreen>
   );
 }

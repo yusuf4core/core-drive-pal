@@ -1,5 +1,6 @@
 // First weights for a lift the member has never done, estimated from a related lift they have. Only pairs with a
 // well-known strength ratio are used; anything else is left for the member to pick. Pure.
+import { t } from "./i18n.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 
 /** How a source lift's one-rep max relates to the target's: target 1RM is about source 1RM × ratio. */
@@ -8,19 +9,19 @@ type Link = { from: string; ratio: number };
 /** Short names for the lifts estimates come from: "Estimated from your squat". */
 export const SOURCE_LABELS: Record<string, string> = {
   "back-squat": "squat",
-  "front-squat": "front squat",
-  "box-squat": "box squat",
+  get "front-squat"() { return t("train:liftEstimates.frontSquat"); },
+  get "box-squat"() { return t("train:liftEstimates.boxSquat"); },
   "conv-deadlift": "deadlift",
-  "sumo-deadlift": "sumo deadlift",
-  "trap-bar-deadlift": "trap bar deadlift",
-  rdl: "Romanian deadlift",
-  "bench-press": "bench press",
-  "incline-bb-press": "incline press",
-  "close-grip-bench": "close-grip bench",
-  ohp: "overhead press",
-  "push-press": "push press",
-  "barbell-row": "barbell row",
-  "pendlay-row": "Pendlay row",
+  get "sumo-deadlift"() { return t("train:liftEstimates.sumoDeadlift"); },
+  get "trap-bar-deadlift"() { return t("train:liftEstimates.trapBarDeadlift"); },
+  get rdl() { return t("train:liftEstimates.romanianDeadlift"); },
+  get "bench-press"() { return t("train:liftEstimates.benchPress"); },
+  get "incline-bb-press"() { return t("train:liftEstimates.inclinePress"); },
+  get "close-grip-bench"() { return t("train:liftEstimates.closeGripBench"); },
+  get ohp() { return t("train:liftEstimates.overheadPress"); },
+  get "push-press"() { return t("train:liftEstimates.pushPress"); },
+  get "barbell-row"() { return t("train:liftEstimates.barbellRow"); },
+  get "pendlay-row"() { return t("train:liftEstimates.pendlayRow"); },
 };
 
 // Conservative ratios from common strength standards. Dumbbell targets are per dumbbell.
@@ -84,7 +85,7 @@ export function estimateFromRelated(exerciseId: string, history: WorkoutEntry[],
     const weightKg = Math.floor(raw / step) * step;
     if (weightKg <= 0) continue;
     const from = SOURCE_LABELS[link.from] ?? link.from;
-    return { weightKg, fromId: link.from, from, text: `Estimated from your ${from}` };
+    return { weightKg, fromId: link.from, from, text: t("train:liftEstimates.estimatedFromYour", { from }) };
   }
   return null;
 }
@@ -99,4 +100,4 @@ export function firstTimeReps(reps: number, rir: number | null | undefined): num
 }
 
 /** "First time? Pick a weight you could lift about 8 times." */
-export const firstTimeText = (reps: number, rir: number | null | undefined): string => `First time? Pick a weight you could lift about ${firstTimeReps(reps, rir)} times.`;
+export const firstTimeText = (reps: number, rir: number | null | undefined): string => t("train:liftEstimates.firstTimePickAWeight", { firstTimeReps: firstTimeReps(reps, rir) });

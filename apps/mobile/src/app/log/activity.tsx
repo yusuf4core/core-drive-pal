@@ -1,6 +1,7 @@
 // Log activity, from the + button: anything done away from the logger. Pick it from a searchable list, then how
 // long, how hard, and optionally how far and a note. Energy, limits and plan matching are in packages/core
 // (activities.ts); it is saved as a finished workout, so XP, streaks and the plan count it.
+import { t as tx } from "@/lib/i18n";
 import {
   ACTIVITY_EFFORTS, ACTIVITY_NOTES_MAX, activityBasis, activityBasisLine, activityById, activityEntry, activityKcal, checkActivity, matchActivity, searchActivities,
   type ActivityEffort,
@@ -84,14 +85,14 @@ export default function LogActivitySheet() {
     });
     finish(entry, { planId: match.day && programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
     haptic.success();
-    toast(`${act.label} logged`);
+    toast(tx("screens:log.activity.logged", { label: act.label }));
     router.back();
   };
 
   if (!act) {
     return (
-      <SheetScreen title="Log activity" subtitle="Anything you did away from the app.">
-        <TextField label="Search" accessibilityLabel="Search activities" value={query} onChangeText={setQuery} placeholder="Swim, padel, yoga" autoCorrect={false} returnKeyType="search" />
+      <SheetScreen title={tx("screens:log.activity.logActivity")} subtitle={tx("screens:log.activity.anythingYouDidAwayFrom")}>
+        <TextField label={tx("screens:log.activity.search")} accessibilityLabel={tx("screens:log.activity.searchActivities")} value={query} onChangeText={setQuery} placeholder={tx("screens:log.activity.swimPadelYoga")} autoCorrect={false} returnKeyType="search" />
         <View style={{ gap: space.xs }}>
           {list.map((x) => (
             <Pressable
@@ -111,35 +112,35 @@ export default function LogActivitySheet() {
   }
 
   return (
-    <SheetScreen numberPad title={act.label} subtitle="How long, and how hard?" footer={<Button label="Log activity" onPress={save} />}>
-      <Chip label="Change activity" onPress={() => { haptic.selection(); setActivityId(null); setKm(""); setTried(false); }} />
+    <SheetScreen numberPad title={act.label} subtitle={tx("screens:log.activity.howLongAndHowHard")} footer={<Button label={tx("screens:log.activity.logActivity")} onPress={save} />}>
+      <Chip label={tx("screens:log.activity.changeActivity")} onPress={() => { haptic.selection(); setActivityId(null); setKm(""); setTried(false); }} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xl }}>
-        <IconButton icon={<Minus size={22} color={c.text} />} label="5 minutes less" onPress={() => step(-5)} />
-        <Text variant="display" accessibilityLiveRegion="polite" align="center" style={{ minWidth: 140, flexShrink: 1 }}>{minutes} min</Text>
-        <IconButton icon={<Plus size={22} color={c.text} />} label="5 minutes more" onPress={() => step(5)} />
+        <IconButton icon={<Minus size={22} color={c.text} />} label={tx("screens:log.activity.n5MinutesLess")} onPress={() => step(-5)} />
+        <Text variant="display" accessibilityLiveRegion="polite" align="center" style={{ minWidth: 140, flexShrink: 1 }}>{tx("screens:log.activity.min", { minutes })}</Text>
+        <IconButton icon={<Plus size={22} color={c.text} />} label={tx("screens:log.activity.n5MinutesMore")} onPress={() => step(5)} />
       </View>
       <View style={{ gap: space.sm }}>
-        <Text variant="label">How hard was it?</Text>
+        <Text variant="label">{tx("screens:log.activity.howHardWasIt")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {ACTIVITY_EFFORTS.map((e) => <Chip key={e.id} label={e.label} selected={effort === e.id} onPress={() => { haptic.selection(); setEffort(e.id); }} />)}
         </View>
         <Text variant="caption" tone="muted">{ACTIVITY_EFFORTS.find((e) => e.id === effort)!.hint}.</Text>
       </View>
       {act.maxKmh ? (
-        <TextField label="Distance in km" hint="Optional." value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} error={tried ? errors.distance : undefined} />
+        <TextField label={tx("screens:log.activity.distanceInKm")} hint={tx("screens:log.activity.optional")} value={km} onChangeText={(t) => setKm(t.replace(/[^\d.,]/g, ""))} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} error={tried ? errors.distance : undefined} />
       ) : null}
-      <TextField label="Notes" hint="Optional." value={notes} onChangeText={setNotes} maxLength={ACTIVITY_NOTES_MAX} multiline placeholder="How it went" />
+      <TextField label={tx("screens:log.activity.notes")} hint={tx("screens:log.activity.optional")} value={notes} onChangeText={setNotes} maxLength={ACTIVITY_NOTES_MAX} multiline placeholder={tx("screens:log.activity.howItWent")} />
       <View style={{ gap: space.sm }}>
-        <Text variant="label">When?</Text>
+        <Text variant="label">{tx("screens:log.activity.when")}</Text>
         <View style={{ flexDirection: "row", gap: space.sm }}>
-          <Chip label="Today" selected={!yesterday} onPress={() => { haptic.selection(); setYesterday(false); }} />
-          <Chip label="Yesterday" selected={yesterday} onPress={() => { haptic.selection(); setYesterday(true); }} />
+          <Chip label={tx("screens:log.activity.today")} selected={!yesterday} onPress={() => { haptic.selection(); setYesterday(false); }} />
+          <Chip label={tx("screens:log.activity.yesterday")} selected={yesterday} onPress={() => { haptic.selection(); setYesterday(true); }} />
         </View>
       </View>
       <View style={{ gap: space.xs }}>
-        <Text variant="body">About {fmt.energy(kcal)}</Text>
+        <Text variant="body">{tx("screens:log.activity.about", { energy: fmt.energy(kcal) })}</Text>
         <Text variant="caption" tone="muted">
-          {match?.day ? "Your training-day target already counts it." : "Added to that day’s calories, so you can eat for it."} {basis ? `An estimate from ${activityBasisLine(basis)}` : ""}
+          {match?.day ? tx("screens:log.activity.yourTrainingDayTargetAlready") : tx("screens:log.activity.addedToThatDayS")} {basis ? tx("screens:log.activity.anEstimateFrom", { activityBasisLine: activityBasisLine(basis) }) : ""}
         </Text>
         {match ? <Text variant="caption" tone="muted">{match.line}</Text> : null}
         {tried && errors.minutes ? <Text variant="caption" tone="danger">{errors.minutes}</Text> : null}

@@ -1,6 +1,7 @@
 // What is worth celebrating, and when it may be shown. Pure: the app remembers a mark of what the member has already
 // seen, and these rules compare it with what is true now. The server's numbers decide, so nothing is celebrated that
 // was not earned. Full-screen moments are for real milestones: a weekly league result, a level, a streak, a badge.
+import { t as tx } from "./i18n.ts";
 import { STREAK_MILESTONES, type LeagueTier } from "./game.ts";
 import { freshResult, leagueResultText, resultTier, type LeagueResult } from "./league-week.ts";
 import type { CoreId } from "./cores.ts";
@@ -114,22 +115,22 @@ export type CelebrationLook = { eyebrow: string; title: string; body: string; co
 export function celebrationText(x: Celebration, badge: (code: string) => { name: string; how: string } | undefined): CelebrationLook {
   switch (x.kind) {
     case "league":
-      return { eyebrow: "Last week’s league", ...leagueResultText(x.result), confetti: x.result.outcome === "promoted", tier: resultTier(x.result) };
+      return { eyebrow: tx("game:celebrations.lastWeekSLeague"), ...leagueResultText(x.result), confetti: x.result.outcome === "promoted", tier: resultTier(x.result) };
     case "level":
-      return { eyebrow: "Level up", title: `Level ${x.level}`, body: x.newTitle ? `New title: ${x.title}.` : x.title, confetti: true, tier: null };
+      return { eyebrow: tx("game:celebrations.levelUp"), title: tx("game:celebrations.level", { level: x.level }), body: x.newTitle ? tx("game:celebrations.newTitle", { title: x.title }) : x.title, confetti: true, tier: null };
     case "streak":
-      return { eyebrow: "Streak", title: STREAK_MILESTONES.find((m) => m.days === x.days)?.title ?? `${x.days}-day streak`, body: STREAK_BODY[x.days], confetti: true, tier: null };
+      return { eyebrow: tx("game:celebrations.streak"), title: STREAK_MILESTONES.find((m) => m.days === x.days)?.title ?? tx("game:celebrations.dayStreak", { days: x.days }), body: STREAK_BODY[x.days], confetti: true, tier: null };
     case "badges": {
       const found = x.codes.map((code) => badge(code) ?? { name: code, how: "" });
       return found.length === 1
-        ? { eyebrow: "New badge", title: found[0]!.name, body: found[0]!.how ? `${found[0]!.how}.` : "", confetti: true, tier: null }
-        : { eyebrow: "New badges", title: `${found.length} new badges`, body: found.map((b) => b.name).join("\n"), confetti: true, tier: null };
+        ? { eyebrow: tx("game:celebrations.newBadge"), title: found[0]!.name, body: found[0]!.how ? `${found[0]!.how}.` : "", confetti: true, tier: null }
+        : { eyebrow: tx("game:celebrations.newBadges"), title: tx("game:celebrations.newBadges2", { found: found.length }), body: found.map((b) => b.name).join("\n"), confetti: true, tier: null };
     }
   }
 }
 
 /** "Hydration closed", "All 4 Cores closed". */
-export const corePopText = (p: Pick<CorePop, "core">): string => (p.core === "all" ? "All 4 Cores closed" : `${p.core[0]!.toUpperCase()}${p.core.slice(1)} closed`);
+export const corePopText = (p: Pick<CorePop, "core">): string => (p.core === "all" ? tx("game:celebrations.all4CoresClosed") : tx("game:celebrations.closed", { core: p.core[0]!.toUpperCase(), core2: p.core.slice(1) }));
 
 /** A number counting up to `to`: where it is, `t` from 0 to 1 of the way through. Quick at first, then settling. */
 export const countUp = (to: number, t: number): number => Math.round(to * (1 - (1 - Math.min(1, Math.max(0, t))) ** 3));

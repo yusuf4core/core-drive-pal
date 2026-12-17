@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { nextReward, todayKey, type Dob } from "./data";
 import type { WorkoutEntry } from "./programmes";
 import type { LogEntry } from "./log";
@@ -81,12 +82,12 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   const weekSessions = sessionsThisWeek(ctx.workoutLog);
   const nextName =
     next.kind === "founders"
-      ? "the Founders Package"
+      ? t("common:offers.theFoundersPackage")
       : next.kind === "raffle"
-        ? "a raffle entry"
+        ? t("common:offers.aRaffleEntry")
         : next.kind === "sixpack"
           ? "a 6-pack"
-          : "a free can";
+          : t("common:offers.aFreeCan");
 
   const raw: Offer[] = [];
 
@@ -94,16 +95,16 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   if (next.remaining <= 50) {
     raw.push({
       id: "offer-double-points",
-      title: "Double points this weekend",
-      body: `Every 4Core can you scan Friday to Sunday earns 20 points instead of 10. Reach ${nextName} in half the cans.`,
+      title: t("common:offers.doublePointsThisWeekend"),
+      body: t("common:offers.every4coreCanYouScan", { nextName }),
       type: "double-points",
-      value: "2x PTS",
+      value: t("common:offers.n2xPts"),
       expiresAt: hoursFromNowIso(42),
       audience: { minAge: 18, promotional: true, caffeineRelevant: true, stimRelevant: false, requiresMarketingForPush: true },
       priority: 100,
-      cta: "Scan a can",
-      reason: `Because you’re ${next.remaining} pts from ${nextName}`,
-      genericReason: "Weekend member bonus",
+      cta: t("common:offers.scanACan"),
+      reason: t("common:offers.becauseYouRePtsFrom", { remaining: next.remaining, nextName }),
+      genericReason: t("common:offers.weekendMemberBonus"),
       status: ctx.redeemedIds.includes("offer-double-points") ? "redeemed" : "active",
       route: "/scan",
     });
@@ -112,17 +113,17 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   // 2. New flavour/SKU launch drop
   raw.push({
     id: "offer-berry-drop",
-    title: "The Berry One lands Friday",
-    body: "Members get 48-hour early access to The Berry One non-stim before general release.",
+    title: t("common:offers.theBerryOneLandsFriday"),
+    body: t("common:offers.membersGet48HourEarly"),
     type: "drop",
     code: "BERRY48",
-    value: "48H EARLY",
+    value: t("common:offers.n48hEarly"),
     expiresAt: hoursFromNowIso(64),
     audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
     priority: 92,
-    cta: "Copy early access code",
-    reason: "Because you’re a 4Core member",
-    genericReason: "Member early access",
+    cta: t("common:offers.copyEarlyAccessCode"),
+    reason: t("common:offers.becauseYouReA4core"),
+    genericReason: t("common:offers.memberEarlyAccess"),
     status: ctx.redeemedIds.includes("offer-berry-drop") ? "redeemed" : "active",
   });
 
@@ -130,17 +131,17 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   if (weekSessions >= 3) {
     raw.push({
       id: "offer-streak-can",
-      title: "Streak reward: free can on your next order",
-      body: "Add any non-stim can free when you order a 6-pack or 12-pack this week.",
+      title: t("common:offers.streakRewardFreeCanOn"),
+      body: t("common:offers.addAnyNonStimCan"),
       type: "bundle",
       code: "STREAKCAN",
-      value: "FREE CAN",
+      value: t("common:offers.freeCan"),
       expiresAt: hoursFromNowIso(96),
       audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
       priority: 88,
-      cta: "Copy reward code",
-      reason: `Because you logged ${weekSessions} sessions this week`,
-      genericReason: "Training member offer",
+      cta: t("common:offers.copyRewardCode"),
+      reason: t("common:offers.becauseYouLoggedSessionsThis", { weekSessions }),
+      genericReason: t("common:offers.trainingMemberOffer"),
       status: ctx.redeemedIds.includes("offer-streak-can") ? "redeemed" : "active",
     });
   }
@@ -148,50 +149,50 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   // 4. Can stock estimate (no scan for 3+ days) or stock-up bundle
   raw.push({
     id: "offer-restock-12",
-    title: gapDays >= 3 ? "Running low? 15% off a 12-pack" : "15% off your next 12-pack",
-    body: "Build your own mix of 12 cans with free UK next-day delivery.",
+    title: gapDays >= 3 ? t("common:offers.runningLow15OffA") : t("common:offers.n15OffYourNext12"),
+    body: t("common:offers.buildYourOwnMixOf"),
     type: "discount",
     code: "FUEL15",
-    value: "15% OFF",
+    value: t("common:offers.n15Off"),
     expiresAt: hoursFromNowIso(72),
     audience: { minAge: 18, promotional: true, caffeineRelevant: true, stimRelevant: true, requiresMarketingForPush: true },
     priority: gapDays >= 3 ? 95 : 80,
-    cta: "Copy 15% code",
-    reason: gapDays >= 3 ? `Because it’s been ${gapDays} days since your last scan` : "Because you’re training 4 days a week",
-    genericReason: "12-pack member discount",
+    cta: t("common:offers.copy15Code"),
+    reason: gapDays >= 3 ? t("common:offers.becauseItSBeenDays", { gapDays }) : t("common:offers.becauseYouReTraining4"),
+    genericReason: t("common:offers.n12PackMemberDiscount"),
     status: ctx.redeemedIds.includes("offer-restock-12") ? "redeemed" : "active",
   });
 
   // 5. Partner offer: PureGym day pass
   raw.push({
     id: "offer-puregym",
-    title: "Free PureGym day pass",
-    body: "Train at any UK PureGym location on us. Show your member code at the kiosk or enter online.",
+    title: t("common:offers.freePuregymDayPass"),
+    body: t("common:offers.trainAtAnyUkPuregym"),
     type: "partner",
     code: "4COREPG1",
-    value: "FREE PASS",
+    value: t("common:offers.freePass"),
     expiresAt: hoursFromNowIso(168),
     audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
     priority: 74,
-    cta: "Copy partner code",
-    reason: "Because you’re on the Build 4-day programme",
-    genericReason: "4Core gym partner perk",
+    cta: t("common:offers.copyPartnerCode"),
+    reason: t("common:offers.becauseYouReOnThe"),
+    genericReason: t("common:offers.n4coreGymPartnerPerk"),
     status: ctx.redeemedIds.includes("offer-puregym") ? "redeemed" : "active",
   });
 
   // 6. 4Core Foundation community offer (described generally, no per-can figures)
   raw.push({
     id: "offer-foundation",
-    title: "4Core Foundation community session",
-    body: "Join our Saturday strength clinic in London. Entry is free for members and supports youth sports nutrition through the 4Core Foundation.",
+    title: t("common:offers.n4coreFoundationCommunitySession"),
+    body: t("common:offers.joinOurSaturdayStrengthClinic"),
     type: "foundation",
     value: "COMMUNITY",
     expiresAt: hoursFromNowIso(120),
     audience: { promotional: false, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: false },
     priority: 70,
-    cta: "Reserve spot",
-    reason: "Open to all 4Core community members",
-    genericReason: "4Core Foundation community",
+    cta: t("common:offers.reserveSpot"),
+    reason: t("common:offers.openToAll4coreCommunity"),
+    genericReason: t("common:offers.n4coreFoundationCommunity"),
     status: ctx.redeemedIds.includes("offer-foundation") ? "redeemed" : "active",
   });
 
@@ -199,17 +200,17 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   if (ctx.scans === 0) {
     raw.push({
       id: "offer-winback",
-      title: "Welcome back: 20% off a starter 6-pack",
-      body: "Pick any non-stim mix and get straight back into your training block.",
+      title: t("common:offers.welcomeBack20OffA"),
+      body: t("common:offers.pickAnyNonStimMix"),
       type: "discount",
       code: "BACK20",
-      value: "20% OFF",
+      value: t("common:offers.n20Off"),
       expiresAt: hoursFromNowIso(48),
       audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
       priority: 96,
-      cta: "Copy 20% code",
-      reason: "Because you haven’t scanned a can yet",
-      genericReason: "Starter 6-pack offer",
+      cta: t("common:offers.copy20Code"),
+      reason: t("common:offers.becauseYouHavenTScanned"),
+      genericReason: t("common:offers.starter6PackOffer"),
       status: ctx.redeemedIds.includes("offer-winback") ? "redeemed" : "active",
     });
   }
@@ -217,17 +218,17 @@ export function getTargetedOffers(ctx: OfferContext): Offer[] {
   // 8. Expired sample offer so users can see expired state
   raw.push({
     id: "offer-expired-autumn",
-    title: "Autumn launch: free shaker with 12-pack",
-    body: "Limited launch bundle for early members.",
+    title: t("common:offers.autumnLaunchFreeShakerWith"),
+    body: t("common:offers.limitedLaunchBundleForEarly"),
     type: "bundle",
     code: "AUTUMNSHAKER",
     value: "EXPIRED",
     expiresAt: new Date(Date.now() - 48 * 3_600_000).toISOString(),
     audience: { promotional: true, caffeineRelevant: false, stimRelevant: false, requiresMarketingForPush: true },
     priority: 10,
-    cta: "Ended",
-    reason: "Previous member drop",
-    genericReason: "Previous member drop",
+    cta: t("common:offers.ended"),
+    reason: t("common:offers.previousMemberDrop"),
+    genericReason: t("common:offers.previousMemberDrop"),
     status: "expired",
   });
 
@@ -251,21 +252,21 @@ export function formatCountdown(iso: string, nowMs = Date.now()): string {
   const mins = Math.floor((diff % 3_600_000) / 60_000);
   if (hrs >= 24) {
     const days = Math.floor(hrs / 24);
-    return `${days}d ${hrs % 24}h left`;
+    return t("common:offers.dHLeft", { days, value: hrs % 24 });
   }
-  return `${hrs}h ${mins}m left`;
+  return t("common:offers.hMLeft", { hrs, mins });
 }
 
 export function offerTypeLabel(type: OfferType): string {
   switch (type) {
     case "double-points":
-      return "Double points";
+      return t("common:offers.doublePoints");
     case "discount":
       return "Discount";
     case "bundle":
       return "Bundle";
     case "drop":
-      return "Launch drop";
+      return t("common:offers.launchDrop");
     case "partner":
       return "Partner";
     case "foundation":

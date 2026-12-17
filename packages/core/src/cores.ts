@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { LogEntry } from "./log.ts";
 import { recoveryStatus } from "./simple.ts";
 import { energyValue, type EnergyUnit } from "./units.ts";
@@ -103,7 +104,7 @@ export function energyParts(input: Pick<CoreInputs, "kcal" | "kcalTarget" | "pro
 /** “Over by 450 kcal”, in the member’s energy unit. Null when not far enough over to say. */
 export function energyOverNote(overKcal: number, unit: EnergyUnit): string | null {
   if (!(overKcal > 0)) return null;
-  return `Over by ${energyValue(overKcal, unit).toLocaleString("en-GB")} ${unit === "kj" ? "kJ" : "kcal"}`;
+  return t("fuel:cores.overBy", { energyValue: energyValue(overKcal, unit).toLocaleString("en-GB"), value: unit === "kj" ? "kJ" : "kcal" });
 }
 
 export function buildCores(input: CoreInputs): CoreDatum[] {
@@ -122,40 +123,40 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
   const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * RECOVERY_SHARE.sleep + cap(input.readinessScore) * RECOVERY_SHARE.readiness));
 
   const performanceDetail = input.forceClosed
-    ? "Session done"
+    ? t("fuel:cores.sessionDone")
     : input.workoutLoggedToday
-      ? "Session done"
+      ? t("fuel:cores.sessionDone")
       : performance > 0
-        ? `${performance}% of a session`
+        ? t("fuel:cores.ofASession", { performance })
         : input.trainingDay
         ? input.sessionTime
-          ? `Session at ${input.sessionTime}`
-          : "Session time not set"
+          ? t("fuel:cores.sessionAt", { sessionTime: input.sessionTime })
+          : t("fuel:cores.sessionTimeNotSet")
         : input.restDayLogged
-          ? "Rest day logged"
-          : "Log your rest day";
+          ? t("fuel:cores.restDayLogged")
+          : t("fuel:cores.logYourRestDay");
 
   const recWord = recoveryStatus(input.readinessScore);
   const recoveryDetail = recoveryClosed
     ? input.simpleMode
-      ? "Recovery: good"
-      : `Closed · ${formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours)} sleep`
+      ? t("fuel:cores.recoveryGood")
+      : t("fuel:cores.closedSleep", { sleep: formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours) })
     : input.simpleMode
-      ? `Recovery: ${recWord}`
-      : `${formatSleep(input.sleepHours)} · ${input.readinessScore} readiness`;
+      ? t("fuel:cores.recovery", { recWord })
+      : t("fuel:cores.readiness", { sleep: formatSleep(input.sleepHours), readinessScore: input.readinessScore });
 
   return [
     {
       id: "energy",
-      name: "Energy",
+      name: t("fuel:cores.energy"),
       value: energy,
       closed: energyClosed,
-      detail: input.forceClosed ? "Calories and protein closed" : `${Math.round(input.kcal).toLocaleString("en-GB")} of ${input.kcalTarget.toLocaleString("en-GB")} kcal`,
+      detail: input.forceClosed ? t("fuel:cores.caloriesAndProteinClosed") : t("fuel:cores.ofKcal", { kcal: Math.round(input.kcal).toLocaleString("en-GB"), kcalTarget: input.kcalTarget.toLocaleString("en-GB") }),
       shortStatus: energyClosed ? "Done" : `${energy}%`,
     },
     {
       id: "performance",
-      name: "Performance",
+      name: t("fuel:cores.performance"),
       value: performance,
       closed: performanceClosed,
       detail: performanceDetail,
@@ -163,15 +164,15 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
     },
     {
       id: "hydration",
-      name: "Hydration",
+      name: t("fuel:cores.hydration"),
       value: hydration,
       closed: hydrationClosed,
-      detail: input.forceClosed ? "Water target closed" : `${formatLitres(hydrationMl)} of ${formatLitres(input.waterTargetMl)} L`,
+      detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : t("fuel:cores.ofL", { litres: formatLitres(hydrationMl), litres2: formatLitres(input.waterTargetMl) }),
       shortStatus: hydrationClosed ? "Done" : `${formatLitres(hydrationMl)} L`,
     },
     {
       id: "recovery",
-      name: "Recovery",
+      name: t("fuel:cores.recovery2"),
       value: recovery,
       closed: recoveryClosed,
       detail: recoveryDetail,

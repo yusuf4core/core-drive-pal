@@ -2,6 +2,7 @@
 // length, best lifts and where an injury is are answered here. Opened from Getting started on Today and from
 // Settings > Training, and still there once Getting started is done. Saving any answer rebuilds the plan. The rules
 // are packages/core (getting-started.ts).
+import { t } from "@/lib/i18n";
 import { fineTuneSessionLengths, type OnboardingAnswers } from "@4core/core/onboarding-flow";
 import { knownLiftsFromForm, type KnownLiftForm } from "@4core/core/muscle-map";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
@@ -37,8 +38,8 @@ export default function FineTuneScreen() {
   if (!state) {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg }}>
-        <Stack.Screen options={{ title: "Fine-tune your plan" }} />
-        <Text tone="muted">{profile.isPending ? "" : "Your plan is your own or an event plan, so there is nothing to fine-tune here. Change it from Your plans."}</Text>
+        <Stack.Screen options={{ title: t("screens:plan.fineTune.fineTuneYourPlan") }} />
+        <Text tone="muted">{profile.isPending ? "" : t("screens:plan.fineTune.yourPlanIsYourOwn")}</Text>
       </ScrollView>
     );
   }
@@ -55,16 +56,16 @@ export default function FineTuneScreen() {
     try {
       const r = await save(change, replaceOwn);
       if (r.kind === "ask") {
-        Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays in Your plans to switch back to, and your workouts, XP and levels stay.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Replace", onPress: () => void run(key, change, true) },
+        Alert.alert(t("screens:plan.fineTune.replaceYourOwnPlan"), t("screens:plan.fineTune.aNewPlanIsMade"), [
+          { text: t("screens:plan.fineTune.cancel"), style: "cancel" },
+          { text: t("screens:plan.fineTune.replace"), onPress: () => void run(key, change, true) },
         ]);
         return;
       }
       haptic.success();
-      toast("Your plan is rebuilt with that.");
+      toast(t("screens:plan.fineTune.yourPlanIsRebuiltWith"));
     } catch {
-      toast("Could not rebuild your plan. Check your connection.", "error");
+      toast(t("errors:plan.fineTune.couldNotRebuildYourPlan"), "error");
     } finally {
       setBusy(null);
     }
@@ -79,12 +80,12 @@ export default function FineTuneScreen() {
   return (
     <>
     <KeyboardScroll style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: "Fine-tune your plan" }} />
-      <Text tone="muted">Every answer counts: each one rebuilds your plan. Your workouts, XP and levels stay.</Text>
+      <Stack.Screen options={{ title: t("screens:plan.fineTune.fineTuneYourPlan") }} />
+      <Text tone="muted">{t("screens:plan.fineTune.everyAnswerCountsEachOne")}</Text>
 
       {skipped.length ? (
         <Card style={{ gap: space.xs }}>
-          <Text variant="heading">Skipped questions</Text>
+          <Text variant="heading">{t("screens:plan.fineTune.skippedQuestions")}</Text>
           {skipped.map((i) => (
             <Pressable
               key={i.id}
@@ -105,24 +106,24 @@ export default function FineTuneScreen() {
 
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
-          <Text variant="heading">Session length</Text>
+          <Text variant="heading">{t("screens:plan.fineTune.sessionLength")}</Text>
           <Text variant="caption" tone="muted">{value("session-length", "")}</Text>
         </View>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Session length" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("screens:plan.fineTune.sessionLength")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {fineTuneSessionLengths(state.age).map((m) => (
-            <Chip key={m} label={`${m} min`} selected={nowMinutes === m} onPress={() => { haptic.selection(); setMinutes(m); void run("minutes", { sessionMinutes: m as OnboardingAnswers["sessionMinutes"] }); }} />
+            <Chip key={m} label={t("screens:plan.fineTune.min", { m })} selected={nowMinutes === m} onPress={() => { haptic.selection(); setMinutes(m); void run("minutes", { sessionMinutes: m as OnboardingAnswers["sessionMinutes"] }); }} />
           ))}
         </View>
-        {state.age < 18 ? <Text variant="caption" tone="muted">Up to 60 minutes under 18.</Text> : null}
+        {state.age < 18 ? <Text variant="caption" tone="muted">{t("screens:plan.fineTune.upTo60MinutesUnder")}</Text> : null}
       </Card>
 
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
-          <Text variant="heading">Injuries or pain</Text>
-          <Text variant="caption" tone="muted">{nowInjuries.length ? nowInjuries.map((i) => INJURY_LABELS[i]).join(", ") : nowAnswer === "yes" ? "Tell us where" : nowAnswer === "no" ? "None" : "Not answered yet"}</Text>
+          <Text variant="heading">{t("screens:plan.fineTune.injuriesOrPain")}</Text>
+          <Text variant="caption" tone="muted">{nowInjuries.length ? nowInjuries.map((i) => INJURY_LABELS[i]).join(", ") : nowAnswer === "yes" ? t("screens:plan.fineTune.tellUsWhere") : nowAnswer === "no" ? t("screens:plan.fineTune.none") : t("screens:plan.fineTune.notAnsweredYet")}</Text>
         </View>
         <SegmentedControl
-          options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]}
+          options={[{ value: "no", label: t("screens:plan.fineTune.no") }, { value: "yes", label: t("screens:plan.fineTune.yes") }]}
           value={nowAnswer}
           onChange={(v) => {
             setInjuryAnswer(v);
@@ -134,24 +135,24 @@ export default function FineTuneScreen() {
         />
         {nowAnswer === "yes" ? (
           <>
-            <Text variant="caption" tone="muted">Pick any that hurt when you train. We swap the moves that load them. See a professional for pain that lasts.</Text>
+            <Text variant="caption" tone="muted">{t("screens:plan.fineTune.pickAnyThatHurtWhen")}</Text>
             {INJURIES.map((i) => (
               <CheckRow key={i} label={INJURY_LABELS[i]} checked={nowInjuries.includes(i)} onChange={() => setInjuries(nowInjuries.includes(i) ? nowInjuries.filter((x) => x !== i) : [...nowInjuries, i])} />
             ))}
-            <Button label="Save and rebuild" variant="secondary" loading={busy === "injuries"} disabled={busy !== null || nowInjuries.length === 0} onPress={() => void run("injuries", { injuryAnswer: "yes", injuries: nowInjuries })} />
+            <Button label={t("screens:plan.fineTune.saveAndRebuild")} variant="secondary" loading={busy === "injuries"} disabled={busy !== null || nowInjuries.length === 0} onPress={() => void run("injuries", { injuryAnswer: "yes", injuries: nowInjuries })} />
           </>
         ) : null}
       </Card>
 
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
-          <Text variant="heading">Best lifts</Text>
-          <Text variant="caption" tone="muted">{value("lifts", knownLiftsFromForm(saved?.bestLifts ?? {}).lifts.length ? "Added" : "None added")}. A recent best sets your first weights and fills your muscle map.</Text>
+          <Text variant="heading">{t("screens:plan.fineTune.bestLifts")}</Text>
+          <Text variant="caption" tone="muted">{t("screens:plan.fineTune.aRecentBestSetsYour", { value: value("lifts", knownLiftsFromForm(saved?.bestLifts ?? {}).lifts.length ? "Added" : "None added") })}</Text>
         </View>
         <BestLiftsForm value={nowLifts} onChange={(v) => { setLiftErrors({}); setLifts(v); }} errors={liftErrors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
-        <Button label="Save and rebuild" variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />
+        <Button label={t("screens:plan.fineTune.saveAndRebuild")} variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />
       </Card>
-      <Button label="Done" variant="secondary" onPress={() => router.back()} />
+      <Button label={t("screens:plan.fineTune.done")} variant="secondary" onPress={() => router.back()} />
     </KeyboardScroll>
     <NumberPadToolbar />
     </>

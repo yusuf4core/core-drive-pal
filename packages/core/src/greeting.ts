@@ -1,5 +1,6 @@
 // The greeting at the top of Today, from the phone's local time.
 // Morning 03:00 to 11:59, afternoon 12:00 to 16:59, evening 17:00 to 02:59. There is no Good night.
+import { t } from "./i18n.ts";
 
 export type GreetingPart = "morning" | "afternoon" | "evening";
 
@@ -11,9 +12,9 @@ export const GREETING_STARTS: readonly { hour: number; part: GreetingPart }[] = 
 ];
 
 const WORDS: Record<GreetingPart, string> = {
-  morning: "Good morning",
-  afternoon: "Good afternoon",
-  evening: "Good evening",
+  get morning() { return t("common:greeting.goodMorning"); },
+  get afternoon() { return t("common:greeting.goodAfternoon"); },
+  get evening() { return t("common:greeting.goodEvening"); },
 };
 
 /** Which part of the day a local hour (0 to 23) falls in. */
@@ -42,7 +43,7 @@ export function msUntilGreetingChanges(now: Date): number {
 
 /** The short form, for when the time greeting with the name is too long: "Hi Jake", no comma. */
 export function hiGreeting(firstName: string): string {
-  return `Hi ${firstName.trim()}`;
+  return t("common:greeting.hi", { firstName: firstName.trim() });
 }
 
 /** Which forms of the title fit on one line, measured by the app. */

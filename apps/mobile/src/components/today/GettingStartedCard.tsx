@@ -1,6 +1,7 @@
 // Getting started, on Today: the first glass of water, each question skipped in onboarding and the session length.
 // Plan items open where they are answered, and answering rebuilds the plan. The X dismisses one item; Close dismisses
 // the rest. Dismissed items are kept on the account. The rules are packages/core (getting-started.ts).
+import { t } from "@/lib/i18n";
 import type { GettingStartedItem } from "@4core/core/getting-started";
 import { router } from "expo-router";
 import { ChevronRight, Droplet, X } from "lucide-react-native";
@@ -24,16 +25,16 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
   const dismiss = useDismissGettingStarted();
   const logWater = useLogFirstWater();
   const [busy, setBusy] = useState(false);
-  const hide = (ids: GettingStartedItem["id"][]) => void dismiss(ids).catch(() => toast("Could not save that. Check your connection.", "error"));
+  const hide = (ids: GettingStartedItem["id"][]) => void dismiss(ids).catch(() => toast(t("errors:today.gettingStartedCard.couldNotSaveThatCheck"), "error"));
 
   const water = async () => {
     setBusy(true);
     try {
       await logWater();
       haptic.success();
-      toast("+10 XP. Your streak starts today.");
+      toast(t("screens:today.gettingStartedCard.n10XpYourStreakStarts"));
     } catch {
-      toast("Could not log that. Check your connection.", "error");
+      toast(t("errors:today.gettingStartedCard.couldNotLogThatCheck"), "error");
     } finally {
       setBusy(false);
     }
@@ -42,12 +43,12 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
   return (
     <Card style={{ gap: space.sm, padding: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs }}>
-        <Text variant="heading" style={{ flex: 1 }}>Getting started</Text>
-        <Pressable onPress={() => hide(view.items.map((i) => i.id))} accessibilityRole="button" accessibilityLabel="Close Getting started" hitSlop={10} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
+        <Text variant="heading" style={{ flex: 1 }}>{t("screens:today.gettingStartedCard.gettingStarted")}</Text>
+        <Pressable onPress={() => hide(view.items.map((i) => i.id))} accessibilityRole="button" accessibilityLabel={t("screens:today.gettingStartedCard.closeGettingStarted")} hitSlop={10} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
           <X size={20} color={c.textMuted} />
         </Pressable>
       </View>
-      <Text tone="muted" style={{ paddingHorizontal: space.xs }}>Finish setting up when you like. Each plan answer rebuilds your plan.</Text>
+      <Text tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:today.gettingStartedCard.finishSettingUpWhenYou")}</Text>
       {view.items.map((item) =>
         item.id === "water" ? (
           <View key={item.id} style={{ gap: space.sm, paddingVertical: space.sm, paddingHorizontal: space.xs }}>
@@ -59,7 +60,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
               </View>
               <DismissButton label={item.label} onPress={() => hide([item.id])} />
             </View>
-            <Button label="Log a glass of water" variant="secondary" loading={busy} disabled={busy} onPress={() => void water()} />
+            <Button label={t("screens:today.gettingStartedCard.logAGlassOfWater")} variant="secondary" loading={busy} disabled={busy} onPress={() => void water()} />
           </View>
         ) : (
           <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
@@ -87,7 +88,7 @@ export function GettingStartedCard({ view }: { view: NonNullable<GettingStartedV
 function DismissButton({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Dismiss ${label}`} hitSlop={6} style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center" }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t("screens:today.gettingStartedCard.dismiss", { label })} hitSlop={6} style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center" }}>
       <X size={16} color={c.textMuted} />
     </Pressable>
   );

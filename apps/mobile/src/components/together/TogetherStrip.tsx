@@ -1,6 +1,7 @@
 // The live strip in the logger, the GPS screen and the indoor timer: everyone in the session, with their
 // current exercise and sets, or time and distance. Weights only for members who chose to show them. Live through
 // Supabase Realtime (data/together.ts).
+import { t as tx } from "@/lib/i18n";
 import { sharedRestLeft, stripLine, togetherActivity, type LiveMember } from "@4core/core/together";
 import { router } from "expo-router";
 import { SlidersHorizontal, Users } from "lucide-react-native";
@@ -67,14 +68,14 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
   return (
     <View onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, backgroundColor: tone.bg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`Training together, ${members.filter((m) => !m.left).length} people. Open the session`}
+        <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={tx("screens:together.togetherStrip.trainingTogetherPeopleOpenThe", { length: members.filter((m) => !m.left).length })}
           hitSlop={6} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 32 }}>
           <Users size={16} color={tone.accent} />
-          <Text variant="label" style={{ color: tone.text, flexShrink: 1 }}>Training together · {members.filter((m) => !m.left).length}</Text>
+          <Text variant="label" style={{ color: tone.text, flexShrink: 1 }}>{tx("screens:together.togetherStrip.trainingTogether", { length: members.filter((m) => !m.left).length })}</Text>
         </Pressable>
-        {rest != null ? <Text variant="label" style={{ color: tone.accent }} accessibilityLiveRegion="polite">Rest {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}</Text> : null}
+        {rest != null ? <Text variant="label" style={{ color: tone.accent }} accessibilityLiveRegion="polite">{tx("screens:together.togetherStrip.rest", { value: Math.floor(rest / 60), padStart: String(rest % 60).padStart(2, "0") })}</Text> : null}
         {settings ? (
-          <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel="Strip settings" accessibilityState={{ expanded: open }} hitSlop={8}
+          <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={tx("screens:together.togetherStrip.stripSettings")} accessibilityState={{ expanded: open }} hitSlop={8}
             style={{ width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: open ? tone.tile : "transparent" }}>
             <SlidersHorizontal size={18} color={tone.text} />
           </Pressable>
@@ -83,17 +84,17 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
       {settings && open ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: tone.tile }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="bodyStrong" style={{ color: tone.text }}>Show my weights</Text>
-            <Text variant="caption" style={{ color: tone.muted }}>Friends here see the last weight you lifted. Off, it is never sent.</Text>
+            <Text variant="bodyStrong" style={{ color: tone.text }}>{tx("screens:together.togetherStrip.showMyWeights")}</Text>
+            <Text variant="caption" style={{ color: tone.muted }}>{tx("screens:together.togetherStrip.friendsHereSeeTheLast")}</Text>
           </View>
-          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: c.accent }} accessibilityLabel="Show my weights" />
+          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: c.accent }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
         </View>
       ) : null}
       {me ? (
         <View accessible accessibilityLabel={label(me)} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.sm, borderRadius: radius.inner, borderWidth: 1, borderColor: tone.accent }}>
           <Avatar name={me.firstName} path={me.avatarPath} size={32} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="label" style={{ color: tone.text }}>You</Text>
+            <Text variant="label" style={{ color: tone.text }}>{tx("screens:together.togetherStrip.you")}</Text>
             <Text variant="caption" style={{ color: tone.muted }}>{stripLine(me, unit)}</Text>
           </View>
         </View>

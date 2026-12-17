@@ -1,6 +1,7 @@
 // Keeps the live workout in step with everything outside the logger: loads it from the phone, saves it to the
 // server as sets change, schedules the end-of-rest alert, buzzes when rest ends in the app, asks
 // "Finish this workout?" after 30 minutes without a set, and reopens the logger after the app was closed.
+import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
 import { router, useSegments } from "expo-router";
@@ -75,10 +76,10 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
     // The first rest timer is the moment the alert makes sense, so that is when we ask.
     void shouldAskForRestAlerts().then((ask) => {
       if (!ask) return;
-      Alert.alert("Rest alerts", "So we can tell you when your rest is up.", [
-        { text: "Not now", style: "cancel", onPress: () => void declineRestAlerts() },
+      Alert.alert(tx("screens:components.liveWorkoutSync.restAlerts"), tx("screens:components.liveWorkoutSync.soWeCanTellYou"), [
+        { text: tx("screens:components.liveWorkoutSync.notNow"), style: "cancel", onPress: () => void declineRestAlerts() },
         {
-          text: "Allow",
+          text: tx("screens:components.liveWorkoutSync.allow"),
           onPress: () =>
             void askForRestAlerts().then((granted) => {
               const latest = getLive()?.rest;
@@ -112,10 +113,10 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
       const since = lastActivityAt(w);
       if (askedFor.current === since) return;
       askedFor.current = since;
-      Alert.alert("Finish this workout?", "No set for 30 minutes. We will end it at your last set.", [
-        { text: "Keep going", style: "cancel" },
+      Alert.alert(tx("screens:components.liveWorkoutSync.finishThisWorkout"), tx("screens:components.liveWorkoutSync.noSetFor30Minutes"), [
+        { text: tx("screens:components.liveWorkoutSync.keepGoing"), style: "cancel" },
         {
-          text: "Finish",
+          text: tx("screens:components.liveWorkoutSync.finish"),
           onPress: () => {
             const result = finish({ auto: true });
             if (result === "finished" && !onLoggerRef.current) router.push("/logger");

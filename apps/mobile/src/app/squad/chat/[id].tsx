@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { ChatInfo, ChatMessage } from "@4core/api";
 import { MESSAGE_MAX, QUICK_ACTIONS, REACTIONS, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -29,7 +30,7 @@ export default function ChatScreen() {
     if (id !== "new" || !friend || open.isPending || open.isSuccess) return;
     open.mutate(friend, {
       onSuccess: (r) => (r.ok ? router.setParams({ id: r.id, friend: "" }) : (toast(r.reason, "error"), router.back())),
-      onError: () => toast("That didn’t work. Check your connection.", "error"),
+      onError: () => toast(t("errors:squad.chatId.thatDidnTWorkCheck"), "error"),
     });
   }, [id, friend, open, toast]);
   if (id === "new") return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}><Stack.Screen options={{ title: "" }} /><ActivityIndicator color={c.accentText} /></View>;
@@ -59,29 +60,29 @@ function Chat({ id }: { id: string }) {
   if (!chat) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Chat" }} />
-        {info.isPending ? <ActivityIndicator color={c.accentText} /> : <EmptyState title="This chat isn’t there any more" body="You may have left, or one of you blocked the other." />}
+        <Stack.Screen options={{ title: t("screens:squad.chatId.chat") }} />
+        {info.isPending ? <ActivityIndicator color={c.accentText} /> : <EmptyState title={t("screens:squad.chatId.thisChatIsnTThere")} body={t("screens:squad.chatId.youMayHaveLeftOr")} />}
       </View>
     );
   }
 
-  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const failed = () => toast(t("errors:squad.chatId.thatDidnTWorkCheck"), "error");
   const other = chat.members.find((m) => m.id !== me);
   const menu = () => {
     const choices: Choice[] = [
-      { label: chat.muted ? "Unmute" : "Mute", onPress: () => actions.mute.mutate(!chat.muted, { onSuccess: () => toast(chat.muted ? "Unmuted." : "Muted. No alerts or count for this chat."), onError: failed }) },
+      { label: chat.muted ? t("screens:squad.chatId.unmute") : t("screens:squad.chatId.mute"), onPress: () => actions.mute.mutate(!chat.muted, { onSuccess: () => toast(chat.muted ? t("screens:squad.chatId.unmuted") : t("screens:squad.chatId.mutedNoAlertsOrCount")), onError: failed }) },
     ];
-    if (chat.kind === "group" && chat.groupId) choices.push({ label: "Open group", onPress: () => router.push({ pathname: "/squad/group/[id]", params: { id: chat.groupId! } }) });
+    if (chat.kind === "group" && chat.groupId) choices.push({ label: t("screens:squad.chatId.openGroup"), onPress: () => router.push({ pathname: "/squad/group/[id]", params: { id: chat.groupId! } }) });
     if (chat.kind === "direct" && other) {
-      choices.push({ label: `Report ${other.firstName}`, destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "member", id: other.id } }) });
-      choices.push({ label: `Block ${other.firstName}`, destructive: true, onPress: () => confirmBlock(other.firstName, () => block.mutate(other.id, { onSuccess: () => { toast(`${other.firstName} is blocked.`); router.back(); }, onError: failed })) });
+      choices.push({ label: t("screens:squad.chatId.report", { firstName: other.firstName }), destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "member", id: other.id } }) });
+      choices.push({ label: t("screens:squad.chatId.block", { firstName: other.firstName }), destructive: true, onPress: () => confirmBlock(other.firstName, () => block.mutate(other.id, { onSuccess: () => { toast(t("screens:squad.chatId.isBlocked", { firstName: other.firstName })); router.back(); }, onError: failed })) });
     }
     choices.push({
-      label: chat.kind === "group" ? "Leave group" : "Leave chat",
+      label: chat.kind === "group" ? t("screens:squad.chatId.leaveGroup") : t("screens:squad.chatId.leaveChat"),
       destructive: true,
-      onPress: () => Alert.alert(chat.kind === "group" ? `Leave ${chat.title}?` : "Leave this chat?", chat.kind === "group" ? "You leave the group and its chat." : "It comes back if they message you.", [
-        { text: "Stay", style: "cancel" },
-        { text: "Leave", style: "destructive", onPress: () => actions.leave.mutate(undefined, { onSuccess: () => router.back(), onError: failed }) },
+      onPress: () => Alert.alert(chat.kind === "group" ? t("screens:squad.chatId.leave", { title: chat.title }) : t("screens:squad.chatId.leaveThisChat"), chat.kind === "group" ? t("screens:squad.chatId.youLeaveTheGroupAnd") : t("screens:squad.chatId.itComesBackIfThey"), [
+        { text: t("screens:squad.chatId.stay"), style: "cancel" },
+        { text: t("screens:squad.chatId.leave2"), style: "destructive", onPress: () => actions.leave.mutate(undefined, { onSuccess: () => router.back(), onError: failed }) },
       ]),
     });
     choose(undefined, choices);
@@ -89,7 +90,7 @@ function Chat({ id }: { id: string }) {
 
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: chat.title, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label="Chat options" variant="plain" size={36} onPress={menu} /> }} />
+      <Stack.Screen options={{ title: chat.title, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("screens:squad.chatId.chatOptions")} variant="plain" size={36} onPress={menu} /> }} />
       <Animated.FlatList
         inverted
         // New messages push the others up smoothly instead of jumping.
@@ -105,7 +106,7 @@ function Chat({ id }: { id: string }) {
           <Skeleton>
             {[0.55, 0.4, 0.65].map((w, i) => <Bone key={i} width={`${w * 100}%`} height={40} radius={20} style={{ alignSelf: i % 2 ? "flex-end" : "flex-start" }} />)}
           </Skeleton>
-        ) : <Text tone="muted" align="center" style={{ transform: [{ scaleY: -1 }] }}>{chat.kind === "group" ? "Say hello to the group." : `Say hello to ${chat.title}.`}</Text>}
+        ) : <Text tone="muted" align="center" style={{ transform: [{ scaleY: -1 }] }}>{chat.kind === "group" ? t("screens:squad.chatId.sayHelloToTheGroup") : t("screens:squad.chatId.sayHelloTo", { title: chat.title })}</Text>}
       />
       <Composer chat={chat} bottom={insets.bottom} send={actions.send} />
     </KeyboardAvoidingView>
@@ -122,10 +123,10 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
   const menu = () => {
     const choices: Choice[] = REACTIONS.map((r) => {
       const given = m.reactions.some((x) => x.userId === me && x.reaction === r.id);
-      return { label: given ? `Take back ${r.label}` : r.label, onPress: () => onReact(r.id, !given) };
+      return { label: given ? t("screens:squad.chatId.takeBack", { label: r.label }) : r.label, onPress: () => onReact(r.id, !given) };
     });
-    if (!mine && m.userId) choices.push({ label: "Report message", destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "message", id: m.id } }) });
-    choose("React", choices);
+    if (!mine && m.userId) choices.push({ label: t("screens:squad.chatId.reportMessage"), destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "message", id: m.id } }) });
+    choose(t("screens:squad.chatId.react"), choices);
   };
   return (
     <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}>
@@ -135,8 +136,8 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
         delayLongPress={300}
         accessibilityRole="button"
         accessibilityLabel={`${mine ? "You" : m.firstName}: ${m.body}. ${chatTime(m.at, Date.now())}`}
-        accessibilityHint="Double tap and hold to react or report"
-        accessibilityActions={[{ name: "longpress", label: "React or report" }]}
+        accessibilityHint={t("screens:squad.chatId.doubleTapAndHoldTo")}
+        accessibilityActions={[{ name: "longpress", label: t("screens:squad.chatId.reactOrReport") }]}
         onAccessibilityAction={menu}
         style={({ pressed }) => ({
           maxWidth: "82%",
@@ -154,9 +155,9 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
         <Text variant={quick ? "bodyStrong" : "body"} style={{ color: quick ? c.accentText : mine ? c.onAccent : c.text }}>{m.body}</Text>
         {/* "Train together?" with a session's code: friends join from here. */}
         {m.kind === "train" && !mine && codeFromMessage(m.body) ? (
-          <Pressable onPress={() => router.push({ pathname: "/together/join", params: { code: codeFromMessage(m.body)! } })} accessibilityRole="button" accessibilityLabel="Join the session" hitSlop={6}
+          <Pressable onPress={() => router.push({ pathname: "/together/join", params: { code: codeFromMessage(m.body)! } })} accessibilityRole="button" accessibilityLabel={t("screens:squad.chatId.joinTheSession")} hitSlop={6}
             style={{ marginTop: space.sm, alignSelf: "flex-start", paddingHorizontal: space.md, minHeight: 36, justifyContent: "center", borderRadius: radius.pill, backgroundColor: c.accent }}>
-            <Text variant="label" style={{ color: c.onAccent }}>Join</Text>
+            <Text variant="label" style={{ color: c.onAccent }}>{t("screens:squad.chatId.join")}</Text>
           </Pressable>
         ) : null}
       </Pressable>
@@ -188,7 +189,7 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
   const [body, setBody] = useState("");
   const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg, gap: space.sm };
   if (!chat.canSend) {
-    return <View style={frame}><Text variant="caption" tone="muted" align="center">{chat.kind === "direct" ? "You can’t message here right now. Messaging may be off, or you’re no longer friends." : "You can’t send messages right now."}</Text></View>;
+    return <View style={frame}><Text variant="caption" tone="muted" align="center">{chat.kind === "direct" ? t("screens:squad.chatId.youCanTMessageHere") : t("screens:squad.chatId.youCanTSendMessages")}</Text></View>;
   }
   const go = (kind: MessageKind, text: string) => {
     if (send.isPending) return;
@@ -209,7 +210,7 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
     <View style={frame}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {QUICK_ACTIONS.map((q) => (
-          <Pressable key={q.kind} onPress={() => go(q.kind, q.kind === "train" && together ? trainMessage(together.code) : q.body)} accessibilityRole="button" accessibilityLabel={`Send ${q.label}`} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
+          <Pressable key={q.kind} onPress={() => go(q.kind, q.kind === "train" && together ? trainMessage(together.code) : q.body)} accessibilityRole="button" accessibilityLabel={t("screens:squad.chatId.send", { label: q.label })} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: space.md, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent" })}>
             <Text variant="label">{q.label}</Text>
           </Pressable>
         ))}
@@ -218,15 +219,15 @@ function Composer({ chat, bottom, send }: { chat: ChatInfo; bottom: number; send
         <TextInput
           value={body}
           onChangeText={setBody}
-          accessibilityLabel="Message"
-          placeholder="Message"
+          accessibilityLabel={t("screens:squad.chatId.message")}
+          placeholder={t("screens:squad.chatId.message")}
           placeholderTextColor={c.textMuted}
           maxLength={MESSAGE_MAX}
           multiline
           maxFontSizeMultiplier={2}
           style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
         />
-        <IconButton icon={send.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label="Send" variant="accent" onPress={() => body.trim() && go("text", body.trim())} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+        <IconButton icon={send.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label={t("screens:squad.chatId.send2")} variant="accent" onPress={() => body.trim() && go("text", body.trim())} style={{ opacity: body.trim() ? 1 : 0.45 }} />
       </View>
     </View>
   );

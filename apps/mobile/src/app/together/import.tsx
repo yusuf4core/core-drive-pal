@@ -1,6 +1,7 @@
 // Add from watch or app: link a workout imported from a connected app (a watch through Google Health or Health
 // Connect) to the session, so it shows on the summary and counts for the bonus. Strava is never offered: its data earns
 // no XP and is never shown to the group. Rules are importChoices in packages/core/src/together.ts.
+import { t } from "@/lib/i18n";
 import { importChoices, togetherClock, togetherDistance } from "@4core/core/together";
 import { router } from "expo-router";
 import { Watch } from "lucide-react-native";
@@ -25,24 +26,24 @@ export default function AddFromWatch() {
   const add = (id: string) => {
     if (!current) return;
     link.mutate({ sessionId: current.id, workoutId: id }, {
-      onSuccess: () => { toast("Added to the session"); router.back(); },
-      onError: () => toast("Couldn’t add it. Try again.", "error"),
+      onSuccess: () => { toast(t("screens:together.import.addedToTheSession")); router.back(); },
+      onError: () => toast(t("errors:together.import.couldnTAddItTry"), "error"),
     });
   };
   return (
-    <SheetScreen title="Add from watch or app" subtitle="Workouts from your connected apps since the session started.">
+    <SheetScreen title={t("screens:together.import.addFromWatchOrApp")} subtitle={t("screens:together.import.workoutsFromYourConnectedApps")}>
       {choices.length ? (
         <ListGroup>
           {choices.map((w) => {
             const sec = w.cardioSec ?? w.durationMin * 60;
             const detail = [w.source, togetherClock(sec), w.distanceM ? togetherDistance(w.distanceM, me?.activity ?? "run", unit) : null].filter(Boolean).join(" · ");
-            return <ListRow key={w.id} label={w.title} detail={detail} icon={<Watch size={18} color={c.accentText} />} onPress={() => add(w.id)} accessibilityHint="Adds it to the session" />;
+            return <ListRow key={w.id} label={w.title} detail={detail} icon={<Watch size={18} color={c.accentText} />} onPress={() => add(w.id)} accessibilityHint={t("screens:together.import.addsItToTheSession")} />;
           })}
         </ListGroup>
       ) : imported.isPending ? null : (
-        <EmptyState icon={<Watch size={40} color={c.accentText} />} title="Nothing to add yet" body="Workouts from a connected watch or health app show here once they sync. Strava workouts can’t be added." />
+        <EmptyState icon={<Watch size={40} color={c.accentText} />} title={t("screens:together.import.nothingToAddYet")} body={t("screens:together.import.workoutsFromAConnectedWatch")} />
       )}
-      <Button label="Connected apps" variant="secondary" onPress={() => router.push("/settings/connected")} />
+      <Button label={t("screens:together.import.connectedApps")} variant="secondary" onPress={() => router.push("/settings/connected")} />
     </SheetScreen>
   );
 }

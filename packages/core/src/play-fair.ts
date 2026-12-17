@@ -1,11 +1,12 @@
 // The Play fair pledge: one short full-screen sheet, shown once per account. It changes no XP, levels or badges, and
 // is the same at every age. The promise is kept on the account (profiles.play_fair_at), so it shows once across
 // devices. Pure.
+import { t } from "./i18n.ts";
 
 export const PLAY_FAIR_COPY = {
-  title: "Play fair.",
-  body: "Log what you really did. Your XP only means something if it’s true.",
-  button: "I promise",
+  get title() { return t("game:playFair.playFair"); },
+  get body() { return t("game:playFair.logWhatYouReallyDid"); },
+  get button() { return t("game:playFair.iPromise"); },
 } as const;
 
 /** Logged sessions (finished workouts and cardio logged on its own) before Today may ask. */

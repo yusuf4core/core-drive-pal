@@ -4,6 +4,7 @@
 // the scoring rules of the moment it was finished. Only the count is shared: never food, body or health data.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t } from "./i18n.ts";
 import type { CoreId } from "./cores.ts";
 
 export type ChallengeId = "hydration-5" | "energy-5" | "recovery-5" | "workouts-3" | "perfect-2" | "cores-20" | "steps-10k";
@@ -28,13 +29,13 @@ export const CHALLENGE_FRIENDS_MAX = 5;
 export const CHALLENGES_A_WEEK = 3;
 
 export const CHALLENGES: readonly Challenge[] = [
-  { id: "hydration-5", title: "Close Hydration 5 days", how: "Hit your water target on 5 of the 7 days.", target: 5, unit: "days", metric: { kind: "core-days", core: "hydration" } },
-  { id: "workouts-3", title: "3 workouts", how: "Finish 3 workouts in the 7 days.", target: 3, unit: "workouts", metric: { kind: "workouts" } },
-  { id: "energy-5", title: "Close Energy 5 days", how: "Hit your food target on 5 of the 7 days.", target: 5, unit: "days", metric: { kind: "core-days", core: "energy" } },
-  { id: "recovery-5", title: "Close Recovery 5 days", how: "Log good sleep on 5 of the 7 days.", target: 5, unit: "days", metric: { kind: "core-days", core: "recovery" } },
-  { id: "perfect-2", title: "2 perfect days", how: "Close all 4 Cores on 2 of the 7 days.", target: 2, unit: "days", metric: { kind: "perfect-days" } },
-  { id: "cores-20", title: "Close 20 cores", how: "Every core you close counts, up to 4 a day.", target: 20, unit: "cores", metric: { kind: "cores" } },
-  { id: "steps-10k", title: "10,000 steps a day", how: "Comes with Apple Health and Health Connect.", target: 7, unit: "days", metric: { kind: "steps" }, needsHealth: true },
+  { id: "hydration-5", get title() { return t("squad:challenges.closeHydration5Days"); }, get how() { return t("squad:challenges.hitYourWaterTargetOn"); }, target: 5, unit: "days", metric: { kind: "core-days", core: "hydration" } },
+  { id: "workouts-3", get title() { return t("squad:challenges.n3Workouts"); }, get how() { return t("squad:challenges.finish3WorkoutsInThe"); }, target: 3, unit: "workouts", metric: { kind: "workouts" } },
+  { id: "energy-5", get title() { return t("squad:challenges.closeEnergy5Days"); }, get how() { return t("squad:challenges.hitYourFoodTargetOn"); }, target: 5, unit: "days", metric: { kind: "core-days", core: "energy" } },
+  { id: "recovery-5", get title() { return t("squad:challenges.closeRecovery5Days"); }, get how() { return t("squad:challenges.logGoodSleepOn5"); }, target: 5, unit: "days", metric: { kind: "core-days", core: "recovery" } },
+  { id: "perfect-2", get title() { return t("squad:challenges.n2PerfectDays"); }, get how() { return t("squad:challenges.closeAll4CoresOn"); }, target: 2, unit: "days", metric: { kind: "perfect-days" } },
+  { id: "cores-20", get title() { return t("squad:challenges.close20Cores"); }, get how() { return t("squad:challenges.everyCoreYouCloseCounts"); }, target: 20, unit: "cores", metric: { kind: "cores" } },
+  { id: "steps-10k", get title() { return t("squad:challenges.n10000StepsADay"); }, get how() { return t("squad:challenges.comesWithAppleHealthAnd"); }, target: 7, unit: "days", metric: { kind: "steps" }, needsHealth: true },
 ];
 
 export const challengeById = (id: string): Challenge | null => CHALLENGES.find((c) => c.id === id) ?? null;
@@ -66,7 +67,7 @@ export function challengeProgress(challenge: Challenge, startsOn: string, days: 
 }
 
 /** "3 of 5 days", for the progress bar's label. */
-export const progressLabel = (challenge: Challenge, progress: number) => `${progress} of ${challenge.target} ${challenge.target === 1 ? challenge.unit.replace(/s$/, "") : challenge.unit}`;
+export const progressLabel = (challenge: Challenge, progress: number) => t("squad:challenges.of", { progress, target: challenge.target, value: challenge.target === 1 ? challenge.unit.replace(/s$/, "") : challenge.unit });
 
 export type ChallengeStatus = "upcoming" | "live" | "ended";
 /** Where a challenge is on a given UK date. */
@@ -79,9 +80,9 @@ export function challengeStatus(startsOn: string, today: string): ChallengeStatu
 export function challengeTimeLeft(startsOn: string, today: string): string {
   const status = challengeStatus(startsOn, today);
   if (status === "ended") return "Ended";
-  if (status === "upcoming") return "Starts tomorrow";
+  if (status === "upcoming") return t("squad:challenges.startsTomorrow");
   const left = challengeDates(startsOn).filter((d) => d > today).length;
-  return left === 0 ? "Ends today" : `${left} ${left === 1 ? "day" : "days"} left`;
+  return left === 0 ? t("squad:challenges.endsToday") : t("squad:challenges.dayLeft", { count: left });
 }
 
 /** Everyone in a challenge, furthest first. Finished earlier beats finished later. */

@@ -1,6 +1,7 @@
 // Getting started on Today: the first glass of water, every question skipped in onboarding, and the session length
 // (never asked, so always offered). Plan items rebuild the plan when answered. What was dismissed is kept on the
 // account (settings.getting_started), so it follows the member to another phone. Pure.
+import { t } from "./i18n.ts";
 import { knownLiftsFromForm } from "./muscle-map.ts";
 import { effectiveSessionMinutes, type SavedEngineAnswers, type SkippableStep } from "./onboarding-flow.ts";
 import { YOUTH_MAX_MINUTES } from "./plan-engine.ts";
@@ -44,18 +45,18 @@ export function dismissItems(state: GettingStartedState, ids: readonly GettingSt
  * length, just “About 60 min”. With no strength sessions to go by, “Up to 60 min”.
  */
 export function sessionLengthLabel(plannedMinutes: number | null, capMinutes: number): string {
-  if (!plannedMinutes || plannedMinutes <= 0) return `Up to ${capMinutes} min`;
+  if (!plannedMinutes || plannedMinutes <= 0) return t("common:gettingStarted.upToMin", { capMinutes });
   const about = Math.round(plannedMinutes / 5) * 5;
-  return about >= capMinutes - 5 ? `About ${capMinutes} min` : `About ${about} min (up to ${capMinutes})`;
+  return about >= capMinutes - 5 ? t("common:gettingStarted.aboutMin", { capMinutes }) : t("common:gettingStarted.aboutMinUpTo", { about, capMinutes });
 }
 
 const SKIPPED: Record<SkippableStep, { label: string; value: string }> = {
-  goal: { label: "Choose your goal", value: "Starter plan for now" },
-  training: { label: "Training days and time", value: "3 days a week for now" },
-  experience: { label: "Experience and equipment", value: "Sets your exercises" },
-  cardio: { label: "Favourite cardio", value: "Sets your cardio sessions" },
-  body: { label: "About you", value: "Sets your energy, protein and water" },
-  lifts: { label: "Best lifts", value: "Working it out from your first sessions" },
+  goal: { get label() { return t("common:gettingStarted.chooseYourGoal"); }, get value() { return t("common:gettingStarted.starterPlanForNow"); } },
+  training: { get label() { return t("common:gettingStarted.trainingDaysAndTime"); }, get value() { return t("common:gettingStarted.n3DaysAWeekFor"); } },
+  experience: { get label() { return t("common:gettingStarted.experienceAndEquipment"); }, get value() { return t("common:gettingStarted.setsYourExercises"); } },
+  cardio: { get label() { return t("common:gettingStarted.favouriteCardio"); }, get value() { return t("common:gettingStarted.setsYourCardioSessions"); } },
+  body: { get label() { return t("common:gettingStarted.aboutYou"); }, get value() { return t("common:gettingStarted.setsYourEnergyProteinAnd"); } },
+  lifts: { get label() { return t("common:gettingStarted.bestLifts"); }, get value() { return t("common:gettingStarted.workingItOutFromYour"); } },
 };
 
 /**
@@ -76,20 +77,20 @@ export function gettingStarted(input: {
   const off = (id: GettingStartedId) => input.state.dismissed.includes(id);
   const cap = effectiveSessionMinutes({ goal: a.goal ?? null, sessionMinutes: a.sessionMinutes ?? 60, sessionMinutesChosen: a.sessionMinutesChosen ?? true }, input.age);
   const items: GettingStartedItem[] = [
-    { id: "water", label: "Log your first glass of water", value: "+10 XP and your first-day streak", plan: false, done: input.waterLogged, dismissed: off("water") },
+    { id: "water", label: t("common:gettingStarted.logYourFirstGlassOf"), value: t("common:gettingStarted.n10XpAndYourFirst"), plan: false, done: input.waterLogged, dismissed: off("water") },
   ];
-  if (input.hasUsername === false) items.push({ id: "username", label: "Pick a username", value: "Friends find you by it", plan: false, done: false, dismissed: off("username") });
+  if (input.hasUsername === false) items.push({ id: "username", label: t("common:gettingStarted.pickAUsername"), value: t("common:gettingStarted.friendsFindYouByIt"), plan: false, done: false, dismissed: off("username") });
   for (const step of ["goal", "training", "experience", "cardio", "body", "lifts"] as const) {
     const skipped = a.skipped.includes(step);
     const lifts = step === "lifts" && knownLiftsFromForm(a.bestLifts ?? {}).lifts.length > 0;
     if (skipped || (step === "lifts" && a.liftsSkipped && !lifts)) items.push({ id: step, ...SKIPPED[step], plan: true, done: false, dismissed: off(step) });
   }
   if (a.injuryAnswer === "yes" && (a.injuries ?? []).length === 0) {
-    items.push({ id: "injuries", label: "Injuries or pain", value: "Tell us where", plan: true, done: false, dismissed: off("injuries") });
+    items.push({ id: "injuries", label: t("common:gettingStarted.injuriesOrPain"), value: t("common:gettingStarted.tellUsWhere"), plan: true, done: false, dismissed: off("injuries") });
   }
   items.push({
     id: "session-length",
-    label: "Session length",
+    label: t("common:gettingStarted.sessionLength"),
     value: sessionLengthLabel(input.plannedMinutes, input.age < 18 ? Math.min(YOUTH_MAX_MINUTES, cap) : cap),
     plan: true,
     done: a.sessionMinutesChosen !== false,

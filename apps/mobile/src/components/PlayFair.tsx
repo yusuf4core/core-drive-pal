@@ -1,6 +1,7 @@
 // The Play fair pledge: one short full-screen sheet, once per account. No close button and no second option: the
 // only way on is “I promise”, which is saved on the account and then carries on with what the member was doing.
 // When it shows is packages/core/src/play-fair.ts.
+import { t } from "@/lib/i18n";
 import { PLAY_FAIR_COPY } from "@4core/core/play-fair";
 import { useEffect } from "react";
 import { AccessibilityInfo, Modal, Platform, ScrollView, StyleSheet, View } from "react-native";
@@ -40,7 +41,7 @@ export function PlayFairSheet({ onPromise }: { onPromise?: () => void }) {
         haptic.success();
         closePlayFair()?.();
       },
-      onError: () => toast("Could not save that. Check your connection and try again.", "error"),
+      onError: () => toast(t("errors:components.playFair.couldNotSaveThatCheck"), "error"),
     });
   };
 

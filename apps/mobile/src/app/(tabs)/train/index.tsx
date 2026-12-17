@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { chosenSessionMinutes, isStarterPlan, readEngineSetup, STARTER_LINE } from "@4core/core/onboarding-flow";
 import { nextUpSession } from "@4core/core/next-up";
@@ -63,7 +64,7 @@ export default function TrainScreen() {
     setRefreshing(true);
     const results = await Promise.allSettled([plan.refetch(), week.refetch(), history.refetch()]);
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast("Could not refresh. Check your connection.", "error");
+    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.train.couldNotRefreshCheckYour"), "error");
   };
 
   const openDay = (item: WeekItem) => {
@@ -73,31 +74,31 @@ export default function TrainScreen() {
 
   return (
     <Screen nativeHeader logButton refreshing={refreshing} onRefresh={refresh}>
-      <SegmentedControl options={[{ value: "plan", label: "Plan" }, { value: "history", label: "History" }]} value={segment} onChange={setSegment} />
+      <SegmentedControl options={[{ value: "plan", label: t("screens:tabs.train.plan") }, { value: "history", label: t("screens:tabs.train.history") }]} value={segment} onChange={setSegment} />
 
       {segment === "plan" ? (
         !programme ? (
-          plan.isPending ? null : <EmptyState icon={<Dumbbell size={40} color={c.accentText} />} title="No plan yet" body="Your plan appears here once it is built." />
+          plan.isPending ? null : <EmptyState icon={<Dumbbell size={40} color={c.accentText} />} title={t("screens:tabs.train.noPlanYet")} body={t("screens:tabs.train.yourPlanAppearsHereOnce")} />
         ) : (
           <>
             {live ? (
-              <Card onPress={() => router.push("/logger")} accessibilityLabel={`Workout in progress: ${live.title}. Resume`} style={{ backgroundColor: immersive.bg }}>
-                <Text variant="label" style={{ color: immersive.label }}>Workout in progress</Text>
+              <Card onPress={() => router.push("/logger")} accessibilityLabel={t("screens:tabs.train.workoutInProgressResume", { title: live.title })} style={{ backgroundColor: immersive.bg }}>
+                <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.workoutInProgress")}</Text>
                 <Text variant="title" style={{ color: immersive.text }}>{live.title}</Text>
-                <Text variant="caption" style={{ color: immersive.dim }}>{formatSetsDone(doneSets(live))}. Every set is saved.</Text>
-                <Button label="Resume workout" onPress={() => router.push("/logger")} />
+                <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.everySetIsSaved", { setsDone: formatSetsDone(doneSets(live)) })}</Text>
+                <Button label={t("screens:tabs.train.resumeWorkout")} onPress={() => router.push("/logger")} />
               </Card>
             ) : next ? (
               <TodayCard next={next} />
             ) : null}
 
             {together.current || together.invites.length ? (
-              <Card onPress={() => router.push("/together")} accessibilityLabel={together.current ? "Training together. Open the session" : `${together.invites[0]!.hostName} asked you to train together. Open`}>
+              <Card onPress={() => router.push("/together")} accessibilityLabel={together.current ? t("screens:tabs.train.trainingTogetherOpenTheSession") : t("screens:tabs.train.askedYouToTrainTogether", { hostName: together.invites[0]!.hostName })}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                   <Users size={22} color={c.accentText} />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="heading">{together.current ? "Training together" : "Train together?"}</Text>
-                    <Text tone="muted">{together.current ? "Your session is open. Tap to see who is in." : `${together.invites[0]!.hostName} asked you to join.`}</Text>
+                    <Text variant="heading">{together.current ? t("screens:tabs.train.trainingTogether") : t("screens:tabs.train.trainTogether")}</Text>
+                    <Text tone="muted">{together.current ? t("screens:tabs.train.yourSessionIsOpenTap") : t("screens:tabs.train.askedYouToJoin", { hostName: together.invites[0]!.hostName })}</Text>
                   </View>
                   <ChevronRight size={18} color={c.textMuted} />
                 </View>
@@ -107,7 +108,7 @@ export default function TrainScreen() {
             {thisWeek ? (
               <Card style={{ gap: space.sm, padding: space.lg }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.xs }}>
-                  <Text variant="heading">This week</Text>
+                  <Text variant="heading">{t("screens:tabs.train.thisWeek")}</Text>
                   {thisWeek.label ? <Text variant="label" tone="muted">{thisWeek.label}</Text> : null}
                 </View>
                 {goal ? <Text variant="bodyStrong" tone="accent" style={{ paddingHorizontal: space.xs }}>{goal.state.line}</Text> : null}
@@ -127,25 +128,25 @@ export default function TrainScreen() {
             {goal ? <EventPlanCard state={goal.state} /> : null}
             {plan.data && why && !goal ? (
               <Card style={{ gap: space.sm }}>
-                <SectionLabel right={<Text variant="caption" tone="muted">Week {weekNo}</Text>}>Your plan</SectionLabel>
+                <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:tabs.train.week", { weekNo })}</Text>}>{t("screens:tabs.train.yourPlan")}</SectionLabel>
                 <Text variant="heading">{custom || starter ? plan.data.programme.name : why.splitName}</Text>
                 {starter ? <Text variant="bodyStrong" tone="accent">{STARTER_LINE}</Text> : null}
-                <Text tone="muted">{custom ? `Your own plan · ${plan.data.programme.days.length} ${plan.data.programme.days.length === 1 ? "day" : "days"} a week` : why.days}</Text>
+                <Text tone="muted">{custom ? t("screens:tabs.train.yourOwnPlanDayA", { count: plan.data.programme.days.length }) : why.days}</Text>
                 {custom || !why.lengthNote ? null : <Text variant="caption" tone="muted">{why.lengthNote}</Text>}
                 {!custom && plan.data.programme.summary ? <Text variant="caption" tone="muted">{plan.data.programme.summary}</Text> : null}
-                {custom ? null : <Button label="Why this plan" variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />}
-                {starter ? <Button label="Finish setting up" onPress={() => router.push("/plan/fine-tune")} /> : null}
-                <Button label="Edit or switch plan" variant="secondary" onPress={() => router.push("/plan")} />
+                {custom ? null : <Button label={t("screens:tabs.train.whyThisPlan")} variant="secondary" onPress={() => router.push("/why-plan")} style={{ marginTop: space.xs }} />}
+                {starter ? <Button label={t("screens:tabs.train.finishSettingUp")} onPress={() => router.push("/plan/fine-tune")} /> : null}
+                <Button label={t("screens:tabs.train.editOrSwitchPlan")} variant="secondary" onPress={() => router.push("/plan")} />
               </Card>
             ) : null}
 
             {goal ? null : (
-              <Card onPress={() => router.push("/plan/event")} accessibilityLabel="Train for an event. Pick a goal and a date">
+              <Card onPress={() => router.push("/plan/event")} accessibilityLabel={t("screens:tabs.train.trainForAnEventPick")}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                   <Flag size={22} color={c.accentText} />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="heading">Train for an event</Text>
-                    <Text tone="muted">Pick a goal and a date. We plan back from it.</Text>
+                    <Text variant="heading">{t("screens:tabs.train.trainForAnEvent")}</Text>
+                    <Text tone="muted">{t("screens:tabs.train.pickAGoalAndA")}</Text>
                   </View>
                   <ChevronRight size={18} color={c.textMuted} />
                 </View>
@@ -153,21 +154,21 @@ export default function TrainScreen() {
             )}
 
             <Card style={{ gap: space.xs, padding: space.lg }}>
-              <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>Workouts</Text>
-              <LinkRow icon={<Play size={16} color={c.accentText} />} label="Start an empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
-              <LinkRow icon={<Users size={16} color={c.accentText} />} label="Train together" detail="With up to 7 friends" onPress={() => router.push("/together")} />
-              <LinkRow icon={<Timer size={16} color={c.accentText} />} label="Log activity" detail="Swim, padel, yoga and more" onPress={() => router.push("/log/activity")} />
-              <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label="Templates" detail={templates.data?.length ? `${templates.data.length} saved` : undefined} onPress={() => router.push("/templates")} />
-              <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label="Exercise library" onPress={() => router.push("/library")} />
-              <LinkRow icon={<Activity size={16} color={c.accentText} />} label="Progress" detail="Muscle map and photos" onPress={() => router.push("/progress")} />
+              <Text variant="heading" style={{ paddingHorizontal: space.xs, paddingBottom: space.xs }}>{t("screens:tabs.train.workouts")}</Text>
+              <LinkRow icon={<Play size={16} color={c.accentText} />} label={t("screens:tabs.train.startAnEmptyWorkout")} onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
+              <LinkRow icon={<Users size={16} color={c.accentText} />} label={t("screens:tabs.train.trainTogether2")} detail={t("screens:tabs.train.withUpTo7Friends")} onPress={() => router.push("/together")} />
+              <LinkRow icon={<Timer size={16} color={c.accentText} />} label={t("screens:tabs.train.logActivity")} detail={t("screens:tabs.train.swimPadelYogaAndMore")} onPress={() => router.push("/log/activity")} />
+              <LinkRow icon={<LayoutTemplate size={16} color={c.accentText} />} label={t("screens:tabs.train.templates")} detail={templates.data?.length ? t("screens:tabs.train.saved", { data: templates.data.length }) : undefined} onPress={() => router.push("/templates")} />
+              <LinkRow icon={<BookOpen size={16} color={c.accentText} />} label={t("screens:tabs.train.exerciseLibrary")} onPress={() => router.push("/library")} />
+              <LinkRow icon={<Activity size={16} color={c.accentText} />} label={t("screens:tabs.train.progress")} detail={t("screens:tabs.train.muscleMapAndPhotos")} onPress={() => router.push("/progress")} />
             </Card>
           </>
         )
       ) : rows.length === 0 && !history.isPending ? (
-        <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title="No workouts yet" body="Finish your first session and it lands here." action={{ label: "View plan", onPress: () => setSegment("plan") }} />
+        <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title={t("screens:tabs.train.noWorkoutsYet")} body={t("screens:tabs.train.finishYourFirstSessionAnd")} action={{ label: t("screens:tabs.train.viewPlan"), onPress: () => setSegment("plan") }} />
       ) : (
         <>
-          <SectionLabel right={<Text variant="caption" tone="muted">{rows.length} {rows.length === 1 ? "workout" : "workouts"}</Text>}>Past workouts</SectionLabel>
+          <SectionLabel right={<Text variant="caption" tone="muted">{rows.length} {rows.length === 1 ? "workout" : "workouts"}</Text>}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
           {rows.map((r) => (
             <Card key={r.id} onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -202,25 +203,25 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
   const dark = useScheme() === "dark";
   const open = () => router.push({ pathname: "/session/[dayId]", params: { dayId: day.id } });
   if (!next.isToday) {
-    const when = next.when === "Catch up" ? "to catch up" : next.when === "Next week" ? "next week" : next.when === "Tomorrow" ? "tomorrow" : `on ${next.when}`;
+    const when = next.when === "Catch up" ? t("screens:tabs.train.toCatchUp") : next.when === "Next week" ? t("screens:tabs.train.nextWeek") : next.when === "Tomorrow" ? "tomorrow" : t("screens:tabs.train.on", { when: next.when });
     return (
       <Card style={{ gap: space.sm }}>
-        <Text variant="label" tone="muted">{next.todayDone ? "Today · Done" : "Today · Rest day"}</Text>
-        <Text variant="title">{next.todayDone ? "Session done" : "Time to recover"}</Text>
-        <Text tone="muted">{next.todayDone ? "Eat well, drink water and sleep. That is where the work pays off." : "Keep meals steady, drink water and aim for 8 hours of sleep."}</Text>
-        <Text variant="bodyStrong">Next: {day.title} {when}</Text>
-        <Button label="View session" variant="secondary" onPress={open} />
+        <Text variant="label" tone="muted">{next.todayDone ? t("screens:tabs.train.todayDone") : t("screens:tabs.train.todayRestDay")}</Text>
+        <Text variant="title">{next.todayDone ? t("screens:tabs.train.sessionDone") : t("screens:tabs.train.timeToRecover")}</Text>
+        <Text tone="muted">{next.todayDone ? t("screens:tabs.train.eatWellDrinkWaterAnd") : t("screens:tabs.train.keepMealsSteadyDrinkWater")}</Text>
+        <Text variant="bodyStrong">{t("screens:tabs.train.next", { title: day.title, when })}</Text>
+        <Button label={t("screens:tabs.train.viewSession")} variant="secondary" onPress={open} />
       </Card>
     );
   }
   const cardio = isCardioDay(day);
   return (
-    <Card onPress={open} accessibilityLabel={`Today’s session: ${day.title}. Opens the session`} style={{ backgroundColor: immersive.bg, gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
+    <Card onPress={open} accessibilityLabel={t("screens:tabs.train.todaySSessionOpensThe", { title: day.title })} style={{ backgroundColor: immersive.bg, gap: space.md, borderWidth: dark ? 1 : 0, borderColor: c.border }}>
       {/* Wraps at large text sizes, so the length pill never runs off the card. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
-        <Text variant="label" style={{ color: immersive.label }}>Today’s session</Text>
+        <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.todaySSession")}</Text>
         <View style={{ paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}>
-          <Text variant="caption" style={{ color: immersive.dim }}>{day.estMinutes} min · {loadLabel(day.load, true)}</Text>
+          <Text variant="caption" style={{ color: immersive.dim }}>{t("screens:tabs.train.min", { estMinutes: day.estMinutes, loadLabel: loadLabel(day.load, true) })}</Text>
         </View>
       </View>
       <Text variant="display" style={{ color: immersive.text }}>{day.title}</Text>
@@ -234,10 +235,10 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
               <Text variant="data" style={{ color: immersive.dim, fontSize: 14 }}>{e.sets} × {exerciseById(e.id)?.unit ? targetText(e.reps, e.id, e.name) : e.reps}</Text>
             </View>
           ))}
-          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: immersive.muted }}>+ {day.exercises.length - 3} more</Text> : null}
+          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: immersive.muted }}>+ {day.exercises.length - 3} {" "}{t("screens:tabs.train.more")}</Text> : null}
         </View>
       )}
-      <Button label="View session" onPress={open} />
+      <Button label={t("screens:tabs.train.viewSession")} onPress={open} />
     </Card>
   );
 }
@@ -250,13 +251,13 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
   const Icon = isOwnDay(item.day) ? Timer : cardio ? Footprints : Dumbbell;
   const today = item.status === "today";
   // "before" sessions are left out of the week (trainWeek), so this is only a fallback.
-  const status = { done: "Done", today: "Today", upcoming: item.weekdayName, missed: "Missed", before: item.weekdayName }[item.status];
+  const status = { done: t("screens:tabs.train.done"), today: "Today", upcoming: item.weekdayName, missed: "Missed", before: item.weekdayName }[item.status];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${item.weekdayName}: ${item.day.title}, ${weekItemDetail(item.day)}. ${status}`}
-      accessibilityHint={item.workoutId ? "Opens the workout" : "Opens the session"}
+      accessibilityHint={item.workoutId ? t("screens:tabs.train.opensTheWorkout") : t("screens:tabs.train.opensTheSession")}
       style={({ pressed }) => [
         { flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "center", gap: stacked ? space.xs : space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: today ? c.accentSoft : c.surface2 },
         pressed && { opacity: 0.75 },
@@ -269,15 +270,15 @@ function WeekRow({ item, onPress }: { item: WeekItem; onPress: () => void }) {
           <Text variant="bodyStrong" numberOfLines={2} style={{ flexShrink: 1 }}>{item.day.title}</Text>
         </View>
         <Text variant="caption" tone="muted">{weekItemDetail(item.day)}</Text>
-        {item.moved ? <Text variant="caption" tone="accent">Moved up from {WEEKDAY_NAMES[item.plannedWeekday - 1]}</Text> : null}
+        {item.moved ? <Text variant="caption" tone="accent">{t("screens:tabs.train.movedUpFrom", { value: WEEKDAY_NAMES[item.plannedWeekday - 1] })}</Text> : null}
       </View>
       {item.status === "done" ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>
           <Check size={14} color={c.onAccent} />
-          <Text variant="caption" style={{ color: c.onAccent, fontFamily: "Geist_600SemiBold" }}>Done</Text>
+          <Text variant="caption" style={{ color: c.onAccent, fontFamily: "Geist_600SemiBold" }}>{t("screens:tabs.train.done")}</Text>
         </View>
       ) : today ? (
-        <Chip label="Today" selected />
+        <Chip label={t("screens:tabs.train.today")} selected />
       ) : item.status === "missed" || item.status === "before" ? (
         <Text variant="caption" tone="muted">{status}</Text>
       ) : stacked ? null : (

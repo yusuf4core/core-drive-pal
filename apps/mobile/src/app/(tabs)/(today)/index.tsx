@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { nextUpSession } from "@4core/core/next-up";
 import { router, useIsFocused } from "expo-router";
 import { useState } from "react";
@@ -52,7 +53,7 @@ export default function TodayScreen() {
     setRefreshing(true);
     const results = await Promise.allSettled([today.refetch(), game.refetch(), plan.refetch(), workouts.refetch(), profile.refetch()]);
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast("Could not refresh. Check your connection.", "error");
+    if (results.some((r) => r.status === "rejected" || ("isError" in r.value && r.value.isError))) toast(t("errors:tabs.today.couldNotRefreshCheckYour"), "error");
   };
 
   // At accessibility text sizes the tiles go one to a row, so no label is cut off. Screen keeps the button's lane clear.
@@ -62,7 +63,7 @@ export default function TodayScreen() {
       <GreetingTitle firstName={profile.data?.first_name} />
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>{todayLabel()}</Text>
       <Card style={{ alignItems: "stretch", gap: space.xl, borderRadius: radius.hero }}>
-        <Text variant="heading">Your 4 Cores</Text>
+        <Text variant="heading">{t("screens:tabs.today.your4Cores")}</Text>
         <CoreRings values={values} settled={!today.loading && focused} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: space.md }}>
           {CORE_ORDER.map(({ key, name }) => (
@@ -70,8 +71,8 @@ export default function TodayScreen() {
               key={key}
               onPress={() => router.push({ pathname: "/core/[id]", params: { id: key } })}
               accessibilityRole="button"
-              accessibilityLabel={`${name}, ${Math.round(values[key])} percent`}
-              accessibilityHint="Shows what fills it"
+              accessibilityLabel={t("screens:tabs.today.percent", { name, value: Math.round(values[key]) })}
+              accessibilityHint={t("screens:tabs.today.showsWhatFillsIt")}
               style={{ width: columns === 1 ? "100%" : "50%", flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs }}
             >
               <CoreIcon core={key} size={30} />
@@ -82,7 +83,7 @@ export default function TodayScreen() {
             </PressableScale>
           ))}
         </View>
-        {empty ? <Text variant="caption" tone="muted">Log food, water or a workout to fill your Cores.</Text> : null}
+        {empty ? <Text variant="caption" tone="muted">{t("screens:tabs.today.logFoodWaterOrA")}</Text> : null}
       </Card>
       {setup?.show ? <GettingStartedCard view={setup} /> : null}
       {plan.isPending ? <NextUpSkeleton /> : <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />}

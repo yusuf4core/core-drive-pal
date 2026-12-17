@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { discoveryProgramme } from "./discovery.ts";
 import { seedTwelveWeekHistory } from "./training-history.ts";
 import type { GoalType, UserProfile } from "./goals.ts";
@@ -93,15 +94,15 @@ export const PROGRAMMES: Programme[] = [
   {
     id: "build-upper-lower",
     goal: "build",
-    name: "Build: 4-day Upper/Lower",
+    get name() { return t("plan:programmes.build4DayUpperLower"); },
     daysPerWeek: 4,
     deloadEvery: 5,
-    summary: "Progressive hypertrophy split. Add 2.5kg upper or 5kg lower when all reps hit at RPE 8 or under. Deload every 5th week.",
+    get summary() { return t("plan:programmes.progressiveHypertrophySplitAdd2"); },
     days: [
       {
         id: "bul-upper-a",
         dayLabel: "Mon",
-        title: "Upper A · Push Focus",
+        get title() { return t("plan:programmes.upperAPushFocus"); },
         estMinutes: 58,
         load: "high",
         exercises: [
@@ -114,7 +115,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "bul-lower-a",
         dayLabel: "Tue",
-        title: "Lower A · Squat Focus",
+        get title() { return t("plan:programmes.lowerASquatFocus"); },
         estMinutes: 64,
         load: "high",
         exercises: [
@@ -127,7 +128,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "bul-upper-b",
         dayLabel: "Thu",
-        title: "Upper B · Pull Focus",
+        get title() { return t("plan:programmes.upperBPullFocus"); },
         estMinutes: 55,
         load: "high",
         exercises: [
@@ -141,7 +142,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "bul-lower-b",
         dayLabel: "Sat",
-        title: "Lower B · Hinge Focus",
+        get title() { return t("plan:programmes.lowerBHingeFocus"); },
         estMinutes: 62,
         load: "high",
         exercises: [
@@ -155,15 +156,15 @@ export const PROGRAMMES: Programme[] = [
   {
     id: "lean-full-body",
     goal: "lean",
-    name: "Lean: 3-day Full Body + Conditioning",
+    get name() { return t("plan:programmes.lean3DayFullBody"); },
     daysPerWeek: 3,
     deloadEvery: 5,
-    summary: "Keep strength high in a calorie deficit with short conditioning finishers. Deload every 5th week.",
+    get summary() { return t("plan:programmes.keepStrengthHighInA"); },
     days: [
       {
         id: "lfb-a",
         dayLabel: "Mon",
-        title: "Full Body A + Intervals",
+        get title() { return t("plan:programmes.fullBodyAIntervals"); },
         estMinutes: 52,
         load: "high",
         exercises: [
@@ -175,7 +176,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "lfb-b",
         dayLabel: "Wed",
-        title: "Full Body B + Tempo",
+        get title() { return t("plan:programmes.fullBodyBTempo"); },
         estMinutes: 50,
         load: "moderate",
         exercises: [
@@ -187,7 +188,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "lfb-c",
         dayLabel: "Fri",
-        title: "Full Body C + Metcon",
+        get title() { return t("plan:programmes.fullBodyCMetcon"); },
         estMinutes: 48,
         load: "high",
         exercises: [
@@ -201,15 +202,15 @@ export const PROGRAMMES: Programme[] = [
   {
     id: "perform-hybrid",
     goal: "perform",
-    name: "Perform: Hybrid Strength + Run",
+    get name() { return t("plan:programmes.performHybridStrengthRun"); },
     daysPerWeek: 4,
     deloadEvery: 5,
-    summary: "Two heavy strength days paired with threshold and aerobic engine work. Deload every 5th week.",
+    get summary() { return t("plan:programmes.twoHeavyStrengthDaysPaired"); },
     days: [
       {
         id: "ph-lower",
         dayLabel: "Mon",
-        title: "Strength Lower",
+        get title() { return t("plan:programmes.strengthLower"); },
         estMinutes: 55,
         load: "high",
         exercises: [
@@ -221,7 +222,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "ph-run-1",
         dayLabel: "Tue",
-        title: "Threshold Run · 8 km",
+        get title() { return t("plan:programmes.thresholdRun8Km"); },
         estMinutes: 42,
         load: "high",
         exercises: [
@@ -231,7 +232,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "ph-upper",
         dayLabel: "Thu",
-        title: "Strength Upper",
+        get title() { return t("plan:programmes.strengthUpper"); },
         estMinutes: 50,
         load: "moderate",
         exercises: [
@@ -243,7 +244,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "ph-run-2",
         dayLabel: "Sat",
-        title: "Long Zone 2 Run · 12 km",
+        get title() { return t("plan:programmes.longZone2Run12"); },
         estMinutes: 68,
         load: "moderate",
         exercises: [
@@ -255,15 +256,15 @@ export const PROGRAMMES: Programme[] = [
   {
     id: "maintain-minimal",
     goal: "maintain",
-    name: "Maintain: 3-day Minimal",
+    get name() { return t("plan:programmes.maintain3DayMinimal"); },
     daysPerWeek: 3,
     deloadEvery: 5,
-    summary: "Minimum effective dose to keep strength, muscle and energy sharp in 40 minutes.",
+    get summary() { return t("plan:programmes.minimumEffectiveDoseToKeep"); },
     days: [
       {
         id: "mm-1",
         dayLabel: "Mon",
-        title: "Squat + Push",
+        get title() { return t("plan:programmes.squatPush"); },
         estMinutes: 40,
         load: "moderate",
         exercises: [
@@ -274,7 +275,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "mm-2",
         dayLabel: "Wed",
-        title: "Hinge + Pull",
+        get title() { return t("plan:programmes.hingePull"); },
         estMinutes: 40,
         load: "moderate",
         exercises: [
@@ -285,7 +286,7 @@ export const PROGRAMMES: Programme[] = [
       {
         id: "mm-3",
         dayLabel: "Fri",
-        title: "Full Body Sharpener",
+        get title() { return t("plan:programmes.fullBodySharpener"); },
         estMinutes: 42,
         load: "moderate",
         exercises: [
@@ -393,14 +394,14 @@ export function est1RM(weightKg: number, reps: number): number {
 }
 
 export function progressionRule(ex: ExerciseTemplate, lastSets: LoggedSet[] | null, week: number): string {
-  if (week > 0 && week % 5 === 0) return "Deload week: drop load 20-30% and stop at RPE 6.";
+  if (week > 0 && week % 5 === 0) return t("plan:programmes.deloadWeekDropLoad20");
   const inc = ex.isLower ? 5 : 2.5;
-  if (!lastSets || lastSets.length === 0) return `Hit all reps at RPE 8 or under to add ${inc} kg next week.`;
+  if (!lastSets || lastSets.length === 0) return t("plan:programmes.hitAllRepsAtRpe", { inc });
   const maxRpe = Math.max(...lastSets.map((s) => s.rpe));
   const targetMin = parseInt(ex.reps, 10) || 6;
   const hitAll = lastSets.every((s) => s.reps >= targetMin);
-  if (hitAll && maxRpe <= 8) return `Ready to progress: add ${inc} kg today (last max RPE ${maxRpe}).`;
-  return `Hold weight and aim for cleaner reps at RPE 8 or under.`;
+  if (hitAll && maxRpe <= 8) return t("plan:programmes.readyToProgressAddKg", { inc, maxRpe });
+  return t("plan:programmes.holdWeightAndAimFor");
 }
 
 export function computeReadiness(m: ReadinessMetrics): { score: number; label: string; color: string } {
@@ -409,10 +410,10 @@ export function computeReadiness(m: ReadinessMetrics): { score: number; label: s
   const hrvPts = Math.min(25, Math.max(0, ((m.hrvMs - 25) / 55) * 25));
   const loadPts = m.lastLoad === "low" ? 15 : m.lastLoad === "moderate" ? 11 : 7;
   const score = Math.round(Math.min(100, Math.max(20, sleepPts + hrPts + hrvPts + loadPts)));
-  if (score >= 82) return { score, label: "Peak", color: "#5802ae" };
-  if (score >= 68) return { score, label: "Ready", color: "#5802ae" };
-  if (score >= 52) return { score, label: "Steady", color: "#ef6003" };
-  return { score, label: "Recover", color: "#eb0448" };
+  if (score >= 82) return { score, label: t("plan:programmes.peak"), color: "#5802ae" };
+  if (score >= 68) return { score, label: t("plan:programmes.ready"), color: "#5802ae" };
+  if (score >= 52) return { score, label: t("plan:programmes.steady"), color: "#ef6003" };
+  return { score, label: t("plan:programmes.recover"), color: "#eb0448" };
 }
 
 export type FuellingPlan = {
@@ -431,25 +432,25 @@ export function buildFuellingPlan(
 ): FuellingPlan {
   const postProtein = Math.round(profile.weightKg * 0.35);
   const preCarbs = day.load === "high" ? "40-60g" : "25-40g";
-  const pre = `60-90 min before: ${preCarbs} carbs plus 20-30g protein (e.g. oats and yogurt, or banana and toast).`;
+  const pre = t("plan:programmes.n6090MinBeforeCarbs", { preCarbs });
 
   let canNote: string;
   if (under16) {
-    canNote = "30-45 min before: skip stim cans (16+ only). Stick to water or non-stim when available.";
+    canNote = t("plan:programmes.n3045MinBeforeSkip");
   } else if (caffeineToday + 180 <= 400 && sessionHour < 14) {
-    canNote = "30-45 min before: one high-stim 4Core can fits your 400mg budget (contains 30g protein, 5g creatine, 180mg caffeine).";
+    canNote = t("plan:programmes.n3045MinBeforeOne");
   } else if (caffeineToday + 60 <= 400 && sessionHour < 16) {
-    canNote = "30-45 min before: go low-stim (60mg) or non-stim to protect sleep and stay under 400mg.";
+    canNote = t("plan:programmes.n3045MinBeforeGo");
   } else {
-    canNote = "Skip caffeine for this session (past cut-off or near 400mg). Go non-stim or water plus whole food.";
+    canNote = t("plan:programmes.skipCaffeineForThisSession");
   }
 
   const intra =
     day.estMinutes > 60
-      ? `Over 60 min (${day.estMinutes} min): sip 500-750ml water with electrolytes during the session.`
-      : `${day.estMinutes} min session: sip 400-500ml plain water between sets.`;
+      ? t("plan:programmes.over60MinMinSip", { estMinutes: day.estMinutes })
+      : t("plan:programmes.minSessionSip400500ml", { estMinutes: day.estMinutes });
 
-  const post = `Within 2 hours: aim for ${postProtein} g protein (0.35 g/kg) plus carbs to refill glycogen.`;
+  const post = t("plan:programmes.within2HoursAimFor", { postProtein });
 
   return { pre, canNote, intra, post };
 }
@@ -482,30 +483,30 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
   const week3: WorkoutEntry[] = [];
   if (todayWd > 1) {
     week3.push(
-      mk("w3-ua", todayWd - 1, 3, "tailored-upper-lower-0", "Upper A", 68, [
+      mk("w3-ua", todayWd - 1, 3, "tailored-upper-lower-0", t("plan:programmes.upperA"), 68, [
         { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 7.5, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
         { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 67.5, reps: 10, rpe: 8, done: true }, { weightKg: 67.5, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "seated-db-press", name: "Seated dumbbell press", isLower: false, sets: [{ weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 10, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8.5, done: true }] },
         { exerciseId: "db-bicep-curl", name: "Alternating dumbbell curl", isLower: false, sets: [{ weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }, { weightKg: 16, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "cable-tricep-pushdown", name: "Cable tricep pushdown", isLower: false, sets: [{ weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 12, rpe: 8, done: true }, { weightKg: 30, reps: 11, rpe: 8, done: true }] },
-      ], ["Barbell bench press 80kg x 8"]),
+      ], [t("plan:programmes.barbellBenchPress80kgX")]),
     );
   }
   if (todayWd > 2) {
     week3.push(
-      mk("w3-la", todayWd - 2, 3, "tailored-upper-lower-1", "Lower A", 66, [
+      mk("w3-la", todayWd - 2, 3, "tailored-upper-lower-1", t("plan:programmes.lowerA"), 66, [
         { exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }, { weightKg: 112.5, reps: 8, rpe: 8, done: true }] },
         { exerciseId: "hack-squat", name: "Machine hack squat", isLower: true, sets: [{ weightKg: 105, reps: 10, rpe: 8, done: true }, { weightKg: 105, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "rdl", name: "Romanian deadlift", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
         { exerciseId: "leg-curl", name: "Seated leg curl", isLower: true, sets: [{ weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }, { weightKg: 47.5, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "calf-raise", name: "Standing calf raise", isLower: true, sets: [{ weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }, { weightKg: 60, reps: 12, rpe: 8, done: true }] },
-      ], ["Back squat 112.5kg x 8", "Romanian deadlift 105kg x 8"]),
+      ], [t("plan:programmes.backSquat1125kgX"), t("plan:programmes.romanianDeadlift105kgX8")]),
     );
   }
   if (todayWd > 4) {
     week3.push(
-      mk("w3-ub", todayWd - 4, 3, "tailored-upper-lower-2", "Upper B", 67, [
+      mk("w3-ub", todayWd - 4, 3, "tailored-upper-lower-2", t("plan:programmes.upperB"), 67, [
         { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 80, reps: 8, rpe: 8, done: true }, { weightKg: 80, reps: 8, rpe: 8, done: true }] },
         { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 70, reps: 10, rpe: 8, done: true }, { weightKg: 70, reps: 10, rpe: 8, done: true }] },
         { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
@@ -516,30 +517,30 @@ export function seedJakeWorkouts(now = new Date()): WorkoutEntry[] {
   return [
     ...seedTwelveWeekHistory(now),
     // Week 1
-    mk("w1-ua", 18, 1, "tailored-upper-lower-0", "Upper A", 66, [
+    mk("w1-ua", 18, 1, "tailored-upper-lower-0", t("plan:programmes.upperA"), 66, [
       { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8, done: true }, { weightKg: 75, reps: 8, rpe: 8.5, done: true }] },
       { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 62.5, reps: 10, rpe: 8, done: true }, { weightKg: 62.5, reps: 10, rpe: 8, done: true }] },
       { exerciseId: "seated-db-press", name: "Seated dumbbell press", isLower: false, sets: [{ weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 10, rpe: 8, done: true }, { weightKg: 24, reps: 9, rpe: 8.5, done: true }] },
     ]),
-    mk("w1-la", 16, 1, "tailored-upper-lower-1", "Lower A", 64, [
+    mk("w1-la", 16, 1, "tailored-upper-lower-1", t("plan:programmes.lowerA"), 64, [
       { exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }, { weightKg: 105, reps: 8, rpe: 8, done: true }] },
       { exerciseId: "rdl", name: "Romanian deadlift", isLower: true, sets: [{ weightKg: 95, reps: 8, rpe: 7.5, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }, { weightKg: 95, reps: 8, rpe: 8, done: true }] },
     ]),
-    mk("w1-ub", 14, 1, "tailored-upper-lower-2", "Upper B", 65, [
+    mk("w1-ub", 14, 1, "tailored-upper-lower-2", t("plan:programmes.upperB"), 65, [
       { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 57.5, reps: 10, rpe: 8, done: true }, { weightKg: 57.5, reps: 10, rpe: 8, done: true }] },
       { exerciseId: "db-bicep-curl", name: "Alternating dumbbell curl", isLower: false, sets: [{ weightKg: 14, reps: 10, rpe: 8, done: true }, { weightKg: 14, reps: 10, rpe: 8, done: true }] },
     ]),
     // Week 2
-    mk("w2-ua", 11, 2, "tailored-upper-lower-0", "Upper A", 67, [
+    mk("w2-ua", 11, 2, "tailored-upper-lower-0", t("plan:programmes.upperA"), 67, [
       { exerciseId: "bench-press", name: "Barbell bench press", isLower: false, sets: [{ weightKg: 77.5, reps: 8, rpe: 7.5, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }, { weightKg: 77.5, reps: 8, rpe: 8, done: true }] },
       { exerciseId: "lat-pulldown", name: "Lat pulldown", isLower: false, sets: [{ weightKg: 65, reps: 10, rpe: 8, done: true }, { weightKg: 65, reps: 10, rpe: 8, done: true }] },
       { exerciseId: "seated-db-press", name: "Seated dumbbell press", isLower: false, sets: [{ weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 9, rpe: 8, done: true }, { weightKg: 26, reps: 8, rpe: 8, done: true }] },
     ]),
-    mk("w2-la", 9, 2, "tailored-upper-lower-1", "Lower A", 65, [
+    mk("w2-la", 9, 2, "tailored-upper-lower-1", t("plan:programmes.lowerA"), 65, [
       { exerciseId: "back-squat", name: "Back squat", isLower: true, sets: [{ weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8, done: true }, { weightKg: 110, reps: 8, rpe: 8.5, done: true }] },
       { exerciseId: "rdl", name: "Romanian deadlift", isLower: true, sets: [{ weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }, { weightKg: 100, reps: 8, rpe: 8, done: true }] },
-    ], ["Back squat 110kg x 8"]),
-    mk("w2-ub", 7, 2, "tailored-upper-lower-2", "Upper B", 66, [
+    ], [t("plan:programmes.backSquat110kgX8")]),
+    mk("w2-ub", 7, 2, "tailored-upper-lower-2", t("plan:programmes.upperB"), 66, [
       { exerciseId: "cable-seated-row", name: "Seated cable row", isLower: false, sets: [{ weightKg: 60, reps: 10, rpe: 7.5, done: true }, { weightKg: 60, reps: 10, rpe: 8, done: true }] },
       { exerciseId: "db-bicep-curl", name: "Alternating dumbbell curl", isLower: false, sets: [{ weightKg: 16, reps: 9, rpe: 8, done: true }, { weightKg: 16, reps: 9, rpe: 8, done: true }] },
     ]),

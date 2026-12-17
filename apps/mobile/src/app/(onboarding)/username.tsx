@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { checkUsername, updateProfile } from "@4core/api";
 import { checkUsernameRules } from "@4core/core/username";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ export default function UsernameScreen() {
     setSkipping(true);
     putOff().catch(() => {
       setSkipping(false);
-      toast("Could not save that. Check your connection.", "error");
+      toast(tx("errors:onboarding.username.couldNotSaveThatCheck"), "error");
     });
   };
 
@@ -41,7 +42,7 @@ export default function UsernameScreen() {
     let live = true;
     const t = setTimeout(() => {
       checkUsername(db, candidate)
-        .then((r) => live && setCheck(r.available ? { state: "available" } : { state: "unavailable", reason: r.reason ?? "Try another." }))
+        .then((r) => live && setCheck(r.available ? { state: "available" } : { state: "unavailable", reason: r.reason ?? tx("screens:onboarding.username.tryAnother") }))
         .catch(() => live && setCheck({ state: "failed" }));
     }, 400);
     return () => {
@@ -57,21 +58,21 @@ export default function UsernameScreen() {
       queryClient.setQueryData(queryKeys.profile(uid), saved);
     } catch (e) {
       const taken = e instanceof Error && /duplicate|unique/i.test(e.message);
-      setCheck(taken ? { state: "unavailable", reason: "That username is taken. Try another." } : { state: "failed" });
+      setCheck(taken ? { state: "unavailable", reason: tx("screens:onboarding.username.thatUsernameIsTakenTry") } : { state: "failed" });
     } finally {
       setBusy(false);
     }
   };
 
-  const hint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : "Letters, numbers and underscores. 3 to 20 characters.";
-  const error = check.state === "unavailable" ? check.reason : check.state === "failed" ? "Could not check that. Try again." : null;
+  const hint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : tx("screens:onboarding.username.lettersNumbersAndUnderscores3");
+  const error = check.state === "unavailable" ? check.reason : check.state === "failed" ? tx("screens:onboarding.username.couldNotCheckThatTry") : null;
 
   return (
-    <AuthLayout title={profile?.first_name ? `Hi ${profile.first_name}` : "Pick a username"} intro="Pick a username. Your squad will see it." back={false}>
-      <TextField label="Username" value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} returnKeyType="go" onSubmitEditing={() => check.state === "available" && !busy && void save()} />
-      <Button label="Continue" onPress={save} loading={busy} disabled={check.state !== "available" || skipping} />
-      <Button label="Skip for now" variant="secondary" onPress={skip} loading={skipping} disabled={busy} />
-      <Button label="Sign out" variant="ghost" onPress={() => void db.auth.signOut()} />
+    <AuthLayout title={profile?.first_name ? tx("screens:onboarding.username.hi", { first_name: profile.first_name }) : tx("screens:onboarding.username.pickAUsername")} intro={tx("screens:onboarding.username.pickAUsernameYourSquad")} back={false}>
+      <TextField label={tx("screens:onboarding.username.username")} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} returnKeyType="go" onSubmitEditing={() => check.state === "available" && !busy && void save()} />
+      <Button label={tx("screens:onboarding.username.continue")} onPress={save} loading={busy} disabled={check.state !== "available" || skipping} />
+      <Button label={tx("screens:onboarding.username.skipForNow")} variant="secondary" onPress={skip} loading={skipping} disabled={busy} />
+      <Button label={tx("screens:onboarding.username.signOut")} variant="ghost" onPress={() => void db.auth.signOut()} />
     </AuthLayout>
   );
 }

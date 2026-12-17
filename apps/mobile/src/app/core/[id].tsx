@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { clampCorePct, ENERGY_FILLS } from "@4core/core/cores";
 import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
@@ -9,18 +10,18 @@ import { useTodayCores } from "@/data/fuel";
 import { Button, space, Text, useColours, type CoreKey } from "@/ui";
 
 const CORES: Record<CoreKey, { name: string; fills: string; action: string; go: () => void }> = {
-  energy: { name: "Energy", fills: ENERGY_FILLS, action: "Log food", go: () => router.replace("/log") },
+  energy: { get name() { return t("screens:core.id.energy"); }, fills: ENERGY_FILLS, get action() { return t("screens:core.id.logFood"); }, go: () => router.replace("/log") },
   performance: {
-    name: "Performance",
-    fills: "Closes when you finish at least half of today’s sets.",
-    action: "Go to Train",
+    get name() { return t("screens:core.id.performance"); },
+    get fills() { return t("screens:core.id.closesWhenYouFinishAt"); },
+    get action() { return t("screens:core.id.goToTrain"); },
     go: () => {
       router.dismissAll();
       router.navigate("/train");
     },
   },
-  hydration: { name: "Hydration", fills: "Water and 4Core cans against your water target.", action: "Add water", go: () => router.replace("/log/water") },
-  recovery: { name: "Recovery", fills: "Last night’s sleep and how well you slept.", action: "Log sleep", go: () => router.replace("/log/sleep") },
+  hydration: { get name() { return t("screens:core.id.hydration"); }, get fills() { return t("screens:core.id.waterAnd4coreCansAgainst"); }, get action() { return t("screens:core.id.addWater"); }, go: () => router.replace("/log/water") },
+  recovery: { get name() { return t("screens:core.id.recovery"); }, get fills() { return t("screens:core.id.lastNightSSleepAnd"); }, get action() { return t("screens:core.id.logSleep"); }, go: () => router.replace("/log/sleep") },
 };
 
 const isCore = (id: unknown): id is CoreKey => typeof id === "string" && id in CORES;
@@ -39,7 +40,7 @@ export default function CoreSheet() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <CoreIcon core={id} size={72} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="display" style={{ color: c.coreText[id] }} accessibilityLabel={`${pct} percent`}>{pct}%</Text>
+          <Text variant="display" style={{ color: c.coreText[id] }} accessibilityLabel={t("screens:core.id.percent", { pct })}>{pct}%</Text>
           {/* Energy shows its two parts below instead. */}
           {id === "energy" ? null : <Text variant="body">{today.cores?.details[id] ?? " "}</Text>}
         </View>

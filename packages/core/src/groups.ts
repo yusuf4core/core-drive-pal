@@ -3,6 +3,7 @@
 // The database keeps the same rules (supabase/migrations/20261219100000_groups.sql); tests/groups.test.mjs checks both.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t } from "./i18n.ts";
 import { sharedPlaces, type Place } from "./league-week.ts";
 import { AVATAR_COLOURS } from "./squad.ts";
 
@@ -15,20 +16,20 @@ export const GROUPS_PER_MEMBER = 10;
 export const GROUPS_A_DAY = 3;
 
 /** "12 of 20". */
-export const groupSize = (members: number) => `${members} of ${GROUP_MAX}`;
+export const groupSize = (members: number) => t("squad:groups.of", { members, GROUP_MAX });
 export const groupFull = (members: number) => members >= GROUP_MAX;
 
 /** A group's colour: one of the avatar colours, each dark enough for white text in both themes. */
 export type GroupColour = (typeof AVATAR_COLOURS)[number];
 export const GROUP_COLOURS: ReadonlyArray<{ hex: GroupColour; label: string }> = [
-  { hex: "#5802ae", label: "Purple" },
-  { hex: "#006699", label: "Blue" },
-  { hex: "#0f766e", label: "Teal" },
-  { hex: "#b84400", label: "Orange" },
-  { hex: "#a3195b", label: "Pink" },
-  { hex: "#3d4fb8", label: "Indigo" },
-  { hex: "#3f7a1f", label: "Green" },
-  { hex: "#8a5a00", label: "Amber" },
+  { hex: "#5802ae", get label() { return t("squad:groups.purple"); } },
+  { hex: "#006699", get label() { return t("squad:groups.blue"); } },
+  { hex: "#0f766e", get label() { return t("squad:groups.teal"); } },
+  { hex: "#b84400", get label() { return t("squad:groups.orange"); } },
+  { hex: "#a3195b", get label() { return t("squad:groups.pink"); } },
+  { hex: "#3d4fb8", get label() { return t("squad:groups.indigo"); } },
+  { hex: "#3f7a1f", get label() { return t("squad:groups.green"); } },
+  { hex: "#8a5a00", get label() { return t("squad:groups.amber"); } },
 ];
 export const DEFAULT_GROUP_COLOUR: GroupColour = "#5802ae";
 export const isGroupColour = (x: unknown): x is GroupColour => GROUP_COLOURS.some((c) => c.hex === x);
@@ -53,7 +54,7 @@ export function parseGroupCode(raw: string): string | null {
 }
 export const groupLink = (code: string) => `https://app.4corefuel.com/group/${code}`;
 export const groupInviteMessage = (name: string, code: string) =>
-  `Join my group “${name}” on 4Core: ${groupLink(code)} or use the code ${code.slice(0, 4)}-${code.slice(4)}.`;
+  t("squad:groups.joinMyGroupOn4core", { name, groupLink: groupLink(code), code: code.slice(0, 4), code2: code.slice(4) });
 
 // ---------------------------------------------------------------- Members
 
@@ -89,5 +90,5 @@ export function groupTable<T extends GroupRow>(rows: readonly T[]): Array<T & Pl
 
 /** The words under a group's name. */
 export function groupSummary(members: number, leader: string | null): string {
-  return leader ? `${groupSize(members)} · Group leader: ${leader}` : groupSize(members);
+  return leader ? t("squad:groups.groupLeader", { groupSize: groupSize(members), leader }) : groupSize(members);
 }

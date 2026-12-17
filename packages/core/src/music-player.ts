@@ -1,13 +1,14 @@
 // The music player in the workout logger: which apps it knows and what each can do, the playlists it offers, and the
 // Spotify rules (links, sign-in, what its answers mean). The app does the talking; nothing here touches the network.
+import { t as tx } from "./i18n.ts";
 import { PLAYLISTS, isPlaceholderLink, suggestPlaylists, type MusicPick, type MusicProvider, type Playlist, type SessionType } from "./music.ts";
 
 export const AUDIO_APPS = [
-  { id: "spotify", label: "Spotify", scheme: "spotify://" },
-  { id: "apple-music", label: "Apple Music", scheme: "music://" },
-  { id: "audible", label: "Audible", scheme: "audible://" },
-  { id: "amazon-music", label: "Amazon Music", scheme: "amznmp3://" },
-  { id: "youtube-music", label: "YouTube Music", scheme: "youtubemusic://" },
+  { id: "spotify", get label() { return tx("train:musicPlayer.spotify"); }, scheme: "spotify://" },
+  { id: "apple-music", get label() { return tx("train:musicPlayer.appleMusic"); }, scheme: "music://" },
+  { id: "audible", get label() { return tx("train:musicPlayer.audible"); }, scheme: "audible://" },
+  { id: "amazon-music", get label() { return tx("train:musicPlayer.amazonMusic"); }, scheme: "amznmp3://" },
+  { id: "youtube-music", get label() { return tx("train:musicPlayer.youtubeMusic"); }, scheme: "youtubemusic://" },
 ] as const;
 export type AudioAppId = (typeof AUDIO_APPS)[number]["id"];
 
@@ -29,10 +30,10 @@ export function capabilityOf(id: AudioAppId, on: CapabilityInput): Capability {
 
 /** What an app can do, as the chooser says it. */
 export function capabilityLine(id: AudioAppId, o: { capability: Capability; installed: boolean; free?: boolean; unavailable?: boolean }): string {
-  if (!o.installed) return "Not on this phone";
+  if (!o.installed) return tx("train:musicPlayer.notOnThisPhone");
   if (o.unavailable) return unavailableText(audioApp(id).label);
-  if (id === "spotify" && o.capability === "control") return o.free ? "Opens the app. Controls need Premium" : "Play, pause and skip here with Premium";
-  return o.capability === "control" ? "Play, pause and skip here" : "Opens the app";
+  if (id === "spotify" && o.capability === "control") return o.free ? tx("train:musicPlayer.opensTheAppControlsNeed") : tx("train:musicPlayer.playPauseAndSkipHere");
+  return o.capability === "control" ? tx("train:musicPlayer.playPauseAndSkipHere2") : tx("train:musicPlayer.opensTheApp");
 }
 
 /** `link` opens the track or episode in the app it came from (OPEN SPOTIFY). Null when there is none. */
@@ -48,9 +49,9 @@ export type PlaylistRow = { playlist: Playlist; label: string };
 export function playlistRows(type: SessionType, picks: MusicPick[], all: readonly Playlist[] = PLAYLISTS): PlaylistRow[] {
   const { suggested: today } = suggestPlaylists(type, [], all);
   const { suggested, remembered, others } = suggestPlaylists(type, picks, all);
-  const rows: PlaylistRow[] = [{ playlist: today, label: remembered && suggested.id === today.id ? "Today’s playlist, and your pick last time" : "Today’s playlist" }];
-  if (remembered && suggested.id !== today.id) rows.push({ playlist: suggested, label: "Your pick last time" });
-  for (const p of others) if (p.id !== today.id) rows.push({ playlist: p, label: "Also suits this session" });
+  const rows: PlaylistRow[] = [{ playlist: today, label: remembered && suggested.id === today.id ? tx("train:musicPlayer.todaySPlaylistAndYour") : tx("train:musicPlayer.todaySPlaylist") }];
+  if (remembered && suggested.id !== today.id) rows.push({ playlist: suggested, label: tx("train:musicPlayer.yourPickLastTime") });
+  for (const p of others) if (p.id !== today.id) rows.push({ playlist: p, label: tx("train:musicPlayer.alsoSuitsThisSession") });
   return rows;
 }
 
@@ -125,7 +126,7 @@ export const spotifyLink = (url: unknown): string | null => (typeof url === "str
 
 /** Spotify's own wording for a link back: approved by its design guidelines, in its capitals. Get Spotify Free when
  * the app is not on the phone, which goes to the store. */
-export const spotifyLinkLabel = (installed: boolean) => (installed ? "OPEN SPOTIFY" : "GET SPOTIFY FREE");
+export const spotifyLinkLabel = (installed: boolean) => (installed ? tx("train:musicPlayer.openSpotify") : tx("train:musicPlayer.getSpotifyFree"));
 
 /** Where Get Spotify Free goes. */
 export const SPOTIFY_STORE = { ios: "https://apps.apple.com/app/id324684580", android: "https://play.google.com/store/apps/details?id=com.spotify.music" } as const;
@@ -172,24 +173,24 @@ export function spotifyProblem(status: number, json: unknown): MusicProblemKind 
 }
 
 /** A member who is not on Spotify's allowlist. Not an error: the app still opens. */
-export const unavailableText = (app: string) => `${app} isn’t available for your account yet`;
+export const unavailableText = (app: string) => tx("train:musicPlayer.isnTAvailableForYour", { app });
 
 /** What to tell the member. */
 export function problemText(kind: MusicProblemKind, app: string): string {
   switch (kind) {
     case "premium":
-      return `Controls need ${app} Premium. You can still open ${app}.`;
+      return tx("train:musicPlayer.controlsNeedPremiumYouCan", { app });
     case "no-device":
-      return `Opening ${app}. Start a song, then come back.`;
+      return tx("train:musicPlayer.openingStartASongThen", { app });
     case "signed-out":
-      return `Connect ${app} again to control it here.`;
+      return tx("train:musicPlayer.connectAgainToControlIt", { app });
     case "not-invited":
       return unavailableText(app);
     case "busy":
-      return `${app} is busy. Try again in a moment.`;
+      return tx("train:musicPlayer.isBusyTryAgainIn", { app });
     case "offline":
-      return "No connection. Try again in a moment.";
+      return tx("train:musicPlayer.noConnectionTryAgainIn");
     case "refused":
-      return `${app} could not do that.`;
+      return tx("train:musicPlayer.couldNotDoThat", { app });
   }
 }

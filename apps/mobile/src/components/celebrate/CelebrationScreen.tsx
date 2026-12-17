@@ -1,4 +1,5 @@
 // One full-screen moment: a league result, a level, a streak or new badges.
+import { t as tx } from "@/lib/i18n";
 import { celebrationText, type Celebration } from "@4core/core/celebrations";
 import { BADGES } from "@4core/core/game";
 import { Compass, Dumbbell, Flame, Salad, Share2, Users } from "lucide-react-native";
@@ -29,7 +30,7 @@ function MedalBadge({ x, size }: { x: Celebration; size: number }) {
   const number = x.kind === "level" ? x.level : x.kind === "streak" ? x.days : null;
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-      <View style={StyleSheet.absoluteFill}><Badge art={medalArt(medal)} size={size} sheen name={`medal-${medal}`} /></View>
+      <View style={StyleSheet.absoluteFill}><Badge art={medalArt(medal)} size={size} sheen name={tx("screens:celebrate.celebrationScreen.medal", { medal })} /></View>
       {number !== null ? <Text allowFontScaling={false} style={{ fontFamily: "Saira_700Bold", fontSize: size * 0.28, lineHeight: size * 0.38, color: fixed.white }}>{number}</Text> : Icon ? <Icon size={size * 0.32} strokeWidth={2} color={fixed.white} /> : null}
     </View>
   );
@@ -86,8 +87,8 @@ export function CelebrationScreen({ x, onDone, onShare }: Props) {
         </Animated.View>
       </ScrollView>
       <View style={{ gap: space.md, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.xl) }}>
-        {x.kind === "league" ? <Button label="Share" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={onShare} /> : null}
-        <Button label="Continue" onPress={onDone} />
+        {x.kind === "league" ? <Button label={tx("screens:celebrate.celebrationScreen.share")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={onShare} /> : null}
+        <Button label={tx("screens:celebrate.celebrationScreen.continue")} onPress={onDone} />
       </View>
       {look.confetti && !still ? <Confetti colours={colours} delay={750} /> : null}
     </Animated.View>

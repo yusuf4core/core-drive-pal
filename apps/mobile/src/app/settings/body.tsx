@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { updateProfile } from "@4core/api";
 import { BODY_RESPONSES } from "@4core/core/body-response";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,18 +26,18 @@ export default function BodyResponseScreen() {
       client.setQueryData(key, await updateProfile(db, { body_response: id }));
     } catch {
       client.setQueryData(key, profile);
-      toast("Could not save. Check your connection.", "error");
+      toast(t("errors:settings.body.couldNotSaveCheckYour"), "error");
     }
   };
   return (
-    <Screen header={<Header title="Your body" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title={t("screens:settings.body.yourBody")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.body.back")} onPress={() => router.back()} />} />}>
       <View style={{ gap: space.sm }}>
         <BodyResponseHeading />
         <ListGroup>
           {BODY_RESPONSES.map((r) => <ListRow key={r.id} label={r.label} selected={profile?.body_response === r.id} onPress={() => void pick(r.id)} />)}
         </ListGroup>
       </View>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>This sets your starting calories. Your training plan stays the same.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.body.thisSetsYourStartingCalories")}</Text>
     </Screen>
   );
 }

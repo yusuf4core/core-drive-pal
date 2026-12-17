@@ -1,4 +1,5 @@
 // “Know your best lifts?” from Progress. Typed-in lifts fill the muscle map but never earn XP; logged sets do.
+import { t } from "@/lib/i18n";
 import { knownLiftsFromForm, type KnownLiftForm } from "@4core/core/muscle-map";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -23,16 +24,16 @@ export default function BestLiftsScreen() {
     if (Object.keys(checked.errors).length) return;
     save.mutate(checked.lifts, {
       onSuccess: () => {
-        toast("Saved. Your map is updated.");
+        toast(t("screens:progress.bestLifts.savedYourMapIsUpdated"));
         router.back();
       },
-      onError: () => toast("Could not save. Check your connection.", "error"),
+      onError: () => toast(t("errors:progress.bestLifts.couldNotSaveCheckYour"), "error"),
     });
   };
 
   return (
-    <SheetScreen numberPad title="Know your best lifts?" subtitle="A recent best, within the last 3 months" footer={<Button label="Save" onPress={submit} loading={save.isPending} />}>
-      <Text tone="muted">These fill your map now. Log the lifts in a workout to earn XP for new levels.</Text>
+    <SheetScreen numberPad title={t("screens:progress.bestLifts.knowYourBestLifts")} subtitle={t("screens:progress.bestLifts.aRecentBestWithinThe")} footer={<Button label={t("screens:progress.bestLifts.save")} onPress={submit} loading={save.isPending} />}>
+      <Text tone="muted">{t("screens:progress.bestLifts.theseFillYourMapNow")}</Text>
       <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setForm(next); }} errors={errors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
     </SheetScreen>
   );

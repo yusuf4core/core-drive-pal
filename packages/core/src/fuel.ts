@@ -1,5 +1,6 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
+import { t as tx } from "./i18n.ts";
 import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
 import { importedKcalAdded, type DailyTargets, type UserProfile } from "./goals.ts";
@@ -12,10 +13,10 @@ import { fmtPortion, massUnitOf, parseServingLabel, servingsCount, servingsText,
 
 export type Slot = "breakfast" | "lunch" | "dinner" | "snacks";
 export const SLOTS: Array<{ id: Slot; label: string }> = [
-  { id: "breakfast", label: "Breakfast" },
-  { id: "lunch", label: "Lunch" },
-  { id: "dinner", label: "Dinner" },
-  { id: "snacks", label: "Snacks" },
+  { id: "breakfast", get label() { return tx("fuel:fuel.breakfast"); } },
+  { id: "lunch", get label() { return tx("fuel:fuel.lunch"); } },
+  { id: "dinner", get label() { return tx("fuel:fuel.dinner"); } },
+  { id: "snacks", get label() { return tx("fuel:fuel.snacks"); } },
 ];
 
 export const slotLabel = (slot: Slot) => SLOTS.find((s) => s.id === slot)?.label ?? "Snacks";
@@ -176,7 +177,7 @@ export function draftTotal(d: FoodDraft): string | null {
  * Quick adds have no portion, so they say so.
  */
 export function entryPortion(e: Pick<LogEntry, "servingLabel" | "qty" | "unit" | "amount"> & Partial<Pick<LogEntry, "servingGrams" | "source" | "kind" | "name">>): string {
-  if (e.source === "quick-add") return "Quick add";
+  if (e.source === "quick-add") return tx("fuel:fuel.quickAdd");
   if (e.unit === "g" || e.unit === "ml") return `${fmtPortion(e.amount ?? e.qty)} ${e.unit}`;
   const unit = massUnitOf(e.servingLabel, e.kind === "4core");
   return servingsText(e.servingLabel, e.qty, e.servingGrams && e.servingGrams > 0 ? { mass: e.servingGrams, unit } : undefined);
@@ -229,8 +230,8 @@ export function draftFoodChanged(d: FoodDraft): boolean {
 
 export function draftErrors(d: FoodDraft): { name: string | null; amount: string | null } {
   return {
-    name: d.name.trim() ? null : "Add a name",
-    amount: d.amount > 0 && d.amount <= (d.unit === "serving" ? 50 : 5000) ? null : d.unit === "serving" ? "Enter 0.1 to 50 servings" : `Enter 1 to 5000 ${d.unit}`,
+    name: d.name.trim() ? null : tx("fuel:fuel.addAName"),
+    amount: d.amount > 0 && d.amount <= (d.unit === "serving" ? 50 : 5000) ? null : d.unit === "serving" ? tx("fuel:fuel.enter01To50") : tx("fuel:fuel.enter1To5000", { unit: d.unit }),
   };
 }
 
@@ -378,10 +379,10 @@ const matches = (hay: string, terms: string[]) => {
   return terms.every((t) => h.includes(t));
 };
 
-const entryDetail = (e: LogEntry) => `${entryPortion(e)} · ${Math.round(e.nutrients.kcal)} kcal`;
+const entryDetail = (e: LogEntry) => tx("fuel:fuel.kcal", { entryPortion: entryPortion(e), kcal: Math.round(e.nutrients.kcal) });
 const mealDetail = (m: SavedMeal) => {
   const t = mealTotals(m.items);
-  return `${m.items.length} ${m.items.length === 1 ? "item" : "items"} · ${t.kcal} kcal · ${t.protein} g protein`;
+  return tx("fuel:fuel.itemKcalGProtein", { count: m.items.length, kcal: t.kcal, protein: t.protein });
 };
 
 /** With no query: recent foods, then saved meals. */
@@ -395,7 +396,7 @@ export function logSheetStart(input: { log: LogEntry[]; savedMeals: SavedMeal[] 
 /** Where a food came from: the member’s own foods, our 4Core foods, or Open Food Facts. */
 export type FoodOrigin = "own" | "4core" | "off";
 
-export const FOOD_ORIGIN_LABEL: Record<FoodOrigin, string> = { own: "Your food", "4core": "4Core", off: "Open Food Facts" };
+export const FOOD_ORIGIN_LABEL: Record<FoodOrigin, string> = { get own() { return tx("fuel:fuel.yourFood"); }, "4core": "4Core", get off() { return tx("fuel:fuel.openFoodFacts"); } };
 
 /** The origin of a food from its id: "saved:<uuid>" is the member’s own, "off-<code>" or "off:<code>" Open Food Facts. */
 export function foodOrigin(id: string): FoodOrigin {
@@ -433,7 +434,7 @@ export function logSheetSearch(query: string, input: { log: LogEntry[]; savedMea
     for (const food of list) {
       if (n >= limit || names.has(food.name.toLowerCase()) || !matches(`${food.name} ${food.brand ?? ""} ${food.barcode ?? ""}`, terms)) continue;
       names.add(food.name.toLowerCase());
-      out.push({ kind: "food", id: food.id, title: food.name, detail: `${food.brand ? `${food.brand} · ` : ""}${spaceUnits(food.servingLabel)} · ${nutrientsForItem(food, "serving", 1).kcal} kcal · ${FOOD_ORIGIN_LABEL[foodOrigin(food.id)]}`, food, shared });
+      out.push({ kind: "food", id: food.id, title: food.name, detail: tx("fuel:fuel.kcal2", { value: food.brand ? `${food.brand} · ` : "", spaceUnits: spaceUnits(food.servingLabel), kcal: nutrientsForItem(food, "serving", 1).kcal, value2: FOOD_ORIGIN_LABEL[foodOrigin(food.id)] }), food, shared });
       n++;
     }
   };
@@ -442,7 +443,7 @@ export function logSheetSearch(query: string, input: { log: LogEntry[]; savedMea
   let ex = 0;
   for (const e of EXERCISES) {
     if (ex >= 5 || !matches(e.name, terms)) continue;
-    out.push({ kind: "exercise", id: e.id, title: e.name, detail: `Exercise · ${e.equipment}`, exerciseId: e.id });
+    out.push({ kind: "exercise", id: e.id, title: e.name, detail: tx("fuel:fuel.exercise", { equipment: e.equipment }), exerciseId: e.id });
     ex++;
   }
   return out.slice(0, 24);
@@ -463,8 +464,8 @@ export function quickAddErrors(input: QuickAddInput): { kcal: string | null; mac
   const kcal = parse(input.kcal);
   const macros = [input.protein, input.carbs, input.fat].map(parse);
   return {
-    kcal: !input.kcal.trim() ? "Enter calories" : !(kcal > 0 && kcal <= 5000) ? "Enter 1 to 5000 kcal" : null,
-    macros: macros.some((m) => !(m >= 0 && m <= 500)) ? "Macros must be 0 to 500 g" : null,
+    kcal: !input.kcal.trim() ? tx("fuel:fuel.enterCalories") : !(kcal > 0 && kcal <= 5000) ? tx("fuel:fuel.enter1To5000Kcal") : null,
+    macros: macros.some((m) => !(m >= 0 && m <= 500)) ? tx("fuel:fuel.macrosMustBe0To") : null,
   };
 }
 
@@ -473,7 +474,7 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
   const errors = quickAddErrors(input);
   if (errors.kcal || errors.macros) return null;
   const perServing: Nutrients = { ...emptyNutrients(), kcal: Math.round(parse(input.kcal)), protein: parse(input.protein), carbs: parse(input.carbs), fat: parse(input.fat) };
-  return finish({ name: input.name?.trim() || "Quick add", kind: "food", servingLabel: "Quick add", perServing, unit: "serving", amount: 1, source: "quick-add", shared: false });
+  return finish({ name: input.name?.trim() || tx("fuel:fuel.quickAdd"), kind: "food", servingLabel: tx("fuel:fuel.quickAdd"), perServing, unit: "serving", amount: 1, source: "quick-add", shared: false });
 }
 
 // ---------------------------------------------------------------- Water
@@ -481,7 +482,7 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
 export const WATER_QUICK_ML = [250, 500] as const;
 
 export function waterAmountError(ml: number): string | null {
-  return Number.isFinite(ml) && ml >= 50 && ml <= 2000 ? null : "Enter 50 to 2000 ml";
+  return Number.isFinite(ml) && ml >= 50 && ml <= 2000 ? null : tx("fuel:fuel.enter50To2000Ml");
 }
 
 // ---------------------------------------------------------------- Barcodes
@@ -601,9 +602,9 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     details: {
       energy: detail("energy"),
       // Rest days are not logged in the app yet, so a rest day reads as a rest day.
-      performance: input.workoutLoggedToday ? "Session done" : input.trainingDay ? "Training day. Log your workout" : "Rest day",
+      performance: input.workoutLoggedToday ? tx("fuel:fuel.sessionDone") : input.trainingDay ? tx("fuel:fuel.trainingDayLogYourWorkout") : tx("fuel:fuel.restDay"),
       hydration: detail("hydration"),
-      recovery: input.sleep ? detail("recovery") : "Log last night’s sleep",
+      recovery: input.sleep ? detail("recovery") : tx("fuel:fuel.logLastNightSSleep"),
     },
   };
 }

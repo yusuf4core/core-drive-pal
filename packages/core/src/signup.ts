@@ -1,5 +1,6 @@
 // Sign-up rules shared by the apps: name, email, password and the 16+ age gate. Pure: no imports.
 // The database enforces the same age floor (profiles_minimum_age), so this check is for a friendly message first.
+import { t } from "./i18n.ts";
 
 export const ACCOUNT_MIN_AGE = 16;
 export const PASSWORD_MIN_LENGTH = 8;
@@ -35,18 +36,18 @@ export function validateSignUp(input: SignUpInput, today: Date = new Date()): Si
   const firstName = input.firstName.trim();
   const email = input.email.trim().toLowerCase();
 
-  if (!firstName) errors.firstName = "Add your first name.";
-  else if (firstName.length > FIRST_NAME_MAX_LENGTH) errors.firstName = `Use ${FIRST_NAME_MAX_LENGTH} characters or fewer.`;
+  if (!firstName) errors.firstName = t("errors:signup.addYourFirstName");
+  else if (firstName.length > FIRST_NAME_MAX_LENGTH) errors.firstName = t("errors:signup.useCharactersOrFewer", { FIRST_NAME_MAX_LENGTH });
 
-  if (!EMAIL.test(email)) errors.email = "Enter a valid email.";
+  if (!EMAIL.test(email)) errors.email = t("errors:signup.enterAValidEmail");
 
-  if (input.password.length < PASSWORD_MIN_LENGTH) errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+  if (input.password.length < PASSWORD_MIN_LENGTH) errors.password = t("errors:signup.useAtLeastCharacters", { PASSWORD_MIN_LENGTH });
 
   const { day, month, year } = input.dateOfBirth;
   const dateOfBirth = parseDateOfBirth(day, month, year);
   let underAge = false;
-  if (!dateOfBirth) errors.dateOfBirth = "Enter a real date, like 14 03 2004.";
-  else if (dateOfBirth > localKey(today)) errors.dateOfBirth = "That date is in the future.";
+  if (!dateOfBirth) errors.dateOfBirth = t("errors:signup.enterARealDateLike");
+  else if (dateOfBirth > localKey(today)) errors.dateOfBirth = t("errors:signup.thatDateIsInThe");
   else if (ageOn(dateOfBirth, today) < ACCOUNT_MIN_AGE) underAge = true;
 
   if (underAge || Object.keys(errors).length > 0) return { ok: false, underAge, errors };

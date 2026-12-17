@@ -1,4 +1,5 @@
 // Edit profile: photo, name, username, bio. The photo and bio are checked before friends see them.
+import { t as tx } from "@/lib/i18n";
 import { checkUsername, updateProfile } from "@4core/api";
 import { FIRST_NAME_MAX_LENGTH } from "@4core/core/signup";
 import { BIO_MAX } from "@4core/core/moderation";
@@ -48,7 +49,7 @@ export default function ProfileSettingsScreen() {
     let live = true;
     const t = setTimeout(() => {
       checkUsername(db, candidate)
-        .then((r) => live && setCheck(r.available ? { state: "available" } : { state: "unavailable", reason: r.reason ?? "Try another." }))
+        .then((r) => live && setCheck(r.available ? { state: "available" } : { state: "unavailable", reason: r.reason ?? tx("screens:settings.profile.tryAnother") }))
         .catch(() => live && setCheck({ state: "failed" }));
     }, 400);
     return () => {
@@ -73,7 +74,7 @@ export default function ProfileSettingsScreen() {
         const { data, error } = await db.functions.invoke<{ ok: boolean; reason?: string }>("squad", { body: { action: "bio", bio: bio.trim() } });
         if (error || !data) throw new Error("Could not save your bio. Check your connection.");
         if (!data.ok) {
-          toast(data.reason ?? "That bio can’t be used.", "error");
+          toast(data.reason ?? tx("errors:settings.profile.thatBioCanTBe"), "error");
           return;
         }
       }
@@ -81,39 +82,39 @@ export default function ProfileSettingsScreen() {
       setUsername(null);
       setBio(null);
       haptic.success();
-      toast("Profile saved.");
+      toast(tx("screens:settings.profile.profileSaved"));
       await refresh();
     } catch (e) {
       const taken = e instanceof Error && /duplicate|unique/i.test(e.message);
-      if (taken) setCheck({ state: "unavailable", reason: "That username is taken. Try another." });
-      else toast(e instanceof Error ? e.message : "That didn’t work. Try again.", "error");
+      if (taken) setCheck({ state: "unavailable", reason: tx("screens:settings.profile.thatUsernameIsTakenTry") });
+      else toast(e instanceof Error ? e.message : tx("errors:settings.profile.thatDidnTWorkTry"), "error");
     } finally {
       setBusy(false);
     }
   };
 
-  const usernameHint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : "Letters, numbers and underscores. 3 to 20 characters.";
-  const usernameError = check.state === "unavailable" ? check.reason : check.state === "failed" ? "Could not check that. Try again." : null;
+  const usernameHint = check.state === "checking" ? "Checking." : check.state === "available" ? "Available." : tx("screens:settings.profile.lettersNumbersAndUnderscores3");
+  const usernameError = check.state === "unavailable" ? check.reason : check.state === "failed" ? tx("screens:settings.profile.couldNotCheckThatTry") : null;
 
   // First name, then username. Return on the username closes the keyboard; the bio takes new lines.
   const field = useFieldChain(2, () => undefined, "done");
   return (
-    <Screen header={<Header title="Edit profile" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title={tx("screens:settings.profile.editProfile")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={tx("screens:settings.profile.back")} onPress={() => router.back()} />} />}>
       <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }}>
-        <Pressable onPress={photoOptions} disabled={photoBusy} accessibilityRole="button" accessibilityLabel={profile?.avatar_path ? "Profile photo. Change or remove it" : "Add a profile photo"} style={({ pressed }) => ({ opacity: pressed || photoBusy ? 0.6 : 1 })}>
+        <Pressable onPress={photoOptions} disabled={photoBusy} accessibilityRole="button" accessibilityLabel={profile?.avatar_path ? tx("screens:settings.profile.profilePhotoChangeOrRemove") : tx("screens:settings.profile.addAProfilePhoto")} style={({ pressed }) => ({ opacity: pressed || photoBusy ? 0.6 : 1 })}>
           <Avatar name={profile?.first_name ?? null} username={profile?.username} path={profile?.avatar_status === "approved" ? (profile.avatar_path ?? null) : null} size={104} />
         </Pressable>
-        <Button label={photoBusy ? "Checking your photo" : profile?.avatar_path ? "Change photo" : "Add photo"} variant="ghost" loading={photoBusy} onPress={photoOptions} />
-        <Text variant="caption" tone="muted" align="center">Friends see your photo once it’s been checked.</Text>
+        <Button label={photoBusy ? tx("screens:settings.profile.checkingYourPhoto") : profile?.avatar_path ? tx("screens:settings.profile.changePhoto") : tx("screens:settings.profile.addPhoto")} variant="ghost" loading={photoBusy} onPress={photoOptions} />
+        <Text variant="caption" tone="muted" align="center">{tx("screens:settings.profile.friendsSeeYourPhotoOnce")}</Text>
       </View>
       <ListGroup>
         <View style={{ padding: space.md, gap: space.md }}>
-          <TextField label="First name" value={shownName} onChangeText={setName} maxLength={FIRST_NAME_MAX_LENGTH} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
-          <TextField label="Username" value={shownUsername} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" {...field(1)} maxLength={20} hint={usernameChanged ? usernameHint : "Friends find you by this."} error={usernameError} />
-          <TextField label="Bio" value={shownBio} onChangeText={setBio} maxLength={BIO_MAX} multiline placeholder="Training for my first hybrid race." hint={`${shownBio.length} of ${BIO_MAX}`} />
+          <TextField label={tx("screens:settings.profile.firstName")} value={shownName} onChangeText={setName} maxLength={FIRST_NAME_MAX_LENGTH} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
+          <TextField label={tx("screens:settings.profile.username")} value={shownUsername} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" {...field(1)} maxLength={20} hint={usernameChanged ? usernameHint : tx("screens:settings.profile.friendsFindYouByThis")} error={usernameError} />
+          <TextField label={tx("screens:settings.profile.bio")} value={shownBio} onChangeText={setBio} maxLength={BIO_MAX} multiline placeholder={tx("screens:settings.profile.trainingForMyFirstHybrid")} hint={tx("screens:settings.profile.of", { shownBio: shownBio.length, BIO_MAX })} />
         </View>
       </ListGroup>
-      <Button label="Save" onPress={() => void save()} loading={busy} disabled={!changed || (usernameChanged && check.state !== "available")} />
+      <Button label={tx("screens:settings.profile.save")} onPress={() => void save()} loading={busy} disabled={!changed || (usernameChanged && check.state !== "available")} />
     </Screen>
   );
 }

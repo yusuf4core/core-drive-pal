@@ -9,6 +9,7 @@
 // supabase/migrations/20261231091500_one_on_ones.sql keeps the same limits, and game-sync the same scores.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t } from "./i18n.ts";
 import { challengeDates, challengeEndsOn, challengeTimeLeft, type ChallengeDay } from "./challenges.ts";
 import { XP_RULES } from "./game.ts";
 
@@ -26,10 +27,10 @@ export type OneOnOneMetricInfo = {
 };
 
 export const ONE_ON_ONE_METRICS: readonly OneOnOneMetricInfo[] = [
-  { id: "cores", title: "Cores closed", how: "Every core you close counts, up to 4 a day.", unit: "cores" },
-  { id: "workouts", title: "Workouts finished", how: "Every workout you finish counts.", unit: "workouts" },
-  { id: "perfect-days", title: "Perfect days", how: "A day you close all 4 Cores counts.", unit: "perfect days" },
-  { id: "steps", title: "Steps", how: "Every step from your health app counts.", unit: "steps", needsHealth: true },
+  { id: "cores", get title() { return t("squad:oneOnOne.coresClosed"); }, get how() { return t("squad:oneOnOne.everyCoreYouCloseCounts"); }, unit: "cores" },
+  { id: "workouts", get title() { return t("squad:oneOnOne.workoutsFinished"); }, get how() { return t("squad:oneOnOne.everyWorkoutYouFinishCounts"); }, unit: "workouts" },
+  { id: "perfect-days", get title() { return t("squad:oneOnOne.perfectDays"); }, get how() { return t("squad:oneOnOne.aDayYouCloseAll"); }, get unit() { return t("squad:oneOnOne.perfectDays2"); } },
+  { id: "steps", get title() { return t("squad:oneOnOne.steps"); }, get how() { return t("squad:oneOnOne.everyStepFromYourHealth"); }, unit: "steps", needsHealth: true },
 ];
 
 export const oneOnOneMetric = (id: string): OneOnOneMetricInfo | null => ONE_ON_ONE_METRICS.find((m) => m.id === id) ?? null;
@@ -123,7 +124,7 @@ export const holdsPlace = (stage: OneOnOneStage, sentByMe: boolean) => stage ===
 
 /** "6 days left", "Ends today", "Result soon", for the live card. */
 export function oneOnOneTimeLeft(stage: OneOnOneStage, startsOn: string | null, today: string): string {
-  if (stage === "finishing") return "Result soon";
+  if (stage === "finishing") return t("squad:oneOnOne.resultSoon");
   if (stage !== "live" || !startsOn) return "";
   return challengeTimeLeft(startsOn, today);
 }
@@ -133,9 +134,9 @@ export function inviteTimeLeft(sentAt: number, now: number): string {
   const ms = inviteExpiresAt(sentAt) - now;
   if (ms <= 0) return "Expired";
   const hours = Math.floor(ms / HOUR);
-  if (hours >= 1) return `Expires in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  if (hours >= 1) return t("squad:oneOnOne.expiresInHour", { count: hours });
   const minutes = Math.max(1, Math.ceil(ms / 60_000));
-  return `Expires in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  return t("squad:oneOnOne.expiresInMinute", { count: minutes });
 }
 
 /** "18 cores", "1 workout", "12,480 steps". */
@@ -148,15 +149,15 @@ export function scoreText(metric: OneOnOneMetric, score: number): string {
 
 /** The result line on the card: "You won", "Sam won", "A draw". */
 export function resultTitle(outcome: OneOnOneOutcome, theirName: string): string {
-  return outcome === "draw" ? "A draw" : outcome === "win" ? "You won" : `${theirName} won`;
+  return outcome === "draw" ? t("squad:oneOnOne.aDraw") : outcome === "win" ? t("squad:oneOnOne.youWon") : t("squad:oneOnOne.won", { theirName });
 }
 
 /** What the member earned, in one line: "+40 XP: win and finish", "+20 XP for finishing", or what to do next time. */
 export function awardLine(outcome: OneOnOneOutcome, mine: number, xp = ONE_ON_ONE_XP): string {
   const a = oneOnOneAwards(outcome, mine);
-  if (a.win) return `+${xp.win + xp.finish} XP for the win`;
-  if (a.finish) return `+${xp.finish} XP for finishing`;
-  return "Count one to earn XP next time.";
+  if (a.win) return t("squad:oneOnOne.xpForTheWin", { value: xp.win + xp.finish });
+  if (a.finish) return t("squad:oneOnOne.xpForFinishing", { finish: xp.finish });
+  return t("squad:oneOnOne.countOneToEarnXp");
 }
 
 export type Person = {
@@ -185,28 +186,28 @@ export function canChallenge(x: {
   metric: OneOnOneMetric;
 }): ChallengeCheck {
   const { me, them } = x;
-  if (x.blocked) return { ok: false, reason: "You can’t challenge this member." };
-  if (!me.squadOn) return { ok: false, reason: "Turn Squad on first." };
-  if (me.suspended) return { ok: false, reason: "Your Squad account is paused for now." };
-  if (!them.squadOn) return { ok: false, reason: me.minor || them.minor ? "They need to turn Squad on first." : "They don’t have Squad on." };
+  if (x.blocked) return { ok: false, reason: t("squad:oneOnOne.youCanTChallengeThis") };
+  if (!me.squadOn) return { ok: false, reason: t("squad:oneOnOne.turnSquadOnFirst") };
+  if (me.suspended) return { ok: false, reason: t("squad:oneOnOne.yourSquadAccountIsPaused") };
+  if (!them.squadOn) return { ok: false, reason: me.minor || them.minor ? t("squad:oneOnOne.theyNeedToTurnSquad") : t("squad:oneOnOne.theyDonTHaveSquad") };
   // Under 18s: accepted friends only. Everyone else: friends too, so nobody is challenged by a stranger.
-  if (x.friendship !== "accepted") return { ok: false, reason: me.minor || them.minor ? "Under 18s can only challenge friends who have accepted." : "You can only challenge friends." };
-  if (x.pairActive) return { ok: false, reason: "You already have a 1v1 on with them." };
-  if (me.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: `You have ${ONE_ON_ONE_ACTIVE_MAX} 1v1s on. Finish one first.` };
-  if (them.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: `They have ${ONE_ON_ONE_ACTIVE_MAX} 1v1s on already.` };
+  if (x.friendship !== "accepted") return { ok: false, reason: me.minor || them.minor ? t("squad:oneOnOne.under18sCanOnlyChallenge") : t("squad:oneOnOne.youCanOnlyChallengeFriends") };
+  if (x.pairActive) return { ok: false, reason: t("squad:oneOnOne.youAlreadyHaveA1v1") };
+  if (me.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: t("squad:oneOnOne.youHave1v1sOnFinish", { ONE_ON_ONE_ACTIVE_MAX }) };
+  if (them.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: t("squad:oneOnOne.theyHave1v1sOnAlready", { ONE_ON_ONE_ACTIVE_MAX }) };
   const info = oneOnOneMetric(x.metric);
-  if (!info) return { ok: false, reason: "That challenge isn’t available." };
-  if (info.needsHealth && !(me.healthConnected && them.healthConnected)) return { ok: false, reason: "Steps needs a health app connected on both phones." };
+  if (!info) return { ok: false, reason: t("squad:oneOnOne.thatChallengeIsnTAvailable") };
+  if (info.needsHealth && !(me.healthConnected && them.healthConnected)) return { ok: false, reason: t("squad:oneOnOne.stepsNeedsAHealthApp") };
   return { ok: true };
 }
 
 /** Whether the invited member can accept now. */
 export function canAccept(stage: OneOnOneStage, me: Pick<Person, "squadOn" | "suspended" | "active">): ChallengeCheck {
-  if (stage === "expired") return { ok: false, reason: "This invite has expired." };
-  if (stage !== "invited") return { ok: false, reason: "This invite isn’t open any more." };
-  if (!me.squadOn) return { ok: false, reason: "Turn Squad on first." };
-  if (me.suspended) return { ok: false, reason: "Your Squad account is paused for now." };
-  if (me.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: `You have ${ONE_ON_ONE_ACTIVE_MAX} 1v1s on. Finish one first.` };
+  if (stage === "expired") return { ok: false, reason: t("squad:oneOnOne.thisInviteHasExpired") };
+  if (stage !== "invited") return { ok: false, reason: t("squad:oneOnOne.thisInviteIsnTOpen") };
+  if (!me.squadOn) return { ok: false, reason: t("squad:oneOnOne.turnSquadOnFirst") };
+  if (me.suspended) return { ok: false, reason: t("squad:oneOnOne.yourSquadAccountIsPaused") };
+  if (me.active >= ONE_ON_ONE_ACTIVE_MAX) return { ok: false, reason: t("squad:oneOnOne.youHave1v1sOnFinish", { ONE_ON_ONE_ACTIVE_MAX }) };
   return { ok: true };
 }
 
@@ -216,8 +217,8 @@ export type OneOnOnePush = "one_on_one_invite" | "one_on_one_halfway" | "one_on_
 /** The words of each push, for the member it goes to. No scores beyond the two counts, no food, body or health data. */
 export function pushText(kind: OneOnOnePush, x: { from: string; metric: OneOnOneMetric; outcome?: OneOnOneOutcome; mine?: number; theirs?: number }): { title: string; body: string } {
   const info = oneOnOneMetric(x.metric)!;
-  if (kind === "one_on_one_invite") return { title: `${x.from} challenged you`, body: `1v1, ${info.title.toLowerCase()}, 7 days. Accept within 48 hours.` };
-  if (kind === "one_on_one_halfway") return { title: "Halfway there", body: `You ${x.mine ?? 0}, ${x.from} ${x.theirs ?? 0}. ${(x.mine ?? 0) >= (x.theirs ?? 0) ? "Keep it up." : "Time to catch up."}` };
+  if (kind === "one_on_one_invite") return { title: t("squad:oneOnOne.challengedYou", { from: x.from }), body: t("squad:oneOnOne.n1v17DaysAcceptWithin", { title: info.title.toLowerCase() }) };
+  if (kind === "one_on_one_halfway") return { title: t("squad:oneOnOne.halfwayThere"), body: t("squad:oneOnOne.you", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0, value3: (x.mine ?? 0) >= (x.theirs ?? 0) ? "Keep it up." : "Time to catch up." }) };
   const outcome = x.outcome ?? "draw";
-  return { title: outcome === "draw" ? `A draw with ${x.from}` : outcome === "win" ? `You beat ${x.from}` : `${x.from} won this one`, body: `${x.mine ?? 0} to ${x.theirs ?? 0}. See the result.` };
+  return { title: outcome === "draw" ? t("squad:oneOnOne.aDrawWith", { from: x.from }) : outcome === "win" ? t("squad:oneOnOne.youBeat", { from: x.from }) : t("squad:oneOnOne.wonThisOne", { from: x.from }), body: t("squad:oneOnOne.toSeeTheResult", { value: x.mine ?? 0, value2: x.theirs ?? 0 }) };
 }

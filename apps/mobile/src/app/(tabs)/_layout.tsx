@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { LOG_BUTTON, LOG_BUTTON_LIFT, logButtonListBottom } from "@4core/core/display";
 import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
@@ -43,19 +44,19 @@ export default function TabsLayout() {
       <NativeTabs key={scheme} tintColor={c.accentText} minimizeBehavior="never" screenListeners={({ route }) => ({ tabPress: () => crumbTabPress(route.name) })}>
         <NativeTabs.Trigger name="(today)">
           <NativeTabs.Trigger.Icon src={src(ICONS.today)} renderingMode={RENDERING} />
-          <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{t("screens:tabs.layout.today")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="fuel">
           <NativeTabs.Trigger.Icon src={src(ICONS.fuel)} renderingMode={RENDERING} />
-          <NativeTabs.Trigger.Label>Fuel</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{t("screens:tabs.layout.fuel")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="train">
           <NativeTabs.Trigger.Icon src={src(ICONS.train)} renderingMode={RENDERING} />
-          <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{t("screens:tabs.layout.train")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="squad">
           <NativeTabs.Trigger.Icon src={src(ICONS.squad)} renderingMode={RENDERING} />
-          <NativeTabs.Trigger.Label>Squad</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Label>{t("screens:tabs.layout.squad")}</NativeTabs.Trigger.Label>
           {unread ? <NativeTabs.Trigger.Badge>{unread}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       </NativeTabs>
@@ -80,8 +81,8 @@ function LogButton({ onPress }: { onPress: () => void }) {
         onPress={onPress}
         onPressIn={haptic.tap}
         accessibilityRole="button"
-        accessibilityLabel="Log"
-        accessibilityHint="Log food, water, sleep or a workout"
+        accessibilityLabel={t("screens:tabs.layout.log")}
+        accessibilityHint={t("screens:tabs.layout.logFoodWaterSleepOr")}
         hitSlop={8}
         scale={0.92}
         style={[styles.button, { marginBottom: bottom }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }]}

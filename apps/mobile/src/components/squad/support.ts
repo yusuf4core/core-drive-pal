@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { SUPPORT_NOTES, type SupportKind } from "@4core/core/moderation";
 import { Alert, Linking } from "react-native";
 
@@ -9,7 +10,7 @@ export function showSupport(kind: SupportKind | boolean | null | undefined = "se
   const note = SUPPORT_NOTES[which];
   const buttons =
     which === "eating"
-      ? [{ text: "Call Beat", onPress: call("08088010677") }, { text: "Call Samaritans", onPress: call("116123") }]
-      : [{ text: "Call Samaritans", onPress: call("116123") }, { text: "Text Shout", onPress: () => void Linking.openURL("sms:85258").catch(() => undefined) }];
-  Alert.alert(note.title, `${note.body}\n\n${note.lines.map((l) => `${l.name}: ${l.how}`).join("\n")}`, [...buttons, { text: "Close", style: "cancel" }]);
+      ? [{ text: t("screens:squad.support.callBeat"), onPress: call("08088010677") }, { text: t("screens:squad.support.callSamaritans"), onPress: call("116123") }]
+      : [{ text: t("screens:squad.support.callSamaritans"), onPress: call("116123") }, { text: t("screens:squad.support.textShout"), onPress: () => void Linking.openURL("sms:85258").catch(() => undefined) }];
+  Alert.alert(note.title, `${note.body}\n\n${note.lines.map((l) => `${l.name}: ${l.how}`).join("\n")}`, [...buttons, { text: t("screens:squad.support.close"), style: "cancel" }]);
 }

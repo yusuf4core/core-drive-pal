@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { chosenSessionMinutes, engineSetsBand, readEngineSetup } from "@4core/core/onboarding-flow";
 import { planReasoning, type PlanDetails } from "@4core/core/train";
@@ -21,17 +22,17 @@ export default function WhyPlanSheet() {
     fix.mutate({ fix: f, replaceOwn }, {
       onSuccess: (r) => {
         if (r.kind === "ask") {
-          Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays here to switch back to, and your workouts, XP and levels stay.", [
-            { text: "Cancel", style: "cancel" },
-            { text: "Replace", onPress: () => apply(f, true) },
+          Alert.alert(t("screens:app.whyPlan.replaceYourOwnPlan"), t("screens:app.whyPlan.aNewPlanIsMade"), [
+            { text: t("screens:app.whyPlan.cancel"), style: "cancel" },
+            { text: t("screens:app.whyPlan.replace"), onPress: () => apply(f, true) },
           ]);
           return;
         }
-        toast("Your plan is updated.");
+        toast(t("screens:app.whyPlan.yourPlanIsUpdated"));
       },
-      onError: () => toast("Could not update your plan. Check your connection.", "error"),
+      onError: () => toast(t("errors:app.whyPlan.couldNotUpdateYourPlan"), "error"),
     });
-  if (!plan.data) return <SheetScreen title="Why this plan"><Text tone="muted">Your plan appears here once it is built.</Text></SheetScreen>;
+  if (!plan.data) return <SheetScreen title={t("screens:app.whyPlan.whyThisPlan")}><Text tone="muted">{t("screens:app.whyPlan.yourPlanAppearsHereOnce")}</Text></SheetScreen>;
   const age = ageOn(profile.data?.date_of_birth, Date.now());
   const why = planReasoning(plan.data.programme, {
     split: plan.data.plan.split as Split | null,
@@ -42,7 +43,7 @@ export default function WhyPlanSheet() {
   });
   const top = Math.max(why.targetBand[1], ...why.muscles.map((m) => m.sets));
   return (
-    <SheetScreen title="Why this plan" subtitle={why.splitName}>
+    <SheetScreen title={t("screens:app.whyPlan.whyThisPlan")} subtitle={why.splitName}>
       <View style={{ gap: space.xs }}>
         <Text variant="bodyStrong">{why.days}</Text>
         {why.lengthNote ? <Text tone="muted">{why.lengthNote}</Text> : null}
@@ -51,11 +52,11 @@ export default function WhyPlanSheet() {
 
       {why.muscles.length > 0 ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel right={<Text variant="caption" tone="muted">Target {why.targetBand[0]} to {why.targetBand[1]}</Text>}>Hard sets a week</SectionLabel>
+          <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:app.whyPlan.targetTo", { targetBand: why.targetBand[0], targetBand2: why.targetBand[1] })}</Text>}>{t("screens:app.whyPlan.hardSetsAWeek")}</SectionLabel>
           {why.muscles.map((m) => {
             const inBand = m.sets >= why.targetBand[0] && m.sets <= why.targetBand[1];
             return (
-              <View key={m.muscle} accessible accessibilityLabel={`${m.label}: ${m.sets} sets a week`} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <View key={m.muscle} accessible accessibilityLabel={t("screens:app.whyPlan.setsAWeek", { label: m.label, sets: m.sets })} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                 <Text variant="caption" style={{ width: 84 }}>{m.label}</Text>
                 <View style={{ flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: c.track, overflow: "hidden" }}>
                   <View style={{ width: `${Math.min(100, (m.sets / top) * 100)}%`, height: 8, borderRadius: radius.pill, backgroundColor: inBand ? c.accent : c.textMuted }} />
@@ -69,7 +70,7 @@ export default function WhyPlanSheet() {
 
       {short.data ? (
         <Card style={{ gap: space.sm }}>
-          <Text variant="bodyStrong">Under the research range</Text>
+          <Text variant="bodyStrong">{t("screens:app.whyPlan.underTheResearchRange")}</Text>
           {short.data.muscles.map((m) => <Text key={m.muscle}>{m.text}</Text>)}
           <Text tone="muted">{short.data.fixText}</Text>
           {short.data.upgrade ? <Text tone="muted">{short.data.upgrade}</Text> : null}
@@ -80,14 +81,14 @@ export default function WhyPlanSheet() {
       ) : null}
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>How it works</SectionLabel>
+        <SectionLabel>{t("screens:app.whyPlan.howItWorks")}</SectionLabel>
         {why.rules.map((r) => <Text key={r}>{r}</Text>)}
         {why.youth ? <Text variant="bodyStrong">{why.youth}</Text> : null}
         {why.issues.map((i) => <Text key={i} tone="muted">{i}</Text>)}
       </View>
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>The research</SectionLabel>
+        <SectionLabel>{t("screens:app.whyPlan.theResearch")}</SectionLabel>
         {why.evidence.map((e) => (
           <View key={e.url} style={{ gap: 2 }}>
             <Text variant="bodyStrong" tone="accent" accessibilityRole="link" onPress={() => void Linking.openURL(e.url)}>{e.title}</Text>

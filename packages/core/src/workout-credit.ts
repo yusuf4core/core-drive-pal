@@ -3,6 +3,7 @@
 // entry saved before plans were recorded) counts in full once it has a working set. A GPS session that fell short of
 // the plan session it was meant as carries the share of it done (targetShare): that share of XP, and it never closes
 // Performance. Pure: game-sync uses it too.
+import { t } from "./i18n.ts";
 
 export const WORKOUT_XP = 50;
 /** Share of planned working sets that closes Performance. */
@@ -42,15 +43,15 @@ export function closesPerformance(w: Creditable): boolean {
 
 /** The finish summary's Performance line. */
 export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" | "shortOfPlan">): { title: string; detail: string } {
-  if (credit.shortOfPlan) return { title: `Performance ${Math.round(credit.share * 100)}%`, detail: "Short of the planned session, so it counts in part." };
+  if (credit.shortOfPlan) return { title: t("train:workoutCredit.performance", { value: Math.round(credit.share * 100) }), detail: t("train:workoutCredit.shortOfThePlannedSession") };
   return credit.closes
-    ? { title: "Performance core closed", detail: "Saved to your training." }
-    : { title: "Performance not closed", detail: "Log at least half your sets to close it." };
+    ? { title: t("train:workoutCredit.performanceCoreClosed"), detail: t("train:workoutCredit.savedToYourTraining") }
+    : { title: t("train:workoutCredit.performanceNotClosed"), detail: t("train:workoutCredit.logAtLeastHalfYour") };
 }
 
 /** Finishing with sets left: "19 sets left. Finish anyway?". Null when nothing is left. */
 export function finishAnywayTitle(setsLeft: number): string | null {
   const n = Math.max(0, Math.floor(setsLeft));
   if (n === 0) return null;
-  return `${n} ${n === 1 ? "set" : "sets"} left. Finish anyway?`;
+  return t("train:workoutCredit.setLeftFinishAnyway", { count: n });
 }

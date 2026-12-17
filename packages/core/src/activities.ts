@@ -2,6 +2,7 @@
 // so XP (workout_finished, at most 2 a day, inside the daily cap), streaks and the plan count it like any session.
 // Its energy is (MET - 1) x kg x hours, net of rest, with METs from the 2024 Adult Compendium of Physical
 // Activities (Herrmann et al. 2024), one code per effort. PLAN_ENGINE.md, Log activity. Pure.
+import { t } from "./i18n.ts";
 import type { WeekSetting } from "./week-start.ts";
 import { EXTRA_DAY_ID as EXTRA, matchOwnSession, OWN_MINUTES, type OwnKind } from "./own-sessions.ts";
 import { isImported } from "./activity-sources.ts";
@@ -12,9 +13,9 @@ import type { CardioSummary } from "./tracking.ts";
 export type ActivityEffort = "easy" | "moderate" | "hard";
 
 export const ACTIVITY_EFFORTS: ReadonlyArray<{ id: ActivityEffort; label: string; rpe: number; hint: string }> = [
-  { id: "easy", label: "Easy", rpe: 4, hint: "Could chat the whole way" },
-  { id: "moderate", label: "Moderate", rpe: 6, hint: "Breathing harder, a few words at a time" },
-  { id: "hard", label: "Hard", rpe: 8, hint: "Hard to talk at all" },
+  { id: "easy", get label() { return t("train:activities.easy"); }, rpe: 4, get hint() { return t("train:activities.couldChatTheWholeWay"); } },
+  { id: "moderate", get label() { return t("train:activities.moderate"); }, rpe: 6, get hint() { return t("train:activities.breathingHarderAFewWords"); } },
+  { id: "hard", get label() { return t("train:activities.hard"); }, rpe: 8, get hint() { return t("train:activities.hardToTalkAtAll"); } },
 ];
 
 /** RPE 1 to 10 (Advanced mode) as an effort: up to 4 easy, 5 and 6 moderate, 7 and up hard. */
@@ -103,7 +104,7 @@ export function activityBasis(activityId: string, effort: ActivityEffort, weight
 
 /** "5.8 MET at 80 kg, your saved weight." */
 export function activityBasisLine(b: { met: number; kg: number; savedWeight: boolean }): string {
-  return `${b.met} MET at ${Math.round(b.kg)} kg, ${b.savedWeight ? "your saved weight" : "a typical weight until you save yours"}.`;
+  return t("train:activities.metAtKg", { met: b.met, kg: Math.round(b.kg), value: b.savedWeight ? "your saved weight" : "a typical weight until you save yours" });
 }
 
 /** Net energy of an activity, `(MET - 1) x kg x hours`, rounded to 5 kcal. */
@@ -121,13 +122,13 @@ export type ActivityErrors = { minutes?: string; distance?: string };
 export function checkActivity(input: { activityId: string; minutes: number; distanceKm?: number | null }): ActivityErrors {
   const out: ActivityErrors = {};
   const act = activityById(input.activityId);
-  if (!Number.isFinite(input.minutes) || input.minutes < OWN_MINUTES[0]) out.minutes = `At least ${OWN_MINUTES[0]} minutes.`;
-  else if (input.minutes > OWN_MINUTES[1]) out.minutes = `${OWN_MINUTES[1] / 60} hours at most. Log a longer day as two.`;
+  if (!Number.isFinite(input.minutes) || input.minutes < OWN_MINUTES[0]) out.minutes = t("train:activities.atLeastMinutes", { value: OWN_MINUTES[0] });
+  else if (input.minutes > OWN_MINUTES[1]) out.minutes = t("train:activities.hoursAtMostLogA", { value: OWN_MINUTES[1] / 60 });
   const km = input.distanceKm;
   if (km !== null && km !== undefined) {
-    if (!act?.maxKmh) out.distance = "No distance for this one.";
-    else if (!Number.isFinite(km) || km <= 0) out.distance = "Enter a distance in km, or leave it empty.";
-    else if (!out.minutes && km / (input.minutes / 60) > act.maxKmh) out.distance = `That is faster than ${act.maxKmh} km/h. Check the distance and time.`;
+    if (!act?.maxKmh) out.distance = t("train:activities.noDistanceForThisOne");
+    else if (!Number.isFinite(km) || km <= 0) out.distance = t("train:activities.enterADistanceInKm");
+    else if (!out.minutes && km / (input.minutes / 60) > act.maxKmh) out.distance = t("train:activities.thatIsFasterThanKm", { maxKmh: act.maxKmh });
   }
   return out;
 }
@@ -143,12 +144,12 @@ export function matchActivity(prog: Pick<Programme, "id" | "days"> | null, worko
   const floor = (x: number) => Math.floor(Math.min(1, Math.max(0, x)) * 1000) / 1000;
   if (candidate && candidate.estMinutes > 0) {
     const share = minutes / candidate.estMinutes;
-    if (share >= PLAN_MATCH_SHARE) return { day: candidate, targetShare: null, line: `Counts as ${candidate.title} in your plan.` };
+    if (share >= PLAN_MATCH_SHARE) return { day: candidate, targetShare: null, line: t("train:activities.countsAsInYourPlan", { title: candidate.title }) };
     const need = Math.ceil((candidate.estMinutes * PLAN_MATCH_SHARE) / 5) * 5;
-    return { day: null, targetShare: floor(share), line: `${need} minutes or more counts as ${candidate.title}. This counts as ${Math.round(floor(share) * 100)}% of it.` };
+    return { day: null, targetShare: floor(share), line: t("train:activities.minutesOrMoreCountsAs", { need, title: candidate.title, value: Math.round(floor(share) * 100) }) };
   }
-  if (minutes < FULL_ACTIVITY_MINUTES) return { day: null, targetShare: floor(minutes / FULL_ACTIVITY_MINUTES), line: `Under ${FULL_ACTIVITY_MINUTES} minutes counts as part of a session.` };
-  return { day: null, targetShare: null, line: prog ? "An extra session. It counts towards your week." : "It counts towards your training." };
+  if (minutes < FULL_ACTIVITY_MINUTES) return { day: null, targetShare: floor(minutes / FULL_ACTIVITY_MINUTES), line: t("train:activities.underMinutesCountsAsPart", { FULL_ACTIVITY_MINUTES }) };
+  return { day: null, targetShare: null, line: prog ? t("train:activities.anExtraSessionItCounts") : t("train:activities.itCountsTowardsYourTraining") };
 }
 
 export type ActivityInput = {

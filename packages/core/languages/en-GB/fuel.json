@@ -1,0 +1,81 @@
+{
+  "bandShortfall": {
+    "aResistanceBandIsThe": "A resistance band is the cheapest upgrade. It costs a few pounds and gives you real rows and curls.",
+    "sets": "{{value}} sets",
+    "aWeekResearchSuggestsOr": "{{label}} {{verb}} {{setsText}} a week. Research suggests {{floor}} or more for your goal.",
+    "makeSessionsMin": "Make sessions {{longer}} min",
+    "trainDaysAWeek": "Train {{moreDays}} days a week",
+    "minDaysAWeek": "{{longer}} min, {{moreDays}} days a week",
+    "addingMinutesASessionOr": "Adding {{value}} minutes a session or one more day gets you there.",
+    "addingMinutesASessionGets": "Adding {{value}} minutes a session gets you there.",
+    "oneMoreDayAWeek": "One more day a week gets you there.",
+    "moreMinutesASessionAnd": "{{value}} more minutes a session and one more day gets you there.",
+    "thisIsAsMuchAs": "This is as much as fits without kit.",
+    "sessionsStopAt60Minutes": "Sessions stop at 60 minutes under 18, so this is as much as fits. It is still plenty to make progress.",
+    "yourWeekIsAsFull": "Your week is as full as it can be. You still make progress, a little slower."
+  },
+  "log": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snacks": "Snacks",
+    "beforeTraining": "Before training",
+    "afterTraining": "After training"
+  },
+  "cores": {
+    "caloriesAndProteinFillYour": "Calories and protein fill your Energy core.",
+    "overBy": "Over by {{energyValue}} {{value}}",
+    "sessionDone": "Session done",
+    "ofASession": "{{performance}}% of a session",
+    "sessionAt": "Session at {{sessionTime}}",
+    "sessionTimeNotSet": "Session time not set",
+    "restDayLogged": "Rest day logged",
+    "logYourRestDay": "Log your rest day",
+    "recoveryGood": "Recovery: good",
+    "closedSleep": "Closed · {{sleep}} sleep",
+    "recovery": "Recovery: {{recWord}}",
+    "readiness": "{{sleep}} · {{readinessScore}} readiness",
+    "energy": "Energy",
+    "caloriesAndProteinClosed": "Calories and protein closed",
+    "ofKcal": "{{kcal}} of {{kcalTarget}} kcal",
+    "performance": "Performance",
+    "hydration": "Hydration",
+    "waterTargetClosed": "Water target closed",
+    "ofL": "{{litres}} of {{litres2}} L",
+    "recovery2": "Recovery"
+  },
+  "portion": {
+    "serving_one": "{{portion}} serving",
+    "serving_other": "{{portion}} servings"
+  },
+  "fuel": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snacks": "Snacks",
+    "quickAdd": "Quick add",
+    "addAName": "Add a name",
+    "enter01To50": "Enter 0.1 to 50 servings",
+    "enter1To5000": "Enter 1 to 5000 {{unit}}",
+    "kcal": "{{entryPortion}} · {{kcal}} kcal",
+    "itemKcalGProtein_one": "{{count}} item · {{kcal}} kcal · {{protein}} g protein",
+    "itemKcalGProtein_other": "{{count}} items · {{kcal}} kcal · {{protein}} g protein",
+    "yourFood": "Your food",
+    "openFoodFacts": "Open Food Facts",
+    "kcal2": "{{value}}{{spaceUnits}} · {{kcal}} kcal · {{value2}}",
+    "exercise": "Exercise · {{equipment}}",
+    "enterCalories": "Enter calories",
+    "enter1To5000Kcal": "Enter 1 to 5000 kcal",
+    "macrosMustBe0To": "Macros must be 0 to 500 g",
+    "enter50To2000Ml": "Enter 50 to 2000 ml",
+    "sessionDone": "Session done",
+    "trainingDayLogYourWorkout": "Training day. Log your workout",
+    "restDay": "Rest day",
+    "logLastNightSSleep": "Log last night’s sleep"
+  },
+  "mealIdeas": {
+    "ideasHigherInCalories": "Ideas, higher in calories",
+    "ideasHighInProteinAnd": "Ideas, high in protein and filling",
+    "ideas": "Ideas"
+  }
+}

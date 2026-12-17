@@ -1,6 +1,7 @@
 // Goal plans: train for an event. The member picks a goal, a date and days a week; this builds each week's sessions
 // from the phase it is in (goal-phases.ts) and rebuilds them every Monday. Strength and conditioning only: no sport
 // technique and no bodyweight targets. Pure.
+import { t } from "./i18n.ts";
 import { exerciseById, type Exercise } from "./exercises.ts";
 import { adjustmentText, addDays, daysFrom, layOutWeeks, mondayOf, phaseBlocks, phaseLine, planWeeks, weekdayOfDate, type Phase, type PhaseBlock, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
@@ -12,9 +13,9 @@ export type EventGoal = (typeof EVENT_GOALS)[number];
 export type EventGoalInfo = { id: EventGoal; name: string; line: string; detail: string; days: readonly [number, number]; eventWord: string; ownSessions: boolean };
 
 export const EVENT_GOAL_INFO: Record<EventGoal, EventGoalInfo> = {
-  "hybrid-race": { id: "hybrid-race", name: "Hybrid race", line: "Running between strength stations.", detail: "Station practice, running on tired legs, and strength.", days: [3, 6], eventWord: "Race day", ownSessions: false },
-  "functional-fitness": { id: "functional-fitness", name: "Functional fitness", line: "Strength, gymnastics and conditioning.", detail: "Mixed training with benchmarks you repeat to see progress.", days: [2, 5], eventWord: "Event day", ownSessions: false },
-  "boxing-camp": { id: "boxing-camp", name: "Boxing fight camp", line: "Fitness around your boxing sessions.", detail: "Power, conditioning rounds, road work and strength. Your coach keeps the boxing.", days: [2, 4], eventWord: "Fight night", ownSessions: true },
+  "hybrid-race": { id: "hybrid-race", get name() { return t("plan:goalPlans.hybridRace"); }, get line() { return t("plan:goalPlans.runningBetweenStrengthStations"); }, get detail() { return t("plan:goalPlans.stationPracticeRunningOnTired"); }, days: [3, 6], get eventWord() { return t("plan:goalPlans.raceDay"); }, ownSessions: false },
+  "functional-fitness": { id: "functional-fitness", get name() { return t("plan:goalPlans.functionalFitness"); }, get line() { return t("plan:goalPlans.strengthGymnasticsAndConditioning"); }, get detail() { return t("plan:goalPlans.mixedTrainingWithBenchmarksYou"); }, days: [2, 5], get eventWord() { return t("plan:goalPlans.eventDay"); }, ownSessions: false },
+  "boxing-camp": { id: "boxing-camp", get name() { return t("plan:goalPlans.boxingFightCamp"); }, get line() { return t("plan:goalPlans.fitnessAroundYourBoxingSessions"); }, get detail() { return t("plan:goalPlans.powerConditioningRoundsRoadWork"); }, days: [2, 4], get eventWord() { return t("plan:goalPlans.fightNight"); }, ownSessions: true },
 };
 
 export function isEventGoal(x: unknown): x is EventGoal {
@@ -26,7 +27,7 @@ export function isEventGoal(x: unknown): x is EventGoal {
 export const KIT = ["sled", "rower", "ski-erg", "air-bike", "weights", "sandbag", "wall-ball", "box", "med-ball"] as const;
 export type Kit = (typeof KIT)[number];
 export const KIT_LABELS: Record<Kit, string> = {
-  sled: "Sled", rower: "Rower", "ski-erg": "Ski erg", "air-bike": "Air bike", weights: "Dumbbells or kettlebells", sandbag: "Sandbag", "wall-ball": "Wall ball", box: "Plyo box", "med-ball": "Medicine ball",
+  sled: "Sled", rower: "Rower", get "ski-erg"() { return t("plan:goalPlans.skiErg"); }, get "air-bike"() { return t("plan:goalPlans.airBike"); }, get weights() { return t("plan:goalPlans.dumbbellsOrKettlebells"); }, sandbag: "Sandbag", get "wall-ball"() { return t("plan:goalPlans.wallBall"); }, get box() { return t("plan:goalPlans.plyoBox"); }, get "med-ball"() { return t("plan:goalPlans.medicineBall"); },
 };
 /** What each goal asks about. */
 export const KIT_FOR: Record<EventGoal, readonly Kit[]> = {
@@ -46,14 +47,14 @@ export type Station = { id: string; label: string; options: readonly [Option, ..
 
 /** Race stations in order, with the full race amount. The first option the gym has is used; the last needs nothing. */
 export const STATIONS: readonly Station[] = [
-  { id: "ski-erg", label: "Ski erg", options: [{ ex: "ski-distance", needs: "ski-erg", full: 1000 }, { ex: "row-distance", needs: "rower", full: 1000 }, { ex: "bike-calories", needs: "air-bike", full: 40 }, { ex: "burpee-reps", full: 40 }] },
-  { id: "sled-push", label: "Sled push", options: [{ ex: "sled-push-distance", needs: "sled", full: 50 }, { ex: "leg-press", needs: "machines", full: 30 }, { ex: "step-up", needs: "weights", full: 40 }, { ex: "jump-squat", full: 30 }] },
-  { id: "sled-pull", label: "Sled pull", options: [{ ex: "sled-pull-distance", needs: "sled", full: 50 }, { ex: "cable-seated-row", needs: "machines", full: 30 }, { ex: "single-arm-db-row", needs: "weights", full: 30 }, { ex: "inverted-row", full: 20 }] },
-  { id: "burpee-broad-jump", label: "Burpee broad jumps", options: [{ ex: "burpee-broad-jump", full: 80 }] },
-  { id: "rowing", label: "Rowing", options: [{ ex: "row-distance", needs: "rower", full: 1000 }, { ex: "ski-distance", needs: "ski-erg", full: 1000 }, { ex: "bike-calories", needs: "air-bike", full: 50 }, { ex: "shuttle-run", full: 600 }] },
-  { id: "farmers-carry", label: "Farmer’s carry", options: [{ ex: "farmers-carry-distance", needs: "weights", full: 200 }, { ex: "backpack-carry", full: 200 }] },
-  { id: "sandbag-lunges", label: "Sandbag lunges", options: [{ ex: "sandbag-lunge", needs: "sandbag", full: 100 }, { ex: "walking-lunge", needs: "weights", full: 40 }, { ex: "lunge-distance", full: 100 }] },
-  { id: "wall-balls", label: "Wall balls", options: [{ ex: "wall-ball", needs: "wall-ball", full: 100 }, { ex: "thruster-db", needs: "weights", full: 50 }, { ex: "jump-squat", full: 50 }] },
+  { id: "ski-erg", get label() { return t("plan:goalPlans.skiErg"); }, options: [{ ex: "ski-distance", needs: "ski-erg", full: 1000 }, { ex: "row-distance", needs: "rower", full: 1000 }, { ex: "bike-calories", needs: "air-bike", full: 40 }, { ex: "burpee-reps", full: 40 }] },
+  { id: "sled-push", get label() { return t("plan:goalPlans.sledPush"); }, options: [{ ex: "sled-push-distance", needs: "sled", full: 50 }, { ex: "leg-press", needs: "machines", full: 30 }, { ex: "step-up", needs: "weights", full: 40 }, { ex: "jump-squat", full: 30 }] },
+  { id: "sled-pull", get label() { return t("plan:goalPlans.sledPull"); }, options: [{ ex: "sled-pull-distance", needs: "sled", full: 50 }, { ex: "cable-seated-row", needs: "machines", full: 30 }, { ex: "single-arm-db-row", needs: "weights", full: 30 }, { ex: "inverted-row", full: 20 }] },
+  { id: "burpee-broad-jump", get label() { return t("plan:goalPlans.burpeeBroadJumps"); }, options: [{ ex: "burpee-broad-jump", full: 80 }] },
+  { id: "rowing", get label() { return t("plan:goalPlans.rowing"); }, options: [{ ex: "row-distance", needs: "rower", full: 1000 }, { ex: "ski-distance", needs: "ski-erg", full: 1000 }, { ex: "bike-calories", needs: "air-bike", full: 50 }, { ex: "shuttle-run", full: 600 }] },
+  { id: "farmers-carry", get label() { return t("plan:goalPlans.farmerSCarry"); }, options: [{ ex: "farmers-carry-distance", needs: "weights", full: 200 }, { ex: "backpack-carry", full: 200 }] },
+  { id: "sandbag-lunges", get label() { return t("plan:goalPlans.sandbagLunges"); }, options: [{ ex: "sandbag-lunge", needs: "sandbag", full: 100 }, { ex: "walking-lunge", needs: "weights", full: 40 }, { ex: "lunge-distance", full: 100 }] },
+  { id: "wall-balls", get label() { return t("plan:goalPlans.wallBalls"); }, options: [{ ex: "wall-ball", needs: "wall-ball", full: 100 }, { ex: "thruster-db", needs: "weights", full: 50 }, { ex: "jump-squat", full: 50 }] },
 ];
 
 export type GoalPlanConfig = {
@@ -239,7 +240,7 @@ function compromised(b: Build): Session {
   const from = ((b.w.week - 1) * 3) % usable.length;
   const order = Array.from({ length: Math.min(n, usable.length) }, (_, i) => (from + i) % usable.length).sort((x, y) => x - y);
   const exercises = order.flatMap((i) => [item(b, "run-distance", 1, metres, 0, b.w.phase === "peak" ? 8 : 7), ...stationItem(b, usable[i]!, 1, shareOfRace(b), 30)]);
-  return { id: "run-stations", title: b.w.phase === "peak" ? "Race simulation" : "Run and stations", load: "high", exercises, trim: 2 };
+  return { id: "run-stations", title: b.w.phase === "peak" ? t("plan:goalPlans.raceSimulation") : t("plan:goalPlans.runAndStations"), load: "high", exercises, trim: 2 };
 }
 
 /** Station practice: sets of each, with rest. */
@@ -251,7 +252,7 @@ function stationSkills(b: Build): Session {
     .flatMap((s) => stationItem(b, s, vol(b, 3), shareOfRace(b) / 2, 75))
     .filter((e) => !seen.has(e.id) && seen.add(e.id))
     .slice(0, 4);
-  return { id: "stations", title: "Station practice", load: "moderate", exercises };
+  return { id: "stations", title: t("plan:goalPlans.stationPractice"), load: "moderate", exercises };
 }
 
 const strengthA = (b: Build, title = "Strength A"): Session => ({ id: "strength-a", title, load: "high", exercises: [...lift(b, "squat"), ...lift(b, "row"), ...lift(b, "press"), ...core(b)] });
@@ -280,7 +281,7 @@ function mixedConditioning(b: Build): Session {
   if (c.kit.includes("box") && ok("box-jump-over")) moves.push(["box-jump-over", 10]);
   else if (c.kit.includes("weights") && ok("kb-swing")) moves.push(["kb-swing", 15]);
   moves.push(ok("burpee-reps") ? ["burpee-reps", 8] : ["mountain-climber", 40]);
-  return { id: "conditioning", title: "Mixed conditioning", load: "high", exercises: moves.map(([id, n]) => item(b, id, rounds, n, 30, 8)) };
+  return { id: "conditioning", title: t("plan:goalPlans.mixedConditioning"), load: "high", exercises: moves.map(([id, n]) => item(b, id, rounds, n, 30, 8)) };
 }
 
 function gymnastics(b: Build): Session {
@@ -292,13 +293,13 @@ function gymnastics(b: Build): Session {
     [ok(strong ? ["toes-to-bar", "hanging-knee-raise", "dead-bug"] : ["hanging-knee-raise", "dead-bug"]), "8-12", 75],
     [ok(["hollow-body-hold", "front-plank"]), 30, 60],
   ];
-  return { id: "gymnastics", title: "Gymnastics", load: "moderate", exercises: list.filter(([id]) => id).map(([id, reps, rest]) => item(b, id!, vol(b, b.w.phase === "base" ? 3 : 4), reps, rest, 7)) };
+  return { id: "gymnastics", title: t("plan:goalPlans.gymnastics"), load: "moderate", exercises: list.filter(([id]) => id).map(([id, reps, rest]) => item(b, id!, vol(b, b.w.phase === "base" ? 3 : 4), reps, rest, 7)) };
 }
 
 function engine(b: Build): Session {
   const machine = cardioMachine(b);
   const n = vol(b, { base: 5, build: 6, peak: 6, taper: 5 }[b.w.phase] + Math.min(2, b.w.step));
-  return { id: "engine", title: "Engine", load: "moderate", exercises: [item(b, "run-distance", n, b.w.phase === "base" ? 400 : 600, 75, 7), ...(machine ? [item(b, machine, Math.max(2, n - 2), 15, 60, 8)] : [])] };
+  return { id: "engine", title: t("plan:goalPlans.engine"), load: "moderate", exercises: [item(b, "run-distance", n, b.w.phase === "base" ? 400 : 600, 75, 7), ...(machine ? [item(b, machine, Math.max(2, n - 2), 15, 60, 8)] : [])] };
 }
 
 /** Benchmarks come round every other week, in two pairs, so each repeats every 4 weeks. */
@@ -310,9 +311,9 @@ export function benchmarkIds(c: GoalPlanConfig, week: number): string[] {
 
 function functionalFitness(b: Build): Session[] {
   const tests = b.w.phase !== "taper" && !b.w.light && b.w.missedBefore === 0 ? benchmarkIds(b.c, b.w.week) : [];
-  const conditioning: Session = tests.length ? { id: "conditioning", title: "Benchmark day", load: "high", exercises: tests.map((id) => item(b, id, 1, exerciseById(id)!.unit === "metres" ? 2000 : exerciseById(id)!.unit === "calories" ? 60 : 6, 300, 8)) } : mixedConditioning(b);
-  const a: Session = { ...strengthA(b, "Squat and press"), exercises: [...lift(b, "squat"), ...lift(b, "overhead"), ...lift(b, "row"), ...core(b)] };
-  const second: Session = { ...strengthB(b, "Power and pull"), exercises: [...(b.w.phase === "base" ? [] : lift(b, "power").map((e) => ({ ...e, reps: e.id === "power-clean" ? "3" : "10" }))), ...lift(b, "hinge"), ...lift(b, "pull"), ...lift(b, "press")] };
+  const conditioning: Session = tests.length ? { id: "conditioning", title: t("plan:goalPlans.benchmarkDay"), load: "high", exercises: tests.map((id) => item(b, id, 1, exerciseById(id)!.unit === "metres" ? 2000 : exerciseById(id)!.unit === "calories" ? 60 : 6, 300, 8)) } : mixedConditioning(b);
+  const a: Session = { ...strengthA(b, t("plan:goalPlans.squatAndPress")), exercises: [...lift(b, "squat"), ...lift(b, "overhead"), ...lift(b, "row"), ...core(b)] };
+  const second: Session = { ...strengthB(b, t("plan:goalPlans.powerAndPull")), exercises: [...(b.w.phase === "base" ? [] : lift(b, "power").map((e) => ({ ...e, reps: e.id === "power-clean" ? "3" : "10" }))), ...lift(b, "hinge"), ...lift(b, "pull"), ...lift(b, "press")] };
   return b.w.phase === "taper" ? [conditioning, a, gymnastics(b), engine(b), second] : [a, conditioning, second, gymnastics(b), engine(b)];
 }
 
@@ -328,22 +329,22 @@ function power(b: Build): Session {
     [ok("med-ball-slam") ? "med-ball-slam" : ok("plyo-push-up") ? "plyo-push-up" : pick(b, "press"), 6],
     [pick(b, "pull"), "5-8"],
   ];
-  return { id: "power", title: "Power", load: "high", exercises: moves.filter(([id]) => id).map(([id, reps]) => item(b, id!, sets, reps, 120, 7)) };
+  return { id: "power", title: t("plan:goalPlans.power"), load: "high", exercises: moves.filter(([id]) => id).map(([id, reps]) => item(b, id!, sets, reps, 120, 7)) };
 }
 
 function rounds(b: Build): Session {
   const young = b.c.age < 18 || b.c.preferences.experience === "beginner";
   const n = vol(b, { base: 4, build: 6, peak: 8, taper: 6 }[b.w.phase] + Math.min(2, b.w.step));
-  return { id: "rounds", title: "Fight camp rounds", load: "high", exercises: [item(b, "conditioning-round", n, young ? 120 : 180, 60, 8), item(b, "mountain-climber", vol(b, 3), 30, 45, 8), ...core(b)] };
+  return { id: "rounds", title: t("plan:goalPlans.fightCampRounds"), load: "high", exercises: [item(b, "conditioning-round", n, young ? 120 : 180, 60, 8), item(b, "mountain-climber", vol(b, 3), 30, 45, 8), ...core(b)] };
 }
 
 function roadWork(b: Build): Session {
-  if (b.w.phase === "build" || b.w.phase === "peak") return { ...intervals(b, "Road work"), id: "road-work", exercises: [item(b, "run-distance", vol(b, (b.w.phase === "build" ? 5 : 8) + Math.min(2, b.w.step)), b.w.phase === "build" ? 400 : 200, b.w.phase === "build" ? 90 : 60, 8)] };
-  return { ...easyRun(b, "Road work"), id: "road-work" };
+  if (b.w.phase === "build" || b.w.phase === "peak") return { ...intervals(b, t("plan:goalPlans.roadWork")), id: "road-work", exercises: [item(b, "run-distance", vol(b, (b.w.phase === "build" ? 5 : 8) + Math.min(2, b.w.step)), b.w.phase === "build" ? 400 : 200, b.w.phase === "build" ? 90 : 60, 8)] };
+  return { ...easyRun(b, t("plan:goalPlans.roadWork")), id: "road-work" };
 }
 
 function boxingCamp(b: Build): Session[] {
-  const strength: Session = { id: "strength-a", title: "Strength", load: "high", exercises: [...lift(b, "hinge"), ...lift(b, "press"), ...lift(b, "row"), ...lift(b, "lunge"), ...core(b)] };
+  const strength: Session = { id: "strength-a", title: t("plan:goalPlans.strength"), load: "high", exercises: [...lift(b, "hinge"), ...lift(b, "press"), ...lift(b, "row"), ...lift(b, "lunge"), ...core(b)] };
   return { base: [strength, roadWork(b), rounds(b), power(b)], build: [power(b), rounds(b), strength, roadWork(b)], peak: [rounds(b), power(b), roadWork(b), strength], taper: [power(b), roadWork(b), rounds(b), strength] }[b.w.phase];
 }
 
@@ -388,9 +389,9 @@ function fitTime(s: Session, cap: number): Session {
 const ORDER = ["strength-a", "power", "intervals", "easy-run", "stations", "gymnastics", "rounds", "engine", "strength-b", "road-work", "conditioning", "run-stations"];
 
 export const PHASE_WORDS: Record<EventGoal, Record<Phase, string>> = {
-  "hybrid-race": { base: "Building strength and easy running.", build: "More running on tired legs.", peak: "Training like race day.", taper: "Less work, so you arrive fresh." },
-  "functional-fitness": { base: "Building strength and clean movement.", build: "Heavier lifts and longer conditioning.", peak: "Benchmarks and event pace.", taper: "Less work, so you arrive fresh." },
-  "boxing-camp": { base: "Building strength and road miles.", build: "More power and more rounds.", peak: "Hard rounds and short sprints.", taper: "Less work, so you arrive sharp." },
+  "hybrid-race": { get base() { return t("plan:goalPlans.buildingStrengthAndEasyRunning"); }, get build() { return t("plan:goalPlans.moreRunningOnTiredLegs"); }, get peak() { return t("plan:goalPlans.trainingLikeRaceDay"); }, get taper() { return t("plan:goalPlans.lessWorkSoYouArrive"); } },
+  "functional-fitness": { get base() { return t("plan:goalPlans.buildingStrengthAndCleanMovement"); }, get build() { return t("plan:goalPlans.heavierLiftsAndLongerConditioning"); }, get peak() { return t("plan:goalPlans.benchmarksAndEventPace"); }, get taper() { return t("plan:goalPlans.lessWorkSoYouArrive"); } },
+  "boxing-camp": { get base() { return t("plan:goalPlans.buildingStrengthAndRoadMiles"); }, get build() { return t("plan:goalPlans.morePowerAndMoreRounds"); }, get peak() { return t("plan:goalPlans.hardRoundsAndShortSprints"); }, get taper() { return t("plan:goalPlans.lessWorkSoYouArrive2"); } },
 };
 
 export const OWN_DAY_PREFIX = "own-";
@@ -407,7 +408,7 @@ export function goalWeek(config: GoalPlanConfig, w: PlanWeek): Programme {
     const s = fitTime(raw, cap);
     return { id: s.id, dayLabel: LABELS[weekdays[i]! - 1]!, title: s.title, estMinutes: goalSessionMinutes(s.exercises), load: w.light || w.phase === "taper" ? (s.load === "high" ? "moderate" : "low") : s.load, exercises: s.exercises };
   });
-  const own: ProgrammeDay[] = c.ownDays.map((d) => ({ id: `${OWN_DAY_PREFIX}${d}`, dayLabel: LABELS[d - 1]!, title: "Boxing class", estMinutes: 60, load: "high", exercises: [item(b, "sport-boxing", 1, 60, 0, 7)] }));
+  const own: ProgrammeDay[] = c.ownDays.map((d) => ({ id: `${OWN_DAY_PREFIX}${d}`, dayLabel: LABELS[d - 1]!, title: t("plan:goalPlans.boxingClass"), estMinutes: 60, load: "high", exercises: [item(b, "sport-boxing", 1, 60, 0, 7)] }));
   // Event week: the plan stops two days out, the member's own sessions the day before.
   const isEventWeek = w.monday === mondayOf(c.eventDate);
   const eventDay = weekdayOfDate(c.eventDate);
@@ -474,7 +475,7 @@ export function goalPlanState(config: GoalPlanConfig, workouts: readonly Done[],
     totalWeeks: weeks.length,
     weeksToGo,
     daysToGo,
-    line: finished ? "Event done" : phaseLine(week.phase, weeksToGo),
+    line: finished ? t("plan:goalPlans.eventDone") : phaseLine(week.phase, weeksToGo),
     phaseText: PHASE_WORDS[c.goal][week.phase],
     blocks: phaseBlocks(weeks, c.eventDate, finished ? weeks.length + 1 : week.week),
     adjustment: finished ? null : adjustmentText(weeks, week, c.eventDate),
@@ -506,13 +507,13 @@ export function readGoalConfig(x: unknown): GoalPlanConfig | null {
 /** The rules behind an event plan, for "Why this plan". */
 export function goalPlanRules(c: GoalPlanConfig): string[] {
   return [
-    "The plan works back from your date: base, build, peak, then a taper.",
-    "Miss a week and it picks up where you left off. The taper never moves.",
-    "A lighter week comes after every 3 full weeks.",
-    ...(c.goal === "boxing-camp" ? ["Strength and conditioning only. Your boxing sessions count when you log them."] : []),
-    ...(c.goal === "functional-fitness" ? ["Benchmarks repeat every 4 weeks, so you can see what changed."] : []),
-    ...(c.goal === "hybrid-race" ? ["The stations rotate each week, so every one comes round."] : []),
-    ...(c.age < 18 ? ["Under 18: 2 to 3 reps left in reserve, and 60 minutes at most."] : []),
+    t("plan:goalPlans.thePlanWorksBackFrom"),
+    t("plan:goalPlans.missAWeekAndIt"),
+    t("plan:goalPlans.aLighterWeekComesAfter"),
+    ...(c.goal === "boxing-camp" ? [t("plan:goalPlans.strengthAndConditioningOnlyYour")] : []),
+    ...(c.goal === "functional-fitness" ? [t("plan:goalPlans.benchmarksRepeatEvery4Weeks")] : []),
+    ...(c.goal === "hybrid-race" ? [t("plan:goalPlans.theStationsRotateEachWeek")] : []),
+    ...(c.age < 18 ? [t("plan:goalPlans.under182To3")] : []),
   ];
 }
 

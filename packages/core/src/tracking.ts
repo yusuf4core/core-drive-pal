@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { Exercise } from "./exercises.ts";
 import { formatPace as formatPaceIn, METRIC, weightValue, type DistanceUnit, type WeightUnit } from "./units.ts";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
@@ -11,9 +12,9 @@ export type SetUnit = "metres" | "minutes" | "rounds" | "calories";
 export function unitAmount(n: number, unit: SetUnit): string {
   const v = n.toLocaleString("en-GB");
   if (unit === "metres") return `${v} m`;
-  if (unit === "minutes") return `${v} min`;
-  if (unit === "calories") return `${v} cal`;
-  return `${v} ${n === 1 ? "round" : "rounds"}`;
+  if (unit === "minutes") return t("train:tracking.min", { v });
+  if (unit === "calories") return t("train:tracking.cal", { v });
+  return t("train:tracking.round", { count: n, v });
 }
 
 /** The unit after a range in a plan: "800 m", "6-8 rounds". */
@@ -55,7 +56,7 @@ export function showsWeightInput(type: TrackingType): boolean {
 
 export function formatTrackedWeight(weightKg: number, type: TrackingType, assistance = false, unit: WeightUnit = METRIC.weight): string {
   const w = `${weightValue(weightKg, unit, unit === "lb" ? 1 : 2)} ${unit}`;
-  if (assistance) return `${w} assistance`;
+  if (assistance) return t("train:tracking.assistance", { w });
   return `${type === "weighted-bodyweight" ? "+" : ""}${w}`;
 }
 
@@ -121,7 +122,7 @@ export function formatPace(secondsPerKm: number, unit: DistanceUnit = "km"): str
   if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return "--:--";
   if (unit === "mi") return formatPaceIn(secondsPerKm, "mi");
   const rounded = Math.round(secondsPerKm);
-  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, "0")} /km`;
+  return t("train:tracking.km", { value: Math.floor(rounded / 60), padStart: String(rounded % 60).padStart(2, "0") });
 }
 
 export type CardioPlan = {
@@ -272,7 +273,7 @@ export function cardioPrs(history: WorkoutEntry[], candidate: CardioSummary): st
   const prs: string[] = [];
   if (candidate.distanceKm >= 1 && candidate.splits[0]) {
     const best = Math.min(...previous.flatMap((entry) => entry.splits[0] ? [entry.splits[0].paceSecKm] : []), Number.POSITIVE_INFINITY);
-    if (candidate.splits[0].paceSecKm < best) prs.push(`Fastest 1 km · ${formatPace(candidate.splits[0].paceSecKm).replace(" /km", "")}`);
+    if (candidate.splits[0].paceSecKm < best) prs.push(t("train:tracking.fastest1Km", { replace: formatPace(candidate.splits[0].paceSecKm).replace(" /km", "") }));
   }
   if (candidate.distanceKm >= 5) {
     const candidate5k = candidate.splits.slice(0, 5).reduce((sum, split) => sum + split.timeSec, 0);
@@ -281,7 +282,7 @@ export function cardioPrs(history: WorkoutEntry[], candidate: CardioSummary): st
       .map((entry) => entry.splits.slice(0, 5).reduce((sum, split) => sum + split.timeSec, 0))
       .filter((value) => value > 0);
     const best = Math.min(...previous5k, Number.POSITIVE_INFINITY);
-    if (candidate5k > 0 && candidate5k < best) prs.push(`Fastest 5 km · ${formatDuration(candidate5k)}`);
+    if (candidate5k > 0 && candidate5k < best) prs.push(t("train:tracking.fastest5Km", { duration: formatDuration(candidate5k) }));
   }
   return prs;
 }

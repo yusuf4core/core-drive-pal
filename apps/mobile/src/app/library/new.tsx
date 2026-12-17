@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { CUSTOM_KINDS, cuesFromText, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
 import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
 import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
@@ -40,23 +41,23 @@ export default function CustomExerciseSheet() {
       {
         onSuccess: (ex) => {
           haptic.success();
-          toast(editing ? "Exercise saved." : `${ex.name} added to your library.`);
+          toast(editing ? t("screens:library.new.exerciseSaved") : t("screens:library.new.addedToYourLibrary", { name: ex.name }));
           if (addTo) {
             updateDraft((p) => addPlanExercise(p, addTo, ex));
             router.dismiss(2);
           } else router.back();
         },
-        onError: (e) => toast(/duplicate|unique/i.test(e.message) ? "You have an exercise with that name." : "Could not save. Check your connection.", "error"),
+        onError: (e) => toast(/duplicate|unique/i.test(e.message) ? t("errors:library.new.youHaveAnExerciseWith") : t("errors:library.new.couldNotSaveCheckYour"), "error"),
       },
     );
   };
 
   return (
-    <SheetScreen title={editing ? "Edit exercise" : "New exercise"} subtitle="Only you can see it." footer={<Button label={editing ? "Save" : "Create exercise"} loading={save.isPending} onPress={submit} />}>
-      <TextField label="Name" value={name} onChangeText={setName} placeholder="For example, sled push" maxLength={60} error={errors.name ?? null} returnKeyType="done" />
+    <SheetScreen title={editing ? t("screens:library.new.editExercise") : t("screens:library.new.newExercise")} subtitle={t("screens:library.new.onlyYouCanSeeIt")} footer={<Button label={editing ? t("screens:library.new.save") : t("screens:library.new.createExercise")} loading={save.isPending} onPress={submit} />}>
+      <TextField label={t("screens:library.new.name")} value={name} onChangeText={setName} placeholder={t("screens:library.new.forExampleSledPush")} maxLength={60} error={errors.name ?? null} returnKeyType="done" />
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>How you log it</SectionLabel>
+        <SectionLabel>{t("screens:library.new.howYouLogIt")}</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {CUSTOM_KINDS.map((k) => <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />)}
         </View>
@@ -64,14 +65,14 @@ export default function CustomExerciseSheet() {
       </View>
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>Equipment</SectionLabel>
+        <SectionLabel>{t("screens:library.new.equipment")}</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {EQUIPMENT_TYPES.map((e) => <Chip key={e.id} label={e.label} selected={equipment === e.id} onPress={() => setEquipment(e.id)} />)}
         </View>
       </View>
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel>Main muscles</SectionLabel>
+        <SectionLabel>{t("screens:library.new.mainMuscles")}</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {MUSCLE_REGIONS.map((z) => <Chip key={z} label={REGION_LABELS[z]} selected={primary.includes(z)} onPress={() => toggle(primary, setPrimary, z)} />)}
         </View>
@@ -79,7 +80,7 @@ export default function CustomExerciseSheet() {
       </View>
 
       <View style={{ gap: space.sm }}>
-        <SectionLabel right={<Text variant="caption" tone="muted">Counts half</Text>}>Also works</SectionLabel>
+        <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:library.new.countsHalf")}</Text>}>{t("screens:library.new.alsoWorks")}</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {MUSCLE_REGIONS.filter((z) => !primary.includes(z)).map((z) => <Chip key={z} label={REGION_LABELS[z]} selected={secondary.includes(z)} onPress={() => toggle(secondary, setSecondary, z)} />)}
         </View>
@@ -87,11 +88,11 @@ export default function CustomExerciseSheet() {
       </View>
 
       <TextField
-        label="Your cues"
-        hint={`Optional. One per line, up to ${MAX_CUES}.`}
+        label={t("screens:library.new.yourCues")}
+        hint={t("screens:library.new.optionalOnePerLineUp", { MAX_CUES })}
         value={cues}
         onChangeText={setCues}
-        placeholder={"For example, keep your hips low"}
+        placeholder={t("screens:library.new.forExampleKeepYourHips")}
         multiline
         style={{ minHeight: 96, textAlignVertical: "top" }}
       />

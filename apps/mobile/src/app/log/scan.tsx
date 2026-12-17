@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { catalogueByBarcode, lookupOffBarcode, savedFoodByBarcode } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { DEMO_BARCODE, UK_FOODS, type FoodItem } from "@4core/core/foods";
@@ -80,32 +81,32 @@ export default function ScanScreen() {
   if (phase.k === "missing") return <ManualEntry code={phase.code} offline={phase.offline} meal={meal} onBack={() => { busy.current = false; setPhase({ k: "aim" }); }} />;
 
   return (
-    <SheetScreen title="Scan barcode" subtitle="Food scans are free and never earn points.">
+    <SheetScreen title={tx("screens:log.scan.scanBarcode")} subtitle={tx("screens:log.scan.foodScansAreFreeAnd")}>
       <View style={{ aspectRatio: 4 / 3, borderRadius: radius.card, overflow: "hidden", backgroundColor: immersive.camera, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.xl }}>
         {phase.k === "looking" ? (
           <>
             <ActivityIndicator color={immersive.text} />
-            <Text style={{ color: immersive.text, fontVariant: ["tabular-nums"] }}>Looking up {phase.code}</Text>
+            <Text style={{ color: immersive.text, fontVariant: ["tabular-nums"] }}>{tx("screens:log.scan.lookingUp", { code: phase.code })}</Text>
           </>
         ) : permission?.granted ? (
           <>
-            <CameraView style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"] }} onBarcodeScanned={onScanned} accessibilityLabel="Camera. Point it at a barcode." />
+            <CameraView style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"] }} onBarcodeScanned={onScanned} accessibilityLabel={tx("screens:log.scan.cameraPointItAtA")} />
             <View pointerEvents="none" style={{ width: "80%", height: "45%", borderWidth: 2, borderColor: immersive.frame, borderRadius: radius.inner }} />
           </>
         ) : permission && !permission.canAskAgain ? (
           <>
-            <Text align="center" style={{ color: immersive.text }}>The camera is off for 4Core. Turn it on in Settings to scan.</Text>
-            <Button label="Open Settings" variant="secondary" onPress={() => void Linking.openSettings()} />
+            <Text align="center" style={{ color: immersive.text }}>{tx("screens:log.scan.theCameraIsOffFor")}</Text>
+            <Button label={tx("screens:log.scan.openSettings")} variant="secondary" onPress={() => void Linking.openSettings()} />
           </>
         ) : (
           <>
             <Camera size={32} color={immersive.text} />
-            <Text align="center" style={{ color: immersive.text }}>4Core uses the camera only to read barcodes.</Text>
-            <Button label="Allow camera" onPress={() => void requestPermission()} disabled={!permission} />
+            <Text align="center" style={{ color: immersive.text }}>{tx("screens:log.scan.n4coreUsesTheCameraOnly")}</Text>
+            <Button label={tx("screens:log.scan.allowCamera")} onPress={() => void requestPermission()} disabled={!permission} />
           </>
         )}
       </View>
-      <Text tone="muted" align="center">Point at the barcode on any pack. EAN and UPC codes work.</Text>
+      <Text tone="muted" align="center">{tx("screens:log.scan.pointAtTheBarcodeOn")}</Text>
       {__DEV__ ? <DevBarcode onLookup={run} /> : null}
     </SheetScreen>
   );
@@ -123,10 +124,10 @@ function DevBarcode({ onLookup }: { onLookup: (code: string) => void }) {
   };
   return (
     <View style={{ gap: space.sm, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderStrong, borderRadius: radius.inner, padding: space.md }}>
-      <SectionLabel>Development · enter barcode</SectionLabel>
+      <SectionLabel>{tx("screens:log.scan.developmentEnterBarcode")}</SectionLabel>
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <TextInput accessibilityLabel="Barcode" value={code} onChangeText={change} keyboardType="number-pad" returnKeyType="done" placeholder={DEMO_BARCODE} placeholderTextColor={c.textMuted} style={{ flex: 1, minHeight: 48, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.md, fontFamily: fonts.body, fontSize: 16 }} />
-        <Button label="Look up" variant="secondary" onPress={() => onLookup(latest.current || DEMO_BARCODE)} />
+        <TextInput accessibilityLabel={tx("screens:log.scan.barcode")} value={code} onChangeText={change} keyboardType="number-pad" returnKeyType="done" placeholder={DEMO_BARCODE} placeholderTextColor={c.textMuted} style={{ flex: 1, minHeight: 48, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.inputBg, color: c.text, paddingHorizontal: space.md, fontFamily: fonts.body, fontSize: 16 }} />
+        <Button label={tx("screens:log.scan.lookUp")} variant="secondary" onPress={() => onLookup(latest.current || DEMO_BARCODE)} />
       </View>
     </View>
   );
@@ -149,20 +150,20 @@ function ManualEntry({ code, offline, meal, onBack }: { code: string; offline: b
   const numeric = { keyboardType: "decimal-pad" as const };
   return (
     <SheetScreen numberPad
-      title="Add this food"
-      subtitle={offline ? `You look offline, so ${code} could not be checked. Add it and it is saved as your food.` : `Nothing found for ${code}. Add it once and it is saved as your food.`}
-      footer={<Button label="Save and continue" onPress={save} />}
+      title={tx("screens:log.scan.addThisFood")}
+      subtitle={offline ? tx("screens:log.scan.youLookOfflineSoCould", { code }) : tx("screens:log.scan.nothingFoundForAddIt", { code })}
+      footer={<Button label={tx("screens:log.scan.saveAndContinue")} onPress={save} />}
     >
-      <TextField label="Name" value={form.name} onChangeText={set("name")} error={tried && !form.name.trim() ? "Add a name" : null} autoFocus />
-      <TextField label="Brand (optional)" value={form.brand} onChangeText={set("brand")} />
-      <TextField label="Serving size (g or ml)" value={form.servingGrams} onChangeText={set("servingGrams")} placeholder="100" {...numeric} />
-      <TextField label={`Energy per serving (${fmt.energyUnit})`} value={form.kcal} onChangeText={set("kcal")} error={tried && !food && form.name.trim() ? (fmt.units.energy === "kj" ? "Enter 4 to 20,900 kJ" : "Enter 1 to 5000 kcal") : null} {...numeric} />
+      <TextField label={tx("screens:log.scan.name")} value={form.name} onChangeText={set("name")} error={tried && !form.name.trim() ? tx("screens:log.scan.addAName") : null} autoFocus />
+      <TextField label={tx("screens:log.scan.brandOptional")} value={form.brand} onChangeText={set("brand")} />
+      <TextField label={tx("screens:log.scan.servingSizeGOrMl")} value={form.servingGrams} onChangeText={set("servingGrams")} placeholder="100" {...numeric} />
+      <TextField label={tx("screens:log.scan.energyPerServing", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} error={tried && !food && form.name.trim() ? (fmt.units.energy === "kj" ? tx("screens:log.scan.enter4To20900") : tx("screens:log.scan.enter1To5000Kcal")) : null} {...numeric} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <View style={{ flex: 1 }}><TextField label="Protein (g)" value={form.protein} onChangeText={set("protein")} placeholder="0" {...numeric} /></View>
-        <View style={{ flex: 1 }}><TextField label="Carbs (g)" value={form.carbs} onChangeText={set("carbs")} placeholder="0" {...numeric} /></View>
-        <View style={{ flex: 1 }}><TextField label="Fat (g)" value={form.fat} onChangeText={set("fat")} placeholder="0" {...numeric} /></View>
+        <View style={{ flex: 1 }}><TextField label={tx("screens:log.scan.proteinG")} value={form.protein} onChangeText={set("protein")} placeholder="0" {...numeric} /></View>
+        <View style={{ flex: 1 }}><TextField label={tx("screens:log.scan.carbsG")} value={form.carbs} onChangeText={set("carbs")} placeholder="0" {...numeric} /></View>
+        <View style={{ flex: 1 }}><TextField label={tx("screens:log.scan.fatG")} value={form.fat} onChangeText={set("fat")} placeholder="0" {...numeric} /></View>
       </View>
-      <Button label="Scan again" variant="ghost" onPress={onBack} />
+      <Button label={tx("screens:log.scan.scanAgain")} variant="ghost" onPress={onBack} />
     </SheetScreen>
   );
 }

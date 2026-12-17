@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
 
 export type Choice = { label: string; onPress: () => void; destructive?: boolean };
@@ -11,5 +12,5 @@ export function choose(title: string | undefined, choices: Choice[]): void {
     );
     return;
   }
-  Alert.alert(title ?? "", undefined, [...choices.map((x) => ({ text: x.label, onPress: x.onPress, style: x.destructive ? ("destructive" as const) : ("default" as const) })), { text: "Cancel", style: "cancel" as const }]);
+  Alert.alert(title ?? "", undefined, [...choices.map((x) => ({ text: x.label, onPress: x.onPress, style: x.destructive ? ("destructive" as const) : ("default" as const) })), { text: t("screens:lib.choose.cancel"), style: "cancel" as const }]);
 }

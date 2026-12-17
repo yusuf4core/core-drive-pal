@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { inviteByCode } from "@4core/core/onboarding";
 import { answerStep, buildOnboardingResult, canSkip, showMarketingConsent, canContinue, checkBirthday, checkBodyStats, checkEventDate, defaultOnboardingAnswers, nextStep, ONBOARDING_STEPS, previousStep, questionNumber, questionTotal, skipStep, stepLabel } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
@@ -46,9 +47,9 @@ export default function OnboardingScreen() {
   };
   // Stopping before the profile exists deletes the new account: nothing is kept for someone who did not finish.
   const cancel = () =>
-    Alert.alert("Stop making your account?", "Your new 4Core account is deleted. Nothing is kept.", [
-      { text: "Keep going", style: "cancel" },
-      { text: "Delete account", style: "destructive", onPress: () => void abandonNewAccount("cancelled").then(() => update({ step: 0 })) },
+    Alert.alert(t("screens:auth.index.stopMakingYourAccount"), t("screens:auth.index.yourNew4coreAccountIs"), [
+      { text: t("screens:auth.index.keepGoing"), style: "cancel" },
+      { text: t("screens:auth.index.deleteAccount"), style: "destructive", onPress: () => void abandonNewAccount("cancelled").then(() => update({ step: 0 })) },
     ]);
   const back = finishing && stepIndex <= ONBOARDING_STEPS.indexOf("birthday") ? cancel : stepIndex > 0 && stepName !== "check-email" ? () => go(previousStep(stepIndex, a)) : null;
 
@@ -246,7 +247,7 @@ export default function OnboardingScreen() {
               onNewAccount: (email) => setAccountEmail(email),
             });
             if (r.kind === "error") setServerError(r.message);
-            else if (r.kind === "done" && r.step === "signed-in") toast("Signed in to your 4Core account.");
+            else if (r.kind === "done" && r.step === "signed-in") toast(t("screens:auth.index.signedInToYour4core"));
           }}
           onSubmit={async (form) => {
             setBusy(true);
@@ -280,13 +281,13 @@ export default function OnboardingScreen() {
             go(ONBOARDING_STEPS.indexOf("save"));
           }}
           onVerify={async (token) => {
-            if (!accountEmail) return "Go back and enter your email again.";
+            if (!accountEmail) return t("screens:auth.index.goBackAndEnterYour");
             // A confirmed code signs the member in. The root layout then saves their answers.
             const { error } = await db.auth.verifyOtp({ email: accountEmail, token, type: "signup" });
             return error ? authMessage(error) : null;
           }}
           onResend={async () => {
-            if (!accountEmail) return "Go back and enter your email again.";
+            if (!accountEmail) return t("screens:auth.index.goBackAndEnterYour");
             const { error } = await db.auth.resend({ type: "signup", email: accountEmail });
             return error ? authMessage(error) : null;
           }}

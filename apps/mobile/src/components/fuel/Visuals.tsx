@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { energyOverNote, energyParts } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
 import type { ReactNode } from "react";
@@ -33,10 +34,10 @@ export function CalorieRing({
       value={pct * 100}
       size={size}
       stroke={6}
-      label={fmt.hidden ? `Today’s fuel, ${Math.round(pct * 100)}% of your target` : `${fmtInt(shown)} ${fmt.energyUnit} ${word} of ${fmtInt(energyValue(target, fmt.units.energy))}`}
+      label={fmt.hidden ? t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) }) : t("screens:fuel.visuals.of", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, word, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
       lines={
         fmt.hidden
-          ? [{ text: "Today", variant: "subheading", tone: "muted" }]
+          ? [{ text: t("screens:fuel.visuals.today"), variant: "subheading", tone: "muted" }]
           : [
               // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
               { text: "", variant: "display", count: { value: shown, format: "grouped" }, maxScale: 1.2 },
@@ -105,7 +106,7 @@ export function MacroBar({
     <View
       style={{ gap: space.sm }}
       accessible
-      accessibilityLabel={hidden ? `${label}, ${Math.round(target > 0 ? (value / target) * 100 : 0)}% of your target` : `${label} ${Math.round(value)} of ${target} grams`}
+      accessibilityLabel={hidden ? t("screens:fuel.visuals.ofYourTarget", { label, value: Math.round(target > 0 ? (value / target) * 100 : 0) }) : t("screens:fuel.visuals.ofGrams", { label, value: Math.round(value), target })}
     >
       <LabelRowLine stacked={stacked}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>

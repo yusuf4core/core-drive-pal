@@ -1,5 +1,6 @@
 // Spotify through its Web API, signed in with PKCE. The tokens stay in this phone's secure store: they never go to
 // 4Core's server, and there is no client secret. The rules are in packages/core/src/music-player.ts.
+import { t as tx } from "@/lib/i18n";
 import { SPOTIFY_REDIRECT, base64Url, playableId, spotifyAuthorizeUrl, spotifyCallbackCode, spotifyExpired, spotifyNowPlaying, spotifyProblem, spotifyRefreshBody, spotifySignInLost, spotifyTokenBody, spotifyTokens, type SpotifyTokens } from "@4core/core/music-player";
 import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync, getRandomBytes } from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
@@ -79,7 +80,7 @@ let quietUntil = 0;
 
 async function call(method: "GET" | "PUT" | "POST", path: string, body?: object): Promise<unknown> {
   if (Date.now() < quietUntil) throw new MusicProblem("busy");
-  const go = (token: string) => send(`${API}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const go = (token: string) => send(`${API}${path}`, { method, headers: { Authorization: tx("screens:music.spotify.bearer", { token }), ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
   let r = await go(await accessToken());
   if (r.status === 401) r = await go(await accessToken(true));
   if (r.status === 204) return null;

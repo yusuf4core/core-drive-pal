@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { ChallengeSummary } from "@4core/api";
 import { challengeById, challengeStatus, challengeTable, challengeTimeLeft, progressLabel } from "@4core/core/challenges";
 import { ukDate } from "@4core/core/time-zones";
@@ -29,20 +30,20 @@ export function ChallengeCard({ challenge: x, compact = false }: { challenge: Ch
   const ended = challengeStatus(x.startsOn, today) === "ended";
   const people = challengeTable(x.people);
   const failed = (e: Error) => toast(e.message, "error");
-  const done = (r: { ok: boolean; reason?: string }, ok: string) => (r.ok ? toast(ok) : toast(r.reason ?? "That didn’t work.", "error"));
+  const done = (r: { ok: boolean; reason?: string }, ok: string) => (r.ok ? toast(ok) : toast(r.reason ?? t("errors:squad.challengeCard.thatDidnTWork"), "error"));
   return (
     <Card style={{ padding: space.lg, gap: space.md }}>
       <View style={{ gap: 2 }}>
         <Text variant="heading">{rule.title}</Text>
-        <Text variant="caption" tone="muted">{[x.groupName ?? "With friends", challengeTimeLeft(x.startsOn, today)].join(" · ")}</Text>
+        <Text variant="caption" tone="muted">{[x.groupName ?? t("screens:squad.challengeCard.withFriends"), challengeTimeLeft(x.startsOn, today)].join(" · ")}</Text>
       </View>
       {x.status === "joined" ? (
         <View style={{ gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             {x.finishedAt ? <Check size={16} color={c.accentText} /> : null}
-            <Text variant="label">{x.finishedAt ? "Done. +20 XP" : progressLabel(rule, x.progress)}</Text>
+            <Text variant="label">{x.finishedAt ? t("screens:squad.challengeCard.done20Xp") : progressLabel(rule, x.progress)}</Text>
           </View>
-          <ProgressBar value={x.progress} max={rule.target} label={`You: ${progressLabel(rule, x.progress)}`} />
+          <ProgressBar value={x.progress} max={rule.target} label={t("screens:squad.challengeCard.you", { progressLabel: progressLabel(rule, x.progress) })} />
         </View>
       ) : (
         <Text tone="muted">{rule.how}</Text>
@@ -53,7 +54,7 @@ export function ChallengeCard({ challenge: x, compact = false }: { challenge: Ch
             <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Avatar name={p.firstName} path={p.avatarPath} size={28} />
               <View style={{ flex: 1, gap: 4 }}>
-                <Text variant="caption">{p.firstName}{p.finishedAt ? ", done" : ""}</Text>
+                <Text variant="caption">{p.firstName}{p.finishedAt ? t("screens:squad.challengeCard.done") : ""}</Text>
                 <ProgressBar value={p.progress} max={rule.target} label={`${p.firstName}: ${progressLabel(rule, p.progress)}`} />
               </View>
             </View>
@@ -62,8 +63,8 @@ export function ChallengeCard({ challenge: x, compact = false }: { challenge: Ch
       ) : null}
       {x.status !== "joined" && !ended ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <Button label="Join" style={{ flexGrow: 1 }} loading={join.isPending} onPress={() => join.mutate(x.id, { onSuccess: (r) => done(r, "You’re in. Progress counts from your logs."), onError: failed })} />
-          {x.status === "invited" ? <Button label="Not this time" variant="secondary" style={{ flexGrow: 1 }} disabled={leave.isPending} onPress={() => leave.mutate(x.id, { onError: failed })} /> : null}
+          <Button label={t("screens:squad.challengeCard.join")} style={{ flexGrow: 1 }} loading={join.isPending} onPress={() => join.mutate(x.id, { onSuccess: (r) => done(r, t("screens:squad.challengeCard.youReInProgressCounts")), onError: failed })} />
+          {x.status === "invited" ? <Button label={t("screens:squad.challengeCard.notThisTime")} variant="secondary" style={{ flexGrow: 1 }} disabled={leave.isPending} onPress={() => leave.mutate(x.id, { onError: failed })} /> : null}
         </View>
       ) : null}
     </Card>

@@ -1,5 +1,6 @@
 // The moderation queue, for admins only (the database refuses anyone else): what AI moderation held back and what
 // members reported, with dismiss, delete, warn and suspend, and a log of every action.
+import { t } from "@/lib/i18n";
 import type { QueueItem } from "@4core/api";
 import { confirmAction, heldRepeatLabel, itemWords, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
@@ -11,7 +12,7 @@ import { useHeldPhoto, useIsAdmin, useModerate, useModerationLog, useModerationQ
 import { Button, Card, EmptyState, Header, IconButton, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
 import { Image } from "expo-image";
 
-const KIND: Record<string, string> = { message: "Message", post: "Post", comment: "Comment", group: "Group", photo: "Photo", member: "Member" };
+const KIND: Record<string, string> = { get message() { return t("screens:settings.moderation.message"); }, post: "Post", comment: "Comment", group: "Group", photo: "Photo", member: "Member" };
 
 export default function Moderation() {
   const c = useColours();
@@ -27,23 +28,23 @@ export default function Moderation() {
   };
   const items = queueOrder((queue.data ?? []).map((x) => ({ ...x, createdAt: x.at })));
   return (
-    <Screen refreshing={refreshing} onRefresh={refresh} header={<Header title="Moderation" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen refreshing={refreshing} onRefresh={refresh} header={<Header title={t("screens:settings.moderation.moderation")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.moderation.back")} onPress={() => router.back()} />} />}>
       {!admin ? (
-        <EmptyState title="Admins only" body="This is for the 4Core moderation team." />
+        <EmptyState title={t("screens:settings.moderation.adminsOnly")} body={t("screens:settings.moderation.thisIsForThe4core")} />
       ) : (
         <>
-          <SegmentedControl options={[{ value: "open", label: items.length ? `Open (${items.length})` : "Open" }, { value: "log", label: "Log" }]} value={tab} onChange={setTab} />
+          <SegmentedControl options={[{ value: "open", label: items.length ? t("screens:settings.moderation.open", { items: items.length }) : t("screens:settings.moderation.open2") }, { value: "log", label: t("screens:settings.moderation.log") }]} value={tab} onChange={setTab} />
           {tab === "open" ? (
             items.length ? items.map((x) => <Item key={`${x.source}-${x.id}`} x={x} />) : queue.isPending ? null : queue.isError ? (
-              <EmptyState title="Could not load the queue" body="Check your connection." action={{ label: "Try again", onPress: () => void queue.refetch() }} />
+              <EmptyState title={t("screens:settings.moderation.couldNotLoadTheQueue")} body={t("screens:settings.moderation.checkYourConnection")} action={{ label: t("screens:settings.moderation.tryAgain"), onPress: () => void queue.refetch() }} />
             ) : (
-              <EmptyState title="Nothing to review" body="Held and reported items show here." />
+              <EmptyState title={t("screens:settings.moderation.nothingToReview")} body={t("screens:settings.moderation.heldAndReportedItemsShow")} />
             )
           ) : (
             (log.data ?? []).map((a) => (
               <Card key={a.id} style={{ padding: space.lg, gap: 2 }}>
                 <Text variant="bodyStrong">{logLine(a)}</Text>
-                <Text variant="caption" tone="muted">{[a.adminName ? `By ${a.adminName}` : null, postedAgo(a.at, Date.now())].filter(Boolean).join(" · ")}</Text>
+                <Text variant="caption" tone="muted">{[a.adminName ? t("screens:settings.moderation.by", { adminName: a.adminName }) : null, postedAgo(a.at, Date.now())].filter(Boolean).join(" · ")}</Text>
                 {a.note ? <Text variant="caption">{a.note}</Text> : null}
               </Card>
             ))
@@ -65,7 +66,7 @@ function Item({ x }: { x: QueueItem }) {
     if (!spec.confirm || (action !== "delete" && action !== "suspend")) return go();
     const ask = confirmAction(action, x);
     Alert.alert(ask.title, ask.body, [
-      { text: "Cancel", style: "cancel" },
+      { text: t("screens:settings.moderation.cancel"), style: "cancel" },
       { text: ask.button, style: "destructive", onPress: go },
     ]);
   };
@@ -75,7 +76,7 @@ function Item({ x }: { x: QueueItem }) {
     <Card style={{ padding: space.lg, gap: space.md, borderWidth: x.urgent ? 2 : 0, borderColor: c.danger }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         {x.urgent ? <ShieldAlert size={18} color={c.danger} /> : null}
-        <Text variant="label">{x.source === "held" ? "Held" : x.reports > 1 ? `${x.reports} reports` : "Reported"} · {KIND[x.kind] ?? x.kind}</Text>
+        <Text variant="label">{x.source === "held" ? t("screens:settings.moderation.held") : x.reports > 1 ? t("screens:settings.moderation.reports", { reports: x.reports }) : t("screens:settings.moderation.reported")} · {KIND[x.kind] ?? x.kind}</Text>
         {x.source === "held" && heldRepeatLabel(x.repeats) ? <Text variant="label" tone="danger">{heldRepeatLabel(x.repeats)}</Text> : null}
         <Text variant="caption" tone="muted">{postedAgo(x.at, Date.now())}</Text>
       </View>
@@ -85,18 +86,18 @@ function Item({ x }: { x: QueueItem }) {
             <Text variant="caption">{r}</Text>
           </View>
         ))}
-        {x.support ? <View style={{ paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: c.accentSoft }}><Text variant="caption" tone="accent">Shown support</Text></View> : null}
+        {x.support ? <View style={{ paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: c.accentSoft }}><Text variant="caption" tone="accent">{t("screens:settings.moderation.shownSupport")}</Text></View> : null}
       </View>
       {x.urgent ? (
-        <Text tone="danger">Suspected child sexual abuse material. Not shown and not sent anywhere. Report it to the IWF (report.iwf.org.uk) and, if a child is at risk, CEOP. Then suspend the account.</Text>
+        <Text tone="danger">{t("screens:settings.moderation.suspectedChildSexualAbuseMaterial")}</Text>
       ) : text ? (
         <Text selectable style={{ padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>{text}</Text>
       ) : null}
-      {photo.data ? <Image source={{ uri: photo.data }} style={{ width: "100%", aspectRatio: 1, borderRadius: radius.inner }} contentFit="contain" accessibilityLabel="Held photo" /> : null}
+      {photo.data ? <Image source={{ uri: photo.data }} style={{ width: "100%", aspectRatio: 1, borderRadius: radius.inner }} contentFit="contain" accessibilityLabel={t("screens:settings.moderation.heldPhoto")} /> : null}
       <Text variant="caption" tone="muted">
-        {x.memberName ? `${x.memberName}${x.memberUsername ? ` @${x.memberUsername}` : ""}` : "Account deleted"}
-        {x.warnings ? ` · ${x.warnings} ${x.warnings === 1 ? "warning" : "warnings"}` : ""}
-        {x.suspendedUntil ? " · Suspended" : ""}
+        {x.memberName ? `${x.memberName}${x.memberUsername ? ` @${x.memberUsername}` : ""}` : t("screens:settings.moderation.accountDeleted")}
+        {x.warnings ? t("screens:settings.moderation.warning", { count: x.warnings }) : ""}
+        {x.suspendedUntil ? t("screens:settings.moderation.suspended") : ""}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {QUEUE_ACTIONS.filter((q) => q.id !== "delete" || canDelete).filter((q) => q.id === "dismiss" || x.memberId || q.id === "delete").map((q) => (

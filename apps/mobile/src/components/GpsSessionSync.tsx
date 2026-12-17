@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { formatGpsDistance, gpsKind } from "@4core/core/gps-run";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
@@ -30,17 +31,17 @@ export function GpsSessionSync({ uid }: { uid: string }) {
       return;
     }
     const what = gpsKind(run.kind).label.toLowerCase();
-    Alert.alert(`Unfinished ${what}`, `4Core was closed during your ${formatGpsDistance(run.distanceM, run.unit)} ${run.unit} ${what}. Resume it, or save what was recorded.`, [
+    Alert.alert(t("screens:components.gpsSessionSync.unfinished", { what }), t("screens:components.gpsSessionSync.n4coreWasClosedDuringYour", { gpsDistance: formatGpsDistance(run.distanceM, run.unit), unit: run.unit, what }), [
       {
-        text: "Discard",
+        text: t("screens:components.gpsSessionSync.discard"),
         style: "destructive",
-        onPress: () => Alert.alert(`Discard this ${what}?`, "It can’t be brought back.", [
-          { text: "Keep it", style: "cancel", onPress: () => { asked.current = null; } },
-          { text: "Discard", style: "destructive", onPress: () => void endGpsSession(null) },
+        onPress: () => Alert.alert(t("screens:components.gpsSessionSync.discardThis", { what }), t("screens:components.gpsSessionSync.itCanTBeBrought"), [
+          { text: t("screens:components.gpsSessionSync.keepIt"), style: "cancel", onPress: () => { asked.current = null; } },
+          { text: t("screens:components.gpsSessionSync.discard"), style: "destructive", onPress: () => void endGpsSession(null) },
         ]),
       },
-      { text: "Save", onPress: () => void finishRun(run).then((r) => (r === "finished" ? router.push("/run") : Alert.alert("Too short to save", "Sessions under a minute or 100 m are not kept."))) },
-      { text: "Resume", style: "cancel", onPress: () => router.push("/run") },
+      { text: t("screens:components.gpsSessionSync.save"), onPress: () => void finishRun(run).then((r) => (r === "finished" ? router.push("/run") : Alert.alert(t("screens:components.gpsSessionSync.tooShortToSave"), t("screens:components.gpsSessionSync.sessionsUnderAMinuteOr")))) },
+      { text: t("screens:components.gpsSessionSync.resume"), style: "cancel", onPress: () => router.push("/run") },
     ]);
   }, [ready, settled, run, recovered, onRunScreen, finishRun]);
 

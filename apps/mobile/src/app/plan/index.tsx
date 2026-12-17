@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { blankPlan, copyPlan, recommendedPlan } from "@4core/core/plan-editor";
 import { randomUUID } from "expo-crypto";
 import { router, Stack } from "expo-router";
@@ -30,42 +31,42 @@ export default function PlansScreen() {
     rebuild.mutate(replaceOwn, {
       onSuccess: (r) => {
         if (r.kind === "ask") {
-          Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays here to switch back to, and your workouts, XP and levels stay.", [
-            { text: "Keep my plan", style: "cancel" },
-            { text: "Replace", onPress: () => rebuildFromAnswers(true) },
+          Alert.alert(t("screens:plan.index.replaceYourOwnPlan"), t("screens:plan.index.aNewPlanIsMade"), [
+            { text: t("screens:plan.index.keepMyPlan"), style: "cancel" },
+            { text: t("screens:plan.index.replace"), onPress: () => rebuildFromAnswers(true) },
           ]);
           return;
         }
         haptic.success();
-        toast("Your plan is rebuilt from your answers.");
+        toast(t("screens:plan.index.yourPlanIsRebuiltFrom"));
       },
-      onError: () => toast("Could not rebuild your plan. Check your connection.", "error"),
+      onError: () => toast(t("errors:plan.index.couldNotRebuildYourPlan"), "error"),
     });
 
   const editActive = () => {
     if (!active.data) return;
     const { plan, programme } = active.data;
     // Editing the plan made for you makes a custom copy, so the original stays to switch back to.
-    beginDraft({ kind: "plan", programme: plan.source === "generated" ? copyPlan(programme, `custom-${randomUUID()}`, `${programme.name} (custom)`) : programme });
+    beginDraft({ kind: "plan", programme: plan.source === "generated" ? copyPlan(programme, `custom-${randomUUID()}`, t("screens:plan.index.custom", { name: programme.name })) : programme });
     router.push("/plan/edit");
   };
   const buildNew = () => {
-    beginDraft({ kind: "plan", programme: blankPlan(`custom-${randomUUID()}`, "My plan") });
+    beginDraft({ kind: "plan", programme: blankPlan(`custom-${randomUUID()}`, t("screens:plan.index.myPlan")) });
     router.push("/plan/edit");
   };
   const switchTo = (planId: string, name: string) =>
-    Alert.alert(`Switch to ${name}?`, "Your workouts and progress stay. Weights and progression carry on from your history.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("screens:plan.index.switchTo", { name }), t("screens:plan.index.yourWorkoutsAndProgressStay"), [
+      { text: t("screens:plan.index.cancel"), style: "cancel" },
       {
-        text: "Switch",
+        text: t("screens:plan.index.switch"),
         onPress: () => {
           setSwitching(planId);
           activate.mutate(planId, {
             onSuccess: () => {
               haptic.success();
-              toast(`${name} is now your active plan.`);
+              toast(t("screens:plan.index.isNowYourActivePlan", { name }));
             },
-            onError: () => toast("Could not switch. Check your connection.", "error"),
+            onError: () => toast(t("errors:plan.index.couldNotSwitchCheckYour"), "error"),
             onSettled: () => setSwitching(null),
           });
         },
@@ -74,29 +75,29 @@ export default function PlansScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: "Your plans" }} />
-      <SectionLabel>Plans</SectionLabel>
+      <Stack.Screen options={{ title: t("screens:plan.index.yourPlans") }} />
+      <SectionLabel>{t("screens:plan.index.plans")}</SectionLabel>
       {plans.choices.map((p) => (
         <Card
           key={p.planId}
           onPress={p.active ? undefined : () => switchTo(p.planId, p.name)}
-          accessibilityLabel={`${p.name}, ${p.label}, ${p.daysPerWeek} days a week${p.active ? ", active" : ". Switch to this plan"}`}
+          accessibilityLabel={t("screens:plan.index.daysAWeek", { name: p.name, label: p.label, daysPerWeek: p.daysPerWeek, value: p.active ? ", active" : ". Switch to this plan" })}
           style={{ padding: space.lg, borderWidth: p.active ? 2 : 0, borderColor: c.accent }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text variant="subheading">{p.name}</Text>
-              <Text variant="caption" tone="muted">{p.label} · {p.daysPerWeek} {p.daysPerWeek === 1 ? "day" : "days"} a week</Text>
+              <Text variant="caption" tone="muted">{p.label} · {p.daysPerWeek} {p.daysPerWeek === 1 ? "day" : "days"} {" "}{t("screens:plan.index.aWeek")}</Text>
             </View>
             {p.active ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>
                 <Check size={14} color={c.onAccent} />
-                <Text variant="caption" tone="onAccent">Active</Text>
+                <Text variant="caption" tone="onAccent">{t("screens:plan.index.active")}</Text>
               </View>
             ) : switching === p.planId ? (
-              <Text variant="caption" tone="muted">Switching</Text>
+              <Text variant="caption" tone="muted">{t("screens:plan.index.switching")}</Text>
             ) : (
-              <Text variant="caption" tone="accent">Switch</Text>
+              <Text variant="caption" tone="accent">{t("screens:plan.index.switch")}</Text>
             )}
           </View>
         </Card>
@@ -104,19 +105,19 @@ export default function PlansScreen() {
       {/* One primary action: the plan made for you. Editing, events and a blank plan are secondary. */}
       <View style={{ gap: space.sm }}>
         {event ? (
-          <Button label="Back to recommended plan" disabled={!recommended} onPress={() => recommended && switchTo(recommended.planId, recommended.name)} />
+          <Button label={t("screens:plan.index.backToRecommendedPlan")} disabled={!recommended} onPress={() => recommended && switchTo(recommended.planId, recommended.name)} />
         ) : (
-          <Button label={rebuild.isPending ? "Remaking your plan" : "Remake from my answers"} disabled={rebuild.isPending} onPress={() => rebuildFromAnswers()} />
+          <Button label={rebuild.isPending ? t("screens:plan.index.remakingYourPlan") : t("screens:plan.index.remakeFromMyAnswers")} disabled={rebuild.isPending} onPress={() => rebuildFromAnswers()} />
         )}
-        {event ? null : <Text variant="caption" tone="muted">A fresh plan made for you from your answers and history.</Text>}
+        {event ? null : <Text variant="caption" tone="muted">{t("screens:plan.index.aFreshPlanMadeFor")}</Text>}
       </View>
       <View style={{ gap: space.sm }}>
-        <Button label={event ? "Change your event" : "Train for an event"} variant="secondary" onPress={() => router.push("/plan/event")} />
-        {event ? null : <Button label={active.data?.plan.source === "generated" ? "Edit as your own plan" : "Edit this plan"} variant="secondary" disabled={!active.data} onPress={editActive} />}
-        <Button label="Start a blank plan" variant="ghost" onPress={buildNew} />
-        <Text variant="caption" tone="muted">A blank plan is yours to fill: you pick every day and exercise.</Text>
+        <Button label={event ? t("screens:plan.index.changeYourEvent") : t("screens:plan.index.trainForAnEvent")} variant="secondary" onPress={() => router.push("/plan/event")} />
+        {event ? null : <Button label={active.data?.plan.source === "generated" ? t("screens:plan.index.editAsYourOwnPlan") : t("screens:plan.index.editThisPlan")} variant="secondary" disabled={!active.data} onPress={editActive} />}
+        <Button label={t("screens:plan.index.startABlankPlan")} variant="ghost" onPress={buildNew} />
+        <Text variant="caption" tone="muted">{t("screens:plan.index.aBlankPlanIsYours")}</Text>
       </View>
-      <Text variant="caption" tone="muted">Your own plans still get suggested weights and progression from your history.</Text>
+      <Text variant="caption" tone="muted">{t("screens:plan.index.yourOwnPlansStillGet")}</Text>
     </ScrollView>
   );
 }

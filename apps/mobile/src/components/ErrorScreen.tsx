@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
@@ -15,7 +16,7 @@ export function ErrorScreen({ title = "Something went wrong", message = "Check y
     <View accessibilityRole="alert" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg, padding: space.xxl, backgroundColor: c.bg }}>
       <Text variant="heading" align="center">{title}</Text>
       <Text tone="muted" align="center">{message}</Text>
-      <Button label="Try again" onPress={onRetry} />
+      <Button label={t("screens:components.errorScreen.tryAgain")} onPress={onRetry} />
     </View>
   );
 }

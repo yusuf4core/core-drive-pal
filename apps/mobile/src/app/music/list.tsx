@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { PROVIDER_LABELS, SESSION_TYPES, SESSION_TYPE_LABELS, isPlaceholderLink, playlistLink, type MusicProvider, type Playlist, type SessionType } from "@4core/core/music";
 import { playlistProvider, playlistRows, spotifyLinkLabel } from "@4core/core/music-player";
 import { router, useLocalSearchParams } from "expo-router";
@@ -42,20 +43,20 @@ function PlaylistList() {
   };
   const label = (p: Playlist, provider: MusicProvider) => {
     const plays = provider === active && canControl(music) && !isPlaceholderLink(provider === "spotify" ? p.spotify : p.appleMusic);
-    return plays ? "Play" : provider === "spotify" ? spotifyLinkLabel(true) : `Open in ${PROVIDER_LABELS[provider]}`;
+    return plays ? "Play" : provider === "spotify" ? spotifyLinkLabel(true) : tx("screens:music.list.openIn", { value: PROVIDER_LABELS[provider] });
   };
 
   return (
-    <SheetScreen title="4Core playlists" subtitle={SESSION_TYPE_LABELS[type]}>
+    <SheetScreen title={tx("screens:music.list.n4corePlaylists")} subtitle={SESSION_TYPE_LABELS[type]}>
       {playlistRows(type, picks.data ?? []).map(({ playlist, label: why }, i) => (
         <Card key={playlist.id} style={{ gap: space.md, backgroundColor: c.surface2 }}>
           <View>
             <Text variant="caption" tone="muted">{why}</Text>
-            <Text variant="subheading">4Core {playlist.name}</Text>
+            <Text variant="subheading">{tx("screens:music.list.n4core", { name: playlist.name })}</Text>
             {/* Spotify's rules: a playlist played from here also links back to it. */}
             {active && label(playlist, active) === "Play" ? (
               <Pressable onPress={() => void Linking.openURL(playlistLink(playlist, active))} accessibilityRole="link" hitSlop={8} style={{ alignSelf: "flex-start", paddingVertical: space.xs }}>
-                <Text variant="label" tone="accent">{active === "spotify" ? spotifyLinkLabel(true) : `Open in ${PROVIDER_LABELS[active]}`}</Text>
+                <Text variant="label" tone="accent">{active === "spotify" ? spotifyLinkLabel(true) : tx("screens:music.list.openIn", { value: PROVIDER_LABELS[active] })}</Text>
               </Pressable>
             ) : null}
           </View>

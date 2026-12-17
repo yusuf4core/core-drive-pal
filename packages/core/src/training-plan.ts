@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { EXERCISES, type Exercise, type MuscleZone } from './exercises';
 import type { GoalType } from './goals';
 import { DEMO_CARDIO_DAY } from './cardio-entry';
@@ -10,21 +11,21 @@ export type PlanPreferences = { split: Split; experience: 'beginner'|'intermedia
 export const DEFAULT_PLAN_PREFS: PlanPreferences = {split:'auto',experience:'beginner',equipment:'gym',minutes:75,injuries:[]};
 export const JAKE_PLAN_PREFS: PlanPreferences = {split:'upper-lower',experience:'intermediate',equipment:'gym',minutes:75,injuries:[]};
 export const SPLITS: Array<{id:Split;label:string;days:number[];explanation:string}> = [
- {id:'auto',label:'Recommended for me',days:[2,3,4,5,6],explanation:'Balances your available days and recovery.'},
- {id:'full-body',label:'Full body',days:[2,3,4,5,6],explanation:'Rotating focus groups, usually twice weekly.'},
- {id:'upper-lower',label:'Upper / lower',days:[4],explanation:'Upper and lower body each twice weekly.'},
- {id:'ppl',label:'Push / pull / legs',days:[3],explanation:'Each muscle once weekly.'},
- {id:'ppl2',label:'PPL x2',days:[6],explanation:'Each muscle twice weekly.'},
- {id:'arnold',label:'Arnold split',days:[3,6],explanation:'Chest and back, shoulders and arms, legs. Once or twice weekly.'},
- {id:'bro',label:'Bro split',days:[5],explanation:'One main focus daily. Chest, back and shoulders once weekly, legs twice.'},
- {id:'hybrid',label:'Hybrid',days:[3,4,5,6],explanation:'Strength with running finishers. Rotating muscle focus.'},
+ {id:'auto',get label() { return t("plan:trainingPlan.recommendedForMe"); },days:[2,3,4,5,6],get explanation() { return t("plan:trainingPlan.balancesYourAvailableDaysAnd"); }},
+ {id:'full-body',get label() { return t("plan:trainingPlan.fullBody"); },days:[2,3,4,5,6],get explanation() { return t("plan:trainingPlan.rotatingFocusGroupsUsuallyTwice"); }},
+ {id:'upper-lower',get label() { return t("plan:trainingPlan.upperLower"); },days:[4],get explanation() { return t("plan:trainingPlan.upperAndLowerBodyEach"); }},
+ {id:'ppl',get label() { return t("plan:trainingPlan.pushPullLegs"); },days:[3],get explanation() { return t("plan:trainingPlan.eachMuscleOnceWeekly"); }},
+ {id:'ppl2',get label() { return t("plan:trainingPlan.pplX2"); },days:[6],get explanation() { return t("plan:trainingPlan.eachMuscleTwiceWeekly"); }},
+ {id:'arnold',get label() { return t("plan:trainingPlan.arnoldSplit"); },days:[3,6],get explanation() { return t("plan:trainingPlan.chestAndBackShouldersAnd"); }},
+ {id:'bro',get label() { return t("plan:trainingPlan.broSplit"); },days:[5],get explanation() { return t("plan:trainingPlan.oneMainFocusDailyChest"); }},
+ {id:'hybrid',get label() { return t("plan:trainingPlan.hybrid"); },days:[3,4,5,6],get explanation() { return t("plan:trainingPlan.strengthWithRunningFinishersRotating"); }},
 ];
 export const PLAN_EVIDENCE = [
- {title:'Schoenfeld, Ogborn and Krieger (2017)',text:'Weekly volume has a graded relationship with muscle growth. Around 10 hard sets is a useful starting point, not a guarantee.',url:'https://pubmed.ncbi.nlm.nih.gov/27433992/'},
- {title:'Baz-Valle et al. (2022)',text:'12 to 20 weekly sets is a practical target for trained lifters. Individual needs vary.',url:'https://doi.org/10.2478/hukin-2022-0017'},
- {title:'Pelland et al.',text:'Benefits diminish as volume rises. Direct and indirect work are not interchangeable.',url:'https://pubmed.ncbi.nlm.nih.gov/41343037/'},
- {title:'Schoenfeld, Ogborn and Krieger (2016)',text:'Training muscles twice weekly can improve growth compared with once weekly.',url:'https://pubmed.ncbi.nlm.nih.gov/27102172/'},
- {title:'UKSCA / International Consensus (2014)',text:'Young athletes need qualified supervision, technique first and conservative progression.',url:'https://pubmed.ncbi.nlm.nih.gov/24055781/'},
+ {get title() { return t("plan:trainingPlan.schoenfeldOgbornAndKrieger2017"); },get text() { return t("plan:trainingPlan.weeklyVolumeHasAGraded"); },url:'https://pubmed.ncbi.nlm.nih.gov/27433992/'},
+ {get title() { return t("plan:trainingPlan.bazValleEtAl2022"); },get text() { return t("plan:trainingPlan.n12To20WeeklySets"); },url:'https://doi.org/10.2478/hukin-2022-0017'},
+ {get title() { return t("plan:trainingPlan.pellandEtAl"); },get text() { return t("plan:trainingPlan.benefitsDiminishAsVolumeRises"); },url:'https://pubmed.ncbi.nlm.nih.gov/41343037/'},
+ {get title() { return t("plan:trainingPlan.schoenfeldOgbornAndKrieger2016"); },get text() { return t("plan:trainingPlan.trainingMusclesTwiceWeeklyCan"); },url:'https://pubmed.ncbi.nlm.nih.gov/27102172/'},
+ {get title() { return t("plan:trainingPlan.ukscaInternationalConsensus2014"); },get text() { return t("plan:trainingPlan.youngAthletesNeedQualifiedSupervision"); },url:'https://pubmed.ncbi.nlm.nih.gov/24055781/'},
 ];
 export function availableSplits(days:number) {return SPLITS.filter(s=>s.days.includes(days));}
 export function muscleForZone(zone:MuscleZone): PlanMuscle|null {
@@ -219,7 +220,7 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
    const pool=[...sorted.filter(e=>!other.has(e.id)||isLateralRaise(e)),...sorted.filter(e=>other.has(e.id)&&!isLateralRaise(e))];
    pools.set(group,{pool,variant});
    if(SINGLE_GROUPS.includes(group)){
-    if(!add(pool.find(canAdd),group,variant))issues.push(`No suitable ${group} exercise is available with these equipment and injury choices.`);
+    if(!add(pool.find(canAdd),group,variant))issues.push(t("plan:trainingPlan.noSuitableExerciseIsAvailable", { group }));
     continue;
    }
    const anchor=group==='quads'?isHeavyBilateralSquat:group==='hamstrings'?isHeavyHinge:null;
@@ -243,11 +244,11 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
    }
   }
   if(lowerDay){
-   if(candidates.some(isHeavyBilateralSquat)&&picked().filter(isHeavyBilateralSquat).length!==1)issues.push('A lower session needs exactly one heavy squat.');
-   if(candidates.some(isHeavyHinge)&&picked().filter(isHeavyHinge).length!==1)issues.push('A lower session needs exactly one heavy hinge.');
+   if(candidates.some(isHeavyBilateralSquat)&&picked().filter(isHeavyBilateralSquat).length!==1)issues.push(t("plan:trainingPlan.aLowerSessionNeedsExactly"));
+   if(candidates.some(isHeavyHinge)&&picked().filter(isHeavyHinge).length!==1)issues.push(t("plan:trainingPlan.aLowerSessionNeedsExactly2"));
   }
   const sortExercises=()=>[...chosen.values()].sort((a,b)=>exerciseTier(a)-exerciseTier(b)||tierSubOrder(a)-tierSubOrder(b));
-  const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??`Day ${i+1}`):lowerDay?'Legs':groups.filter(g=>g!=='core').map(g=>g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
+  const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??t("plan:trainingPlan.day", { value: i+1 })):lowerDay?'Legs':groups.filter(g=>g!=='core').map(g=>g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
   const fit=():ProgrammeDay=>{
   let exercises=sortExercises().map(template);
   const minutes=()=>estimateSessionMinutes(exercises);
@@ -307,7 +308,7 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
  const generated:ProgrammeDay[]=built.map(b=>b.fit());
  for(const m of PRIMARY_GROUPS){
   const trained=generated.some(d=>d.exercises.some(e=>primaryMuscle(EXERCISES.find(x=>x.id===e.id) as Exercise)===m));
-  if(trained&&weeklyIds(m).size<2)issues.push(`Two suitable ${m} exercises a week are not available with these equipment and injury choices.`);
+  if(trained&&weeklyIds(m).size<2)issues.push(t("plan:trainingPlan.twoSuitableExercisesAWeek", { m }));
  }
  // Weekly balance: move a set within a session from a group with spare volume to a primary group under its minimum.
  const metaById=(id:string)=>EXERCISES.find(x=>x.id===id) as Exercise;
@@ -334,14 +335,14 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
   const strength=estimateSessionMinutes(d.exercises);
   d.estMinutes=strength+finisher;
   const n=d.exercises.reduce((sum,e)=>sum+e.sets,0);
-  if(strength>cap)issues.push(`Session ${i+1} needs about ${strength} minutes of lifting, above the ${cap}-minute limit. Try more days or fewer focus groups.`);
-  else if(strength<floor)issues.push(`Session ${i+1} is about ${d.estMinutes} minutes, under the ${floor+finisher}-minute target.`);
-  if(d.exercises.length>MAX_EXERCISES)issues.push(`Session ${i+1} has ${d.exercises.length} exercises, above the ${MAX_EXERCISES}-exercise limit.`);
-  if(n<SESSION_SETS[0]||n>SESSION_SETS[1])issues.push(`Session ${i+1} has ${n} working sets, outside the ${SESSION_SETS[0]} to ${SESSION_SETS[1]} target.`);
+  if(strength>cap)issues.push(t("plan:trainingPlan.sessionNeedsAboutMinutesOf", { value: i+1, strength, cap }));
+  else if(strength<floor)issues.push(t("plan:trainingPlan.sessionIsAboutMinutesUnder", { value: i+1, estMinutes: d.estMinutes, value2: floor+finisher }));
+  if(d.exercises.length>MAX_EXERCISES)issues.push(t("plan:trainingPlan.sessionHasExercisesAboveThe", { value: i+1, exercises: d.exercises.length, MAX_EXERCISES }));
+  if(n<SESSION_SETS[0]||n>SESSION_SETS[1])issues.push(t("plan:trainingPlan.sessionHasWorkingSetsOutside", { value: i+1, n, value2: SESSION_SETS[0], value3: SESSION_SETS[1] }));
  });
- for(const m of PRIMARY_GROUPS)if(totals[m]<target)issues.push(`${m}: ${totals[m]} hard sets a week, under the ${target} set minimum.`);
+ for(const m of PRIMARY_GROUPS)if(totals[m]<target)issues.push(t("plan:trainingPlan.hardSetsAWeekUnder", { m, value: totals[m], target }));
  const unique=[...new Set(issues)];
- return {id:`tailored-${resolved}`,name:SPLITS.find(s=>s.id===resolved)?.label??'Tailored plan',goal:input.goal,daysPerWeek:days,deloadEvery:input.age<18||p.experience==='beginner'?5:6,summary:'Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load.',days:generated,preferences:p,muscleSets:totals,targetBand:[target,24],issues:unique,feasible:unique.length===0,age:input.age,frequencies};
+ return {id:`tailored-${resolved}`,name:SPLITS.find(s=>s.id===resolved)?.label??t("plan:trainingPlan.tailoredPlan"),goal:input.goal,daysPerWeek:days,deloadEvery:input.age<18||p.experience==='beginner'?5:6,summary:t("plan:trainingPlan.compoundsFirstKeep1To"),days:generated,preferences:p,muscleSets:totals,targetBand:[target,24],issues:unique,feasible:unique.length===0,age:input.age,frequencies};
 }
 export function doubleProgression(reps:number[],top=12,rir=2):'add-load'|'add-reps'{return reps.length>0&&reps.every(r=>r>=top)&&rir>=1?'add-load':'add-reps';}
 const WEEKDAY_ORDER:Record<string,number>={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7};

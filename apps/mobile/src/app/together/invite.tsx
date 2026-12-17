@@ -1,4 +1,5 @@
 // Invite friends to the open session. They get a push (queued until push notifications are live) and see it on Train.
+import { t } from "@/lib/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
@@ -16,15 +17,15 @@ export default function InviteTogether() {
   const ask = (friendId: string) =>
     invite.mutate({ sessionId: id, friendId }, {
       onSuccess: (r) => (r.ok ? setSent((s) => [...s, friendId]) : toast(r.reason, "error")),
-      onError: () => toast("Couldn’t send. Check your connection.", "error"),
+      onError: () => toast(t("errors:together.invite.couldnTSendCheckYour"), "error"),
     });
   return (
-    <SheetScreen title="Invite friends" footer={<Button label="Done" onPress={() => router.back()} />}>
-      {friends.length === 0 ? <Text tone="muted">Add friends in Squad to invite them.</Text> : null}
+    <SheetScreen title={t("screens:together.invite.inviteFriends")} footer={<Button label={t("screens:together.invite.done")} onPress={() => router.back()} />}>
+      {friends.length === 0 ? <Text tone="muted">{t("screens:together.invite.addFriendsInSquadTo")}</Text> : null}
       <ListGroup>
         {friends.map((f) => (
           <ListRow key={f.id} label={f.firstName} icon={<Avatar name={f.firstName} username={f.username} path={f.avatarPath} size={32} />}
-            value={sent.includes(f.id) ? "Invited" : undefined} onPress={sent.includes(f.id) ? undefined : () => ask(f.id)} />
+            value={sent.includes(f.id) ? t("screens:together.invite.invited") : undefined} onPress={sent.includes(f.id) ? undefined : () => ask(f.id)} />
         ))}
       </ListGroup>
     </SheetScreen>

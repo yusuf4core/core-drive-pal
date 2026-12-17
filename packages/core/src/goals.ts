@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { bodyResponseShare, SAFE_MIN_KCAL, type BodyResponse } from "./body-response.ts";
 
 export type Sex = "male" | "female";
@@ -58,27 +59,27 @@ export type ProfileGoalType = GoalType | "lose";
 
 /** The same names as onboarding and the plan engine (GOAL_LABELS). */
 export const GOALS: Array<{ id: ProfileGoalType; label: string; desc: string }> = [
-  { id: "build", label: "Build muscle", desc: "Small surplus, high protein" },
-  { id: "perform", label: "Get fitter for sport", desc: "Fuel for training and sport" },
-  { id: "maintain", label: "More energy", desc: "Hold weight, feel sharp" },
-  { id: "lean", label: "Recover better", desc: "At maintenance, recovery first" },
-  { id: "lose", label: "Lose fat", desc: "Gentle deficit, keep muscle" },
+  { id: "build", get label() { return t("plan:goals.buildMuscle"); }, get desc() { return t("plan:goals.smallSurplusHighProtein"); } },
+  { id: "perform", get label() { return t("plan:goals.getFitterForSport"); }, get desc() { return t("plan:goals.fuelForTrainingAndSport"); } },
+  { id: "maintain", get label() { return t("plan:goals.moreEnergy"); }, get desc() { return t("plan:goals.holdWeightFeelSharp"); } },
+  { id: "lean", get label() { return t("plan:goals.recoverBetter"); }, get desc() { return t("plan:goals.atMaintenanceRecoveryFirst"); } },
+  { id: "lose", get label() { return t("plan:goals.loseFat"); }, get desc() { return t("plan:goals.gentleDeficitKeepMuscle"); } },
 ];
 
 export const ACTIVITIES: Array<{ id: ActivityLevel; label: string; mult: number }> = [
-  { id: "sedentary", label: "Desk-based", mult: 1.2 },
-  { id: "light", label: "Lightly active", mult: 1.375 },
-  { id: "moderate", label: "Moderate", mult: 1.55 },
-  { id: "active", label: "Active", mult: 1.725 },
-  { id: "athlete", label: "Athlete", mult: 1.9 },
+  { id: "sedentary", get label() { return t("plan:goals.deskBased"); }, mult: 1.2 },
+  { id: "light", get label() { return t("plan:goals.lightlyActive"); }, mult: 1.375 },
+  { id: "moderate", get label() { return t("plan:goals.moderate"); }, mult: 1.55 },
+  { id: "active", get label() { return t("plan:goals.active"); }, mult: 1.725 },
+  { id: "athlete", get label() { return t("plan:goals.athlete"); }, mult: 1.9 },
 ];
 
 export const DIETS: Array<{ id: DietType; label: string }> = [
-  { id: "omnivore", label: "Omnivore" },
-  { id: "pescatarian", label: "Pescatarian" },
-  { id: "vegetarian", label: "Vegetarian" },
-  { id: "vegan", label: "Vegan" },
-  { id: "halal", label: "Halal" },
+  { id: "omnivore", get label() { return t("plan:goals.omnivore"); } },
+  { id: "pescatarian", get label() { return t("plan:goals.pescatarian"); } },
+  { id: "vegetarian", get label() { return t("plan:goals.vegetarian"); } },
+  { id: "vegan", get label() { return t("plan:goals.vegan"); } },
+  { id: "halal", get label() { return t("plan:goals.halal"); } },
 ];
 
 const ACTIVITY_MULT: Record<ActivityLevel, number> = {
@@ -150,7 +151,7 @@ export function computeTargets(member: UserProfile, age: number, isTrainingDay: 
 }
 
 export function goalLabel(goal: ProfileGoalType): string {
-  return GOALS.find((g) => g.id === goal)?.label ?? "Build muscle";
+  return GOALS.find((g) => g.id === goal)?.label ?? t("plan:goals.buildMuscle");
 }
 
 export function activityLabel(activity: ActivityLevel): string {

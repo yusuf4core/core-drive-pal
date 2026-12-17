@@ -1,5 +1,6 @@
 // Nutrition: targets on training and rest days and how they're worked out, Hide numbers, how sessions add calories
 // (the switch for connected apps and watches is 18 and over only) and water reminders.
+import { t } from "@/lib/i18n";
 import { ACTIVITY_DAY_KCAL_CAP } from "@4core/core/activities";
 import { BURN_BACK_CAP_KCAL, BURN_BACK_MIN_AGE } from "@4core/core/goals";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
@@ -28,59 +29,58 @@ export default function NutritionSettingsScreen() {
   const days = profile?.height_cm && profile.weight_kg ? trainingAndRestTargets(userProfileFromRow(profile), ageOn(profile.date_of_birth, Date.now())) : null;
   // Never shown under 18: their targets stay as set.
   const adult = profile ? ageOn(profile.date_of_birth, Date.now()) >= BURN_BACK_MIN_AGE : false;
-  const every = (h: number) => (h === 1 ? "Every hour" : `Every ${h} hours`);
+  const every = (h: number) => (t("screens:settings.nutrition.everyHour", { count: h }));
 
   return (
-    <Screen header={<Header title="Nutrition" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title={t("screens:settings.nutrition.nutrition")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.nutrition.back")} onPress={() => router.back()} />} />}>
       {days ? (
         (["training", "rest"] as const).map((k) => (
-          <ListGroup key={k} title={k === "training" ? "Training day" : "Rest day"}>
-            <ListRow label="Energy" value={fmt.energy(days[k].kcal)} />
-            <ListRow label="Carbs" value={`${fmtInt(days[k].carbs)} g`} />
-            <ListRow label="Protein" value={`${fmtInt(days[k].protein)} g`} />
-            <ListRow label="Fat" value={`${fmtInt(days[k].fat)} g`} />
-            <ListRow label="Water" value={fmt.liquidTotal(days[k].waterMl)} />
+          <ListGroup key={k} title={k === "training" ? t("screens:settings.nutrition.trainingDay") : t("screens:settings.nutrition.restDay")}>
+            <ListRow label={t("screens:settings.nutrition.energy")} value={fmt.energy(days[k].kcal)} />
+            <ListRow label={t("screens:settings.nutrition.carbs")} value={`${fmtInt(days[k].carbs)} g`} />
+            <ListRow label={t("screens:settings.nutrition.protein")} value={`${fmtInt(days[k].protein)} g`} />
+            <ListRow label={t("screens:settings.nutrition.fat")} value={`${fmtInt(days[k].fat)} g`} />
+            <ListRow label={t("screens:settings.nutrition.water")} value={fmt.liquidTotal(days[k].waterMl)} />
           </ListGroup>
         ))
       ) : (
-        <ListGroup title="Daily targets">
-          <ListRow label="Targets" detail="Shown once your profile has your height and weight" />
+        <ListGroup title={t("screens:settings.nutrition.dailyTargets")}>
+          <ListRow label={t("screens:settings.nutrition.targets")} detail={t("screens:settings.nutrition.shownOnceYourProfileHas")} />
         </ListGroup>
       )}
       <ListGroup>
-        <ListRow label="How these are worked out" onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "energy" } })} />
+        <ListRow label={t("screens:settings.nutrition.howTheseAreWorkedOut")} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "energy" } })} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-        From your age, height, weight, activity and goal. Training days get more energy, carbs and water for the session. Sessions you add on the day go on top. After 2 weeks of weigh-ins, energy follows how your body responds.
-      </Text>
+        {t("screens:settings.nutrition.fromYourAgeHeightWeight")}</Text>
 
       <ListGroup>
-        <ListRow label="How your body responds" detail="Where your energy starts" onPress={() => router.push("/settings/body")} />
+        <ListRow label={t("screens:settings.nutrition.howYourBodyResponds")} detail={t("screens:settings.nutrition.whereYourEnergyStarts")} onPress={() => router.push("/settings/body")} />
       </ListGroup>
 
-      <ListGroup title="Display">
-        <ListRow label="Hide numbers" detail="Fuel shows rings and bars, no figures" toggle={{ value: prefs.hideNumbers, onChange: (v) => { haptic.selection(); setPrefs({ hideNumbers: v }); } }} />
+      <ListGroup title={t("screens:settings.nutrition.display")}>
+        <ListRow label={t("screens:settings.nutrition.hideNumbers")} detail={t("screens:settings.nutrition.fuelShowsRingsAndBars")} toggle={{ value: prefs.hideNumbers, onChange: (v) => { haptic.selection(); setPrefs({ hideNumbers: v }); } }} />
       </ListGroup>
 
       {adult ? (
-        <ListGroup title="Connected apps and watches">
+        <ListGroup title={t("screens:settings.nutrition.connectedAppsAndWatches")}>
           <ListRow
-            label="Add their calories"
-            detail="Half of an extra session goes on today’s target"
-            toggle={{ value: settings.data?.burn_back ?? false, onChange: (on) => update.mutate({ burn_back: on }, { onError: () => toast("Could not save. Check your connection.", "error") }) }}
+            label={t("screens:settings.nutrition.addTheirCalories")}
+            detail={t("screens:settings.nutrition.halfOfAnExtraSession")}
+            toggle={{ value: settings.data?.burn_back ?? false, onChange: (on) => update.mutate({ burn_back: on }, { onError: () => toast(t("errors:settings.nutrition.couldNotSaveCheckYour"), "error") }) }}
           />
         </ListGroup>
       ) : null}
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-        {`Sessions you log in 4Core always add their calories when they’re extra to your plan. Half if your goal is Lose fat. Up to ${fmt.energy(ACTIVITY_DAY_KCAL_CAP)} a day.`}
-        {adult ? `\n\nSessions from Strava, Google Health or Health Connect add nothing unless you turn this on. Up to ${fmt.energy(BURN_BACK_CAP_KCAL)} a day.` : ""}
+        {t("screens:settings.nutrition.sessionsYouLogIn4core", { energy: fmt.energy(ACTIVITY_DAY_KCAL_CAP) })}
+        {adult ? t("screens:settings.nutrition.sessionsFromStravaGoogleHealth", { energy: fmt.energy(BURN_BACK_CAP_KCAL) }) : ""}
       </Text>
 
-      <ListGroup title="Water reminders">
-        <ListRow label="Remind me to drink" detail="When you’re behind on water" toggle={{ value: prefs.notifications.water, onChange: (v) => setPrefs({ notifications: { water: v } }) }} />
-        {prefs.notifications.water ? <ListRow label="How often" value={every(prefs.waterEveryHours)} onPress={() => pickFrom("How often", WATER_EVERY, every, (h) => setPrefs({ waterEveryHours: h }))} /> : null}
+      <ListGroup title={t("screens:settings.nutrition.waterReminders")}>
+        <ListRow label={t("screens:settings.nutrition.remindMeToDrink")} detail={t("screens:settings.nutrition.whenYouReBehindOn")} toggle={{ value: prefs.notifications.water, onChange: (v) => setPrefs({ notifications: { water: v } }) }} />
+        {prefs.notifications.water ? <ListRow label={t("screens:settings.nutrition.howOften")} value={every(prefs.waterEveryHours)} onPress={() => pickFrom(t("screens:settings.nutrition.howOften"), WATER_EVERY, every, (h) => setPrefs({ waterEveryHours: h }))} /> : null}
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Never in quiet hours. Reminders start once notifications arrive in an update.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.nutrition.neverInQuietHoursReminders")}</Text>
     </Screen>
   );
 }

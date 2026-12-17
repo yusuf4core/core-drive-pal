@@ -1,5 +1,6 @@
 // A question skipped in onboarding, answered from Getting started: the same screen as in onboarding, without the
 // progress bar or Skip. Continue saves it and rebuilds the plan (answerSkippedStep in packages/api).
+import { t } from "@/lib/i18n";
 import { currentPlanAnswers } from "@4core/api";
 import { canContinue, checkBodyStats, checkEventDate, type OnboardingAnswers, type SkippableStep } from "@4core/core/onboarding-flow";
 import { useQuery } from "@tanstack/react-query";
@@ -62,17 +63,17 @@ export default function AnswerScreen() {
     try {
       const r = await answer(step as SkippableStep, change, replaceOwn);
       if (r.kind === "ask") {
-        Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays in Your plans to switch back to, and your workouts, XP and levels stay.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Replace", onPress: () => void save(true) },
+        Alert.alert(t("screens:plan.answer.replaceYourOwnPlan"), t("screens:plan.answer.aNewPlanIsMade"), [
+          { text: t("screens:plan.answer.cancel"), style: "cancel" },
+          { text: t("screens:plan.answer.replace"), onPress: () => void save(true) },
         ]);
         return;
       }
       haptic.success();
-      toast("Your plan is rebuilt with that.");
+      toast(t("screens:plan.answer.yourPlanIsRebuiltWith"));
       router.back();
     } catch {
-      toast("Could not rebuild your plan. Check your connection.", "error");
+      toast(t("errors:plan.answer.couldNotRebuildYourPlan"), "error");
     } finally {
       setBusy(false);
     }

@@ -5,6 +5,7 @@
 //
 // The back end (supabase/migrations/20261231120000_together.sql) applies the same limits and rules; game-sync pays
 // the bonus through game-replay.ts. Imports use explicit .ts paths so the Deno edge runtime can bundle this file.
+import { t } from "./i18n.ts";
 import { ACTIVITIES, activityEntry } from "./activities.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import { XP_RULES } from "./game.ts";
@@ -52,7 +53,7 @@ export function codeFromScan(data: string): string | null {
 export const spacedCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
 /** The "Train together?" quick action, when the sender has a session open: the code goes with it. */
-export const trainMessage = (code: string) => `Train together? Join with code ${code}.`;
+export const trainMessage = (code: string) => t("squad:together.trainTogetherJoinWithCode", { code });
 
 /** The code in a "Train together?" message, so the chat can show Join. */
 export function codeFromMessage(body: string): string | null {
@@ -83,16 +84,16 @@ export type TogetherActivity = {
 };
 
 const OWN: readonly TogetherActivity[] = [
-  { id: "strength", label: "Strength", track: "sets", measure: "none", family: "strength" },
-  { id: "run", label: "Run", track: "gps", gps: "run", measure: "pace", family: "cardio" },
-  { id: "walk", label: "Walk", track: "gps", gps: "walk", measure: "pace", family: "cardio" },
-  { id: "hike", label: "Hike", track: "gps", gps: "hike", measure: "pace", family: "cardio" },
-  { id: "ride", label: "Ride", track: "gps", gps: "ride", measure: "speed", family: "cardio" },
-  { id: "swim-open", label: "Open-water swim", track: "gps", gps: "swim-open", measure: "per100", family: "cardio" },
-  { id: "swim-pool", label: "Pool swim", track: "indoor", input: "lengths", activityId: "swim", measure: "per100", family: "cardio" },
-  { id: "row", label: "Indoor row", track: "indoor", input: "distance", activityId: "row", measure: "per500", family: "cardio" },
-  { id: "spin", label: "Spin", track: "indoor", input: "distance", activityId: "spin", measure: "speed", family: "cardio" },
-  { id: "treadmill", label: "Treadmill", track: "indoor", input: "distance", activityId: "other", measure: "pace", family: "cardio" },
+  { id: "strength", get label() { return t("squad:together.strength"); }, track: "sets", measure: "none", family: "strength" },
+  { id: "run", get label() { return t("squad:together.run"); }, track: "gps", gps: "run", measure: "pace", family: "cardio" },
+  { id: "walk", get label() { return t("squad:together.walk"); }, track: "gps", gps: "walk", measure: "pace", family: "cardio" },
+  { id: "hike", get label() { return t("squad:together.hike"); }, track: "gps", gps: "hike", measure: "pace", family: "cardio" },
+  { id: "ride", get label() { return t("squad:together.ride"); }, track: "gps", gps: "ride", measure: "speed", family: "cardio" },
+  { id: "swim-open", get label() { return t("squad:together.openWaterSwim"); }, track: "gps", gps: "swim-open", measure: "per100", family: "cardio" },
+  { id: "swim-pool", get label() { return t("squad:together.poolSwim"); }, track: "indoor", input: "lengths", activityId: "swim", measure: "per100", family: "cardio" },
+  { id: "row", get label() { return t("squad:together.indoorRow"); }, track: "indoor", input: "distance", activityId: "row", measure: "per500", family: "cardio" },
+  { id: "spin", get label() { return t("squad:together.spin"); }, track: "indoor", input: "distance", activityId: "spin", measure: "speed", family: "cardio" },
+  { id: "treadmill", get label() { return t("squad:together.treadmill"); }, track: "indoor", input: "distance", activityId: "other", measure: "pace", family: "cardio" },
 ];
 /** Log activity entries already covered above, by a GPS or indoor version. */
 const COVERED = new Set(["swim", "cycle", "row", "walk", "hike", "spin"]);
@@ -119,7 +120,7 @@ export function sessionKind(activities: readonly string[]): TogetherKind {
   return fams.size > 1 ? "mixed" : fams.has("strength") ? "strength" : "cardio";
 }
 
-export const KIND_LABEL: Record<TogetherKind, string> = { strength: "Strength together", cardio: "Cardio together", mixed: "Mixed session" };
+export const KIND_LABEL: Record<TogetherKind, string> = { get strength() { return t("squad:together.strengthTogether"); }, get cardio() { return t("squad:together.cardioTogether"); }, get mixed() { return t("squad:together.mixedSession"); } };
 
 // ---------------------------------------------------------------- Measures
 
@@ -140,7 +141,7 @@ export function togetherDistance(distanceM: number, activityId: string, unit: Di
   const measure = togetherActivity(activityId)?.measure;
   // Swims and rows are counted in metres, whatever the member's distance unit.
   if (measure === "per100" || measure === "per500") return `${Math.round(m).toLocaleString("en-GB")} m`;
-  return unit === "mi" ? `${(m / MILE).toFixed(2)} mi` : `${(m / 1000).toFixed(2)} km`;
+  return unit === "mi" ? t("squad:together.mi", { value: (m / MILE).toFixed(2) }) : t("squad:together.km", { value: (m / 1000).toFixed(2) });
 }
 
 /**
@@ -152,14 +153,14 @@ export function togetherMeasure(activityId: string, distanceM: number, sec: numb
   if (!a || a.measure === "none" || distanceM <= 0 || sec <= 0) return null;
   if (a.measure === "pace") {
     const per = unit === "mi" ? MILE : 1000;
-    return { label: "Pace", value: `${clock((sec / distanceM) * per)} /${unit}` };
+    return { label: t("squad:together.pace"), value: `${clock((sec / distanceM) * per)} /${unit}` };
   }
   if (a.measure === "speed") {
     const kmh = (distanceM / 1000) / (sec / 3600);
-    return { label: "Speed", value: unit === "mi" ? `${(kmh / 1.609344).toFixed(1)} mph` : `${kmh.toFixed(1)} km/h` };
+    return { label: t("squad:together.speed"), value: unit === "mi" ? t("squad:together.mph", { value: (kmh / 1.609344).toFixed(1) }) : t("squad:together.kmH", { kmh: kmh.toFixed(1) }) };
   }
-  if (a.measure === "per100") return { label: "Per 100 m", value: `${clock((sec / distanceM) * 100)} /100 m` };
-  return { label: "Split", value: `${clock((sec / distanceM) * 500)} /500 m` };
+  if (a.measure === "per100") return { label: t("squad:together.per100M"), value: `${clock((sec / distanceM) * 100)} /100 m` };
+  return { label: t("squad:together.split"), value: `${clock((sec / distanceM) * 500)} /500 m` };
 }
 
 // ---------------------------------------------------------------- The live strip
@@ -187,7 +188,7 @@ export function stripLine(m: LiveMember, unit: DistanceUnit): string {
   if (m.left && !m.finished) return "Left";
   const a = togetherActivity(m.activity);
   if (a?.track === "sets") {
-    if (!m.exercise) return m.finished ? `Done · ${setsText(m.sets)}` : "Getting ready";
+    if (!m.exercise) return m.finished ? t("squad:together.done", { setsText: setsText(m.sets) }) : t("squad:together.gettingReady");
     return [m.exercise, setsText(m.sets), m.weight].filter(Boolean).join(" · ");
   }
   const parts = [clock(m.elapsedSec)];
@@ -195,7 +196,7 @@ export function stripLine(m: LiveMember, unit: DistanceUnit): string {
   else if (a?.track === "time") parts.unshift(a.label);
   return (m.finished ? ["Done", ...parts] : parts).join(" · ");
 }
-const setsText = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+const setsText = (n: number) => t("squad:together.set", { count: n });
 
 /** Seconds left on the shared rest timer, or null when no one is resting. */
 export function sharedRestLeft(restUntil: number | null, now: number): number | null {
@@ -238,13 +239,13 @@ export function joinRefusal(c: JoinCheck): JoinRefusal | null {
 }
 
 export const JOIN_REFUSAL_TEXT: Record<JoinRefusal, string> = {
-  closed: "That session has ended.",
-  full: `That session is full. Up to ${TOGETHER_MAX} can train together.`,
-  "not-friends": "You can join friends, or people in a group with you.",
-  blocked: "You can’t join that session.",
-  "squad-off": "Turn on Squad in Privacy and safety to train with friends.",
-  "in-session": "You’re in a session already. Leave it first.",
-  "minor-friends": "Under 18, you can train only with friends who have accepted you.",
+  get closed() { return t("squad:together.thatSessionHasEnded"); },
+  get full() { return t("squad:together.thatSessionIsFullUp", { TOGETHER_MAX }); },
+  get "not-friends"() { return t("squad:together.youCanJoinFriendsOr"); },
+  get blocked() { return t("squad:together.youCanTJoinThat"); },
+  get "squad-off"() { return t("squad:together.turnOnSquadInPrivacy"); },
+  get "in-session"() { return t("squad:together.youReInASession"); },
+  get "minor-friends"() { return t("squad:together.under18YouCanTrain"); },
 };
 
 /** The database's refusal words, as the app shows them. */
@@ -318,11 +319,11 @@ export function trainedWithLabel(names: readonly string[], others: number): stri
   const n = Math.max(others, names.length);
   if (n <= 0) return null;
   const shown = names.slice(0, n === 2 && names.length >= 2 ? 2 : 1);
-  if (!shown.length) return `Trained with ${n} ${n === 1 ? "other" : "others"}`;
-  if (n === 1) return `Trained with ${shown[0]}`;
-  if (shown.length === 2) return `Trained with ${shown[0]} and ${shown[1]}`;
+  if (!shown.length) return t("squad:together.trainedWithOther", { count: n });
+  if (n === 1) return t("squad:together.trainedWith", { value: shown[0] });
+  if (shown.length === 2) return t("squad:together.trainedWithAnd", { value: shown[0], value2: shown[1] });
   const rest = n - 1;
-  return `Trained with ${shown[0]} and ${rest} ${rest === 1 ? "other" : "others"}`;
+  return t("squad:together.trainedWithAndOther", { count: rest, value: shown[0] });
 }
 
 /** One row of the combined summary card. Strava data is never shown, and only the member is told theirs came from Strava. */
@@ -348,8 +349,8 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
       // Strava's API Agreement: a member's Strava data is shown only to them. So friends see "Logged", with no
       // mention of Strava; the member sees a plain, factual "Tracked on Strava" and no numbers.
       // "Logged" is how the server sends another member's Strava workout: no numbers at all.
-      if (r.source === "Strava" || r.source === "Logged") return { name, activity: label, time: null, distance: null, measure: null, note: r.me && r.source === "Strava" ? "Tracked on Strava" : "Logged" };
-      if (!r.finished && r.sec <= 0) return { name, activity: label, time: null, distance: null, measure: null, note: "Didn’t log" };
+      if (r.source === "Strava" || r.source === "Logged") return { name, activity: label, time: null, distance: null, measure: null, note: r.me && r.source === "Strava" ? t("squad:together.trackedOnStrava") : t("squad:together.logged") };
+      if (!r.finished && r.sec <= 0) return { name, activity: label, time: null, distance: null, measure: null, note: t("squad:together.didnTLog") };
       return {
         name,
         activity: label,
@@ -364,7 +365,7 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
 /** The session's title on the summary and share card: "Strength together", "Ride together", "Mixed session". */
 export function sessionTitle(activities: readonly string[]): string {
   const kinds = [...new Set(activities)];
-  if (kinds.length === 1 && kinds[0] !== "strength") return `${togetherActivity(kinds[0]!)?.label ?? "Cardio"} together`;
+  if (kinds.length === 1 && kinds[0] !== "strength") return t("squad:together.together", { value: togetherActivity(kinds[0]!)?.label ?? "Cardio" });
   return KIND_LABEL[sessionKind(kinds)];
 }
 
@@ -373,8 +374,8 @@ export function sessionTitle(activities: readonly string[]): string {
 export type TogetherPush = "together_invite" | "together_joined";
 
 export function togetherPushText(type: TogetherPush, name: string, code: string | null = null): { title: string; body: string } {
-  if (type === "together_invite") return { title: "Train together?", body: `${name} started a session.${code ? ` Code ${code}.` : ""} Tap to join.` };
-  return { title: "Training together", body: `${name} joined your session.` };
+  if (type === "together_invite") return { title: t("squad:together.trainTogether"), body: t("squad:together.startedASessionTapTo", { name, value: code ? ` Code ${code}.` : "" }) };
+  return { title: t("squad:together.trainingTogether"), body: t("squad:together.joinedYourSession", { name }) };
 }
 
 // ---------------------------------------------------------------- Indoor and timed activities

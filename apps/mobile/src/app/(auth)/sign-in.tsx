@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -53,19 +54,19 @@ export default function SignInScreen() {
   // Email, then password; Return on the password signs in.
   const field = useFieldChain(2, () => void signIn());
   return (
-    <AuthLayout title="Welcome back" intro="Sign in to 4Core.">
+    <AuthLayout title={t("screens:auth.signIn.welcomeBack")} intro={t("screens:auth.signIn.signInTo4core")}>
       <SocialSignIn onPress={social} />
-      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" {...field(0)} />
-      <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" {...field(1)} />
+      <TextField label={t("screens:auth.signIn.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" {...field(0)} />
+      <TextField label={t("screens:auth.signIn.password")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" {...field(1)} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
-      <Button label="Sign in" onPress={signIn} loading={busy} disabled={!email || !password} />
-      {unconfirmed ? <Button label="Send a code to confirm" variant="secondary" onPress={resend} /> : null}
+      <Button label={t("screens:auth.signIn.signIn")} onPress={signIn} loading={busy} disabled={!email || !password} />
+      {unconfirmed ? <Button label={t("screens:auth.signIn.sendACodeToConfirm")} variant="secondary" onPress={resend} /> : null}
       <View style={{ gap: space.md, alignItems: "center", marginTop: space.sm }}>
         <Link href="/forgot-password">
-          <Text variant="label" tone="accent">Forgot password?</Text>
+          <Text variant="label" tone="accent">{t("screens:auth.signIn.forgotPassword")}</Text>
         </Link>
         <Text variant="label" tone="muted" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="link">
-          New to 4Core? <Text variant="label" tone="accent">Get started</Text>
+          {t("screens:auth.signIn.newTo4core")}{" "}<Text variant="label" tone="accent">{t("screens:auth.signIn.getStarted")}</Text>
         </Text>
       </View>
     </AuthLayout>

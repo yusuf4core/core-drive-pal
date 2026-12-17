@@ -1,8 +1,9 @@
+import { t } from "./i18n.ts";
 import { canonicalExerciseId, exerciseById } from './exercises';
 import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry, type LoggedSet } from './programmes';
 export type ProgressMetric='weight'|'oneRm'|'setVolume'|'totalVolume'|'reps';
 export type ProgressRange='1M'|'3M'|'1Y'|'All';
-export const PROGRESS_METRICS: Array<{id:ProgressMetric;label:string}>=[{id:'weight',label:'Heaviest weight'},{id:'oneRm',label:'Estimated 1RM'},{id:'setVolume',label:'Best set volume'},{id:'totalVolume',label:'Total volume'},{id:'reps',label:'Reps'}];
+export const PROGRESS_METRICS: Array<{id:ProgressMetric;label:string}>=[{id:'weight',get label() { return t("train:exerciseProgress.heaviestWeight"); }},{id:'oneRm',get label() { return t("train:exerciseProgress.estimated1rm"); }},{id:'setVolume',get label() { return t("train:exerciseProgress.bestSetVolume"); }},{id:'totalVolume',get label() { return t("train:exerciseProgress.totalVolume"); }},{id:'reps',get label() { return t("train:exerciseProgress.reps"); }}];
 export function workingSets(sets:LoggedSet[]){return sets.filter(s=>s.done&&s.setType!=='warmup');}
 export function exerciseSessions(log:WorkoutEntry[],id:string){return log.flatMap(w=>{const matching=w.exercises.filter(e=>canonicalExerciseId(e.exerciseId,e.name)===id);return matching.length?[{workout:w,sets:matching.flatMap(e=>e.sets)}]:[];}).sort((a,b)=>a.workout.date.localeCompare(b.workout.date));}
 export function metricValue(sets:LoggedSet[],metric:ProgressMetric):number{const rows=workingSets(sets);if(!rows.length)return 0;switch(metric){case 'weight':return Math.max(...rows.map(s=>s.weightKg));case 'oneRm':return Math.max(0,...rows.filter(s=>s.reps<=MAX_REPS_FOR_1RM).map(s=>est1RM(s.weightKg,s.reps)));case 'setVolume':return Math.max(...rows.map(s=>s.weightKg*s.reps));case 'totalVolume':return rows.reduce((n,s)=>n+s.weightKg*s.reps,0);case 'reps':return Math.max(...rows.map(s=>s.reps));}}

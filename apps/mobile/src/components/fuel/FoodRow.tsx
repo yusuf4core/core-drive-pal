@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { entryPortion } from "@4core/core/fuel";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import type { LogEntry } from "@4core/core/log";
@@ -24,8 +25,8 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
   };
   const actions = (progress: SharedValue<number>) => (
     <HiddenAtRest progress={progress}>
-      <SwipeAction label="Edit" colour={c.accent} icon={<Pencil size={18} color={fixed.white} />} onPress={act(onEdit)} />
-      <SwipeAction label="Delete" colour={c.danger} icon={<Trash2 size={18} color={fixed.white} />} onPress={act(onDelete)} />
+      <SwipeAction label={t("screens:fuel.foodRow.edit")} colour={c.accent} icon={<Pencil size={18} color={fixed.white} />} onPress={act(onEdit)} />
+      <SwipeAction label={t("screens:fuel.foodRow.delete")} colour={c.danger} icon={<Trash2 size={18} color={fixed.white} />} onPress={act(onDelete)} />
     </HiddenAtRest>
   );
   const portion = entryPortion(entry);
@@ -34,9 +35,9 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
       <Pressable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={`${entry.name}, ${portion}, ${fmt.energy(entry.nutrients.kcal)}, ${fmtGrams(entry.nutrients.protein)} protein`}
-        accessibilityHint="Opens it to edit"
-        accessibilityActions={[{ name: "edit", label: "Edit" }, { name: "delete", label: "Delete" }]}
+        accessibilityLabel={t("screens:fuel.foodRow.protein", { name: entry.name, portion, energy: fmt.energy(entry.nutrients.kcal), grams: fmtGrams(entry.nutrients.protein) })}
+        accessibilityHint={t("screens:fuel.foodRow.opensItToEdit")}
+        accessibilityActions={[{ name: "edit", label: t("screens:fuel.foodRow.edit") }, { name: "delete", label: t("screens:fuel.foodRow.delete") }]}
         onAccessibilityAction={(e) => (e.nativeEvent.actionName === "delete" ? onDelete() : onEdit())}
         style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : c.surface2 }]}
       >
@@ -45,8 +46,8 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
           <Text variant="bodyStrong" numberOfLines={stacked ? undefined : 2}>{entry.name}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
             <Text variant="caption" tone="muted">{stacked ? `${entry.time} · ${portion}` : portion}</Text>
-            {entry.kind === "4core" ? <Tag label="4Core" /> : null}
-            {entry.pts > 0 ? <Text variant="caption" tone="accent">+{entry.pts} pts</Text> : null}
+            {entry.kind === "4core" ? <Tag label={t("screens:fuel.foodRow.n4core")} /> : null}
+            {entry.pts > 0 ? <Text variant="caption" tone="accent">{t("screens:fuel.foodRow.pts", { pts: entry.pts })}</Text> : null}
           </View>
           {stacked ? <Macros entry={entry} row /> : null}
         </View>

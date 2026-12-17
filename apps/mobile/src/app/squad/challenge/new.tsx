@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { availableChallenges, CHALLENGE_FRIENDS_MAX, type ChallengeId } from "@4core/core/challenges";
 import { ONE_ON_ONE_ACTIVE_MAX, ONE_ON_ONE_XP, oneOnOneMetricsFor, type OneOnOneMetric } from "@4core/core/one-on-one";
 import { router, useLocalSearchParams } from "expo-router";
@@ -25,7 +26,7 @@ export default function NewChallenge() {
 }
 
 function KindPicker({ kind, setKind }: { kind: Kind; setKind: (k: Kind) => void }) {
-  return <SegmentedControl options={[{ value: "group", label: "Group" }, { value: "one-on-one", label: "1v1" }]} value={kind} onChange={setKind} />;
+  return <SegmentedControl options={[{ value: "group", label: t("screens:squad.challengeNew.group") }, { value: "one-on-one", label: "1v1" }]} value={kind} onChange={setKind} />;
 }
 
 function GroupChallenge({ kind, setKind, groupId }: { kind: Kind; setKind: (k: Kind) => void; groupId: string | undefined }) {
@@ -38,7 +39,7 @@ function GroupChallenge({ kind, setKind, groupId }: { kind: Kind; setKind: (k: K
   const picked = who && "friendIds" in who ? who.friendIds : [];
   const toggleFriend = (id: string) => {
     const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
-    if (next.length > CHALLENGE_FRIENDS_MAX) return toast(`Up to ${CHALLENGE_FRIENDS_MAX} friends in a challenge.`, "error");
+    if (next.length > CHALLENGE_FRIENDS_MAX) return toast(t("errors:squad.challengeNew.upToFriendsInA", { CHALLENGE_FRIENDS_MAX }), "error");
     setWho(next.length ? { friendIds: next } : null);
   };
   const ready = who !== null && ("groupId" in who || who.friendIds.length > 0);
@@ -47,32 +48,32 @@ function GroupChallenge({ kind, setKind, groupId }: { kind: Kind; setKind: (k: K
     start.mutate({ challenge: what, to: who }, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
-        toast("Challenge on. It runs for 7 days from today.");
+        toast(t("screens:squad.challengeNew.challengeOnItRunsFor"));
         router.back();
       },
       onError: (e) => toast(e.message, "error"),
     });
   };
   return (
-    <SheetScreen title="Start a challenge" footer={<Button label="Start" disabled={!ready} loading={start.isPending} onPress={go} />}>
+    <SheetScreen title={t("screens:squad.challengeNew.startAChallenge")} footer={<Button label={t("screens:squad.challengeNew.start")} disabled={!ready} loading={start.isPending} onPress={go} />}>
       <KindPicker kind={kind} setKind={setKind} />
-      <ListGroup title="Challenge">
+      <ListGroup title={t("screens:squad.challengeNew.challenge")}>
         {availableChallenges(false).map((x) => <ListRow key={x.id} label={x.title} detail={x.how} selected={what === x.id} onPress={() => setWhat(x.id)} />)}
       </ListGroup>
-      <Text variant="caption" tone="muted">10,000 steps a day comes with Google Health and Health Connect. Finish a challenge for 20 XP. It doesn’t count towards leagues.</Text>
+      <Text variant="caption" tone="muted">{t("screens:squad.challengeNew.n10000StepsADay")}</Text>
       {groups.length ? (
-        <ListGroup title="With a group">
-          {groups.map((g) => <ListRow key={g.id} label={g.name} detail="Everyone in it is asked" selected={!!who && "groupId" in who && who.groupId === g.id} onPress={() => setWho({ groupId: g.id })} />)}
+        <ListGroup title={t("screens:squad.challengeNew.withAGroup")}>
+          {groups.map((g) => <ListRow key={g.id} label={g.name} detail={t("screens:squad.challengeNew.everyoneInItIsAsked")} selected={!!who && "groupId" in who && who.groupId === g.id} onPress={() => setWho({ groupId: g.id })} />)}
         </ListGroup>
       ) : null}
       {friends.length ? (
         <View style={{ gap: space.sm }}>
-          <ListGroup title={`Or with friends, up to ${CHALLENGE_FRIENDS_MAX}`}>
+          <ListGroup title={t("screens:squad.challengeNew.orWithFriendsUpTo", { CHALLENGE_FRIENDS_MAX })}>
             {friends.map((p) => <ListRow key={p.id} label={p.firstName} {...(p.username ? { detail: `@${p.username}` } : {})} selected={picked.includes(p.id)} onPress={() => toggleFriend(p.id)} />)}
           </ListGroup>
         </View>
       ) : null}
-      {!groups.length && !friends.length ? <Text tone="muted">Add a friend or join a group first.</Text> : null}
+      {!groups.length && !friends.length ? <Text tone="muted">{t("screens:squad.challengeNew.addAFriendOrJoin")}</Text> : null}
     </SheetScreen>
   );
 }
@@ -92,24 +93,24 @@ function OneOnOne({ kind, setKind, friendId }: { kind: Kind; setKind: (k: Kind) 
     playFairFirst("one-on-one", () => start.mutate({ friendId: friend, metric }, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
-        toast(`Sent. ${name ?? "They"} has 48 hours to accept.`);
+        toast(t("screens:squad.challengeNew.sentHas48HoursTo", { value: name ?? "They" }));
         router.back();
       },
       onError: (e) => toast(e.message, "error"),
     }));
   };
   return (
-    <SheetScreen title="Start a challenge" footer={<Button label={name ? `Challenge ${name}` : "Challenge"} disabled={!friend} loading={start.isPending} onPress={go} />}>
+    <SheetScreen title={t("screens:squad.challengeNew.startAChallenge")} footer={<Button label={name ? t("screens:squad.challengeNew.challenge2", { name }) : t("screens:squad.challengeNew.challenge")} disabled={!friend} loading={start.isPending} onPress={go} />}>
       <KindPicker kind={kind} setKind={setKind} />
-      <ListGroup title="What counts">
-        {oneOnOneMetricsFor(health).map((m) => <ListRow key={m.id} label={m.title} detail={m.needsHealth ? `${m.how} Both need a health app connected.` : m.how} selected={metric === m.id} onPress={() => setMetric(m.id)} />)}
+      <ListGroup title={t("screens:squad.challengeNew.whatCounts")}>
+        {oneOnOneMetricsFor(health).map((m) => <ListRow key={m.id} label={m.title} detail={m.needsHealth ? t("screens:squad.challengeNew.bothNeedAHealthApp", { how: m.how }) : m.how} selected={metric === m.id} onPress={() => setMetric(m.id)} />)}
       </ListGroup>
-      <Text variant="caption" tone="muted">7 days from when they accept. Both of you get {ONE_ON_ONE_XP.finish} XP for finishing, and the winner {ONE_ON_ONE_XP.win} more. Only the counts are shared. Up to {ONE_ON_ONE_ACTIVE_MAX} at a time.</Text>
+      <Text variant="caption" tone="muted">{t("screens:squad.challengeNew.n7DaysFromWhenThey", { finish: ONE_ON_ONE_XP.finish, win: ONE_ON_ONE_XP.win, ONE_ON_ONE_ACTIVE_MAX })}</Text>
       {friends.length ? (
-        <ListGroup title="Who">
+        <ListGroup title={t("screens:squad.challengeNew.who")}>
           {friends.map((p) => <ListRow key={p.id} label={p.firstName} {...(p.username ? { detail: `@${p.username}` } : {})} selected={friend === p.id} onPress={() => setFriend(p.id)} />)}
         </ListGroup>
-      ) : <Text tone="muted">Add a friend first.</Text>}
+      ) : <Text tone="muted">{t("screens:squad.challengeNew.addAFriendFirst")}</Text>}
     </SheetScreen>
   );
 }

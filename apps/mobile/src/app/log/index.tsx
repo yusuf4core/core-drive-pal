@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { formatLitres } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
@@ -48,12 +49,12 @@ export default function LogSheet() {
   };
 
   return (
-    <SheetScreen title="Log">
+    <SheetScreen title={t("screens:log.index.log")}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
         <TextInput
-          accessibilityLabel="Search everything"
-          placeholder="Food, saved meals or exercises"
+          accessibilityLabel={t("screens:log.index.searchEverything")}
+          placeholder={t("screens:log.index.foodSavedMealsOrExercises")}
           placeholderTextColor={c.textMuted}
           value={query}
           onChangeText={setQuery}
@@ -69,9 +70,9 @@ export default function LogSheet() {
           {results.length ? (
             results.map((r) => <ResultRow key={`${r.kind}-${r.id}`} result={r} onPress={() => pick(r)} />)
           ) : (
-            <Text tone="muted">No matches. Try banana, bench or porridge, or use Quick add.</Text>
+            <Text tone="muted">{t("screens:log.index.noMatchesTryBananaBench")}</Text>
           )}
-          <Row icon={<Search size={20} color={c.accentText} />} title={`Search all foods for “${query.trim()}”`} detail="Our foods and Open Food Facts" onPress={() => go({ pathname: "/log/food", params: { meal, q: query.trim() } })} />
+          <Row icon={<Search size={20} color={c.accentText} />} title={t("screens:log.index.searchAllFoodsFor", { query: query.trim() })} detail={t("screens:log.index.ourFoodsAndOpenFood")} onPress={() => go({ pathname: "/log/food", params: { meal, q: query.trim() } })} />
         </View>
       ) : (
         <>
@@ -79,20 +80,20 @@ export default function LogSheet() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">Add water</Text>
-                <Text variant="caption" tone="muted">{fmt.liquidTotal(waterMl)}{cores ? ` of ${fmt.liquidTotal(cores.targets.waterMl)} today` : " today"}</Text>
+                <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
+                <Text variant="caption" tone="muted">{fmt.liquidTotal(waterMl)}{cores ? t("screens:log.index.ofToday", { liquidTotal: fmt.liquidTotal(cores.targets.waterMl) }) : " today"}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <Pill label="+250 ml" primary testID="water-250" onPress={() => actions.addWater(250)} />
-              <Pill label="+500 ml" testID="water-500" onPress={() => actions.addWater(500)} />
-              <Pill label="Custom" testID="water-custom" onPress={() => go("/log/water")} />
+              <Pill label={t("screens:log.index.n250Ml")} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={t("screens:log.index.n500Ml")} testID="water-500" onPress={() => actions.addWater(500)} />
+              <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>
 
           {yesterday.length ? (
             <View style={{ gap: space.sm }}>
-              <SectionLabel>Copy yesterday</SectionLabel>
+              <SectionLabel>{t("screens:log.index.copyYesterday")}</SectionLabel>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 {yesterday.map((s) => (
                   <Pill
@@ -100,7 +101,7 @@ export default function LogSheet() {
                     onSheet
                     testID={`copy-yesterday-${s.slot}`}
                     label={`${s.label} · ${fmt.energy(s.kcal)}`}
-                    accessibilityLabel={`Copy yesterday’s ${s.label.toLowerCase()}, ${s.entries.length} items, ${fmt.energy(s.kcal)}`}
+                    accessibilityLabel={t("screens:log.index.copyYesterdaySItems", { label: s.label.toLowerCase(), entries: s.entries.length, energy: fmt.energy(s.kcal) })}
                     onPress={() => openConfirm({ drafts: draftsFromEntries(s.entries, "copy"), meal: s.slot, date: today })}
                   />
                 ))}
@@ -109,29 +110,29 @@ export default function LogSheet() {
           ) : null}
 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            <Tile icon={<ScanBarcode size={22} color={c.accentText} />} title="Scan barcode" detail="Free, always" onPress={() => go({ pathname: "/log/scan", params: { meal } })} />
-            <Tile icon={<PenLine size={22} color={c.accentText} />} title="Quick add" detail="Calories and macros" onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
-            <Tile icon={<Copy size={22} color={c.accentText} />} title="Copy a meal" detail="Yesterday or earlier" onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
-            <Tile icon={<Utensils size={22} color={c.accentText} />} title="Search food" detail="UK foods and barcodes" onPress={() => go({ pathname: "/log/food", params: { meal } })} />
-            <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title="Start workout" detail="Today’s session" onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
-            <Tile icon={<Footprints size={22} color={c.core.performance} />} title="Record a run" detail="Run, walk or ride with GPS" onPress={() => { router.dismissAll(); router.push("/run"); }} />
-            <Tile icon={<Timer size={22} color={c.core.performance} />} title="Log activity" detail="Swim, padel, yoga and more" onPress={() => go("/log/activity")} />
-            <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title="Log sleep" detail="Last night" onPress={() => go("/log/sleep")} />
-            <Tile icon={<Scale size={22} color={c.core.energy} />} title="Log weight" detail="Only you see it" onPress={() => go("/log/weight")} />
+            <Tile icon={<ScanBarcode size={22} color={c.accentText} />} title={t("screens:log.index.scanBarcode")} detail={t("screens:log.index.freeAlways")} onPress={() => go({ pathname: "/log/scan", params: { meal } })} />
+            <Tile icon={<PenLine size={22} color={c.accentText} />} title={t("screens:log.index.quickAdd")} detail={t("screens:log.index.caloriesAndMacros")} onPress={() => go({ pathname: "/log/food", params: { meal, tab: "quick" } })} />
+            <Tile icon={<Copy size={22} color={c.accentText} />} title={t("screens:log.index.copyAMeal")} detail={t("screens:log.index.yesterdayOrEarlier")} onPress={() => go({ pathname: "/log/copy", params: { slot: meal } })} />
+            <Tile icon={<Utensils size={22} color={c.accentText} />} title={t("screens:log.index.searchFood")} detail={t("screens:log.index.ukFoodsAndBarcodes")} onPress={() => go({ pathname: "/log/food", params: { meal } })} />
+            <Tile icon={<Dumbbell size={22} color={c.core.performance} />} title={t("screens:log.index.startWorkout")} detail={t("screens:log.index.todaySSession")} onPress={() => { router.dismissAll(); router.navigate("/train"); }} />
+            <Tile icon={<Footprints size={22} color={c.core.performance} />} title={t("screens:log.index.recordARun")} detail={t("screens:log.index.runWalkOrRideWith")} onPress={() => { router.dismissAll(); router.push("/run"); }} />
+            <Tile icon={<Timer size={22} color={c.core.performance} />} title={t("screens:log.index.logActivity")} detail={t("screens:log.index.swimPadelYogaAndMore")} onPress={() => go("/log/activity")} />
+            <Tile icon={<BedDouble size={22} color={c.core.recovery} />} title={t("screens:log.index.logSleep")} detail={t("screens:log.index.lastNight")} onPress={() => go("/log/sleep")} />
+            <Tile icon={<Scale size={22} color={c.core.energy} />} title={t("screens:log.index.logWeight")} detail={t("screens:log.index.onlyYouSeeIt")} onPress={() => go("/log/weight")} />
           </View>
 
           {/* Step 13: "Describe a meal" lands here, behind FEATURES.describeMeal. Logs with source "describe". */}
-          {FEATURES.describeMeal ? <Row icon={<MessageSquareText size={20} color={c.accentText} />} title="Describe a meal" detail="Type what you ate" onPress={() => undefined} /> : null}
+          {FEATURES.describeMeal ? <Row icon={<MessageSquareText size={20} color={c.accentText} />} title={t("screens:log.index.describeAMeal")} detail={t("screens:log.index.typeWhatYouAte")} onPress={() => undefined} /> : null}
 
           {start.recents.length ? (
             <View style={{ gap: space.sm }}>
-              <SectionLabel>Recent</SectionLabel>
+              <SectionLabel>{t("screens:log.index.recent")}</SectionLabel>
               {start.recents.map((r) => <ResultRow key={r.id} result={r} onPress={() => pick(r)} testID={`recent-${r.id}`} />)}
             </View>
           ) : null}
           {start.saved.length ? (
             <View style={{ gap: space.sm }}>
-              <SectionLabel>Saved meals</SectionLabel>
+              <SectionLabel>{t("screens:log.index.savedMeals")}</SectionLabel>
               {start.saved.map((r) => <ResultRow key={r.id} result={r} onPress={() => pick(r)} />)}
             </View>
           ) : null}
@@ -183,7 +184,7 @@ function Row({ icon, title, detail, onPress }: { icon: ReactNode; title: string;
   );
 }
 
-const KIND_LABEL: Record<LogResult["kind"], string> = { recent: "Recent", "saved-meal": "Saved meal", food: "Food", exercise: "Exercise" };
+const KIND_LABEL: Record<LogResult["kind"], string> = { recent: "Recent", get "saved-meal"() { return t("screens:log.index.savedMeal"); }, food: "Food", get exercise() { return t("screens:log.index.exercise"); } };
 
 function ResultRow({ result, onPress, testID }: { result: LogResult; onPress: () => void; testID?: string }) {
   const c = useColours();

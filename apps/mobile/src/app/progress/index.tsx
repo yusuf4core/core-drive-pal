@@ -1,5 +1,6 @@
 // Progress: the muscle map, this week's sets per muscle, and progress photos. Everything shown is worked out in
 // packages/core. Photos are private: they never appear on Squad, leagues or share cards.
+import { t } from "@/lib/i18n";
 import { MUSCLE_SHADES } from "@4core/core/muscle-colours";
 import { LEVEL_INDEX, NOT_ENOUGH_DATA, setsText, VOLUME_BASIS_NOTE, weekSummary, WEEK_STATUS_LABELS, type RegionResult, type WeekRegion, type WeekStatus } from "@4core/core/muscle-map";
 import { REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
@@ -42,8 +43,8 @@ export default function ProgressScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}
     >
-      <Stack.Screen options={{ title: "Progress" }} />
-      <SegmentedControl options={[{ value: "map", label: "Muscles" }, { value: "week", label: "This week" }, { value: "photos", label: "Photos" }]} value={segment} onChange={setSegment} />
+      <Stack.Screen options={{ title: t("screens:progress.index.progress") }} />
+      <SegmentedControl options={[{ value: "map", label: t("screens:progress.index.muscles") }, { value: "week", label: t("screens:progress.index.thisWeek") }, { value: "photos", label: t("screens:progress.index.photos") }]} value={segment} onChange={setSegment} />
       {segment === "map" ? <MapView regions={map.regions} loading={map.loading} /> : null}
       {segment === "week" ? <WeekView week={map.week} loading={map.loading} /> : null}
       {segment === "photos" ? <PhotosView /> : null}
@@ -54,7 +55,7 @@ export default function ProgressScreen() {
 // ---------------------------------------------------------------- Muscles
 
 function SideSwitch({ side, onChange }: { side: "front" | "back"; onChange: (s: "front" | "back") => void }) {
-  return <SegmentedControl options={[{ value: "front", label: "Front" }, { value: "back", label: "Back" }]} value={side} onChange={onChange} />;
+  return <SegmentedControl options={[{ value: "front", label: t("screens:progress.index.front") }, { value: "back", label: t("screens:progress.index.back") }]} value={side} onChange={onChange} />;
 }
 
 function MapView({ regions, loading }: { regions: RegionResult[] | null; loading: boolean }) {
@@ -91,33 +92,33 @@ function MapView({ regions, loading }: { regions: RegionResult[] | null; loading
         )}
         <HowLink topic="muscles" centred />
       </Card>
-      <Card onPress={() => router.push("/progress/best-lifts")} accessibilityLabel="Know your best lifts? Add them to fill the map" style={{ padding: space.lg }}>
+      <Card onPress={() => router.push("/progress/best-lifts")} accessibilityLabel={t("screens:progress.index.knowYourBestLiftsAdd")} style={{ padding: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text variant="subheading">Know your best lifts?</Text>
-            <Text variant="caption" tone="muted">Add them to fill the map now. Only logged sets earn XP.</Text>
+            <Text variant="subheading">{t("screens:progress.index.knowYourBestLifts")}</Text>
+            <Text variant="caption" tone="muted">{t("screens:progress.index.addThemToFillThe")}</Text>
           </View>
           <ChevronRight size={18} color={c.textMuted} />
         </View>
       </Card>
-      <RegionList title="Strength" rows={strength} onOpen={open} />
-      <RegionList title="Training" note={VOLUME_BASIS_NOTE} rows={volume} onOpen={open} />
+      <RegionList title={t("screens:progress.index.strength")} rows={strength} onOpen={open} />
+      <RegionList title={t("screens:progress.index.training")} note={VOLUME_BASIS_NOTE} rows={volume} onOpen={open} />
     </>
   );
 }
 
-const levelName = (r: RegionResult) => (r.level ? LEVEL_LABELS[r.level] : r.status === "needs-lift" ? "Log a key lift" : "Not yet");
+const levelName = (r: RegionResult) => (r.level ? LEVEL_LABELS[r.level] : r.status === "needs-lift" ? t("screens:progress.index.logAKeyLift") : t("screens:progress.index.notYet"));
 
 /** The muscle just tapped: its name and what it shows, and the way to its details. */
 function Callout({ region, colour, text }: { region: MuscleRegion | null; colour: string | null; text: string }) {
   const c = useColours();
-  if (!region) return <Text variant="caption" tone="muted" align="center">Tap a muscle to see it.</Text>;
+  if (!region) return <Text variant="caption" tone="muted" align="center">{t("screens:progress.index.tapAMuscleToSee")}</Text>;
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region } })}
       accessibilityRole="button"
       accessibilityLabel={`${REGION_LABELS[region]}, ${text}`}
-      accessibilityHint="Opens the details"
+      accessibilityHint={t("screens:progress.index.opensTheDetails")}
       accessibilityLiveRegion="polite"
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
     >
@@ -144,7 +145,7 @@ function RegionList({ title, note, rows, onOpen }: { title: string; note?: strin
             key={r.region}
             onPress={() => onOpen(r.region)}
             accessibilityRole="button"
-            accessibilityLabel={`${r.label}, ${r.level ? LEVEL_LABELS[r.level] : "no level yet"}`}
+            accessibilityLabel={`${r.label}, ${r.level ? LEVEL_LABELS[r.level] : t("screens:progress.index.noLevelYet")}`}
             style={({ pressed }) => [{ minHeight: 56, paddingHorizontal: space.lg, paddingVertical: space.md, flexDirection: "row", alignItems: "center", gap: space.md, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }, pressed && { backgroundColor: c.pressed }]}
           >
             <Text variant="bodyStrong" style={{ flex: 1, minWidth: 0 }}>{r.label}</Text>
@@ -176,16 +177,16 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
       <Card style={{ gap: space.md, padding: space.lg }}>
         <SideSwitch side={side} onChange={setSide} />
         <MuscleBody side={side} gender={gender} shades={shades} selected={picked} onPress={setPicked} />
-        <Callout region={picked} colour={pickedRow ? colour[pickedRow.status] : null} text={pickedRow ? [status(pickedRow), setsText(pickedRow.done, pickedRow.target)].filter(Boolean).join(", ") : "Not in this week’s plan"} />
+        <Callout region={picked} colour={pickedRow ? colour[pickedRow.status] : null} text={pickedRow ? [status(pickedRow), setsText(pickedRow.done, pickedRow.target)].filter(Boolean).join(", ") : t("screens:progress.index.notInThisWeekS")} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space.md, rowGap: space.xs }}>
           {(["trained", "behind", "to-come"] as const).map((s) => <Legend key={s} colour={colour[s]} label={WEEK_STATUS_LABELS[s]} />)}
         </View>
         <Text tone="muted" align="center">{weekSummary(week ?? [])}</Text>
       </Card>
-      <SectionLabel>Sets this week</SectionLabel>
+      <SectionLabel>{t("screens:progress.index.setsThisWeek")}</SectionLabel>
       <View style={{ marginTop: -space.md, marginBottom: -space.sm }}><HowLink topic="week" /></View>
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
-        {rows.length === 0 ? <Text tone="muted">Your plan’s sets show here once you have a plan.</Text> : null}
+        {rows.length === 0 ? <Text tone="muted">{t("screens:progress.index.yourPlanSSetsShow")}</Text> : null}
         {rows.map((r) => (
           <Pressable key={r.region} onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region: r.region } })} accessibilityRole="button" accessibilityLabel={`${r.label}: ${setsText(r.done, r.target)}${status(r) ? `, ${status(r)}` : ""}`} style={{ gap: space.xs }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, rowGap: 2 }}>
@@ -225,14 +226,14 @@ function PhotosView() {
   return (
     <>
       <Card style={{ gap: space.md, padding: space.lg }}>
-        <Text variant="heading">Progress photos</Text>
+        <Text variant="heading">{t("screens:progress.index.progressPhotos")}</Text>
         <Text tone="muted">{photoStreakText(days)}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <Lock size={14} color={c.textMuted} />
-          <Text variant="caption" tone="muted" style={{ flex: 1 }}>Only you can see these. Never shared unless you pick one.</Text>
+          <Text variant="caption" tone="muted" style={{ flex: 1 }}>{t("screens:progress.index.onlyYouCanSeeThese")}</Text>
         </View>
-        <Button label="Take photos" icon={<Camera size={18} color={c.onAccent} />} onPress={() => router.push("/progress/photos/add")} />
-        {days.length >= 2 ? <Button label="Compare" variant="secondary" icon={<Columns2 size={18} color={c.text} />} onPress={() => router.push("/progress/photos/compare")} /> : null}
+        <Button label={t("screens:progress.index.takePhotos")} icon={<Camera size={18} color={c.onAccent} />} onPress={() => router.push("/progress/photos/add")} />
+        {days.length >= 2 ? <Button label={t("screens:progress.index.compare")} variant="secondary" icon={<Columns2 size={18} color={c.text} />} onPress={() => router.push("/progress/photos/compare")} /> : null}
       </Card>
       {days.map((d) => (
         <View key={d.date} style={{ gap: space.sm }}>
@@ -244,7 +245,7 @@ function PhotosView() {
               return (
                 <View key={pose} style={{ flex: 1, gap: space.xs }}>
                   <View style={{ aspectRatio: 3 / 4, borderRadius: radius.inner, overflow: "hidden", backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }}>
-                    {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={`${POSE_LABELS[pose]} photo`} /> : p?.storagePath ? <ActivityIndicator color={c.textMuted} /> : <Text variant="caption" tone="muted">{p ? "On another phone" : "None"}</Text>}
+                    {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={t("screens:progress.index.photo", { value: POSE_LABELS[pose] })} /> : p?.storagePath ? <ActivityIndicator color={c.textMuted} /> : <Text variant="caption" tone="muted">{p ? t("screens:progress.index.onAnotherPhone") : t("screens:progress.index.none")}</Text>}
                   </View>
                   <Text variant="caption" tone="muted" align="center">{POSE_LABELS[pose]}</Text>
                 </View>

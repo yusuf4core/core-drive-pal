@@ -3,6 +3,7 @@
 // The app feeds each fix into addFix and calls tick about once a second. The state is plain data, saved on the phone
 // after every change, so a session survives the app being closed (recoverRun). Time is moving time: it stops for a
 // manual pause and for an auto-pause (standing still), as distance does.
+import { t as tx } from "./i18n.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { exerciseById } from "./exercises.ts";
 import { cardioLogExercise } from "./own-sessions.ts";
@@ -13,12 +14,12 @@ export type GpsKind = "run" | "walk" | "ride" | "hike" | "swim-open";
 export type DistanceUnit = "km" | "mi";
 
 export const GPS_KINDS: ReadonlyArray<{ id: GpsKind; label: string; verb: string; exerciseId: string }> = [
-  { id: "run", label: "Run", verb: "Running", exerciseId: "run-minutes" },
-  { id: "walk", label: "Walk", verb: "Walking", exerciseId: "sport-walk" },
-  { id: "ride", label: "Ride", verb: "Riding", exerciseId: "sport-ride" },
-  { id: "hike", label: "Hike", verb: "Hiking", exerciseId: "sport-walk" },
+  { id: "run", get label() { return tx("train:gpsRun.run"); }, get verb() { return tx("train:gpsRun.running"); }, exerciseId: "run-minutes" },
+  { id: "walk", get label() { return tx("train:gpsRun.walk"); }, get verb() { return tx("train:gpsRun.walking"); }, exerciseId: "sport-walk" },
+  { id: "ride", get label() { return tx("train:gpsRun.ride"); }, get verb() { return tx("train:gpsRun.riding"); }, exerciseId: "sport-ride" },
+  { id: "hike", get label() { return tx("train:gpsRun.hike"); }, get verb() { return tx("train:gpsRun.hiking"); }, exerciseId: "sport-walk" },
   // Open water only: the phone goes in a dry bag on a tow float. Pool swims have no GPS (together.ts counts lengths).
-  { id: "swim-open", label: "Open-water swim", verb: "Swimming", exerciseId: "sport-swim" },
+  { id: "swim-open", get label() { return tx("train:gpsRun.openWaterSwim"); }, get verb() { return tx("train:gpsRun.swimming"); }, exerciseId: "sport-swim" },
 ];
 export const gpsKind = (id: GpsKind) => GPS_KINDS.find((k) => k.id === id)!;
 
@@ -387,9 +388,9 @@ export const runDone = (r: GpsRun, now: number) => ({ distanceKm: r.distanceM / 
 
 /** The finish summary's heading: the plan session it counted as, or "Run done: 1.02 km". */
 export function runSummaryTitle(entry: Pick<WorkoutEntry, "title" | "dayId" | "cardio">, unit: DistanceUnit): string {
-  if (entry.dayId !== OWN_SESSION) return `${entry.title} done.`;
+  if (entry.dayId !== OWN_SESSION) return tx("train:gpsRun.done", { title: entry.title });
   const kind = GPS_KINDS.find((k) => k.id === entry.cardio?.activity) ?? GPS_KINDS[0]!;
-  return `${kind.label} done: ${formatGpsDistance((entry.cardio?.distanceKm ?? 0) * 1000, unit)} ${unit}`;
+  return tx("train:gpsRun.done2", { label: kind.label, gpsDistance: formatGpsDistance((entry.cardio?.distanceKm ?? 0) * 1000, unit), unit });
 }
 
 const OWN_SESSION = "own-session";
@@ -408,7 +409,7 @@ export function runEntry(r: GpsRun, input: { now: number; date: string; programm
     durationMin: minutes,
     volumeKg: 0,
     prs: [],
-    exercises: [{ exerciseId: kind.exerciseId, name: kind.label, isLower: true, note: `${(r.distanceM / 1000).toFixed(2)} km`, sets: [{ weightKg: 0, reps: minutes, rpe: 6, done: true, setType: "working", completedAt: input.now }] }],
+    exercises: [{ exerciseId: kind.exerciseId, name: kind.label, isLower: true, note: tx("train:gpsRun.km", { value: (r.distanceM / 1000).toFixed(2) }), sets: [{ weightKg: 0, reps: minutes, rpe: 6, done: true, setType: "working", completedAt: input.now }] }],
     startedAt: r.startedAt,
     finishedAt: input.now,
     plannedSets: 1,

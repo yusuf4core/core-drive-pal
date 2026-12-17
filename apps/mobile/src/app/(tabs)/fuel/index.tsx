@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { canFluidMl, ENERGY_FILLS, formatLitres } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, type SlotSummary } from "@4core/core/fuel";
@@ -19,7 +20,7 @@ import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, useColours, useToast } from "@/ui";
 import { useFormat } from "@/lib/units";
 
-const itemsText = (n: number) => `${n} ${n === 1 ? "item" : "items"} logged`;
+const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 import { MealsSkeleton } from "@/components/Skeletons";
 
 export default function FuelScreen() {
@@ -49,9 +50,9 @@ export default function FuelScreen() {
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
     ? [
-        { label: "Protein", value: day.total.protein, target: targets.protein, colour: c.core.energy },
-        { label: "Carbs", value: day.total.carbs, target: targets.carbs, colour: c.macroNeutral },
-        { label: "Fat", value: day.total.fat, target: targets.fat, colour: c.macroNeutral },
+        { label: t("screens:tabs.fuel.protein"), value: day.total.protein, target: targets.protein, colour: c.core.energy },
+        { label: t("screens:tabs.fuel.carbs"), value: day.total.carbs, target: targets.carbs, colour: c.macroNeutral },
+        { label: t("screens:tabs.fuel.fat"), value: day.total.fat, target: targets.fat, colour: c.macroNeutral },
       ]
     : [];
   // The three rows share one layout: if one figure would wrap, every figure goes under its label.
@@ -61,25 +62,25 @@ export default function FuelScreen() {
     setRefreshing(true);
     const results = await refetch();
     setRefreshing(false);
-    if (results.some((r) => r.status === "rejected")) toast("Could not refresh. Check your connection.", "error");
+    if (results.some((r) => r.status === "rejected")) toast(t("errors:tabs.fuel.couldNotRefreshCheckYour"), "error");
   };
 
-  const mealSummary = (s: SlotSummary) => (s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)} · ${fmtGrams(s.protein)} protein`) : "Nothing logged");
+  const mealSummary = (s: SlotSummary) => (s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.protein2", { energy: fmt.energy(s.kcal), grams: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged"));
   const edit = (e: LogEntry) => openConfirm({ drafts: [draftFromEntry(e, e.source)], meal: e.meal, date: e.date, editing: e });
   const copyYesterday = (s: SlotSummary) => {
     const entries = slotEntries(log, previousDay(today), s.slot);
-    if (!entries.length) return toast(`Nothing logged for ${s.label.toLowerCase()} yesterday`);
+    if (!entries.length) return toast(t("screens:tabs.fuel.nothingLoggedForYesterday", { label: s.label.toLowerCase() }));
     openConfirm({ drafts: draftsFromEntries(entries, "copy"), meal: s.slot, date: today });
   };
   const menu = (s: SlotSummary) => {
-    const options = ["Copy from yesterday", "Copy a past meal", ...(s.entries.length ? ["Save as a meal"] : []), "Cancel"];
+    const options = [t("screens:tabs.fuel.copyFromYesterday"), t("screens:tabs.fuel.copyAPastMeal"), ...(s.entries.length ? [t("screens:tabs.fuel.saveAsAMeal")] : []), "Cancel"];
     const choose = (i: number) => {
       if (options[i] === "Copy from yesterday") copyYesterday(s);
       else if (options[i] === "Copy a past meal") router.push({ pathname: "/log/copy", params: { slot: s.slot } });
       else if (options[i] === "Save as a meal") router.push({ pathname: "/log/save-meal", params: { slot: s.slot, date: today } });
     };
     if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, options, cancelButtonIndex: options.length - 1 }, choose);
-    else Alert.alert(s.label, undefined, options.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })).concat({ text: "Cancel", onPress: () => undefined }));
+    else Alert.alert(s.label, undefined, options.slice(0, -1).map((text, i) => ({ text, onPress: () => choose(i) })).concat({ text: t("screens:tabs.fuel.cancel"), onPress: () => undefined }));
   };
 
   return (
@@ -90,9 +91,9 @@ export default function FuelScreen() {
 
       <Card style={{ gap: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
-          <Text variant="heading" style={{ flexShrink: 1 }}>Daily targets</Text>
-          <Pressable onPress={() => router.push("/targets")} accessibilityRole="link" accessibilityLabel="Edit daily targets" hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
-            <Text variant="label" tone="accent">Edit</Text>
+          <Text variant="heading" style={{ flexShrink: 1 }}>{t("screens:tabs.fuel.dailyTargets")}</Text>
+          <Pressable onPress={() => router.push("/targets")} accessibilityRole="link" accessibilityLabel={t("screens:tabs.fuel.editDailyTargets")} hitSlop={10} style={({ pressed }) => [{ minHeight: 32, justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+            <Text variant="label" tone="accent">{t("screens:tabs.fuel.edit")}</Text>
           </Pressable>
         </View>
         {targets ? (
@@ -114,8 +115,8 @@ export default function FuelScreen() {
         {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}
       </Card>
 
-      <SectionLabel right={day.count > 0 ? <Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text> : undefined}>Today’s meals</SectionLabel>
-      {day.count === 0 && !food.isPending ? <Text tone="muted">Nothing logged yet. Add your first meal. Search, quick add or use a saved meal.</Text> : null}
+      <SectionLabel right={day.count > 0 ? <Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text> : undefined}>{t("screens:tabs.fuel.todaySMeals")}</SectionLabel>
+      {day.count === 0 && !food.isPending ? <Text tone="muted">{t("screens:tabs.fuel.nothingLoggedYetAddYour")}</Text> : null}
       {food.isPending ? <MealsSkeleton /> : null}
       {food.isPending ? null : day.slots.map((s) => {
         const hadYesterday = slotEntries(log, previousDay(today), s.slot).length > 0;
@@ -125,19 +126,19 @@ export default function FuelScreen() {
               title={s.label}
               summary={mealSummary(s)}
               heading={
-                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`${s.label}. ${s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein`) : "Nothing logged"}. Add food`} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addFood", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein`) : "Nothing logged" })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
                   <Text variant="heading">{s.label}</Text>
                   <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
                 </Pressable>
               }
               buttons={
                 <>
-                  <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={`${s.label} options`} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
+                  <Pressable onPress={() => menu(s)} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.options", { label: s.label })} hitSlop={6} style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }, pressed && { backgroundColor: c.pressed }]}>
                     <Ellipsis size={22} color={c.textMuted} />
                   </Pressable>
-                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={`Add to ${s.label}`} style={({ pressed }) => [{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+                  <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addTo", { label: s.label })} style={({ pressed }) => [{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
                     <Plus size={16} color={c.text} />
-                    <Text variant="label">Add</Text>
+                    <Text variant="label">{t("screens:tabs.fuel.add")}</Text>
                   </Pressable>
                 </>
               }
@@ -151,7 +152,7 @@ export default function FuelScreen() {
             </ListItems>
             {hadYesterday ? (
               <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
-                <Text variant="label" tone="accent">Copy from yesterday</Text>
+                <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
               </Pressable>
             ) : null}
           </Card>
@@ -162,21 +163,21 @@ export default function FuelScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Droplet size={18} color={c.core.hydration} />
-            <Text variant="heading">Water</Text>
+            <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
           </View>
-          <Text variant="label" tone="accent">{Math.floor(waterPct)}% of target</Text>
+          <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: Math.floor(waterPct) })}</Text>
         </View>
         <Text variant="title">{fmt.liquidTotal(hydrationTotal)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
         <Bar pct={waterPct} colour={c.core.hydration} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <WaterButton label="+250 ml" onPress={() => actions.addWater(250)} />
-          <WaterButton label="+500 ml" onPress={() => actions.addWater(500)} />
-          <WaterButton label="Custom" onPress={() => router.push("/log/water")} />
+          <WaterButton label={t("screens:tabs.fuel.n250Ml")} onPress={() => actions.addWater(250)} />
+          <WaterButton label={t("screens:tabs.fuel.n500Ml")} onPress={() => actions.addWater(500)} />
+          <WaterButton label={t("screens:tabs.fuel.custom")} onPress={() => router.push("/log/water")} />
         </View>
-        {canMl > 0 ? <Text variant="caption" tone="muted">Includes {canMl} ml from 4Core cans.</Text> : null}
+        {canMl > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.includesMlFrom4coreCans", { canMl })}</Text> : null}
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
-            <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{fmtInt(caffeine)} / 400 mg caffeine</Text>}>Drinks</SectionLabel>
+            <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
             <ListItems>
               {drinks.map((e) => (
                 <ListItem key={e.id}>
@@ -189,10 +190,10 @@ export default function FuelScreen() {
         ) : null}
         {(water.data ?? []).length ? (
           <View style={{ gap: space.sm }}>
-            <Text variant="caption" tone="muted">Tap a glass to remove it.</Text>
+            <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={`${w.amount_ml} ml · ${new Date(w.logged_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) })} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>
@@ -205,7 +206,7 @@ export default function FuelScreen() {
 function WaterButton({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label === "Custom" ? "Custom water amount" : `Add ${label.slice(1)} water`} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label === "Custom" ? t("screens:tabs.fuel.customWaterAmount") : t("screens:tabs.fuel.addWater", { label: label.slice(1) })} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );

@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { canonicalExerciseId, exerciseById, smartSwapAlternatives, type EquipmentType } from "./exercises";
 import type { LoggedExercise, WorkoutEntry } from "./programmes";
 
@@ -10,13 +11,13 @@ export function feedbackAdjustment(exercise: LoggedExercise, feedback: SessionFe
   const related = feedback.filter(f => f.painExerciseId === id);
   if (related.length >= 2) {
     const replacement = smartSwapAlternatives(id, equipment).find(ex => equipment.includes(ex.equipment) && ex.movementPattern === exerciseById(id)?.movementPattern && (age >= 18 || ex.difficulty !== "advanced"));
-    if (replacement) return { weightDelta: 0, repDelta: 0, replacement, note: `Try ${replacement.name} after repeated discomfort. Stop if it hurts.` };
+    if (replacement) return { weightDelta: 0, repDelta: 0, replacement, note: t("train:sessionFeedback.tryAfterRepeatedDiscomfortStop", { name: replacement.name }) };
   }
   const last = feedback.at(-1);
-  if (!last || last.feeling === "right" || last.painExerciseId) return { weightDelta: 0, repDelta: 0, note: last?.painExerciseId ? "Keep it comfortable. Stop the painful exercise and try a swap." : "Keep the same targets. Last session felt just right." };
+  if (!last || last.feeling === "right" || last.painExerciseId) return { weightDelta: 0, repDelta: 0, note: last?.painExerciseId ? t("train:sessionFeedback.keepItComfortableStopThe") : t("train:sessionFeedback.keepTheSameTargetsLast") };
   const canLoad = age >= 18 && ["strength", "weighted-bodyweight"].includes(exerciseById(id)?.trackingType ?? "strength");
   const delta = last.feeling === "easy" ? 1 : -1;
-  return { weightDelta: canLoad ? delta * 2.5 : 0, repDelta: canLoad ? 0 : delta, note: canLoad ? `${delta > 0 ? "Up" : "Down"} 2.5 kg after last session felt ${last.feeling === "easy" ? "easy" : "hard"}.` : `${delta > 0 ? "Add" : "Drop"} 1 rep after last session felt ${last.feeling === "easy" ? "easy" : "hard"}.` };
+  return { weightDelta: canLoad ? delta * 2.5 : 0, repDelta: canLoad ? 0 : delta, note: canLoad ? t("train:sessionFeedback.n25KgAfterLast", { value: delta > 0 ? "Up" : "Down", value2: last.feeling === "easy" ? "easy" : "hard" }) : t("train:sessionFeedback.n1RepAfterLastSession", { value: delta > 0 ? "Add" : "Drop", value2: last.feeling === "easy" ? "easy" : "hard" }) };
 }
 
 export function adjustedWorkoutExercise(exercise: LoggedExercise, feedback: SessionFeedback[], age: number, equipment: EquipmentType[]): LoggedExercise {

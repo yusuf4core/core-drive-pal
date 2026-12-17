@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking.ts";
 import { formatDistance as formatDistanceIn, formatTonnage, METRIC, type Units } from "./units.ts";
@@ -11,10 +12,10 @@ export type WorkoutComparison = { object: ComparisonObject; count: number; text:
 /** Lifting comparisons, lightest first, with typical weights: a sports motorbike, a baby grand, a supermini, a bull African elephant, a London double-decker. */
 export const LIFT_LADDER: ReadonlyArray<{ object: ComparisonObject; kg: number; singular: string; plural: string; article: "a" | "an" }> = [
   { object: "motorbike", kg: 200, singular: "motorbike", plural: "motorbikes", article: "a" },
-  { object: "grand-piano", kg: 450, singular: "grand piano", plural: "grand pianos", article: "a" },
-  { object: "small-car", kg: 1100, singular: "small car", plural: "small cars", article: "a" },
-  { object: "adult-elephant", kg: 6000, singular: "African elephant", plural: "African elephants", article: "an" },
-  { object: "double-decker-bus", kg: 12500, singular: "double-decker bus", plural: "double-decker buses", article: "a" },
+  { object: "grand-piano", kg: 450, get singular() { return t("share:share.grandPiano"); }, get plural() { return t("share:share.grandPianos"); }, article: "a" },
+  { object: "small-car", kg: 1100, get singular() { return t("share:share.smallCar"); }, get plural() { return t("share:share.smallCars"); }, article: "a" },
+  { object: "adult-elephant", kg: 6000, get singular() { return t("share:share.africanElephant"); }, get plural() { return t("share:share.africanElephants"); }, article: "an" },
+  { object: "double-decker-bus", kg: 12500, get singular() { return t("share:share.doubleDeckerBus"); }, get plural() { return t("share:share.doubleDeckerBuses"); }, article: "a" },
 ];
 const PITCHES_PER_KM = 10;
 
@@ -28,15 +29,15 @@ export function countNoun(count: number, singular: string, plural: string, artic
 export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): WorkoutComparison {
   if (workout.cardio) {
     const pitches = Math.round(workout.cardio.distanceKm * PITCHES_PER_KM);
-    const what = pitches < 1 ? "under a football pitch" : countNoun(pitches, "football pitch", "football pitches");
-    return { object: "football-pitch", count: pitches, text: `You went ${formatDistance(workout.cardio.distanceKm)} km. That’s ${what}.` };
+    const what = pitches < 1 ? t("share:share.underAFootballPitch") : countNoun(pitches, t("share:share.footballPitch"), t("share:share.footballPitches"));
+    return { object: "football-pitch", count: pitches, text: t("share:share.youWentKmThatS", { distance: formatDistance(workout.cardio.distanceKm), what }) };
   }
   const kg = Math.max(0, workout.volumeKg);
   // The largest object the lift covers at least once in whole units, otherwise the smallest.
   const pick = [...LIFT_LADDER].reverse().find((o) => Math.floor(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
   const count = Math.floor(kg / pick.kg);
-  const what = count < 1 ? `part of ${pick.article} ${pick.singular}` : countNoun(count, pick.singular, pick.plural, pick.article);
-  return { object: pick.object, count, text: `You lifted ${Math.round(kg).toLocaleString("en-GB")} kg. That’s like lifting ${what}.` };
+  const what = count < 1 ? t("share:share.partOf", { article: pick.article, singular: pick.singular }) : countNoun(count, pick.singular, pick.plural, pick.article);
+  return { object: pick.object, count, text: t("share:share.youLiftedKgThatS", { kg: Math.round(kg).toLocaleString("en-GB"), what }) };
 }
 
 export function workoutComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): string {
@@ -48,11 +49,11 @@ export function formatDistance(distanceKm: number): string {
 }
 
 export function workoutShareText(workout: WorkoutEntry, firstName: string, units: Units = METRIC): string {
-  const distance = units.distance === "mi" ? formatDistanceIn(workout.cardio?.distanceKm ?? 0, "mi") : `${formatDistance(workout.cardio?.distanceKm ?? 0)} km`;
+  const distance = units.distance === "mi" ? formatDistanceIn(workout.cardio?.distanceKm ?? 0, "mi") : t("share:share.km", { distance: formatDistance(workout.cardio?.distanceKm ?? 0) });
   const base = workout.cardio
-    ? `${firstName} went ${distance} in ${formatDuration(workout.cardio.durationSec)} at ${formatPace(workout.cardio.avgPaceSecKm, units.distance)}.`
-    : `${firstName} finished ${workout.title}: ${workout.durationMin} min, ${formatTonnage(workout.volumeKg, units.weight)} moved.`;
-  return `${base} Train together on 4Core.`;
+    ? t("share:share.wentInAt", { firstName, distance, duration: formatDuration(workout.cardio.durationSec), pace: formatPace(workout.cardio.avgPaceSecKm, units.distance) })
+    : t("share:share.finishedMinMoved", { firstName, title: workout.title, durationMin: workout.durationMin, tonnage: formatTonnage(workout.volumeKg, units.weight) });
+  return t("share:share.trainTogetherOn4core", { base });
 }
 
 export function publicWorkout(id: string): WorkoutEntry {
@@ -81,7 +82,7 @@ export const DEMO_CARDIO_WORKOUT: WorkoutEntry = {
   week: 3,
   programmeId: "perform-hybrid",
   dayId: "ph-run-1",
-  title: "Fast run · 8 km",
+  get title() { return t("share:share.fastRun8Km"); },
   durationMin: 42,
   volumeKg: 0,
   prs: ["Fastest 1 km · 5:05"],
@@ -102,7 +103,7 @@ export const DEMO_STRENGTH_WORKOUT: WorkoutEntry = {
   week: 3,
   programmeId: "build-upper-lower",
   dayId: "bul-upper-a",
-  title: "Chest and shoulders",
+  get title() { return t("share:share.chestAndShoulders"); },
   durationMin: 56,
   // Worked out from the sets, like a real workout, so the card's volume always matches them.
   volumeKg: setsVolume(DEMO_STRENGTH_EXERCISES),

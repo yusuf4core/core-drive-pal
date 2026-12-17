@@ -1,6 +1,7 @@
 // 4Core's playlists: which suits today's session, and the link to it in Spotify or Apple Music. The player itself is in
 // music-player.ts. The app never reads listening history: the only thing remembered is which playlist the member
 // picked for each session type.
+import { t } from "./i18n.ts";
 import { sessionFocus } from "./week-schedule.ts";
 import type { ProgrammeDay } from "./programmes.ts";
 import { PLAYLISTS, type Playlist } from "./music-playlists.ts";
@@ -11,17 +12,17 @@ export const SESSION_TYPES = ["leg-day", "upper", "zone-2", "intervals", "long-r
 export type SessionType = (typeof SESSION_TYPES)[number];
 
 export const SESSION_TYPE_LABELS: Record<SessionType, string> = {
-  "leg-day": "Leg day",
+  get "leg-day"() { return t("train:music.legDay"); },
   upper: "Upper",
-  "zone-2": "Zone 2",
+  get "zone-2"() { return t("train:music.zone2"); },
   intervals: "Intervals",
-  "long-run": "Long run",
+  get "long-run"() { return t("train:music.longRun"); },
   recovery: "Recovery",
-  "fight-camp": "Fight camp rounds",
+  get "fight-camp"() { return t("train:music.fightCampRounds"); },
 };
 
 export type MusicProvider = "spotify" | "apple-music";
-export const PROVIDER_LABELS: Record<MusicProvider, string> = { spotify: "Spotify", "apple-music": "Apple Music" };
+export const PROVIDER_LABELS: Record<MusicProvider, string> = { spotify: "Spotify", get "apple-music"() { return t("train:music.appleMusic"); } };
 
 const has = (text: string, words: RegExp) => words.test(text.toLowerCase());
 
@@ -63,7 +64,7 @@ export function isPlaceholderLink(url: string): boolean {
 export function playlistLink(p: Playlist, provider: MusicProvider): string {
   const url = provider === "spotify" ? p.spotify : p.appleMusic;
   if (!isPlaceholderLink(url)) return url;
-  const q = encodeURIComponent(`4Core ${p.name}`);
+  const q = encodeURIComponent(t("train:music.n4core", { name: p.name }));
   return provider === "spotify" ? `https://open.spotify.com/search/${q}` : `https://music.apple.com/search?term=${q}`;
 }
 

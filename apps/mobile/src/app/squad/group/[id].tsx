@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { GroupPerson } from "@4core/api";
 import { groupInviteMessage, groupPowers, groupSize, groupTable } from "@4core/core/groups";
 import { placeText, spokenPlace } from "@4core/core/league-week";
@@ -28,8 +29,8 @@ export default function GroupScreen() {
   if (!g) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Group" }} />
-        {group.isPending ? <ActivityIndicator color={c.accentText} /> : <EmptyState title="You’re not in this group" body="It may have closed, or you left." />}
+        <Stack.Screen options={{ title: t("screens:squad.groupId.group") }} />
+        {group.isPending ? <ActivityIndicator color={c.accentText} /> : <EmptyState title={t("screens:squad.groupId.youReNotInThis")} body={t("screens:squad.groupId.itMayHaveClosedOr")} />}
       </View>
     );
   }
@@ -38,102 +39,102 @@ export default function GroupScreen() {
   const leader = table.find((m) => m.isLeader);
   const chat = chats.data?.find((x) => x.groupId === g.id);
   const theirs = (challenges.data ?? []).filter((x) => x.groupId === g.id);
-  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const failed = () => toast(t("errors:squad.groupId.thatDidnTWorkCheck"), "error");
   const share = () => g.inviteCode && void Share.share({ message: groupInviteMessage(g.name, g.inviteCode) }).catch(() => undefined);
 
   const confirmLeave = () => {
     const alone = (members.data?.length ?? 1) <= 1;
-    Alert.alert(`Leave ${g.name}?`, alone ? "You’re the last one in, so the group closes." : g.role === "owner" ? "The longest-standing member runs it after you." : "You can join again with its code.", [
-      { text: "Stay", style: "cancel" },
-      { text: "Leave", style: "destructive", onPress: () => leave.mutate(g.id, { onSuccess: () => { toast(`You left ${g.name}.`); router.back(); }, onError: failed }) },
+    Alert.alert(t("screens:squad.groupId.leave", { name: g.name }), alone ? t("screens:squad.groupId.youReTheLastOne") : g.role === "owner" ? t("screens:squad.groupId.theLongestStandingMemberRuns") : t("screens:squad.groupId.youCanJoinAgainWith"), [
+      { text: t("screens:squad.groupId.stay"), style: "cancel" },
+      { text: t("screens:squad.groupId.leave2"), style: "destructive", onPress: () => leave.mutate(g.id, { onSuccess: () => { toast(t("screens:squad.groupId.youLeft", { name: g.name })); router.back(); }, onError: failed }) },
     ]);
   };
   const menu = () => {
-    const choices: Choice[] = [{ label: "Share invite link", onPress: share }];
-    if (powers.rename) choices.push({ label: "Edit group", onPress: () => router.push({ pathname: "/squad/group/new", params: { id: g.id } }) });
-    else choices.push({ label: "Report group", destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "group", id: g.id } }) });
-    choices.push({ label: "Leave group", destructive: true, onPress: confirmLeave });
+    const choices: Choice[] = [{ label: t("screens:squad.groupId.shareInviteLink"), onPress: share }];
+    if (powers.rename) choices.push({ label: t("screens:squad.groupId.editGroup"), onPress: () => router.push({ pathname: "/squad/group/new", params: { id: g.id } }) });
+    else choices.push({ label: t("screens:squad.groupId.reportGroup"), destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "group", id: g.id } }) });
+    choices.push({ label: t("screens:squad.groupId.leaveGroup"), destructive: true, onPress: confirmLeave });
     choose(undefined, choices);
   };
   const memberMenu = (m: GroupPerson) => {
     if (m.isMe) return;
     const choices: Choice[] = [];
-    if (m.isFriend) choices.push({ label: `See ${m.firstName}`, onPress: () => router.push({ pathname: "/squad/member/[id]", params: { id: m.userId } }) });
+    if (m.isFriend) choices.push({ label: t("screens:squad.groupId.see", { firstName: m.firstName }), onPress: () => router.push({ pathname: "/squad/member/[id]", params: { id: m.userId } }) });
     if (powers.removeMembers) {
       choices.push({
-        label: `Remove ${m.firstName}`,
+        label: t("screens:squad.groupId.remove", { firstName: m.firstName }),
         destructive: true,
-        onPress: () => Alert.alert(`Remove ${m.firstName}?`, "They can join again if someone shares the code with them.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Remove", style: "destructive", onPress: () => remove.mutate({ groupId: g.id, memberId: m.userId }, { onSuccess: () => toast(`${m.firstName} is out of the group.`), onError: failed }) },
+        onPress: () => Alert.alert(t("screens:squad.groupId.remove2", { firstName: m.firstName }), t("screens:squad.groupId.theyCanJoinAgainIf"), [
+          { text: t("screens:squad.groupId.cancel"), style: "cancel" },
+          { text: t("screens:squad.groupId.remove3"), style: "destructive", onPress: () => remove.mutate({ groupId: g.id, memberId: m.userId }, { onSuccess: () => toast(t("screens:squad.groupId.isOutOfTheGroup", { firstName: m.firstName })), onError: failed }) },
         ]),
       });
     }
-    choices.push({ label: `Report ${m.firstName}`, destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "member", id: m.userId } }) });
+    choices.push({ label: t("screens:squad.groupId.report", { firstName: m.firstName }), destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "member", id: m.userId } }) });
     choose(undefined, choices);
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: g.name, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label="Group options" variant="plain" size={36} onPress={menu} /> }} />
+      <Stack.Screen options={{ title: g.name, headerRight: () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("screens:squad.groupId.groupOptions")} variant="plain" size={36} onPress={menu} /> }} />
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge }} refreshControl={<RefreshControl refreshing={false} onRefresh={() => { void members.refetch(); void group.refetch(); void challenges.refetch(); }} />}>
         <View style={{ alignItems: "center", gap: space.sm }}>
           <GroupDot colour={g.colour} name={g.name} size={72} />
           <Text variant="title" align="center">{g.name}</Text>
           {g.description ? <Text tone="muted" align="center">{g.description}</Text> : null}
-          <Text variant="label" tone="muted">{groupSize(g.members)} members</Text>
+          <Text variant="label" tone="muted">{t("screens:squad.groupId.members", { groupSize: groupSize(g.members) })}</Text>
           {leader ? (
-            <View accessible accessibilityLabel={`Group leader: ${leader.isMe ? "you" : leader.firstName}`} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
+            <View accessible accessibilityLabel={t("screens:squad.groupId.groupLeader", { value: leader.isMe ? "you" : leader.firstName })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
               <Crown size={14} color={c.accentText} />
-              <Text variant="label" tone="accent">Group leader: {leader.isMe ? "You" : leader.firstName}</Text>
+              <Text variant="label" tone="accent">{t("screens:squad.groupId.groupLeader2")}{" "}{leader.isMe ? t("screens:squad.groupId.you") : leader.firstName}</Text>
             </View>
           ) : null}
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <Button label="Chat" icon={<MessageCircle size={18} color={c.onAccent} />} style={{ flexGrow: 1 }} disabled={!chat} onPress={() => chat && router.push({ pathname: "/squad/chat/[id]", params: { id: chat.id } })} />
-          <Button label="Invite" variant="secondary" icon={<UserPlus size={18} color={c.text} />} style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: "/squad/group/invite", params: { id: g.id } })} />
+          <Button label={t("screens:squad.groupId.chat")} icon={<MessageCircle size={18} color={c.onAccent} />} style={{ flexGrow: 1 }} disabled={!chat} onPress={() => chat && router.push({ pathname: "/squad/chat/[id]", params: { id: chat.id } })} />
+          <Button label={t("screens:squad.groupId.invite")} variant="secondary" icon={<UserPlus size={18} color={c.text} />} style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: "/squad/group/invite", params: { id: g.id } })} />
         </View>
 
         <Card style={{ padding: space.lg, gap: space.xs }}>
-          <Text variant="heading">This week</Text>
-          <Text variant="caption" tone="muted">By weekly XP. Group leader goes to the most XP in each 48 hours.</Text>
+          <Text variant="heading">{t("screens:squad.groupId.thisWeek")}</Text>
+          <Text variant="caption" tone="muted">{t("screens:squad.groupId.byWeeklyXpGroupLeader")}</Text>
           {members.isPending ? <ActivityIndicator color={c.accentText} /> : table.map((m) => (
             <Pressable
               key={m.userId}
               onPress={() => memberMenu(m)}
               disabled={m.isMe}
               accessibilityRole={m.isMe ? undefined : "button"}
-              accessibilityLabel={`${spokenPlace(m)}. ${m.isMe ? "You" : m.firstName}${m.role === "owner" ? ", runs the group" : ""}${m.isLeader ? ", Group leader" : ""}, ${m.weeklyXp} XP`}
+              accessibilityLabel={t("screens:squad.groupId.xp", { spokenPlace: spokenPlace(m), value: m.isMe ? "You" : m.firstName, value2: m.role === "owner" ? ", runs the group" : "", value3: m.isLeader ? ", Group leader" : "", weeklyXp: m.weeklyXp })}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: m.isMe ? c.accentSoft : pressed ? c.pressed : "transparent" })}
             >
               <Text variant="data" tone="muted" style={{ minWidth: 20 }} align="center">{placeText(m)}</Text>
               <Avatar name={m.firstName} username={m.username} path={m.avatarPath} size={36} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="bodyStrong" numberOfLines={2}>{m.isMe ? "You" : m.firstName}</Text>
-                <Text variant="caption" tone="muted">{[`Level ${m.level}`, m.role === "owner" ? "Runs the group" : null].filter(Boolean).join(" · ")}</Text>
+                <Text variant="bodyStrong" numberOfLines={2}>{m.isMe ? t("screens:squad.groupId.you") : m.firstName}</Text>
+                <Text variant="caption" tone="muted">{[t("screens:squad.groupId.level", { level: m.level }), m.role === "owner" ? t("screens:squad.groupId.runsTheGroup") : null].filter(Boolean).join(" · ")}</Text>
                 {m.isLeader ? (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
                     <Crown size={12} color={c.accentText} />
-                    <Text variant="caption" tone="accent">Group leader</Text>
+                    <Text variant="caption" tone="accent">{t("screens:squad.groupId.groupLeader3")}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text variant="data">{m.weeklyXp.toLocaleString("en-GB")} XP</Text>
+              <Text variant="data">{t("screens:squad.groupId.xp2", { weeklyXp: m.weeklyXp.toLocaleString("en-GB") })}</Text>
             </Pressable>
           ))}
         </Card>
 
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
-            <SectionLabel>Challenges</SectionLabel>
+            <SectionLabel>{t("screens:squad.groupId.challenges")}</SectionLabel>
             <Pressable onPress={() => router.push({ pathname: "/squad/challenge/new", params: { groupId: g.id } })} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Text variant="label" tone="accent">Start one</Text>
+              <Text variant="label" tone="accent">{t("screens:squad.groupId.startOne")}</Text>
             </Pressable>
           </View>
           {theirs.length ? theirs.map((x) => <ChallengeCard key={x.id} challenge={x} />) : (
             <Card style={{ padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <Flag size={18} color={c.accentText} />
-              <Text tone="muted" style={{ flex: 1 }}>No challenge this week. Start one for the group.</Text>
+              <Text tone="muted" style={{ flex: 1 }}>{t("screens:squad.groupId.noChallengeThisWeekStart")}</Text>
             </Card>
           )}
         </View>

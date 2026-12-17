@@ -1,14 +1,15 @@
 // A pretend player for the simulator, where Spotify and Apple Music do not run. Development only, switched on with
 // EXPO_PUBLIC_FAKE_MUSIC: "1" works as Premium would, "free" as a free account, "no-device" with nothing open,
 // "not-invited" as an account Spotify does not allow yet.
+import { t } from "@/lib/i18n";
 import { Image } from "react-native";
 import { MusicProblem, type MusicPlayer } from "./types";
 
 const ART = Image.resolveAssetSource(require("../../../assets/images/icon.png"))?.uri ?? null;
 const TRACKS = [
-  { title: "Warm Up", artist: "Test Artist" },
-  { title: "A Very Long Track Name That Keeps Going For The Whole Set", artist: "Test Artist, Another Test Artist" },
-  { title: "Last Rep", artist: "Sample Band" },
+  { get title() { return t("screens:music.fake.warmUp"); }, get artist() { return t("screens:music.fake.testArtist"); } },
+  { get title() { return t("screens:music.fake.aVeryLongTrackName"); }, get artist() { return t("screens:music.fake.testArtistAnotherTestArtist"); } },
+  { get title() { return t("screens:music.fake.lastRep"); }, get artist() { return t("screens:music.fake.sampleBand"); } },
 ];
 
 export function fakePlayer(mode: string): MusicPlayer {
@@ -29,7 +30,7 @@ export function fakePlayer(mode: string): MusicPlayer {
       if (mode === "not-invited") throw new MusicProblem("not-invited");
     },
     disconnect: async () => void (connected = false),
-    nowPlaying: async () => (mode === "no-device" ? null : { ...TRACKS[at]!, ...(list ? { artist: `4Core ${list}` } : {}), artworkUrl: ART, isPlaying, link: `https://open.spotify.com/search/${encodeURIComponent(TRACKS[at]!.title)}`, blocked: [] }),
+    nowPlaying: async () => (mode === "no-device" ? null : { ...TRACKS[at]!, ...(list ? { artist: t("screens:music.fake.n4core", { list }) } : {}), artworkUrl: ART, isPlaying, link: `https://open.spotify.com/search/${encodeURIComponent(TRACKS[at]!.title)}`, blocked: [] }),
     play: () => command(() => void (isPlaying = true)),
     pause: () => command(() => void (isPlaying = false)),
     next: () => command(() => void (at = (at + 1) % TRACKS.length)),

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { SUSPENDED_NOTE, WARNING_NOTE } from "@4core/core/moderation";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { MessageCircle } from "lucide-react-native";
@@ -61,7 +62,7 @@ export default function SquadScreen() {
     setRefreshing(true);
     const results = await Promise.all(Object.values(load).map((f) => f()));
     setRefreshing(false);
-    if (results.some((r) => r.isError)) toast("Could not refresh. Check your connection.", "error");
+    if (results.some((r) => r.isError)) toast(t("errors:tabs.squad.couldNotRefreshCheckYour"), "error");
   };
 
   return (
@@ -71,7 +72,7 @@ export default function SquadScreen() {
         <>
           <Notices />
           <SegmentedControl
-            options={[{ value: "feed", label: "Feed" }, { value: "league", label: "League" }, { value: "friends", label: requests ? `Friends (${requests})` : "Friends" }, { value: "groups", label: asked ? `Groups (${asked})` : "Groups" }]}
+            options={[{ value: "feed", label: t("screens:tabs.squad.feed") }, { value: "league", label: t("screens:tabs.squad.league") }, { value: "friends", label: requests ? t("screens:tabs.squad.friends", { requests }) : t("screens:tabs.squad.friends2") }, { value: "groups", label: asked ? t("screens:tabs.squad.groups", { asked }) : t("screens:tabs.squad.groups2") }]}
             value={segment}
             onChange={setSegment}
           />
@@ -87,7 +88,7 @@ function ChatsButton() {
   const c = useColours();
   const badge = useUnreadBadge();
   return (
-    <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? `Chats, ${badge} unread` : "Chats"} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+    <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
       <MessageCircle size={22} color={c.text} />
       {badge ? (
         <View style={{ position: "absolute", top: 0, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
@@ -112,7 +113,7 @@ function Notices() {
         <>
           <Text variant="heading">{WARNING_NOTE.title}</Text>
           <Text>{WARNING_NOTE.body}</Text>
-          <Button label="Got it" variant="secondary" loading={notices.seen.isPending} onPress={() => notices.seen.mutate(n.warningId!)} />
+          <Button label={t("screens:tabs.squad.gotIt")} variant="secondary" loading={notices.seen.isPending} onPress={() => notices.seen.mutate(n.warningId!)} />
         </>
       ) : null}
     </Card>

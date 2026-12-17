@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { EMPTY_DAY, FREE_PROGRAMME, templateSummary } from "@4core/core/workout-templates";
 import { router, Stack } from "expo-router";
 import { ChevronRight, LayoutTemplate } from "lucide-react-native";
@@ -17,16 +18,16 @@ export default function TemplatesScreen() {
   const list = templates.data ?? [];
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: "Templates" }} />
+      <Stack.Screen options={{ title: tx("screens:templates.index.templates") }} />
       <Card style={{ gap: space.sm }}>
-        <Text variant="heading">Start an empty workout</Text>
-        <Text tone="muted">Add exercises as you go.</Text>
-        <Button label="Start empty workout" onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
+        <Text variant="heading">{tx("screens:templates.index.startAnEmptyWorkout")}</Text>
+        <Text tone="muted">{tx("screens:templates.index.addExercisesAsYouGo")}</Text>
+        <Button label={tx("screens:templates.index.startEmptyWorkout")} onPress={() => begin(EMPTY_DAY, FREE_PROGRAMME)} />
       </Card>
 
-      <SectionLabel right={<Text variant="caption" tone="muted">{list.length || ""}</Text>}>Your templates</SectionLabel>
+      <SectionLabel right={<Text variant="caption" tone="muted">{list.length || ""}</Text>}>{tx("screens:templates.index.yourTemplates")}</SectionLabel>
       {list.length === 0 && !templates.isPending ? (
-        <EmptyState icon={<LayoutTemplate size={40} color={c.accentText} />} title="No templates yet" body="Save any workout as a template, or build one here." />
+        <EmptyState icon={<LayoutTemplate size={40} color={c.accentText} />} title={tx("screens:templates.index.noTemplatesYet")} body={tx("screens:templates.index.saveAnyWorkoutAsA")} />
       ) : null}
       {list.map((t) => (
         <Card key={t.id} onPress={() => router.push({ pathname: "/templates/[id]", params: { id: t.id } })} accessibilityLabel={`${t.name}, ${templateSummary(t)}`} style={{ padding: space.lg }}>
@@ -39,7 +40,7 @@ export default function TemplatesScreen() {
           </View>
         </Card>
       ))}
-      <Button label="New template" variant="secondary" onPress={() => router.push({ pathname: "/templates/[id]", params: { id: "new" } })} />
+      <Button label={tx("screens:templates.index.newTemplate")} variant="secondary" onPress={() => router.push({ pathname: "/templates/[id]", params: { id: "new" } })} />
     </ScrollView>
   );
 }

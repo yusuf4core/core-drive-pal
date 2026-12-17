@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { SquadComment } from "@4core/api";
 import { COMMENT_MAX } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
@@ -35,28 +36,28 @@ export default function PostScreen() {
   if (!p) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Post" }} />
-        {post.isPending ? <ActivityIndicator color={c.accentText} /> : post.isError ? <EmptyState title="Could not load this post" body="Check your connection." action={{ label: "Try again", onPress: () => void post.refetch() }} /> : <EmptyState title="This post isn’t there any more" />}
+        <Stack.Screen options={{ title: t("screens:squad.postId.post") }} />
+        {post.isPending ? <ActivityIndicator color={c.accentText} /> : post.isError ? <EmptyState title={t("screens:squad.postId.couldNotLoadThisPost")} body={t("screens:squad.postId.checkYourConnection")} action={{ label: t("screens:squad.postId.tryAgain"), onPress: () => void post.refetch() }} /> : <EmptyState title={t("screens:squad.postId.thisPostIsnTThere")} />}
       </View>
     );
   }
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: "Post" }} />
+      <Stack.Screen options={{ title: t("screens:squad.postId.post") }} />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
         <PostCard post={p} together={label ? trainedWithLabel(label.names, label.others) : null} onGone={() => router.back()} />
         {p.workout.prs.length ? (
           <Card style={{ backgroundColor: c.accentSoft, gap: space.xs, padding: space.lg }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <Trophy size={18} color={c.accentText} />
-              <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>{p.workout.prs.length === 1 ? "New personal best" : "New personal bests"}</Text>
+              <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>{t("screens:squad.postId.newPersonalBest", { count: p.workout.prs.length })}</Text>
             </View>
             {p.workout.prs.map((x) => <Text key={x} variant="bodyStrong">{x}</Text>)}
           </Card>
         ) : null}
         {p.workout.exercises.length ? (
           <Card style={{ padding: space.lg }}>
-            <Text variant="heading">The workout</Text>
+            <Text variant="heading">{t("screens:squad.postId.theWorkout")}</Text>
             {p.workout.exercises.map((e, i) => (
               <View key={`${e.exerciseId}-${i}`} style={{ gap: space.xs }}>
                 <Text variant="bodyStrong">{e.name}</Text>
@@ -65,9 +66,9 @@ export default function PostScreen() {
             ))}
           </Card>
         ) : null}
-        <SectionLabel>Comments</SectionLabel>
-        {comments.data?.length === 0 ? <Text tone="muted">No comments yet.</Text> : null}
-        {comments.isError && !comments.data ? <Text tone="muted">Could not load comments.</Text> : null}
+        <SectionLabel>{t("screens:squad.postId.comments")}</SectionLabel>
+        {comments.data?.length === 0 ? <Text tone="muted">{t("screens:squad.postId.noCommentsYet")}</Text> : null}
+        {comments.isError && !comments.data ? <Text tone="muted">{t("screens:squad.postId.couldNotLoadComments")}</Text> : null}
         {comments.data?.map((x) => <Comment key={x.id} x={x} />)}
       </ScrollView>
       <Composer postId={p.id} bottom={insets.bottom} />
@@ -80,14 +81,14 @@ function Comment({ x }: { x: SquadComment }) {
   const toast = useToast();
   const me = useAuth().session?.user.id;
   const { hide, deleteComment } = usePostActions();
-  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const failed = () => toast(t("errors:squad.postId.thatDidnTWorkCheck"), "error");
   const menu = () => {
     const choices: Choice[] = [];
     if (x.userId !== me) {
-      choices.push({ label: "Hide comment", onPress: () => hide.mutate({ commentId: x.id }, { onSuccess: () => toast("Hidden."), onError: failed }) });
-      choices.push({ label: "Report comment", destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "comment", id: x.id } }) });
+      choices.push({ label: t("screens:squad.postId.hideComment"), onPress: () => hide.mutate({ commentId: x.id }, { onSuccess: () => toast(t("screens:squad.postId.hidden")), onError: failed }) });
+      choices.push({ label: t("screens:squad.postId.reportComment"), destructive: true, onPress: () => router.push({ pathname: "/squad/report", params: { kind: "comment", id: x.id } }) });
     }
-    if (x.canDelete) choices.push({ label: "Delete comment", destructive: true, onPress: () => deleteComment.mutate(x.id, { onError: failed }) });
+    if (x.canDelete) choices.push({ label: t("screens:squad.postId.deleteComment"), destructive: true, onPress: () => deleteComment.mutate(x.id, { onError: failed }) });
     choose(undefined, choices);
   };
   return (
@@ -95,12 +96,12 @@ function Comment({ x }: { x: SquadComment }) {
       <Avatar name={x.firstName} path={x.avatarPath} size={36} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm }}>
-          <Text variant="label">{x.userId === me ? "You" : x.firstName}</Text>
+          <Text variant="label">{x.userId === me ? t("screens:squad.postId.you") : x.firstName}</Text>
           <Text variant="caption" tone="muted">{postedAgo(x.createdAt, Date.now())}</Text>
         </View>
         <Text>{x.body}</Text>
       </View>
-      <IconButton icon={<Ellipsis size={18} color={c.textMuted} />} label={`Options for ${x.firstName}’s comment`} variant="plain" size={36} onPress={menu} />
+      <IconButton icon={<Ellipsis size={18} color={c.textMuted} />} label={t("screens:squad.postId.optionsForSComment", { firstName: x.firstName })} variant="plain" size={36} onPress={menu} />
     </View>
   );
 }
@@ -113,7 +114,7 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
   const [body, setBody] = useState("");
   const keyboard = useKeyboardOpen();
   const frame = { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg };
-  if (settings && !settings.posts_on) return <View style={frame}><Text variant="caption" tone="muted" align="center">Comments are off. Turn posting on in Privacy and safety.</Text></View>;
+  if (settings && !settings.posts_on) return <View style={frame}><Text variant="caption" tone="muted" align="center">{t("screens:squad.postId.commentsAreOffTurnPosting")}</Text></View>;
   const send = () => {
     const text = body.trim();
     if (!text || comment.isPending) return;
@@ -135,15 +136,15 @@ function Composer({ postId, bottom }: { postId: string; bottom: number }) {
       <TextInput
         value={body}
         onChangeText={setBody}
-        accessibilityLabel="Add a comment"
-        placeholder="Add a comment"
+        accessibilityLabel={t("screens:squad.postId.addAComment")}
+        placeholder={t("screens:squad.postId.addAComment")}
         placeholderTextColor={c.textMuted}
         maxLength={COMMENT_MAX}
         multiline
         maxFontSizeMultiplier={2}
         style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
       />
-      <IconButton icon={comment.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label="Send" variant="accent" onPress={send} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+      <IconButton icon={comment.isPending ? <ActivityIndicator color={c.onAccent} /> : <Send size={20} color={c.onAccent} />} label={t("screens:squad.postId.send")} variant="accent" onPress={send} style={{ opacity: body.trim() ? 1 : 0.45 }} />
     </View>
   );
 }

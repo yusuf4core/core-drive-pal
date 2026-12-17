@@ -1,0 +1,279 @@
+// Languages: every piece of member-facing text is looked up here, by key, in the language files in
+// packages/core/languages/<code>/<namespace>.json. The files use i18next’s JSON format: dotted keys, {{name}} for a value
+// inside a sentence, and _one / _other (and the other plural forms a language needs) for plurals.
+//
+// In the app, i18next does the lookups (apps/mobile/src/lib/i18n.ts hands its t to setTranslator), so screens and core
+// share one library and one set of files. Tests and the edge functions have no i18next: they use translate() below,
+// which reads the same files the same way (tests/i18n.test.mjs checks it agrees with i18next on every key).
+//
+// Pure: no React, no browser APIs. Imports use explicit .ts paths and JSON import attributes so Deno can bundle it.
+import { RESOURCES } from "./language-files.ts";
+
+/** A language’s strings: namespace, then nested keys, then text. */
+export type Strings = { [key: string]: string | string[] | Strings };
+export type Resources = Record<string, Record<string, Strings>>;
+export type Params = Record<string, unknown>;
+export type Translate = (key: string, params?: Params) => string;
+
+export type LanguageCode = string;
+export interface Language {
+  code: LanguageCode;
+  /** The language’s name in itself, as the picker shows it. */
+  name: string;
+  /** Right to left. */
+  rtl: boolean;
+  /** The locale dates and numbers are formatted in. */
+  locale: string;
+  /** Only in development builds. */
+  dev?: boolean;
+}
+
+/** The language every key exists in, and the one used when a key or a language is missing. */
+export const FALLBACK_LANGUAGE = "en-GB";
+
+/** The development pseudo-language: every string about 40% longer, with accents, in brackets. */
+export const PSEUDO_LANGUAGE = "en-XA";
+
+/**
+ * The languages members can choose. Adding one: its folder of language files, a line in language-files.ts, and a line
+ * here. See docs/languages.md.
+ */
+export const LANGUAGES: readonly Language[] = [
+  { code: "en-GB", name: "English (UK)", rtl: false, locale: "en-GB" },
+  { code: PSEUDO_LANGUAGE, name: "Pseudo", rtl: false, locale: "en-GB", dev: true },
+];
+
+/** The namespaces, one file each: what area of the app the text belongs to. */
+export const NAMESPACES = [
+  "common",
+  "screens",
+  "errors",
+  "notifications",
+  "emails",
+  "exercises",
+  "cues",
+  "plan",
+  "share",
+  "game",
+  "fuel",
+  "squad",
+  "train",
+] as const;
+export type Namespace = (typeof NAMESPACES)[number];
+
+/** The languages a member may pick. The pseudo-language only in development builds. */
+export function pickableLanguages(dev: boolean): Language[] {
+  return LANGUAGES.filter((l) => dev || !l.dev);
+}
+
+/** Whether to show a language picker at all: only once there is more than one real language. */
+export function showLanguagePicker(): boolean {
+  return pickableLanguages(false).length > 1;
+}
+
+export function languageInfo(code: LanguageCode): Language {
+  return LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0]!;
+}
+
+/**
+ * The language to use: the member’s saved choice if we have it, otherwise the first of the phone’s languages we
+ * support (an exact match, then the same language in another region), otherwise English (UK).
+ */
+export function resolveLanguage(saved: string | null | undefined, phone: readonly string[], dev = false): LanguageCode {
+  const codes = pickableLanguages(dev).map((l) => l.code);
+  if (saved && codes.includes(saved)) return saved;
+  for (const tag of phone) {
+    if (codes.includes(tag)) return tag;
+    const base = tag.split("-")[0]?.toLowerCase();
+    const same = codes.find((c) => c.split("-")[0]?.toLowerCase() === base);
+    if (same && !languageInfo(same).dev) return same;
+  }
+  return FALLBACK_LANGUAGE;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Looking text up.
+
+const pluralRules = new Map<string, Intl.PluralRules>();
+function pluralForm(lang: string, count: number): string {
+  const locale = languageInfo(lang).locale;
+  let rules = pluralRules.get(locale);
+  if (!rules) {
+    rules = new Intl.PluralRules(locale);
+    pluralRules.set(locale, rules);
+  }
+  return rules.select(count);
+}
+
+function splitKey(key: string): [string, string[]] {
+  const at = key.indexOf(":");
+  const ns = at === -1 ? "common" : key.slice(0, at);
+  return [ns, (at === -1 ? key : key.slice(at + 1)).split(".")];
+}
+
+function find(lang: string, ns: string, path: readonly string[]): unknown {
+  let node: unknown = languageResources(lang)[ns];
+  for (const part of path) {
+    if (node === null || typeof node !== "object") return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return node;
+}
+
+function lookup(lang: string, key: string, params: Params | undefined): unknown {
+  const [ns, path] = splitKey(key);
+  const count = params?.["count"];
+  if (typeof count === "number" && path.length) {
+    const last = path[path.length - 1]!;
+    const head = path.slice(0, -1);
+    for (const form of [pluralForm(lang, count), "other"]) {
+      const found = find(lang, ns, [...head, `${last}_${form}`]);
+      if (found !== undefined) return found;
+    }
+  }
+  return find(lang, ns, path);
+}
+
+function valueAt(params: Params, name: string): unknown {
+  let node: unknown = params;
+  for (const part of name.split(".")) {
+    if (node === null || typeof node !== "object") return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return node;
+}
+
+/** Puts values into {{name}} slots, as i18next does with escaping off. */
+export function interpolate(text: string, params: Params | undefined): string {
+  if (!params) return text;
+  return text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (slot, name: string) => {
+    if (!(name.split(".")[0]! in params)) return slot;
+    const v = valueAt(params, name);
+    return v === undefined || v === null ? "" : String(v);
+  });
+}
+
+/** Looks a key up in one language, falling back to English (UK), then to the key itself. Pure. */
+export function translate(lang: LanguageCode, key: string, params?: Params): string {
+  for (const l of lang === FALLBACK_LANGUAGE ? [lang] : [lang, FALLBACK_LANGUAGE]) {
+    const found = lookup(l, key, params);
+    if (typeof found === "string") return interpolate(found, params);
+  }
+  return key.slice(key.indexOf(":") + 1);
+}
+
+/** A list of lines (cues, steps) in one language. */
+export function translateList(lang: LanguageCode, key: string): string[] {
+  for (const l of lang === FALLBACK_LANGUAGE ? [lang] : [lang, FALLBACK_LANGUAGE]) {
+    const found = lookup(l, key, undefined);
+    if (Array.isArray(found)) return found.map(String);
+  }
+  return [];
+}
+
+/** Whether a key exists in English (UK). */
+export function hasKey(key: string, params?: Params): boolean {
+  return typeof lookup(FALLBACK_LANGUAGE, key, params) === "string";
+}
+
+/** A translator for one language, for server code that answers several members at once. */
+export function translatorFor(lang: LanguageCode): Translate {
+  return (key, params) => translate(lang, key, params);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The language in use. The app sets it once at start and when the member changes it; everything else reads it.
+
+let active: LanguageCode = FALLBACK_LANGUAGE;
+let external: Translate | null = null;
+
+/** Sets the language core text is in. The app also passes i18next’s t, so all lookups go through the library. */
+export function setLanguage(lang: LanguageCode, translator?: Translate): void {
+  active = lang;
+  external = translator ?? null;
+}
+
+export function currentLanguage(): LanguageCode {
+  return active;
+}
+
+/** The locale for dates and numbers in the language in use. */
+export function locale(): string {
+  return languageInfo(active).locale;
+}
+
+/** Looks text up in the language in use. */
+export function t(key: string, params?: Params): string {
+  return external ? external(key, params) : translate(active, key, params);
+}
+
+/** A list of lines in the language in use. */
+export function tList(key: string): string[] {
+  return translateList(active, key);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Dates and numbers, in the locale of the language in use. Units and week start stay the member’s own settings.
+
+/** A number for reading: 1,234 in English (UK). */
+export function formatNumber(n: number, options?: Intl.NumberFormatOptions): string {
+  return n.toLocaleString(locale(), options);
+}
+
+/** A date for reading, with Intl options: formatDate(d, { day: "numeric", month: "short" }) is 3 Mar. */
+export function formatDate(date: Date | number, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(locale(), options).format(date);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Right to left.
+
+/** Whether the language in use reads right to left. */
+export function isRtl(lang: LanguageCode = active): boolean {
+  return languageInfo(lang).rtl;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The pseudo-language, for finding text that is still hard-coded, clipped or cut short.
+
+const ACCENTS: Record<string, string> = {
+  a: "á", b: "ƀ", c: "ç", d: "ð", e: "é", f: "ƒ", g: "ĝ", h: "ĥ", i: "í", j: "ĵ", k: "ķ", l: "ļ", m: "ɱ", n: "ñ", o: "ó",
+  p: "þ", q: "ǫ", r: "ŕ", s: "š", t: "ţ", u: "ú", v: "ṽ", w: "ŵ", x: "ẋ", y: "ý", z: "ž",
+  A: "Á", B: "Ɓ", C: "Ç", D: "Ð", E: "É", F: "Ƒ", G: "Ĝ", H: "Ĥ", I: "Í", J: "Ĵ", K: "Ķ", L: "Ļ", M: "Ṁ", N: "Ñ", O: "Ó",
+  P: "Þ", Q: "Ǫ", R: "Ŕ", S: "Š", T: "Ţ", U: "Ú", V: "Ṽ", W: "Ŵ", X: "Ẋ", Y: "Ý", Z: "Ž",
+};
+const PAD = " ·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙";
+
+/** A string in the pseudo-language: accented, about 40% longer, in brackets. Slots like {{name}} are kept. */
+export function pseudoLocalise(text: string): string {
+  if (!text) return text;
+  const parts = text.split(/(\{\{[^{}]*\}\})/);
+  const accented = parts.map((p) => (p.startsWith("{{") ? p : p.replace(/[A-Za-z]/g, (ch) => ACCENTS[ch] ?? ch))).join("");
+  const letters = parts.filter((p) => !p.startsWith("{{")).join("").length;
+  const extra = Math.max(1, Math.round(letters * 0.4) - 2);
+  return `[${accented}${PAD.slice(0, extra)}]`;
+}
+
+function pseudoStrings(strings: Strings): Strings {
+  const out: Strings = {};
+  for (const [k, v] of Object.entries(strings)) {
+    out[k] = typeof v === "string" ? pseudoLocalise(v) : Array.isArray(v) ? v.map(pseudoLocalise) : pseudoStrings(v);
+  }
+  return out;
+}
+
+let pseudo: Record<string, Strings> | null = null;
+
+/** Every namespace of one language. The pseudo-language is made from English (UK) the first time it is asked for. */
+export function languageResources(lang: LanguageCode): Record<string, Strings> {
+  if (lang === PSEUDO_LANGUAGE) {
+    pseudo ??= Object.fromEntries(Object.entries(RESOURCES[FALLBACK_LANGUAGE] ?? {}).map(([ns, s]) => [ns, pseudoStrings(s)]));
+    return pseudo;
+  }
+  return RESOURCES[lang] ?? {};
+}
+
+/** All languages’ files, the pseudo-language included, for i18next. */
+export function allResources(dev: boolean): Resources {
+  return Object.fromEntries(pickableLanguages(dev).map((l) => [l.code, languageResources(l.code)]));
+}

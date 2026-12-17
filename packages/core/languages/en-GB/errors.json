@@ -1,0 +1,284 @@
+{
+  "bugReport": {
+    "youVeSentALot": "You’ve sent a lot of reports. Try again later.",
+    "reportABug": "Report a bug",
+    "whatWentWrong": "What went wrong?",
+    "whatYouDidWhatHappened": "What you did, what happened, and what you expected.",
+    "thanksWeVeGotYour": "Thanks. We’ve got your report.",
+    "sendReport": "Send report",
+    "sendFeedback": "Send feedback",
+    "yourIdeaOrFeedback": "Your idea or feedback",
+    "whatWouldMake4coreBetter": "What would make 4Core better for you?",
+    "thanksWeReadEveryIdea": "Thanks. We read every idea.",
+    "send": "Send",
+    "addAFewWords": "Add a few words.",
+    "keepItUnderCharacters": "Keep it under {{REPORT_BODY_MAX}} characters.",
+    "n4core": "4Core {{appVersion}}{{value}}",
+    "on": "on {{screenName}}",
+    "kind": "Kind: {{value}}",
+    "app": "App: {{value}}{{value2}}",
+    "phone": "Phone: {{value}}, {{value2}}",
+    "screen": "Screen: {{value}}",
+    "screenshot": "Screenshot: {{value}}",
+    "member": "Member: {{memberId}}",
+    "report": "Report: {{id}}, {{createdAt}}"
+  },
+  "emailCode": {
+    "resendCodeInS": "Resend code in {{secondsLeft}} s",
+    "resendCode": "Resend code",
+    "weSentADigitCode": "We sent a {{EMAIL_CODE_LENGTH}}-digit code to {{email}}."
+  },
+  "signup": {
+    "addYourFirstName": "Add your first name.",
+    "useCharactersOrFewer": "Use {{FIRST_NAME_MAX_LENGTH}} characters or fewer.",
+    "enterAValidEmail": "Enter a valid email.",
+    "useAtLeastCharacters": "Use at least {{PASSWORD_MIN_LENGTH}} characters.",
+    "enterARealDateLike": "Enter a real date, like 14 03 2004.",
+    "thatDateIsInThe": "That date is in the future."
+  },
+  "socialSignIn": {
+    "yourAccountIsNewTo": "Your {{value}} account is new to 4Core. Answer a few questions to finish.",
+    "thatDidnTWorkCheck": "That didn’t work. Check your connection and try again.",
+    "signInIsnTSwitched": "{{name}} sign-in isn’t switched on yet.",
+    "youMustBe16Or": "You must be 16 or over to use 4Core.",
+    "couldnTSignInWith": "Couldn’t sign in with {{name}}. Try again, or use your email.",
+    "couldnTFinishYourAccount": "Couldn’t finish your account. Try again."
+  },
+  "data": {
+    "fuel": {
+      "couldNotTryAgain": "Could not {{what}}. Try again."
+    }
+  },
+  "lib": {
+    "authErrors": {
+      "thatEmailAndPasswordDo": "That email and password do not match.",
+      "confirmYourEmailFirstEnter": "Confirm your email first. Enter the code we sent you.",
+      "tooManyTriesWaitA": "Too many tries. Wait a minute and try again.",
+      "weCouldNotCreateYour": "We could not create your account. Check your date of birth.",
+      "chooseAStrongerPassword": "Choose a stronger password.",
+      "thatCodeIsWrongOr": "That code is wrong or has expired. Check it, or send a new one.",
+      "noConnectionTryAgain": "No connection. Try again.",
+      "somethingWentWrongTryAgain": "Something went wrong. Try again."
+    },
+    "profilePhoto": {
+      "thatDidnTWorkTry": "That didn’t work. Try again.",
+      "allowTheCameraInSettings": "Allow the camera in Settings to take a photo.",
+      "couldNotRemoveItCheck": "Could not remove it. Check your connection."
+    }
+  },
+  "components": {
+    "playFair": {
+      "couldNotSaveThatCheck": "Could not save that. Check your connection and try again."
+    }
+  },
+  "app": {
+    "profile": {
+      "couldNotRefreshCheckYour": "Could not refresh. Check your connection.",
+      "couldNotSignOutTry": "Could not sign out. Try again."
+    },
+    "whyPlan": {
+      "couldNotUpdateYourPlan": "Could not update your plan. Check your connection."
+    }
+  },
+  "squad": {
+    "friendsTab": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "challengeCard": {
+      "thatDidnTWork": "That didn’t work."
+    },
+    "oneOnOneCard": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "groupsTab": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "postCard": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection.",
+      "thatDidnTSaveCheck": "That didn’t save. Check your connection."
+    },
+    "leagueTab": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "squadOff": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "newPost": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "report": {
+      "thatDidnTSendCheck": "That didn’t send. Check your connection."
+    },
+    "challengeNew": {
+      "upToFriendsInA": "Up to {{CHALLENGE_FRIENDS_MAX}} friends in a challenge."
+    },
+    "chatId": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "groupId": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "groupInvite": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "groupNew": {
+      "giveItAName": "Give it a name."
+    },
+    "memberId": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "postId": {
+      "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    }
+  },
+  "onboarding": {
+    "join": {
+      "thatDidnTWorkTry": "That didn’t work. Try again."
+    },
+    "username": {
+      "couldNotSaveThatCheck": "Could not save that. Check your connection."
+    }
+  },
+  "today": {
+    "gettingStartedCard": {
+      "couldNotSaveThatCheck": "Could not save that. Check your connection.",
+      "couldNotLogThatCheck": "Could not log that. Check your connection."
+    }
+  },
+  "tabs": {
+    "today": {
+      "couldNotRefreshCheckYour": "Could not refresh. Check your connection."
+    },
+    "fuel": {
+      "couldNotRefreshCheckYour": "Could not refresh. Check your connection."
+    },
+    "squad": {
+      "couldNotRefreshCheckYour": "Could not refresh. Check your connection."
+    },
+    "train": {
+      "couldNotRefreshCheckYour": "Could not refresh. Check your connection."
+    }
+  },
+  "train": {
+    "eventPlanCard": {
+      "couldNotSwitchCheckYour": "Could not switch. Check your connection."
+    }
+  },
+  "library": {
+    "id": {
+      "couldNotDeleteCheckYour": "Could not delete. Check your connection."
+    },
+    "new": {
+      "youHaveAnExerciseWith": "You have an exercise with that name.",
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    }
+  },
+  "log": {
+    "weight": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    }
+  },
+  "music": {
+    "musicPlayer": {
+      "isNotOnThisPhone": "{{label}} is not on this phone."
+    }
+  },
+  "plan": {
+    "answer": {
+      "couldNotRebuildYourPlan": "Could not rebuild your plan. Check your connection."
+    },
+    "edit": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "event": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "fineTune": {
+      "couldNotRebuildYourPlan": "Could not rebuild your plan. Check your connection."
+    },
+    "index": {
+      "couldNotRebuildYourPlan": "Could not rebuild your plan. Check your connection.",
+      "couldNotSwitchCheckYour": "Could not switch. Check your connection."
+    }
+  },
+  "progress": {
+    "bestLifts": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "photosAdd": {
+      "couldNotTakeThePhoto": "Could not take the photo. Try again.",
+      "couldNotSaveThePhotos": "Could not save the photos. Check your connection."
+    }
+  },
+  "settings": {
+    "account": {
+      "couldNotUnlinkTryAgain": "Could not unlink. Try again.",
+      "thatDidnTWorkTry": "That didn’t work. Try again."
+    },
+    "body": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "nutrition": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "planAnswers": {
+      "couldNotRebuildYourPlan": "Could not rebuild your plan. Check your connection."
+    },
+    "privacy": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection.",
+      "thatDidnTSaveCheck": "That didn’t save. Check your connection and try again.",
+      "couldNotUnblockCheckYour": "Could not unblock. Check your connection."
+    },
+    "profile": {
+      "thatBioCanTBe": "That bio can’t be used.",
+      "thatDidnTWorkTry": "That didn’t work. Try again."
+    },
+    "progress": {
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    },
+    "report": {
+      "thatDidnTSendTry": "That didn’t send. Try again."
+    },
+    "subscription": {
+      "couldNotReachTheStore": "Could not reach the store. Try again."
+    }
+  },
+  "share": {
+    "useCardExport": {
+      "n4coreNeedsPermissionToSave": "4Core needs permission to save to Photos.",
+      "couldNotOpenInstagram": "Could not open Instagram.",
+      "couldNotMakeThePicture": "Could not make the picture. Try again."
+    },
+    "id": {
+      "couldNotUseThatPhoto": "Could not use that photo. Try another.",
+      "n4coreNeedsTheCameraTo": "4Core needs the camera to take a photo.",
+      "theCameraIsNotAvailable": "The camera is not available."
+    }
+  },
+  "templates": {
+    "id": {
+      "addAnExerciseFirst": "Add an exercise first.",
+      "couldNotSaveCheckYour": "Could not save. Check your connection.",
+      "couldNotDeleteCheckYour": "Could not delete. Check your connection."
+    },
+    "save": {
+      "nothingToSaveYet": "Nothing to save yet.",
+      "couldNotSaveCheckYour": "Could not save. Check your connection."
+    }
+  },
+  "together": {
+    "import": {
+      "couldnTAddItTry": "Couldn’t add it. Try again."
+    },
+    "index": {
+      "couldnTStartCheckYour": "Couldn’t start. Check your connection.",
+      "couldnTDoThatTry": "Couldn’t do that. Try again."
+    },
+    "invite": {
+      "couldnTSendCheckYour": "Couldn’t send. Check your connection."
+    },
+    "join": {
+      "couldnTJoinCheckYour": "Couldn’t join. Check your connection."
+    }
+  }
+}

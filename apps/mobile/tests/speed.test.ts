@@ -35,7 +35,7 @@ describe("+ Log speed paths", () => {
   test("yesterday's slots are on the sheet itself and open the confirm sheet in one tap", () => {
     expect(element(sheet, "testID={`copy-yesterday-${s.slot}`}")).toMatch(/onPress=\{\(\) => openConfirm\(\{ drafts: draftsFromEntries\(s\.entries, "copy"\)/);
     // Shown before any search, above the shortcut tiles.
-    expect(sheet.indexOf("copy-yesterday-")).toBeLessThan(sheet.indexOf("Scan barcode"));
+    expect(sheet.indexOf("copy-yesterday-")).toBeLessThan(sheet.indexOf('t("screens:log.index.scanBarcode")'));
   });
 
   test("recent foods are on the sheet before any search and open the confirm sheet in one tap", () => {
@@ -44,7 +44,7 @@ describe("+ Log speed paths", () => {
   });
 
   test("the confirm sheet saves with its pinned footer button, then closes every sheet", () => {
-    expect(confirm).toMatch(/footer=\{<Button label=\{editing \? "Save changes" : .*onPress=\{save\}/);
+    expect(confirm).toMatch(/footer=\{<Button label=\{editing \? t\("screens:log\.confirm\.saveChanges"\) : .*onPress=\{save\}/);
     expect(confirm).toMatch(/actions\.logFood\(entries, ownFoods\);/);
     expect(confirm).toMatch(/router\.dismissAll\(\);/);
   });

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { suggestTemplateName, templateFromLive, templateFromWorkout, templateNameError, templateSummary } from "@4core/core/workout-templates";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -30,7 +31,7 @@ export default function SaveTemplateSheet() {
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
-    if (!source?.exercises.length) return toast("Nothing to save yet.", "error");
+    if (!source?.exercises.length) return toast(t("errors:templates.save.nothingToSaveYet"), "error");
     const err = templateNameError(name, templates.data ?? []);
     setError(err);
     if (err) return haptic.warning();
@@ -39,19 +40,19 @@ export default function SaveTemplateSheet() {
       {
         onSuccess: () => {
           haptic.success();
-          toast("Saved as a template.");
+          toast(t("screens:templates.save.savedAsATemplate"));
           router.back();
         },
-        onError: () => toast("Could not save. Check your connection.", "error"),
+        onError: () => toast(t("errors:templates.save.couldNotSaveCheckYour"), "error"),
       },
     );
   };
 
   return (
-    <SheetScreen title="Save as template" footer={<Button label="Save template" loading={save.isPending} onPress={submit} />}>
-      <TextField label="Name" value={name} onChangeText={setName} maxLength={60} error={error} autoFocus selectTextOnFocus returnKeyType="done" onSubmitEditing={submit} />
-      <Text tone="muted">{source?.exercises.length ? templateSummary(source) : "Nothing to save yet."}</Text>
-      <Text variant="caption" tone="muted">Start it any time from Templates.</Text>
+    <SheetScreen title={t("screens:templates.save.saveAsTemplate")} footer={<Button label={t("screens:templates.save.saveTemplate")} loading={save.isPending} onPress={submit} />}>
+      <TextField label={t("screens:templates.save.name")} value={name} onChangeText={setName} maxLength={60} error={error} autoFocus selectTextOnFocus returnKeyType="done" onSubmitEditing={submit} />
+      <Text tone="muted">{source?.exercises.length ? templateSummary(source) : t("screens:templates.save.nothingToSaveYet")}</Text>
+      <Text variant="caption" tone="muted">{t("screens:templates.save.startItAnyTimeFrom")}</Text>
     </SheetScreen>
   );
 }

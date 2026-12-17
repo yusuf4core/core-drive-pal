@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { ChatSummary } from "@4core/api";
 import { chatPreview, chatTime } from "@4core/core/messages";
 import { router, Stack, useFocusEffect } from "expo-router";
@@ -19,7 +20,7 @@ export default function ChatsScreen() {
   useFocusEffect(useCallback(() => void refetch(), [refetch]));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: "Chats" }} />
+      <Stack.Screen options={{ title: t("screens:squad.chats.chats") }} />
       <FlatList
         data={chats.data ?? []}
         keyExtractor={(x) => x.id}
@@ -28,9 +29,9 @@ export default function ChatsScreen() {
         renderItem={({ item }) => <ChatRow chat={item} />}
         ListHeaderComponent={<FriendsToMessage hide={(chats.data ?? []).map((x) => x.otherId)} />}
         ListEmptyComponent={chats.isPending ? undefined : chats.isError ? (
-          <EmptyState title="Could not load your chats" body="Check your connection." action={{ label: "Try again", onPress: () => void refetch() }} />
+          <EmptyState title={t("screens:squad.chats.couldNotLoadYourChats")} body={t("screens:squad.chats.checkYourConnection")} action={{ label: t("screens:squad.chats.tryAgain"), onPress: () => void refetch() }} />
         ) : (
-          <EmptyState icon={<MessageCircle size={40} color={c.accentText} />} title="No chats yet" body="Message a friend, or say hello in one of your groups." />
+          <EmptyState icon={<MessageCircle size={40} color={c.accentText} />} title={t("screens:squad.chats.noChatsYet")} body={t("screens:squad.chats.messageAFriendOrSay")} />
         )}
       />
     </View>
@@ -44,7 +45,7 @@ function FriendsToMessage({ hide }: { hide: Array<string | null> }) {
   if (!friends.length) return null;
   return (
     <View style={{ gap: space.sm, marginBottom: space.md }}>
-      <Text variant="label" tone="muted">Message a friend</Text>
+      <Text variant="label" tone="muted">{t("screens:squad.chats.messageAFriend")}</Text>
       <FlatList
         horizontal
         data={friends}
@@ -52,7 +53,7 @@ function FriendsToMessage({ hide }: { hide: Array<string | null> }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: space.md }}
         renderItem={({ item: p }) => (
-          <Pressable onPress={() => router.push({ pathname: "/squad/chat/[id]", params: { id: "new", friend: p.id } })} accessibilityRole="button" accessibilityLabel={`Message ${p.firstName}`} style={({ pressed }) => ({ alignItems: "center", gap: space.xs, width: 64, opacity: pressed ? 0.6 : 1 })}>
+          <Pressable onPress={() => router.push({ pathname: "/squad/chat/[id]", params: { id: "new", friend: p.id } })} accessibilityRole="button" accessibilityLabel={t("screens:squad.chats.message", { firstName: p.firstName })} style={({ pressed }) => ({ alignItems: "center", gap: space.xs, width: 64, opacity: pressed ? 0.6 : 1 })}>
             <Avatar name={p.firstName} username={p.username} path={p.avatarPath} size={52} />
             <Text variant="caption" numberOfLines={1} style={{ color: c.text }}>{p.firstName}</Text>
           </Pressable>
@@ -71,7 +72,7 @@ function ChatRow({ chat: x }: { chat: ChatSummary }) {
     <Pressable
       onPress={() => router.push({ pathname: "/squad/chat/[id]", params: { id: x.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${x.title}. ${preview}. ${unread ? `${x.unread} unread. ` : ""}${x.muted ? "Muted." : ""}`}
+      accessibilityLabel={`${x.title}. ${preview}. ${unread ? t("screens:squad.chats.unread", { unread: x.unread }) : ""}${x.muted ? "Muted." : ""}`}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : "transparent" })}
     >
       {x.kind === "group" ? <GroupDot colour={x.colour ?? c.accent} name={x.title} size={48} /> : <Avatar name={x.title} path={x.avatarPath} size={48} />}

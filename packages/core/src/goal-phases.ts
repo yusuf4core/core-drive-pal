@@ -1,6 +1,7 @@
 // Goal plans: the timing. An event date is worked back into base, build, peak and taper weeks (Monday to Sunday).
 // The taper is pinned to the event. When a week is missed the plan repeats it, and the lost week comes off the
 // longest phase still ahead. Pure: dates are YYYY-MM-DD, today is passed in.
+import { t } from "./i18n.ts";
 
 export const PHASES = ["base", "build", "peak", "taper"] as const;
 export type Phase = (typeof PHASES)[number];
@@ -44,10 +45,10 @@ export function shortDate(date: string): string {
 
 /** Why an event date cannot be used, or null when it can. */
 export function eventDateError(date: string, today: string): string | null {
-  if (!isDate(date)) return "Enter a full date.";
+  if (!isDate(date)) return t("plan:goalPhases.enterAFullDate");
   const days = daysFrom(today, date);
-  if (days < MIN_EVENT_DAYS) return "Pick a date at least 2 weeks away.";
-  if (days > MAX_EVENT_DAYS) return "Pick a date within a year.";
+  if (days < MIN_EVENT_DAYS) return t("plan:goalPhases.pickADateAtLeast");
+  if (days > MAX_EVENT_DAYS) return t("plan:goalPhases.pickADateWithinA");
   return null;
 }
 
@@ -179,29 +180,29 @@ export function phaseBlocks(weeks: readonly PlanWeek[], eventDate: string, now =
 }
 
 export function weeksText(n: number): string {
-  return `${n} ${n === 1 ? "week" : "weeks"}`;
+  return t("plan:goalPhases.week", { count: n });
 }
 
 /**
  * "Build, 6 weeks to go", "Taper, event week". The weeks count this one, so they are the weeks left in the phase bar.
  */
 export function phaseLine(phase: Phase, weeksToGo: number): string {
-  return `${PHASE_LABELS[phase]}, ${weeksToGo <= 1 ? "event week" : `${weeksText(weeksToGo)} to go`}`;
+  return `${PHASE_LABELS[phase]}, ${weeksToGo <= 1 ? t("plan:goalPhases.eventWeek") : t("plan:goalPhases.toGo", { weeksText: weeksText(weeksToGo) })}`;
 }
 
 /** What changed after missed weeks, in plain words. Null when last week went to plan. */
 export function adjustmentText(weeks: readonly PlanWeek[], current: PlanWeek, eventDate: string): string | null {
   const missed = current.missedBefore;
   if (missed === 0) return null;
-  const opener = missed === 1 ? "You missed most of last week." : `You missed ${weeksText(missed)}.`;
-  if (current.phase === "taper") return `${opener} Your event is close, so there is nothing to make up. Arrive fresh.`;
-  const now = missed === 1 ? "This one picks up where you left off, a little lighter." : "This one is lighter, to ease you back in.";
+  const opener = t("plan:goalPhases.youMissedMostOfLast", { count: missed, weeksText: weeksText(missed) });
+  if (current.phase === "taper") return t("plan:goalPhases.yourEventIsCloseSo", { opener });
+  const now = t("plan:goalPhases.thisOnePicksUpWhere", { count: missed });
   const planned = splitPhases(weeks.length);
   const changed = (["base", "build", "peak"] as const)
     // The same counts as the phase bar, missed weeks included.
     .map((p) => ({ p, was: planned[p], is: weeks.filter((w) => w.phase === p).length }))
     .filter((x) => x.is !== x.was);
-  const moved = changed.map((x) => `${PHASE_LABELS[x.p]} is now ${weeksText(x.is)}, not ${x.was}.`).join(" ");
+  const moved = changed.map((x) => t("plan:goalPhases.isNowNot", { value: PHASE_LABELS[x.p], weeksText: weeksText(x.is), was: x.was })).join(" ");
   const taper = weeks.find((w) => w.phase === "taper");
-  return [opener, now, moved, taper ? `Your taper still starts ${shortDate(taper.monday)}.` : `Your event is still ${shortDate(eventDate)}.`].filter(Boolean).join(" ");
+  return [opener, now, moved, taper ? t("plan:goalPhases.yourTaperStillStarts", { shortDate: shortDate(taper.monday) }) : t("plan:goalPhases.yourEventIsStill", { shortDate: shortDate(eventDate) })].filter(Boolean).join(" ");
 }

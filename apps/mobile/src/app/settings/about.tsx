@@ -1,4 +1,5 @@
 // About: version and build, what's new, terms, privacy, open-source licences.
+import { t } from "@/lib/i18n";
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { Linking } from "react-native";
@@ -10,17 +11,17 @@ export default function AboutScreen() {
   const version = appVersion();
   const build = appBuild();
   return (
-    <Screen header={<Header title="About" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title={t("screens:settings.about.about")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.about.back")} onPress={() => router.back()} />} />}>
       <ListGroup>
-        <ListRow label="Version" value={version ? `${version}${build ? ` (${build})` : ""}` : "Unknown"} accessibilityLabel={`Version ${version ?? "unknown"}${build ? `, build ${build}` : ""}`} />
-        <ListRow label="What’s new" onPress={() => router.push("/settings/whats-new")} />
+        <ListRow label={t("screens:settings.about.version")} value={version ? `${version}${build ? ` (${build})` : ""}` : t("screens:settings.about.unknown")} accessibilityLabel={t("screens:settings.about.version2", { value: version ?? "unknown", value2: build ? `, build ${build}` : "" })} />
+        <ListRow label={t("screens:settings.about.whatSNew")} onPress={() => router.push("/settings/whats-new")} />
       </ListGroup>
       <ListGroup>
-        <ListRow label="Terms of use" onPress={() => void Linking.openURL(TERMS_URL)} />
-        <ListRow label="Privacy policy" onPress={() => void Linking.openURL(PRIVACY_URL)} />
-        <ListRow label="Open-source licences" detail="The code 4Core is built with" onPress={() => router.push("/settings/licences")} />
+        <ListRow label={t("screens:settings.about.termsOfUse")} onPress={() => void Linking.openURL(TERMS_URL)} />
+        <ListRow label={t("screens:settings.about.privacyPolicy")} onPress={() => void Linking.openURL(PRIVACY_URL)} />
+        <ListRow label={t("screens:settings.about.openSourceLicences")} detail={t("screens:settings.about.theCode4coreIsBuilt")} onPress={() => router.push("/settings/licences")} />
       </ListGroup>
-      <Text variant="caption" tone="muted" align="center" style={{ paddingHorizontal: space.xs }}>4Core is made by 4Core Nutrition Ltd in Cambridge, UK.</Text>
+      <Text variant="caption" tone="muted" align="center" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.about.n4coreIsMadeBy4core")}</Text>
     </Screen>
   );
 }

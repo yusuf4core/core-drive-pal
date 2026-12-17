@@ -1,6 +1,7 @@
 // How portions read: what was eaten ("1.5 bowls (120 g)"), not the serving it was measured in ("1 bowl (80g)").
 
 /** Units always follow a number with a space: "120 g", "250 ml", "30 mg", "20 kg", "300 kcal". */
+import { t } from "./i18n.ts";
 export function spaceUnits(text: string): string {
   return text.replace(/(\d)\s*(kcal|kg|mg|ml|g)\b/gi, (_, d: string, u: string) => `${d} ${u.toLowerCase()}`);
 }
@@ -96,7 +97,7 @@ export function servingsCount(label: string, servings: number): string {
     return `${fmtPortion(count)} ${nounFor(p.noun, count)}`;
   }
   const n = Math.round(servings * 10) / 10;
-  return `${fmtPortion(n)} ${n === 1 ? "serving" : "servings"}`;
+  return t("fuel:portion.serving", { count: n, portion: fmtPortion(n) });
 }
 
 /** Grams or millilitres for a serving label: millilitres when the label measures in ml. */

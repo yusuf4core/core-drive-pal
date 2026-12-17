@@ -1,5 +1,6 @@
 // Muscle weights per exercise, by body region: primary muscles weigh 1, secondary 0.5. Region names match
 // react-native-body-highlighter's slugs exactly, so the muscle map can draw them as they are. Pure.
+import { t } from "./i18n.ts";
 import { EXERCISES, type Exercise, type MuscleZone } from "./exercises.ts";
 
 export const MUSCLE_REGIONS = [
@@ -25,11 +26,11 @@ export type MuscleRegion = (typeof MUSCLE_REGIONS)[number];
 
 export const REGION_LABELS: Record<MuscleRegion, string> = {
   chest: "Chest",
-  "front-deltoids": "Front shoulders",
-  "back-deltoids": "Rear shoulders",
+  get "front-deltoids"() { return t("train:muscleRegions.frontShoulders"); },
+  get "back-deltoids"() { return t("train:muscleRegions.rearShoulders"); },
   trapezius: "Traps",
-  "upper-back": "Upper back and lats",
-  "lower-back": "Lower back",
+  get "upper-back"() { return t("train:muscleRegions.upperBackAndLats"); },
+  get "lower-back"() { return t("train:muscleRegions.lowerBack"); },
   biceps: "Biceps",
   triceps: "Triceps",
   forearm: "Forearms",
@@ -38,8 +39,8 @@ export const REGION_LABELS: Record<MuscleRegion, string> = {
   gluteal: "Glutes",
   quadriceps: "Quads",
   hamstring: "Hamstrings",
-  adductor: "Inner thighs",
-  abductors: "Outer hips",
+  get adductor() { return t("train:muscleRegions.innerThighs"); },
+  get abductors() { return t("train:muscleRegions.outerHips"); },
   calves: "Calves",
 };
 

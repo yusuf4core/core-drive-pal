@@ -2,6 +2,7 @@
 // unread counts. Pure. The squad edge function checks every message before anyone sees it.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t as tx } from "./i18n.ts";
 
 export const MESSAGE_MAX = 500;
 /** Messages a member may send in an hour, across all chats. */
@@ -13,19 +14,19 @@ export type MessageKind = "text" | "nudge" | "cheer" | "train";
 
 /** Quick actions: one tap, fixed words, so nothing in them needs checking. */
 export const QUICK_ACTIONS: ReadonlyArray<{ kind: Exclude<MessageKind, "text">; label: string; body: string }> = [
-  { kind: "nudge", label: "Nudge", body: "Nudge. Time to get moving." },
-  { kind: "cheer", label: "Cheer", body: "Cheering you on. Keep going." },
-  { kind: "train", label: "Train together?", body: "Train together?" },
+  { kind: "nudge", get label() { return tx("squad:messages.nudge"); }, get body() { return tx("squad:messages.nudgeTimeToGetMoving"); } },
+  { kind: "cheer", get label() { return tx("squad:messages.cheer"); }, get body() { return tx("squad:messages.cheeringYouOnKeepGoing"); } },
+  { kind: "train", get label() { return tx("squad:messages.trainTogether"); }, get body() { return tx("squad:messages.trainTogether"); } },
 ];
 export const quickAction = (kind: MessageKind) => QUICK_ACTIONS.find((q) => q.kind === kind) ?? null;
 
 /** Reactions are named, and drawn as icons in the app. No emoji. */
 export const REACTIONS = [
-  { id: "strong", label: "Strong" },
-  { id: "fire", label: "Fire" },
-  { id: "clap", label: "Clap" },
-  { id: "love", label: "Love" },
-  { id: "laugh", label: "Funny" },
+  { id: "strong", get label() { return tx("squad:messages.strong"); } },
+  { id: "fire", get label() { return tx("squad:messages.fire"); } },
+  { id: "clap", get label() { return tx("squad:messages.clap"); } },
+  { id: "love", get label() { return tx("squad:messages.love"); } },
+  { id: "laugh", get label() { return tx("squad:messages.funny"); } },
 ] as const;
 export type Reaction = (typeof REACTIONS)[number]["id"];
 export const isReaction = (x: unknown): x is Reaction => REACTIONS.some((r) => r.id === x);
@@ -46,7 +47,7 @@ export function readReceipt(sentAt: number, othersReadAt: ReadonlyArray<number |
   const read = othersReadAt.filter((t) => t !== null && t >= sentAt).length;
   if (kind === "direct") return read > 0 ? "Read" : "Sent";
   if (read === 0) return "Sent";
-  return read === othersReadAt.length ? "Read by everyone" : `Read by ${read}`;
+  return read === othersReadAt.length ? tx("squad:messages.readByEveryone") : tx("squad:messages.readBy", { read });
 }
 
 /** Messages after the member last read the chat, not counting their own. Muted chats count for nothing on the tab. */
@@ -60,7 +61,7 @@ export function tabBadge(chats: ReadonlyArray<{ unread: number; muted: boolean }
 
 /** The line under a chat's name in the list. */
 export function chatPreview(last: { kind: MessageKind; body: string; mine: boolean; firstName: string } | null, chat: ChatKind): string {
-  if (!last) return chat === "group" ? "Say hello to the group." : "Say hello.";
+  if (!last) return chat === "group" ? tx("squad:messages.sayHelloToTheGroup") : tx("squad:messages.sayHello");
   const who = last.mine ? "You" : last.firstName;
   const words = last.kind === "text" ? last.body.replace(/\s+/g, " ") : (quickAction(last.kind)?.label ?? last.body);
   return chat === "group" || last.mine ? `${who}: ${words}` : words;
@@ -81,9 +82,9 @@ export function chatTime(at: number, nowMs: number, timeZone = "Europe/London"):
  * block either way. A group chat needs membership. The database and the squad function check the same.
  */
 export function canSend(input: { kind: ChatKind; member: boolean; friends?: boolean; blocked?: boolean; messagingOn: boolean; otherMessagingOn?: boolean; suspended?: boolean }): { ok: true } | { ok: false; reason: string } {
-  if (input.suspended) return { ok: false, reason: "Your account can’t send messages right now." };
-  if (!input.messagingOn) return { ok: false, reason: "Messaging is off. Turn it on in Privacy and safety." };
-  if (!input.member) return { ok: false, reason: "You’re not in this chat any more." };
-  if (input.kind === "direct" && (!input.friends || input.blocked || input.otherMessagingOn === false)) return { ok: false, reason: "You can’t message this member." };
+  if (input.suspended) return { ok: false, reason: tx("squad:messages.yourAccountCanTSend") };
+  if (!input.messagingOn) return { ok: false, reason: tx("squad:messages.messagingIsOffTurnIt") };
+  if (!input.member) return { ok: false, reason: tx("squad:messages.youReNotInThis") };
+  if (input.kind === "direct" && (!input.friends || input.blocked || input.otherMessagingOn === false)) return { ok: false, reason: tx("squad:messages.youCanTMessageThis") };
   return { ok: true };
 }

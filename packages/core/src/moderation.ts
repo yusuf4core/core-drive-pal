@@ -3,6 +3,7 @@
 // skip it. AI moderation runs after it there.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t } from "./i18n.ts";
 import { safetyCheck, TOPIC_COPY, type SafetyTopic, type SupportKind } from "./safety-words.ts";
 export type { SupportKind } from "./safety-words.ts";
 
@@ -15,23 +16,23 @@ export const NO_CONTACT_DETAILS = "Under 18s can’t share phone numbers, emails
 
 /** Shown to someone whose words suggest they may hurt themself. Free, UK, at any hour. */
 export const SUPPORT_NOTE = {
-  title: "You’re not on your own",
-  body: "If things feel hard right now, talking can help. These are free, day or night.",
+  get title() { return t("squad:moderation.youReNotOnYour"); },
+  get body() { return t("squad:moderation.ifThingsFeelHardRight"); },
   lines: [
-    { name: "Samaritans", how: "Call 116 123" },
-    { name: "Shout", how: "Text SHOUT to 85258" },
-    { name: "Childline, under 19", how: "Call 0800 1111" },
+    { get name() { return t("squad:moderation.samaritans"); }, get how() { return t("squad:moderation.call116123"); } },
+    { get name() { return t("squad:moderation.shout"); }, get how() { return t("squad:moderation.textShoutTo85258"); } },
+    { get name() { return t("squad:moderation.childlineUnder19"); }, get how() { return t("squad:moderation.call08001111"); } },
   ],
 } as const;
 
 /** Shown to someone whose words suggest they may be struggling with eating. Free and confidential. */
 export const EATING_SUPPORT_NOTE = {
-  title: "Help with eating is out there",
-  body: "If food or your body feels hard right now, you don’t have to deal with it alone. These are free and confidential.",
+  get title() { return t("squad:moderation.helpWithEatingIsOut"); },
+  get body() { return t("squad:moderation.ifFoodOrYourBody"); },
   lines: [
-    { name: "Beat, eating disorder charity", how: "Call 0808 801 0677" },
-    { name: "Beat Youthline, under 18", how: "Call 0808 801 0711" },
-    { name: "Samaritans, any time", how: "Call 116 123" },
+    { get name() { return t("squad:moderation.beatEatingDisorderCharity"); }, get how() { return t("squad:moderation.call08088010677"); } },
+    { get name() { return t("squad:moderation.beatYouthlineUnder18"); }, get how() { return t("squad:moderation.call08088010711"); } },
+    { get name() { return t("squad:moderation.samaritansAnyTime"); }, get how() { return t("squad:moderation.call116123"); } },
   ],
 } as const;
 export const SUPPORT_NOTES = { "self-harm": SUPPORT_NOTE, eating: EATING_SUPPORT_NOTE } as const;
@@ -94,13 +95,13 @@ export function moderateText(raw: string, age: number): TextVerdict {
 }
 
 export const REPORT_REASONS = [
-  { id: "bullying", label: "Bullying or unkind" },
-  { id: "sexual", label: "Nudity or sexual content" },
-  { id: "hate", label: "Hate or discrimination" },
-  { id: "violence", label: "Threats or violence" },
-  { id: "self-harm", label: "Worried about someone’s safety" },
-  { id: "spam", label: "Spam or fake" },
-  { id: "other", label: "Something else" },
+  { id: "bullying", get label() { return t("squad:moderation.bullyingOrUnkind"); } },
+  { id: "sexual", get label() { return t("squad:moderation.nudityOrSexualContent"); } },
+  { id: "hate", get label() { return t("squad:moderation.hateOrDiscrimination"); } },
+  { id: "violence", get label() { return t("squad:moderation.threatsOrViolence"); } },
+  { id: "self-harm", get label() { return t("squad:moderation.worriedAboutSomeoneSSafety"); } },
+  { id: "spam", get label() { return t("squad:moderation.spamOrFake"); } },
+  { id: "other", get label() { return t("squad:moderation.somethingElse"); } },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["id"];
 
@@ -160,11 +161,11 @@ export function topicVerdict(hold: readonly SafetyTopic[], support: SupportKind 
 /** What the sender reads when their words are held. Kind, short and never accusing. */
 export const HELD_COPY = {
   message: KEEP_FRIENDLY,
-  post: "That post wasn’t shared. Keep it friendly.",
-  comment: "That comment wasn’t posted. Keep it friendly.",
-  group: "That name or description can’t be used. Keep it friendly.",
-  photo: "That photo can’t be shared. Try another.",
-  profile: "That bio can’t be used. Keep it friendly.",
+  get post() { return t("squad:moderation.thatPostWasnTShared"); },
+  get comment() { return t("squad:moderation.thatCommentWasnTPosted"); },
+  get group() { return t("squad:moderation.thatNameOrDescriptionCan"); },
+  get photo() { return t("squad:moderation.thatPhotoCanTBe"); },
+  get profile() { return t("squad:moderation.thatBioCanTBe"); },
 } as const;
 /** A bio friends can read. The database allows 150 characters. */
 export const BIO_MAX = 150;
@@ -183,24 +184,24 @@ export type QueueAction = "dismiss" | "delete" | "warn" | "suspend";
  * secondary and act at once.
  */
 export const QUEUE_ACTIONS: ReadonlyArray<{ id: QueueAction; label: string; done: string; tone: "danger" | "secondary"; confirm: boolean }> = [
-  { id: "warn", label: "Warn", done: "Warning sent", tone: "secondary", confirm: false },
-  { id: "dismiss", label: "Dismiss", done: "Dismissed", tone: "secondary", confirm: false },
-  { id: "delete", label: "Delete", done: "Deleted", tone: "danger", confirm: true },
-  { id: "suspend", label: "Suspend 7 days", done: "Suspended for 7 days", tone: "danger", confirm: true },
+  { id: "warn", get label() { return t("squad:moderation.warn"); }, get done() { return t("squad:moderation.warningSent"); }, tone: "secondary", confirm: false },
+  { id: "dismiss", get label() { return t("squad:moderation.dismiss"); }, get done() { return t("squad:moderation.dismissed"); }, tone: "secondary", confirm: false },
+  { id: "delete", get label() { return t("squad:moderation.delete"); }, get done() { return t("squad:moderation.deleted"); }, tone: "danger", confirm: true },
+  { id: "suspend", get label() { return t("squad:moderation.suspend7Days"); }, get done() { return t("squad:moderation.suspendedFor7Days"); }, tone: "danger", confirm: true },
 ];
 
 /** The kinds of thing in the queue, as words. */
 export const QUEUE_KIND_NAME: Record<string, string> = { message: "message", post: "post", comment: "comment", group: "group", photo: "photo", member: "profile", profile: "bio" };
 const kindName = (kind: string | null | undefined) => (kind && QUEUE_KIND_NAME[kind]) || "item";
-const authorName = (name: string | null | undefined) => (name && name.trim()) || "A deleted account";
+const authorName = (name: string | null | undefined) => (name && name.trim()) || t("squad:moderation.aDeletedAccount");
 
 /** The question before a red action, naming the author and what happens. */
 export function confirmAction(action: "delete" | "suspend", item: { kind: string; memberName: string | null }): { title: string; body: string; button: string } {
   const name = item.memberName?.trim();
   if (action === "delete") {
-    return { title: `Delete ${name ? `${name}’s` : "this"} ${kindName(item.kind)}?`, body: "It comes down for everyone. This can’t be undone.", button: "Delete" };
+    return { title: t("squad:moderation.delete2", { value: name ? `${name}’s` : "this", kindName: kindName(item.kind) }), body: t("squad:moderation.itComesDownForEveryone"), button: t("squad:moderation.delete") };
   }
-  return { title: `Suspend ${name || "this account"} for ${SUSPEND_DAYS} days?`, body: "They can’t post, comment, message or join groups until then.", button: "Suspend" };
+  return { title: t("squad:moderation.suspendForDays", { value: name || "this account", SUSPEND_DAYS }), body: t("squad:moderation.theyCanTPostComment"), button: t("squad:moderation.suspend") };
 }
 
 /**
@@ -212,25 +213,25 @@ export function logLine(entry: { action: QueueAction; source: "held" | "report";
   const who = authorName(entry.memberName);
   const held = entry.source === "held";
   const a = /^[aeiou]/.test(what) ? "an" : "a";
-  const thing = held ? `a held ${what}` : `${a} reported ${what}`;
+  const thing = held ? t("squad:moderation.aHeld", { what }) : t("squad:moderation.reported", { a, what });
   switch (entry.action) {
     case "dismiss":
-      return held ? `Held ${what} dismissed (by ${who})` : `Report dismissed (${what} by ${who})`;
+      return held ? t("squad:moderation.heldDismissedBy", { what, who }) : t("squad:moderation.reportDismissedBy", { what, who });
     case "delete":
-      return `${capitalise(what)} by ${who} deleted`;
+      return t("squad:moderation.byDeleted", { capitalise: capitalise(what), who });
     case "warn":
-      return `${who} warned for ${thing}`;
+      return t("squad:moderation.warnedFor", { who, thing });
     case "suspend":
-      return `${who} suspended for ${SUSPEND_DAYS} days for ${thing}`;
+      return t("squad:moderation.suspendedForDaysFor", { who, SUSPEND_DAYS, thing });
   }
 }
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const WARNING_NOTE = {
-  title: "A note from the 4Core team",
-  body: "Something you shared went against our community rules, so it was taken down. Keep Squad friendly and supportive.",
+  get title() { return t("squad:moderation.aNoteFromThe4core"); },
+  get body() { return t("squad:moderation.somethingYouSharedWentAgainst"); },
 };
-export const SUSPENDED_NOTE = (until: string) => `Your Squad account is paused until ${until}. You can still log and train as usual.`;
+export const SUSPENDED_NOTE = (until: string) => t("squad:moderation.yourSquadAccountIsPaused", { until });
 
 /** The words in a held or reported item's saved content, as the queue shows them and repeats are compared. */
 export function itemWords(content: Record<string, unknown>): string {
@@ -265,7 +266,7 @@ export function isHeldRepeat(
 }
 
 /** A held item's label in the queue: "Sent 3 times" once repeated. */
-export const heldRepeatLabel = (count: number) => (count > 1 ? `Sent ${count} times` : null);
+export const heldRepeatLabel = (count: number) => (count > 1 ? t("squad:moderation.sentTimes", { number: count }) : null);
 
 /** Held items first (the most serious at the top), then reports, oldest first within each. */
 export function queueOrder<T extends { urgent: boolean; source: "held" | "report"; createdAt: number }>(items: readonly T[]): T[] {

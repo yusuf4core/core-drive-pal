@@ -1,6 +1,7 @@
 // The custom plan editor, as pure changes to a Programme: days, sessions, exercises, sets, rep range, rest and RIR,
 // with checks that block a broken plan and warnings, never blocks, for one that looks unbalanced. The training engine
 // still suggests weights and progression for every exercise (workout-session.ts prefillSets). Pure.
+import { t } from "./i18n.ts";
 import { exerciseById, type Exercise } from "./exercises.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
@@ -21,8 +22,8 @@ export function rpeFromRir(rir: number): number {
 
 /** A blank plan: three sessions on Monday, Wednesday and Friday. */
 export function blankPlan(id: string, name = "My plan"): Programme {
-  const days = [1, 3, 5].map((wd, i) => ({ id: `${id}-d${i + 1}`, dayLabel: WEEKDAY_SHORT[wd - 1]!, title: `Session ${String.fromCharCode(65 + i)}`, estMinutes: 0, load: "moderate" as const, exercises: [] }));
-  return { id, goal: "build", name, daysPerWeek: days.length, deloadEvery: 6, summary: "Your own plan.", days };
+  const days = [1, 3, 5].map((wd, i) => ({ id: `${id}-d${i + 1}`, dayLabel: WEEKDAY_SHORT[wd - 1]!, title: t("plan:planEditor.session", { fromCharCode: String.fromCharCode(65 + i) }), estMinutes: 0, load: "moderate" as const, exercises: [] }));
+  return { id, goal: "build", name, daysPerWeek: days.length, deloadEvery: 6, summary: t("plan:planEditor.yourOwnPlan"), days };
 }
 
 /** A copy of a plan to edit as a custom one, under a new id. Day ids follow the new plan. */
@@ -30,8 +31,8 @@ export function copyPlan(prog: Programme, id: string, name?: string): Programme 
   return {
     ...prog,
     id,
-    name: name ?? `${prog.name} (custom)`.replace(/\s+\(custom\)\s+\(custom\)$/, " (custom)"),
-    summary: "Your own plan.",
+    name: name ?? t("plan:planEditor.custom", { name: prog.name }).replace(/\s+\(custom\)\s+\(custom\)$/, " (custom)"),
+    summary: t("plan:planEditor.yourOwnPlan"),
     days: prog.days.map((d, i) => ({ ...d, id: `${id}-d${i + 1}`, exercises: d.exercises.map((e) => ({ ...e, alternatives: [...e.alternatives] })) })),
   };
 }
@@ -45,7 +46,7 @@ export function addDay(p: Programme, weekday = 1): Programme {
   if (free === undefined) return p;
   let n = p.days.length + 1;
   while (p.days.some((d) => d.id === `${p.id}-d${n}`)) n++;
-  const day: ProgrammeDay = { id: `${p.id}-d${n}`, dayLabel: WEEKDAY_SHORT[free - 1]!, title: `Session ${String.fromCharCode(64 + Math.min(26, p.days.length + 1))}`, estMinutes: 0, load: "moderate", exercises: [] };
+  const day: ProgrammeDay = { id: `${p.id}-d${n}`, dayLabel: WEEKDAY_SHORT[free - 1]!, title: t("plan:planEditor.session", { fromCharCode: String.fromCharCode(64 + Math.min(26, p.days.length + 1)) }), estMinutes: 0, load: "moderate", exercises: [] };
   return sortDays({ ...p, days: [...p.days, day] });
 }
 
@@ -129,19 +130,19 @@ export function finalisePlan(p: Programme): Programme {
     .sort((a, b) => weekdayOf(a) - weekdayOf(b))
     .map((d) => {
       const sets = d.exercises.reduce((n, e) => n + e.sets, 0);
-      return { ...d, title: d.title.trim() || "Session", estMinutes: estimateSessionMinutes(d.exercises), load: (sets >= 22 ? "high" : sets >= 12 ? "moderate" : "low") as ProgrammeDay["load"] };
+      return { ...d, title: d.title.trim() || t("plan:planEditor.session2"), estMinutes: estimateSessionMinutes(d.exercises), load: (sets >= 22 ? "high" : sets >= 12 ? "moderate" : "low") as ProgrammeDay["load"] };
     });
-  return { ...p, name: p.name.trim() || "My plan", days, daysPerWeek: days.length };
+  return { ...p, name: p.name.trim() || t("plan:planEditor.myPlan"), days, daysPerWeek: days.length };
 }
 
 /** Problems that stop a plan saving. */
 export function planErrors(p: Programme): string[] {
   const errors: string[] = [];
-  if (!p.name.trim()) errors.push("Give the plan a name.");
-  if (p.days.length === 0) errors.push("Add at least one session.");
-  for (const d of p.days) if (d.exercises.length === 0) errors.push(`Add an exercise to ${WEEKDAY_NAMES[weekdayOf(d) - 1]}’s session.`);
+  if (!p.name.trim()) errors.push(t("plan:planEditor.giveThePlanAName"));
+  if (p.days.length === 0) errors.push(t("plan:planEditor.addAtLeastOneSession"));
+  for (const d of p.days) if (d.exercises.length === 0) errors.push(t("plan:planEditor.addAnExerciseToS", { value: WEEKDAY_NAMES[weekdayOf(d) - 1] }));
   const labels = p.days.map((d) => d.dayLabel);
-  if (new Set(labels).size !== labels.length) errors.push("Two sessions are on the same day.");
+  if (new Set(labels).size !== labels.length) errors.push(t("plan:planEditor.twoSessionsAreOnThe"));
   return errors;
 }
 
@@ -155,12 +156,12 @@ export function planWarnings(p: Programme): string[] {
   const pull = setsFor((ex) => ex.movementPattern === "pull");
   const legs = setsFor((ex) => ex.movementPattern === "squat" || ex.movementPattern === "hinge" || ex.movementPattern === "lunge");
   const hinge = setsFor((ex) => ex.movementPattern === "hinge" || ex.primaryMuscles.includes("hamstrings"));
-  if (pull === 0 && push > 0) warnings.push("No pulling work. Add a row or a pulldown to balance your pressing.");
-  if (push === 0 && pull > 0) warnings.push("No pushing work. Add a press to balance your pulling.");
-  if (push > 0 && pull > 0 && push > pull * 2) warnings.push("Much more pushing than pulling. Shoulders do better with about as much of each.");
-  if (pull > 0 && push > 0 && pull > push * 2) warnings.push("Much more pulling than pushing. Add a press or two.");
-  if (legs === 0) warnings.push("No leg work. Add a squat, hinge or lunge.");
-  else if (hinge === 0) warnings.push("Nothing for your hamstrings. Add a hinge such as a Romanian deadlift.");
+  if (pull === 0 && push > 0) warnings.push(t("plan:planEditor.noPullingWorkAddA"));
+  if (push === 0 && pull > 0) warnings.push(t("plan:planEditor.noPushingWorkAddA"));
+  if (push > 0 && pull > 0 && push > pull * 2) warnings.push(t("plan:planEditor.muchMorePushingThanPulling"));
+  if (pull > 0 && push > 0 && pull > push * 2) warnings.push(t("plan:planEditor.muchMorePullingThanPushing"));
+  if (legs === 0) warnings.push(t("plan:planEditor.noLegWorkAddA"));
+  else if (hinge === 0) warnings.push(t("plan:planEditor.nothingForYourHamstringsAdd"));
   const ordered = [...p.days].sort((a, b) => weekdayOf(a) - weekdayOf(b));
   for (let i = 1; i < ordered.length; i++) {
     const a = ordered[i - 1]!;
@@ -168,12 +169,12 @@ export function planWarnings(p: Programme): string[] {
     const fa = sessionFocus(a);
     const fb = sessionFocus(b);
     if (weekdayOf(b) - weekdayOf(a) === 1 && fa === fb && fa !== "cardio" && a.exercises.length && b.exercises.length) {
-      warnings.push(`${a.title} and ${b.title} train the same muscles on back-to-back days. Leave a day between them.`);
+      warnings.push(t("plan:planEditor.andTrainTheSameMuscles", { title: a.title, title2: b.title }));
     }
   }
   for (const d of p.days) {
     const min = estimateSessionMinutes(d.exercises);
-    if (min > 90) warnings.push(`${d.title} runs about ${min} min. Most sessions work best under 75.`);
+    if (min > 90) warnings.push(t("plan:planEditor.runsAboutMinMostSessions", { title: d.title, min }));
   }
   return warnings;
 }
@@ -181,8 +182,8 @@ export function planWarnings(p: Programme): string[] {
 /** "3 sets · 8-12 reps · 90 s rest · 2 RIR". The editor sets RIR itself, so it always shows it. */
 export function exerciseTargetText(e: ExerciseTemplate): string {
   const rir = targetRirOf(e);
-  const hint = rir !== null ? `${rir} RIR` : targetEffortOf(e);
-  return `${e.sets} ${e.sets === 1 ? "set" : "sets"} · ${targetText(e.reps, e.id, e.name)} · ${e.restSec} s rest${hint ? ` · ${hint}` : ""}`;
+  const hint = rir !== null ? t("plan:planEditor.rir", { rir }) : targetEffortOf(e);
+  return t("plan:planEditor.setSRest", { count: e.sets, targetText: targetText(e.reps, e.id, e.name), restSec: e.restSec, value: hint ? ` · ${hint}` : "" });
 }
 
 export type PlanRow = { id: string; programme_id: string; name: string; source: "generated" | "edited" | "custom"; version: number; is_active: boolean; created_at: string; days_per_week: number; goal_type?: string | null };
@@ -198,7 +199,7 @@ export function planChoices(rows: PlanRow[]): PlanChoice[] {
   // A version that is active wins over a newer inactive one of the same plan.
   for (const r of rows) if (r.is_active) latest.set(r.programme_id, r);
   return [...latest.values()]
-    .map((r) => ({ planId: r.id, programmeId: r.programme_id, name: r.name, custom: r.source !== "generated", active: r.is_active, daysPerWeek: r.days_per_week, label: r.goal_type ? "Event plan" : r.source === "generated" ? "Made for you" : "Your plan", event: Boolean(r.goal_type), at: r.created_at }))
+    .map((r) => ({ planId: r.id, programmeId: r.programme_id, name: r.name, custom: r.source !== "generated", active: r.is_active, daysPerWeek: r.days_per_week, label: r.goal_type ? t("plan:planEditor.eventPlan") : r.source === "generated" ? t("plan:planEditor.madeForYou") : t("plan:planEditor.yourPlan"), event: Boolean(r.goal_type), at: r.created_at }))
     .sort((a, b) => Number(b.active) - Number(a.active) || Number(a.custom) - Number(b.custom) || b.at.localeCompare(a.at))
     .map(({ at: _at, ...c }) => c);
 }

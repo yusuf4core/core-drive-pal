@@ -1,5 +1,6 @@
 // Reports from Settings > Help: a bug or an idea, with the app version, phone and screen attached automatically.
 // Pure: the limits the database also enforces, the words in the sheet and the email the support team reads.
+import { t as tx } from "./i18n.ts";
 export type ReportKind = "bug" | "idea";
 
 export const REPORT_BODY_MAX = 4000;
@@ -9,8 +10,8 @@ export const REPORTS_A_DAY = 20;
 export const RATE_LIMITED = "You’ve sent a lot of reports. Try again later.";
 
 export const REPORT_COPY: Record<ReportKind, { title: string; label: string; placeholder: string; sent: string; button: string }> = {
-  bug: { title: "Report a bug", label: "What went wrong?", placeholder: "What you did, what happened, and what you expected.", sent: "Thanks. We’ve got your report.", button: "Send report" },
-  idea: { title: "Send feedback", label: "Your idea or feedback", placeholder: "What would make 4Core better for you?", sent: "Thanks. We read every idea.", button: "Send" },
+  bug: { get title() { return tx("errors:bugReport.reportABug"); }, get label() { return tx("errors:bugReport.whatWentWrong"); }, get placeholder() { return tx("errors:bugReport.whatYouDidWhatHappened"); }, get sent() { return tx("errors:bugReport.thanksWeVeGotYour"); }, get button() { return tx("errors:bugReport.sendReport"); } },
+  idea: { get title() { return tx("errors:bugReport.sendFeedback"); }, get label() { return tx("errors:bugReport.yourIdeaOrFeedback"); }, get placeholder() { return tx("errors:bugReport.whatWouldMake4coreBetter"); }, get sent() { return tx("errors:bugReport.thanksWeReadEveryIdea"); }, get button() { return tx("errors:bugReport.send"); } },
 };
 
 export type ReportContext = { appVersion: string | null; build: string | null; device: string | null; os: string | null; screen: string | null };
@@ -18,15 +19,15 @@ export type ReportContext = { appVersion: string | null; build: string | null; d
 /** The error the sheet shows for the words typed, or null when they can be sent. */
 export function reportBodyError(body: string): string | null {
   const t = body.trim();
-  if (t.length < 3) return "Add a few words.";
-  if (t.length > REPORT_BODY_MAX) return `Keep it under ${REPORT_BODY_MAX.toLocaleString("en-GB")} characters.`;
+  if (t.length < 3) return tx("errors:bugReport.addAFewWords");
+  if (t.length > REPORT_BODY_MAX) return tx("errors:bugReport.keepItUnderCharacters", { REPORT_BODY_MAX: REPORT_BODY_MAX.toLocaleString("en-GB") });
   return null;
 }
 
 /** What is attached automatically, as the sheet lists it: "4Core 1.2.0 (45), iPhone 16, iOS 26.1, on Fuel". */
 export function contextLine(c: ReportContext): string {
-  const app = c.appVersion ? `4Core ${c.appVersion}${c.build ? ` (${c.build})` : ""}` : null;
-  return [app, c.device, c.os, c.screen ? `on ${screenName(c.screen)}` : null].filter(Boolean).join(", ");
+  const app = c.appVersion ? tx("errors:bugReport.n4core", { appVersion: c.appVersion, value: c.build ? ` (${c.build})` : "" }) : null;
+  return [app, c.device, c.os, c.screen ? tx("errors:bugReport.on", { screenName: screenName(c.screen) }) : null].filter(Boolean).join(", ");
 }
 
 /** A route as a person would name it: "/(tabs)/fuel" is Fuel, "/workout/abc" is Workout. */
@@ -47,13 +48,13 @@ export function reportEmail(r: { id: string; kind: ReportKind; body: string; mem
       r.body.trim(),
       "",
       "----",
-      `Kind: ${r.kind === "bug" ? "Bug report" : "Feedback or idea"}`,
-      `App: ${r.appVersion ?? "unknown"}${r.build ? ` (build ${r.build})` : ""}`,
-      `Phone: ${r.device ?? "unknown"}, ${r.os ?? "unknown"}`,
-      `Screen: ${r.screen ? `${screenName(r.screen)} (${r.screen})` : "unknown"}`,
-      `Screenshot: ${r.screenshotUrl ?? "none"}`,
-      `Member: ${r.memberId}`,
-      `Report: ${r.id}, ${r.createdAt}`,
+      tx("errors:bugReport.kind", { value: r.kind === "bug" ? "Bug report" : "Feedback or idea" }),
+      tx("errors:bugReport.app", { value: r.appVersion ?? "unknown", value2: r.build ? ` (build ${r.build})` : "" }),
+      tx("errors:bugReport.phone", { value: r.device ?? "unknown", value2: r.os ?? "unknown" }),
+      tx("errors:bugReport.screen", { value: r.screen ? `${screenName(r.screen)} (${r.screen})` : "unknown" }),
+      tx("errors:bugReport.screenshot", { value: r.screenshotUrl ?? "none" }),
+      tx("errors:bugReport.member", { memberId: r.memberId }),
+      tx("errors:bugReport.report", { id: r.id, createdAt: r.createdAt }),
     ].join("\n"),
   };
 }

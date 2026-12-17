@@ -1,5 +1,6 @@
 // The plan engine: onboarding answers in, a training week and daily targets out. Pure. The rules and their sources are
 // in docs/PLAN_ENGINE.md; this file is that document as code.
+import { t as tx } from "./i18n.ts";
 import { sessionLengthNote } from "./session-length.ts";
 import { EXERCISES, exerciseById } from "./exercises.ts";
 import { addDays, layOutWeeks, mondayOf, type Phase, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
@@ -28,7 +29,7 @@ import {
 // ---------------------------------------------------------------- Inputs
 
 export type EngineGoal = PlanGoal | "event";
-export const GOAL_LABELS: Record<PlanGoal, string> = { build: "Build muscle", perform: "Get fitter for sport", maintain: "More energy", lean: "Recover better", lose: "Lose fat" };
+export const GOAL_LABELS: Record<PlanGoal, string> = { get build() { return tx("plan:planEngine.buildMuscle"); }, get perform() { return tx("plan:planEngine.getFitterForSport"); }, get maintain() { return tx("plan:planEngine.moreEnergy"); }, get lean() { return tx("plan:planEngine.recoverBetter"); }, get lose() { return tx("plan:planEngine.loseFat"); } };
 /** Goals offered at an age: Lose fat is not offered under 18. */
 export function goalsForAge(age: number): EngineGoal[] {
   return age < 18 ? ["build", "perform", "maintain", "lean", "event"] : ["build", "perform", "maintain", "lean", "lose", "event"];
@@ -46,25 +47,25 @@ export const INJURIES = ["shoulder", "elbow-wrist", "lower-back", "hip", "knee",
 export type Injury = (typeof INJURIES)[number];
 export const INJURY_LABELS: Record<Injury, string> = {
   shoulder: "Shoulder",
-  "elbow-wrist": "Elbow or wrist",
-  "lower-back": "Lower back",
+  get "elbow-wrist"() { return tx("plan:planEngine.elbowOrWrist"); },
+  get "lower-back"() { return tx("plan:planEngine.lowerBack"); },
   hip: "Hip",
   knee: "Knee",
-  "ankle-foot": "Ankle or foot",
+  get "ankle-foot"() { return tx("plan:planEngine.ankleOrFoot"); },
 };
 
 export const CARDIO_CHOICES = ["run", "cycle", "row", "swim", "walk", "mixed"] as const;
 export type CardioChoice = (typeof CARDIO_CHOICES)[number];
-export const CARDIO_LABELS: Record<CardioChoice, string> = { run: "Run", cycle: "Cycle", row: "Row", swim: "Swim", walk: "Walk", mixed: "A mix" };
+export const CARDIO_LABELS: Record<CardioChoice, string> = { run: "Run", cycle: "Cycle", row: "Row", swim: "Swim", walk: "Walk", get mixed() { return tx("plan:planEngine.aMix"); } };
 
 export const RUNNING_LEVELS = ["none", "under-10", "10-25", "25-40", "40-plus"] as const;
 export type RunningLevel = (typeof RUNNING_LEVELS)[number];
 export const RUNNING_LEVEL_LABELS: Record<RunningLevel, string> = {
-  none: "I don’t run yet",
-  "under-10": "Up to 10 km a week",
-  "10-25": "10 to 25 km a week",
-  "25-40": "25 to 40 km a week",
-  "40-plus": "Over 40 km a week",
+  get none() { return tx("plan:planEngine.iDonTRunYet"); },
+  get "under-10"() { return tx("plan:planEngine.upTo10KmA"); },
+  get "10-25"() { return tx("plan:planEngine.n10To25KmA"); },
+  get "25-40"() { return tx("plan:planEngine.n25To40KmA"); },
+  get "40-plus"() { return tx("plan:planEngine.over40KmAWeek"); },
 };
 
 export const RIDE_LEVELS = ["under-1", "1-2", "over-2"] as const;
@@ -116,23 +117,23 @@ const RUN_ASKS = ["running", "race-time"] as const;
 export const EVENTS: Record<EventId, EventInfo> = {
   "5k": { id: "5k", name: "5K", family: "run", longCap: 60, asks: RUN_ASKS, protein: 1.6 },
   "10k": { id: "10k", name: "10K", family: "run", longCap: 75, asks: RUN_ASKS, protein: 1.6 },
-  "half-marathon": { id: "half-marathon", name: "Half marathon", family: "run", longCap: 120, asks: RUN_ASKS, protein: 1.6 },
-  marathon: { id: "marathon", name: "Marathon", family: "run", longCap: 195, asks: RUN_ASKS, protein: 1.6 },
-  ultra: { id: "ultra", name: "Ultra", family: "run", longCap: 240, asks: RUN_ASKS, protein: 1.6 },
-  "tri-sprint": { id: "tri-sprint", name: "Triathlon, sprint", family: "tri", longCap: 60, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
-  "tri-olympic": { id: "tri-olympic", name: "Triathlon, Olympic", family: "tri", longCap: 90, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
-  "tri-70-3": { id: "tri-70-3", name: "Triathlon, 70.3", family: "tri", longCap: 180, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
-  "tri-full": { id: "tri-full", name: "Triathlon, full distance", family: "tri", longCap: 300, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
-  duathlon: { id: "duathlon", name: "Duathlon", family: "duathlon", longCap: 90, asks: ["running", "race-time", "ride"], protein: 1.6 },
-  "hybrid-race": { id: "hybrid-race", name: "Hybrid fitness race", family: "goal-plan", longCap: 60, asks: ["running"], protein: 1.8, goalPlan: "hybrid-race" },
-  "functional-fitness": { id: "functional-fitness", name: "Functional fitness competition", family: "goal-plan", longCap: 60, asks: ["running"], protein: 1.8, goalPlan: "functional-fitness" },
-  sportive: { id: "sportive", name: "Cycling sportive", family: "ride", longCap: 300, asks: ["ride", "size"], protein: 1.6 },
-  "open-water-swim": { id: "open-water-swim", name: "Open-water swim", family: "swim", longCap: 90, asks: ["swim", "size"], protein: 1.6 },
-  "obstacle-race": { id: "obstacle-race", name: "Obstacle race", family: "obstacle", longCap: 90, asks: ["running"], protein: 1.8 },
-  combat: { id: "combat", name: "Boxing or combat sport bout", family: "goal-plan", longCap: 45, asks: ["running"], protein: 1.8, goalPlan: "boxing-camp" },
-  powerlifting: { id: "powerlifting", name: "Powerlifting meet", family: "powerlifting", longCap: 0, asks: ["lifts"], protein: 2.0 },
-  "team-season": { id: "team-season", name: "Team sport season", family: "team", longCap: 60, asks: ["running"], protein: 1.8 },
-  "hiking-trek": { id: "hiking-trek", name: "Hiking trek", family: "hike", longCap: 360, asks: ["hike"], protein: 1.6 },
+  "half-marathon": { id: "half-marathon", get name() { return tx("plan:planEngine.halfMarathon"); }, family: "run", longCap: 120, asks: RUN_ASKS, protein: 1.6 },
+  marathon: { id: "marathon", get name() { return tx("plan:planEngine.marathon"); }, family: "run", longCap: 195, asks: RUN_ASKS, protein: 1.6 },
+  ultra: { id: "ultra", get name() { return tx("plan:planEngine.ultra"); }, family: "run", longCap: 240, asks: RUN_ASKS, protein: 1.6 },
+  "tri-sprint": { id: "tri-sprint", get name() { return tx("plan:planEngine.triathlonSprint"); }, family: "tri", longCap: 60, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
+  "tri-olympic": { id: "tri-olympic", get name() { return tx("plan:planEngine.triathlonOlympic"); }, family: "tri", longCap: 90, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
+  "tri-70-3": { id: "tri-70-3", get name() { return tx("plan:planEngine.triathlon703"); }, family: "tri", longCap: 180, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
+  "tri-full": { id: "tri-full", get name() { return tx("plan:planEngine.triathlonFullDistance"); }, family: "tri", longCap: 300, asks: ["running", "race-time", "swim", "ride"], protein: 1.6 },
+  duathlon: { id: "duathlon", get name() { return tx("plan:planEngine.duathlon"); }, family: "duathlon", longCap: 90, asks: ["running", "race-time", "ride"], protein: 1.6 },
+  "hybrid-race": { id: "hybrid-race", get name() { return tx("plan:planEngine.hybridFitnessRace"); }, family: "goal-plan", longCap: 60, asks: ["running"], protein: 1.8, goalPlan: "hybrid-race" },
+  "functional-fitness": { id: "functional-fitness", get name() { return tx("plan:planEngine.functionalFitnessCompetition"); }, family: "goal-plan", longCap: 60, asks: ["running"], protein: 1.8, goalPlan: "functional-fitness" },
+  sportive: { id: "sportive", get name() { return tx("plan:planEngine.cyclingSportive"); }, family: "ride", longCap: 300, asks: ["ride", "size"], protein: 1.6 },
+  "open-water-swim": { id: "open-water-swim", get name() { return tx("plan:planEngine.openWaterSwim"); }, family: "swim", longCap: 90, asks: ["swim", "size"], protein: 1.6 },
+  "obstacle-race": { id: "obstacle-race", get name() { return tx("plan:planEngine.obstacleRace"); }, family: "obstacle", longCap: 90, asks: ["running"], protein: 1.8 },
+  combat: { id: "combat", get name() { return tx("plan:planEngine.boxingOrCombatSportBout"); }, family: "goal-plan", longCap: 45, asks: ["running"], protein: 1.8, goalPlan: "boxing-camp" },
+  powerlifting: { id: "powerlifting", get name() { return tx("plan:planEngine.powerliftingMeet"); }, family: "powerlifting", longCap: 0, asks: ["lifts"], protein: 2.0 },
+  "team-season": { id: "team-season", get name() { return tx("plan:planEngine.teamSportSeason"); }, family: "team", longCap: 60, asks: ["running"], protein: 1.8 },
+  "hiking-trek": { id: "hiking-trek", get name() { return tx("plan:planEngine.hikingTrek"); }, family: "hike", longCap: 360, asks: ["hike"], protein: 1.6 },
 };
 
 export type PlanEvent = { id: EventId; date: string; level: EventLevel };
@@ -218,10 +219,10 @@ const SLOT_TIME: Record<TimeSlot, string> = { morning: "07:30", "after-work": "1
 
 export type Effort = "easy" | "moderate" | "hard";
 export const EFFORT_RPE: Record<Effort, number> = { easy: 4, moderate: 6, hard: 8 };
-export const EFFORT_WORDS: Record<Effort, string> = { easy: "easy, you can talk", moderate: "steady, short sentences", hard: "hard, a few words at a time" };
+export const EFFORT_WORDS: Record<Effort, string> = { get easy() { return tx("plan:planEngine.easyYouCanTalk"); }, get moderate() { return tx("plan:planEngine.steadyShortSentences"); }, get hard() { return tx("plan:planEngine.hardAFewWordsAt"); } };
 
 type StrengthKind = "full" | "upper" | "lower" | "push" | "pull" | "legs";
-const STRENGTH_TITLES: Record<StrengthKind, string> = { full: "Full body", upper: "Upper", lower: "Lower", push: "Push", pull: "Pull", legs: "Legs" };
+const STRENGTH_TITLES: Record<StrengthKind, string> = { get full() { return tx("plan:planEngine.fullBody"); }, upper: "Upper", lower: "Lower", push: "Push", pull: "Pull", legs: "Legs" };
 
 export type CardioKind =
   | "easy-run" | "intervals" | "tempo-run" | "long-run" | "hill-run" | "mp-run" | "b2b-long" | "strides"
@@ -230,12 +231,12 @@ export type CardioKind =
   | "brick" | "conditioning" | "easy-cardio" | "mobility" | "hike" | "pack-hike" | "stairs" | "speed-agility" | "team-training" | "grip-carry";
 
 export const CARDIO_TITLES: Record<CardioKind, string> = {
-  "easy-run": "Easy run", intervals: "Intervals", "tempo-run": "Tempo run", "long-run": "Long run", "hill-run": "Hill run",
-  "mp-run": "Marathon pace run", "b2b-long": "Back-to-back long run", strides: "Easy run with strides",
-  "easy-ride": "Easy ride", "tempo-ride": "Tempo ride", "hill-repeats": "Hill repeats", "long-ride": "Long ride",
-  "swim-technique": "Swim technique", "swim-endurance": "Swim endurance", "swim-intervals": "Swim intervals", "open-water": "Open-water practice",
-  brick: "Brick", conditioning: "Conditioning", "easy-cardio": "Easy cardio", mobility: "Mobility", hike: "Hike", "pack-hike": "Hike with a pack",
-  stairs: "Stairs or incline walk", "speed-agility": "Speed and agility", "team-training": "Team training", "grip-carry": "Grip and carry",
+  get "easy-run"() { return tx("plan:planEngine.easyRun"); }, intervals: "Intervals", get "tempo-run"() { return tx("plan:planEngine.tempoRun"); }, get "long-run"() { return tx("plan:planEngine.longRun"); }, get "hill-run"() { return tx("plan:planEngine.hillRun"); },
+  get "mp-run"() { return tx("plan:planEngine.marathonPaceRun"); }, get "b2b-long"() { return tx("plan:planEngine.backToBackLongRun"); }, get strides() { return tx("plan:planEngine.easyRunWithStrides"); },
+  get "easy-ride"() { return tx("plan:planEngine.easyRide"); }, get "tempo-ride"() { return tx("plan:planEngine.tempoRide"); }, get "hill-repeats"() { return tx("plan:planEngine.hillRepeats"); }, get "long-ride"() { return tx("plan:planEngine.longRide"); },
+  get "swim-technique"() { return tx("plan:planEngine.swimTechnique"); }, get "swim-endurance"() { return tx("plan:planEngine.swimEndurance"); }, get "swim-intervals"() { return tx("plan:planEngine.swimIntervals"); }, get "open-water"() { return tx("plan:planEngine.openWaterPractice"); },
+  brick: "Brick", conditioning: "Conditioning", get "easy-cardio"() { return tx("plan:planEngine.easyCardio"); }, mobility: "Mobility", hike: "Hike", get "pack-hike"() { return tx("plan:planEngine.hikeWithAPack"); },
+  get stairs() { return tx("plan:planEngine.stairsOrInclineWalk"); }, get "speed-agility"() { return tx("plan:planEngine.speedAndAgility"); }, get "team-training"() { return tx("plan:planEngine.teamTraining"); }, get "grip-carry"() { return tx("plan:planEngine.gripAndCarry"); },
 };
 
 /** Compendium of Physical Activities (2024) METs, by session. */
@@ -604,15 +605,15 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
   const km = (min: number) => (pace ? Math.round(((min * 60) / pace) * 2) / 2 : null);
   const runName = (min: number) => {
     const d = km(min);
-    return d ? `Run, about ${d} km` : "Run";
+    return d ? tx("plan:planEngine.runAboutKm", { d }) : "Run";
   };
   const run = (min: number, effort: Effort, title: string): Built =>
     noRun
-      ? { exercises: [item("ride-minutes", 1, `${min} min`, 0, effort)], minutes: min, effort, target: `${min} min ${EFFORT_WORDS[effort]}`, met: CARDIO_MET["easy-ride"] }
-      : { exercises: [item("run-minutes", 1, `${min} min`, 0, effort, runName(min))], minutes: min, effort, target: `${min} min ${EFFORT_WORDS[effort]}${km(min) ? `, about ${km(min)} km` : ""}`, met: CARDIO_MET[title as CardioKind] ?? 8 };
+      ? { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort)], minutes: min, effort, target: tx("plan:planEngine.min2", { min, value: EFFORT_WORDS[effort] }), met: CARDIO_MET["easy-ride"] }
+      : { exercises: [item("run-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort, runName(min))], minutes: min, effort, target: tx("plan:planEngine.min3", { min, value: EFFORT_WORDS[effort], value2: km(min) ? `, about ${km(min)} km` : "" }), met: CARDIO_MET[title as CardioKind] ?? 8 };
   const intervals = (id: string, rounds: number, work: number, rest: number, warm: number): Built => {
     const minutes = warm + Math.round((rounds * (work * 60 + rest)) / 60);
-    return { exercises: [item(id, rounds, `${work} min`, rest, "hard")], minutes, effort: "hard", target: `${rounds} x ${work} min hard, ${rest} s easy between`, met: CARDIO_MET.intervals };
+    return { exercises: [item(id, rounds, tx("plan:planEngine.min4", { work }), rest, "hard")], minutes, effort: "hard", target: tx("plan:planEngine.xMinHardSEasy", { rounds, work, rest }), met: CARDIO_MET.intervals };
   };
   const modality: Exclude<CardioChoice, "mixed"> = a.cardio === "mixed" ? (["cycle", "row", "walk"] as const)[ctx.index % 3]! : a.cardio === "run" && noRun ? "cycle" : a.cardio;
   const MODE_ID: Record<Exclude<CardioChoice, "mixed">, string> = { run: "run-minutes", cycle: "ride-minutes", row: "row-minutes", swim: "swim-minutes", walk: "walk-minutes" };
@@ -622,7 +623,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
     case "strides": {
       const m = ease(RUN_EASY[runLevel]);
       const built = run(m, "easy", kind);
-      return kind === "strides" ? { ...built, target: `${built.target}, then 6 x 20 s strides` } : built;
+      return kind === "strides" ? { ...built, target: tx("plan:planEngine.then6X20S", { target: built.target }) } : built;
     }
     case "long-run":
     case "b2b-long": {
@@ -630,7 +631,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       return run(kind === "b2b-long" ? roundTo(m * 0.6, 5) : m, "easy", kind);
     }
     case "hill-run":
-      return { ...intervals(noRun ? "ride-minutes" : "run-minutes", Math.min(10, RUN_ROUNDS[runLevel] + Math.floor(ctx.grow * 2) - 2), 1, 90, 20), target: "Hill efforts of 1 min, walk or jog down" };
+      return { ...intervals(noRun ? "ride-minutes" : "run-minutes", Math.min(10, RUN_ROUNDS[runLevel] + Math.floor(ctx.grow * 2) - 2), 1, 90, 20), target: tx("plan:planEngine.hillEffortsOf1Min") };
     case "intervals": {
       const work = a.event?.id === "10k" ? 4 : a.event?.id === "5k" ? 3 : 2;
       const rounds = Math.max(3, Math.round(Math.min(10, RUN_ROUNDS[runLevel] * Math.min(1.4, ctx.grow)) * Math.max(0.6, ctx.volume)));
@@ -641,23 +642,23 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       const block = roundTo(Math.min(kind === "mp-run" ? 60 : 40, 15 * ctx.grow) * ctx.volume, 5);
       const m = Math.min(cap, block + 15);
       const effort: Effort = "moderate";
-      return { ...run(m, effort, kind), target: `${m} min with ${block} min ${kind === "mp-run" ? "at marathon pace" : "steady"} in the middle`, met: CARDIO_MET[kind] };
+      return { ...run(m, effort, kind), target: tx("plan:planEngine.minWithMinInThe", { m, block, value: kind === "mp-run" ? "at marathon pace" : "steady" }), met: CARDIO_MET[kind] };
     }
     case "easy-ride": {
       const m = ease(RIDE_EASY[level.ride ?? "1-2"], Math.max(cap, 45));
-      return { exercises: [item("ride-minutes", 1, `${m} min`, 0, "easy")], minutes: m, effort: "easy", target: `${m} min ${EFFORT_WORDS.easy}`, met: CARDIO_MET["easy-ride"] };
+      return { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.min6", { m, easy: EFFORT_WORDS.easy }), met: CARDIO_MET["easy-ride"] };
     }
     case "long-ride": {
       const m = roundTo(Math.min(ctx.longCap, RIDE_LONG[level.ride ?? "1-2"] * eventScale(a.event) * ctx.grow) * ctx.volume, 15);
-      return { exercises: [item("ride-minutes", 1, `${m} min`, 0, "easy")], minutes: m, effort: "easy", target: `${m} min ${EFFORT_WORDS.easy}`, met: CARDIO_MET["long-ride"] };
+      return { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.min6", { m, easy: EFFORT_WORDS.easy }), met: CARDIO_MET["long-ride"] };
     }
     case "tempo-ride": {
       const block = roundTo(Math.min(20, 10 * ctx.grow) * ctx.volume, 5);
-      return { exercises: [item("ride-minutes", 2, `${block} min`, 300, "moderate")], minutes: 25 + block * 2, effort: "moderate", target: `2 x ${block} min steady, 5 min easy between`, met: CARDIO_MET["tempo-ride"] };
+      return { exercises: [item("ride-minutes", 2, tx("plan:planEngine.min7", { block }), 300, "moderate")], minutes: 25 + block * 2, effort: "moderate", target: tx("plan:planEngine.n2XMinSteady5", { block }), met: CARDIO_MET["tempo-ride"] };
     }
     case "hill-repeats":
       // Under 18: at most 5 climbs, so the ride stays within 60 minutes.
-      return { ...intervals("ride-minutes", Math.min(a.age < 18 ? 5 : 8, Math.round(Math.min(8, 4 * ctx.grow) * Math.max(0.6, ctx.volume))), 4, 180, 20), met: CARDIO_MET["hill-repeats"], target: "4 min climbs, hard, roll down easy" };
+      return { ...intervals("ride-minutes", Math.min(a.age < 18 ? 5 : 8, Math.round(Math.min(8, 4 * ctx.grow) * Math.max(0.6, ctx.volume))), 4, 180, 20), met: CARDIO_MET["hill-repeats"], target: tx("plan:planEngine.n4MinClimbsHardRoll") };
     case "swim-technique":
     case "swim-endurance":
     case "open-water": {
@@ -665,22 +666,22 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       const sizeCap = level.size ? SWIM_SIZE_CAP[level.size] : 75;
       const m = kind === "swim-technique" ? Math.min(cap, 30) : roundTo(Math.min(sizeCap, base * eventScale(a.event) * ctx.grow) * ctx.volume, 5);
       const effort: Effort = kind === "swim-technique" ? "easy" : "moderate";
-      return { exercises: [item("swim-minutes", 1, `${m} min`, 0, effort)], minutes: m, effort, target: kind === "swim-technique" ? `${m} min, drills and easy lengths` : `${m} min ${EFFORT_WORDS[effort]}`, met: CARDIO_MET[kind] };
+      return { exercises: [item("swim-minutes", 1, tx("plan:planEngine.min5", { m }), 0, effort)], minutes: m, effort, target: kind === "swim-technique" ? tx("plan:planEngine.minDrillsAndEasyLengths", { m }) : tx("plan:planEngine.min8", { m, value: EFFORT_WORDS[effort] }), met: CARDIO_MET[kind] };
     }
     case "swim-intervals": {
       const rounds = Math.round(Math.min(16, 8 * ctx.grow) * Math.max(0.6, ctx.volume));
-      return { exercises: [item("swim-minutes", rounds, "2 min", 30, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: `${rounds} x 2 min hard, 30 s rest`, met: CARDIO_MET["swim-intervals"] };
+      return { exercises: [item("swim-minutes", rounds, tx("plan:planEngine.n2Min"), 30, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: tx("plan:planEngine.x2MinHard30", { rounds }), met: CARDIO_MET["swim-intervals"] };
     }
     case "brick": {
       const runMin = roundTo(Math.min(30, 10 * ctx.grow) * ctx.volume, 5);
       // Under 18 the whole brick fits in 60 minutes.
       const ride = roundTo(Math.min(a.age < 18 ? YOUTH_MAX_MINUTES - runMin : 120, 40 * ctx.grow) * ctx.volume, 5);
-      const second = noRun ? item("walk-minutes", 1, `${runMin} min`, 0, "moderate") : item("run-minutes", 1, `${runMin} min`, 0, "moderate");
-      return { exercises: [item("ride-minutes", 1, `${ride} min`, 0, "moderate"), second], minutes: ride + runMin, effort: "moderate", target: `${ride} min ride, straight into a ${runMin} min run`, met: CARDIO_MET.brick };
+      const second = noRun ? item("walk-minutes", 1, tx("plan:planEngine.min9", { runMin }), 0, "moderate") : item("run-minutes", 1, tx("plan:planEngine.min9", { runMin }), 0, "moderate");
+      return { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min10", { ride }), 0, "moderate"), second], minutes: ride + runMin, effort: "moderate", target: tx("plan:planEngine.minRideStraightIntoA", { ride, runMin }), met: CARDIO_MET.brick };
     }
     case "conditioning": {
       const rounds = Math.max(4, Math.min(10, Math.round(((Math.min(cap, 40) - 10) * 60) / 150)));
-      return { exercises: [item(modality === "run" ? "conditioning-round" : MODE_ID[modality], rounds, "1 min", 90, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: `${rounds} x 1 min hard, 90 s easy between`, met: CARDIO_MET.conditioning };
+      return { exercises: [item(modality === "run" ? "conditioning-round" : MODE_ID[modality], rounds, tx("plan:planEngine.n1Min"), 90, "hard")], minutes: 10 + Math.round((rounds * 150) / 60), effort: "hard", target: tx("plan:planEngine.x1MinHard90", { rounds }), met: CARDIO_MET.conditioning };
     }
     case "easy-cardio": {
       // Runners run for their level; other cardio by goal.
@@ -688,28 +689,28 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       const m = roundTo(Math.min(cap, goalMinutes) * ctx.volume, 5);
       const id = modality === "run" ? "run-minutes" : MODE_ID[modality];
       const any = a.cardio === "mixed" ? ", any machine you like" : "";
-      return { exercises: [item(id, 1, `${m} min`, 0, "easy")], minutes: m, effort: "easy", target: `${m} min ${EFFORT_WORDS.easy}${any}`, met: MODALITY_MET[modality] };
+      return { exercises: [item(id, 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.min11", { m, easy: EFFORT_WORDS.easy, any }), met: MODALITY_MET[modality] };
     }
     case "mobility": {
       const m = Math.min(cap, 30);
-      return { exercises: [item("mobility-flow", 1, `${m} min`, 0, "easy")], minutes: m, effort: "easy", target: `${m} min, slow and easy`, met: CARDIO_MET.mobility };
+      return { exercises: [item("mobility-flow", 1, tx("plan:planEngine.min5", { m }), 0, "easy")], minutes: m, effort: "easy", target: tx("plan:planEngine.minSlowAndEasy", { m }), met: CARDIO_MET.mobility };
     }
     case "hike":
     case "pack-hike": {
       const m = roundTo(Math.min(ctx.longCap, HIKE_MIN[level.hike ?? "under-3"] * ctx.grow) * ctx.volume, 15);
-      return { exercises: [item("hike-minutes", 1, `${m} min`, 0, "moderate", kind === "pack-hike" ? "Hike with a pack" : "Hike")], minutes: m, effort: "moderate", target: `${m} min on hills${kind === "pack-hike" ? ", with a pack of 5 to 8 kg" : ""}`, met: CARDIO_MET[kind] };
+      return { exercises: [item("hike-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", kind === "pack-hike" ? tx("plan:planEngine.hikeWithAPack") : "Hike")], minutes: m, effort: "moderate", target: tx("plan:planEngine.minOnHills", { m, value: kind === "pack-hike" ? ", with a pack of 5 to 8 kg" : "" }), met: CARDIO_MET[kind] };
     }
     case "stairs": {
       const m = roundTo(Math.min(cap, 30 * ctx.grow) * ctx.volume, 5);
-      return { exercises: [item("walk-minutes", 1, `${m} min`, 0, "moderate", "Stairs or incline walk")], minutes: m, effort: "moderate", target: `${m} min ${EFFORT_WORDS.moderate}`, met: CARDIO_MET.stairs };
+      return { exercises: [item("walk-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", tx("plan:planEngine.stairsOrInclineWalk"))], minutes: m, effort: "moderate", target: tx("plan:planEngine.min12", { m, moderate: EFFORT_WORDS.moderate }), met: CARDIO_MET.stairs };
     }
     case "speed-agility":
-      return { ...intervals("shuttle-run", 8, 1, 60, 15), met: CARDIO_MET["speed-agility"], target: "Sprints and shuttles, full rest between" };
+      return { ...intervals("shuttle-run", 8, 1, 60, 15), met: CARDIO_MET["speed-agility"], target: tx("plan:planEngine.sprintsAndShuttlesFullRest") };
     case "team-training":
-      return { exercises: [item("sport-team", 1, "60 min", 0, "hard")], minutes: 60, effort: "hard", target: "Your team’s session, log it after", met: CARDIO_MET["team-training"] };
+      return { exercises: [item("sport-team", 1, tx("plan:planEngine.n60Min"), 0, "hard")], minutes: 60, effort: "hard", target: tx("plan:planEngine.yourTeamSSessionLog"), met: CARDIO_MET["team-training"] };
     case "grip-carry": {
       const carry = a.equipment === "bodyweight" ? "backpack-carry" : "farmers-carry-distance";
-      return { exercises: [item(carry, 4, "40", 90, "hard"), item("dead-hang", 3, "30", 60, "hard")].filter((e) => exerciseById(e.id)), minutes: 30, effort: "hard", target: "Carries and hangs", met: CARDIO_MET["grip-carry"] };
+      return { exercises: [item(carry, 4, "40", 90, "hard"), item("dead-hang", 3, "30", 60, "hard")].filter((e) => exerciseById(e.id)), minutes: 30, effort: "hard", target: tx("plan:planEngine.carriesAndHangs"), met: CARDIO_MET["grip-carry"] };
     }
   }
 }
@@ -812,7 +813,7 @@ export function eventSlots(event: EventId, phase: Phase, days: number): Slot[] {
       return pick([C("speed-agility"), S("full"), C("conditioning"), C("team-training"), S("full"), C("easy-run")]);
     case "hike": {
       const hike: CardioKind = phase === "base" ? "hike" : "pack-hike";
-      const order: Slot[] = [{ strength: "legs", title: "Legs and core" }, C("stairs"), C(hike), C("easy-cardio"), S("full"), phase === "peak" ? C(hike) : C("stairs")];
+      const order: Slot[] = [{ strength: "legs", title: tx("plan:planEngine.legsAndCore") }, C("stairs"), C(hike), C("easy-cardio"), S("full"), phase === "peak" ? C(hike) : C("stairs")];
       const chosen = pick(order);
       return [...chosen.filter((s) => s.cardio !== hike), ...chosen.filter((s) => s.cardio === hike)];
     }
@@ -838,12 +839,12 @@ function powerliftingDays(phase: Phase, days: number, youth: boolean): Programme
   const acc = (id: string, sets = 3, reps = "8-10") => ({ ...item(id, sets, reps, 90, "moderate"), targetRpe: 7 });
   const mk = (title: string, exercises: ExerciseTemplate[]): ProgrammeDay => ({ id: `pl-${title.toLowerCase().replace(/\s+/g, "-")}`, dayLabel: "Mon", title, estMinutes: 0, load: phase === "taper" ? "moderate" : "high", exercises: exercises.map((e) => ({ ...e, targetRpe: e.sets === p.sets && e.reps === p.reps ? p.rpe : e.targetRpe })) });
   const all = [
-    mk("Squat day", [main("back-squat"), acc("leg-press"), acc("lying-leg-curl"), acc("front-plank", 3, "45")]),
-    mk("Bench day", [main("bench-press"), acc("incline-db"), acc("chest-supported-row"), acc("rope-tricep-pushdown")]),
-    mk("Deadlift day", [main("conv-deadlift"), acc("rdl", 3, "6-8"), acc("lat-pulldown"), acc("hanging-knee-raise", 3, "10")]),
-    mk("Accessory day", [acc("ohp", 3, "6-8"), acc("split-squat"), acc("barbell-row"), acc("face-pull", 3, "12-15")]),
-    mk("Bench day", [main("bench-press"), acc("close-grip-bench"), acc("single-arm-db-row")]),
-    mk("Squat day", [main("back-squat"), acc("hack-squat"), acc("seated-calf-raise")]),
+    mk(tx("plan:planEngine.squatDay"), [main("back-squat"), acc("leg-press"), acc("lying-leg-curl"), acc("front-plank", 3, "45")]),
+    mk(tx("plan:planEngine.benchDay"), [main("bench-press"), acc("incline-db"), acc("chest-supported-row"), acc("rope-tricep-pushdown")]),
+    mk(tx("plan:planEngine.deadliftDay"), [main("conv-deadlift"), acc("rdl", 3, "6-8"), acc("lat-pulldown"), acc("hanging-knee-raise", 3, "10")]),
+    mk(tx("plan:planEngine.accessoryDay"), [acc("ohp", 3, "6-8"), acc("split-squat"), acc("barbell-row"), acc("face-pull", 3, "12-15")]),
+    mk(tx("plan:planEngine.benchDay"), [main("bench-press"), acc("close-grip-bench"), acc("single-arm-db-row")]),
+    mk(tx("plan:planEngine.squatDay"), [main("back-squat"), acc("hack-squat"), acc("seated-calf-raise")]),
   ];
   // Two days: squat and bench, then deadlift and bench.
   const chosen = days <= 2 ? [{ ...all[0]!, exercises: [...all[0]!.exercises.slice(0, 2), main("bench-press")] }, { ...all[2]!, exercises: [...all[2]!.exercises.slice(0, 2), main("bench-press")] }] : all.slice(0, Math.min(6, days));
@@ -920,9 +921,9 @@ export const SESSION_NAMES = {
 
 /** The Goal plans engine's names in this engine's words: “Strength A” is Strength, and jargon becomes a listed name. */
 const GOAL_PLAN_TITLES: Record<string, string> = {
-  "Fight camp rounds": "Conditioning rounds",
-  "Road work": "Easy run",
-  "Running intervals": "Run intervals",
+  get "Fight camp rounds"() { return tx("plan:planEngine.conditioningRounds"); },
+  get "Road work"() { return tx("plan:planEngine.easyRun"); },
+  get "Running intervals"() { return tx("plan:planEngine.runIntervals"); },
   Engine: "Conditioning",
 };
 function plainGoalPlanTitle(title: string): string {
@@ -989,7 +990,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
       if (days.length >= a.days) break;
       if (taken.has(label)) continue;
       const easy = cardioSession("easy-run", { a, grow: 1, volume: w.volume, longCap: 60, index: days.length });
-      days.push({ id: `engine-extra-${label}`, dayLabel: label, title: "Easy run", estMinutes: easy.minutes, load: "low", exercises: easy.exercises });
+      days.push({ id: `engine-extra-${label}`, dayLabel: label, title: tx("plan:planEngine.easyRun"), estMinutes: easy.minutes, load: "low", exercises: easy.exercises });
       taken.add(label);
     }
     parts = days.map((d) => [{ kind: "conditioning", minutes: d.estMinutes, met: d.load === "high" ? 7.5 : 6 }]);
@@ -997,7 +998,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     targetsText = days.map(() => null);
   } else if (info?.family === "powerlifting" && event) {
     days = powerliftingDays(phase ?? "base", a.days, a.age < 18);
-    if (a.equipment !== "gym") notes.push("A meet plan needs a barbell, rack and bench.");
+    if (a.equipment !== "gym") notes.push(tx("plan:planEngine.aMeetPlanNeedsA"));
     for (const d of days) d.estMinutes = estimateSessionMinutes(d.exercises);
     shapeStrength(days, null, days.map(() => a.sessionMinutes));
     parts = days.map((d) => [{ kind: "strength", minutes: estimateSessionMinutes(d.exercises), met: STRENGTH_MET }]);
@@ -1041,7 +1042,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     ]);
     efforts = slots.map((s, i) => (s.cardio ? cardio[i]!.effort : null));
     targetsText = slots.map((s, i) => (s.cardio ? cardio[i]!.target : null));
-    if (slots.some((s) => s.strength && (s.cardio || s.second)) && a.timeSlot === "morning") notes.push("On a shared day, do the second part later if you can. 6 hours apart is ideal.");
+    if (slots.some((s) => s.strength && (s.cardio || s.second)) && a.timeSlot === "morning") notes.push(tx("plan:planEngine.onASharedDayDo"));
   }
 
   // Lay the sessions on weekdays; in an event week, nothing in the last two days before the event.
@@ -1069,8 +1070,8 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
   const training: DailyTargets = trainingDays.length
     ? { kcal: Math.round(avg("kcal") / 10) * 10, protein: avg("protein"), carbs: avg("carbs"), fat: avg("fat"), fibre: 30, sodium: 2800, potassium: 3500, waterMl: Math.round(avg("waterMl") / 50) * 50, caffeineCap: rest.caffeineCap, creatine: 5 }
     : rest;
-  if (a.timeSlot === "evening") notes.push("No caffeine after 14:00 helps you sleep after evening sessions.");
-  if (a.age < 18) notes.push("Under 18: sessions up to 60 minutes, 2 reps in reserve on big lifts, no calorie deficit.");
+  if (a.timeSlot === "evening") notes.push(tx("plan:planEngine.noCaffeineAfter1400"));
+  if (a.age < 18) notes.push(tx("plan:planEngine.under18SessionsUpTo"));
 
   const sessions = kept.map((x) => x.d);
   const sets = weightedSets(sessions.flatMap((d) => d.exercises.filter((e) => exerciseById(e.id)?.type === "strength")));
@@ -1080,7 +1081,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     name: info ? info.name : GOAL_LABELS[goal],
     daysPerWeek: sessions.length,
     deloadEvery,
-    summary: phase ? `${phase[0]!.toUpperCase()}${phase.slice(1)} phase` : deload ? DELOAD_SUMMARY : "Add reps before adding weight",
+    summary: phase ? tx("plan:planEngine.phase", { value: phase[0]!.toUpperCase(), phase: phase.slice(1) }) : deload ? DELOAD_SUMMARY : tx("plan:planEngine.addRepsBeforeAddingWeight"),
     days: sessions,
   };
   return {

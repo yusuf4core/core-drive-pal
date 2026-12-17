@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { energyParts } from "@4core/core/cores";
 import { fmtInt } from "@4core/core/simple";
 import { energyValue } from "@4core/core/units";
@@ -14,8 +15,8 @@ export function EnergyParts({ kcal, kcalTarget, protein, proteinTarget }: { kcal
   const parts = energyParts({ kcal, kcalTarget, protein, proteinTarget });
   const energy = (n: number) => fmtInt(energyValue(n, fmt.units.energy));
   const rows = [
-    { label: "Calories", pct: parts.calories.pct, figure: `${energy(kcal)} of ${energy(kcalTarget)} ${fmt.energyUnit}` },
-    { label: "Protein", pct: parts.protein.pct, figure: `${fmtInt(Math.round(protein))} of ${fmtInt(proteinTarget)} g` },
+    { label: t("screens:components.energyParts.calories"), pct: parts.calories.pct, figure: t("screens:components.energyParts.of", { energy: energy(kcal), energy2: energy(kcalTarget), energyUnit: fmt.energyUnit }) },
+    { label: t("screens:components.energyParts.protein"), pct: parts.protein.pct, figure: t("screens:components.energyParts.ofG", { protein: fmtInt(Math.round(protein)), proteinTarget: fmtInt(proteinTarget) }) },
   ];
   // Both rows share one layout: if one figure would wrap, both go under their labels.
   const layout = useLabelRows(rows.map((r) => ({ label: r.label, value: fmt.hidden ? null : r.figure })));
@@ -25,7 +26,7 @@ export function EnergyParts({ kcal, kcalTarget, protein, proteinTarget }: { kcal
         <View
           key={r.label}
           accessible
-          accessibilityLabel={fmt.hidden ? `${r.label}, ${Math.floor(r.pct)}% of your target` : `${r.label} ${r.figure}`}
+          accessibilityLabel={fmt.hidden ? t("screens:components.energyParts.ofYourTarget", { label: r.label, pct: Math.floor(r.pct) }) : `${r.label} ${r.figure}`}
           style={{ gap: space.sm }}
         >
           <LabelRowLine stacked={layout.stacked}>

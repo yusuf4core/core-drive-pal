@@ -1,5 +1,6 @@
 // The native onboarding flow: the answers a new member gives before they have an account, and the
 // plan and 4 Cores targets built from them. Pure. The web demo's own steps live in onboarding.ts.
+import { t } from "./i18n.ts";
 import type { ActivityLevel, DailyTargets, GoalType, Sex } from "./goals.ts";
 import type { Dob } from "./data.ts";
 import { ageBandDefaults, defaultPendingOnboarding, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
@@ -93,27 +94,27 @@ export const STARTER_NAME = "Starter plan";
 export const STARTER_LINE = "Starter plan, finish setting up to make it yours";
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
-  { id: "beginner", label: "New to it", desc: "Under a year of regular training." },
-  { id: "intermediate", label: "Some experience", desc: "One to three years, comfortable with the main lifts." },
-  { id: "advanced", label: "Experienced", desc: "Three years or more of structured training." },
+  { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.underAYearOfRegular"); } },
+  { id: "intermediate", get label() { return t("plan:onboardingFlow.someExperience"); }, get desc() { return t("plan:onboardingFlow.oneToThreeYearsComfortable"); } },
+  { id: "advanced", get label() { return t("plan:onboardingFlow.experienced"); }, get desc() { return t("plan:onboardingFlow.threeYearsOrMoreOf"); } },
 ];
 
 export const EQUIPMENT_OPTIONS: ReadonlyArray<{ id: Equipment; label: string; desc: string }> = [
-  { id: "gym", label: "Full gym", desc: "Barbells, machines and cables." },
-  { id: "dumbbells", label: "Home dumbbells", desc: "A pair of dumbbells and a bench." },
-  { id: "bodyweight", label: "Bodyweight only", desc: "No kit needed." },
+  { id: "gym", get label() { return t("plan:onboardingFlow.fullGym"); }, get desc() { return t("plan:onboardingFlow.barbellsMachinesAndCables"); } },
+  { id: "dumbbells", get label() { return t("plan:onboardingFlow.homeDumbbells"); }, get desc() { return t("plan:onboardingFlow.aPairOfDumbbellsAnd"); } },
+  { id: "bodyweight", get label() { return t("plan:onboardingFlow.bodyweightOnly"); }, get desc() { return t("plan:onboardingFlow.noKitNeeded"); } },
 ];
 
 export const SEX_OPTIONS: ReadonlyArray<{ id: Sex; label: string }> = [
-  { id: "female", label: "Female" },
-  { id: "male", label: "Male" },
+  { id: "female", get label() { return t("plan:onboardingFlow.female"); } },
+  { id: "male", get label() { return t("plan:onboardingFlow.male"); } },
 ];
 
 export const ACTIVITY_OPTIONS: ReadonlyArray<{ id: ActivityLevel; label: string }> = [
-  { id: "sedentary", label: "Mostly sitting" },
-  { id: "light", label: "On my feet a bit" },
-  { id: "moderate", label: "On my feet a lot" },
-  { id: "active", label: "Physical job" },
+  { id: "sedentary", get label() { return t("plan:onboardingFlow.mostlySitting"); } },
+  { id: "light", get label() { return t("plan:onboardingFlow.onMyFeetABit"); } },
+  { id: "moderate", get label() { return t("plan:onboardingFlow.onMyFeetALot"); } },
+  { id: "active", get label() { return t("plan:onboardingFlow.physicalJob"); } },
 ];
 
 /** Height and weight ranges the profile accepts. */
@@ -225,10 +226,10 @@ export type BirthdayVerdict = { ok: true; dateOfBirth: string; age: number } | {
 /** The birthday question: a real date, and 16 or over (the database refuses younger members). */
 export function checkBirthday(dob: PendingOnboarding["dob"], today: Date = new Date()): BirthdayVerdict {
   const dateOfBirth = parseDateOfBirth(dob.d, dob.m, dob.y);
-  if (!dateOfBirth) return { ok: false, underAge: false, error: "Enter a real date (DD MM YYYY)." };
+  if (!dateOfBirth) return { ok: false, underAge: false, error: t("plan:onboardingFlow.enterARealDateDd") };
   const age = ageOn(dateOfBirth, today);
-  if (age > 110) return { ok: false, underAge: false, error: "Check the year." };
-  if (age < ACCOUNT_MIN_AGE) return { ok: false, underAge: true, error: `4Core is for ages ${ACCOUNT_MIN_AGE} and up.` };
+  if (age > 110) return { ok: false, underAge: false, error: t("plan:onboardingFlow.checkTheYear") };
+  if (age < ACCOUNT_MIN_AGE) return { ok: false, underAge: true, error: t("plan:onboardingFlow.n4coreIsForAgesAnd", { ACCOUNT_MIN_AGE }) };
   return { ok: true, dateOfBirth, age };
 }
 
@@ -239,14 +240,14 @@ export type BodyStatsVerdict =
 /** Sex is needed for the energy maths. Height and weight are optional, but must be in range when given. */
 export function checkBodyStats(a: Pick<OnboardingAnswers, "sex" | "heightCm" | "weightKg">): BodyStatsVerdict {
   const errors: Partial<Record<"sex" | "heightCm" | "weightKg", string>> = {};
-  if (!a.sex) errors.sex = "Choose one. It sets your energy target.";
+  if (!a.sex) errors.sex = t("plan:onboardingFlow.chooseOneItSetsYour");
   const height = a.heightCm.trim() ? Number(a.heightCm) : null;
   const weight = a.weightKg.trim() ? Number(a.weightKg) : null;
   if (height !== null && !(Number.isFinite(height) && height >= HEIGHT_RANGE_CM[0] && height <= HEIGHT_RANGE_CM[1])) {
-    errors.heightCm = `Enter a height from ${HEIGHT_RANGE_CM[0]} to ${HEIGHT_RANGE_CM[1]} cm.`;
+    errors.heightCm = t("plan:onboardingFlow.enterAHeightFromTo", { value: HEIGHT_RANGE_CM[0], value2: HEIGHT_RANGE_CM[1] });
   }
   if (weight !== null && !(Number.isFinite(weight) && weight >= WEIGHT_RANGE_KG[0] && weight <= WEIGHT_RANGE_KG[1])) {
-    errors.weightKg = `Enter a weight from ${WEIGHT_RANGE_KG[0]} to ${WEIGHT_RANGE_KG[1]} kg.`;
+    errors.weightKg = t("plan:onboardingFlow.enterAWeightFromTo", { value: WEIGHT_RANGE_KG[0], value2: WEIGHT_RANGE_KG[1] });
   }
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, heightCm: height === null ? null : Math.round(height * 10) / 10, weightKg: weight === null ? null : Math.round(weight * 10) / 10 };
@@ -303,7 +304,7 @@ const dayKey = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 
 
 /** The event date as typed, checked: at least 2 weeks and at most a year away. */
 export function checkEventDate(e: OnboardingEvent | null, today: Date = new Date()): { ok: true; date: string } | { ok: false; error: string } {
-  if (!e) return { ok: false, error: "Choose an event." };
+  if (!e) return { ok: false, error: t("plan:onboardingFlow.chooseAnEvent") };
   const date = iso(e.date);
   const error = eventDateError(date, dayKey(today));
   return error ? { ok: false, error } : { ok: true, date };
@@ -363,7 +364,7 @@ export function profileGoalOf(a: Pick<PlanAnswers, "goal" | "age">): ProfileGoal
   return a.goal;
 }
 
-const GOAL_PHRASE: Record<PlanGoal, string> = { build: "building muscle", perform: "getting fitter for sport", maintain: "more energy", lean: "better recovery", lose: "losing fat" };
+const GOAL_PHRASE: Record<PlanGoal, string> = { get build() { return t("plan:onboardingFlow.buildingMuscle"); }, get perform() { return t("plan:onboardingFlow.gettingFitterForSport"); }, get maintain() { return t("plan:onboardingFlow.moreEnergy"); }, get lean() { return t("plan:onboardingFlow.betterRecovery"); }, get lose() { return t("plan:onboardingFlow.losingFat"); } };
 
 /** The plan and 4 Cores targets shown before the account step, and saved once it exists. */
 export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Date(), opts: { startDate?: string } = {}): OnboardingResult | null {
@@ -376,12 +377,12 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   const goal = profileGoalOf(answers);
   const sessions = engine.week.filter((d) => d.session);
   const sessionMinutes = Math.round(sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length));
-  const what = answers.event ? `your ${EVENTS[answers.event.id].name.toLowerCase()}` : GOAL_PHRASE[goal];
+  const what = answers.event ? t("plan:onboardingFlow.your", { name: EVENTS[answers.event.id].name.toLowerCase() }) : GOAL_PHRASE[goal];
   const steps = engine.steps ? `, plus ${engine.steps.toLocaleString("en-GB")} steps a day` : "";
   return {
     age: answers.age,
     goal,
-    intro: starter ? `${STARTER_LINE}.` : `Built for ${what}, ${plan.days.length} days a week.`,
+    intro: starter ? `${STARTER_LINE}.` : t("plan:onboardingFlow.builtForDaysAWeek", { what, days: plan.days.length }),
     starter,
     plan,
     preferences: onboardingPlanPreferences(a, answers.age),
@@ -390,10 +391,10 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
     targets,
     week: sessions.map((d) => ({ dayLabel: d.dayLabel, title: d.session!.title, time: d.time, minutes: d.session!.estMinutes, target: d.target })),
     cores: [
-      { id: "energy", name: "Energy", target: `${targets.kcal.toLocaleString("en-GB")} kcal`, detail: `${targets.protein} g protein on training days` },
-      { id: "performance", name: "Performance", target: `${plan.days.length} sessions a week`, detail: `About ${sessionMinutes} min each${steps}` },
-      { id: "hydration", name: "Hydration", target: `${formatLitres(targets.waterMl)} L a day`, detail: "Water and cans both count" },
-      { id: "recovery", name: "Recovery", target: `${SLEEP_GOAL_HOURS} h sleep`, detail: "Plus a daily readiness check" },
+      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString("en-GB") }), detail: t("plan:onboardingFlow.gProteinOnTrainingDays", { protein: targets.protein }) },
+      { id: "performance", name: t("plan:onboardingFlow.performance"), target: t("plan:onboardingFlow.sessionsAWeek", { days: plan.days.length }), detail: t("plan:onboardingFlow.aboutMinEach", { sessionMinutes, steps }) },
+      { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: formatLitres(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAndCansBothCount") },
+      { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t("plan:onboardingFlow.plusADailyReadinessCheck") },
     ],
   };
 }
@@ -450,7 +451,7 @@ export function questionTotal(a: Pick<OnboardingAnswers, "goal"> = { goal: null 
 /** “Step 3 of 7” on a question screen, or null on any other. */
 export function stepLabel(step: OnboardingStep, a: Pick<OnboardingAnswers, "goal">): string | null {
   const n = questionNumber(step, a);
-  return n === null ? null : `Step ${n} of ${questionTotal(a)}`;
+  return n === null ? null : t("plan:onboardingFlow.stepOf", { n, questionTotal: questionTotal(a) });
 }
 
 /**
@@ -717,12 +718,12 @@ export function replacingNeedsAsk(source: "generated" | "edited" | "custom" | nu
 
 /** “What’s your main goal?”: the five goals and Train for an event. Lose fat is left out under 18. */
 export const GOAL_OPTIONS: ReadonlyArray<{ id: EngineGoal; label: string; desc: string }> = [
-  { id: "build", label: "Build muscle", desc: "Lift to grow, with a small surplus and plenty of protein." },
-  { id: "perform", label: "Get fitter for sport", desc: "Strength, power and conditioning, fuelled for sessions." },
-  { id: "maintain", label: "More energy", desc: "Balanced training, daily steps and steady fuel." },
-  { id: "lean", label: "Recover better", desc: "Easier training, sleep first, eating at maintenance." },
-  { id: "lose", label: "Lose fat", desc: "A gentle deficit that keeps your muscle." },
-  { id: "event", label: "Train for an event", desc: "A race, a meet, a fight or a season, with a date." },
+  { id: "build", get label() { return t("plan:onboardingFlow.buildMuscle"); }, get desc() { return t("plan:onboardingFlow.liftToGrowWithA"); } },
+  { id: "perform", get label() { return t("plan:onboardingFlow.getFitterForSport"); }, get desc() { return t("plan:onboardingFlow.strengthPowerAndConditioningFuelled"); } },
+  { id: "maintain", get label() { return t("plan:onboardingFlow.moreEnergy2"); }, get desc() { return t("plan:onboardingFlow.balancedTrainingDailyStepsAnd"); } },
+  { id: "lean", get label() { return t("plan:onboardingFlow.recoverBetter"); }, get desc() { return t("plan:onboardingFlow.easierTrainingSleepFirstEating"); } },
+  { id: "lose", get label() { return t("plan:onboardingFlow.loseFat"); }, get desc() { return t("plan:onboardingFlow.aGentleDeficitThatKeeps"); } },
+  { id: "event", get label() { return t("plan:onboardingFlow.trainForAnEvent"); }, get desc() { return t("plan:onboardingFlow.aRaceAMeetA"); } },
 ];
 
 /** The goals to show for the birthday typed. Until it is a real date, Lose fat stays hidden. */
@@ -733,25 +734,25 @@ export function goalOptionsFor(dob: Dob, today: Date = new Date()): typeof GOAL_
 
 /** Other plain words people search with, so a search lands on the event’s generic name. No brand names. */
 const EVENT_WORDS: Partial<Record<EventId, string>> = {
-  "5k": "5 km run race park",
-  "10k": "10 km run race",
-  "half-marathon": "half 21 km run race",
-  marathon: "42 km run race",
-  ultra: "ultramarathon trail 50 km 100 km run",
-  "tri-sprint": "triathlon swim bike run",
-  "tri-olympic": "triathlon standard swim bike run",
-  "tri-70-3": "triathlon half distance middle",
-  "tri-full": "triathlon long distance",
-  duathlon: "run bike run",
-  "hybrid-race": "fitness race stations sled wall balls",
-  "functional-fitness": "competition games workouts",
-  sportive: "cycling bike ride gran fondo",
-  "open-water-swim": "swim lake sea",
-  "obstacle-race": "mud run",
-  combat: "boxing fight kickboxing mma muay thai bjj judo",
-  powerlifting: "meet squat bench deadlift strength",
-  "team-season": "football rugby netball hockey basketball",
-  "hiking-trek": "hike trek walking mountains altitude",
+  get "5k"() { return t("plan:onboardingFlow.n5KmRunRacePark"); },
+  get "10k"() { return t("plan:onboardingFlow.n10KmRunRace"); },
+  get "half-marathon"() { return t("plan:onboardingFlow.half21KmRunRace"); },
+  get marathon() { return t("plan:onboardingFlow.n42KmRunRace"); },
+  get ultra() { return t("plan:onboardingFlow.ultramarathonTrail50Km100"); },
+  get "tri-sprint"() { return t("plan:onboardingFlow.triathlonSwimBikeRun"); },
+  get "tri-olympic"() { return t("plan:onboardingFlow.triathlonStandardSwimBikeRun"); },
+  get "tri-70-3"() { return t("plan:onboardingFlow.triathlonHalfDistanceMiddle"); },
+  get "tri-full"() { return t("plan:onboardingFlow.triathlonLongDistance"); },
+  get duathlon() { return t("plan:onboardingFlow.runBikeRun"); },
+  get "hybrid-race"() { return t("plan:onboardingFlow.fitnessRaceStationsSledWall"); },
+  get "functional-fitness"() { return t("plan:onboardingFlow.competitionGamesWorkouts"); },
+  get sportive() { return t("plan:onboardingFlow.cyclingBikeRideGranFondo"); },
+  get "open-water-swim"() { return t("plan:onboardingFlow.swimLakeSea"); },
+  get "obstacle-race"() { return t("plan:onboardingFlow.mudRun"); },
+  get combat() { return t("plan:onboardingFlow.boxingFightKickboxingMmaMuay"); },
+  get powerlifting() { return t("plan:onboardingFlow.meetSquatBenchDeadliftStrength"); },
+  get "team-season"() { return t("plan:onboardingFlow.footballRugbyNetballHockeyBasketball"); },
+  get "hiking-trek"() { return t("plan:onboardingFlow.hikeTrekWalkingMountainsAltitude"); },
 };
 
 /** Events whose name or common words match every word typed, in the doc's order. */
@@ -771,33 +772,33 @@ export function eventLevelQuestions(id: EventId): LevelQuestion[] {
 }
 
 export const LEVEL_TITLES: Record<LevelQuestion, string> = {
-  "race-time": "A recent race time",
-  ride: "Your longest ride lately",
-  swim: "How far can you swim now?",
-  hike: "Your longest walk lately",
+  get "race-time"() { return t("plan:onboardingFlow.aRecentRaceTime"); },
+  get ride() { return t("plan:onboardingFlow.yourLongestRideLately"); },
+  get swim() { return t("plan:onboardingFlow.howFarCanYouSwim"); },
+  get hike() { return t("plan:onboardingFlow.yourLongestWalkLately"); },
   size: "How long is the event?",
 };
 
 export const LEVEL_CHOICES: { [K in Exclude<LevelQuestion, "race-time">]: ReadonlyArray<{ id: NonNullable<EventLevel[K]>; label: string }> } = {
   ride: [
-    { id: "under-1", label: "Under an hour" },
-    { id: "1-2", label: "1 to 2 hours" },
-    { id: "over-2", label: "Over 2 hours" },
+    { id: "under-1", get label() { return t("plan:onboardingFlow.underAnHour"); } },
+    { id: "1-2", get label() { return t("plan:onboardingFlow.n1To2Hours"); } },
+    { id: "over-2", get label() { return t("plan:onboardingFlow.over2Hours"); } },
   ],
   swim: [
-    { id: "under-400", label: "Under 400 m" },
-    { id: "400-1500", label: "400 m to 1.5 km" },
-    { id: "over-1500", label: "Over 1.5 km" },
+    { id: "under-400", get label() { return t("plan:onboardingFlow.under400M"); } },
+    { id: "400-1500", get label() { return t("plan:onboardingFlow.n400MTo15"); } },
+    { id: "over-1500", get label() { return t("plan:onboardingFlow.over15Km"); } },
   ],
   hike: [
-    { id: "under-3", label: "Under 3 hours" },
-    { id: "3-6", label: "3 to 6 hours" },
-    { id: "full-day", label: "A full day" },
+    { id: "under-3", get label() { return t("plan:onboardingFlow.under3Hours"); } },
+    { id: "3-6", get label() { return t("plan:onboardingFlow.n3To6Hours"); } },
+    { id: "full-day", get label() { return t("plan:onboardingFlow.aFullDay"); } },
   ],
   size: [
-    { id: "short", label: "Short" },
-    { id: "mid", label: "Middle" },
-    { id: "long", label: "Long" },
+    { id: "short", get label() { return t("plan:onboardingFlow.short"); } },
+    { id: "mid", get label() { return t("plan:onboardingFlow.middle"); } },
+    { id: "long", get label() { return t("plan:onboardingFlow.long"); } },
   ],
 };
 
@@ -805,8 +806,8 @@ export const LEVEL_CHOICES: { [K in Exclude<LevelQuestion, "race-time">]: Readon
 export const RACE_DISTANCES: ReadonlyArray<{ km: number; label: string }> = [
   { km: 5, label: "5K" },
   { km: 10, label: "10K" },
-  { km: 21.1, label: "Half" },
-  { km: 42.2, label: "Marathon" },
+  { km: 21.1, get label() { return t("plan:onboardingFlow.half"); } },
+  { km: 42.2, get label() { return t("plan:onboardingFlow.marathon"); } },
 ];
 
 /** A race time as typed (“25:30” or “1:52:10”) in seconds, or null. */
@@ -829,7 +830,7 @@ export function formatRaceTime(seconds: number): string {
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-export const SESSION_LENGTH_OPTIONS: ReadonlyArray<{ id: SessionLength; label: string }> = SESSION_LENGTHS.map((m) => ({ id: m, label: `${m} min` }));
+export const SESSION_LENGTH_OPTIONS: ReadonlyArray<{ id: SessionLength; label: string }> = SESSION_LENGTHS.map((m) => ({ id: m, label: t("plan:onboardingFlow.min", { m }) }));
 
 /** The session lengths offered: up to 60 minutes under 18 (and until the birthday is real). */
 export function sessionLengthsFor(dob: Dob, today: Date = new Date()): typeof SESSION_LENGTH_OPTIONS {

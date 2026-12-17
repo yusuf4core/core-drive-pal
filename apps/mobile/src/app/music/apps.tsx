@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { AUDIO_APPS, capabilityLine, type AudioAppId } from "@4core/core/music-player";
 import { router } from "expo-router";
 import { Check } from "lucide-react-native";
@@ -30,7 +31,7 @@ export default function AudioAppsScreen() {
   };
 
   return (
-    <SheetScreen title="Audio apps" subtitle="Choose the app you listen with.">
+    <SheetScreen title={t("screens:music.apps.audioApps")} subtitle={t("screens:music.apps.chooseTheAppYouListen")}>
       <View style={{ gap: space.sm }}>
         {AUDIO_APPS.map((a) => {
           const here = installed === null || installed.includes(a.id);
@@ -48,8 +49,8 @@ export default function AudioAppsScreen() {
           );
         })}
       </View>
-      <Text variant="caption" tone="muted">4Core shows what is playing. It never saves what you listen to.</Text>
-      {music.active === "spotify" && music.connected ? <Button label="Disconnect Spotify" variant="ghost" onPress={() => void disconnectApp("spotify")} /> : null}
+      <Text variant="caption" tone="muted">{t("screens:music.apps.n4coreShowsWhatIsPlaying")}</Text>
+      {music.active === "spotify" && music.connected ? <Button label={t("screens:music.apps.disconnectSpotify")} variant="ghost" onPress={() => void disconnectApp("spotify")} /> : null}
     </SheetScreen>
   );
 }
