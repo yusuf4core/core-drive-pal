@@ -73,6 +73,12 @@ bunx expo install <package>
   with nothing to click, and no auth redirect URLs are allowed. `bun run auth:config` applies the code
   length, branded templates (`packages/api/src/email-templates.ts`) and redirect settings.
 - `apps/mobile/tests/copy.test.ts` fails on em dashes or emoji in the mobile source.
+- Languages (`docs/languages.md`): every member-facing word is in `packages/core/languages/en-GB/<namespace>.json`, read
+  with `t("namespace:key")` (`@/lib/i18n` in the app, `i18n.ts` in core), whole sentences with `{{slots}}` and
+  `_one`/`_other` plurals. `tests/hard-coded-text.test.ts` fails on new hard-coded text. Dates and numbers through
+  `formatDate`, `formatNumber`, `weekdayName` or `locale()`, never `"en-GB"` written in. Layouts use start and end;
+  pointing icons come from `@/ui`. The picker hides while English (UK) is the only language. Profile > Developer >
+  Language tools has the pseudo-language and Force right to left in development builds.
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - Google sign-in is native (`@react-native-google-signin/google-signin`), ID token to `signInWithIdToken`
   (`src/lib/social-sign-in.ts`, rules in `packages/core/src/social-sign-in.ts`). A new Google account has no profile
