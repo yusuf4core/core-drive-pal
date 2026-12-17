@@ -76,7 +76,7 @@ export function GroupDot({ colour, size = 44, name }: { colour: string; size?: n
 function GroupRow({ group: g }: { group: GroupSummary }) {
   const c = useColours();
   return (
-    <Card onPress={() => router.push({ pathname: "/squad/group/[id]", params: { id: g.id } })} accessibilityLabel={t("screens:squad.groupsTab.members", { name: g.name, groupSize: groupSize(g.members), value: g.leaderName ? `, led by ${g.leaderName}` : "" })} style={{ padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.md }}>
+    <Card onPress={() => router.push({ pathname: "/squad/group/[id]", params: { id: g.id } })} accessibilityLabel={(g.leaderName ? t("screens:squad.groupsTab.membersLedBy", { name: g.name, groupSize: groupSize(g.members), leaderName: g.leaderName }) : t("screens:squad.groupsTab.membersNone", { name: g.name, groupSize: groupSize(g.members) }))} style={{ padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.md }}>
       <GroupDot colour={g.colour} name={g.name} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{g.name}</Text>

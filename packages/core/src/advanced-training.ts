@@ -4,7 +4,7 @@ import { t as tx } from "./i18n.ts";
 import { canonicalExerciseId } from "./exercises.ts";
 import { MUSCLE_LABEL } from "./train.ts";
 import { PLAN_MUSCLES, weightedSets, type PlanMuscle } from "./training-plan.ts";
-import { DELOAD_SUMMARY } from "./plan-engine.ts";
+import { DELOAD_SUMMARIES } from "./plan-engine.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type Programme, type WorkoutEntry } from "./programmes.ts";
 import { countsReps, rirFor } from "./workout-session.ts";
 
@@ -100,10 +100,10 @@ export function weeklySetsByMuscle(programme: Pick<Programme, "days">): Array<{ 
 }
 
 /** "12 sets", "about 7 sets" for half sets. */
-export const weeklySetsText = (sets: number): string => tx("plan:advancedTraining.set", { count: Math.round(sets), value: Number.isInteger(sets) ? "" : "about " });
+export const weeklySetsText = (sets: number): string => (Number.isInteger(sets) ? tx("plan:advancedTraining.setNone", { count: Math.round(sets) }) : tx("plan:advancedTraining.setAbout", { count: Math.round(sets) }));
 
 /** Whether this week's plan is a deload week. */
-export const isDeloadWeek = (programme: Pick<Programme, "summary">): boolean => programme.summary === DELOAD_SUMMARY;
+export const isDeloadWeek = (programme: Pick<Programme, "summary">): boolean => DELOAD_SUMMARIES().includes(programme.summary);
 
 /** Guidance for a set planned to failure (0 RIR), in either mode. Null for any other set. */
 export function failureGuidance(t: { id: string; name: string; targetRpe: number }, view: "plain" | "advanced"): string | null {

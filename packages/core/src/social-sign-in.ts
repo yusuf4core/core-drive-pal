@@ -32,7 +32,7 @@ export function providerFirstName(givenName: string | null | undefined, fullName
 /** Words for the person, by outcome. Null when nothing needs saying. */
 export function socialSignInMessage(step: SocialSignInStep, provider: SocialProvider): string | null {
   if (step !== "finish-profile") return null;
-  return t("errors:socialSignIn.yourAccountIsNewTo", { value: provider === "google" ? "Google" : "Apple" });
+  return (provider === "google" ? t("errors:socialSignIn.yourAccountIsNewToGoogle") : t("errors:socialSignIn.yourAccountIsNewToApple"));
 }
 
 /** How onboarding ended for an account that has no profile yet. */

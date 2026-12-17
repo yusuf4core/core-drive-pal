@@ -203,7 +203,7 @@ export function friendsLeaderboard(
       weeklyXp: f.weeklyXp,
       isUser: false,
     })),
-    { id: "self", name: tx("squad:social.you", { value: user.name.split(" ")[0] ?? "You" }), initials: user.initials, weeklyXp: user.weeklyXp, isUser: true },
+    { id: "self", name: tx("squad:social.you", { value: user.name.split(" ")[0] ?? tx("squad:social.youFallback") }), initials: user.initials, weeklyXp: user.weeklyXp, isUser: true },
   ];
   return list
     .sort((a, b) => b.weeklyXp - a.weeklyXp || a.name.localeCompare(b.name))

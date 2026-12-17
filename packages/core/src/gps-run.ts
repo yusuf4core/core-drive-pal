@@ -475,7 +475,7 @@ export type SplitRow = { label: string; time: string; fastest: boolean };
 /** The splits of a saved session, for the summary: "Km 3, 5:02". The fastest is marked when there are two or more. */
 export function splitRows(c: Pick<CardioSummary, "splits">): SplitRow[] {
   const best = c.splits.length > 1 ? Math.min(...c.splits.map((s) => s.timeSec)) : -1;
-  return c.splits.map((s) => ({ label: `${s.unit === "mi" ? "Mile" : "Km"} ${s.km}`, time: formatGpsPace(s.timeSec), fastest: s.timeSec === best }));
+  return c.splits.map((s) => ({ label: tx(s.unit === "mi" ? "train:gpsRun.splitMile" : "train:gpsRun.splitKm", { n: s.km }), time: formatGpsPace(s.timeSec), fastest: s.timeSec === best }));
 }
 
 /** Distance, time and pace of a saved session in the member's unit, for its summary and share card. */

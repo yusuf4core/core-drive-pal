@@ -11,8 +11,8 @@ export const CAPTION_MAX = 500;
 export const TITLE_MAX = 80;
 export const COMMENT_MAX = 300;
 
-export const KEEP_FRIENDLY = "That message wasn’t sent. Keep it friendly.";
-export const NO_CONTACT_DETAILS = "Under 18s can’t share phone numbers, emails, handles or links.";
+export const KEEP_FRIENDLY = t("errors:squad.keepFriendly");
+export const NO_CONTACT_DETAILS = t("errors:squad.noContactDetails");
 
 /** Shown to someone whose words suggest they may hurt themself. Free, UK, at any hour. */
 export const SUPPORT_NOTE = {
@@ -173,7 +173,7 @@ export type HeldKind = keyof typeof HELD_COPY;
 
 /** Under 16s can't post photos, whatever their settings say. */
 export const PHOTOS_MIN_AGE = 16;
-export const NO_PHOTOS_UNDER_16 = "Photos can be shared from 16.";
+export const NO_PHOTOS_UNDER_16 = t("errors:squad.noPhotosUnder16");
 
 // ---------------------------------------------------------------- The moderation queue
 
@@ -199,9 +199,9 @@ const authorName = (name: string | null | undefined) => (name && name.trim()) ||
 export function confirmAction(action: "delete" | "suspend", item: { kind: string; memberName: string | null }): { title: string; body: string; button: string } {
   const name = item.memberName?.trim();
   if (action === "delete") {
-    return { title: t("squad:moderation.delete2", { value: name ? `${name}’s` : "this", kindName: kindName(item.kind) }), body: t("squad:moderation.itComesDownForEveryone"), button: t("squad:moderation.delete") };
+    return { title: (name ? t("squad:moderation.delete2S", { kindName: kindName(item.kind), name }) : t("squad:moderation.delete2This", { kindName: kindName(item.kind) })), body: t("squad:moderation.itComesDownForEveryone"), button: t("squad:moderation.delete") };
   }
-  return { title: t("squad:moderation.suspendForDays", { value: name || "this account", SUSPEND_DAYS }), body: t("squad:moderation.theyCanTPostComment"), button: t("squad:moderation.suspend") };
+  return { title: t("squad:moderation.suspendForDays", { value: name || t("squad:moderation.suspendForDaysFallback"), SUSPEND_DAYS }), body: t("squad:moderation.theyCanTPostComment"), button: t("squad:moderation.suspend") };
 }
 
 /**

@@ -66,7 +66,12 @@
     "logged": "Logged",
     "trainedTogether": "Trained together",
     "ofUsEachWithOur": "{{n}} of us, each with our own workout.",
-    "trainedTogether2": "Trained together."
+    "trainedTogether2": "Trained together.",
+    "completeFallback": "Workout",
+    "nextWeekMovesMeUpTop": "Top {{up}} next week moves me up.",
+    "nextWeekMovesMeUpFirstPlace": "First place next week moves me up.",
+    "loadTimesReps": "{{load}} × {{reps}}",
+    "loadTimesSeconds": "{{load}} × {{reps}} sec"
   },
   "wrapped": {
     "stillToCome": "Still to come",

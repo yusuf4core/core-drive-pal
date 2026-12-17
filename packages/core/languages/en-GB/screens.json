@@ -127,7 +127,9 @@
       "youAndAreFriends": "You and {{firstName}} are friends.",
       "thatRequestHasGone": "That request has gone.",
       "decline": "Decline",
-      "cancelRequest": "Cancel request"
+      "cancelRequest": "Cancel request",
+      "xpDayStreakNudgedYou": "{{spokenPlace}}. {{value}}, {{weeklyXp}} XP, {{streak}} day streak, nudged you",
+      "xpDayStreakNone": "{{spokenPlace}}. {{value}}, {{weeklyXp}} XP, {{streak}} day streak"
     },
     "challengeCard": {
       "withFriends": "With friends",
@@ -178,7 +180,9 @@
       "youReInvited": "You’re invited",
       "join": "Join",
       "youReIn": "You’re in {{name}}.",
-      "decline": "Decline"
+      "decline": "Decline",
+      "membersLedBy": "{{name}}, {{groupSize}} members, led by {{leaderName}}",
+      "membersNone": "{{name}}, {{groupSize}} members"
     },
     "postCard": {
       "showToFriends": "Show to friends",
@@ -242,7 +246,10 @@
       "of": "of",
       "to": "{{text}} to {{tier}}",
       "xp": "{{weeklyXp}} XP",
-      "xp2": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP{{value}}"
+      "xp2": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP{{value}}",
+      "xp2MovingUp": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP, moving up",
+      "xp2MovingDown": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP, moving down",
+      "xp2None": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP"
     },
     "squadOff": {
       "squadIsOff": "Squad is off",
@@ -329,7 +336,8 @@
       "bothNeedAHealthApp": "{{how}} Both need a health app connected.",
       "n7DaysFromWhenThey": "7 days from when they accept. Both of you get {{finish}} XP for finishing, and the winner {{win}} more. Only the counts are shared. Up to {{ONE_ON_ONE_ACTIVE_MAX}} at a time.",
       "who": "Who",
-      "addAFriendFirst": "Add a friend first."
+      "addAFriendFirst": "Add a friend first.",
+      "sentHas48HoursToFallback": "They"
     },
     "chatId": {
       "chat": "Chat",
@@ -410,7 +418,13 @@
       "xp2": "{{weeklyXp}} XP",
       "challenges": "Challenges",
       "startOne": "Start one",
-      "noChallengeThisWeekStart": "No challenge this week. Start one for the group."
+      "noChallengeThisWeekStart": "No challenge this week. Start one for the group.",
+      "xpRunsTheGroup": "{{spokenPlace}}. {{value}}, runs the group{{value3}}, {{weeklyXp}} XP",
+      "xpNone": "{{spokenPlace}}. {{value}}{{value3}}, {{weeklyXp}} XP",
+      "xpRunsTheGroupGroupLeader": "{{spokenPlace}}. {{value}}, runs the group, Group leader, {{weeklyXp}} XP",
+      "xpRunsTheGroupNone": "{{spokenPlace}}. {{value}}, runs the group, {{weeklyXp}} XP",
+      "xpNoneGroupLeader": "{{spokenPlace}}. {{value}}, Group leader, {{weeklyXp}} XP",
+      "xpNoneNone": "{{spokenPlace}}. {{value}}, {{weeklyXp}} XP"
     },
     "groupInvite": {
       "invite": "Invite",
@@ -432,7 +446,8 @@
       "openGroup": "Open group",
       "noGroupWithThatCode": "No group with that code",
       "checkTheCodeWithWhoever": "Check the code with whoever sent it.",
-      "askSomeoneInTheGroup": "Ask someone in the group for its code or link."
+      "askSomeoneInTheGroup": "Ask someone in the group for its code or link.",
+      "youReInFallback": "the group"
     },
     "groupNew": {
       "saved": "Saved.",
@@ -1042,7 +1057,9 @@
       "reps": "Reps",
       "reps2": "{{label}}, reps",
       "n1To10": "1 to 10",
-      "aRoughGuideNotA": "A rough guide, not a test."
+      "aRoughGuideNotA": "A rough guide, not a test.",
+      "weightInPounds": "{{label}}, weight in pounds",
+      "weightInKilograms": "{{label}}, weight in kilograms"
     },
     "bestLifts": {
       "savedYourMapIsUpdated": "Saved. Your map is updated.",
@@ -1104,7 +1121,11 @@
       "behindAfterAMissedSession": "Behind after a missed session.",
       "soFarYourPlanHas": "{{capital}} so far. Your plan has none for this muscle.",
       "yourPlanHasNoSets": "Your plan has no sets for this muscle this week.",
-      "exercisesToTry": "Exercises to try"
+      "exercisesToTry": "Exercises to try",
+      "setNone_one": "{{count}} set",
+      "setNone_other": "{{count}} sets",
+      "setAbout_one": "About {{count}} set",
+      "setAbout_other": "About {{count}} sets"
     },
     "photosAdd": {
       "savedOnThisPhoneOnly": "Saved on this phone only.",
@@ -1369,7 +1390,8 @@
       "addsAWorkoutFromA": "Adds a workout from a connected watch or app",
       "seeTheSummary": "See the summary",
       "endSession": "End session",
-      "leaveSession": "Leave session"
+      "leaveSession": "Leave session",
+      "startMyFallback": "session"
     },
     "indoor": {
       "logged": "{{label}} logged",
@@ -1653,7 +1675,9 @@
       "ml": "{{v}} ml",
       "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a core.",
       "typedFlOz": "{{value}} fl oz",
-      "typedMl": "{{value}} ml"
+      "typedMl": "{{value}} ml",
+      "customAmountFlOz": "Custom amount (fl oz)",
+      "customAmountMl": "Custom amount (ml)"
     },
     "weight": {
       "logWeight": "Log weight",
@@ -1772,7 +1796,9 @@
       "restedFor": " · Rested {{clock}}",
       "restingFor": " · Resting {{clock}}",
       "setSpoken": "{{set}}: {{detail}}",
-      "setSpokenDone": "{{set}}: {{detail}}, done"
+      "setSpokenDone": "{{set}}: {{detail}}, done",
+      "byDecrease": "Decrease {{label}} by {{step}}",
+      "byIncrease": "Increase {{label}} by {{step}}"
     },
     "swap": {
       "swapExercise": "Swap exercise",
@@ -1827,7 +1853,9 @@
       "setAboutMin_one": "{{count}} set · about {{estimateSessionMinutes}} min",
       "setAboutMin_other": "{{count}} sets · about {{estimateSessionMinutes}} min",
       "addExercise": "Add exercise",
-      "yourPlan": "Your plan"
+      "yourPlan": "Your plan",
+      "removeFallback": "this session",
+      "remove3Fallback": "session"
     },
     "event": {
       "trainForAnEvent": "Train for an event",
@@ -1908,7 +1936,9 @@
       "editThisPlan": "Edit this plan",
       "startABlankPlan": "Start a blank plan",
       "aBlankPlanIsYours": "A blank plan is yours to fill: you pick every day and exercise.",
-      "yourOwnPlansStillGet": "Your own plans still get suggested weights and progression from your history."
+      "yourOwnPlansStillGet": "Your own plans still get suggested weights and progression from your history.",
+      "daysAWeekActive": "{{name}}, {{label}}, {{daysPerWeek}} days a week, active",
+      "daysAWeekSwitchToThis": "{{name}}, {{label}}, {{daysPerWeek}} days a week. Switch to this plan"
     }
   },
   "run": {
@@ -1985,7 +2015,13 @@
       "resumeWorkout": "Resume workout",
       "startWorkout": "Start workout",
       "aboutOf1rm": "About {{pct}}% of 1RM{{value}}",
-      "e1rmLogASetOf": "e1RM: log a set of 10 reps or fewer to see it"
+      "e1rmLogASetOf": "e1RM: log a set of 10 reps or fewer to see it",
+      "aboutMinExerciseSet_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} set · {{loadLabel}}",
+      "aboutMinExerciseSet_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} set · {{loadLabel}}",
+      "aboutMinExerciseSets_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} sets · {{loadLabel}}",
+      "aboutMinExerciseSets_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} sets · {{loadLabel}}",
+      "aboutOf1rmAbout": "About {{pct}}% of 1RM: about {{part1}}",
+      "aboutOf1rmNone": "About {{pct}}% of 1RM"
     }
   },
   "settings": {
@@ -2000,7 +2036,10 @@
       "privacyPolicy": "Privacy policy",
       "openSourceLicences": "Open-source licences",
       "theCode4coreIsBuilt": "The code 4Core is built with",
-      "n4coreIsMadeBy4core": "4Core is made by 4Core Nutrition Ltd in Cambridge, UK."
+      "n4coreIsMadeBy4core": "4Core is made by 4Core Nutrition Ltd in Cambridge, UK.",
+      "version2Fallback": "unknown",
+      "version2Build": "Version {{value}}, build {{build}}",
+      "version2None": "Version {{value}}"
     },
     "account": {
       "canTUnlink": "Can’t unlink",
@@ -2042,7 +2081,8 @@
       "deletingYourAccount": "Deleting your account",
       "deleteAccount": "Delete account",
       "yourAccountClosesStraightAway": "Your account closes straight away and you’re signed out on every device.",
-      "providerEmail": "Email and password"
+      "providerEmail": "Email and password",
+      "signOutThenSignInFallback": "this email"
     },
     "appearance": {
       "appearance": "Appearance",
@@ -2349,7 +2389,9 @@
       "allowNotificationsInSettingsTo": "Allow notifications in Settings to get the reminder.",
       "keepPhotosOnThisPhone": "Keep photos on this phone only",
       "newPhotosAreNotUploaded": "New photos are not uploaded. They are lost if you lose the phone.",
-      "photosAreOnlyEverSeen": "Photos are only ever seen by you. They are never shown on Squad, leagues or share cards, and never used for analysis."
+      "photosAreOnlyEverSeen": "Photos are only ever seen by you. They are never shown on Squad, leagues or share cards, and never used for analysis.",
+      "sameAsNutritionFemale": "Same as nutrition (female)",
+      "sameAsNutritionMale": "Same as nutrition (male)"
     },
     "report": {
       "sending": "Sending",

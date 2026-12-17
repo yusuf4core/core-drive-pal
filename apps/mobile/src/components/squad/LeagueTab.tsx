@@ -133,7 +133,7 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
       disabled={!open}
       accessible
       accessibilityRole={open ? "button" : undefined}
-      accessibilityLabel={t("screens:squad.leagueTab.xp2", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp, value: zone === "up" ? ", moving up" : zone === "down" ? ", moving down" : "" })}
+      accessibilityLabel={(zone === "up" ? t("screens:squad.leagueTab.xp2MovingUp", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }) : zone === "down" ? t("screens:squad.leagueTab.xp2MovingDown", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }) : t("screens:squad.leagueTab.xp2None", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }))}
       style={({ pressed }) => ({ backgroundColor: ground ?? c.surface, borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, borderWidth: 2, borderColor: m.isMe ? c.accentText : "transparent", backgroundColor: m.isMe ? c.surface : "transparent" }}>

@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 export type Flavour = "citrus" | "berry" | "tropical";
 export type Stim = "high" | "low" | "non";
 export type Sku = { id: string; flavour: Flavour; stim: Stim; name: string; img: string; caffeine: number; launched: boolean };
@@ -60,14 +61,14 @@ export type RewardKind = "can" | "founders" | "sixpack" | "raffle";
 export type Reward = { at: number; kind: RewardKind; title: string; desc: string };
 
 export function rewardAt(at: number, foundersClaimed: number): Reward {
-  if (at === 50) return { at, kind: "can", title: "One can, your choice", desc: "Gifted. Pick any launched SKU." };
+  if (at === 50) return { at, kind: "can", title: t("fuel:data.rewards.canTitle"), desc: t("fuel:data.rewards.canDesc") };
   if (at === 300)
     return foundersClaimed >= 300
-      ? { at, kind: "sixpack", title: "6-pack, your mix", desc: "Founders slots are gone. Mix any 6 from the launched range." }
-      : { at, kind: "founders", title: "Founders Package", desc: `All 9 SKUs. First 300 members only. ${300 - foundersClaimed} slots left.` };
+      ? { at, kind: "sixpack", title: t("fuel:data.rewards.sixpackTitle"), desc: t("fuel:data.rewards.sixpackDesc") }
+      : { at, kind: "founders", title: t("fuel:data.rewards.foundersTitle"), desc: t("fuel:data.rewards.foundersDesc", { left: 300 - foundersClaimed }) };
   if (isRaffle(at))
-    return { at, kind: "raffle", title: "Quarterly raffle entry", desc: "A month’s supply of 4Core. One entry per draw, extras roll over. Next draw 31 December." };
-  return { at, kind: "can", title: "One can, your choice", desc: at === 500 ? "Then another at every 200 points." : "" };
+    return { at, kind: "raffle", title: t("fuel:data.rewards.raffleTitle"), desc: t("fuel:data.rewards.raffleDesc") };
+  return { at, kind: "can", title: t("fuel:data.rewards.canTitle"), desc: at === 500 ? t("fuel:data.rewards.everyTwoHundred") : "" };
 }
 
 export const isRaffle = (t: number) => t > 0 && t % 1000 === 0;
@@ -104,19 +105,18 @@ export function claimableList(points: number, claimed: number[], foundersClaimed
 
 export function nextCopy(points: number, founders: number) {
   const n = nextReward(points, founders);
-  const name = n.kind === "founders" ? "the Founders Package" : n.kind === "raffle" ? "a raffle entry" : n.kind === "sixpack" ? "a 6-pack" : "a free can";
-  const extra = n.kind === "founders" ? ` ${300 - founders} of 300 founders slots left.` : "";
-  return `${n.scans} scan${n.scans === 1 ? "" : "s"} to ${name}.${extra}`;
+  const kind = n.kind === "founders" || n.kind === "raffle" || n.kind === "sixpack" ? n.kind : "can";
+  return n.kind === "founders" ? t(`fuel:data.next.${kind}Founders`, { count: n.scans, left: 300 - founders }) : t(`fuel:data.next.${kind}`, { count: n.scans });
 }
 
 /* ---------- Caffeine ---------- */
 export const PURPLE = "#5802ae";
 export function caffeineState(total: number) {
   if (total >= 400)
-    return { color: "#eb0448", chip: "over guideline", msg: `${total - 400} mg over the 400 mg daily guideline for adults. No more caffeine today.` };
+    return { color: "#eb0448", chip: t("fuel:data.caffeine.chipOver"), msg: t("fuel:data.caffeine.over", { mg: total - 400 }) };
   if (total >= 300)
-    return { color: "#ef6003", chip: "caution", msg: `${400 - total} mg left before the 400 mg daily guideline for adults. Skip caffeine for the rest of today.` };
-  return { color: PURPLE, chip: "in range", msg: `${400 - total} mg left before the 400 mg daily guideline for adults.` };
+    return { color: "#ef6003", chip: t("fuel:data.caffeine.chipCaution"), msg: t("fuel:data.caffeine.caution", { mg: 400 - total }) };
+  return { color: PURPLE, chip: t("fuel:data.caffeine.chipInRange"), msg: t("fuel:data.caffeine.inRange", { mg: 400 - total }) };
 }
 export const WEEK_FIXED = [180, 360, 0, 180, 180, 0];
 

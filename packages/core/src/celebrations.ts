@@ -107,7 +107,7 @@ export function mayCelebrate(x: { route: string; liveWorkout: boolean; summary: 
   return CALM.has(x.route);
 }
 
-const STREAK_BODY: Record<CelebratedStreak, string> = { 7: "A full week of showing up.", 30: "A month of showing up.", 100: "100 days of showing up.", 365: "A year of showing up." };
+const streakBody = (days: CelebratedStreak): string => tx(`game:celebrations.streakBody.d${days}`);
 
 export type CelebrationLook = { eyebrow: string; title: string; body: string; confetti: boolean; tier: LeagueTier | null };
 
@@ -119,7 +119,7 @@ export function celebrationText(x: Celebration, badge: (code: string) => { name:
     case "level":
       return { eyebrow: tx("game:celebrations.levelUp"), title: tx("game:celebrations.level", { level: x.level }), body: x.newTitle ? tx("game:celebrations.newTitle", { title: x.title }) : x.title, confetti: true, tier: null };
     case "streak":
-      return { eyebrow: tx("game:celebrations.streak"), title: STREAK_MILESTONES.find((m) => m.days === x.days)?.title ?? tx("game:celebrations.dayStreak", { days: x.days }), body: STREAK_BODY[x.days], confetti: true, tier: null };
+      return { eyebrow: tx("game:celebrations.streak"), title: STREAK_MILESTONES.find((m) => m.days === x.days)?.title ?? tx("game:celebrations.dayStreak", { days: x.days }), body: streakBody(x.days), confetti: true, tier: null };
     case "badges": {
       const found = x.codes.map((code) => badge(code) ?? { name: code, how: "" });
       return found.length === 1

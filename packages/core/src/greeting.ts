@@ -26,9 +26,9 @@ export function greetingPart(hour: number): GreetingPart {
 
 /** "Good morning, Sam", or "Good morning" with no first name. Uses the Date's local time. */
 export function greeting(now: Date, firstName?: string | null): string {
-  const words = WORDS[greetingPart(now.getHours())];
+  const part = greetingPart(now.getHours());
   const name = firstName?.trim();
-  return name ? `${words}, ${name}` : words;
+  return name ? t(`common:greeting.${part}Name`, { name }) : WORDS[part];
 }
 
 /** Milliseconds from now until the greeting next changes (the next 03:00, 12:00 or 17:00, local). */

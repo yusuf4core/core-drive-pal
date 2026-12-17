@@ -123,7 +123,7 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
   const { weekStart } = useWeekSetting();
   const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
   const remove = () =>
-    Alert.alert(tx("screens:plan.edit.remove", { value: day.title || "this session" }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
+    Alert.alert(tx("screens:plan.edit.remove", { value: day.title || tx("screens:plan.edit.removeFallback") }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
       { text: tx("screens:plan.edit.cancel"), style: "cancel" },
       { text: tx("screens:plan.edit.remove2"), style: "destructive", onPress: () => updateDraft((p) => removeDay(p, day.id)) },
     ]);
@@ -134,7 +134,7 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
           <TextField label={tx("screens:plan.edit.session")} value={day.title} onChangeText={(t) => updateDraft((p) => renameDay(p, day.id, t))} maxLength={40} />
         </View>
         {canRemove ? (
-          <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={tx("screens:plan.edit.remove3", { value: day.title || "session" })} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+          <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={tx("screens:plan.edit.remove3", { value: day.title || tx("screens:plan.edit.remove3Fallback") })} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
             <Trash2 size={20} color={c.danger} />
           </Pressable>
         ) : null}

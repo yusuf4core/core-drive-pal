@@ -122,7 +122,7 @@ export function leagueResultText(r: Omit<LeagueResult, "weekKey">): { title: str
   if (r.outcome === "promoted") return { title: t("game:leagueWeek.youReUpTo", { to }), body: t("game:leagueWeek.in", { finishedText: finishedText(r), tier: r.tier }) };
   if (r.outcome === "stayed") return { title: t("game:leagueWeek.youHeld", { to, finishedText: finishedText(r) }), body: t("game:leagueWeek.aNewWeekHasStarted") };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
-  return { title: t("game:leagueWeek.backTo", { to }), body: t("game:leagueWeek.nextWeekMovesYouUp", { value: up > 1 ? `Top ${up}` : "First place" }) };
+  return { title: t("game:leagueWeek.backTo", { to }), body: (up > 1 ? t("game:leagueWeek.nextWeekMovesYouUpTop", { up }) : t("game:leagueWeek.nextWeekMovesYouUpFirstPlace")) };
 }
 
 /** "Ends in 3 days", "Ends in 5 hours". */

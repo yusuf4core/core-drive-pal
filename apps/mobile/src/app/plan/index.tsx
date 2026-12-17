@@ -81,7 +81,7 @@ export default function PlansScreen() {
         <Card
           key={p.planId}
           onPress={p.active ? undefined : () => switchTo(p.planId, p.name)}
-          accessibilityLabel={t("screens:plan.index.daysAWeek", { name: p.name, label: p.label, daysPerWeek: p.daysPerWeek, value: p.active ? ", active" : ". Switch to this plan" })}
+          accessibilityLabel={(p.active ? t("screens:plan.index.daysAWeekActive", { name: p.name, label: p.label, daysPerWeek: p.daysPerWeek }) : t("screens:plan.index.daysAWeekSwitchToThis", { name: p.name, label: p.label, daysPerWeek: p.daysPerWeek }))}
           style={{ padding: space.lg, borderWidth: p.active ? 2 : 0, borderColor: c.accent }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>

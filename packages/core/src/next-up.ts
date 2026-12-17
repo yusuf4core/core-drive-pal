@@ -11,6 +11,15 @@ import { addDays } from "./goal-phases.ts";
 import { MONDAY_WEEK, weekPosition, weekWindow, type WeekSetting } from "./week-start.ts";
 
 export type NextUpWhen = "Today" | "Tomorrow" | "Catch up" | "Next week" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+const WHEN_KEYS: Record<NextUpWhen, string> = {
+  Today: "today", Tomorrow: "tomorrow", "Catch up": "catchUp", "Next week": "nextWeek", Monday: "monday", Tuesday: "tuesday",
+  Wednesday: "wednesday", Thursday: "thursday", Friday: "friday", Saturday: "saturday", Sunday: "sunday",
+};
+/** When the next session is, in words: the codes above are never shown as they are. */
+export function nextUpWhenLabel(when: NextUpWhen): string {
+  return t(`plan:nextUp.when.${WHEN_KEYS[when]}`);
+}
+
 export type NextUp = { day: ProgrammeDay; when: NextUpWhen; isToday: boolean; doneThisWeek: number; sessionsThisWeek: number; todayDone: boolean };
 
 const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -57,7 +66,7 @@ export function nextUpSession(prog: Programme, workouts: Array<Pick<WorkoutEntry
 /** The line under Next up: the week so far, or when the plan starts, never “0 of 0 done”. */
 export function nextUpLine(next: Pick<NextUp, "doneThisWeek" | "sessionsThisWeek" | "when">, planName: string): string {
   if (next.sessionsThisWeek > 0) return t("plan:nextUp.ofDoneThisWeek", { planName, doneThisWeek: next.doneThisWeek, sessionsThisWeek: next.sessionsThisWeek });
-  return t("plan:nextUp.yourPlanStarts", { planName, value: next.when === "Tomorrow" ? "tomorrow" : "next week" });
+  return (next.when === "Tomorrow" ? t("plan:nextUp.yourPlanStartsTomorrow", { planName }) : t("plan:nextUp.yourPlanStartsNextWeek", { planName }));
 }
 
 export type SessionSummary = { kind: "cardio" | "strength"; title: string; detail: string };

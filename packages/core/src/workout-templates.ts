@@ -89,7 +89,7 @@ export function templateSummary(t: Pick<WorkoutTemplate, "exercises">): string {
   const n = t.exercises.length;
   const sets = t.exercises.reduce((sum, e) => sum + e.sets, 0);
   if (!n) return tx("plan:workoutTemplates.noExercisesYet");
-  return tx("plan:workoutTemplates.exerciseAboutMin", { count: n, sets, value: sets === 1 ? "set" : "sets", estimateSessionMinutes: estimateSessionMinutes(t.exercises) });
+  return (sets === 1 ? tx("plan:workoutTemplates.exerciseAboutMinSet", { count: n, sets, estimateSessionMinutes: estimateSessionMinutes(t.exercises) }) : tx("plan:workoutTemplates.exerciseAboutMinSets", { count: n, sets, estimateSessionMinutes: estimateSessionMinutes(t.exercises) }));
 }
 
 /** Keeps a stored template safe to use: known shape, sensible numbers. */

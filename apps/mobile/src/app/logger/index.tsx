@@ -427,7 +427,7 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
     <Pressable
       onPress={() => { haptic.selection(); onChange(Math.max(0, Math.round((value + dir * step) * 100) / 100)); }}
       accessibilityRole="button"
-      accessibilityLabel={tx("screens:logger.index.by", { value: dir < 0 ? "Decrease" : "Increase", label, step })}
+      accessibilityLabel={(dir < 0 ? tx("screens:logger.index.byDecrease", { label, step }) : tx("screens:logger.index.byIncrease", { label, step }))}
       hitSlop={6}
       style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 })}
     >

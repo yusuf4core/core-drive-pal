@@ -56,7 +56,7 @@ export default function MuscleDetail() {
       {r && r.basis === "volume" ? (
         <View style={{ gap: space.sm }}>
           <SectionLabel>{t("screens:progress.muscleRegion.training")}</SectionLabel>
-          <Text>{t("screens:progress.muscleRegion.set", { count: Math.round(r.weeklySets), value: Number.isInteger(r.weeklySets) ? "" : "About " })} {" "}{t("screens:progress.muscleRegion.aWeekOnAverageOver")}</Text>
+          <Text>{(Number.isInteger(r.weeklySets) ? t("screens:progress.muscleRegion.setNone", { count: Math.round(r.weeklySets) }) : t("screens:progress.muscleRegion.setAbout", { count: Math.round(r.weeklySets) }))} {" "}{t("screens:progress.muscleRegion.aWeekOnAverageOver")}</Text>
         </View>
       ) : null}
 

@@ -57,7 +57,7 @@ export default function AccountScreen() {
   const provider = (p: "google" | "apple") => {
     const found = has(p);
     if (found) return unlink(found);
-    Alert.alert(t("screens:settings.account.link", { value: PROVIDER_LABEL[p] }), t("screens:settings.account.signOutThenSignIn", { value: PROVIDER_LABEL[p], value2: session?.user.email ?? "this email" }));
+    Alert.alert(t("screens:settings.account.link", { value: PROVIDER_LABEL[p] }), t("screens:settings.account.signOutThenSignIn", { value: PROVIDER_LABEL[p], value2: session?.user.email ?? t("screens:settings.account.signOutThenSignInFallback") }));
   };
 
   const exportData = async () => {

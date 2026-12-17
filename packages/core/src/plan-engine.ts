@@ -1,6 +1,6 @@
 // The plan engine: onboarding answers in, a training week and daily targets out. Pure. The rules and their sources are
 // in docs/PLAN_ENGINE.md; this file is that document as code.
-import { t as tx } from "./i18n.ts";
+import { LANGUAGES, t as tx, translate } from "./i18n.ts";
 import { sessionLengthNote } from "./session-length.ts";
 import { EXERCISES, exerciseById } from "./exercises.ts";
 import { addDays, layOutWeeks, mondayOf, type Phase, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
@@ -610,7 +610,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
   const run = (min: number, effort: Effort, title: string): Built =>
     noRun
       ? { exercises: [item("ride-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort)], minutes: min, effort, target: tx("plan:planEngine.min2", { min, value: EFFORT_WORDS[effort] }), met: CARDIO_MET["easy-ride"] }
-      : { exercises: [item("run-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort, runName(min))], minutes: min, effort, target: tx("plan:planEngine.min3", { min, value: EFFORT_WORDS[effort], value2: km(min) ? `, about ${km(min)} km` : "" }), met: CARDIO_MET[title as CardioKind] ?? 8 };
+      : { exercises: [item("run-minutes", 1, tx("plan:planEngine.min", { min }), 0, effort, runName(min))], minutes: min, effort, target: (km(min) ? tx("plan:planEngine.min3AboutKm", { min, value: EFFORT_WORDS[effort], part1: km(min) }) : tx("plan:planEngine.min3None", { min, value: EFFORT_WORDS[effort] })), met: CARDIO_MET[title as CardioKind] ?? 8 };
   const intervals = (id: string, rounds: number, work: number, rest: number, warm: number): Built => {
     const minutes = warm + Math.round((rounds * (work * 60 + rest)) / 60);
     return { exercises: [item(id, rounds, tx("plan:planEngine.min4", { work }), rest, "hard")], minutes, effort: "hard", target: tx("plan:planEngine.xMinHardSEasy", { rounds, work, rest }), met: CARDIO_MET.intervals };
@@ -642,7 +642,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
       const block = roundTo(Math.min(kind === "mp-run" ? 60 : 40, 15 * ctx.grow) * ctx.volume, 5);
       const m = Math.min(cap, block + 15);
       const effort: Effort = "moderate";
-      return { ...run(m, effort, kind), target: tx("plan:planEngine.minWithMinInThe", { m, block, value: kind === "mp-run" ? "at marathon pace" : "steady" }), met: CARDIO_MET[kind] };
+      return { ...run(m, effort, kind), target: (kind === "mp-run" ? tx("plan:planEngine.minWithMinInTheAtMarathonPace", { m, block }) : tx("plan:planEngine.minWithMinInTheSteady", { m, block })), met: CARDIO_MET[kind] };
     }
     case "easy-ride": {
       const m = ease(RIDE_EASY[level.ride ?? "1-2"], Math.max(cap, 45));
@@ -698,7 +698,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
     case "hike":
     case "pack-hike": {
       const m = roundTo(Math.min(ctx.longCap, HIKE_MIN[level.hike ?? "under-3"] * ctx.grow) * ctx.volume, 15);
-      return { exercises: [item("hike-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", kind === "pack-hike" ? tx("plan:planEngine.hikeWithAPack") : "Hike")], minutes: m, effort: "moderate", target: tx("plan:planEngine.minOnHills", { m, value: kind === "pack-hike" ? ", with a pack of 5 to 8 kg" : "" }), met: CARDIO_MET[kind] };
+      return { exercises: [item("hike-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", kind === "pack-hike" ? tx("plan:planEngine.hikeWithAPack") : "Hike")], minutes: m, effort: "moderate", target: (kind === "pack-hike" ? tx("plan:planEngine.minOnHillsWithAPack", { m }) : tx("plan:planEngine.minOnHillsNone", { m })), met: CARDIO_MET[kind] };
     }
     case "stairs": {
       const m = roundTo(Math.min(cap, 30 * ctx.grow) * ctx.volume, 5);
@@ -924,7 +924,7 @@ const GOAL_PLAN_TITLES: Record<string, string> = {
   get "Fight camp rounds"() { return tx("plan:planEngine.conditioningRounds"); },
   get "Road work"() { return tx("plan:planEngine.easyRun"); },
   get "Running intervals"() { return tx("plan:planEngine.runIntervals"); },
-  Engine: "Conditioning",
+  get Engine() { return tx("plan:planEngine.conditioning"); },
 };
 function plainGoalPlanTitle(title: string): string {
   const t = title.replace(/ [AB]$/, "");
@@ -1081,7 +1081,7 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
     name: info ? info.name : GOAL_LABELS[goal],
     daysPerWeek: sessions.length,
     deloadEvery,
-    summary: phase ? tx("plan:planEngine.phase", { value: phase[0]!.toUpperCase(), phase: phase.slice(1) }) : deload ? DELOAD_SUMMARY : tx("plan:planEngine.addRepsBeforeAddingWeight"),
+    summary: phase ? tx("plan:planEngine.phase", { value: phase[0]!.toUpperCase(), phase: phase.slice(1) }) : deload ? tx("plan:planEngine.deloadSummary") : tx("plan:planEngine.addRepsBeforeAddingWeight"),
     days: sessions,
   };
   return {
@@ -1102,7 +1102,9 @@ export function buildEnginePlan(a0: PlanAnswers, opts: BuildOptions): EnginePlan
 }
 
 /** A deload week's programme summary, which is how the app knows the week is one. */
-export const DELOAD_SUMMARY = "Lighter week: fewer sets, same weights";
+export const DELOAD_SUMMARY = tx("plan:planEngine.deloadSummary");
+/** The deload summary in every language, so a plan made in one is still recognised after a switch. */
+export const DELOAD_SUMMARIES = (): string[] => LANGUAGES.map((l) => translate(l.code, "plan:planEngine.deloadSummary"));
 
 /** “Mon: Upper. Tue: rest.” for tests and the design document. */
 export function weekLine(plan: EnginePlan): string {

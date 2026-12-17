@@ -354,7 +354,15 @@
     "under18SessionsUpTo": "Under 18: sessions up to 60 minutes, 2 reps in reserve on big lifts, no calorie deficit.",
     "phase": "{{value}}{{phase}} phase",
     "addRepsBeforeAddingWeight": "Add reps before adding weight",
-    "lighterWeekFewerSetsSame": "Lighter week: fewer sets, same weights"
+    "lighterWeekFewerSetsSame": "Lighter week: fewer sets, same weights",
+    "min3AboutKm": "{{min}} min {{value}}, about {{part1}} km",
+    "min3None": "{{min}} min {{value}}",
+    "minWithMinInTheAtMarathonPace": "{{m}} min with {{block}} min at marathon pace in the middle",
+    "minWithMinInTheSteady": "{{m}} min with {{block}} min steady in the middle",
+    "minOnHillsWithAPack": "{{m}} min on hills, with a pack of 5 to 8 kg",
+    "minOnHillsNone": "{{m}} min on hills",
+    "deloadSummary": "Lighter week: fewer sets, same weights",
+    "conditioning": "Conditioning"
   },
   "advancedTraining": {
     "repsInReserveRir": "Reps in reserve (RIR)",
@@ -375,7 +383,11 @@
     "set_one": "{{value}}{{count}} set",
     "set_other": "{{value}}{{count}} sets",
     "lastSetToFailureStop": "Last set to failure. Stop when form breaks.",
-    "lastSetAsManyGood": "Last set: as many good reps as you can. Stop when your form slips."
+    "lastSetAsManyGood": "Last set: as many good reps as you can. Stop when your form slips.",
+    "setNone_one": "{{count}} set",
+    "setNone_other": "{{count}} sets",
+    "setAbout_one": "about {{count}} set",
+    "setAbout_other": "about {{count}} sets"
   },
   "benchmarks": {
     "twelveMinuteRounds": "Twelve-minute rounds",
@@ -387,7 +399,9 @@
     "fiveMinuteBike": "Five-minute bike",
     "asManyCaloriesAsYou": "As many calories as you can in 5 minutes.",
     "sameAsYourFirst": "Same as your first",
-    "sinceYourFirst": "{{value}} {{unitAmount}} since your first"
+    "sinceYourFirst": "{{value}} {{unitAmount}} since your first",
+    "sinceYourFirstUp": "Up {{unitAmount}} since your first",
+    "sinceYourFirstDown": "Down {{unitAmount}} since your first"
   },
   "nextUp": {
     "ofDoneThisWeek": "{{planName}}. {{doneThisWeek}} of {{sessionsThisWeek}} done this week.",
@@ -397,7 +411,23 @@
     "aboutMin2": "{{distance}} · about {{estMinutes}} min",
     "exercise_one": "{{count}} exercise",
     "exercise_other": "{{count}} exercises",
-    "min": "{{estMinutes}} min"
+    "min": "{{estMinutes}} min",
+    "yourPlanStartsTomorrow": "{{planName}}. Your plan starts tomorrow.",
+    "yourPlanStartsNextWeek": "{{planName}}. Your plan starts next week.",
+    "when": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "catchUp": "Catch up",
+      "nextWeek": "Next week",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "tomorrowLower": "tomorrow"
+    }
   },
   "onboarding": {
     "buildMuscle": "Build muscle",
@@ -542,7 +572,11 @@
     "long": "Long",
     "half": "Half",
     "marathon": "Marathon",
-    "min": "{{m}} min"
+    "min": "{{m}} min",
+    "starterName": "Starter plan",
+    "starterLine": "Starter plan, finish setting up to make it yours",
+    "freeLine": "Free to use. No card needed.",
+    "howLongIsTheEvent": "How long is the event?"
   },
   "planEditor": {
     "session": "Session {{fromCharCode}}",
@@ -600,6 +634,13 @@
     "myWorkout": "My workout",
     "noExercisesYet": "No exercises yet",
     "exerciseAboutMin_one": "{{count}} exercise · {{sets}} {{value}} · about {{estimateSessionMinutes}} min",
-    "exerciseAboutMin_other": "{{count}} exercises · {{sets}} {{value}} · about {{estimateSessionMinutes}} min"
+    "exerciseAboutMin_other": "{{count}} exercises · {{sets}} {{value}} · about {{estimateSessionMinutes}} min",
+    "exerciseAboutMinSet_one": "{{count}} exercise · {{sets}} set · about {{estimateSessionMinutes}} min",
+    "exerciseAboutMinSet_other": "{{count}} exercises · {{sets}} set · about {{estimateSessionMinutes}} min",
+    "exerciseAboutMinSets_one": "{{count}} exercise · {{sets}} sets · about {{estimateSessionMinutes}} min",
+    "exerciseAboutMinSets_other": "{{count}} exercises · {{sets}} sets · about {{estimateSessionMinutes}} min"
+  },
+  "bandShortfall": {
+    "upgrade": "A resistance band is the cheapest upgrade. It costs a few pounds and gives you real rows and curls."
   }
 }

@@ -22,7 +22,7 @@ export default function ProgressSettings() {
   return (
     <Screen header={<Header title={t("screens:settings.progress.progress")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.progress.back")} onPress={() => router.back()} />} />}>
       <ListGroup title={t("screens:settings.progress.bodyDiagram")}>
-        <ListRow label={t("screens:settings.progress.sameAsNutrition", { value: fromNutrition === "female" ? "female" : "male" })} selected={body === null} onPress={() => change({ body_map: null })} />
+        <ListRow label={(fromNutrition === "female" ? t("screens:settings.progress.sameAsNutritionFemale") : t("screens:settings.progress.sameAsNutritionMale"))} selected={body === null} onPress={() => change({ body_map: null })} />
         <ListRow label={t("screens:settings.progress.male")} selected={body === "male"} onPress={() => change({ body_map: "male" })} />
         <ListRow label={t("screens:settings.progress.female")} selected={body === "female"} onPress={() => change({ body_map: "female" })} />
       </ListGroup>

@@ -25,7 +25,7 @@ export default function JoinGroup() {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
         router.back();
-        toast(t("screens:squad.groupJoin.youReIn", { value: g?.name ?? "the group" }));
+        toast(t("screens:squad.groupJoin.youReIn", { value: g?.name ?? t("screens:squad.groupJoin.youReInFallback") }));
         setTimeout(() => router.push({ pathname: "/squad/group/[id]", params: { id: r.id } }), 350);
       },
       onError: (e) => toast(e.message, "error"),

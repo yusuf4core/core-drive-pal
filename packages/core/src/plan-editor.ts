@@ -21,7 +21,7 @@ export function rpeFromRir(rir: number): number {
 }
 
 /** A blank plan: three sessions on Monday, Wednesday and Friday. */
-export function blankPlan(id: string, name = "My plan"): Programme {
+export function blankPlan(id: string, name = t("plan:planEditor.myPlan")): Programme {
   const days = [1, 3, 5].map((wd, i) => ({ id: `${id}-d${i + 1}`, dayLabel: WEEKDAY_SHORT[wd - 1]!, title: t("plan:planEditor.session", { fromCharCode: String.fromCharCode(65 + i) }), estMinutes: 0, load: "moderate" as const, exercises: [] }));
   return { id, goal: "build", name, daysPerWeek: days.length, deloadEvery: 6, summary: t("plan:planEditor.yourOwnPlan"), days };
 }

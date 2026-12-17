@@ -115,7 +115,7 @@ export function bestSetText(e: LoggedExercise, unit: WeightUnit = "kg"): string 
   if (type === "time" || type === "cardio" || type === "intervals") return t("share:shareCards.sec", { reps: s.reps });
   if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return t("share:shareCards.rep", { count: s.reps });
   const load = isAssistedExercise(meta) ? t("share:shareCards.assist", { weightValue: weightValue(s.weightKg, unit, unit === "lb" ? 1 : 2), unit }) : formatTrackedWeight(s.weightKg, type, false, unit);
-  return `${load} × ${s.reps}${type === "loaded-time" ? " sec" : ""}`;
+  return t(type === "loaded-time" ? "share:shareCards.loadTimesSeconds" : "share:shareCards.loadTimesReps", { load, reps: s.reps });
 }
 
 /** The same exercise logged twice counts once. */
@@ -217,7 +217,7 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     firstName: shareName(firstName, age),
     title: w.title,
     date: shareDate(w.date),
-    done: t("share:shareCards.complete", { value: activity ?? "Workout" }),
+    done: t("share:shareCards.complete", { value: activity ?? t("share:shareCards.completeFallback") }),
     stats,
     prs: w.prs.map((p) => prInUnit(p, units.weight)),
     exercises: list.map((e) => ({ name: e.name, sets: t("share:shareCards.set", { count: working(e).length }), best: bestSetText(e, units.weight) })),
@@ -242,7 +242,7 @@ export function leagueShare(r: Omit<LeagueResult, "weekKey"> & { weekKey?: strin
   if (r.outcome === "promoted") return { ...said, title: t("share:shareCards.upTo", { tier }), body: t("share:shareCards.in", { finishedText: finishedText(r), tier: r.tier }) };
   if (r.outcome === "stayed") return { ...said, title: t("share:shareCards.held", { tier }), body: `${finishedText(r)}.` };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
-  return { ...said, title: t("share:shareCards.backTo", { tier }), body: t("share:shareCards.nextWeekMovesMeUp", { value: up > 1 ? `Top ${up}` : "First place" }) };
+  return { ...said, title: t("share:shareCards.backTo", { tier }), body: (up > 1 ? t("share:shareCards.nextWeekMovesMeUpTop", { up }) : t("share:shareCards.nextWeekMovesMeUpFirstPlace")) };
 }
 
 /** A settled 1v1, as the member would share it. The two counts only: never the friend's name, food, body or health data. */

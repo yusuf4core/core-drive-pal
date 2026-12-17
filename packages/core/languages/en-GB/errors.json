@@ -21,7 +21,8 @@
     "screen": "Screen: {{value}}",
     "screenshot": "Screenshot: {{value}}",
     "member": "Member: {{memberId}}",
-    "report": "Report: {{id}}, {{createdAt}}"
+    "report": "Report: {{id}}, {{createdAt}}",
+    "rateLimited": "You’ve sent a lot of reports. Try again later."
   },
   "emailCode": {
     "resendCodeInS": "Resend code in {{secondsLeft}} s",
@@ -42,7 +43,9 @@
     "signInIsnTSwitched": "{{name}} sign-in isn’t switched on yet.",
     "youMustBe16Or": "You must be 16 or over to use 4Core.",
     "couldnTSignInWith": "Couldn’t sign in with {{name}}. Try again, or use your email.",
-    "couldnTFinishYourAccount": "Couldn’t finish your account. Try again."
+    "couldnTFinishYourAccount": "Couldn’t finish your account. Try again.",
+    "yourAccountIsNewToGoogle": "Your Google account is new to 4Core. Answer a few questions to finish.",
+    "yourAccountIsNewToApple": "Your Apple account is new to 4Core. Answer a few questions to finish."
   },
   "data": {
     "fuel": {
@@ -129,6 +132,15 @@
     },
     "postId": {
       "thatDidnTWorkCheck": "That didn’t work. Check your connection."
+    },
+    "tooManyMessages": "That’s a lot of messages. Take a breather and try again soon.",
+    "keepFriendly": "That message wasn’t sent. Keep it friendly.",
+    "noContactDetails": "Under 18s can’t share phone numbers, emails, handles or links.",
+    "noPhotosUnder16": "Photos can be shared from 16.",
+    "safety": {
+      "eatingDisorder": "That wasn’t shared. Squad keeps talk about food and bodies safe for everyone.",
+      "weightCut": "That wasn’t shared. Squad doesn’t share extreme weight-cut methods.",
+      "drugs": "That wasn’t shared. Selling or promoting steroids and banned substances isn’t allowed."
     }
   },
   "onboarding": {

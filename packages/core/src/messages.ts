@@ -7,7 +7,7 @@ import { t as tx } from "./i18n.ts";
 export const MESSAGE_MAX = 500;
 /** Messages a member may send in an hour, across all chats. */
 export const MESSAGES_AN_HOUR = 60;
-export const TOO_MANY_MESSAGES = "That’s a lot of messages. Take a breather and try again soon.";
+export const TOO_MANY_MESSAGES = tx("errors:squad.tooManyMessages");
 
 export type ChatKind = "direct" | "group";
 export type MessageKind = "text" | "nudge" | "cheer" | "train";

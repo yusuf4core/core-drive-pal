@@ -53,7 +53,7 @@ export function deletionAlertText(x: { userId: string; step: DeletionStep; error
   return [
     tx("common:account.deletingAccountStoppedAtThe", { userId: x.userId, step: x.step, DELETE_ATTEMPTS }),
     tx("common:account.error", { error: x.error }),
-    tx("common:account.doneSoFarFileDeleted", { count: x.filesDeleted, value: x.authUserGone ? "deleted" : "not deleted yet" }),
+    (x.authUserGone ? tx("common:account.doneSoFarFileDeletedDeleted", { count: x.filesDeleted }) : tx("common:account.doneSoFarFileDeletedNotDeletedYet", { count: x.filesDeleted })),
     "",
     tx("common:account.theMemberWasToldTo"),
     tx("common:account.deleteTheirFoldersInThe"),

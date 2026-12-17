@@ -11,7 +11,7 @@ export const RECOVERY_READY = 60;
 export const RECOVERY_SHARE = { sleep: 0.65, readiness: 0.35 } as const;
 
 /** What fills the Energy core, as the Fuel card and the Energy sheet both say it. */
-export const ENERGY_FILLS = "Calories and protein fill your Energy core.";
+export const ENERGY_FILLS = t("fuel:cores.energyFills");
 
 export type CoreId = "energy" | "performance" | "hydration" | "recovery";
 
@@ -58,7 +58,7 @@ export function canFluidMl(log: Pick<LogEntry, "kind" | "qty">[]): number {
 
 export function formatSleep(hours: number): string {
   const mins = Math.max(0, Math.round(hours * 60));
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  return t("fuel:cores.sleep", { hours: Math.floor(mins / 60), minutes: mins % 60 });
 }
 
 export function formatLitres(ml: number): string {
@@ -104,7 +104,7 @@ export function energyParts(input: Pick<CoreInputs, "kcal" | "kcalTarget" | "pro
 /** “Over by 450 kcal”, in the member’s energy unit. Null when not far enough over to say. */
 export function energyOverNote(overKcal: number, unit: EnergyUnit): string | null {
   if (!(overKcal > 0)) return null;
-  return t("fuel:cores.overBy", { energyValue: energyValue(overKcal, unit).toLocaleString("en-GB"), value: unit === "kj" ? "kJ" : "kcal" });
+  return (unit === "kj" ? t("fuel:cores.overByKj", { energyValue: energyValue(overKcal, unit).toLocaleString("en-GB") }) : t("fuel:cores.overByKcal", { energyValue: energyValue(overKcal, unit).toLocaleString("en-GB") }));
 }
 
 export function buildCores(input: CoreInputs): CoreDatum[] {

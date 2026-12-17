@@ -55,7 +55,11 @@
     "hasGoneUp": "has gone up",
     "hasGoneDownSlowly": "has gone down slowly",
     "hasGoneDown": "has gone down",
-    "yourWeightFor2Weeks": "Your weight {{moved}} for 2 weeks, so we’ve {{value}} your calories by {{kcal}} kcal."
+    "yourWeightFor2Weeks": "Your weight {{moved}} for 2 weeks, so we’ve {{value}} your calories by {{kcal}} kcal.",
+    "yourWeightFor2WeeksRaised": "Your weight {{moved}} for 2 weeks, so we’ve raised your calories by {{kcal}} kcal.",
+    "yourWeightFor2WeeksLowered": "Your weight {{moved}} for 2 weeks, so we’ve lowered your calories by {{kcal}} kcal.",
+    "question": "How does your body usually respond?",
+    "info": "These labels are a rough guide, not science. We use your answer to set your starting calories. After 2 to 3 weeks of weigh-ins, your targets adjust to how your body actually responds."
   },
   "tracking": {
     "min": "{{v}} min",
@@ -106,7 +110,9 @@
     "swimming": "Swimming",
     "done": "{{title}} done.",
     "done2": "{{label}} done: {{gpsDistance}} {{unit}}",
-    "km": "{{value}} km"
+    "km": "{{value}} km",
+    "splitMile": "Mile {{n}}",
+    "splitKm": "Km {{n}}"
   },
   "activities": {
     "easy": "Easy",
@@ -143,7 +149,9 @@
     "minutesOrMoreCountsAs": "{{need}} minutes or more counts as {{title}}. This counts as {{value}}% of it.",
     "underMinutesCountsAsPart": "Under {{FULL_ACTIVITY_MINUTES}} minutes counts as part of a session.",
     "anExtraSessionItCounts": "An extra session. It counts towards your week.",
-    "itCountsTowardsYourTraining": "It counts towards your training."
+    "itCountsTowardsYourTraining": "It counts towards your training.",
+    "metAtKgYourSavedWeight": "{{met}} MET at {{kg}} kg, your saved weight.",
+    "metAtKgATypicalWeight": "{{met}} MET at {{kg}} kg, a typical weight until you save yours."
   },
   "train": {
     "yourPlanStartsTomorrow_one": "Your plan starts tomorrow",
@@ -170,7 +178,11 @@
     "n1Pr": "1 PR",
     "prs": "{{prs}} PRs",
     "set_one": "{{count}} set",
-    "set_other": "{{count}} sets"
+    "set_other": "{{count}} sets",
+    "dayAWeekAboutMinA_one": "{{count}} day a week, about {{avgMinutes}} min a session.",
+    "dayAWeekAboutMinA_other": "{{count}} days a week, about {{avgMinutes}} min a session.",
+    "dayAWeekNone_one": "{{count}} day a week.",
+    "dayAWeekNone_other": "{{count}} days a week."
   },
   "strengthStandards": {
     "squatBenchPressAndDeadlift": "Squat, bench press and deadlift",
@@ -214,7 +226,19 @@
     "keepItComfortableStopThe": "Keep it comfortable. Stop the painful exercise and try a swap.",
     "keepTheSameTargetsLast": "Keep the same targets. Last session felt just right.",
     "n25KgAfterLast": "{{value}} 2.5 kg after last session felt {{value2}}.",
-    "n1RepAfterLastSession": "{{value}} 1 rep after last session felt {{value2}}."
+    "n1RepAfterLastSession": "{{value}} 1 rep after last session felt {{value2}}.",
+    "n25KgAfterLastUp": "Up 2.5 kg after last session felt {{value2}}.",
+    "n25KgAfterLastDown": "Down 2.5 kg after last session felt {{value2}}.",
+    "n25KgAfterLastUpEasy": "Up 2.5 kg after last session felt easy.",
+    "n25KgAfterLastUpHard": "Up 2.5 kg after last session felt hard.",
+    "n25KgAfterLastDownEasy": "Down 2.5 kg after last session felt easy.",
+    "n25KgAfterLastDownHard": "Down 2.5 kg after last session felt hard.",
+    "n1RepAfterLastSessionAdd": "Add 1 rep after last session felt {{value2}}.",
+    "n1RepAfterLastSessionDrop": "Drop 1 rep after last session felt {{value2}}.",
+    "n1RepAfterLastSessionAddEasy": "Add 1 rep after last session felt easy.",
+    "n1RepAfterLastSessionAddHard": "Add 1 rep after last session felt hard.",
+    "n1RepAfterLastSessionDropEasy": "Drop 1 rep after last session felt easy.",
+    "n1RepAfterLastSessionDropHard": "Drop 1 rep after last session felt hard."
   },
   "workoutCredit": {
     "performance": "Performance {{value}}%",
@@ -338,7 +362,9 @@
     "estimateFromYourAboutKg": "Estimate from your {{label}}: {{name}} about {{value}} kg for {{reps}}.",
     "enterTheAddedWeightOr": "Enter the added weight, or 0.",
     "enterAWeightInKg": "Enter a weight in kg.",
-    "enter1ToReps": "Enter 1 to {{MAX_REPS_FOR_1RM}} reps."
+    "enter1ToReps": "Enter 1 to {{MAX_REPS_FOR_1RM}} reps.",
+    "volumeBasisNote": "Based on your training, not a strength test",
+    "notEnoughData": "Log 2 weeks of training to see this"
   },
   "exerciseLibrary": {
     "repsKgHelp": "{{reps}} reps · {{weightKg}} kg help",
@@ -437,7 +463,8 @@
     "sets": "{{SECONDARY_WEIGHT}} sets",
     "aWarmUp": "A warm-up",
     "notCounted": "Not counted",
-    "halfSetsAreRoundedSo": "Half sets are rounded, so you may see “about”."
+    "halfSetsAreRoundedSo": "Half sets are rounded, so you may see “about”.",
+    "title": "How this is worked out"
   },
   "music": {
     "legDay": "Leg day",

@@ -11,7 +11,7 @@ export type ShortMuscle = { muscle: PlanMuscle; label: string; sets: number; flo
 export type PlanFix = { sessionMinutes?: SessionLength; days?: number; label: string };
 /** upgrade: for bodyweight plans, the cheapest kit that adds more. */
 export type BandShortfall = { muscles: ShortMuscle[]; fixes: PlanFix[]; fixText: string; upgrade?: string };
-export const BAND_UPGRADE = "A resistance band is the cheapest upgrade. It costs a few pounds and gives you real rows and curls.";
+export const BAND_UPGRADE = t("plan:bandShortfall.upgrade");
 
 const setsText = (n: number) => t("fuel:bandShortfall.sets", { value: Math.round(n * 2) / 2 });
 /** Shoulders get, back gets. */

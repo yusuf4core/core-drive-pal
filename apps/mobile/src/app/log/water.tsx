@@ -38,7 +38,7 @@ export default function WaterSheet() {
         <Text variant="display">{fmt.liquidTotal(total)}</Text>
         <Text tone="muted">{tx("screens:log.water.of")}{" "}{fmt.liquidTotal(cores?.targets.waterMl ?? 0)} {" "}{tx("screens:log.water.today")}{canMl > 0 ? tx("screens:log.water.includingFrom4coreCans", { liquid: fmt.liquid(canMl) }) : ""}</Text>
       </View>
-      <TextField label={tx("screens:log.water.customAmount", { value: oz ? "fl oz" : "ml" })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
+      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => <Chip key={v} label={oz ? tx("screens:log.water.flOz", { v }) : tx("screens:log.water.ml", { v })} onPress={() => add(oz ? liquidToMl(v, "fl-oz") : v)} />)}
       </View>

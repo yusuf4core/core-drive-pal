@@ -13,7 +13,7 @@ export default function AboutScreen() {
   return (
     <Screen header={<Header title={t("screens:settings.about.about")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.about.back")} onPress={() => router.back()} />} />}>
       <ListGroup>
-        <ListRow label={t("screens:settings.about.version")} value={version ? `${version}${build ? ` (${build})` : ""}` : t("screens:settings.about.unknown")} accessibilityLabel={t("screens:settings.about.version2", { value: version ?? "unknown", value2: build ? `, build ${build}` : "" })} />
+        <ListRow label={t("screens:settings.about.version")} value={version ? `${version}${build ? ` (${build})` : ""}` : t("screens:settings.about.unknown")} accessibilityLabel={(build ? t("screens:settings.about.version2Build", { value: version ?? t("screens:settings.about.version2Fallback"), build }) : t("screens:settings.about.version2None", { value: version ?? t("screens:settings.about.version2Fallback") }))} />
         <ListRow label={t("screens:settings.about.whatSNew")} onPress={() => router.push("/settings/whats-new")} />
       </ListGroup>
       <ListGroup>

@@ -18,8 +18,8 @@ import type { ScheduledSession } from "./week-schedule.ts";
 import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type StrengthStandards, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
-export const VOLUME_BASIS_NOTE = "Based on your training, not a strength test";
-export const NOT_ENOUGH_DATA = "Log 2 weeks of training to see this";
+export const VOLUME_BASIS_NOTE = tx("train:muscleMap.volumeBasisNote");
+export const NOT_ENOUGH_DATA = tx("train:muscleMap.notEnoughData");
 export const STRENGTH_WINDOW_DAYS = 90;
 export const MIN_TRAINING_DAYS = 14;
 export { MAX_REPS_FOR_1RM };

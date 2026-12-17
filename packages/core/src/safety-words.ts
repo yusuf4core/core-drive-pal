@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 // Topics Squad never carries, whatever the wording: pro-eating-disorder content, extreme weight-cut methods, and
 // selling or promoting steroids and other banned substances. And the words that suggest someone is struggling with
 // eating, so they are shown where to find help. Pure. moderateText runs these on the server for every post, comment,
@@ -10,9 +11,15 @@ export type SupportKind = "self-harm" | "eating";
 
 /** What the sender reads when their words are held for one of these topics. Kind, never accusing. */
 export const TOPIC_COPY: Record<SafetyTopic, string> = {
-  "eating-disorder": "That wasn’t shared. Squad keeps talk about food and bodies safe for everyone.",
-  "weight-cut": "That wasn’t shared. Squad doesn’t share extreme weight-cut methods.",
-  drugs: "That wasn’t shared. Selling or promoting steroids and banned substances isn’t allowed.",
+  get "eating-disorder"() {
+    return t("errors:squad.safety.eatingDisorder");
+  },
+  get "weight-cut"() {
+    return t("errors:squad.safety.weightCut");
+  },
+  get drugs() {
+    return t("errors:squad.safety.drugs");
+  },
 };
 
 // ---------------------------------------------------------------- Eating disorders

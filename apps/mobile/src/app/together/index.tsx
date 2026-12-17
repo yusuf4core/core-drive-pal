@@ -95,7 +95,7 @@ function Session({ id, code }: { id: string; code: string }) {
       { text: me?.host ? t("screens:together.index.end") : t("screens:together.index.leave"), style: "destructive", onPress: () => leave.mutate({ sessionId: id, endForAll: me?.host ?? false }, { onSuccess: () => router.back(), onError: () => toast(t("errors:together.index.couldnTDoThatTry"), "error") }) },
     ]);
   return (
-    <SheetScreen title={t("screens:together.index.trainTogether")} footer={<Button label={act?.track === "sets" ? t("screens:together.index.startMyWorkout") : t("screens:together.index.startMy", { value: act?.label.toLowerCase() ?? "session" })} onPress={startMine} />}>
+    <SheetScreen title={t("screens:together.index.trainTogether")} footer={<Button label={act?.track === "sets" ? t("screens:together.index.startMyWorkout") : t("screens:together.index.startMy", { value: act?.label.toLowerCase() ?? t("screens:together.index.startMyFallback") })} onPress={startMine} />}>
       <TogetherCode code={code} />
       <Button label={t("screens:together.index.inviteFriends")} variant="secondary" icon={<UserPlus size={18} />} onPress={() => router.push({ pathname: "/together/invite", params: { id } })} />
       <ListGroup title={t("screens:together.index.inThisSessionOf", { length: members.filter((m) => !m.left).length, TOGETHER_MAX })}>

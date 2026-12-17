@@ -32,5 +32,5 @@ export function contextSuggestion(input: { now: Date; log: LogEntry[]; workouts:
 
 export function measurementErrors(height: string | number, weight: string | number) {
   const h = Number(height), w = Number(weight);
-  return { height: !h || h < 120 || h > 240 ? t("common:shortcuts.enterAHeightBetween120") : null, weight: !w || w < 30 || w > 250 ? "Enter a weight between 30 and 250 kg" : null };
+  return { height: !h || h < 120 || h > 240 ? t("common:shortcuts.enterAHeightBetween120") : null, weight: !w || w < 30 || w > 250 ? t("common:shortcuts.enterAWeightBetween") : null };
 }

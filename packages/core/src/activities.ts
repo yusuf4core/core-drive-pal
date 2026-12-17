@@ -104,7 +104,7 @@ export function activityBasis(activityId: string, effort: ActivityEffort, weight
 
 /** "5.8 MET at 80 kg, your saved weight." */
 export function activityBasisLine(b: { met: number; kg: number; savedWeight: boolean }): string {
-  return t("train:activities.metAtKg", { met: b.met, kg: Math.round(b.kg), value: b.savedWeight ? "your saved weight" : "a typical weight until you save yours" });
+  return (b.savedWeight ? t("train:activities.metAtKgYourSavedWeight", { met: b.met, kg: Math.round(b.kg) }) : t("train:activities.metAtKgATypicalWeight", { met: b.met, kg: Math.round(b.kg) }));
 }
 
 /** Net energy of an activity, `(MET - 1) x kg x hours`, rounded to 5 kcal. */

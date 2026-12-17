@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { chosenSessionMinutes, isStarterPlan, readEngineSetup, STARTER_LINE } from "@4core/core/onboarding-flow";
-import { nextUpSession } from "@4core/core/next-up";
+import { nextUpSession, nextUpWhenLabel } from "@4core/core/next-up";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { loadLabel } from "@4core/core/simple";
 import { WEEKDAY_NAMES } from "@4core/core/week-schedule";
@@ -203,7 +203,7 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
   const dark = useScheme() === "dark";
   const open = () => router.push({ pathname: "/session/[dayId]", params: { dayId: day.id } });
   if (!next.isToday) {
-    const when = next.when === "Catch up" ? t("screens:tabs.train.toCatchUp") : next.when === "Next week" ? t("screens:tabs.train.nextWeek") : next.when === "Tomorrow" ? "tomorrow" : t("screens:tabs.train.on", { when: next.when });
+    const when = next.when === "Catch up" ? t("screens:tabs.train.toCatchUp") : next.when === "Next week" ? t("screens:tabs.train.nextWeek") : next.when === "Tomorrow" ? t("plan:nextUp.when.tomorrowLower") : t("screens:tabs.train.on", { when: nextUpWhenLabel(next.when) });
     return (
       <Card style={{ gap: space.sm }}>
         <Text variant="label" tone="muted">{next.todayDone ? t("screens:tabs.train.todayDone") : t("screens:tabs.train.todayRestDay")}</Text>

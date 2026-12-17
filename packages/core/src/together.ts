@@ -365,7 +365,7 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
 /** The session's title on the summary and share card: "Strength together", "Ride together", "Mixed session". */
 export function sessionTitle(activities: readonly string[]): string {
   const kinds = [...new Set(activities)];
-  if (kinds.length === 1 && kinds[0] !== "strength") return t("squad:together.together", { value: togetherActivity(kinds[0]!)?.label ?? "Cardio" });
+  if (kinds.length === 1 && kinds[0] !== "strength") return t("squad:together.together", { value: togetherActivity(kinds[0]!)?.label ?? t("squad:together.togetherFallback") });
   return KIND_LABEL[sessionKind(kinds)];
 }
 
@@ -374,7 +374,7 @@ export function sessionTitle(activities: readonly string[]): string {
 export type TogetherPush = "together_invite" | "together_joined";
 
 export function togetherPushText(type: TogetherPush, name: string, code: string | null = null): { title: string; body: string } {
-  if (type === "together_invite") return { title: t("squad:together.trainTogether"), body: t("squad:together.startedASessionTapTo", { name, value: code ? ` Code ${code}.` : "" }) };
+  if (type === "together_invite") return { title: t("squad:together.trainTogether"), body: (code ? t("squad:together.startedASessionTapToCode", { name, code }) : t("squad:together.startedASessionTapToNone", { name })) };
   return { title: t("squad:together.trainingTogether"), body: t("squad:together.joinedYourSession", { name }) };
 }
 

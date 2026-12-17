@@ -210,7 +210,9 @@
     "aDrawWith": "A draw with {{from}}",
     "youBeat": "You beat {{from}}",
     "wonThisOne": "{{from}} won this one",
-    "toSeeTheResult": "{{value}} to {{value2}}. See the result."
+    "toSeeTheResult": "{{value}} to {{value2}}. See the result.",
+    "youKeepItUp": "You {{value}}, {{from}} {{value2}}. Keep it up.",
+    "youTimeToCatch": "You {{value}}, {{from}} {{value2}}. Time to catch up."
   },
   "together": {
     "trainTogetherJoinWithCode": "Train together? Join with code {{code}}.",
@@ -259,7 +261,10 @@
     "trainTogether": "Train together?",
     "startedASessionTapTo": "{{name}} started a session.{{value}} Tap to join.",
     "trainingTogether": "Training together",
-    "joinedYourSession": "{{name}} joined your session."
+    "joinedYourSession": "{{name}} joined your session.",
+    "togetherFallback": "Cardio",
+    "startedASessionTapToCode": "{{name}} started a session. Code {{code}}. Tap to join.",
+    "startedASessionTapToNone": "{{name}} started a session. Tap to join."
   },
   "social": {
     "you": "{{value}} (You)",
@@ -325,7 +330,8 @@
     "photosUnlockAt16": "Photos unlock at 16.",
     "groupsUnlockAt16": "Groups unlock at 16.",
     "everyPhotoNeedsToPass": "Every photo needs to pass the safety check.",
-    "commentsUnlockAt16": "Comments unlock at 16."
+    "commentsUnlockAt16": "Comments unlock at 16.",
+    "youFallback": "You"
   },
   "messages": {
     "thatSALotOf": "That’s a lot of messages. Take a breather and try again soon.",
@@ -403,7 +409,10 @@
     "aNoteFromThe4core": "A note from the 4Core team",
     "somethingYouSharedWentAgainst": "Something you shared went against our community rules, so it was taken down. Keep Squad friendly and supportive.",
     "yourSquadAccountIsPaused": "Your Squad account is paused until {{until}}. You can still log and train as usual.",
-    "sentTimes": "Sent {{number}} times"
+    "sentTimes": "Sent {{number}} times",
+    "delete2S": "Delete {{name}}’s {{kindName}}?",
+    "delete2This": "Delete this {{kindName}}?",
+    "suspendForDaysFallback": "this account"
   },
   "username": {
     "useAtLeast3Characters": "Use at least 3 characters.",

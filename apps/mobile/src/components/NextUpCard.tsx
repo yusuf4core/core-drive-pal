@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { logButtonRowInset } from "@4core/core/display";
-import { nextUpLine, type NextUp, sessionSummary } from "@4core/core/next-up";
+import { nextUpLine, nextUpWhenLabel, type NextUp, sessionSummary } from "@4core/core/next-up";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
 import { ChevronRight, Dumbbell, Footprints, Timer } from "lucide-react-native";
@@ -27,11 +27,11 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
   const rowInset = logButtonRowInset(logButtonSide, space.lg + space.xl);
   const Icon = isOwnDay(next.day) ? Timer : summary.kind === "cardio" ? Footprints : Dumbbell;
   return (
-    <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={t("screens:components.nextUpCard.nextUp2", { when: next.when, title: next.day.title })}>
+    <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={t("screens:components.nextUpCard.nextUp2", { when: nextUpWhenLabel(next.when), title: next.day.title })}>
       {/* The + button floats over the card's corner, so this row keeps clear of it on the button's side. */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: rowInset.left, paddingRight: rowInset.right }}>
         <Text variant="label" tone="muted">{t("screens:components.nextUpCard.nextUp")}</Text>
-        <Chip label={next.when} selected={next.isToday} />
+        <Chip label={nextUpWhenLabel(next.when)} selected={next.isToday} />
       </View>
       {next.todayDone && !next.isToday ? <Text tone="muted">{t("screens:components.nextUpCard.todaySSessionIsDone")}</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>

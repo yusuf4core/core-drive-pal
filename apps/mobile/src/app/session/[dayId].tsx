@@ -88,7 +88,7 @@ export default function SessionScreen() {
         <View style={{ gap: space.xs }}>
           <Text variant="label" tone={when === "Today" ? "accent" : "muted"}>{when ?? day.dayLabel}</Text>
           <Text variant="caption" tone="muted">
-            {detail && !isOwnDay(day) ? tx("screens:session.dayId.aboutMinExercise", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, value: detail.totalSets === 1 ? "set" : "sets", loadLabel: loadLabel(day.load, true) }) : weekItemDetail(day)}
+            {detail && !isOwnDay(day) ? (detail.totalSets === 1 ? tx("screens:session.dayId.aboutMinExerciseSet", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) }) : tx("screens:session.dayId.aboutMinExerciseSets", { count: detail.exercises.length, estMinutes: detail.estMinutes, totalSets: detail.totalSets, loadLabel: loadLabel(day.load, true) })) : weekItemDetail(day)}
           </Text>
         </View>
 
@@ -186,7 +186,7 @@ function AdvancedLines({ e, history, today }: { e: { exerciseId: string; name: s
   );
   return (
     <View style={{ gap: space.xxs }}>
-      {pct !== null ? line(tx("screens:session.dayId.aboutOf1rm", { pct, value: trend ? `: about ${formatWeight(Math.round((trend.kg * pct) / 100 / 2.5) * 2.5, unit, 0)}` : "" }), "pct1rm") : null}
+      {pct !== null ? line((trend ? tx("screens:session.dayId.aboutOf1rmAbout", { pct, part1: formatWeight(Math.round((trend.kg * pct) / 100 / 2.5) * 2.5, unit, 0) }) : tx("screens:session.dayId.aboutOf1rmNone", { pct })), "pct1rm") : null}
       {pct !== null ? line(trend ? e1rmLine(trend) : tx("screens:session.dayId.e1rmLogASetOf"), "e1rm") : null}
       {failure ? line(failure, "failure") : null}
     </View>

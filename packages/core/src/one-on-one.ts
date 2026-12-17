@@ -218,7 +218,7 @@ export type OneOnOnePush = "one_on_one_invite" | "one_on_one_halfway" | "one_on_
 export function pushText(kind: OneOnOnePush, x: { from: string; metric: OneOnOneMetric; outcome?: OneOnOneOutcome; mine?: number; theirs?: number }): { title: string; body: string } {
   const info = oneOnOneMetric(x.metric)!;
   if (kind === "one_on_one_invite") return { title: t("squad:oneOnOne.challengedYou", { from: x.from }), body: t("squad:oneOnOne.n1v17DaysAcceptWithin", { title: info.title.toLowerCase() }) };
-  if (kind === "one_on_one_halfway") return { title: t("squad:oneOnOne.halfwayThere"), body: t("squad:oneOnOne.you", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0, value3: (x.mine ?? 0) >= (x.theirs ?? 0) ? "Keep it up." : "Time to catch up." }) };
+  if (kind === "one_on_one_halfway") return { title: t("squad:oneOnOne.halfwayThere"), body: ((x.mine ?? 0) >= (x.theirs ?? 0) ? t("squad:oneOnOne.youKeepItUp", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0 }) : t("squad:oneOnOne.youTimeToCatch", { value: x.mine ?? 0, from: x.from, value2: x.theirs ?? 0 })) };
   const outcome = x.outcome ?? "draw";
   return { title: outcome === "draw" ? t("squad:oneOnOne.aDrawWith", { from: x.from }) : outcome === "win" ? t("squad:oneOnOne.youBeat", { from: x.from }) : t("squad:oneOnOne.wonThisOne", { from: x.from }), body: t("squad:oneOnOne.toSeeTheResult", { value: x.mine ?? 0, value2: x.theirs ?? 0 }) };
 }

@@ -13,9 +13,8 @@ export const BODY_RESPONSES: ReadonlyArray<{ id: BodyResponse; label: string }> 
   { id: "not-sure", get label() { return t("train:bodyResponse.notSure"); } },
 ];
 
-export const BODY_RESPONSE_QUESTION = "How does your body usually respond?";
-export const BODY_RESPONSE_INFO =
-  "These labels are a rough guide, not science. We use your answer to set your starting calories. After 2 to 3 weeks of weigh-ins, your targets adjust to how your body actually responds.";
+export const BODY_RESPONSE_QUESTION = t("train:bodyResponse.question");
+export const BODY_RESPONSE_INFO = t("train:bodyResponse.info");
 
 export const isBodyResponse = (x: unknown): x is BodyResponse => BODY_RESPONSES.some((r) => r.id === x);
 
@@ -111,6 +110,6 @@ export function adaptCalories(i: AdaptInput): CalorieChange | null {
   if (Math.abs(kcal) < SMALLEST_CHANGE) return null;
 
   const moved = Math.abs(share) < STEADY ? t("train:bodyResponse.hasHeldSteady") : share > 0 ? (gap > 0 ? t("train:bodyResponse.hasGoneUpSlowly") : t("train:bodyResponse.hasGoneUp")) : gap < 0 ? t("train:bodyResponse.hasGoneDownSlowly") : t("train:bodyResponse.hasGoneDown");
-  const message = t("train:bodyResponse.yourWeightFor2Weeks", { moved, value: kcal > 0 ? "raised" : "lowered", kcal: Math.abs(kcal) });
+  const message = (kcal > 0 ? t("train:bodyResponse.yourWeightFor2WeeksRaised", { moved, kcal: Math.abs(kcal) }) : t("train:bodyResponse.yourWeightFor2WeeksLowered", { moved, kcal: Math.abs(kcal) }));
   return { date: i.today, kcal, message };
 }

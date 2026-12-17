@@ -894,7 +894,7 @@ export function seedGoldLeague(userName: string, userWeeklyXp: number): LeagueMe
   });
   return [
     ...others,
-    { id: "user-self", name: tx("game:game.you", { value: userName.split(" ")[0] ?? "You" }), initials, weeklyXp: userWeeklyXp, isUser: true },
+    { id: "user-self", name: tx("game:game.you", { value: userName.split(" ")[0] ?? tx("game:game.youFallback") }), initials, weeklyXp: userWeeklyXp, isUser: true },
   ];
 }
 

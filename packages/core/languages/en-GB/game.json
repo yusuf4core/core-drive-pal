@@ -148,7 +148,8 @@
     "noStreakYet": "No streak yet",
     "best": "Best: {{best}} {{dayWord}}",
     "toYour": "{{remaining}} {{dayWord}} to your {{title}}",
-    "ofFreezesAFreezeCovers": "{{freezes}} of {{MAX_FREEZES}} freezes. A freeze covers one missed day."
+    "ofFreezesAFreezeCovers": "{{freezes}} of {{MAX_FREEZES}} freezes. A freeze covers one missed day.",
+    "youFallback": "You"
   },
   "leagueWeek": {
     "n1stGoesUp_one": "1st goes up",
@@ -165,7 +166,9 @@
     "endsInDays": "Ends in {{value}} days",
     "endsIn1Day": "Ends in 1 day",
     "endsWithinTheHour": "Ends within the hour",
-    "endsInHours": "Ends in {{hours}} hours"
+    "endsInHours": "Ends in {{hours}} hours",
+    "nextWeekMovesYouUpTop": "Top {{up}} next week moves you up.",
+    "nextWeekMovesYouUpFirstPlace": "First place next week moves you up."
   },
   "celebrations": {
     "lastWeekSLeague": "Last week’s league",
@@ -178,7 +181,13 @@
     "newBadges": "New badges",
     "newBadges2": "{{found}} new badges",
     "all4CoresClosed": "All 4 Cores closed",
-    "closed": "{{core}}{{core2}} closed"
+    "closed": "{{core}}{{core2}} closed",
+    "streakBody": {
+      "d7": "A full week of showing up.",
+      "d30": "A month of showing up.",
+      "d100": "100 days of showing up.",
+      "d365": "A year of showing up."
+    }
   },
   "playFair": {
     "playFair": "Play fair.",

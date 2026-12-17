@@ -90,8 +90,8 @@ export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
 /** Days a week and goal when either was skipped: a starter plan anyone can follow. */
 export const STARTER_DAYS = 3;
 export const STARTER_GOAL: EngineGoal = "maintain";
-export const STARTER_NAME = "Starter plan";
-export const STARTER_LINE = "Starter plan, finish setting up to make it yours";
+export const STARTER_NAME = t("plan:onboardingFlow.starterName");
+export const STARTER_LINE = t("plan:onboardingFlow.starterLine");
 
 export const EXPERIENCE_OPTIONS: ReadonlyArray<{ id: Experience; label: string; desc: string }> = [
   { id: "beginner", get label() { return t("plan:onboardingFlow.newToIt"); }, get desc() { return t("plan:onboardingFlow.underAYearOfRegular"); } },
@@ -128,7 +128,7 @@ export const WEIGHT_RANGE_KG = [30, 300] as const;
 export const NATIVE_QUESTION_COUNT = 7;
 
 /** On the first screen. Never says it stays free forever. */
-export const FREE_LINE = "Free to use. No card needed.";
+export const FREE_LINE = t("plan:onboardingFlow.freeLine");
 
 /** Session length until the member chooses one: 45 to 60 minutes by goal, never over 60 for under 18s. */
 export function defaultSessionMinutes(goal: EngineGoal | null, age: number): SessionLength {
@@ -776,7 +776,7 @@ export const LEVEL_TITLES: Record<LevelQuestion, string> = {
   get ride() { return t("plan:onboardingFlow.yourLongestRideLately"); },
   get swim() { return t("plan:onboardingFlow.howFarCanYouSwim"); },
   get hike() { return t("plan:onboardingFlow.yourLongestWalkLately"); },
-  size: "How long is the event?",
+  get size() { return t("plan:onboardingFlow.howLongIsTheEvent"); },
 };
 
 export const LEVEL_CHOICES: { [K in Exclude<LevelQuestion, "race-time">]: ReadonlyArray<{ id: NonNullable<EventLevel[K]>; label: string }> } = {

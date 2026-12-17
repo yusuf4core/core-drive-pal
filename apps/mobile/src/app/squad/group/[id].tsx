@@ -104,7 +104,7 @@ export default function GroupScreen() {
               onPress={() => memberMenu(m)}
               disabled={m.isMe}
               accessibilityRole={m.isMe ? undefined : "button"}
-              accessibilityLabel={t("screens:squad.groupId.xp", { spokenPlace: spokenPlace(m), value: m.isMe ? "You" : m.firstName, value2: m.role === "owner" ? ", runs the group" : "", value3: m.isLeader ? ", Group leader" : "", weeklyXp: m.weeklyXp })}
+              accessibilityLabel={(m.role === "owner" ? (m.isLeader ? t("screens:squad.groupId.xpRunsTheGroupGroupLeader", { spokenPlace: spokenPlace(m), value: m.isMe ? "You" : m.firstName, weeklyXp: m.weeklyXp }) : t("screens:squad.groupId.xpRunsTheGroupNone", { spokenPlace: spokenPlace(m), value: m.isMe ? "You" : m.firstName, weeklyXp: m.weeklyXp })) : (m.isLeader ? t("screens:squad.groupId.xpNoneGroupLeader", { spokenPlace: spokenPlace(m), value: m.isMe ? "You" : m.firstName, weeklyXp: m.weeklyXp }) : t("screens:squad.groupId.xpNoneNone", { spokenPlace: spokenPlace(m), value: m.isMe ? "You" : m.firstName, weeklyXp: m.weeklyXp })))}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: m.isMe ? c.accentSoft : pressed ? c.pressed : "transparent" })}
             >
               <Text variant="data" tone="muted" style={{ minWidth: 20 }} align="center">{placeText(m)}</Text>

@@ -106,8 +106,8 @@ export function nextReminderDate(lastPhotoDay: string | null, today: string): st
   return next;
 }
 
-export const REMINDER_TITLE = "Progress photos";
-export const REMINDER_BODY = "A month since your last photos. Same poses, same light.";
+export const REMINDER_TITLE = t("notifications:progressPhotos.title");
+export const REMINDER_BODY = t("notifications:progressPhotos.body");
 
 /** A line about consistency for the photos screen. Never about how someone looks. */
 export function photoStreakText(days: readonly PhotoDay[]): string {

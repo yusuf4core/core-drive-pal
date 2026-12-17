@@ -13,7 +13,11 @@
     "andPhoto_one": " and {{count}} photo",
     "andPhoto_other": " and {{count}} photos",
     "usageAnalytics": "Usage analytics",
-    "whichScreensAndFeaturesYou": "Which screens and features you use, with a random ID. Never your health data."
+    "whichScreensAndFeaturesYou": "Which screens and features you use, with a random ID. Never your health data.",
+    "doneSoFarFileDeletedDeleted_one": "Done so far: {{count}} file deleted; auth user deleted.",
+    "doneSoFarFileDeletedDeleted_other": "Done so far: {{count}} files deleted; auth user deleted.",
+    "doneSoFarFileDeletedNotDeletedYet_one": "Done so far: {{count}} file deleted; auth user not deleted yet.",
+    "doneSoFarFileDeletedNotDeletedYet_other": "Done so far: {{count}} files deleted; auth user not deleted yet."
   },
   "units": {
     "mph": "{{num}} mph",
@@ -230,7 +234,10 @@
     "goodMorning": "Good morning",
     "goodAfternoon": "Good afternoon",
     "goodEvening": "Good evening",
-    "hi": "Hi {{firstName}}"
+    "hi": "Hi {{firstName}}",
+    "morningName": "Good morning, {{name}}",
+    "afternoonName": "Good afternoon, {{name}}",
+    "eveningName": "Good evening, {{name}}"
   },
   "head": {
     "scanEveryCanTrackYour": "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go."
@@ -304,6 +311,20 @@
     "quickAction": "Quick action",
     "sameBreakfastAsYesterday": "Same breakfast as yesterday?",
     "repeatLastSSession": "Repeat last {{localeDateString}}’s session?",
-    "enterAHeightBetween120": "Enter a height between 120 and 240 cm"
+    "enterAHeightBetween120": "Enter a height between 120 and 240 cm",
+    "enterAWeightBetween": "Enter a weight between 30 and 250 kg"
+  },
+  "whatsNew": {
+    "v1_0_0": [
+      "A new Settings, in clear sections.",
+      "Light, dark or match your phone, and Reduce animations.",
+      "Units: kg or lb, km or miles, ml or fl oz, kcal or kJ.",
+      "Profile photo, bio, and changing your email or password.",
+      "Rest, warm-up sets and barbell weight for your workouts.",
+      "Hide numbers in Fuel.",
+      "Report a bug or send an idea, or shake your phone to report.",
+      "Plans tell you when a muscle gets less than it needs, with a one-tap fix.",
+      "Strava, Google Health and Health Connect."
+    ]
   }
 }

@@ -7,7 +7,7 @@ export const REPORT_BODY_MAX = 4000;
 /** The database allows this many reports in an hour, and REPORTS_A_DAY in a day. */
 export const REPORTS_AN_HOUR = 5;
 export const REPORTS_A_DAY = 20;
-export const RATE_LIMITED = "You’ve sent a lot of reports. Try again later.";
+export const RATE_LIMITED = tx("errors:bugReport.rateLimited");
 
 export const REPORT_COPY: Record<ReportKind, { title: string; label: string; placeholder: string; sent: string; button: string }> = {
   bug: { get title() { return tx("errors:bugReport.reportABug"); }, get label() { return tx("errors:bugReport.whatWentWrong"); }, get placeholder() { return tx("errors:bugReport.whatYouDidWhatHappened"); }, get sent() { return tx("errors:bugReport.thanksWeVeGotYour"); }, get button() { return tx("errors:bugReport.sendReport"); } },

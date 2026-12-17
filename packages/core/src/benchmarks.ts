@@ -35,7 +35,7 @@ export function benchmarkCards(history: readonly WorkoutEntry[]): BenchmarkCard[
       results,
       latest: last ? unitAmount(last.score, unit) : null,
       best: last ? unitAmount(Math.max(...results.map((r) => r.score)), unit) : null,
-      change: results.length < 2 ? null : diff === 0 ? t("plan:benchmarks.sameAsYourFirst") : t("plan:benchmarks.sinceYourFirst", { value: diff > 0 ? "Up" : "Down", unitAmount: unitAmount(Math.abs(diff), unit) }),
+      change: results.length < 2 ? null : diff === 0 ? t("plan:benchmarks.sameAsYourFirst") : (diff > 0 ? t("plan:benchmarks.sinceYourFirstUp", { unitAmount: unitAmount(Math.abs(diff), unit) }) : t("plan:benchmarks.sinceYourFirstDown", { unitAmount: unitAmount(Math.abs(diff), unit) })),
     };
   });
 }

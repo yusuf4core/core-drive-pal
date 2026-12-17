@@ -16,7 +16,7 @@ import { CLOSE_SHARE } from "./workout-credit.ts";
 export const HOW_TOPICS = ["energy", "performance", "hydration", "recovery", "xp", "streak", "leagues", "muscles", "week"] as const;
 export type HowTopic = (typeof HOW_TOPICS)[number];
 
-export const HOW_TITLE = "How this is worked out";
+export const HOW_TITLE = tx("train:howWorkedOut.title");
 
 export type HowTable = { title?: string; head?: string[]; rows: string[][] };
 export type HowSheet = {

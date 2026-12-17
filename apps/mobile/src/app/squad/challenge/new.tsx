@@ -93,7 +93,7 @@ function OneOnOne({ kind, setKind, friendId }: { kind: Kind; setKind: (k: Kind) 
     playFairFirst("one-on-one", () => start.mutate({ friendId: friend, metric }, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
-        toast(t("screens:squad.challengeNew.sentHas48HoursTo", { value: name ?? "They" }));
+        toast(t("screens:squad.challengeNew.sentHas48HoursTo", { value: name ?? t("screens:squad.challengeNew.sentHas48HoursToFallback") }));
         router.back();
       },
       onError: (e) => toast(e.message, "error"),
