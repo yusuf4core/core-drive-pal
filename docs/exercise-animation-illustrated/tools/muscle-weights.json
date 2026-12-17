@@ -42,6 +42,9 @@
   "dead-bug": "dead-bug",
   "dumbbell-row": "db-bent-over-row",
   "dumbbell-rdl": "db-rdl",
+  "calf-raise": "calf-raise",
+  "incline-dumbbell-press": "incline-db",
+  "neutral-grip-pull-up": "neutral-pullup",
   "single-leg-bridge": "single-leg-bridge",
   "hanging-knee-raise": "hanging-knee-raise",
   "hanging-leg-raise": "hanging-leg-raise",
@@ -178,6 +181,18 @@
   "gluteal": 1,
   "hamstring": 1,
   "lower-back": 0.5
+ },
+ "calf-raise": {
+  "calves": 1
+ },
+ "incline-dumbbell-press": {
+  "chest": 1,
+  "front-deltoids": 1,
+  "triceps": 0.5
+ },
+ "neutral-grip-pull-up": {
+  "upper-back": 1,
+  "biceps": 0.5
  },
  "single-leg-bridge": {
   "gluteal": 1,

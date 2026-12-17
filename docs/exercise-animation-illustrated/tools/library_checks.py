@@ -214,6 +214,26 @@ def rules(ck):
         every("Knees over the toes (° from the foot line, seen from above)", sides(lambda x, s: A(x, f"knee_track_{s}")), 0, 15),
         slower_down,
     ]
+    R["calf-raise"] = [
+        key("Heels below the balls of the feet at the bottom (ankle, ° past a right angle: - is the stretch)", "bottom",
+            lambda x: [X(x, "ankle_l_deg"), X(x, "ankle_r_deg")], -25, -15),
+        key("Up on the balls of the feet at the top (ankle, ° past a right angle)", "top",
+            lambda x: [X(x, "ankle_l_deg"), X(x, "ankle_r_deg")], 20, 30),
+        every("Knees straight, not locked: knee", sides(lambda x, s: A(x, f"knee_{s}")), 1, 8),
+        spread("Knees do not bend and straighten", sides(lambda x, s: A(x, f"knee_{s}")), 3),
+        every("Body upright: trunk", lambda x: A(x, "trunk"), -5, 5),
+        every("Hips over the ankles (cm in front)", sides(lambda x, s: (J(x, f"ankle_{s}")[1] - J(x, f"hip_{s}")[1]) * 100), -4, 4),
+        planted("Balls of the feet stay put on the block: ball drift (cm)", "ball", 0.2),
+        every("Toes on the block, not through it or off it (cm, lowest point of the toes above the block)",
+              lambda x: X(x, "toe_block_cm"), -0.6, 1.0),
+        every("Heels stay off the floor (cm, lowest point of the feet)", lambda x: X(x, "sole_block_cm"), 1.0, 999),
+        every("Both heels move together: heel heights (cm apart)",
+              lambda x: abs(J(x, "heel_l")[2] - J(x, "heel_r")[2]) * 100, 0, 1.0),
+        every("Shoulder pads rest on the shoulders (cm gap)", lambda x: X(x, "pad_gap_cm"), -0.6, 1.0),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        every("Head level (° between head and trunk)", neck, 0, 15),
+        slower_down,
+    ]
     R["push-up"] = [
         every("One line from shoulders to ankles, from the side (° at the hip, 180 is straight)", body_line, 170, 180),
         key("Arms straight at the top: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
@@ -585,6 +605,23 @@ def rules(ck):
         every("Hands closed on the bar (cm gap, palm and fingers)", lambda x: x["hand_bar_cm"], -0.8, 1.0),
         slower_down,
     ]
+    R["neutral-grip-pull-up"] = [
+        key("Full hang at the bottom: elbow", "hang", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        key("Chin clears the handles at the top (cm above the top of the handles)", "top",
+            lambda x: (x["chin"][2] - X(x, "handle_z") - META["bar_r"]) * 100, 0.5, 12),
+        every("Neutral grip: palms face each other (° from facing straight in)", lambda x: X(x, "palm_in_deg"), 0, 25),
+        every("Handles about shoulder width apart (handle width / shoulder width)", lambda x: X(x, "handle_ratio"), 0.85, 1.25),
+        key("Elbows close to the body at the top, not flared (cm outside the shoulder joints)", "top",
+            sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -8, 8),
+        spread("No kipping: hip angle change", sides(lambda x, s: A(x, f"hip_{s}")), 10),
+        spread("No swinging: trunk angle change", lambda x: A(x, "trunk"), 15),
+        every("Head and body stay clear of the beam (cm)", lambda x: X(x, "beam_body_cm"), 0.5, 999),
+        every("Head passes between the handles and their arms without touching (cm)", lambda x: X(x, "handle_head_cm"), 0.5, 999),
+        every("Feet off the floor (cm)", lambda x: X(x, "feet_floor_cm"), 5, 999),
+        planted("Hands stay put on the handles: knuckle drift (cm)", "knuckle", 1.5),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     thigh_up = lambda x, s: math.degrees(math.atan2(J(x, f"hip_{s}")[1] - J(x, f"knee_{s}")[1],
                                                     J(x, f"hip_{s}")[2] - J(x, f"knee_{s}")[2]))
 
@@ -648,6 +685,34 @@ def rules(ck):
         every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),
     ]
     # Dumbbell bench press (ACE's chest press): the bench press's rules where they apply to two dumbbells.
+    def flare(x, s):
+        """Upper arm from the trunk's line, in space (0: along the side, 90: square to it)."""
+        u = sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}"))
+        return 180.0 - ang(u, trunk_dir(x))
+
+    R["incline-dumbbell-press"] = [
+        every("Lying back at the bench's angle, 45°: trunk (° back from upright)", lambda x: -A(x, "trunk"), 37, 53),
+        key("Down until the elbows are level with the shoulders or a little behind them (cm behind, square to the bench)",
+            "bottom", lambda x: [X(x, "elbow_behind_l_cm"), X(x, "elbow_behind_r_cm")], 0, 8),
+        key("Lockout over the shoulder joints, arms upright (cm, + towards the head)", "top",
+            lambda x: (x["bar"][1] - sh_y(x)) * 100, -4, 4),
+        key("Elbows at lockout", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        every("Dumbbells never over the face (cm towards the head from the shoulder joints)", lambda x: (x["bar"][1] - sh_y(x)) * 100, -99, 3),
+        key("Forearms upright at the bottom (° from vertical)", "bottom", forearm_vertical, 0, 20),
+        key("Elbows about 45° from the trunk at the bottom (° between upper arm and trunk, in space)", "bottom",
+            sides(flare), 35, 55),
+        key("Hands a little wider than the shoulders at the top, dumbbells apart (hand width / shoulder width)", "top",
+            grip_ratio, 1.1, 1.4),
+        every("Upper back on the bench (cm)", lambda x: X(x, "bench_back_cm"), -1.5, 1.0),
+        every("Hips against the bench's back (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
+        every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
+        every("Seated on the bench (cm gap)", lambda x: X(x, "seat_cm"), -0.6, 1.5),
+        *feet,
+        every("Knees bent, feet under them", sides(lambda x, s: A(x, f"knee_{s}")), 75, 105),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        slower_down,
+    ]
     R["dumbbell-bench-press"] = [
         key("Handles come down level with the chest (cm above the chest, as a bar would touch it)", "bottom",
             lambda x: X(x, "handle_chest_cm"), 0, 3),

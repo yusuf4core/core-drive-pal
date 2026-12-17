@@ -241,12 +241,14 @@ def make_bench(y0, y1, top, width=0.30, thick=0.07):
         box(f"bench_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
 
 
-def flatten_onto(c, plane_z, cat="head", bone="head", meshes=("hair", "body"), name="on_pad", within=None, rounds=1):
+def flatten_onto(c, plane_z, cat="head", bone="head", meshes=("hair", "body"), name="on_pad", within=None, rounds=1,
+                 normal=(0, 0, 1)):
     """A shape key that lifts whatever part of `cat` lies below a pad's surface up onto it, for the pose held now:
     hair (a ponytail) under a head that is lying down, or the buttocks pressed flat on a bench. `bone` is the bone
     those points mostly follow (its turn takes the lift back to the rest pose); for points that follow it only in
-    part, more `rounds` close what is left. `within(points)` limits it to the pad's footprint. Returns how many
-    vertices it moved."""
+    part, more `rounds` close what is left. `within(points)` limits it to the pad's footprint. The pad's surface is
+    the plane at `plane_z` along `normal` (straight up for a flat bench). Returns how many vertices it moved."""
+    nrm = np.array(normal, dtype=float)
     P, B = c.P, c.B
     P.apply()
     moved = set()
@@ -269,7 +271,8 @@ def flatten_onto(c, plane_z, cat="head", bone="head", meshes=("hair", "body"), n
             mw = np.array(e.matrix_world)
             w = co.reshape(n, 3) @ mw[:3, :3].T + mw[:3, 3]
             e.to_mesh_clear()
-            pick = (c.parts[o.name][vid] == cat) & (w[:, 2] < plane_z - (0.0 if o.name not in made else 0.0005))
+            hgt = w @ nrm
+            pick = (c.parts[o.name][vid] == cat) & (hgt < plane_z - (0.0 if o.name not in made else 0.0005))
             if within is not None:
                 pick &= within(w)
             sel = np.nonzero(pick)[0]
@@ -283,7 +286,7 @@ def flatten_onto(c, plane_z, cat="head", bone="head", meshes=("hair", "body"), n
             key = made[o.name]
             for i in sel:
                 v = int(vid[i])
-                key.data[v].co = key.data[v].co + back @ Vector((0, 0, plane_z - w[i, 2]))
+                key.data[v].co = key.data[v].co + back @ (Vector(normal) * float(plane_z - hgt[i]))
                 moved.add((o.name, v))
             o.data.update()
     return len(moved)
@@ -1689,6 +1692,134 @@ def make_dumbbell_rdl(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Standing calf raise (machine)
+
+def make_calf_raise(c):
+    """Standing calf raise on a machine: the balls of the feet on the edge of a block, hip-width, the heels hanging
+    free; the shoulders under two pads that ride up and down a column behind; the hands on the handles in front of the
+    pads. Knees straight but not locked, body upright. The heels drop below the block (LOW), rise as far as the
+    ankles go (HIGH), pause, and come down slowly. Kassiano 2023 trained the full range as 25 degrees either side of
+    a right angle at the ankle; standing with straight knees, 20 below is taken as the stretch."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    half = B.hip.x
+    HB = 0.10                   # the block's height
+    EDGE = 0.015                # its edge is this far behind the ball joints, towards the heels
+    LOW, HIGH, KNEE = -20.0, 25.0, 4.0
+    PAD_R, PAD_L, HANDLE_R = 0.04, 0.20, 0.014
+    balls = {s: Vector((sx * half, 0.0, HB + c.ball_z[s])) for s, sx in (("l", 1), ("r", -1))}
+    box("block", (half * 2 + 0.34, 0.30, HB), (0, EDGE - 0.15, HB / 2), "frame")
+    st = {"yoke": None, "grip": None}
+
+    def body(u):
+        pitch = lerp(LOW, HIGH, u)
+        P.reset()
+        ank = {s: balls[s] - foot_offset(c, s, pitch) for s in "lr"}
+        az, ay = (ank["l"].z + ank["r"].z) / 2, (ank["l"].y + ank["r"].y) / 2
+        up = min(leg_len(P, s, 180.0 - KNEE) for s in "lr")
+        p.trunk_pose(P, B, Vector((0, ay, az + up)), 0.0, neck=0.0)
+        for s in "lr":
+            a = toe_stance(c, s, balls[s], pitch)
+            p.leg_ik(P, s, a, None, track=0.0)
+        return pitch
+
+    def carry():
+        """Where the yoke is: it rides with the shoulder joints."""
+        sh = shoulders(P)
+        return Vector((0, sh.y, sh.z))
+
+    def arms():
+        org = carry()
+        for side, sx in (("l", 1), ("r", -1)):
+            g = org + Vector((sx * st["grip"].x, st["grip"].y, st["grip"].z))
+            p.hand_on_bar(P, side, g, palm_hint=(0, -1, 0.3), elbow_pole=(sx * 0.35, -0.2, -1.0), bar_r=HANDLE_R)
+
+    def at(u):
+        pitch = body(u)
+        if st["grip"] is not None:
+            arms()
+        return pitch
+
+    # The kit, built round the body at the middle of the movement. Each pad lies fore and aft on the top of the
+    # shoulder, between the neck and the shoulder joint.
+    settle(c, lambda: at(0.5))
+    pts, cats, kinds = points(c)
+    org = carry()
+    sh_x = abs(P.head("upperarm_l").x)
+    px = sh_x * 0.62
+    on = (cats == "trunk") & (np.abs(np.abs(pts[:, 0]) - px) < 0.02) & (np.abs(pts[:, 1] - org.y) < 0.05)
+    pad_z = float(pts[on, 2].max()) + PAD_R + 0.001 - org.z   # the pad's axis, above the shoulder joints
+    # The shoulder slopes under a round pad, and with the hands up on the handles the shoulders sit higher than with
+    # the arms hanging: with the arms in place, lift the pads until their whole length is 2 mm clear on both sides.
+    hy = -(PAD_L / 2 + 0.07)
+    for _ in range(5):
+        st["grip"] = Vector((px + 0.045, hy, pad_z - 0.06))
+        settle(c, lambda: at(0.5))
+        pts, cats, kinds = points(c)
+        org = carry()
+        under = (cats == "trunk") & (np.abs(pts[:, 1] - org.y) < PAD_L / 2)
+        gap = min(float((np.hypot(pts[under, 0] - sx * px, pts[under, 2] - (org.z + pad_z)) - PAD_R).min()) for sx in (1, -1))
+        pad_z += 0.002 - gap
+    hz = pad_z - 0.06
+    beam_y, col_y = 0.34 * k, 0.44 * k
+    root = bpy.data.objects.new("yoke", None)
+    bpy.context.scene.collection.objects.link(root)
+    parts = []
+    for sx in (1, -1):
+        parts.append(cyl(f"pad{sx}", PAD_R, PAD_L, (sx * px, 0.0, pad_z), "Y", "pad"))
+        parts.append(box(f"pad_arm{sx}", (0.04, beam_y - 0.08, 0.04), (sx * px, (beam_y + 0.08) / 2, pad_z + 0.01), "frame"))
+        # A handle in front of each pad, on a strut from the pad's front end.
+        parts.append(box(f"strut{sx}", (0.022, 0.09, 0.022), (sx * (px + 0.02), -(PAD_L / 2 + 0.03), pad_z - 0.03), "frame"))
+        parts.append(cyl(f"handle{sx}", HANDLE_R, 0.15, (sx * (px + 0.045), hy, hz), "X", "steel"))
+    parts.append(box("yoke_beam", (px * 2 + 0.08, 0.05, 0.05), (0, beam_y, pad_z + 0.01), "frame"))
+    parts.append(box("yoke_stem", (0.05, col_y - beam_y, 0.05), (0, (beam_y + col_y) / 2, pad_z + 0.01), "frame"))
+    parts.append(box("carriage", (0.16, 0.14, 0.18), (0, col_y, pad_z + 0.01), "frame"))
+    for o in parts:
+        o.parent = root
+    c.props["yoke"] = root
+    st["grip"] = Vector((px + 0.045, hy, hz))
+    top_z = org.z + pad_z + 0.45
+    box("column", (0.09, 0.09, top_z), (0, org.y + col_y, top_z / 2), "frame")
+    box("base", (0.09, org.y + col_y + 0.30, 0.04), (0, (org.y + col_y - 0.30) / 2, 0.02), "frame")
+    box("base_foot", (0.50, 0.07, 0.04), (0, org.y + col_y, 0.02), "frame")
+    settle(c, lambda: at(0.5))
+    print("CALF block %.2f m, heels %.0f to %.0f degrees, pads %.3f from the middle, %.3f above the shoulder joints" % (
+        HB, LOW, HIGH, px, pad_z))
+
+    def pose(u, f=None):
+        at(u)
+        return {"props": {"yoke": Matrix.Translation(carry())}}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        org = info["props"]["yoke"].translation
+        tr = cats == "trunk"
+        gaps = []
+        for sx in (1, -1):
+            sel = tr & (np.abs(pts[:, 1] - org.y) < PAD_L / 2)
+            gaps.append(float((np.hypot(pts[sel, 0] - sx * px, pts[sel, 2] - (org.z + pad_z)) - PAD_R).min()))
+        hd = cats == "hand"
+        hands = []
+        for sx in (1, -1):
+            sel = hd & (np.abs(pts[:, 0] - sx * st["grip"].x) < 0.06) & (pts[:, 0] * sx > 0)
+            hands.append(float((np.hypot(pts[sel, 1] - (org.y + st["grip"].y), pts[sel, 2] - (org.z + st["grip"].z)) - HANDLE_R).min()))
+        ankle = []
+        for s in "lr":
+            a, b, kn = mw @ pb[f"foot_{s}"].head, mw @ pb[f"ball_{s}"].head, mw @ pb[f"calf_{s}"].head
+            rest = P.rest[f"ball_{s}"].translation - P.rest[f"foot_{s}"].translation
+            now = b - a
+            foot = math.degrees(math.atan2(rest.z, -rest.y) - math.atan2(now.z, -now.y))   # heel up is positive
+            shin = math.degrees(math.atan2(-(kn.y - a.y), kn.z - a.z))                     # knee forward is positive
+            ankle.append(foot + shin)
+        feet = np.isin(cats, ["foot"])
+        return {"pad_gap_cm": min(gaps) * 100, "hand_handle_cm": min(hands) * 100, "ankle_l_deg": ankle[0],
+                "ankle_r_deg": ankle[1], "sole_block_cm": (float(pts[feet, 2].min()) - 0.0) * 100,
+                "toe_block_cm": (float(pts[feet & (pts[:, 1] < -0.02), 2].min()) - HB) * 100}
+
+    return pose, extra, HANDLE_R
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Barbell hip thrust
 
 def make_bench_across(y0, y1, top, length=1.2, thick=0.08):
@@ -2589,6 +2720,198 @@ def make_seated_dumbbell_press(c):
     return pose, extra, r
 
 
+def make_incline_dumbbell_press(c, incline=45.0):
+    """Incline dumbbell press: lying back on a bench set at `incline` degrees, feet flat, a dumbbell in each hand.
+    From straight arms over the shoulder joints, palms towards the feet, down and wider until the upper arms are
+    FLARE degrees from the trunk with the elbows BEHIND the line of the shoulders, forearms upright, and back up.
+    (With upright forearms on a 45 degree bench the handles cannot reach the chest: they finish beside the
+    shoulders.) The bench's back is a plane: `s` is measured up it from the floor line, `q` square off it."""
+    P, B = c.P, c.B
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for sd in "lr":
+        c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", r, c.female)
+    inc = D(incline)
+    t, n = Vector((0, math.cos(inc), math.sin(inc))), Vector((0, -math.sin(inc), math.cos(inc)))
+    tn, nn = np.array(t), np.array(n)
+    toe_out, half = 12.0, B.hip.x * 2.0
+    padw = 0.27
+    TOP_X = 1.25                 # hand width at the top, of the shoulder joints': as in the flat press
+    FLARE, BEHIND = 45.0, 0.04   # the bottom: upper arms this far from the trunk's line, elbows this far behind the
+    a = B.upper                  # shoulder joints, square to the bench
+    ux = math.sqrt(a * a - BEHIND ** 2 - (a * math.cos(D(FLARE))) ** 2)
+    u = Vector((ux, 0, 0)) - t * (a * math.cos(D(FLARE))) - n * BEHIND   # shoulder to elbow at the bottom, left arm
+    go = p.grip_out(r)
+    d = straight_reach(c, 173.0)
+    st = {"lean": incline - 90.0, "neck": 0.0, "tilt": 0.0, "arch": 0.03, "hz": c.ank_z + B.shank + 0.01}
+    occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
+
+    def body():
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, st["hz"])), st["lean"], neck=st["neck"], spine_share=(0.0, st["arch"], st["arch"]))
+        hip = P.head("thigh_l")
+        ay = hip.y - math.sqrt(max(B.thigh ** 2 - (hip.z - c.ank_z - B.shank) ** 2 - (half - hip.x) ** 2, 0.01))
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, ay, c.ank_z))
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+
+    def lows():
+        """How far the upper back and the hips stand off the origin plane, square to the bench."""
+        pts, cats, kinds = points(c)
+        on = (np.abs(pts[:, 0]) < padw / 2 - 0.01) & np.isin(kinds, ["body", "top", "shorts"]) & (cats == "trunk")
+        s = pts @ tn - float(P.head("thigh_l") @ t)
+        q = pts @ nn
+        return float(q[on & (s > 0.28)].min()), float(q[on & (s < 0.10)].min())
+
+    def tilt(lean):
+        st["lean"] = lean
+        body()
+        zu, zg = lows()
+        return zu - zg
+
+    # Upper back and hips both against the bench's back, then the head.
+    lo, hi = incline - 102.0, incline - 78.0
+    if tilt(lo) * tilt(hi) < 0:
+        st["lean"] = p.bisect(tilt, lo, hi, iters=10)
+    else:
+        st["lean"] = incline - 90.0
+    body()
+    zu, zg = lows()
+    Q = min(zu, zg) + 0.006   # the pad's surface: the body sinks 6 mm into it
+
+    def nod(neck):
+        st["neck"] = neck
+        body()
+        return float((P.matrix("head") @ occiput) @ n) - (Q + 0.004)
+
+    if nod(-35.0) * nod(30.0) < 0:
+        st["neck"] = p.bisect(nod, -35.0, 30.0, iters=12)
+    else:
+        st["neck"] = min((abs(nod(a)), a) for a in range(-35, 31, 5))[1]
+    body()
+    flat = flatten_onto(c, Q + 0.002, normal=n, within=lambda w: np.abs(w[:, 0]) < padw / 2 + 0.03)
+    body()
+    print("INCLINE %.0f: lean %.1f, neck %.1f, back %.1f and hips %.1f cm off the pad, %d points of the head and hair "
+          "pressed flat" % (incline, st["lean"], st["neck"], (zu - Q) * 100, (zg - Q) * 100, flat))
+
+    def arms(b, gx):
+        # The elbows point where they finish: out, down the bench and a little behind it.
+        bar_hands(c, b, gx, st["tilt"], r, (0, -1, 0.15), tuple(u))
+
+    def db_at(b, gx):
+        return {f"db_{sd}": Matrix.Translation((sx * gx, b.y, b.z + sx * st["tilt"])) for sd, sx in (("l", 1), ("r", -1))}
+
+    top_x = B.shoulder.x * TOP_X
+
+    def at_top(z=None, tilt=None):
+        if tilt is not None:
+            st["tilt"] = tilt
+        body()
+        sh = shoulders(P)
+        dx = top_x - P.head("upperarm_l").x
+        b = Vector((0, sh.y, sh.z + math.sqrt(d * d - dx * dx - go * go) + p.GRIP_ALONG))
+        if z is not None:
+            b.z = z
+        arms(b, top_x)
+        return b
+
+    top = settle(c, at_top)
+    zt, st["tilt"] = lockout(c, at_top, top.z - 0.05, top.z + 0.015, 5.0)
+    top = settle(c, lambda: at_top(zt))
+
+    # Bottom: the hands where the elbows, straight below the wrists, sit at `u` from the shoulder joints.
+    body()
+    sh = shoulders(P)
+    bot = Vector((0, sh.y + u.y, sh.z + u.z + B.fore + p.GRIP_ALONG))
+    st["low_x"] = P.head("upperarm_l").x + u.x
+
+    def at_bot():
+        body()
+        arms(bot, st["low_x"])
+
+    def elbows():
+        """Mean of the two shoulder-to-elbow vectors, the right one mirrored."""
+        l = P.head("lowerarm_l") - P.head("upperarm_l")
+        rr = P.head("lowerarm_r") - P.head("upperarm_r")
+        return Vector(((l.x - rr.x) / 2, (l.y + rr.y) / 2, (l.z + rr.z) / 2))
+
+    def wrists():
+        """The same, shoulder to wrist."""
+        l = P.head("hand_l") - P.head("upperarm_l")
+        rr = P.head("hand_r") - P.head("upperarm_r")
+        return Vector(((l.x - rr.x) / 2, (l.y + rr.y) / 2, (l.z + rr.z) / 2))
+
+    # The wrists go straight above where the elbows belong; the elbows, pointed there, then sit there.
+    for _ in range(8):
+        settle(c, at_bot)
+        err = u + Vector((0, 0, B.fore)) - wrists()
+        bot.y, bot.z, st["low_x"] = bot.y + err.y, bot.z + err.z, st["low_x"] + err.x
+
+    def gap():
+        settle(c, at_bot)
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] for m in db_at(bot, st["low_x"]).values())
+
+    for _ in range(20):
+        if gap() >= 0.010:
+            break
+        bot.z += 0.005
+    bot, low_x = bot.copy(), st["low_x"]
+    e = elbows()
+    print("INCLINE top %.3f, bottom (%.3f, %.3f), hands %.3f from the middle (%.2f shoulder widths), tilt %.4f, elbows "
+          "bent %.0f at the bottom, %.1f cm behind the shoulders, dumbbells %.1f cm off the body" % (
+              top.z, bot.y, bot.z, low_x, low_x / B.shoulder.x, st["tilt"], elbow_flex(P, "l"), -float(e @ n) * 100, gap() * 100))
+
+    # The bench, from the body on it: a seat, and a back along the plane from just above the seat to past the head.
+    settle(c, at_bot)
+    pts, cats, kinds = points(c)
+    hipy = P.head("thigh_l").y
+    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+    seat = float(pts[under, 2].min()) + 0.006
+    meet = (math.cos(inc) * seat - Q) / math.sin(inc)   # where the back's surface comes down to the seat's
+    front = min(0.26, B.thigh - 0.11)
+    box("seat_pad", (0.36, meet - hipy + front, 0.06), (0, (meet + hipy - front) / 2, seat - 0.03), "pad")
+    s_lo = float(Vector((0, meet, seat)) @ t) + 0.05
+    s_hi = float((pts[cats == "head"] @ tn).max()) + 0.04
+    back = box("back_pad", (padw, s_hi - s_lo, 0.06), t * ((s_lo + s_hi) / 2) + n * (Q - 0.03), "pad")
+    back.rotation_euler = (inc, 0, 0)
+    prop = t * (s_lo + (s_hi - s_lo) * 0.62) + n * (Q - 0.06)   # under the back, where its strut meets it
+    box("back_post", (0.06, 0.05, prop.z - 0.03), (0, prop.y, (prop.z - 0.03) / 2 + 0.03), "frame")
+    box("seat_post", (0.06, 0.06, seat - 0.09), (0, hipy - 0.12, (seat - 0.09) / 2 + 0.03), "frame")
+    for i, y in enumerate((hipy - 0.12, prop.y)):
+        box(f"seat_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
+    box("seat_beam", (0.06, prop.y - hipy + 0.2, 0.05), (0, (prop.y + hipy - 0.12) / 2, 0.055), "frame")
+
+    def pose(u, f=None):
+        body()
+        b = Vector((0, lerp(top.y, bot.y, math.sin(u * math.pi / 2)), lerp(top.z, bot.z, u)))
+        gx = lerp(top_x, low_x, smoothstep(u, 0.0, 1.0))
+        arms(b, gx)
+        return {"bar": b, "grip": [Vector((gx, b.y, b.z)), Vector((-gx, b.y, b.z))], "props": db_at(b, gx),
+                "tilt": st["tilt"]}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        both = [dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in) for m in info["props"].values()]
+        bb = info["bar"]
+        on = (np.abs(pts[:, 0]) < padw / 2 - 0.01) & np.isin(kinds, ["body", "top", "shorts"]) & (cats == "trunk")
+        s = pts @ tn
+        q = pts @ nn
+        hip_s = float((mw @ pb["thigh_l"].head) @ t)
+        hd = (cats == "head") & (s > float((mw @ pb["head"].head) @ t))
+        under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+        behind = [-float((mw @ pb[f"lowerarm_{sd}"].head - mw @ pb[f"upperarm_{sd}"].head) @ n) * 100 for sd in "lr"]
+        return {"hand_db_cm": min(a for a, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "elbow_behind_l_cm": behind[0], "elbow_behind_r_cm": behind[1],
+                "bench_back_cm": (float(q[on & (s - hip_s > 0.28)].min()) - Q) * 100,
+                "bench_hips_cm": (float(q[on & (s - hip_s < 0.10)].min()) - Q) * 100,
+                "bench_head_cm": (float(q[hd].min()) - Q) * 100,
+                "seat_cm": (float(pts[under, 2].min()) - seat) * 100}
+
+    return pose, extra, r
+
+
 def make_glute_bridge(c, single=False):
     """Glute bridge (ACE): lying on the back, knees bent, feet flat and hip width apart, arms by the sides. The hips
     are pressed up until shoulders, hips and knees are in one line, and no higher. Single: the right foot slides in
@@ -2907,14 +3230,24 @@ def make_single_leg_bridge(c):
     return make_glute_bridge(c, single=True)
 
 
-def make_chin_up(c):
+def make_chin_up(c, neutral=False):
     """Chin-up: the pilot's pull-up (its bar, hang, rise, drift behind the bar and legs) with an underhand grip at
-    shoulder width, palms facing the lifter, and the elbows coming down in front of the body."""
+    shoulder width, palms facing the lifter, and the elbows coming down in front of the body.
+    neutral: the neutral-grip pull-up. The same pull on two handles that run fore and aft from a beam in front of the
+    lifter, palms facing each other: the chin-up's hold turned a quarter turn about each hand's own line."""
     P, B = c.P, c.B
     r = p.PullUpBar.r
     bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + 0.18
-    p.make_pullup_rig(bar_z)
-    grip_x = B.shoulder.x
+    BEAM_Y, BEAM_UP = -0.34, 0.15  # the beam: in front of the lifter and above the handles, which hang from it
+    if neutral:
+        box("beam", (1.43, 0.06, 0.06), (0, BEAM_Y, bar_z + BEAM_UP), "frame")
+        for sx in (1, -1):
+            box(f"upright{sx}", (0.07, 0.07, bar_z + BEAM_UP + 0.03), (sx * 0.68, BEAM_Y, (bar_z + BEAM_UP + 0.03) / 2), "frame")
+            box(f"foot{sx}", (0.09, 1.1, 0.03), (sx * 0.68, BEAM_Y + 0.25, 0.015), "frame")
+    else:
+        p.make_pullup_rig(bar_z)
+    grip_x = B.shoulder.x + (p.grip_out(r) if neutral else 0.0)
+    st = {}
     hd = Vector((0, 0.05, 1)).normalized()  # the hand's line: up, tipped a little back over the bar
     pn = (Vector((0, 1, 0)) - hd * hd.y).normalized()  # the palm faces back, towards the lifter
     chin_target = bar_z + r + 0.03
@@ -2970,11 +3303,57 @@ def make_chin_up(c):
             # The side of the hand that is on the bar (the hand bone's z, which every bar grip is posed with). The
             # plane of the knuckles is no use on a closed hand: on these hands it sits 37 to 44 degrees round from it.
             n = P.matrix(f"hand_{side}").to_3x3().col[2]
-            palm = max(palm, math.degrees(n.angle(Vector((0, 1, 0)))))
+            if neutral:
+                wr = P.head(f"hand_{side}")
+                axis = P.matrix(f"hand_{side}").to_3x3().col[1]
+                turn = Matrix.Translation(wr) @ Matrix.Rotation(sx * math.pi / 2, 4, axis) @ Matrix.Translation(-wr)
+                if (turn.to_3x3() @ n).x * sx > 0:  # the palm must face the middle
+                    turn = Matrix.Translation(wr) @ Matrix.Rotation(-sx * math.pi / 2, 4, axis) @ Matrix.Translation(-wr)
+                P.pose[f"hand_{side}"] = turn @ P.matrix(f"hand_{side}")
+                for nm in list(P.pose):
+                    if nm.endswith(f"_{side}") and nm.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_")):
+                        P.pose[nm] = turn @ P.pose[nm]
+                st[side] = turn @ g
+                n = P.matrix(f"hand_{side}").to_3x3().col[2]
+                palm = max(palm, math.degrees(n.angle(Vector((-sx, 0, 0)))))
+            else:
+                palm = max(palm, math.degrees(n.angle(Vector((0, 1, 0)))))
+        if neutral:
+            return {"rise": rise, "palm_in_deg": palm, "handle_z": bar_z,
+                    "handle_ratio": (st["l"].x - st["r"].x) / 2 / B.shoulder.x}
         return {"bar": Vector((0, 0, bar_z)), "grip": [Vector((grip_x, 0, bar_z)), Vector((-grip_x, 0, bar_z))],
                 "rise": rise, "palm_back_deg": palm}
 
-    return pose, None, r
+    if not neutral:
+        return pose, None, r
+    pose(0.0)
+    for side, sx in (("l", 1), ("r", -1)):
+        h = st[side]
+        # A handle 18 cm long, hung by its ends from an arm that runs back from the beam.
+        cyl(f"handle{sx}", r, 0.18, (h.x, h.y, h.z), "Y", "steel")
+        box(f"arm{sx}", (0.03, h.y + 0.105 - BEAM_Y, 0.03), (h.x, (h.y + 0.105 + BEAM_Y) / 2, h.z + BEAM_UP), "frame")
+        for i, dy in enumerate((-0.09, 0.09)):
+            box(f"hanger{sx}{i}", (0.03, 0.02, BEAM_UP), (h.x, h.y + dy, h.z + BEAM_UP / 2), "frame")
+    hl, hr = st["l"].copy(), st["r"].copy()
+
+    def extra(info, pts, cats, kinds):
+        hd = cats == "hand"
+        gaps = []
+        for h in (hl, hr):
+            sel = hd & (np.abs(pts[:, 0] - h.x) < 0.08) & (np.abs(pts[:, 1] - h.y) < 0.05)
+            gaps.append(float((np.hypot(pts[sel, 0] - h.x, pts[sel, 2] - h.z) - r).min()))
+        body = np.isin(cats, ["head", "trunk"])
+        beam = float((np.hypot(pts[body, 1] - BEAM_Y, pts[body, 2] - (bar_z + BEAM_UP)) - 0.043).min())
+        between = body & (pts[:, 2] > bar_z - r - 0.02) & (pts[:, 1] > BEAM_Y)
+        side_gap = float((hl.x - 0.015 - np.abs(pts[between, 0])).min()) if between.any() else 0.99
+        return {"hand_handle_cm": min(gaps) * 100, "beam_body_cm": beam * 100, "handle_head_cm": side_gap * 100,
+                "feet_floor_cm": float(pts[cats == "foot", 2].min()) * 100}
+
+    return pose, extra, r
+
+
+def make_neutral_grip_pull_up(c):
+    return make_chin_up(c, neutral=True)
 
 
 def make_hanging_raise(c, straight=False):
@@ -3271,6 +3650,12 @@ EXERCISES.update({
                   ("top", 0.5, "hold", 0.0)],
         "camera": (44, 10, 4.0, 50), "target": (0, -0.10, 0.78), "poster": 0.5,
     },
+    "calf-raise": {
+        "make": make_calf_raise,
+        "steps": [("raise", 1.0, "concentric", 1.0), ("top", 0.6, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.5, "hold", 0.0)],
+        "camera": (48, 8, 3.8, 50), "target": (0, 0.05, 0.95), "poster": 0.3, "whole": ("block",),
+    },
     "push-up": {
         "make": make_push_up,
         "steps": [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.2, "hold", 1.0), ("press", 1.1, "concentric", 0.0),
@@ -3371,6 +3756,12 @@ EXERCISES.update({
                   ("bottom", 0.4, "hold", 0.0)],
         "camera": (40, 10, 4.1, 50), "target": (0, -0.05, 0.92), "poster": 0.3,
     },
+    "incline-dumbbell-press": {
+        "make": make_incline_dumbbell_press,
+        "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
     "glute-bridge": {
         "make": make_glute_bridge,
         "steps": [("lift", 1.2, "concentric", 1.0), ("top", 0.6, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
@@ -3393,6 +3784,12 @@ EXERCISES.update({
     },
     "chin-up": {
         "make": make_chin_up,
+        "steps": [("pull", 1.2, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
+                  ("hang", 0.5, "hold", 0.0)],
+        "camera": (36, 8, 4.65, 50), "target": (0, 0.0, 1.19), "poster": 0.35,
+    },
+    "neutral-grip-pull-up": {
+        "make": make_neutral_grip_pull_up,
         "steps": [("pull", 1.2, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 1.8, "eccentric", 0.0),
                   ("hang", 0.5, "hold", 0.0)],
         "camera": (36, 8, 4.65, 50), "target": (0, 0.0, 1.19), "poster": 0.35,

@@ -44,8 +44,11 @@ text: breathe out through the hardest part of the lift and in on the way back.
 
 ## On these characters
 
-The depth is set by the handles (55% of the way up the shin from the ankle joint), unless the trunk would have to go
-past 78° from upright to get there: then the trunk stops at 78° and the handles finish higher.
+The depth is set by the handles (72% of the way up the shin from the ankle joint), unless the trunk would have to go
+past 78° from upright to get there: then the trunk stops at 78° and the handles finish higher. On both bodies the
+trunk reaches 78° first, and the handles finish 70% (her) and 80% (him) of the way up the shin: nearer the knee than
+NASM’s “mid-shin or slightly above”, and at the top edge of what the check allows. Going lower with arms this
+straight would need more knee bend or a rounder back than the spec gives. For the coach to decide.
 
 ## Checks and what the clips measure
 
