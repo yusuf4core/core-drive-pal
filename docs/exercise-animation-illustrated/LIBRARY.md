@@ -3,7 +3,7 @@
 Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in
 `tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.
 
-215 exercises: 12 done, 0 failed, 203 not started.
+215 exercises: 16 done, 0 failed, 199 not started.
 
 The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read
 as the big compound lifts and the bodyweight basics, which is the proving set.
@@ -74,7 +74,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Band pull-apart | `band-pull-apart` | band | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
 | Cable upright row | `upright-row-cable` | cable | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
 | Dumbbell front raise | `front-raise-db` | dumbbell | not started | Could start from `overhead-press`. |
-| Barbell bicep curl | `bb-bicep-curl` | barbell | not started | Could start from `dumbbell-curl`. |
+| Barbell bicep curl | `bb-bicep-curl` | barbell | done | Clip `barbell-curl`. |
 | EZ-bar curl | `ez-bar-curl` | barbell | not started | Could start from `dumbbell-curl`. |
 | Alternating dumbbell curl | `db-bicep-curl` | dumbbell | done | Clip `dumbbell-curl`. |
 | Dumbbell hammer curl | `hammer-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
@@ -88,7 +88,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Overhead cable tricep extension | `overhead-cable-ext` | cable | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
 | Dumbbell overhead tricep extension | `db-overhead-tricep` | dumbbell | not started | No finished clip in this family (tricep) to start from. |
 | EZ-bar skullcrusher | `skullcrusher` | barbell | not started | No finished clip in this family (tricep) to start from. |
-| Close-grip barbell bench press | `close-grip-bench` | barbell | not started | Could start from `bench-press`. |
+| Close-grip barbell bench press | `close-grip-bench` | barbell | done | Clip `close-grip-bench`. |
 | Bench tricep dip | `bench-dip` | bodyweight | not started | No finished clip in this family (dip) to start from. |
 | Diamond push-up | `diamond-push-up` | bodyweight | not started | Could start from `push-up`. |
 | Band tricep pushdown | `band-tricep-pushdown` | band | not started | No finished clip in this family (tricep) to start from. Needs a band kit modelled. |
@@ -101,11 +101,11 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Machine hack squat | `hack-squat` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
 | 45-degree leg press | `leg-press` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
 | Pendulum squat | `pendulum-squat` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
-| Bodyweight squat | `bodyweight-squat` | bodyweight | not started | Could start from `back-squat`. |
+| Bodyweight squat | `bodyweight-squat` | bodyweight | done | Clip `bodyweight-squat`. |
 | Barbell box squat | `box-squat` | barbell | not started | Could start from `back-squat`. |
 | Romanian deadlift | `rdl` | barbell | done | Clip `romanian-deadlift`. |
 | Dumbbell Romanian deadlift | `db-rdl` | dumbbell | not started | Could start from `romanian-deadlift`. |
-| Conventional deadlift | `conv-deadlift` | barbell | not started | Could start from `romanian-deadlift`. |
+| Conventional deadlift | `conv-deadlift` | barbell | done | Clip `deadlift`. Short arms make the start flatter-backed and deeper-kneed than on a real lifter: see the spec. |
 | Trap bar deadlift | `trap-bar-deadlift` | barbell | not started | Could start from `romanian-deadlift`. |
 | Single-leg dumbbell RDL | `single-leg-rdl` | dumbbell | not started | Could start from `romanian-deadlift`. |
 | Bulgarian split squat | `split-squat` | dumbbell | not started | Could start from `forward-lunge`. |

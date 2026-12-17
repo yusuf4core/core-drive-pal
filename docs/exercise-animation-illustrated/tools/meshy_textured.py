@@ -225,6 +225,8 @@ def build(body, exercise, source):
     p.CAMERAS["pull-up"] = {"three-quarter": (36, 8, 4.65, 50)}
     print("GRIP finger_r %.4f grip_out %.4f grip_along %.4f" % (p.FINGER_R, p.GRIP_OUT, p.GRIP_ALONG))
     import library
+    # The back squat's knees jumped sideways as the legs left and reached straight (see meshy_solver, 12).
+    meshy_solver.TRACK_NEAREST = exercise in ("back-squat",)
     if exercise in library.EXERCISES:
         library.build_clip(body, exercise, source)
     else:

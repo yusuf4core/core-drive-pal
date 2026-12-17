@@ -11,5 +11,7 @@ import checks  # noqa: E402
 import library_checks  # noqa: E402
 
 checks.RULES.update(library_checks.rules(checks))
+for _rules in checks.RULES.values():
+    _rules.append(library_checks.no_jumps)
 checks.ROOT = os.path.normpath(os.path.join(HERE, ".."))
 checks.main()

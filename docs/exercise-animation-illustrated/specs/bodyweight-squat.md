@@ -1,0 +1,74 @@
+# Bodyweight squat
+
+Status: **needs coach review**. Clip id: `bodyweight-squat`. Bodies: male and female.
+Evidence: written guidance (ACE) and a review of squat mechanics (Schoenfeld 2010, abstract only read for this spec).
+
+## Positions
+
+- **Start:** standing tall, feet a little wider than the hips, toes turned out slightly, arms by the sides with the palms in, chest up.
+- **Descent:** hips go back and down as the knees bend. Knees track over the second toe, heels stay down, back flat.
+- **Bottom:** thighs level with the floor or nearly. Seen from the side, shins and trunk are roughly parallel.
+- **Ascent:** push through the heels. Hips and chest rise together to standing.
+
+## Bar or hand path
+
+No bar. The shoulders stay over the feet all the way. The hands hang under the shoulders and pass outside the knees.
+
+## Tempo
+
+2.0 s down, 0.3 s at the bottom, 1.3 s up, 0.5 s standing. Loop 4.1 s. Every move eases in and out. Lowering is never faster than lifting. ACE gives no tempo: this one is the back squat’s.
+
+## Breathing cue points
+
+- In on the way down (frame 0 to 2.0 s).
+- Out on the way up (2.3 to 3.6 s).
+
+This is ACE’s instruction for this exercise.
+
+## Common faults the clip avoids
+
+- Heels lifting.
+- Knees caving in, or ankles rolling in or out.
+- The back rounding or the chest folding forward.
+- Feet shifting.
+
+## On these characters
+
+- ACE describes the arms only at the start (by the sides). Here they hang straight down under the shoulders throughout and move 3 to 5 cm outwards on the way down so the hands pass outside the knees. Many coaches teach reaching the arms forward as a counterweight: for the coach to decide.
+- The thighs stop 5° above level, which is ACE’s “nearly parallel”. The clip does not go below parallel.
+- At the bottom the shins lean 30° and the trunk 26° (her) to 28° (him).
+- Standing, the whole body leans 4° forward from the ankles so the shoulders sit over the foot. Even so his shoulders are 5.8 cm behind the midfoot when he stands, close to the 6 cm the balance rule allows.
+- His legs are not the same length, so standing his right knee is 4° off straight and his left 2°.
+- The knees move onto the line of the feet smoothly as the legs leave straight. An earlier build let them step 2 cm sideways in one frame there; the “no joint jumps” rule now covers it.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| Thighs level or nearly at the bottom (° above level) | 3.9 to 4.8 | 4.8 to 5.2 | -5 to 15 at bottom |
+| Knee flexion at the bottom | 115 to 115 | 115 to 115 | peak 100 to 125 |
+| Shins and trunk roughly parallel at the bottom (° between them, side view) | 0.8 | 3.9 | 0 to 12 at bottom |
+| Trunk lean never past 50° | 3.0 to 28 | 3.2 to 26 | -5 to 50, every frame |
+| Weight over the feet: shoulders in front of the midfoot (cm) | -5.8 to 1.4 | -4.4 to 1.7 | -6 to 10, every frame |
+| Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Knees track over the toes (° between knee line and foot line, seen from above) | 0.0 to 0.0 | 0.0 to 0.0 | 0 to 12, every frame |
+| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 3.5 to 3.5 | 3.2 to 3.2 | 0 to 15 at bottom |
+| Feet a little wider than the hips (ankle width / hip width) | 1.4 to 1.4 | 1.4 to 1.4 | 1.2 to 1.8, every frame |
+| Standing tall at the top: knee | 1.8 to 4.4 | 1.9 to 1.9 | -5 to 5 at top |
+| Head in line with the spine (° between head and trunk) | 1.4 to 15 | 0.5 to 12 | 0 to 25, every frame |
+| Hands clear the legs (cm) | 1.3 to 6.3 | 1.7 to 6.7 | 1.0 to 999, every frame |
+| Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 121°/s (thigh_twist_01_r, frame 89) | 127°/s (thigh_r, frame 99) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+<!-- checks:end -->
+
+## Sources
+
+- ACE Exercise Library: bodyweight squat. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/). Read 17 December 2026.
+- Schoenfeld BJ. Squatting kinematics and kinetics and their application to exercise performance. *J Strength Cond Res* 2010;24(12):3497-3506. [PubMed](https://pubmed.ncbi.nlm.nih.gov/20182386/), [doi:10.1519/JSC.0b013e3181bac2d7](https://doi.org/10.1519/JSC.0b013e3181bac2d7). A review of the loaded squat: only the abstract was read for this spec, and the numbers here are ACE’s.

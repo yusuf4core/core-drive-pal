@@ -273,6 +273,13 @@ millimetres from side to side), so the solvers measure each side on its own.
 `tools/library.py` holds the exercises beyond the pilot’s three: timing, pose solvers, simple equipment in the style
 of the bar and rack (flat bench, dumbbells, mat, pulldown machine, hip thrust bench and bar pad), cameras and
 per-frame measures. `tools/library_checks.py` holds their rules, and `tools/checks.py` runs them with the pilot’s.
+Sixteen exercises so far: the proving set of twelve, then bodyweight squat, barbell curl, close-grip bench press and
+conventional deadlift.
+
+Every clip is also held to “no joint jumps” (`no_jumps` in `tools/library_checks.py`): no joint may move more than
+8 mm in a frame and more than twice as far as in the frames either side. It found the back squat’s knees stepping
+3 cm sideways as the legs left and reached straight, which the bone-speed rule and the picture check had both missed
+(fixed in `tools/meshy_solver.py`, 12).
 
 Each exercise has a form spec in `specs/<exercise>.md`: positions, bar or hand path, tempo, breathing cue points,
 common faults, sources, and the table of rules with what both bodies measure. The table is written by

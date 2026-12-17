@@ -40,7 +40,7 @@ Both arms curl together. The fingers close on the handles once and hold that gri
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 16 of 16 pass, female: 16 of 16 pass.
+Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -57,6 +57,7 @@ Written by `tools/spec_checks.py`. male: 16 of 16 pass, female: 16 of 16 pass.
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Knees soft, not locked or bent: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.0 s up | 2.0 s down, 1.0 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 276°/s (index_03_r, frame 17) | 277°/s (pinky_03_r, frame 17) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

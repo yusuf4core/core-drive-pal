@@ -40,7 +40,7 @@ Contreras has the plates touch the floor between reps. In the clip the hips stop
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 | Knees stay over the feet (cm outside the ankle; the shins are upright, so there is no line to compare) | -2.5 to 0.3 | -2.8 to 0.2 | -4 to 6, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.6 s down, 1.0 s up | 1.6 s down, 1.0 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 92°/s (thigh_twist_01_r, frame 18) | 123°/s (thigh_r, frame 18) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

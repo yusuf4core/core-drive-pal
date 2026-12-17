@@ -6,6 +6,20 @@ the worse side reported. Angles are degrees, distances centimetres. World axes: 
 import math
 
 
+def no_jumps(fr, meta):
+    """Every clip: no joint may jump. A jump is a joint moving more than 8 mm in one frame and more than twice as far
+    as in the frame before and the frame after (a smooth move changes speed gradually, however fast it is)."""
+    worst, where = 0.0, "none"
+    for n in fr[0]["joints"]:
+        st = [math.dist(fr[f]["joints"][n], fr[f + 1]["joints"][n]) * 1000 for f in range(len(fr) - 1)]
+        for i in range(1, len(st) - 1):
+            nb = max(st[i - 1], st[i + 1], 1e-6)
+            if st[i] > 8 and st[i] / nb > worst:
+                worst, where = st[i] / nb, f"{n}, frame {i}: {st[i]:.0f} mm against {nb:.0f} mm"
+    return ("No joint jumps (over 8 mm in a frame and more than twice its neighbours)", worst <= 2.0,
+            where if worst > 2.0 else "none", "none")
+
+
 def rules(ck):
     every, key, peak, spread, planted, sides, slower_down = ck.every, ck.key, ck.peak, ck.spread, ck.planted, ck.sides, ck.slower_down
     J, A, META = ck.J, ck.A, ck.META
@@ -177,6 +191,101 @@ def rules(ck):
         every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
         *feet,
         every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        slower_down,
+    ]
+    thigh_level = sides(lambda x, s: math.degrees(math.atan2(
+        J(x, f"hip_{s}")[2] - J(x, f"knee_{s}")[2], math.hypot(J(x, f"hip_{s}")[0] - J(x, f"knee_{s}")[0],
+                                                              J(x, f"hip_{s}")[1] - J(x, f"knee_{s}")[1]))))
+    shin_lean = sides(lambda x, s: math.degrees(math.atan2(
+        J(x, f"ankle_{s}")[1] - J(x, f"knee_{s}")[1], J(x, f"knee_{s}")[2] - J(x, f"ankle_{s}")[2])))
+    R["bodyweight-squat"] = [
+        key("Thighs level or nearly at the bottom (° above level)", "bottom", thigh_level, -5, 15),
+        peak("Knee flexion at the bottom", sides(lambda x, s: A(x, f"knee_{s}")), 100, 125),
+        key("Shins and trunk roughly parallel at the bottom (° between them, side view)", "bottom",
+            lambda x: abs(A(x, "trunk") - max(shin_lean(x))), 0, 12),
+        every("Trunk lean never past 50°", lambda x: A(x, "trunk"), -5, 50),
+        every("Weight over the feet: shoulders in front of the midfoot (cm)", lambda x: X(x, "balance_cm"), -6, 10),
+        *feet,
+        every("Knees track over the toes (° between knee line and foot line, seen from above)",
+              sides(lambda x, s: A(x, f"knee_track_{s}")), 0, 12),
+        key("Knees do not cave in at the bottom (cm the knee sits outside the ankle)", "bottom",
+            sides(lambda x, s: A(x, f"knee_out_{s}")), 0, 15),
+        every("Feet a little wider than the hips (ankle width / hip width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / (abs(J(x, "hip_l")[0]) + abs(J(x, "hip_r")[0])), 1.2, 1.8),
+        key("Standing tall at the top: knee", "top", sides(lambda x, s: A(x, f"knee_{s}")), -5, 5),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        every("Hands clear the legs (cm)", lambda x: X(x, "hands_legs_cm"), 1.0, 999),
+        slower_down,
+    ]
+    R["barbell-curl"] = [
+        every("No swinging: trunk", lambda x: A(x, "trunk"), -3, 3),
+        every("Upper arms by the sides (° forward of vertical)", sides(lambda x, s: math.degrees(math.atan2(
+            J(x, f"shoulder_{s}")[1] - J(x, f"elbow_{s}")[1], J(x, f"shoulder_{s}")[2] - J(x, f"elbow_{s}")[2]))), -5, 15),
+        moved("Elbows move little (cm)", ["elbow_l", "elbow_r"], 5.0),
+        key("Arms nearly straight at the bottom: elbow", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        peak("Elbows fully bent at the top", sides(lambda x, s: A(x, f"elbow_{s}")), 120, 150),
+        every("Wrists neutral, from the side (° of bend between hand and forearm)", wrist_bend, 0, 10),
+        every("Elbows close to the body (cm outside the shoulder joint)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -3, 9),
+        every("Grip about shoulder width (grip width / shoulder width)", grip_ratio, 0.9, 1.3),
+        closed,
+        every("Bar clears the body (cm)", lambda x: x["bar_body_cm"], 0.3, 999),
+        moved("Only the arms move: shoulder joints stay put (cm)", ["shoulder_l", "shoulder_r"], 2.0),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        slower_down,
+    ]
+    R["close-grip-bench"] = [
+        key("Bar touches the lower chest (cm gap)", "bottom", lambda x: x["bar_back_cm"], 0, 3),
+        key("Touch point from the shoulder joints, towards the feet (cm)", "bottom", lambda x: (sh_y(x) - x["bar"][1]) * 100, 8, 24),
+        key("Lockout over the shoulder joints (cm, + towards the head)", "top", lambda x: (x["bar"][1] - sh_y(x)) * 100, -4, 4),
+        key("Elbows at lockout", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        every("Bar never over the face (cm towards the head from the shoulder joints)", lambda x: (x["bar"][1] - sh_y(x)) * 100, -99, 3),
+        key("Forearms upright at the touch (° from vertical)", "bottom", forearm_vertical, 0, 20),
+        key("Elbows close to the ribs at the touch (° between upper arm and trunk)", "bottom", sides(tuck), 0, 35),
+        every("Upper back on the bench (cm)", lambda x: X(x, "bench_back_cm"), -1.5, 1.0),
+        every("Hips on the bench (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
+        every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
+        *feet,
+        every("Knees bent, feet under them", sides(lambda x, s: A(x, f"knee_{s}")), 75, 105),
+        every("Hands in line with the shoulders (grip width / shoulder width)", grip_ratio, 0.9, 1.15),
+        closed,
+        every("Bar clears the body elsewhere (cm)", lambda x: x["bar_body_cm"], -0.5, 999),
+        slower_down,
+    ]
+
+    def rise_together(rule, hi):
+        """From the floor to the knees, the trunk keeps its angle: hips and shoulders rise at the same rate."""
+        def r(fr, meta):
+            ph = [q for q in meta["phases"] if q[0] == "lift"][0]
+            v = [A(x, "trunk") for x in fr if ph[1] <= x["t"] <= ph[2]
+                 and x["bar"][2] < min(J(x, "knee_l")[2], J(x, "knee_r")[2])]
+            d = max(v) - min(v) if v else 0.0
+            return rule, d <= hi, ck.fmt(d), f"at most {hi}"
+        return r
+
+    R["deadlift"] = [
+        every("Bar stays over the midfoot (cm, + is forward)", lambda x: x["bar_fwd_cm"], -4, 8),
+        key("Bar over the midfoot on the floor (cm)", "floor", lambda x: x["bar_fwd_cm"], -2, 2),
+        key("Plates on the floor at the bottom (cm)", "floor", lambda x: X(x, "plates_floor_cm"), -0.2, 0.5),
+        key("Shins almost touching the bar on the floor (cm gap)", "floor", lambda x: x["bar_legs_cm"], 0.2, 4),
+        every("Bar stays close to the legs (cm gap, cloth included)", lambda x: x["bar_legs_cm"], 0.0, 9),
+        key("Shoulders over or just in front of the bar on the floor (cm in front)", "floor", lambda x: X(x, "sh_fwd_cm"), 0, 8),
+        key("Hips above the knees on the floor (cm)", "floor",
+            sides(lambda x, s: (J(x, f"hip_{s}")[2] - J(x, f"knee_{s}")[2]) * 100), 5, 45),
+        key("Hips below the shoulders on the floor (cm)", "floor",
+            sides(lambda x, s: (J(x, f"shoulder_{s}")[2] - J(x, f"hip_{s}")[2]) * 100), 10, 60),
+        rise_together("Hips and shoulders rise together until the bar passes the knees (° the trunk angle changes)", 15),
+        every("Arms straight: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 6),
+        key("Standing tall at the top: knee", "top", sides(lambda x, s: A(x, f"knee_{s}")), -5, 5),
+        key("Standing tall at the top, no lean back: trunk", "top", lambda x: A(x, "trunk"), -3, 5),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        *feet,
+        every("Knees over the toes while they are bent 20° or more (° from the foot line, seen from above)",
+              sides(lambda x, s: A(x, f"knee_track_{s}") if A(x, f"knee_{s}") >= 20 else 0.0), 0, 15),
+        every("Hands outside the legs (cm between hand and the side of the leg)", lambda x: x["grip_outside_legs_cm"], 0.5, 15),
+        closed,
+        every("Bar clears the body elsewhere (cm)", lambda x: x["bar_body_cm"], -0.5, 999),
         slower_down,
     ]
     R["hip-thrust"] = [

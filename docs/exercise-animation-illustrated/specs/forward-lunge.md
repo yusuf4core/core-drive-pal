@@ -42,7 +42,7 @@ Only the left leg steps. The clip does not alternate sides. The hands hang by th
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
+Written by `tools/spec_checks.py`. male: 16 of 16 pass, female: 16 of 16 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -58,6 +58,7 @@ Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
 | Standing tall between reps: knee | 1.8 to 3.0 | 3.0 to 3.1 | 0 to 8 at stand |
 | Feet together again between reps (cm between the ankles, front to back) | 0.1 | 0.0 | 0 to 2 at stand |
 | Lowering is slower than lifting | 1.0 s down, 0.8 s up | 1.0 s down, 0.8 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.0 | -0.1 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 314°/s (calf_l, frame 24) | 311°/s (calf_l, frame 24) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

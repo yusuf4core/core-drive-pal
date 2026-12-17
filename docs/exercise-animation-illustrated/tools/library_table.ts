@@ -21,6 +21,7 @@ const clipOf = new Map(Object.entries(library).map(([clip, id]) => [id, clip]));
 const NOTES: Record<string, string> = {
   "weighted-pull-up": "Shown without the added weight. The library has no plain pull-up.",
   "bw-reverse-lunge": "The clip steps forward, not back: the same bottom position and muscles. The library has no forward lunge.",
+  "conv-deadlift": "Short arms make the start flatter-backed and deeper-kneed than on a real lifter: see the spec.",
 };
 
 // What is modelled so far, and the finished clip each pose family could start from.

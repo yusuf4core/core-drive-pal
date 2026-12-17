@@ -40,7 +40,7 @@ None beyond the general notes in the report.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 14 of 14 pass, female: 14 of 14 pass.
+Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -55,6 +55,7 @@ Written by `tools/spec_checks.py`. male: 14 of 14 pass, female: 14 of 14 pass.
 | Hands stay put on the bar: knuckle drift (cm) | 0.2 | 0.0 | at most 1.5 |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.7 to -0.7 | -0.3 to -0.3 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.8 s down, 1.2 s up | 1.8 s down, 1.2 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | 6.6 | 9.2 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 261°/s (index_03_r, frame 2) | 205°/s (lowerarm_l, frame 28) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

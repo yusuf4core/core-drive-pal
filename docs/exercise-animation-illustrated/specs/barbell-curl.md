@@ -1,0 +1,74 @@
+# Barbell biceps curl (standing, straight bar)
+
+Status: **needs coach review**. Clip id: `barbell-curl`. Bodies: male and female.
+Evidence: written guidance (ACE) and measured muscle activity across curl variants (Marcolin 2018).
+Builds on `specs/dumbbell-curl.md`.
+
+## Positions
+
+- **Start:** standing tall, bar at arm’s length in front of the thighs, palms up, hands about shoulder width apart so wrists, elbows and shoulders line up.
+- **Curl:** the elbows bend and the bar rises towards the shoulders. The elbows stay by the sides. The chest does not move.
+- **Top:** elbows fully bent, bar in front of the shoulders, wrists straight.
+- **Lower:** slowly back to nearly straight arms.
+
+## Bar or hand path
+
+An arc about the elbows, from the front of the thighs to the front of the shoulders. The elbows drift forward by no more than 5 cm.
+
+## Tempo
+
+1.0 s up, 0.3 s at the top, 2.0 s down, 0.3 s at the bottom. Loop 3.6 s. Every move eases in and out. Lowering is never faster than lifting. ACE says only to lower slowly.
+
+## Breathing cue points
+
+- Out on the curl (frame 0 to 1.0 s).
+- In on the way down (1.3 to 3.3 s).
+
+ACE gives no breathing cue for this exercise. This is the general rule in the NSCA text (breathe out through the hardest part of the lift and in on the way back), taken from the 2D specs and not re-read for this one.
+
+## Common faults the clip avoids
+
+- Swinging the trunk to start the bar.
+- Elbows drifting forward or flaring out.
+- Wrists curling in.
+- Dropping the bar on the way down.
+
+## On these characters
+
+- The upper arms sit 7° (her) to 9° (him) forward of vertical at the bottom, so the bar hangs just in front of the thighs and shorts.
+- The plates are small (30 cm across), so they clear the floor and do not hide the legs. The bar is the same 20 kg or 15 kg bar as the other clips.
+- Marcolin 2018 found little difference between the straight bar and the EZ bar for the biceps, so this clip could stand in for the EZ-bar curl until that bar is modelled.
+- A rule I drafted before building (“bar stays within 28 cm of the midfoot”) was removed: a forearm held level puts the bar about 35 cm in front of the midfoot on any body, so it measured arm length, not form. No source asks for it. “Only the arms move” replaced it.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| No swinging: trunk | -0.0 to -0.0 | 0.2 to 0.2 | -3 to 3, every frame |
+| Upper arms by the sides (° forward of vertical) | 8.3 to 9.3 | 5.4 to 10 | -5 to 15, every frame |
+| Elbows move little (cm) | 0.3 | 1.2 | at most 5.0 |
+| Arms nearly straight at the bottom: elbow | 9.4 to 9.6 | 2.3 to 9.8 | 0 to 15 at bottom |
+| Elbows fully bent at the top | 132 to 132 | 131 to 133 | peak 120 to 150 |
+| Wrists neutral, from the side (° of bend between hand and forearm) | 0.2 to 3.3 | 0.2 to 5.6 | 0 to 10, every frame |
+| Elbows close to the body (cm outside the shoulder joint) | 0.6 to 0.9 | 0.4 to 0.5 | -3 to 9, every frame |
+| Grip about shoulder width (grip width / shoulder width) | 1.1 to 1.1 | 1.1 to 1.1 | 0.9 to 1.3, every frame |
+| Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
+| Bar clears the body (cm) | 1.1 to 21 | 2.2 to 21 | 0.3 to 999, every frame |
+| Only the arms move: shoulder joints stay put (cm) | 0.0 | 0.0 | at most 2.0 |
+| Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
+| Knees soft, not locked or bent: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
+| Lowering is slower than lifting | 2.0 s down, 1.0 s up | 2.0 s down, 1.0 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 237°/s (lowerarm_r, frame 16) | 244°/s (lowerarm_l, frame 16) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+<!-- checks:end -->
+
+## Sources
+
+- ACE Exercise Library: bicep curl (barbell). [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/). Read 17 December 2026.
+- Marcolin G, Panizzolo FA, Petrone N, et al. Differences in electromyographic activity of biceps brachii and brachioradialis while performing three variants of curl. *PeerJ* 2018;6:e5165. [PubMed](https://pubmed.ncbi.nlm.nih.gov/30013836/), [doi:10.7717/peerj.5165](https://doi.org/10.7717/peerj.5165)

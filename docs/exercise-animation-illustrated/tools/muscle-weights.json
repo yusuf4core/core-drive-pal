@@ -30,7 +30,11 @@
   "plank": "front-plank",
   "dumbbell-curl": "db-bicep-curl",
   "hip-thrust": "hip-thrust",
-  "lat-pulldown": "lat-pulldown"
+  "lat-pulldown": "lat-pulldown",
+  "bodyweight-squat": "bodyweight-squat",
+  "barbell-curl": "bb-bicep-curl",
+  "close-grip-bench": "close-grip-bench",
+  "deadlift": "conv-deadlift"
  },
  "back-squat": {
   "gluteal": 1,
@@ -96,5 +100,29 @@
  "lat-pulldown": {
   "upper-back": 1,
   "biceps": 0.5
+ },
+ "bodyweight-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "abs": 0.5
+ },
+ "barbell-curl": {
+  "biceps": 1,
+  "forearm": 0.5
+ },
+ "close-grip-bench": {
+  "chest": 1,
+  "triceps": 1,
+  "front-deltoids": 0.5
+ },
+ "deadlift": {
+  "lower-back": 1,
+  "gluteal": 1,
+  "hamstring": 1,
+  "trapezius": 0.5,
+  "upper-back": 0.5,
+  "forearm": 0.5,
+  "quadriceps": 0.5,
+  "adductor": 0.5
  }
 }

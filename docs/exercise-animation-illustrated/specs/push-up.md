@@ -40,7 +40,7 @@ ACE has the feet together and allows the elbows to flare. The clip has the feet 
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
+Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -58,6 +58,7 @@ Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 | Head in line with the body (° between head and trunk) | 11 to 11 | 9.5 to 9.5 | 0 to 20, every frame |
 | Only hands and toes touch the floor: head, trunk and legs clear (cm) | 5.0 to 15 | 5.0 to 12 | 2 to 999, every frame |
 | Lowering is slower than lifting | 1.6 s down, 1.1 s up | 1.6 s down, 1.1 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.2 | -0.2 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 104°/s (upperarm_twist_01_l, frame 75) | 112°/s (upperarm_twist_01_r, frame 74) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

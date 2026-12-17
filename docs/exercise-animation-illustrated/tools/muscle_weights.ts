@@ -22,6 +22,10 @@ const LIBRARY: Record<string, string> = {
   "dumbbell-curl": "db-bicep-curl",
   "hip-thrust": "hip-thrust",
   "lat-pulldown": "lat-pulldown",
+  "bodyweight-squat": "bodyweight-squat",
+  "barbell-curl": "bb-bicep-curl",
+  "close-grip-bench": "close-grip-bench",
+  deadlift: "conv-deadlift",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

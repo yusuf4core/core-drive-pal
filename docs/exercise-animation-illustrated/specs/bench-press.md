@@ -40,7 +40,7 @@ The woman’s ponytail would hold her head 5 cm off the pad. It is pressed flat 
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -61,6 +61,7 @@ Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Bar clears the body elsewhere (cm) | 1.6 to 35 | 1.7 to 38 | -0.5 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 123°/s (upperarm_twist_02_r, frame 90) | 129°/s (upperarm_l, frame 89) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

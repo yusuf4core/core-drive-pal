@@ -432,3 +432,37 @@ p.Poser.reset = reset
 p.LEG_BONES = p.LEG_BONES + [f"thigh_twist_0{i}_{s}" for i in (1, 2) for s in "lr"]
 _trunk_group = p.GROUPS["trunk"]
 p.GROUPS["trunk"] = lambda n: _trunk_group(n) or n.startswith("scapula_")
+
+
+# 12. Knees that bend from straight. With `track`, the pilot's leg_ik turns the knee until it sits over the line of the
+#     foot. A nearly straight leg that runs outwards to its foot cannot get there; the pilot then points the knee
+#     along the foot, and on the frame a solution appears the knee jumps 2 to 3 cm sideways (seen in the back squat
+#     as it leaves and reaches the top). With TRACK_NEAREST on, the knee goes as near the line as it can, so it
+#     moves smoothly into it. Off by default: clips whose legs never straighten are not touched.
+TRACK_NEAREST = False
+_leg_ik = p.leg_ik
+
+
+def leg_ik(P, side, ankle, pole, track=None):
+    if track is None or not TRACK_NEAREST:
+        return _leg_ik(P, side, ankle, pole, track=track)
+    sx = 1 if side == "l" else -1
+    hip = P.head(f"thigh_{side}")
+    l1 = (P.rest[f"calf_{side}"].translation - P.rest[f"thigh_{side}"].translation).length
+    l2 = (P.rest[f"foot_{side}"].translation - P.rest[f"calf_{side}"].translation).length
+    foot = Vector((sx * math.sin(math.radians(track)), -math.cos(math.radians(track)), 0))
+    aim_at = lambda az: Vector((sx * math.sin(math.radians(az)), -math.cos(math.radians(az)), 0.1))
+
+    def off(az):
+        k = p.two_bone(hip, ankle, l1, l2, aim_at(az))
+        return sx * (foot.x * (k.y - ankle.y) - foot.y * (k.x - ankle.x))
+
+    lo, hi = track - 30.0, track + 70.0
+    if off(lo) * off(hi) < 0:
+        az = p.bisect(off, lo, hi)
+    else:
+        az = lo if abs(off(lo)) < abs(off(hi)) else hi
+    return _leg_ik(P, side, ankle, aim_at(az))
+
+
+p.leg_ik = leg_ik

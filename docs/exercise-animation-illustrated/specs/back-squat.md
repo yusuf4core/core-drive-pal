@@ -36,12 +36,13 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 
 ## On these characters
 
-None beyond the general notes in the report.
+- The knees stepped 3 cm sideways in one frame as the legs left straight and again as they reached it (frames 12, 13 and 97), a fault in how the pilot’s leg solver handles a nearly straight leg. `tools/meshy_solver.py` (12) now moves them smoothly, and the “no joint jumps” rule covers it.
+- The knees still go from straight to 5° of bend in one frame at the start of the descent. It is inside the rule and not visible on the contact sheets.
 
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -60,6 +61,7 @@ Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 | Bar rests on the upper back (cm gap, cloth included) | 0.7 to 1.0 | 0.6 to 1.0 | -0.8 to 2.0, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.2 s up | 2.0 s down, 1.2 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 257°/s (thigh_l, frame 97) | 254°/s (thigh_r, frame 96) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |

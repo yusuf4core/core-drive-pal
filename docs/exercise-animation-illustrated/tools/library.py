@@ -135,6 +135,16 @@ def legs_standing(c, al, ar, toe_out):
         p.place_foot(c.P, c.B, side, ank, toe_out)
 
 
+def legs_tracked(c, al, ar, toe_out):
+    """legs_standing for legs that bend from straight: the knees move smoothly onto the line of the feet
+    (meshy_solver, 12) instead of jumping there."""
+    was, ms.TRACK_NEAREST = ms.TRACK_NEAREST, True
+    try:
+        legs_standing(c, al, ar, toe_out)
+    finally:
+        ms.TRACK_NEAREST = was
+
+
 def straight_reach(c, inner_deg):
     """Shoulder to wrist with the elbow at this inside angle."""
     l1, l2 = c.B.upper, c.B.fore
@@ -279,13 +289,13 @@ def kit_materials():
 # ---------------------------------------------------------------------------------------------------------------------
 # Bench press
 
-def make_bench_press(c):
+def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1)):
     P, B = c.P, c.B
     bar = p.Barbell(c.female)
     H, padw = 0.43, 0.30
     toe_out, half = 15.0, B.hip.x * 2.6
-    grip_x = B.shoulder.x * 1.58
-    TOUCH = 0.13  # the bar touches this far from the shoulder joints, towards the feet
+    grip_x = B.shoulder.x * grip
+    TOUCH = touch  # the bar touches this far from the shoulder joints, towards the feet
     st = {"lean": -90.0, "hz": 1.0, "neck": 0.0, "tilt": 0.0, "arch": 0.07}
     # The back of the skull under its hair, as a point in the head's frame: where a head this size rests on a pad.
     # (The woman's ponytail hangs further back than that; it is flattened onto the pad below.)
@@ -350,7 +360,7 @@ def make_bench_press(c):
         st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
 
     def arms(b):
-        bar_hands(c, b, grip_x, st["tilt"], bar.r, (0, -1, 0.15), (0.9, -0.6, -1))
+        bar_hands(c, b, grip_x, st["tilt"], bar.r, (0, -1, 0.15), pole)
 
     # Lockout: over the shoulder joints, elbows a few degrees short of straight.
     go = p.grip_out(bar.r)
@@ -1469,6 +1479,296 @@ def make_lat_pulldown(c):
 # ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Bodyweight squat (arms hanging by the sides, as ACE describes the start)
+
+def make_bodyweight_squat(c):
+    P, B = c.P, c.B
+    toe_out, half = 10.0, B.hip.x * 1.5
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    # The bottom, from the form spec: thighs 5 degrees above level, shins 30 degrees forward, and the trunk leaning
+    # until the shoulders are 2 cm in front of the midfoot (the weight stays over the feet).
+    KNEE, ANKLE, FWD, TOP_LEAN = 115.0, 30.0, 0.02, 3.0
+    st = {"lean": 35.0, "out0": 0.055, "out": 0.055}
+
+    def body(u, lean):
+        # Standing with the knees 6 degrees off straight in the side view: the legs, which run outwards to the feet,
+        # then never reach their full length, so the knees do not snap as the squat starts.
+        hc = p.sagittal_hip(B, al, lerp(6.0, KNEE, u), lerp(4.0, ANKLE, u), toe_out)
+        P.reset()
+        p.trunk_pose(P, B, hc, lean, neck=-0.45 * lean, head=-0.1 * lean)
+        return shoulders(P).y
+
+    st["lean"] = p.bisect(lambda l: body(1.0, l) - (mid_y - FWD), -10, 70)
+
+    def pose(u, f=None):
+        body(u, lerp(TOP_LEAN, st["lean"], u))
+        legs_tracked(c, al, ar, toe_out)
+        hang_arms(c, out=lerp(st["out0"], st["out"], smoothstep(u, 0.0, 0.4)))
+        return {"balance_cm": (mid_y - shoulders(P).y) * 100, "midfoot_y": mid_y}
+
+    def hands_legs(pts, cats):
+        gaps = []
+        for sx in (1, -1):
+            h = pts[(cats == "hand") & (pts[:, 0] * sx > 0)]
+            l = pts[np.isin(cats, ["leg", "foot"]) & (pts[:, 0] * sx > 0)]
+            l = l[(l[:, 2] > h[:, 2].min() - 0.05) & (l[:, 2] < h[:, 2].max() + 0.05)]
+            if not len(l):
+                gaps.append(0.99)
+                continue
+            d = np.linalg.norm(h[::3, None, :] - l[None, ::2, :], axis=2)
+            gaps.append(float(d.min()))
+        return min(gaps)
+
+    # The hands hang outside the knees on the way down: move them out until they clear the legs by 2 cm throughout.
+    def tightest():
+        gaps = []
+        for u in (0.2, 0.4, 0.6, 0.8, 1.0):
+            pose(u)
+            pts, cats, kinds = points(c)
+            gaps.append(hands_legs(pts, cats))
+        return min(gaps)
+
+    for _ in range(6):  # standing: the hands hang just clear of the thighs
+        pose(0.0)
+        pts, cats, kinds = points(c)
+        if hands_legs(pts, cats) >= 0.015:
+            break
+        st["out0"] += 0.008
+    st["out"] = st["out0"]
+    for _ in range(8):
+        if tightest() >= 0.02:
+            break
+        st["out"] += 0.015
+    print("SQUAT bottom lean %.1f, hands out %.3f standing, %.3f at the bottom" % (st["lean"], st["out0"], st["out"]))
+
+    def extra(info, pts, cats, kinds):
+        return {"hands_legs_cm": hands_legs(pts, cats) * 100}
+
+    return pose, extra, 0.014
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Barbell curl (standing, straight bar, palms up, shoulder-width grip)
+
+def make_barbell_curl(c):
+    P, B = c.P, c.B
+    bar = p.Barbell(c.female)
+    bar.plate_r = 0.15  # small plates, so the bar clears the floor and the legs stay in view
+    toe_out, half = 8.0, B.hip.x * 1.35
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    go = p.grip_out(bar.r)
+    BOTTOM, TOP, FWD_TOP = 8.0, 132.0, 9.0
+    grip_x = B.shoulder.x * 1.05
+    st = {"fwd0": 0.0}
+
+    def body():
+        P.reset()
+        hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
+        p.trunk_pose(P, B, hc, 0.0, neck=0.0)
+        legs_standing(c, al, ar, toe_out)
+
+    def arms(u):
+        flex = lerp(BOTTOM, TOP, u)
+        fwd = lerp(st["fwd0"], max(st["fwd0"], FWD_TOP), smoothstep(u, 0.35, 1.0))
+        gs, poles = {}, {}
+        for side, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{side}")
+            lat = (grip_x - abs(sh.x)) / c.reach
+            du = p.rot_x(-fwd) @ Vector((sx * lat, 0, -math.sqrt(1 - lat * lat)))
+            e = sh + du * B.upper
+            df = p.rot_x(-flex) @ du
+            w = e + df * B.fore
+            hd = Vector((0, df.y, df.z)).normalized()
+            pn = p.rot_x(-flex - fwd) @ Vector((0, -1, 0))
+            gs[side] = w + hd * p.GRIP_ALONG + pn * go
+            poles[side] = (e - (sh + w) / 2, pn)
+        # One straight bar through both hands: the shoulders are not quite level, so it tilts by a millimetre or two.
+        b = Vector((0, (gs["l"].y + gs["r"].y) / 2, (gs["l"].z + gs["r"].z) / 2))
+        tilt = (gs["l"].z - gs["r"].z) / 2
+        for side, sx in (("l", 1), ("r", -1)):
+            g = Vector((sx * grip_x, b.y, b.z + sx * tilt))
+            p.hand_on_bar(P, side, g, palm_hint=poles[side][1], elbow_pole=poles[side][0], bar_r=bar.r)
+        return b, tilt
+
+    # The bar hangs in front of the thighs: swing the arms forward from the shoulders until it clears them by 8 mm.
+    def clear(fwd):
+        st["fwd0"] = fwd
+        body()
+        b, _ = arms(0.0)
+        pts, cats, kinds = points(c)
+        near = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - b.z) < 0.03) & (np.abs(pts[:, 0]) < grip_x + 0.08)
+        return float(pts[near, 1].min()) - bar.r - 0.008 - b.y
+
+    st["fwd0"] = 0.0 if clear(0.0) >= 0 else p.bisect(clear, 0.0, 30.0, iters=10)
+    print("CURL bar: arms %.1f degrees forward at the bottom, grip x %.3f (shoulder %.3f)" % (st["fwd0"], grip_x, B.shoulder.x))
+
+    def pose(u, f=None):
+        body()
+        b, tilt = arms(u)
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
+                "props": {"barbell": bar_matrix(b, grip_x, tilt)}, "tilt": tilt}
+
+    c.props["barbell"] = p.make_barbell(bar)
+    return pose, None, bar.r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Close-grip bench press: the bench press with the hands in line with the shoulders and the elbows by the ribs
+
+def make_close_grip_bench(c):
+    return make_bench_press(c, grip=1.0, touch=0.22, pole=(0.05, -0.8, -1))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Conventional deadlift (barbell from the floor, double overhand grip)
+
+def make_deadlift(c):
+    P, B = c.P, c.B
+    bar = p.Barbell(c.female)
+    k = B.height / 1.80
+    # Escamilla 2000, conventional lifters: stance 32 cm, feet turned out 14 degrees, hands 55 cm apart (here the
+    # hands go as wide as these legs need).
+    toe_out, half = 14.0, 0.16 * k
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    go = p.grip_out(bar.r)
+    z_floor = bar.plate_r
+    front = p.make_front(B, P)
+    rest = lambda n: P.rest[n].translation
+    L = {sd: (rest(f"lowerarm_{sd}") - rest(f"upperarm_{sd}")).length + (rest(f"hand_{sd}") - rest(f"lowerarm_{sd}")).length - 0.0004
+         for sd in "lr"}
+    OFF = 0.012  # the bar rides this far off the legs
+    K_TOP, A_TOP = 7.0, -2.0  # lockout: knees just off straight (the legs never reach full length, so they do not snap)
+    A_LO = 3.0  # shins on the floor: nearly upright (on these bodies the bar over the midfoot is already at the shin)
+    SH_FWD = 0.07  # shoulder joints in front of the bar on the floor
+    PROTRACT = 8.0  # the loaded arms hang long: the shoulder blades slide forward round the ribs
+    st = {"grip_x": 0.275 * k, "cloth": 0.0}
+
+    def legs(kn, an, lean=0.0):
+        hc = p.sagittal_hip(B, al, kn, an, toe_out)
+        P.reset()
+        p.trunk_pose(P, B, hc, lean, neck=-0.25 * lean, head=-0.1 * lean)
+        rot = ms.trunk_rot(P)
+        for sd, sx in (("l", 1), ("r", -1)):
+            fwd = Matrix.Rotation(math.radians(sx * PROTRACT * smoothstep(lean, 10.0, 50.0)), 3, rot @ Vector((0, 0, 1)))
+            P.set(f"clavicle_{sd}", fwd @ P.follow(f"clavicle_{sd}").to_3x3())
+        legs_tracked(c, al, ar, toe_out)
+
+    def hand(side, b, dz=0.0):
+        sx = 1 if side == "l" else -1
+        w = p.hand_on_bar(P, side, Vector((sx * st["grip_x"], b.y, b.z + dz)), palm_hint=(0, 1, 0), elbow_pole=(sx * 1.0, 0.6, 0.0),
+                          bar_r=bar.r)
+        return (w - P.head(f"upperarm_{side}")).length - L[side]
+
+    def short(kn, an, lean, b):
+        """How far the straight left arm falls short of the bar (negative: the elbow would have to bend)."""
+        legs(kn, an, lean)
+        return hand("l", b)
+
+    def solve(kn, an, b):
+        """Trunk lean that leaves the left arm straight on the bar. The arms are not the same length to the millimetre,
+        so the bar's right end sits a millimetre or two higher or lower: returns that offset."""
+        lean = p.bisect(lambda l: short(kn, an, l, b), -8.0, 88.0, iters=22)
+        legs(kn, an, lean)
+        hand("l", b)
+        dz = p.bisect(lambda d: hand("r", b, d), -0.012, 0.012, iters=12) if hand("r", b, -0.012) * hand("r", b, 0.012) < 0 else 0.0
+        hand("r", b, dz)
+        if "held" in st:
+            for n, m in st["held"].items():
+                P.pose[n] = P.matrix(f"hand_{n[-1]}") @ m
+        st["dz"], st["lean"] = dz, lean
+        return lean
+
+    def bar_y(z, h):
+        """Over the midfoot, or just in front of the legs where they are in the way (legs posed already)."""
+        # The legs' front has steps in it (the hem of the shorts stands 3 cm off the thigh). The bar may not jump at
+        # them: it takes the furthest-forward line that changes by no more than 0.35 cm per cm of height.
+        f = min(front(P, z + d) + 0.35 * abs(d) for d in np.arange(-0.12, 0.1201, 0.015))
+        return min(mid_y, f - bar.r - OFF - st["cloth"] * smoothstep(h, 0.45, 0.6))
+
+    # Lockout: standing tall (trunk 1 degree forward), the bar at arm's length against the thighs.
+    legs(K_TOP, A_TOP, 1.0)
+    top = Vector((0, 0, P.head("upperarm_l").z - L["l"] - p.GRIP_ALONG))
+
+    def at_top():
+        legs(K_TOP, A_TOP, 1.0)
+        top.y = bar_y(top.z, 1.0)
+        top.z = p.bisect(lambda z: short(K_TOP, A_TOP, 1.0, Vector((0, top.y, z))), top.z - 0.10, top.z + 0.10, iters=18)
+        solve(K_TOP, A_TOP, top)
+
+    def widest_leg(z):
+        pts, cats, kinds = points(c)
+        near = (cats == "leg") & (np.abs(pts[:, 2] - z) < 0.03)
+        return float(np.abs(pts[near, 0]).max())
+
+    for _ in range(3):
+        settle(c, at_top)
+        pts, cats, kinds = points(c)
+        near = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - top.z) < 0.03) & (np.abs(pts[:, 0]) < st["grip_x"] - 0.07)
+        # The shorts stand off the rigid legs the bar is steered by: keep the bar OFF clear of the cloth as well.
+        st["cloth"] += max(-0.03, (top.y + bar.r + OFF) - float(pts[near, 1].min()))
+        st["cloth"] = max(st["cloth"], 0.0)
+
+    # On the floor: the bar over the midfoot, or 1 cm in front of the shins if they are in the way.
+    legs(70.0, A_LO)
+    b_floor = Vector((0, min(mid_y, front(P, z_floor) - bar.r - 0.010), z_floor))
+
+    # Knee bend on the floor: as little as leaves the shoulder joints no more than SH_FWD in front of the bar (the
+    # hips as high as that allows).
+    def sh_fwd(kn):
+        solve(kn, A_LO, b_floor)
+        return (b_floor.y - shoulders(P).y) - SH_FWD
+
+    K_LO = 75.0
+    for _ in range(2):
+        settle(c, lambda: solve(K_LO, A_LO, b_floor))
+        K_LO = p.bisect(sh_fwd, 40.0, 100.0, iters=12) if sh_fwd(40.0) * sh_fwd(100.0) < 0 else 80.0
+    lean_lo = settle(c, lambda: solve(K_LO, A_LO, b_floor))
+
+    def path(h):
+        e = (1.0 - h) ** 1.5  # the knees and shins straighten early, so the bar passes the knees with the shins upright
+        kn, an = lerp(K_TOP, K_LO, e), lerp(A_TOP, A_LO, e)
+        z = lerp(z_floor, top.z, h)
+        legs(kn, an)
+        b = Vector((0, bar_y(z, h) if h > 0 else b_floor.y, z))
+        solve(kn, an, b)
+        return b
+
+    for h in (0.0, 0.15, 0.3, 0.45, 0.6, 0.8, 1.0):
+        b = settle(c, lambda: path(h))
+        st["grip_x"] = max(st["grip_x"], widest_leg(b.z) + 0.055)
+    # Up the thighs the shorts stand further off the rigid legs than at lockout: clear them everywhere.
+    for h in (0.6, 0.68, 0.76, 0.84, 0.92):
+        b = settle(c, lambda: path(h))
+        pts, cats, kinds = points(c)
+        near = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - b.z) < 0.03) & (np.abs(pts[:, 0]) < st["grip_x"] - 0.07)
+        st["cloth"] += max(0.0, (b.y + bar.r + OFF) - float(pts[near, 1].min()))
+    # The hands close on the bar once, at lockout, and keep that grip (the hand turns about the bar as the arm swings).
+    settle(c, lambda: path(1.0))
+    st["held"] = {n: P.matrix(f"hand_{n[-1]}").inverted() @ m for n, m in P.pose.items()
+                  if n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))}
+    print("DEADLIFT floor: knee %.0f, shin %.1f, trunk %.0f from upright, bar %.1f cm in front of the midfoot; travel %.2f m; "
+          "lockout %.1f cm in front; grip %.0f cm" % (K_LO, A_LO, lean_lo, (mid_y - b_floor.y) * 100, top.z - z_floor,
+                                                     (mid_y - top.y) * 100, st["grip_x"] * 200))
+
+    def pose(u, f=None):
+        b = path(1.0 - u)  # 0 on the floor, 1 at lockout
+        gx, dz = st["grip_x"], st["dz"]
+        b = Vector((0, b.y, b.z + dz / 2))
+        return {"bar": b, "grip": [Vector((gx, b.y, b.z)), Vector((-gx, b.y, b.z))], "midfoot_y": mid_y,
+                "props": {"barbell": bar_matrix(b, gx, -dz / 2)}, "tilt": -dz / 2, "plates_floor_cm": (b.z - bar.plate_r) * 100,
+                "sh_fwd_cm": (b.y - shoulders(P).y) * 100}
+
+    c.props["barbell"] = p.make_barbell(bar)
+    return pose, None, bar.r
+
+
 EXERCISES = {
     "bench-press": {
         "make": make_bench_press,
@@ -1523,6 +1823,30 @@ EXERCISES.update({
         "steps": [("pull", 1.1, "concentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("return", 1.8, "eccentric", 0.0),
                   ("top", 0.4, "hold", 0.0)],
         "camera": (40, 6, 5.0, 50), "target": (0, -0.2, 1.10), "poster": 0.3,
+    },
+    "bodyweight-squat": {
+        "make": make_bodyweight_squat,
+        "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("ascent", 1.3, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (40, 10, 3.6, 50), "target": (0, -0.05, 0.88), "poster": 0.5,
+    },
+    "barbell-curl": {
+        "make": make_barbell_curl,
+        "steps": [("curl", 1.0, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.3, "hold", 0.0)],
+        "camera": (36, 8, 4.1, 50), "target": (0, 0, 0.95), "poster": 0.3,
+    },
+    "close-grip-bench": {
+        "make": make_close_grip_bench,
+        "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
+    },
+    "deadlift": {
+        "make": make_deadlift,
+        "steps": [("lift", 1.5, "concentric", 0.0), ("top", 0.5, "hold", 0.0), ("lower", 2.0, "eccentric", 1.0),
+                  ("floor", 0.5, "hold", 1.0)],
+        "camera": (44, 10, 4.0, 50), "target": (0, -0.10, 0.78), "poster": 0.3,
     },
 })
 for _k, _v in EXERCISES.items():
