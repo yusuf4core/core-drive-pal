@@ -105,7 +105,7 @@ describe("dates and numbers", () => {
 
 describe("fonts", () => {
   it("knows which languages Saira and Geist can draw", () => {
-    expect(BRAND_FONT_SCRIPTS).toEqual(["latin", "cyrillic", "greek"]);
+    expect(BRAND_FONT_SCRIPTS).toEqual(["latin"]);
     expect(needsFallbackFont("en-GB")).toBe(false);
     for (const l of LANGUAGES) expect(l.script).toBeDefined();
   });

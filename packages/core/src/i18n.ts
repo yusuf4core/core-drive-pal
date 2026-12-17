@@ -24,20 +24,20 @@ export interface Language {
   rtl: boolean;
   /** The locale dates and numbers are formatted in. */
   locale: string;
-  /** The writing system. Saira and Geist cover Latin (with accents), Cyrillic and Greek only. */
+  /** The writing system. Saira and Geist share only Latin (with accents and Vietnamese). */
   script: Script;
   /** Only in development builds. */
   dev?: boolean;
 }
 
 /**
- * Writing systems. Saira and Geist have Latin (Western and Central European accents included), Cyrillic and Greek,
- * and nothing else: no Arabic, Hebrew, Devanagari, Thai, Chinese, Japanese or Korean. A language in another script
- * uses the fallback font slot (FALLBACK_FONTS in apps/mobile/src/ui/fonts.ts), and the phone's own font until one is
- * added there.
+ * Writing systems. Saira (headings) has Latin, Latin Extended and Vietnamese. Geist (body) has those and Cyrillic.
+ * Neither has Greek, Arabic, Hebrew, Devanagari, Thai, Chinese, Japanese or Korean. A language in any script but
+ * Latin uses the fallback font slot (FALLBACK_FONTS in apps/mobile/src/ui/fonts.ts), and the phone's own font until
+ * one is added there. Cyrillic goes there too, so headings and body match.
  */
 export type Script = "latin" | "cyrillic" | "greek" | "arabic" | "hebrew" | "devanagari" | "thai" | "han" | "japanese" | "korean";
-export const BRAND_FONT_SCRIPTS: readonly Script[] = ["latin", "cyrillic", "greek"];
+export const BRAND_FONT_SCRIPTS: readonly Script[] = ["latin"];
 
 /** Whether text in this language needs the fallback font slot rather than Saira and Geist. */
 export function needsFallbackFont(lang: LanguageCode): boolean {

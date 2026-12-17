@@ -4,8 +4,8 @@ import type { Script } from "@4core/core/i18n";
 import { useFonts } from "expo-font";
 
 /**
- * The fallback font slot, for languages in a script Saira and Geist do not have (BRAND_FONT_SCRIPTS in core: Latin,
- * Cyrillic and Greek). Empty for now, so such a language uses the phone's own font, which has every script.
+ * The fallback font slot, for languages in a script Saira and Geist do not have (BRAND_FONT_SCRIPTS in core: Latin
+ * only). Empty for now, so such a language uses the phone's own font, which has every script.
  * To add one: load it in useAppFonts below, then name it here, for display (headings) and body, for example
  * arabic: { display: "NotoKufiArabic_700Bold", body: "NotoSansArabic_400Regular" }. See docs/languages.md.
  */
