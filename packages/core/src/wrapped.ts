@@ -3,7 +3,7 @@ import type { LogEntry } from "./log";
 import type { WorkoutEntry } from "./programmes";
 import type { CoreId } from "./cores";
 import type { StreakDayStatus } from "./game";
-import { canonicalExerciseId, exerciseById, exerciseLoadLabel, MUSCLE_LABELS } from "./exercises";
+import { canonicalExerciseId, exerciseById, exerciseRuleName, exerciseLoadLabel, MUSCLE_LABELS } from "./exercises";
 import { seedTwelveWeekHistory } from "./training-history";
 import { emptyNutrients } from "./foods";
 
@@ -23,8 +23,8 @@ export function computeWrapped(input: WrappedInput) {
       const sets = ex.sets.filter(st => st.done && st.setType !== "warmup");
       for (const muscle of meta?.primaryMuscles ?? []) muscles[MUSCLE_LABELS[muscle]] = (muscles[MUSCLE_LABELS[muscle]] ?? 0) + sets.length;
       for (const st of sets) {
-        if (!/assisted/i.test(ex.name)) volumeKg += st.weightKg * st.reps;
-        if (st.weightKg > 0 && st.reps > 0 && !/assisted/i.test(ex.name) && (!bestLift || st.weightKg > bestLift.weight)) bestLift = { name: ex.name, load: exerciseLoadLabel(st.weightKg, ex.exerciseId, ex.name), weight: st.weightKg, reps: st.reps };
+        if (!/assisted/i.test(meta ? exerciseRuleName(meta) : ex.name)) volumeKg += st.weightKg * st.reps;
+        if (st.weightKg > 0 && st.reps > 0 && !/assisted/i.test(meta ? exerciseRuleName(meta) : ex.name) && (!bestLift || st.weightKg > bestLift.weight)) bestLift = { name: ex.name, load: exerciseLoadLabel(st.weightKg, ex.exerciseId, ex.name), weight: st.weightKg, reps: st.reps };
       }
     }
   }

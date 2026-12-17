@@ -2,7 +2,7 @@
 // from the phase it is in (goal-phases.ts) and rebuilds them every Monday. Strength and conditioning only: no sport
 // technique and no bodyweight targets. Pure.
 import { t } from "./i18n.ts";
-import { exerciseById, type Exercise } from "./exercises.ts";
+import { exerciseById, exerciseRuleName, type Exercise } from "./exercises.ts";
 import { adjustmentText, addDays, daysFrom, layOutWeeks, mondayOf, phaseBlocks, phaseLine, planWeeks, weekdayOfDate, type Phase, type PhaseBlock, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import type { PlanPreferences } from "./training-plan.ts";
@@ -77,9 +77,9 @@ const has = (c: GoalPlanConfig, needs: Option["needs"]) => needs === undefined |
 function blocked(ex: Exercise, c: GoalPlanConfig): boolean {
   const { injuries, experience } = c.preferences;
   if ((c.age < 18 || experience === "beginner") && ex.difficulty === "advanced") return true;
-  if (injuries.includes("shoulder") && (ex.primaryMuscles.some((m) => m.endsWith("delts")) || /dip|fly|overhead|upright|burpee/i.test(ex.name))) return true;
+  if (injuries.includes("shoulder") && (ex.primaryMuscles.some((m) => m.endsWith("delts")) || /dip|fly|overhead|upright|burpee/i.test(exerciseRuleName(ex)))) return true;
   if (injuries.includes("knee") && (["squat", "lunge"].includes(ex.movementPattern) || ex.pose === "jump")) return true;
-  if (injuries.includes("lower-back") && (ex.primaryMuscles.includes("lower_back") || ex.secondaryMuscles.includes("lower_back") || /deadlift|rdl|bent.over|clean|snatch/i.test(ex.name))) return true;
+  if (injuries.includes("lower-back") && (ex.primaryMuscles.includes("lower_back") || ex.secondaryMuscles.includes("lower_back") || /deadlift|rdl|bent.over|clean|snatch/i.test(exerciseRuleName(ex)))) return true;
   return false;
 }
 
@@ -183,7 +183,7 @@ const SLOTS: Record<Slot, string[]> = {
 function owned(ex: Exercise, c: GoalPlanConfig): boolean {
   if (ex.id.startsWith("med-ball")) return c.kit.includes("med-ball");
   const gear = c.preferences.equipment;
-  if (ex.equipment === "bodyweight") return gear === "gym" || !/pull.?up/i.test(ex.name);
+  if (ex.equipment === "bodyweight") return gear === "gym" || !/pull.?up/i.test(exerciseRuleName(ex));
   if (gear === "gym") return true;
   return (gear === "dumbbells" || c.kit.includes("weights")) && (ex.equipment === "dumbbell" || ex.equipment === "kettlebell");
 }

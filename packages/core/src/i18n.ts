@@ -222,15 +222,29 @@ export function formatNumber(n: number, options?: Intl.NumberFormatOptions): str
 
 /** A date for reading, with Intl options: formatDate(d, { day: "numeric", month: "short" }) is 3 Mar. */
 export function formatDate(date: Date | number, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(locale(), options).format(date);
+  const key = `${locale()} ${JSON.stringify(options)}`;
+  let f = dateFormats.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale(), options);
+    dateFormats.set(key, f);
+  }
+  return f.format(date);
 }
+// Making a formatter is slow, and plans ask for weekday names thousands of times.
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+const names = new Map<string, string>();
 
 const DAY_CODES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 /** A weekday's name, 1 for Monday to 7 for Sunday: Monday, Mon or M in English (UK). */
 export function weekdayName(weekday: number, width: "long" | "short" | "narrow" = "long"): string {
+  const key = `${locale()} d${weekday} ${width}`;
+  const known = names.get(key);
+  if (known !== undefined) return known;
   // 1 January 2024 was a Monday.
-  return formatDate(Date.UTC(2024, 0, ((weekday - 1) % 7 + 7) % 7 + 1, 12), { weekday: width, timeZone: "UTC" });
+  const name = formatDate(Date.UTC(2024, 0, ((weekday - 1) % 7 + 7) % 7 + 1, 12), { weekday: width, timeZone: "UTC" });
+  names.set(key, name);
+  return name;
 }
 
 /** A month's name, 1 for January: January or Jan in English (UK). */

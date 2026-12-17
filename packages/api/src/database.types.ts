@@ -2464,6 +2464,7 @@ export type Database = {
           hide_in_leagues: boolean
           hide_numbers: boolean
           id: string
+          language: string | null
           leagues: boolean
           log_button_side: string
           messages_on: boolean
@@ -2505,6 +2506,7 @@ export type Database = {
           hide_in_leagues?: boolean
           hide_numbers?: boolean
           id?: string
+          language?: string | null
           leagues?: boolean
           log_button_side?: string
           messages_on?: boolean
@@ -2545,6 +2547,7 @@ export type Database = {
           hide_in_leagues?: boolean
           hide_numbers?: boolean
           id?: string
+          language?: string | null
           leagues?: boolean
           log_button_side?: string
           messages_on?: boolean

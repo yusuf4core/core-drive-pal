@@ -1,5 +1,5 @@
 // Languages in the app: i18next, with the language files in packages/core/languages (docs/languages.md).
-// Every screen gets its text from t("namespace:key"), never from words in the code (tests/hard-coded-text.test.ts).
+// Every screen gets its text from t(namespace:key), never from words in the code (tests/hard-coded-text.test.ts).
 // Core text goes through the same i18next instance: setLanguage hands core this t.
 //
 // Importing this file sets i18next up at once, in English (UK), so t works from the first line that uses it.

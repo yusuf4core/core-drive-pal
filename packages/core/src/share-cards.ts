@@ -276,9 +276,9 @@ export function togetherShare(r: { rows: readonly SummaryRow[]; date: string | n
   const lines = summaryLines(r.rows, r.unit);
   const mine = r.rows.find((x) => x.me);
   const shown = lines.slice(0, TOGETHER_SHARE_ROWS).map((l) => ({
-    who: l.name === "You" ? "Me" : "Friend",
+    who: l.name === t("common:people.you") ? "Me" : "Friend",
     activity: l.activity,
-    value: l.note === "Tracked on Strava" ? t("share:shareCards.logged") : (l.note ?? [l.time, l.distance].filter(Boolean).join(" · ")),
+    value: l.note === t("squad:together.trackedOnStrava") ? t("share:shareCards.logged") : (l.note ?? [l.time, l.distance].filter(Boolean).join(" · ")),
   }));
   const n = r.rows.length;
   return {

@@ -1,6 +1,5 @@
 {
   "bandShortfall": {
-    "aResistanceBandIsThe": "A resistance band is the cheapest upgrade. It costs a few pounds and gives you real rows and curls.",
     "sets": "{{value}} sets",
     "aWeekResearchSuggestsOr": "{{label}} {{verb}} {{setsText}} a week. Research suggests {{floor}} or more for your goal.",
     "makeSessionsMin": "Make sessions {{longer}} min",
@@ -23,8 +22,6 @@
     "afterTraining": "After training"
   },
   "cores": {
-    "caloriesAndProteinFillYour": "Calories and protein fill your Energy core.",
-    "overBy": "Over by {{energyValue}} {{value}}",
     "sessionDone": "Session done",
     "ofASession": "{{performance}}% of a session",
     "sessionAt": "Session at {{sessionTime}}",

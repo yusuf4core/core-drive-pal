@@ -5,7 +5,7 @@ import { t } from "./i18n.ts";
 export type GreetingPart = "morning" | "afternoon" | "evening";
 
 /** Hours (local) at which each part of the day starts, in order through the day. */
-export const GREETING_STARTS: readonly { hour: number; part: GreetingPart }[] = [
+export const GREETING_STARTS: readonly [{ hour: number; part: GreetingPart }, ...{ hour: number; part: GreetingPart }[]] = [
   { hour: 3, part: "morning" },
   { hour: 12, part: "afternoon" },
   { hour: 17, part: "evening" },

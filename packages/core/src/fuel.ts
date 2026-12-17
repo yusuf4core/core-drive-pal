@@ -1,6 +1,6 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
-import { t as tx, locale } from "./i18n.ts";
+import { FALLBACK_LANGUAGE, t as tx, locale, translate } from "./i18n.ts";
 import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
 import { importedKcalAdded, type DailyTargets, type UserProfile } from "./goals.ts";
@@ -323,7 +323,7 @@ export function recentEntries(log: LogEntry[], limit = 8): LogEntry[] {
   const seen = new Set<string>();
   const out: LogEntry[] = [];
   for (const e of [...log].sort(byTime).reverse()) {
-    if (e.kind !== "food" || (e.source === "quick-add" && e.name === "Quick add")) continue;
+    if (e.kind !== "food" || (e.source === "quick-add" && (e.name === translate(FALLBACK_LANGUAGE, "fuel:fuel.quickAdd") || e.name === tx("fuel:fuel.quickAdd")))) continue;
     const key = e.foodId ?? `${e.name.toLowerCase()}|${(e.brand ?? "").toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);

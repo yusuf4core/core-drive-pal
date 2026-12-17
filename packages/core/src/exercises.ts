@@ -395,7 +395,21 @@ const eventTracking = new Map(EVENT_ROWS.map(([row, tracking, unit]) => [row[0],
 
 /** An exercise’s name in English (UK), for rules that read the name. Never shown: members see `name`. */
 export function englishExerciseName(id: string): string {
-  return translate(FALLBACK_LANGUAGE, `exercises:names.${id}`);
+  let name = englishNames.get(id);
+  if (name === undefined) {
+    name = translate(FALLBACK_LANGUAGE, `exercises:names.${id}`);
+    englishNames.set(id, name);
+  }
+  return name;
+}
+const englishNames = new Map<string, string>();
+
+/**
+ * The name rules match words against ("pull-up", "assisted"): the English one for a library exercise, whatever language
+ * is in use, and the member's own name for their own exercise.
+ */
+export function exerciseRuleName(ex: Pick<Exercise, "id" | "name" | "custom">): string {
+  return ex.custom ? ex.name : englishExerciseName(ex.id);
 }
 
 export const EXERCISES: Exercise[] = [...ROWS, ...EVENT_ROWS.map(([row]) => row)].map(

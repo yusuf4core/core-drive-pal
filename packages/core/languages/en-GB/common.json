@@ -4,8 +4,6 @@
     "yourAccountIsNotFully": "Your account is not fully deleted yet. Try again to finish. We have been told and will finish it if it keeps failing.",
     "deletingAccountStoppedAtThe": "Deleting account {{userId}} stopped at the {{step}} step after {{DELETE_ATTEMPTS}} tries.",
     "error": "Error: {{error}}",
-    "doneSoFarFileDeleted_one": "Done so far: {{count}} file deleted; auth user {{value}}.",
-    "doneSoFarFileDeleted_other": "Done so far: {{count}} files deleted; auth user {{value}}.",
     "theMemberWasToldTo": "The member was told to try again, which finishes the job. If it keeps failing, finish it by hand:",
     "deleteTheirFoldersInThe": "delete their folders in the avatars, progress-photos and post-photos buckets, then the auth user, then any rows left.",
     "record_one": "{{rows}} record",
@@ -238,9 +236,6 @@
     "morningName": "Good morning, {{name}}",
     "afternoonName": "Good afternoon, {{name}}",
     "eveningName": "Good evening, {{name}}"
-  },
-  "head": {
-    "scanEveryCanTrackYour": "Scan every can, track your 4Core intake, training and points, and work toward free cans as you go."
   },
   "offers": {
     "theFoundersPackage": "the Founders Package",

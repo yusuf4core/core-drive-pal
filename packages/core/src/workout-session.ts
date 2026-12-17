@@ -887,7 +887,7 @@ export function workoutPrs(exercises: LoggedExercise[], history: WorkoutEntry[],
     if (!today.length || !before.length) continue;
     if (type === "bodyweight") {
       const best = Math.max(...today.map((s) => s.reps));
-      if (best > Math.max(...before.map((s) => s.reps))) prs.push(`${ex.name} ${meta?.unit ? unitAmount(best, meta.unit) : tx("train:workoutSession.reps", { best })}`);
+      if (best > Math.max(...before.map((s) => s.reps))) prs.push(tx("train:workoutSession.prLine", { name: ex.name, value: meta?.unit ? unitAmount(best, meta.unit) : tx("train:workoutSession.reps", { best }) }));
       continue;
     }
     if (type !== "strength" && type !== "weighted-bodyweight") continue;

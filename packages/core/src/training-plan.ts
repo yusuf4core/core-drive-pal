@@ -1,5 +1,5 @@
 import { t } from "./i18n.ts";
-import { EXERCISES, type Exercise, type MuscleZone } from './exercises';
+import { EXERCISES, exerciseRuleName, type Exercise, type MuscleZone } from './exercises';
 import type { GoalType } from './goals';
 import { DEMO_CARDIO_DAY } from './cardio-entry';
 import type { Programme, ProgrammeDay, ExerciseTemplate } from './programmes';
@@ -61,7 +61,7 @@ export const SESSION_MINUTES:readonly [number,number]=[55,60];
 export const CALF_SETS=4;
 /** 24 sets at 3 sets an exercise: a session holds 8 exercises at most. */
 export const MAX_EXERCISES=8;
-export function isLateralRaise(ex:Exercise):boolean{return /lateral raise/i.test(ex.name)&&ex.primaryMuscles[0]==='side_delts';}
+export function isLateralRaise(ex:Exercise):boolean{return /lateral raise/i.test(exerciseRuleName(ex))&&ex.primaryMuscles[0]==='side_delts';}
 /** Rear-delt work, such as a face pull. The B shoulder session carries one. */
 export function isRearDeltWork(ex:Exercise):boolean{return ex.primaryMuscles[0]==='rear_delts';}
 /** Hard sets per muscle group: 1 for each primary muscle, 0.5 for each secondary muscle. */
@@ -107,13 +107,13 @@ export function allowedPlanExercise(ex:Exercise,p:PlanPreferences,age:number):bo
  if(ex.type!=='strength'||ex.event)return false;
  if(p.equipment==='dumbbells'&&!['dumbbell','bodyweight'].includes(ex.equipment))return false;
  // Bodyweight: no bar, rings or partner, so no pull-ups, dips or Nordics with a partner. At-home options (a table, a door, a towel) are in.
- if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||(!ex.home&&/weighted|pull.?up|chin.?up|inverted|dip|nordic|hanging|ab.?wheel/i.test(ex.name))))return false;
+ if(p.equipment==='bodyweight'&&(ex.equipment!=='bodyweight'||(!ex.home&&/weighted|pull.?up|chin.?up|inverted|dip|nordic|hanging|ab.?wheel/i.test(exerciseRuleName(ex)))))return false;
  if((age<18||p.experience==='beginner')&&ex.difficulty==='advanced')return false;
  if(p.equipment!=='bodyweight'&&ex.home)return false;
- if(p.equipment==='dumbbells'&&/weighted|pull.?up|chin.?up|inverted|nordic/i.test(ex.name))return false;
- if(p.injuries.includes('shoulder')&&(ex.primaryMuscles.some(m=>m.endsWith('delts'))||/dip|fly|overhead|upright/i.test(ex.name)))return false;
+ if(p.equipment==='dumbbells'&&/weighted|pull.?up|chin.?up|inverted|nordic/i.test(exerciseRuleName(ex)))return false;
+ if(p.injuries.includes('shoulder')&&(ex.primaryMuscles.some(m=>m.endsWith('delts'))||/dip|fly|overhead|upright/i.test(exerciseRuleName(ex))))return false;
  if(p.injuries.includes('knee')&&['squat','lunge'].includes(ex.movementPattern))return false;
- if(p.injuries.includes('lower-back')&&(ex.primaryMuscles.includes('lower_back')||ex.secondaryMuscles.includes('lower_back')||/deadlift|rdl|bent.over/i.test(ex.name)))return false;
+ if(p.injuries.includes('lower-back')&&(ex.primaryMuscles.includes('lower_back')||ex.secondaryMuscles.includes('lower_back')||/deadlift|rdl|bent.over/i.test(exerciseRuleName(ex))))return false;
  return true;
 }
 const preferredA:Record<PlanMuscle,string[]> = {

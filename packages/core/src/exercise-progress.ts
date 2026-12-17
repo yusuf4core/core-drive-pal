@@ -1,5 +1,5 @@
 import { t } from "./i18n.ts";
-import { canonicalExerciseId, exerciseById } from './exercises';
+import { canonicalExerciseId, exerciseById, exerciseRuleName } from './exercises';
 import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry, type LoggedSet } from './programmes';
 export type ProgressMetric='weight'|'oneRm'|'setVolume'|'totalVolume'|'reps';
 export type ProgressRange='1M'|'3M'|'1Y'|'All';
@@ -10,4 +10,4 @@ export function metricValue(sets:LoggedSet[],metric:ProgressMetric):number{const
 export function exerciseTrend(log:WorkoutEntry[],id:string,metric:ProgressMetric,range:ProgressRange,now=new Date()){const start=new Date(now);if(range!=='All')start.setMonth(start.getMonth()-(range==='1M'?1:range==='3M'?3:12));const cutoff=range==='All'?'':`${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-${String(start.getDate()).padStart(2,'0')}`;return exerciseSessions(log,id).filter(s=>s.workout.date>=cutoff).map(s=>({date:s.workout.date,value:metricValue(s.sets,metric)}));}
 export function exerciseRecords(log:WorkoutEntry[],id:string){const all=exerciseSessions(log,id).flatMap(s=>workingSets(s.sets));return {weight:metricValue(all,'weight'),oneRm:metricValue(all,'oneRm'),setVolume:metricValue(all,'setVolume'),reps:metricValue(all,'reps')};}
 export function canViewExerciseLeaderboard(age:number){return age>=18;}
-export function canRecordLiftPr(age:number,id:string){const e=exerciseById(id);return age>=18&&e?.type==='strength'&&!/assisted/i.test(e.name);}
+export function canRecordLiftPr(age:number,id:string){const e=exerciseById(id);return age>=18&&e?.type==='strength'&&!/assisted/i.test(exerciseRuleName(e));}

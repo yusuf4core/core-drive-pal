@@ -162,7 +162,6 @@
     "youHeld": "You held {{to}}, {{finishedText}}",
     "aNewWeekHasStarted": "A new week has started.",
     "backTo": "Back to {{to}}",
-    "nextWeekMovesYouUp": "{{value}} next week moves you up.",
     "endsInDays": "Ends in {{value}} days",
     "endsIn1Day": "Ends in 1 day",
     "endsWithinTheHour": "Ends within the hour",
@@ -193,17 +192,6 @@
     "playFair": "Play fair.",
     "logWhatYouReallyDid": "Log what you really did. Your XP only means something if it’s true.",
     "iPromise": "I promise"
-  },
-  "whatsNew": {
-    "aNewSettingsInClear": "A new Settings, in clear sections.",
-    "lightDarkOrMatchYour": "Light, dark or match your phone, and Reduce animations.",
-    "unitsKgOrLbKm": "Units: kg or lb, km or miles, ml or fl oz, kcal or kJ.",
-    "profilePhotoBioAndChanging": "Profile photo, bio, and changing your email or password.",
-    "restWarmUpSetsAnd": "Rest, warm-up sets and barbell weight for your workouts.",
-    "hideNumbersInFuel": "Hide numbers in Fuel.",
-    "reportABugOrSend": "Report a bug or send an idea, or shake your phone to report.",
-    "plansTellYouWhenA": "Plans tell you when a muscle gets less than it needs, with a one-tap fix.",
-    "stravaGoogleHealthAndHealth": "Strava, Google Health and Health Connect."
   },
   "tiers": {
     "bronze": "Bronze",

@@ -19,9 +19,7 @@
     "finishedMinMoved": "{{firstName}} finished {{title}}: {{durationMin}} min, {{tonnage}} moved.",
     "trainTogetherOn4core": "{{base}} Train together on 4Core.",
     "fastRun8Km": "Fast run · 8 km",
-    "fastest1Km505": "Fastest 1 km · 5:05",
-    "chestAndShoulders": "Chest and shoulders",
-    "barbellBenchPress80Kg": "Barbell bench press 80 kg × 8"
+    "chestAndShoulders": "Chest and shoulders"
   },
   "shareCards": {
     "summary": "Summary",
@@ -57,7 +55,6 @@
     "in": "{{finishedText}} in {{tier}}.",
     "held": "Held {{tier}}",
     "backTo": "Back to {{tier}}",
-    "nextWeekMovesMeUp": "{{value}} next week moves me up.",
     "n1v1Won": "1v1 won",
     "n1v1Drawn": "1v1 drawn",
     "n1v1Done": "1v1 done",

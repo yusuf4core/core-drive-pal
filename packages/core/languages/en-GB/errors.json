@@ -1,6 +1,5 @@
 {
   "bugReport": {
-    "youVeSentALot": "You’ve sent a lot of reports. Try again later.",
     "reportABug": "Report a bug",
     "whatWentWrong": "What went wrong?",
     "whatYouDidWhatHappened": "What you did, what happened, and what you expected.",
@@ -38,7 +37,6 @@
     "thatDateIsInThe": "That date is in the future."
   },
   "socialSignIn": {
-    "yourAccountIsNewTo": "Your {{value}} account is new to 4Core. Answer a few questions to finish.",
     "thatDidnTWorkCheck": "That didn’t work. Check your connection and try again.",
     "signInIsnTSwitched": "{{name}} sign-in isn’t switched on yet.",
     "youMustBe16Or": "You must be 16 or over to use 4Core.",
