@@ -5,6 +5,7 @@ import type { LeagueTier } from "@4core/core/game";
 import type { ReportReason } from "@4core/core/moderation";
 import type { PostVisibility, SharedWorkout } from "@4core/core/squad";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
+import { t } from "@4core/core/i18n";
 
 export type Relation = "self" | "friend" | "incoming" | "outgoing" | "none";
 export type Member = { id: string; firstName: string; username: string | null; avatarPath: string | null; relation: Relation };
@@ -34,7 +35,7 @@ const toMember = (r: MemberRow): Member => ({ id: r.id, firstName: r.first_name,
 
 async function callSquad<T>(db: Db, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.functions.invoke<T>("squad", { body });
-  if (error || !data) throw new Error("That didn’t work. Check your connection and try again.");
+  if (error || !data) throw new Error(t("errors:api.tryAgain"));
   return data;
 }
 
@@ -144,7 +145,7 @@ export async function signPaths(db: Db, bucket: "post-photos" | "avatars", paths
 export async function uploadPostPhoto(db: Db, id: string, jpeg: ArrayBuffer): Promise<string> {
   const path = `${await currentUserId(db)}/in-${id}.jpg`;
   const { error } = await db.storage.from(POST_PHOTOS).upload(path, jpeg, { contentType: "image/jpeg" });
-  if (error) throw new Error("A photo didn’t upload. Check your connection and try again.");
+  if (error) throw new Error(t("errors:api.photoNotUploadedA"));
   return path;
 }
 

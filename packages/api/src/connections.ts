@@ -7,6 +7,7 @@ import {
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 import { afterGameWrite } from "./game";
 import { workoutToRows } from "./mappers";
+import { t } from "@4core/core/i18n";
 
 export type ConnectedApp = {
   provider: Provider;
@@ -19,7 +20,7 @@ export type ConnectedApp = {
   lastSyncedAt: string | null;
 };
 
-const CANT = "Couldn’t reach connected apps. Check your connection and try again.";
+const CANT = () => t("errors:api.connectedApps");
 
 async function call<T>(db: Db, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.functions.invoke<T>("connections", { body });
@@ -27,9 +28,9 @@ async function call<T>(db: Db, body: Record<string, unknown>): Promise<T> {
     // The function's own words, such as the beta being full.
     const context = (error as { context?: Response }).context;
     const said = context ? await context.json().catch(() => null) : null;
-    throw new Error((said as { error?: string } | null)?.error ?? CANT);
+    throw new Error((said as { error?: string } | null)?.error ?? CANT());
   }
-  if (!data) throw new Error(CANT);
+  if (!data) throw new Error(CANT());
   return data;
 }
 

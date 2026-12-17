@@ -151,7 +151,32 @@
     "anExtraSessionItCounts": "An extra session. It counts towards your week.",
     "itCountsTowardsYourTraining": "It counts towards your training.",
     "metAtKgYourSavedWeight": "{{met}} MET at {{kg}} kg, your saved weight.",
-    "metAtKgATypicalWeight": "{{met}} MET at {{kg}} kg, a typical weight until you save yours."
+    "metAtKgATypicalWeight": "{{met}} MET at {{kg}} kg, a typical weight until you save yours.",
+    "names": {
+      "swim": "Swim",
+      "cycle": "Cycle",
+      "row": "Row",
+      "walk": "Walk",
+      "hike": "Hike",
+      "yoga": "Yoga",
+      "pilates": "Pilates",
+      "climbing": "Climbing",
+      "football": "Football",
+      "rugby": "Rugby",
+      "basketball": "Basketball",
+      "tennis": "Tennis",
+      "padel": "Padel",
+      "squash": "Squash",
+      "boxing": "Boxing",
+      "martial-arts": "Martial arts",
+      "dance": "Dance",
+      "hiit": "HIIT class",
+      "spin": "Spin class",
+      "ski": "Ski",
+      "snowboard": "Snowboard",
+      "surf": "Surf",
+      "other": "Other"
+    }
   },
   "train": {
     "yourPlanStartsTomorrow_one": "Your plan starts tomorrow",

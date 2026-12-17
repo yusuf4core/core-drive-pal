@@ -54,7 +54,7 @@ function label(s: string): boolean {
 
 function staticText(node: ts.Node): string | null {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
-  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.map((s) => `X${s.literal.text}`)].join("");
+  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.map((s) => `0${s.literal.text}`)].join("");
   return null;
 }
 
@@ -94,6 +94,11 @@ function where(node: ts.Node): { kind: "jsx" | "textName" | "textCall" | "free" 
   if (ts.isJsxExpression(p)) return { kind: "jsx" };
   if (ts.isPropertyAssignment(p) && p.initializer === n) {
     const name = nameOf(p.name);
+    // An exercise in a plan: its name comes from the exercise files by id (exercises.ts currentExerciseName).
+    if ((name === "name" || name === "exercise") && ts.isObjectLiteralExpression(p.parent) && p.parent.properties.some((q) => ["sets", "reps", "restSec"].includes(nameOf(q.name) ?? ""))) return { kind: "code" };
+    // A value put into a translated sentence: words there belong in the sentence, as their own key.
+    const call = p.parent.parent;
+    if (ts.isCallExpression(call) && /^(t|tx)$/.test(call.expression.getText()) && call.arguments[1] === p.parent) return { kind: "jsx" };
     if (name && TEXT_NAMES.has(name)) return { kind: "textName", name };
     return { kind: "free", ...(name ? { name } : {}) };
   }
@@ -145,7 +150,7 @@ function files(dir: string): string[] {
 }
 
 /** The code the rule covers: the app’s screens, components and helpers, and core. */
-export const SCANNED = ["apps/mobile/src", "packages/core/src"];
+export const SCANNED = ["apps/mobile/src", "packages/core/src", "packages/api/src"];
 
 export function findAll(): Finding[] {
   return SCANNED.flatMap((d) => files(join(REPO, d))).flatMap((f) => findInSource(relative(REPO, f), readFileSync(f, "utf8")));

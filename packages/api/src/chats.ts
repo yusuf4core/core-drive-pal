@@ -5,6 +5,7 @@ import type { ChatKind, MessageKind, Reaction } from "@4core/core/messages";
 import type { SupportKind } from "@4core/core/moderation";
 import { unwrap, unwrapMaybe, type Db } from "./client";
 import { callSquad, said } from "./squad-call";
+import { t } from "@4core/core/i18n";
 
 export type ChatSummary = {
   id: string; kind: ChatKind; groupId: string | null; otherId: string | null; title: string; avatarPath: string | null; colour: string | null;
@@ -20,9 +21,9 @@ const at = (iso: string) => Date.parse(iso);
 
 export async function listChats(db: Db): Promise<ChatSummary[]> {
   return unwrap(await db.rpc("my_chats")).map((r) => ({
-    id: r.id, kind: r.kind as ChatKind, groupId: r.group_id, otherId: r.other_id, title: r.title ?? "Member", avatarPath: r.avatar_path, colour: r.colour,
+    id: r.id, kind: r.kind as ChatKind, groupId: r.group_id, otherId: r.other_id, title: r.title ?? t("common:people.member"), avatarPath: r.avatar_path, colour: r.colour,
     muted: r.muted, unread: r.unread,
-    last: r.last_kind ? { kind: r.last_kind as MessageKind, body: r.last_body ?? "", userId: r.last_user_id, firstName: r.last_first_name ?? "Member" } : null,
+    last: r.last_kind ? { kind: r.last_kind as MessageKind, body: r.last_body ?? "", userId: r.last_user_id, firstName: r.last_first_name ?? t("common:people.member") } : null,
     lastAt: at(r.last_at),
   }));
 }
@@ -31,16 +32,16 @@ export async function getChat(db: Db, chatId: string): Promise<ChatInfo | null> 
   const r = unwrap(await db.rpc("chat_info", { chat: chatId }))[0];
   if (!r) return null;
   const members = (r.members as Array<{ id: string; firstName: string | null; avatarPath: string | null; lastReadAt: string | null }>).map((m) => ({
-    id: m.id, firstName: m.firstName ?? "Member", avatarPath: m.avatarPath, lastReadAt: m.lastReadAt ? at(m.lastReadAt) : null,
+    id: m.id, firstName: m.firstName ?? t("common:people.member"), avatarPath: m.avatarPath, lastReadAt: m.lastReadAt ? at(m.lastReadAt) : null,
   }));
-  return { id: r.id, kind: r.kind as ChatKind, groupId: r.group_id, otherId: r.other_id, title: r.title ?? "Member", colour: r.colour, muted: r.muted, canSend: r.can_send, members };
+  return { id: r.id, kind: r.kind as ChatKind, groupId: r.group_id, otherId: r.other_id, title: r.title ?? t("common:people.member"), colour: r.colour, muted: r.muted, canSend: r.can_send, members };
 }
 
 /** Newest first, a page at a time. */
 export async function getMessages(db: Db, chatId: string, before?: number, max = 40): Promise<ChatMessage[]> {
   const args = { chat: chatId, max_messages: max, ...(before ? { before: new Date(before).toISOString() } : {}) };
   return unwrap(await db.rpc("chat_messages", args)).map((r) => ({
-    id: r.id, userId: r.user_id, firstName: r.first_name ?? "Member", avatarPath: r.avatar_path, kind: r.kind as MessageKind, body: r.body, at: at(r.created_at),
+    id: r.id, userId: r.user_id, firstName: r.first_name ?? t("common:people.member"), avatarPath: r.avatar_path, kind: r.kind as MessageKind, body: r.body, at: at(r.created_at),
     reactions: r.reactions as Array<{ userId: string; reaction: Reaction }>,
   }));
 }

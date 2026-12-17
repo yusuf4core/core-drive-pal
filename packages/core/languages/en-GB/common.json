@@ -326,5 +326,10 @@
       "Plans tell you when a muscle gets less than it needs, with a one-tap fix.",
       "Strava, Google Health and Health Connect."
     ]
+  },
+  "people": {
+    "you": "You",
+    "member": "Member",
+    "aFriend": "A friend"
   }
 }

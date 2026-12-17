@@ -2,6 +2,7 @@
 import { accountDeleted, currentConsents, type ConsentKind, type DeleteAccountResult } from "@4core/core/account";
 import { unwrap, type Db } from "./client";
 import { recordConsent } from "./profile";
+import { t } from "@4core/core/i18n";
 
 export type DataExport = {
   exportedAt: string;
@@ -11,7 +12,7 @@ export type DataExport = {
   files: Array<{ bucket: string; path: string; url: string | null }>;
 };
 
-const NO_CONNECTION = "That didn’t work. Check your connection and try again.";
+const NO_CONNECTION = () => t("errors:api.tryAgain");
 
 /** The function's own words when it refused ("Could not delete your files..."), or a general one. */
 async function refusal(error: unknown): Promise<string> {
@@ -22,7 +23,7 @@ async function refusal(error: unknown): Promise<string> {
   } catch {
     // Not JSON: fall through.
   }
-  return NO_CONNECTION;
+  return NO_CONNECTION();
 }
 
 /** Everything in the member's account, as one JSON object. */
@@ -36,7 +37,7 @@ export async function exportMyData(db: Db): Promise<DataExport> {
 export async function deleteMyAccount(db: Db): Promise<void> {
   const { data, error } = await db.functions.invoke<DeleteAccountResult>("delete-account", { body: {} });
   if (error) throw new Error(await refusal(error));
-  if (!accountDeleted(data)) throw new Error("Some of your data could not be deleted. Email privacy@4corenutrition.com and we’ll finish it.");
+  if (!accountDeleted(data)) throw new Error(t("errors:api.notAllDeleted"));
 }
 
 /** The member's current answer for each consent they were asked. */

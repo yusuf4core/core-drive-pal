@@ -44,8 +44,9 @@ export type Activity = {
 // Compendium has no lower value, two efforts share one. Padel has no entry: tennis doubles stands in.
 // Other is a generic guess, not a code.
 type Mets = [easy: [number, string], moderate: [number, string], hard: [number, string]];
-const a = (id: string, label: string, words: string[], exerciseId: string, kind: OwnKind, m: Mets, maxKmh: number | null = null): Activity => ({
-  id, label, words, exerciseId, kind, met: { easy: m[0][0], moderate: m[1][0], hard: m[2][0] }, codes: { easy: m[0][1], moderate: m[1][1], hard: m[2][1] }, maxKmh,
+// The label is in the language files (train:activities.names); the English one here is for the reader.
+const a = (id: string, _english: string, words: string[], exerciseId: string, kind: OwnKind, m: Mets, maxKmh: number | null = null): Activity => ({
+  id, get label() { return t(`train:activities.names.${id}`); }, words, exerciseId, kind, met: { easy: m[0][0], moderate: m[1][0], hard: m[2][0] }, codes: { easy: m[0][1], moderate: m[1][1], hard: m[2][1] }, maxKmh,
 });
 
 export const ACTIVITIES: readonly Activity[] = [

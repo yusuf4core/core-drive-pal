@@ -4,6 +4,7 @@ import type { GroupColour } from "@4core/core/groups";
 import type { SupportKind } from "@4core/core/moderation";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
 import { callSquad, said } from "./squad-call";
+import { t } from "@4core/core/i18n";
 
 export type GroupRole = "owner" | "member" | "invited";
 /** A group in the member's list. An invite has no code until it is accepted. */
@@ -58,7 +59,7 @@ export async function joinGroupByCode(db: Db, code: string): Promise<GroupSaved>
 
 export async function acceptGroupInvite(db: Db, groupId: string): Promise<GroupSaved> {
   const { data, error } = await db.rpc("accept_group_invite", { g: groupId });
-  const reason = said(error) ?? (data ? null : "That invite isn’t there any more.");
+  const reason = said(error) ?? (data ? null : t("errors:api.inviteGone"));
   return reason ? { ok: false, reason } : { ok: true, id: groupId };
 }
 

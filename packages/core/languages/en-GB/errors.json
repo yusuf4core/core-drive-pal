@@ -306,5 +306,16 @@
   "screen": {
     "title": "Something went wrong",
     "message": "Check your connection and try again. Nothing you entered is lost."
+  },
+  "api": {
+    "tryAgain": "That didn’t work. Check your connection and try again.",
+    "notAllDeleted": "Some of your data could not be deleted. Email privacy@4corenutrition.com and we’ll finish it.",
+    "screenshotNotUploaded": "The screenshot didn’t upload. Try again, or send it without one.",
+    "notSent": "That didn’t send. Check your connection and try again.",
+    "inviteGone": "That invite isn’t there any more.",
+    "photoNotUploadedA": "A photo didn’t upload. Check your connection and try again.",
+    "connectedApps": "Couldn’t reach connected apps. Check your connection and try again.",
+    "noProfile": "This account has no profile yet.",
+    "photoNotUploaded": "The photo didn’t upload. Check your connection and try again."
   }
 }

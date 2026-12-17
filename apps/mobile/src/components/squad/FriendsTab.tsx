@@ -70,7 +70,7 @@ function Row({ p }: { p: TableRow }) {
       onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: p.id } })}
       disabled={p.me}
       accessibilityRole={p.me ? undefined : "button"}
-      accessibilityLabel={(p.nudgedMe ? t("screens:squad.friendsTab.xpDayStreakNudgedYou", { spokenPlace: spokenPlace(p), value: p.me ? "You" : p.firstName, weeklyXp: p.weeklyXp, streak: p.streak }) : t("screens:squad.friendsTab.xpDayStreakNone", { spokenPlace: spokenPlace(p), value: p.me ? "You" : p.firstName, weeklyXp: p.weeklyXp, streak: p.streak }))}
+      accessibilityLabel={(p.nudgedMe ? t("screens:squad.friendsTab.xpDayStreakNudgedYou", { spokenPlace: spokenPlace(p), value: p.me ? t("common:people.you") : p.firstName, weeklyXp: p.weeklyXp, streak: p.streak }) : t("screens:squad.friendsTab.xpDayStreakNone", { spokenPlace: spokenPlace(p), value: p.me ? t("common:people.you") : p.firstName, weeklyXp: p.weeklyXp, streak: p.streak }))}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: p.me ? c.accentSoft : pressed ? c.pressed : "transparent" })}
     >
       <Text variant="data" tone="muted" style={{ minWidth: 20 }} align="center">{placeText(p)}</Text>
