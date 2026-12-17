@@ -78,7 +78,7 @@ Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Lying back at the bench's angle, 45°: trunk (° back from upright) | 43 to 43 | 44 to 44 | 37 to 53, every frame |
+| Lying back at the bench’s angle, 45°: trunk (° back from upright) | 43 to 43 | 44 to 44 | 37 to 53, every frame |
 | Down until the elbows are level with the shoulders or a little behind them (cm behind, square to the bench) | 3.9 to 4.1 | 4.0 to 4.0 | 0 to 8 at bottom |
 | Lockout over the shoulder joints, arms upright (cm, + towards the head) | 0.0 | 0.0 | -4 to 4 at top |
 | Elbows at lockout | 2.3 to 2.3 | 2.6 to 3.1 | 0 to 12 at top |
@@ -87,7 +87,7 @@ Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 | Elbows about 45° from the trunk at the bottom (° between upper arm and trunk, in space) | 44 to 45 | 45 to 45 | 35 to 55 at bottom |
 | Hands a little wider than the shoulders at the top, dumbbells apart (hand width / shoulder width) | 1.3 | 1.2 | 1.1 to 1.4 at top |
 | Upper back on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
-| Hips against the bench's back (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Hips against the bench’s back (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
 | Seated on the bench (cm gap) | -0.6 to -0.6 | -0.6 to -0.6 | -0.6 to 1.5, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |

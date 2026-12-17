@@ -691,7 +691,7 @@ def rules(ck):
         return 180.0 - ang(u, trunk_dir(x))
 
     R["incline-dumbbell-press"] = [
-        every("Lying back at the bench's angle, 45°: trunk (° back from upright)", lambda x: -A(x, "trunk"), 37, 53),
+        every("Lying back at the bench’s angle, 45°: trunk (° back from upright)", lambda x: -A(x, "trunk"), 37, 53),
         key("Down until the elbows are level with the shoulders or a little behind them (cm behind, square to the bench)",
             "bottom", lambda x: [X(x, "elbow_behind_l_cm"), X(x, "elbow_behind_r_cm")], 0, 8),
         key("Lockout over the shoulder joints, arms upright (cm, + towards the head)", "top",
@@ -704,7 +704,7 @@ def rules(ck):
         key("Hands a little wider than the shoulders at the top, dumbbells apart (hand width / shoulder width)", "top",
             grip_ratio, 1.1, 1.4),
         every("Upper back on the bench (cm)", lambda x: X(x, "bench_back_cm"), -1.5, 1.0),
-        every("Hips against the bench's back (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
+        every("Hips against the bench’s back (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
         every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
         every("Seated on the bench (cm gap)", lambda x: X(x, "seat_cm"), -0.6, 1.5),
         *feet,
