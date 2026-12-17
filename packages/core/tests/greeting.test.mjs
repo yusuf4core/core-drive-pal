@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { greeting, greetingPart, greetingTitle, msUntilGreetingChanges } from "../src/greeting.ts";
+import { greeting, greetingPart, greetingTitle, hiGreeting, msUntilGreetingChanges } from "../src/greeting.ts";
 
 const at = (h, m, s = 0) => new Date(2026, 11, 17, h, m, s);
 
@@ -69,15 +69,32 @@ describe("when the greeting next changes", () => {
 });
 
 describe("Today title", () => {
-  it("shows the name when it fits on the line", () => {
-    expect(greetingTitle(at(9, 0), "Sam", true)).toBe("Good morning, Sam");
+  const fits = { full: true, hi: true };
+  const hiOnly = { full: false, hi: true };
+  const neither = { full: false, hi: false };
+  it("1. the time greeting with the name when it fits on one line", () => {
+    expect(greetingTitle(at(13, 0), "Jake", fits)).toBe("Good afternoon, Jake");
+    expect(greetingTitle(at(9, 0), "Sam", fits)).toBe("Good morning, Sam");
   });
-  it("shows the greeting alone when the name would be cut off", () => {
-    expect(greetingTitle(at(9, 0), "Maximiliana-Josephine", false)).toBe("Good morning");
-    expect(greetingTitle(at(18, 0), "Maximiliana-Josephine", false)).toBe("Good evening");
+  it("2. otherwise Hi and the name, with no comma", () => {
+    expect(greetingTitle(at(13, 0), "Jake", hiOnly)).toBe("Hi Jake");
+    expect(greetingTitle(at(20, 0), "Alexandria", hiOnly)).toBe("Hi Alexandria");
+    expect(greetingTitle(at(20, 0), "Alexandria", hiOnly)).not.toContain(",");
   });
-  it("shows the greeting alone with no name either way", () => {
-    expect(greetingTitle(at(13, 0), null, true)).toBe("Good afternoon");
-    expect(greetingTitle(at(13, 0), null, false)).toBe("Good afternoon");
+  it("3. the time greeting alone when neither fits", () => {
+    expect(greetingTitle(at(13, 0), "Maximiliana-Josephine", neither)).toBe("Good afternoon");
+    expect(greetingTitle(at(2, 0), "Maximiliana-Josephine", neither)).toBe("Good evening");
+  });
+  it("the full greeting wins whenever it fits", () => {
+    expect(greetingTitle(at(13, 0), "Jake", { full: true, hi: false })).toBe("Good afternoon, Jake");
+  });
+  it("the time greeting alone with no name, whatever fits", () => {
+    for (const fit of [fits, hiOnly, neither]) {
+      expect(greetingTitle(at(13, 0), null, fit)).toBe("Good afternoon");
+      expect(greetingTitle(at(13, 0), "  ", fit)).toBe("Good afternoon");
+    }
+  });
+  it("trims the name in the short form", () => {
+    expect(hiGreeting(" Jake ")).toBe("Hi Jake");
   });
 });
