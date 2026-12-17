@@ -399,13 +399,16 @@ const ALL_PLANS = () => {
 };
 
 describe("weekly sets stay inside the band", () => {
+  // Built once, while the tests are collected (as the sweep above): about 3 s, which inside a test ran close to bun's
+  // 5 s limit and timed out when the machine was busy.
+  const allPlans = ALL_PLANS();
   it("no main muscle goes over the top of its band, in any of 1,800 plans (fractional counting)", () => {
-    const over = ALL_PLANS().flatMap(({ key, p }) => Object.entries(p.volume.sets).filter(([, n]) => n > p.volume.band[1]).map(([m, n]) => `${key}: ${m} ${n} > ${p.volume.band[1]}`));
+    const over = allPlans.flatMap(({ key, p }) => Object.entries(p.volume.sets).filter(([, n]) => n > p.volume.band[1]).map(([m, n]) => `${key}: ${m} ${n} > ${p.volume.band[1]}`));
     expect(over).toEqual([]);
   });
   it("the floor is soft, and misses come almost only from time, kit, age or days (PLAN_ENGINE.md lists them)", () => {
     // Adults with a gym or dumbbells, 45 min or more and 3 or more days: lower this number, never raise it.
-    const misses = ALL_PLANS().filter(({ key, p }) => !/ 2d | 30min|bodyweight| 17 /.test(key) && Object.values(p.volume.sets).some((n) => n > 0 && n < p.volume.band[0]));
+    const misses = allPlans.filter(({ key, p }) => !/ 2d | 30min|bodyweight| 17 /.test(key) && Object.values(p.volume.sets).some((n) => n > 0 && n < p.volume.band[0]));
     expect(misses.length).toBeLessThanOrEqual(64);
   });
   it("the Build muscle test member (Some experience, 4 x 60, gym) sits in 10 to 14", () => {
