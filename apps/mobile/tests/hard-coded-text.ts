@@ -124,6 +124,11 @@ export function findInSource(file: string, source: string): Finding[] {
       if (letters(node.text)) add(node, node.text);
       return;
     }
+    // A list of labels, such as ["Poor", "Fair", "Good"]: each one a word or two that would show as it is.
+    if (ts.isArrayLiteralExpression(node) && node.elements.length >= 3 && node.elements.every((e) => (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && label(e.text) && e.text.length <= 30) && where(node).kind !== "code") {
+      add(node, node.elements.map((e) => (e as ts.StringLiteral).text).join(", "));
+      return;
+    }
     const text = staticText(node);
     if (text !== null) {
       const w = where(node);

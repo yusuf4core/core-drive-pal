@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import type { LeagueMember, MyLeague } from "@4core/api";
-import { LEAGUE_TIERS, type LeagueTier } from "@4core/core/game";
+import { LEAGUE_TIERS, type LeagueTier, leagueTierName } from "@4core/core/game";
 import { cutLines, freshResult, leagueEndsText, leagueNow, leagueResultText, placeText, sharedPlaces, spokenPlace, tierAfter, zoneAt, type LeagueZone, type Place } from "@4core/core/league-week";
 import { router, useIsFocused } from "expo-router";
 import { ArrowDown, ArrowUp, Share2, Trophy } from "lucide-react-native";
@@ -65,7 +65,7 @@ function Header({ tier, league, now }: { tier: LeagueTier; league: MyLeague | nu
   return (
     <Card style={{ alignItems: "center", gap: space.sm, borderRadius: radius.hero, backgroundColor: look.soft }}>
       <LeagueBadge tier={tier} size={128} sheen />
-      <Text variant="display" align="center" accessibilityRole="header">{t("screens:squad.leagueTab.league", { tier })}</Text>
+      <Text variant="display" align="center" accessibilityRole="header">{t("screens:squad.leagueTab.league", { tier: leagueTierName(tier) })}</Text>
       {league ? <Text variant="label" align="center" style={{ color: look.text }}>{leagueEndsText(league.endsAt, now)}</Text> : null}
       {place && league ? (
         <View accessible accessibilityLabel={t("screens:squad.leagueTab.youReOf", { spokenPlace: spokenPlace(place).toLowerCase(), league: league.size })} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: space.xs, marginTop: space.xs, paddingHorizontal: space.xl, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: c.surface }}>
@@ -113,7 +113,7 @@ function Table({ league }: { league: MyLeague }) {
 function ZoneLine({ text, colour, ground, tier, up = false }: { text: string; colour: string; ground: string; tier: LeagueTier | null; up?: boolean }) {
   const Arrow = up ? ArrowUp : ArrowDown;
   return (
-    <View accessible accessibilityLabel={tier ? t("screens:squad.leagueTab.to", { text, tier }) : text} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: ground, borderTopWidth: up ? 0 : 2, borderTopColor: colour }}>
+    <View accessible accessibilityLabel={tier ? t("screens:squad.leagueTab.to", { text, tier: leagueTierName(tier) }) : text} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: ground, borderTopWidth: up ? 0 : 2, borderTopColor: colour }}>
       <Arrow size={18} strokeWidth={2.5} color={colour} />
       <Text variant="label" style={{ color: colour, flex: 1 }}>{text}</Text>
       {tier ? <LeagueBadge tier={tier} size={26} /> : null}

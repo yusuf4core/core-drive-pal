@@ -204,5 +204,13 @@
     "reportABugOrSend": "Report a bug or send an idea, or shake your phone to report.",
     "plansTellYouWhenA": "Plans tell you when a muscle gets less than it needs, with a one-tap fix.",
     "stravaGoogleHealthAndHealth": "Strava, Google Health and Health Connect."
+  },
+  "tiers": {
+    "bronze": "Bronze",
+    "silver": "Silver",
+    "gold": "Gold",
+    "platinum": "Platinum",
+    "diamond": "Diamond",
+    "core": "Core"
   }
 }

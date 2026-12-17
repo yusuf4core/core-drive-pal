@@ -71,7 +71,8 @@
     "nextWeekMovesMeUpTop": "Top {{up}} next week moves me up.",
     "nextWeekMovesMeUpFirstPlace": "First place next week moves me up.",
     "loadTimesReps": "{{load}} × {{reps}}",
-    "loadTimesSeconds": "{{load}} × {{reps}} sec"
+    "loadTimesSeconds": "{{load}} × {{reps}} sec",
+    "finishedSentence": "{{finishedText}}."
   },
   "wrapped": {
     "stillToCome": "Still to come",

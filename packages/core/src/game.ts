@@ -174,6 +174,11 @@ export const LEAGUE_PROMOTED = 7;
 export const LEAGUE_RELEGATED = 5;
 export const LEAGUE_TIERS: LeagueTier[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"];
 
+/** A league's name to show: the stored tier is a code, the same in every language. */
+export function leagueTierName(tier: LeagueTier): string {
+  return tx(`game:tiers.${tier.toLowerCase()}`);
+}
+
 export const XP_RULES: Record<
   Exclude<XpEventType, "streak_milestone" | "demo_grant" | "muscle_level_up">,
   { xp: number; everyday: boolean; limit: number; scope: "day" | "workout" | "week" | "month" | "none"; label: string }

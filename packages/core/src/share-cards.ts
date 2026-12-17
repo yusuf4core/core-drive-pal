@@ -14,7 +14,7 @@ import { activityById } from "./activities.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
 import { formatDistance as formatDistanceIn, formatTonnage, METRIC, weightValue, type Units, type WeightUnit } from "./units.ts";
 import type { CoreId } from "./cores.ts";
-import type { LeagueTier } from "./game.ts";
+import { leagueTierName, type LeagueTier } from "./game.ts";
 import { gpsKind, trimRouteEnds, type GpsKind } from "./gps-run.ts";
 import { sessionTitle, summaryLines, type SummaryRow } from "./together.ts";
 import { finishedText, LEAGUE_SIZE, leagueCuts, resultTier, type LeagueResult } from "./league-week.ts";
@@ -239,10 +239,10 @@ export type LeagueShare = { firstName: string | null; date: string | null; eyebr
 export function leagueShare(r: Omit<LeagueResult, "weekKey"> & { weekKey?: string }, who: { firstName: string | null | undefined; age: number }): LeagueShare {
   const tier = resultTier(r);
   const said = { firstName: shareName(who.firstName, who.age), date: r.weekKey ? shareDate(weekEndDate(r.weekKey)) : null, eyebrow: t("share:shareCards.myLeague"), tier };
-  if (r.outcome === "promoted") return { ...said, title: t("share:shareCards.upTo", { tier }), body: t("share:shareCards.in", { finishedText: finishedText(r), tier: r.tier }) };
-  if (r.outcome === "stayed") return { ...said, title: t("share:shareCards.held", { tier }), body: `${finishedText(r)}.` };
+  if (r.outcome === "promoted") return { ...said, title: t("share:shareCards.upTo", { tier: leagueTierName(tier) }), body: t("share:shareCards.in", { finishedText: finishedText(r), tier: leagueTierName(r.tier) }) };
+  if (r.outcome === "stayed") return { ...said, title: t("share:shareCards.held", { tier: leagueTierName(tier) }), body: t("share:shareCards.finishedSentence", { finishedText: finishedText(r) }) };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
-  return { ...said, title: t("share:shareCards.backTo", { tier }), body: (up > 1 ? t("share:shareCards.nextWeekMovesMeUpTop", { up }) : t("share:shareCards.nextWeekMovesMeUpFirstPlace")) };
+  return { ...said, title: t("share:shareCards.backTo", { tier: leagueTierName(tier) }), body: (up > 1 ? t("share:shareCards.nextWeekMovesMeUpTop", { up }) : t("share:shareCards.nextWeekMovesMeUpFirstPlace")) };
 }
 
 /** A settled 1v1, as the member would share it. The two counts only: never the friend's name, food, body or health data. */

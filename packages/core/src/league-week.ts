@@ -2,7 +2,7 @@
 // The Monday job runs in the database (private.close_league and private.start_league_week, supabase/migrations), to
 // these same rules. packages/api/tests/leagues.ts checks the two agree.
 import { t } from "./i18n.ts";
-import { isoWeekKey, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, type LeagueTier } from "./game.ts";
+import { isoWeekKey, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, type LeagueTier, leagueTierName } from "./game.ts";
 import { ukDate } from "./time-zones.ts";
 
 export const LEAGUE_SIZE = 30;
@@ -119,7 +119,7 @@ export const finishedText = (r: Pick<LeagueResult, "rank" | "size">) => (r.size 
 /** Last week in a line or two. Kind, whichever way it went. */
 export function leagueResultText(r: Omit<LeagueResult, "weekKey">): { title: string; body: string } {
   const to = resultTier(r);
-  if (r.outcome === "promoted") return { title: t("game:leagueWeek.youReUpTo", { to }), body: t("game:leagueWeek.in", { finishedText: finishedText(r), tier: r.tier }) };
+  if (r.outcome === "promoted") return { title: t("game:leagueWeek.youReUpTo", { to }), body: t("game:leagueWeek.in", { finishedText: finishedText(r), tier: leagueTierName(r.tier) }) };
   if (r.outcome === "stayed") return { title: t("game:leagueWeek.youHeld", { to, finishedText: finishedText(r) }), body: t("game:leagueWeek.aNewWeekHasStarted") };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
   return { title: t("game:leagueWeek.backTo", { to }), body: (up > 1 ? t("game:leagueWeek.nextWeekMovesYouUpTop", { up }) : t("game:leagueWeek.nextWeekMovesYouUpFirstPlace")) };

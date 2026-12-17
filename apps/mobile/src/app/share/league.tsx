@@ -12,6 +12,7 @@ import { useCardExport } from "@/components/share/useCardExport";
 import { useProfile } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
 import { EmptyState, radius, SegmentedControl, space, useColours, useScheme } from "@/ui";
+import { leagueTierName } from "@4core/core/game";
 
 export default function ShareLeague() {
   const c = useColours();
@@ -24,7 +25,7 @@ export default function ShareLeague() {
   const result = freshResult(last.data, Date.now());
   const words = result ? leagueShare(result, { firstName: profile?.first_name, age: ageOn(profile?.date_of_birth, Date.now()) }) : null;
   const { buttons, picture } = useCardExport(
-    words && { id: `league-${words.tier}-${style}`, sceneAt: (at) => leagueScene(words, { style, size: at }), size, style, fileName: shareFileName(t("screens:share.league.league", { tier: words.tier }), "summary"), body: "male" },
+    words && { id: `league-${words.tier}-${style}`, sceneAt: (at) => leagueScene(words, { style, size: at }), size, style, fileName: shareFileName(t("screens:share.league.league", { tier: leagueTierName(words.tier) }), "summary"), body: "male" },
   );
   if (!words) return <SheetScreen title={t("screens:share.league.shareLeague")}>{last.isPending ? null : <EmptyState title={t("screens:share.league.noResultToShare")} body={t("screens:share.league.yourNextOneIsOn")} />}</SheetScreen>;
   const frame = SHARE_SIZES[size];

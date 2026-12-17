@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
-const dirs = ["src", "app.config.ts"];
+const dirs = ["src", "app.config.ts", "../../packages/core/languages"];
 
 function files(path: string): string[] {
   const full = join(root, path);
@@ -12,7 +12,7 @@ function files(path: string): string[] {
   return readdirSync(full).flatMap((name) => files(join(path, name)));
 }
 
-const sources = dirs.flatMap(files).filter((f) => /\.(ts|tsx)$/.test(f));
+const sources = dirs.flatMap(files).filter((f) => /\.(ts|tsx|json)$/.test(f));
 const emoji = /\p{Extended_Pictographic}/u;
 
 describe("mobile copy rules", () => {

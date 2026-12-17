@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import type { LeagueTier } from "@4core/core/game";
+import { leagueTierName, type LeagueTier } from "@4core/core/game";
 import { hexPath } from "@4core/core/hex";
 import { useEffect, useMemo } from "react";
 import { View } from "react-native";
@@ -81,5 +81,5 @@ type Props = { tier: LeagueTier; size: number; sheen?: boolean; /** Read out. Le
 /** A league's hexagon badge. */
 export function LeagueBadge({ tier, size, sheen = false, label }: Props) {
   const art = useMemo(() => leagueArt(tier, FOUR_PATH), [tier]);
-  return <Badge art={art} size={size} sheen={sheen} label={label} name={t("screens:league.leagueBadge.league", { tier })} />;
+  return <Badge art={art} size={size} sheen={sheen} label={label} name={t("screens:league.leagueBadge.league", { tier: leagueTierName(tier) })} />;
 }

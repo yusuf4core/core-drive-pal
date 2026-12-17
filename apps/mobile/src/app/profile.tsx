@@ -1,7 +1,7 @@
 // Profile, opened from the profile picture: who you are, your progress, and every setting. There is no separate
 // Settings screen. Each row opens the same page it always did.
 import { t } from "@/lib/i18n";
-import { levelFromXp } from "@4core/core/game";
+import { levelFromXp, leagueTierName } from "@4core/core/game";
 import { HOW_TITLE } from "@4core/core/how-worked-out";
 import { leagueNow } from "@4core/core/league-week";
 import { THEME_LABEL } from "@4core/core/preferences";
@@ -69,7 +69,7 @@ export default function ProfileScreen() {
           >
             <Text variant="title" align="center">{profile.first_name}</Text>
             {profile.username ? <Text tone="muted" align="center">@{profile.username}</Text> : null}
-            {game ? <Text variant="caption" tone="muted" align="center">{t("screens:app.profile.levelLeague", { level: game.level, levelTitle, tier })}</Text> : null}
+            {game ? <Text variant="caption" tone="muted" align="center">{t("screens:app.profile.levelLeague", { level: game.level, levelTitle, tier: leagueTierName(tier) })}</Text> : null}
             <Text variant="label" tone="accent" align="center" style={{ marginTop: space.xs }}>{t("screens:app.profile.editProfile")}</Text>
           </Pressable>
         </View>
@@ -79,7 +79,7 @@ export default function ProfileScreen() {
         <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
         {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
-        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier })} detail={HOW_TITLE} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
+        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
       </ListGroup>
 
       <ListGroup title={t("screens:app.profile.settings")}>
