@@ -53,8 +53,11 @@ def bone_scale(bone, how, k):
 
 def run(body, out, extra):
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    factors = dict(RESHAPE[body])
+    # "plain" starts from no changes (a body from another generator: the factors above are what Meshy's needed).
+    factors = {} if "plain" in extra else dict(RESHAPE[body])
     for a in extra:
+        if a == "plain":
+            continue
         k, v = a.split("=")
         factors[k] = float(v)
     before = meshy_fit.girths(rig, bpy.data.objects[f"{body}.body"])

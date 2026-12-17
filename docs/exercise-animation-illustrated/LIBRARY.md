@@ -1,227 +1,239 @@
 # Exercise library: animation status
 
 Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in
-`tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.
+`tools/muscle-weights.json`, the frame checks in `out/checks.json` and the plan engine (`tools/library_usage.ts`).
+Every clip is still marked needs coach review.
 
-215 exercises: 35 done, 0 failed, 180 not started.
+215 exercises: 36 done, 0 failed, 179 not started.
 
-The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read
-as the big compound lifts and the bodyweight basics, which is the proving set.
+## The order
 
-| Exercise | Library id | Kit | Status | Notes |
-| --- | --- | --- | --- | --- |
-| Barbell bench press | `bench-press` | barbell | done | Clip `bench-press`. |
-| Incline dumbbell press | `incline-db` | dumbbell | not started | Could start from `bench-press`. |
-| Dumbbell bench press | `db-bench-press` | dumbbell | done | Clip `dumbbell-bench-press`. |
-| Incline barbell press | `incline-bb-press` | barbell | not started | Could start from `bench-press`. |
-| Decline barbell press | `decline-bb-press` | barbell | not started | Could start from `bench-press`. |
-| Machine chest press | `machine-chest-press` | machine | not started | Could start from `bench-press`. Needs a machine kit modelled. |
-| Incline machine press | `incline-machine-press` | machine | not started | Could start from `bench-press`. Needs a machine kit modelled. |
-| Push-up | `push-up` | bodyweight | done | Clip `push-up`. |
-| Incline push-up | `incline-push-up` | bodyweight | done | Clip `incline-push-up`. |
-| Decline push-up | `decline-push-up` | bodyweight | done | Clip `decline-push-up`. |
-| Weighted push-up | `weighted-push-up` | bodyweight | not started | Could start from `push-up`. |
-| Chest dip | `chest-dip` | bodyweight | not started | No finished clip in this family (dip) to start from. |
-| Cable chest fly | `cable-chest-fly` | cable | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
-| Low-to-high cable fly | `low-to-high-fly` | cable | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
-| High-to-low cable fly | `high-to-low-fly` | cable | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
-| Pec deck machine fly | `pec-deck-fly` | machine | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
-| Dumbbell chest fly | `db-chest-fly` | dumbbell | not started | No finished clip in this family (fly) to start from. |
-| Dumbbell floor press | `floor-press-db` | dumbbell | not started | Could start from `bench-press`. |
-| Band chest press | `band-chest-press` | band | not started | Could start from `push-up`. Needs a band kit modelled. |
-| Kettlebell floor press | `kb-floor-press` | kettlebell | not started | Could start from `bench-press`. Needs a kettlebell kit modelled. |
-| Barbell row | `barbell-row` | barbell | done | Clip `barbell-row`. |
-| Lat pulldown | `lat-pulldown` | cable | done | Clip `lat-pulldown`. |
-| Weighted pull-up | `weighted-pull-up` | bodyweight | done | Clip `pull-up`. Shown without the added weight. The library has no plain pull-up. |
-| Neutral-grip pull-up | `neutral-pullup` | bodyweight | not started | Could start from `pull-up`. |
-| Chin-up | `chin-up` | bodyweight | done | Clip `chin-up`. |
-| Machine assisted pull-up | `assisted-pullup` | machine | not started | Could start from `pull-up`. Needs a machine kit modelled. |
-| Table inverted row | `table-row` | bodyweight | not started | Could start from `barbell-row`. |
-| Towel door row | `towel-door-row` | bodyweight | not started | Could start from `barbell-row`. |
-| Door frame row | `door-frame-row` | bodyweight | not started | Could start from `barbell-row`. |
-| Chest-supported DB row | `chest-supported-row` | dumbbell | not started | Could start from `barbell-row`. |
-| Single-arm dumbbell row | `single-arm-db-row` | dumbbell | not started | Could start from `barbell-row`. |
-| Dumbbell bent-over row | `db-bent-over-row` | dumbbell | done | Clip `dumbbell-row`. |
-| Seated cable row | `cable-seated-row` | cable | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
-| T-bar row | `t-bar-row` | barbell | not started | Could start from `barbell-row`. |
-| Pendlay row | `pendlay-row` | barbell | not started | Could start from `barbell-row`. |
-| Seated machine row | `machine-row` | machine | not started | Could start from `barbell-row`. Needs a machine kit modelled. |
-| Straight-arm pulldown | `straight-arm-pulldown` | cable | not started | Could start from `lat-pulldown`. Needs a cable kit modelled. |
-| Inverted bodyweight row | `inverted-row` | bodyweight | not started | Could start from `barbell-row`. |
-| Kettlebell gorilla row | `kb-gorilla-row` | kettlebell | not started | Could start from `barbell-row`. Needs a kettlebell kit modelled. |
-| Seated band row | `band-row` | band | not started | Could start from `barbell-row`. Needs a band kit modelled. |
-| Band lat pulldown | `band-pulldown` | band | not started | Could start from `lat-pulldown`. Needs a band kit modelled. |
-| Barbell seal row | `seal-row` | barbell | not started | Could start from `barbell-row`. |
-| Landmine single-arm row | `meadows-row` | barbell | not started | Could start from `barbell-row`. |
-| 45-degree back extension | `back-extension` | bodyweight | not started | Could start from `romanian-deadlift`. |
-| Dumbbell pullover | `db-pullover` | dumbbell | not started | No finished clip in this family (fly) to start from. |
-| Barbell shrug | `bb-shrug` | barbell | done | Clip `barbell-shrug`. |
-| Overhead press | `ohp` | barbell | done | Clip `overhead-press`. |
-| Seated dumbbell press | `seated-db-press` | dumbbell | done | Clip `seated-dumbbell-press`. |
-| Arnold dumbbell press | `arnold-press` | dumbbell | not started | Could start from `overhead-press`. |
-| Machine shoulder press | `machine-shoulder-press` | machine | not started | Could start from `overhead-press`. Needs a machine kit modelled. |
-| Half-kneeling landmine press | `landmine-press` | barbell | not started | Could start from `overhead-press`. |
-| Barbell push press | `push-press` | barbell | not started | Could start from `overhead-press`. |
-| Single-arm kettlebell press | `kb-overhead-press` | kettlebell | not started | Could start from `overhead-press`. Needs a kettlebell kit modelled. |
-| Pike push-up | `pike-push-up` | bodyweight | not started | Could start from `push-up`. |
-| Lateral raise | `lateral-raise` | dumbbell | done | Clip `lateral-raise`. |
-| Cable lateral raise | `cable-lateral-raise` | cable | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
-| Machine lateral raise | `machine-lateral-raise` | machine | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
-| Band lateral raise | `band-lateral-raise` | band | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
-| Cable face pull | `face-pull` | cable | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
-| Dumbbell rear delt fly | `rear-delt-fly` | dumbbell | not started | No finished clip in this family (fly) to start from. |
-| Reverse pec deck fly | `reverse-pec-deck` | machine | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
-| Band pull-apart | `band-pull-apart` | band | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
-| Cable upright row | `upright-row-cable` | cable | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
-| Dumbbell front raise | `front-raise-db` | dumbbell | done | Clip `front-raise`. |
-| Barbell bicep curl | `bb-bicep-curl` | barbell | done | Clip `barbell-curl`. |
-| EZ-bar curl | `ez-bar-curl` | barbell | not started | Could start from `dumbbell-curl`. |
-| Alternating dumbbell curl | `db-bicep-curl` | dumbbell | done | Clip `dumbbell-curl`. |
-| Dumbbell hammer curl | `hammer-curl` | dumbbell | done | Clip `hammer-curl`. |
-| Incline dumbbell curl | `incline-db-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
-| Machine preacher curl | `preacher-curl` | machine | not started | Could start from `dumbbell-curl`. Needs a machine kit modelled. |
-| Cable bicep curl | `cable-bicep-curl` | cable | not started | Could start from `dumbbell-curl`. Needs a cable kit modelled. |
-| Concentration curl | `concentration-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
-| Band bicep curl | `band-bicep-curl` | band | not started | Could start from `dumbbell-curl`. Needs a band kit modelled. |
-| Cable tricep pushdown | `cable-tricep-pushdown` | cable | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
-| Rope tricep pushdown | `rope-tricep-pushdown` | cable | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
-| Overhead cable tricep extension | `overhead-cable-ext` | cable | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
-| Dumbbell overhead tricep extension | `db-overhead-tricep` | dumbbell | not started | No finished clip in this family (tricep) to start from. |
-| EZ-bar skullcrusher | `skullcrusher` | barbell | done | Clip `lying-triceps-extension`. |
-| Close-grip barbell bench press | `close-grip-bench` | barbell | done | Clip `close-grip-bench`. |
-| Bench tricep dip | `bench-dip` | bodyweight | not started | No finished clip in this family (dip) to start from. |
-| Diamond push-up | `diamond-push-up` | bodyweight | done | Clip `diamond-push-up`. |
-| Band tricep pushdown | `band-tricep-pushdown` | band | not started | No finished clip in this family (tricep) to start from. Needs a band kit modelled. |
-| Barbell reverse curl | `reverse-curl` | barbell | done | Clip `reverse-curl`. |
-| Dumbbell wrist curl | `wrist-curl` | dumbbell | not started | Could start from `dumbbell-curl`. |
-| Back squat | `back-squat` | barbell | done | Clip `back-squat`. |
-| Front squat | `front-squat` | barbell | not started | Could start from `back-squat`. |
-| Goblet squat | `goblet-squat` | dumbbell | done | Clip `goblet-squat`. |
-| Kettlebell goblet squat | `kb-goblet-squat` | kettlebell | not started | Could start from `back-squat`. Needs a kettlebell kit modelled. |
-| Machine hack squat | `hack-squat` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
-| 45-degree leg press | `leg-press` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
-| Pendulum squat | `pendulum-squat` | machine | not started | Could start from `back-squat`. Needs a machine kit modelled. |
-| Bodyweight squat | `bodyweight-squat` | bodyweight | done | Clip `bodyweight-squat`. |
-| Barbell box squat | `box-squat` | barbell | not started | Could start from `back-squat`. |
-| Romanian deadlift | `rdl` | barbell | done | Clip `romanian-deadlift`. |
-| Dumbbell Romanian deadlift | `db-rdl` | dumbbell | not started | Could start from `romanian-deadlift`. |
-| Conventional deadlift | `conv-deadlift` | barbell | done | Clip `deadlift`. Short arms make the start flatter-backed and deeper-kneed than on a real lifter: see the spec. |
-| Trap bar deadlift | `trap-bar-deadlift` | barbell | not started | Could start from `romanian-deadlift`. |
-| Single-leg dumbbell RDL | `single-leg-rdl` | dumbbell | not started | Could start from `romanian-deadlift`. |
-| Bulgarian split squat | `split-squat` | dumbbell | not started | Could start from `forward-lunge`. |
-| Dumbbell walking lunge | `walking-lunge` | dumbbell | not started | Could start from `forward-lunge`. |
-| Reverse lunge | `reverse-lunge` | dumbbell | not started | Could start from `forward-lunge`. |
-| Dumbbell step-up | `step-up` | dumbbell | not started | Could start from `forward-lunge`. |
-| Seated leg extension | `leg-extension` | machine | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
-| Seated leg curl | `leg-curl` | machine | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
-| Lying leg curl | `lying-leg-curl` | machine | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
-| Bodyweight split squat | `bw-split-squat` | bodyweight | not started | Could start from `forward-lunge`. |
-| Bodyweight reverse lunge | `bw-reverse-lunge` | bodyweight | done | Clip `forward-lunge`. The clip steps forward, not back: the same bottom position and muscles. The library has no forward lunge. |
-| Rear-foot-elevated split squat | `chair-split-squat` | bodyweight | not started | Could start from `forward-lunge`. |
-| Assisted sissy squat | `sissy-squat` | bodyweight | not started | Could start from `back-squat`. |
-| Bodyweight single-leg RDL | `bw-single-leg-rdl` | bodyweight | not started | Could start from `romanian-deadlift`. |
-| Sliding leg curl | `sliding-leg-curl` | bodyweight | not started | No finished clip in this family (leg_ext) to start from. |
-| Nordic curl negative | `nordic-negative` | bodyweight | not started | No finished clip in this family (leg_ext) to start from. |
-| Hamstring walkout | `hamstring-walkout` | bodyweight | not started | Could start from `romanian-deadlift`. |
-| Nordic hamstring curl | `nordic-curl` | bodyweight | not started | No finished clip in this family (leg_ext) to start from. |
-| Standing calf raise | `calf-raise` | machine | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
-| Seated calf raise | `seated-calf-raise` | machine | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
-| Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | dumbbell | not started | No finished clip in this family (calf) to start from. |
-| Leg press calf raise | `leg-press-calf-raise` | machine | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
-| Barbell hip thrust | `hip-thrust` | barbell | done | Clip `hip-thrust`. |
-| Bodyweight glute bridge | `glute-bridge` | bodyweight | done | Clip `glute-bridge`. |
-| Single-leg glute bridge | `single-leg-bridge` | bodyweight | done | Clip `single-leg-bridge`. |
-| Cable pull-through | `cable-pull-through` | cable | not started | Could start from `romanian-deadlift`. Needs a cable kit modelled. |
-| Kettlebell swing | `kb-swing` | kettlebell | not started | Could start from `romanian-deadlift`. Needs a kettlebell kit modelled. |
-| Cable glute kickback | `cable-glute-kickback` | cable | not started | Could start from `forward-lunge`. Needs a cable kit modelled. |
-| Seated hip abduction machine | `hip-abduction` | machine | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
-| Banded monster walk | `banded-lateral-walk` | band | not started | Could start from `forward-lunge`. Needs a band kit modelled. |
-| Sumo deadlift | `sumo-deadlift` | barbell | not started | Could start from `romanian-deadlift`. |
-| Dumbbell curtsy lunge | `curtsy-lunge` | dumbbell | not started | Could start from `forward-lunge`. |
-| Forearm plank | `front-plank` | bodyweight | done | Clip `plank`. |
-| Side plank | `side-plank` | bodyweight | not started | Could start from `plank`. |
-| Dead bug | `dead-bug` | bodyweight | done | Clip `dead-bug`. |
-| Hollow body hold | `hollow-body-hold` | bodyweight | not started | No finished clip in this family (crunch) to start from. |
-| Hanging knee raise | `hanging-knee-raise` | bodyweight | done | Clip `hanging-knee-raise`. |
-| Hanging straight-leg raise | `hanging-leg-raise` | bodyweight | done | Clip `hanging-leg-raise`. |
-| Kneeling cable crunch | `cable-crunch` | cable | not started | No finished clip in this family (crunch) to start from. Needs a cable kit modelled. |
-| Cable Pallof press | `pallof-press` | cable | not started | No finished clip in this family (twist) to start from. Needs a cable kit modelled. |
-| Band Pallof press | `band-pallof-press` | band | not started | No finished clip in this family (twist) to start from. Needs a band kit modelled. |
-| Cable woodchop | `cable-woodchop` | cable | not started | No finished clip in this family (twist) to start from. Needs a cable kit modelled. |
-| Ab wheel rollout | `ab-wheel-rollout` | bodyweight | not started | Could start from `plank`. |
-| Bicycle crunch | `bicycle-crunch` | bodyweight | not started | No finished clip in this family (crunch) to start from. |
-| Russian twist | `russian-twist` | bodyweight | not started | No finished clip in this family (twist) to start from. |
-| Dumbbell farmer’s carry | `farmers-carry` | dumbbell | not started | No finished clip in this family (carry) to start from. |
-| Kettlebell suitcase carry | `suitcase-carry` | kettlebell | not started | No finished clip in this family (carry) to start from. Needs a kettlebell kit modelled. |
-| Kettlebell overhead carry | `overhead-carry` | kettlebell | not started | No finished clip in this family (carry) to start from. Needs a kettlebell kit modelled. |
-| Threshold intervals (4 x 1km) | `run-thresh` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Zone 2 aerobic run | `run-z2` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Tempo run (20 min) | `tempo-run` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Hill sprints | `hill-sprints` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Zone 2 stationary bike | `zone2-bike` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Air bike intervals | `assault-bike-intervals` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Rowing machine (2km / intervals) | `rowing-erg` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| SkiErg intervals | `ski-erg` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Skipping rope | `skipping-rope` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Box jump | `box-jump` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Burpee | `burpee` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Sled push | `sled-push` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Kettlebell clean & press | `kb-clean-press` | kettlebell | not started | Could start from `overhead-press`. Needs a kettlebell kit modelled. |
-| Dumbbell thruster | `thruster-db` | dumbbell | not started | Could start from `back-squat`. |
-| World’s greatest stretch | `worlds-greatest-stretch` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Cat-cow thoracic flow | `cat-cow` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| 90/90 hip switches | `90-90-hip-switch` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Kneeling couch stretch | `couch-stretch` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Side-lying thoracic open book | `thoracic-open-book` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Band shoulder pass-through | `band-shoulder-dislocate` | band | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Knee-to-wall ankle mobilisation | `ankle-knee-to-wall` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Glute pigeon stretch | `pigeon-stretch` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Downward dog calf & hamstring stretch | `downward-dog` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Child’s pose lat stretch | `childs-pose-lat` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Run | `run-distance` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Run | `run-minutes` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Row | `row-distance` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Ski erg | `ski-distance` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Row | `row-calories` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Bike | `bike-calories` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Shuttle run | `shuttle-run` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Weighted sled push | `sled-push-distance` | other | not started | No finished clip in this family (carry) to start from. Needs its own kit modelled. |
-| Weighted sled pull | `sled-pull-distance` | other | not started | Could start from `barbell-row`. Needs its own kit modelled. |
-| Burpee broad jump | `burpee-broad-jump` | bodyweight | not started | No finished clip in this family (jump) to start from. |
-| Farmer’s carry | `farmers-carry-distance` | dumbbell | not started | No finished clip in this family (carry) to start from. |
-| Loaded backpack carry | `backpack-carry` | other | not started | No finished clip in this family (carry) to start from. Needs its own kit modelled. |
-| Sandbag lunge | `sandbag-lunge` | other | not started | Could start from `forward-lunge`. Needs its own kit modelled. |
-| Walking lunge | `lunge-distance` | bodyweight | not started | Could start from `forward-lunge`. |
-| Wall ball | `wall-ball` | other | not started | Could start from `back-squat`. Needs its own kit modelled. |
-| Medicine ball slam | `med-ball-slam` | other | not started | No finished clip in this family (crunch) to start from. Needs its own kit modelled. |
-| Medicine ball rotational throw | `med-ball-rotation` | other | not started | No finished clip in this family (twist) to start from. Needs its own kit modelled. |
-| Jump squat | `jump-squat` | bodyweight | not started | No finished clip in this family (jump) to start from. |
-| Broad jump | `broad-jump` | bodyweight | not started | No finished clip in this family (jump) to start from. |
-| Plyo push-up | `plyo-push-up` | bodyweight | not started | Could start from `push-up`. |
-| Power clean | `power-clean` | barbell | not started | Could start from `romanian-deadlift`. |
-| Dumbbell snatch | `db-snatch` | dumbbell | not started | Could start from `romanian-deadlift`. |
-| Box jump over | `box-jump-over` | other | not started | No finished clip in this family (jump) to start from. Needs its own kit modelled. |
-| Burpee for reps | `burpee-reps` | bodyweight | not started | No finished clip in this family (jump) to start from. |
-| Mountain climber | `mountain-climber` | bodyweight | not started | Could start from `plank`. |
-| Wall walk | `wall-walk` | bodyweight | not started | Could start from `push-up`. |
-| Wall handstand hold | `handstand-hold` | bodyweight | not started | Could start from `overhead-press`. |
-| Toes to bar | `toes-to-bar` | bodyweight | not started | No finished clip in this family (crunch) to start from. |
-| Conditioning round | `conditioning-round` | bodyweight | not started | No finished clip in this family (bike) to start from. |
-| Bike ride | `ride-minutes` | other | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Pool swim | `swim-minutes` | other | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Brisk walk | `walk-minutes` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Hike | `hike-minutes` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Rowing machine | `row-minutes` | machine | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Mobility flow | `mobility-flow` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Boxing class | `sport-boxing` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Club run | `sport-run` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Fitness class | `sport-class` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Ride | `sport-ride` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Walk | `sport-walk` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Swim | `sport-swim` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Team sport | `sport-team` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Other sport | `sport-other` | bodyweight | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
-| Benchmark: twelve-minute rounds | `bench-rounds-12` | bodyweight | not started | Could start from `back-squat`. |
-| Benchmark: ten-minute row | `bench-row-10` | machine | not started | No finished clip in this family (row_erg) to start from. Needs a machine kit modelled. |
-| Benchmark: five-minute bike | `bench-bike-5` | machine | not started | No finished clip in this family (bike) to start from. Needs a machine kit modelled. |
-| Benchmark: eight-minute thrusters | `bench-thruster-8` | dumbbell | not started | Could start from `back-squat`. |
+Most used first, by what the plan engine prescribes. There is no record in the repository of what members really
+log, so this is the engine’s choice, not people’s.
+
+- **Starter** first: the exercises in the Starter plan (More energy, 3 days, beginner, under-18 rules). “gym” is the
+  plan as it comes when nothing is answered. “home” is the same plan for a member with dumbbells or no kit.
+- Then by **Plans**: of 564 plans the engine builds (5 goals, 2 to 6 days, 3 levels of experience, 3 kinds of
+  kit, under 18 and adult, plus every event plan at 3, 4 and 5 days, early and twelve weeks in), how many contain it.
+- Then the library’s own order.
+
+**Next** numbers the exercises still to do, in the order they will be done. Cardio, sport and mobility entries have
+no lift to animate and are not numbered. 136 lifts are left; 64 of them are in at least one plan.
+
+| Next | Exercise | Library id | Kit | Starter | Plans | Status | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+|  | Run | `run-minutes` | bodyweight | gym | 369 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Lateral raise | `lateral-raise` | dumbbell | gym | 347 | done | Clip `lateral-raise`. |
+|  | Alternating dumbbell curl | `db-bicep-curl` | dumbbell | gym | 346 | done | Clip `dumbbell-curl`. |
+|  | Barbell bench press | `bench-press` | barbell | gym | 232 | done | Clip `bench-press`. |
+|  | Back squat | `back-squat` | barbell | gym | 230 | done | Clip `back-squat`. |
+|  | Dumbbell Romanian deadlift | `db-rdl` | dumbbell | gym | 230 | done | Clip `dumbbell-rdl`. |
+|  | Barbell row | `barbell-row` | barbell | gym | 220 | done | Clip `barbell-row`. |
+|  | Romanian deadlift | `rdl` | barbell | gym | 218 | done | Clip `romanian-deadlift`. |
+|  | Barbell hip thrust | `hip-thrust` | barbell | gym | 202 | done | Clip `hip-thrust`. |
+| 1 | Standing calf raise | `calf-raise` | machine | gym | 200 | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
+| 2 | Incline dumbbell press | `incline-db` | dumbbell | gym | 173 | not started | Could start from `bench-press`. |
+| 3 | Kneeling cable crunch | `cable-crunch` | cable | gym | 146 | not started | No finished clip in this family (crunch) to start from. Needs a cable kit modelled. |
+| 4 | Overhead cable tricep extension | `overhead-cable-ext` | cable | gym | 140 | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
+| 5 | Neutral-grip pull-up | `neutral-pullup` | bodyweight | gym | 136 | not started | Could start from `pull-up`. |
+|  | Overhead press | `ohp` | barbell | gym | 126 | done | Clip `overhead-press`. |
+| 6 | Cable face pull | `face-pull` | cable | gym | 126 | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
+| 7 | Machine hack squat | `hack-squat` | machine | gym | 122 | not started | Could start from `back-squat`. Needs a machine kit modelled. |
+| 8 | Seated hip abduction machine | `hip-abduction` | machine | gym | 122 | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
+|  | Bodyweight glute bridge | `glute-bridge` | bodyweight | home | 300 | done | Clip `glute-bridge`. |
+|  | Dead bug | `dead-bug` | bodyweight | home | 276 | done | Clip `dead-bug`. |
+|  | Decline push-up | `decline-push-up` | bodyweight | home | 246 | done | Clip `decline-push-up`. |
+| 9 | Single-arm dumbbell row | `single-arm-db-row` | dumbbell | home | 164 | not started | Could start from `barbell-row`. |
+|  | Dumbbell bench press | `db-bench-press` | dumbbell | home | 162 | done | Clip `dumbbell-bench-press`. |
+|  | Push-up | `push-up` | bodyweight | home | 162 | done | Clip `push-up`. |
+|  | Incline push-up | `incline-push-up` | bodyweight | home | 153 | done | Clip `incline-push-up`. |
+| 10 | Door frame row | `door-frame-row` | bodyweight | home | 150 | not started | Could start from `barbell-row`. |
+| 11 | Pike push-up | `pike-push-up` | bodyweight | home | 150 | not started | Could start from `push-up`. |
+|  | Goblet squat | `goblet-squat` | dumbbell | home | 150 | done | Clip `goblet-squat`. |
+|  | Bodyweight reverse lunge | `bw-reverse-lunge` | bodyweight | home | 150 | done | Clip `forward-lunge`. The clip steps forward, not back: the same bottom position and muscles. The library has no forward lunge. |
+| 12 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | bodyweight | home | 150 | not started | Could start from `romanian-deadlift`. |
+| 13 | Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | dumbbell | home | 150 | not started | No finished clip in this family (calf) to start from. |
+|  | Bodyweight squat | `bodyweight-squat` | bodyweight | home | 149 | done | Clip `bodyweight-squat`. |
+| 14 | Table inverted row | `table-row` | bodyweight | home | 138 | not started | Could start from `barbell-row`. |
+| 15 | Dumbbell overhead tricep extension | `db-overhead-tricep` | dumbbell | home | 138 | not started | No finished clip in this family (tricep) to start from. |
+|  | Diamond push-up | `diamond-push-up` | bodyweight | home | 138 | done | Clip `diamond-push-up`. |
+| 16 | Single-leg dumbbell RDL | `single-leg-rdl` | dumbbell | home | 138 | not started | Could start from `romanian-deadlift`. |
+|  | Dumbbell bent-over row | `db-bent-over-row` | dumbbell | home | 126 | done | Clip `dumbbell-row`. |
+| 17 | Dumbbell rear delt fly | `rear-delt-fly` | dumbbell | home | 120 | not started | No finished clip in this family (fly) to start from. |
+| 18 | Assisted sissy squat | `sissy-squat` | bodyweight | home | 120 | not started | Could start from `back-squat`. |
+| 19 | Hamstring walkout | `hamstring-walkout` | bodyweight | home | 120 | not started | Could start from `romanian-deadlift`. |
+|  | Single-leg glute bridge | `single-leg-bridge` | bodyweight | home | 120 | done | Clip `single-leg-bridge`. |
+| 20 | Dumbbell curtsy lunge | `curtsy-lunge` | dumbbell | home | 120 | not started | Could start from `forward-lunge`. |
+| 21 | Dumbbell thruster | `thruster-db` | dumbbell | home | 120 | not started | Could start from `back-squat`. |
+|  | Mobility flow | `mobility-flow` | bodyweight |  | 153 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 22 | Bulgarian split squat | `split-squat` | dumbbell |  | 103 | not started | Could start from `forward-lunge`. |
+|  | Seated dumbbell press | `seated-db-press` | dumbbell |  | 93 | done | Clip `seated-dumbbell-press`. |
+|  | Lat pulldown | `lat-pulldown` | cable |  | 69 | done | Clip `lat-pulldown`. |
+| 23 | Chest-supported DB row | `chest-supported-row` | dumbbell |  | 69 | not started | Could start from `barbell-row`. |
+| 24 | Cable chest fly | `cable-chest-fly` | cable |  | 64 | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
+| 25 | Dumbbell pullover | `db-pullover` | dumbbell |  | 63 | not started | No finished clip in this family (fly) to start from. |
+| 26 | Reverse lunge | `reverse-lunge` | dumbbell |  | 63 | not started | Could start from `forward-lunge`. |
+| 27 | Sliding leg curl | `sliding-leg-curl` | bodyweight |  | 63 | not started | No finished clip in this family (leg_ext) to start from. |
+| 28 | Towel door row | `towel-door-row` | bodyweight |  | 51 | not started | Could start from `barbell-row`. |
+| 29 | Lying leg curl | `lying-leg-curl` | machine |  | 51 | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
+|  | Conventional deadlift | `conv-deadlift` | barbell |  | 48 | done | Clip `deadlift`. Short arms make the start flatter-backed and deeper-kneed than on a real lifter: see the spec. |
+| 30 | Rear-foot-elevated split squat | `chair-split-squat` | bodyweight |  | 45 | not started | Could start from `forward-lunge`. |
+| 31 | Pec deck machine fly | `pec-deck-fly` | machine |  | 39 | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
+| 32 | Seated leg extension | `leg-extension` | machine |  | 36 | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
+| 33 | Seated leg curl | `leg-curl` | machine |  | 36 | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
+|  | Bike ride | `ride-minutes` | other |  | 35 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 34 | Dumbbell chest fly | `db-chest-fly` | dumbbell |  | 30 | not started | No finished clip in this family (fly) to start from. |
+|  | Hanging knee raise | `hanging-knee-raise` | bodyweight |  | 30 | done | Clip `hanging-knee-raise`. |
+| 35 | Conditioning round | `conditioning-round` | bodyweight |  | 30 | not started | No finished clip in this family (bike) to start from. |
+|  | Pool swim | `swim-minutes` | other |  | 30 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 36 | Incline dumbbell curl | `incline-db-curl` | dumbbell |  | 24 | not started | Could start from `dumbbell-curl`. |
+| 37 | Cable Pallof press | `pallof-press` | cable |  | 18 | not started | No finished clip in this family (twist) to start from. Needs a cable kit modelled. |
+| 38 | Trap bar deadlift | `trap-bar-deadlift` | barbell |  | 15 | not started | Could start from `romanian-deadlift`. |
+| 39 | Seated cable row | `cable-seated-row` | cable |  | 12 | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
+|  | EZ-bar skullcrusher | `skullcrusher` | barbell |  | 12 | done | Clip `lying-triceps-extension`. |
+| 40 | Bench tricep dip | `bench-dip` | bodyweight |  | 12 | not started | No finished clip in this family (dip) to start from. |
+| 41 | Nordic curl negative | `nordic-negative` | bodyweight |  | 12 | not started | No finished clip in this family (leg_ext) to start from. |
+| 42 | Seated calf raise | `seated-calf-raise` | machine |  | 12 | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
+| 43 | Side plank | `side-plank` | bodyweight |  | 11 | not started | Could start from `plank`. |
+|  | Run | `run-distance` | bodyweight |  | 10 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 44 | Barbell push press | `push-press` | barbell |  | 9 | not started | Could start from `overhead-press`. |
+| 45 | Farmer’s carry | `farmers-carry-distance` | dumbbell |  | 9 | not started | No finished clip in this family (carry) to start from. |
+| 46 | Power clean | `power-clean` | barbell |  | 8 | not started | Could start from `romanian-deadlift`. |
+| 47 | Dumbbell floor press | `floor-press-db` | dumbbell |  | 6 | not started | Could start from `bench-press`. |
+| 48 | Machine assisted pull-up | `assisted-pullup` | machine |  | 6 | not started | Could start from `pull-up`. Needs a machine kit modelled. |
+| 49 | Seated machine row | `machine-row` | machine |  | 6 | not started | Could start from `barbell-row`. Needs a machine kit modelled. |
+| 50 | Rope tricep pushdown | `rope-tricep-pushdown` | cable |  | 6 | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
+| 51 | 45-degree leg press | `leg-press` | machine |  | 6 | not started | Could start from `back-squat`. Needs a machine kit modelled. |
+|  | Forearm plank | `front-plank` | bodyweight |  | 6 | done | Clip `plank`. |
+|  | Shuttle run | `shuttle-run` | bodyweight |  | 6 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 52 | Mountain climber | `mountain-climber` | bodyweight |  | 6 | not started | Could start from `plank`. |
+|  | Brisk walk | `walk-minutes` | bodyweight |  | 6 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Hike | `hike-minutes` | bodyweight |  | 6 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 53 | Benchmark: twelve-minute rounds | `bench-rounds-12` | bodyweight |  | 6 | not started | Could start from `back-squat`. |
+| 54 | Benchmark: ten-minute row | `bench-row-10` | machine |  | 6 | not started | No finished clip in this family (row_erg) to start from. Needs a machine kit modelled. |
+| 55 | Medicine ball slam | `med-ball-slam` | other |  | 5 | not started | No finished clip in this family (crunch) to start from. Needs its own kit modelled. |
+| 56 | Medicine ball rotational throw | `med-ball-rotation` | other |  | 5 | not started | No finished clip in this family (twist) to start from. Needs its own kit modelled. |
+| 57 | Broad jump | `broad-jump` | bodyweight |  | 5 | not started | No finished clip in this family (jump) to start from. |
+| 58 | Hollow body hold | `hollow-body-hold` | bodyweight |  | 4 | not started | No finished clip in this family (crunch) to start from. |
+| 59 | Wall handstand hold | `handstand-hold` | bodyweight |  | 4 | not started | Could start from `overhead-press`. |
+| 60 | Toes to bar | `toes-to-bar` | bodyweight |  | 4 | not started | No finished clip in this family (crunch) to start from. |
+|  | Team sport | `sport-team` | bodyweight |  | 4 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Row | `row-distance` | machine |  | 3 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Ski erg | `ski-distance` | machine |  | 3 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 61 | Weighted sled push | `sled-push-distance` | other |  | 3 | not started | No finished clip in this family (carry) to start from. Needs its own kit modelled. |
+| 62 | Weighted sled pull | `sled-pull-distance` | other |  | 3 | not started | Could start from `barbell-row`. Needs its own kit modelled. |
+| 63 | Sandbag lunge | `sandbag-lunge` | other |  | 3 | not started | Could start from `forward-lunge`. Needs its own kit modelled. |
+| 64 | Wall ball | `wall-ball` | other |  | 3 | not started | Could start from `back-squat`. Needs its own kit modelled. |
+|  | Close-grip barbell bench press | `close-grip-bench` | barbell |  | 2 | done | Clip `close-grip-bench`. |
+|  | Row | `row-calories` | machine |  | 2 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 65 | Incline barbell press | `incline-bb-press` | barbell |  | 0 | not started | Could start from `bench-press`. |
+| 66 | Decline barbell press | `decline-bb-press` | barbell |  | 0 | not started | Could start from `bench-press`. |
+| 67 | Machine chest press | `machine-chest-press` | machine |  | 0 | not started | Could start from `bench-press`. Needs a machine kit modelled. |
+| 68 | Incline machine press | `incline-machine-press` | machine |  | 0 | not started | Could start from `bench-press`. Needs a machine kit modelled. |
+| 69 | Weighted push-up | `weighted-push-up` | bodyweight |  | 0 | not started | Could start from `push-up`. |
+| 70 | Chest dip | `chest-dip` | bodyweight |  | 0 | not started | No finished clip in this family (dip) to start from. |
+| 71 | Low-to-high cable fly | `low-to-high-fly` | cable |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
+| 72 | High-to-low cable fly | `high-to-low-fly` | cable |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
+| 73 | Band chest press | `band-chest-press` | band |  | 0 | not started | Could start from `push-up`. Needs a band kit modelled. |
+| 74 | Kettlebell floor press | `kb-floor-press` | kettlebell |  | 0 | not started | Could start from `bench-press`. Needs a kettlebell kit modelled. |
+|  | Weighted pull-up | `weighted-pull-up` | bodyweight |  | 0 | done | Clip `pull-up`. Shown without the added weight. The library has no plain pull-up. |
+|  | Chin-up | `chin-up` | bodyweight |  | 0 | done | Clip `chin-up`. |
+| 75 | T-bar row | `t-bar-row` | barbell |  | 0 | not started | Could start from `barbell-row`. |
+| 76 | Pendlay row | `pendlay-row` | barbell |  | 0 | not started | Could start from `barbell-row`. |
+| 77 | Straight-arm pulldown | `straight-arm-pulldown` | cable |  | 0 | not started | Could start from `lat-pulldown`. Needs a cable kit modelled. |
+| 78 | Inverted bodyweight row | `inverted-row` | bodyweight |  | 0 | not started | Could start from `barbell-row`. |
+| 79 | Kettlebell gorilla row | `kb-gorilla-row` | kettlebell |  | 0 | not started | Could start from `barbell-row`. Needs a kettlebell kit modelled. |
+| 80 | Seated band row | `band-row` | band |  | 0 | not started | Could start from `barbell-row`. Needs a band kit modelled. |
+| 81 | Band lat pulldown | `band-pulldown` | band |  | 0 | not started | Could start from `lat-pulldown`. Needs a band kit modelled. |
+| 82 | Barbell seal row | `seal-row` | barbell |  | 0 | not started | Could start from `barbell-row`. |
+| 83 | Landmine single-arm row | `meadows-row` | barbell |  | 0 | not started | Could start from `barbell-row`. |
+| 84 | 45-degree back extension | `back-extension` | bodyweight |  | 0 | not started | Could start from `romanian-deadlift`. |
+|  | Barbell shrug | `bb-shrug` | barbell |  | 0 | done | Clip `barbell-shrug`. |
+| 85 | Arnold dumbbell press | `arnold-press` | dumbbell |  | 0 | not started | Could start from `overhead-press`. |
+| 86 | Machine shoulder press | `machine-shoulder-press` | machine |  | 0 | not started | Could start from `overhead-press`. Needs a machine kit modelled. |
+| 87 | Half-kneeling landmine press | `landmine-press` | barbell |  | 0 | not started | Could start from `overhead-press`. |
+| 88 | Single-arm kettlebell press | `kb-overhead-press` | kettlebell |  | 0 | not started | Could start from `overhead-press`. Needs a kettlebell kit modelled. |
+| 89 | Cable lateral raise | `cable-lateral-raise` | cable |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a cable kit modelled. |
+| 90 | Machine lateral raise | `machine-lateral-raise` | machine |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
+| 91 | Band lateral raise | `band-lateral-raise` | band |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
+| 92 | Reverse pec deck fly | `reverse-pec-deck` | machine |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a machine kit modelled. |
+| 93 | Band pull-apart | `band-pull-apart` | band |  | 0 | not started | No finished clip in this family (fly) to start from. Needs a band kit modelled. |
+| 94 | Cable upright row | `upright-row-cable` | cable |  | 0 | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
+|  | Dumbbell front raise | `front-raise-db` | dumbbell |  | 0 | done | Clip `front-raise`. |
+|  | Barbell bicep curl | `bb-bicep-curl` | barbell |  | 0 | done | Clip `barbell-curl`. |
+| 95 | EZ-bar curl | `ez-bar-curl` | barbell |  | 0 | not started | Could start from `dumbbell-curl`. |
+|  | Dumbbell hammer curl | `hammer-curl` | dumbbell |  | 0 | done | Clip `hammer-curl`. |
+| 96 | Machine preacher curl | `preacher-curl` | machine |  | 0 | not started | Could start from `dumbbell-curl`. Needs a machine kit modelled. |
+| 97 | Cable bicep curl | `cable-bicep-curl` | cable |  | 0 | not started | Could start from `dumbbell-curl`. Needs a cable kit modelled. |
+| 98 | Concentration curl | `concentration-curl` | dumbbell |  | 0 | not started | Could start from `dumbbell-curl`. |
+| 99 | Band bicep curl | `band-bicep-curl` | band |  | 0 | not started | Could start from `dumbbell-curl`. Needs a band kit modelled. |
+| 100 | Cable tricep pushdown | `cable-tricep-pushdown` | cable |  | 0 | not started | No finished clip in this family (tricep) to start from. Needs a cable kit modelled. |
+| 101 | Band tricep pushdown | `band-tricep-pushdown` | band |  | 0 | not started | No finished clip in this family (tricep) to start from. Needs a band kit modelled. |
+|  | Barbell reverse curl | `reverse-curl` | barbell |  | 0 | done | Clip `reverse-curl`. |
+| 102 | Dumbbell wrist curl | `wrist-curl` | dumbbell |  | 0 | not started | Could start from `dumbbell-curl`. |
+| 103 | Front squat | `front-squat` | barbell |  | 0 | not started | Could start from `back-squat`. |
+| 104 | Kettlebell goblet squat | `kb-goblet-squat` | kettlebell |  | 0 | not started | Could start from `back-squat`. Needs a kettlebell kit modelled. |
+| 105 | Pendulum squat | `pendulum-squat` | machine |  | 0 | not started | Could start from `back-squat`. Needs a machine kit modelled. |
+| 106 | Barbell box squat | `box-squat` | barbell |  | 0 | not started | Could start from `back-squat`. |
+| 107 | Dumbbell walking lunge | `walking-lunge` | dumbbell |  | 0 | not started | Could start from `forward-lunge`. |
+| 108 | Dumbbell step-up | `step-up` | dumbbell |  | 0 | not started | Could start from `forward-lunge`. |
+| 109 | Bodyweight split squat | `bw-split-squat` | bodyweight |  | 0 | not started | Could start from `forward-lunge`. |
+| 110 | Nordic hamstring curl | `nordic-curl` | bodyweight |  | 0 | not started | No finished clip in this family (leg_ext) to start from. |
+| 111 | Leg press calf raise | `leg-press-calf-raise` | machine |  | 0 | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
+| 112 | Cable pull-through | `cable-pull-through` | cable |  | 0 | not started | Could start from `romanian-deadlift`. Needs a cable kit modelled. |
+| 113 | Kettlebell swing | `kb-swing` | kettlebell |  | 0 | not started | Could start from `romanian-deadlift`. Needs a kettlebell kit modelled. |
+| 114 | Cable glute kickback | `cable-glute-kickback` | cable |  | 0 | not started | Could start from `forward-lunge`. Needs a cable kit modelled. |
+| 115 | Banded monster walk | `banded-lateral-walk` | band |  | 0 | not started | Could start from `forward-lunge`. Needs a band kit modelled. |
+| 116 | Sumo deadlift | `sumo-deadlift` | barbell |  | 0 | not started | Could start from `romanian-deadlift`. |
+|  | Hanging straight-leg raise | `hanging-leg-raise` | bodyweight |  | 0 | done | Clip `hanging-leg-raise`. |
+| 117 | Band Pallof press | `band-pallof-press` | band |  | 0 | not started | No finished clip in this family (twist) to start from. Needs a band kit modelled. |
+| 118 | Cable woodchop | `cable-woodchop` | cable |  | 0 | not started | No finished clip in this family (twist) to start from. Needs a cable kit modelled. |
+| 119 | Ab wheel rollout | `ab-wheel-rollout` | bodyweight |  | 0 | not started | Could start from `plank`. |
+| 120 | Bicycle crunch | `bicycle-crunch` | bodyweight |  | 0 | not started | No finished clip in this family (crunch) to start from. |
+| 121 | Russian twist | `russian-twist` | bodyweight |  | 0 | not started | No finished clip in this family (twist) to start from. |
+| 122 | Dumbbell farmer’s carry | `farmers-carry` | dumbbell |  | 0 | not started | No finished clip in this family (carry) to start from. |
+| 123 | Kettlebell suitcase carry | `suitcase-carry` | kettlebell |  | 0 | not started | No finished clip in this family (carry) to start from. Needs a kettlebell kit modelled. |
+| 124 | Kettlebell overhead carry | `overhead-carry` | kettlebell |  | 0 | not started | No finished clip in this family (carry) to start from. Needs a kettlebell kit modelled. |
+|  | Threshold intervals (4 x 1km) | `run-thresh` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Zone 2 aerobic run | `run-z2` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Tempo run (20 min) | `tempo-run` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Hill sprints | `hill-sprints` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Zone 2 stationary bike | `zone2-bike` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Air bike intervals | `assault-bike-intervals` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Rowing machine (2km / intervals) | `rowing-erg` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | SkiErg intervals | `ski-erg` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Skipping rope | `skipping-rope` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Box jump | `box-jump` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Burpee | `burpee` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Sled push | `sled-push` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 125 | Kettlebell clean & press | `kb-clean-press` | kettlebell |  | 0 | not started | Could start from `overhead-press`. Needs a kettlebell kit modelled. |
+|  | World’s greatest stretch | `worlds-greatest-stretch` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Cat-cow thoracic flow | `cat-cow` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | 90/90 hip switches | `90-90-hip-switch` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Kneeling couch stretch | `couch-stretch` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Side-lying thoracic open book | `thoracic-open-book` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Band shoulder pass-through | `band-shoulder-dislocate` | band |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Knee-to-wall ankle mobilisation | `ankle-knee-to-wall` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Glute pigeon stretch | `pigeon-stretch` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Downward dog calf & hamstring stretch | `downward-dog` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Child’s pose lat stretch | `childs-pose-lat` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Bike | `bike-calories` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 126 | Burpee broad jump | `burpee-broad-jump` | bodyweight |  | 0 | not started | No finished clip in this family (jump) to start from. |
+| 127 | Loaded backpack carry | `backpack-carry` | other |  | 0 | not started | No finished clip in this family (carry) to start from. Needs its own kit modelled. |
+| 128 | Walking lunge | `lunge-distance` | bodyweight |  | 0 | not started | Could start from `forward-lunge`. |
+| 129 | Jump squat | `jump-squat` | bodyweight |  | 0 | not started | No finished clip in this family (jump) to start from. |
+| 130 | Plyo push-up | `plyo-push-up` | bodyweight |  | 0 | not started | Could start from `push-up`. |
+| 131 | Dumbbell snatch | `db-snatch` | dumbbell |  | 0 | not started | Could start from `romanian-deadlift`. |
+| 132 | Box jump over | `box-jump-over` | other |  | 0 | not started | No finished clip in this family (jump) to start from. Needs its own kit modelled. |
+| 133 | Burpee for reps | `burpee-reps` | bodyweight |  | 0 | not started | No finished clip in this family (jump) to start from. |
+| 134 | Wall walk | `wall-walk` | bodyweight |  | 0 | not started | Could start from `push-up`. |
+|  | Rowing machine | `row-minutes` | machine |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Boxing class | `sport-boxing` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Club run | `sport-run` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Fitness class | `sport-class` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Ride | `sport-ride` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Walk | `sport-walk` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Swim | `sport-swim` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+|  | Other sport | `sport-other` | bodyweight |  | 0 | not started | Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show. |
+| 135 | Benchmark: five-minute bike | `bench-bike-5` | machine |  | 0 | not started | No finished clip in this family (bike) to start from. Needs a machine kit modelled. |
+| 136 | Benchmark: eight-minute thrusters | `bench-thruster-8` | dumbbell |  | 0 | not started | Could start from `back-squat`. |

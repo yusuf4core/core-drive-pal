@@ -1,7 +1,12 @@
-# Turns a Meshy auto-rigged character (one fused, textured mesh, Mixamo-style 24-bone rig) into the layout the
-# pipeline needs (README.md, "Character spec"), as far as code can:
+# Turns a generated character into the layout the pipeline needs (README.md, "Character spec"), as far as code can.
+# Two kinds of model are accepted: a Meshy auto-rigged one (one fused, textured mesh, Mixamo-style 24-bone rig), and
+# a model with no rig at all standing in a T-pose (Rodin). For the second, the joints are found on the mesh itself
+# and a first set of skin weights comes from Blender's bone heat on those joints (load_rodin); the rest is the same.
 #
-#   blender -b --factory-startup -P tools/meshy_to_character.py -- <body> <meshy rigged .glb> <template .blend> <out .blend>
+#   blender -b --factory-startup -P tools/meshy_to_character.py -- <body> <model .glb> <template .blend> <out .blend> [triangles]
+#
+# triangles: reduce the mesh to about this many triangles first (a model with no rig only). Such a model also has
+# the lighting baked into its skin texture taken out (delight); "keeplight" as a last argument leaves it in.
 #
 # - Our 53-bone rig, taken from the template (the MPFB placeholder, build/<body>.blend) and fitted to the mesh: legs from
 #   Meshy's joints, spine and neck down the middle of the body, arms from the arm's own centre line, and the 30 finger
@@ -132,6 +137,245 @@ def load_meshy(path):
             if nd.type == "TEX_IMAGE" and nd.image and img is None:
                 img = nd.image
     return mesh, joints, weights, img
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# A model with no rig (Rodin): joints from the mesh, weights from bone heat
+
+ROUGH_HEIGHT = {"male": 1.80, "female": 1.68}  # the reshape step sets the final height; the fits here work in metres
+# Where Meshy's own rigs put the joints on these two characters, as shares of the height or of a landmark span. The
+# leg landmarks (narrowest shin below the knee, the top of the shoe, the shorts' crotch) sit at the same shares on a
+# Rodin body, so the same shares give the same joints.
+HIP_ABOVE_CROTCH = 0.105  # hip joints above the crotch of the shorts, share of the height
+KNEE_ABOVE_NARROW = 0.028  # knee joint above the narrowest point of the leg below it
+BALL_ALONG_FOOT = 0.575  # ball of the foot, from heel to toe
+TRUNK = {"Hips": 0.185, "Spine02": 0.432, "Spine01": 0.680, "Spine": 0.935, "neck": 1.10, "Head": 1.253}  # 0 hips, 1 shoulders
+ARMPIT_TO_JOINT = 0.015  # shoulder joint, outside the armpit (m at 1.80 m)
+
+
+def _rings(pts, along, lo, hi, step, across):
+    """Cross-sections of pts along one axis: (position, lowest, highest on each of the two across axes, count)."""
+    out = []
+    for x in np.arange(lo, hi, step):
+        s = pts[np.abs(pts[:, along] - x) < step]
+        if len(s) < 6:
+            continue
+        a, b = across
+        out.append((x, s[:, a].min(), s[:, a].max(), s[:, b].min(), s[:, b].max()))
+    return np.array(out)
+
+
+def rodin_joints(co, body):
+    """Mixamo-style joints for a T-pose body with its feet on the floor, facing -y, scaled to metres. Each comes from
+    a landmark on the mesh: the crotch, the narrowest points of the leg and arm, the armpit, the fingertips."""
+    H = co[:, 2].max()
+    k = H / 1.80
+    J, note = {}, {}
+    mid = co[(np.abs(co[:, 0]) < 0.012 * k) & (co[:, 2] > 0.25 * H) & (co[:, 2] < 0.65 * H)]
+    crotch = float(mid[:, 2].min())
+    hip_z = crotch + HIP_ABOVE_CROTCH * H
+    ring = co[(np.abs(co[:, 2] - hip_z) < 0.006) & (np.abs(co[:, 0]) < 0.30 * k)]
+    hip_x = 0.25 * (ring[:, 0].max() - ring[:, 0].min())
+    hip_y = ring[:, 1].min() + 0.62 * (ring[:, 1].max() - ring[:, 1].min())
+    # Landmarks on each side, then one answer for both: a body is close to a mirror image of itself, and the mean of
+    # two readings is steadier than either. (Read apart, the knees came out 1.5 cm different in height.)
+    chest = co[(np.abs(co[:, 2] - 0.70 * H) < 0.01) & (np.abs(co[:, 0]) < 0.30 * k)]
+    cx = float(chest[:, 0].min() + chest[:, 0].max()) / 2  # the trunk's own middle, for the arms
+    side = {}
+    for s, (pre, sx) in SIDES.items():
+        leg = co[(co[:, 0] * sx > 0.02 * k) & (co[:, 2] < crotch - 0.01)]
+        R = _rings(leg, 2, 0.02 * H, crotch - 0.02, 0.005 * k, (0, 1))
+        width = R[:, 2] - R[:, 1]
+        sel = (R[:, 0] > 0.24 * H) & (R[:, 0] < 0.32 * H)
+        knee_z = float(R[sel][np.argmin(width[sel]), 0]) + KNEE_ABOVE_NARROW * H
+        # The ankle: just under the top of the shoe, which is the lowest ring that is nearly as slim front to back
+        # as the leg above it. (The narrowest ring is higher, in the sock.)
+        sel = (R[:, 0] > 0.05 * H) & (R[:, 0] < 0.12 * H)
+        depth = R[sel][:, 4] - R[sel][:, 3]
+        ankle_z = float(R[sel][depth <= 1.15 * depth.min()][0, 0]) - 0.005 * H
+        # The arm, out along x: the armpit is where the body under the arm stops, the wrist the narrowest ring before
+        # the hand, the elbow the narrowest ring between the upper arm and the forearm.
+        up = co[co[:, 2] > 0.60 * H].copy()
+        up[:, 0] = (up[:, 0] - cx) * sx
+        tip = float(up[:, 0].max())
+        A = _rings(up, 0, 0.06 * H, tip, 0.004 * k, (1, 2))
+        arm = A[A[:, 3] > 0.64 * H]
+        if tip < 0.40 * H or len(arm) < 20:
+            raise RuntimeError("a model with no rig must stand in a T-pose, arms out to the sides")
+        armpit = float(arm[0, 0])
+        girth = (A[:, 2] - A[:, 1]) * (A[:, 4] - A[:, 3])
+        sel = (A[:, 0] > tip - 0.14 * H) & (A[:, 0] < tip - 0.08 * H)
+        wrist = float(A[sel][np.argmin(girth[sel]), 0])
+        sh = armpit + ARMPIT_TO_JOINT * k
+        sel = (A[:, 0] > sh + 0.35 * (wrist - sh)) & (A[:, 0] < sh + 0.65 * (wrist - sh))
+        share = (float(A[sel][np.argmin(girth[sel]), 0]) - sh) / (wrist - sh)
+        if not 0.44 < share < 0.60:  # no clear narrowing at the elbow: the usual share of the arm
+            share = 0.53
+        side[s] = {"R": R, "A": A, "leg": leg, "knee": knee_z, "ankle": ankle_z, "armpit": armpit, "tip": tip,
+                   "hand": tip - wrist, "share": share}
+        note[s] = "armpit %.3f elbow at %.2f of the arm, wrist %.3f tip %.3f; knee %.3f ankle %.3f" % (
+            armpit, share, wrist, tip, knee_z, ankle_z)
+    both = lambda key: (side["l"][key] + side["r"][key]) / 2
+    knee_z, ankle_z, armpit, hand, share, reach = (both(x) for x in ("knee", "ankle", "armpit", "hand", "share", "tip"))
+    ankle_z = min(side["l"]["ankle"], side["r"]["ankle"])  # the shoe top reads high on a side where a sock bulges
+    sh_z = {}
+    for s, (pre, sx) in SIDES.items():
+        R, A, leg = side[s]["R"], side[s]["A"], side[s]["leg"]
+        centre = lambda z: (lambda r: ((r[1] + r[2]) / 2, (r[3] + r[4]) / 2))(R[np.argmin(np.abs(R[:, 0] - z))])
+        foot = leg[leg[:, 2] < 0.05 * k]
+        heel, toe = foot[:, 1].max(), foot[:, 1].min()
+        J[pre + "UpLeg"] = Vector((sx * hip_x, hip_y, hip_z))
+        J[pre + "Leg"] = Vector((*centre(knee_z), knee_z))
+        J[pre + "Foot"] = Vector((*centre(ankle_z), ankle_z))
+        J[pre + "ToeBase"] = Vector(((foot[:, 0].min() + foot[:, 0].max()) / 2, heel + BALL_ALONG_FOOT * (toe - heel),
+                                     0.0236 * H))
+        J[pre + "_toe"] = Vector((J[pre + "ToeBase"].x, toe, 0.02))
+        mid_of = lambda x: (lambda r: Vector((cx + sx * r[0], (r[1] + r[2]) / 2, (r[3] + r[4]) / 2)))(
+            A[np.argmin(np.abs(A[:, 0] - x))])
+        # The arms' joints are the same distance out on both sides, measured from the legs' middle (x = 0), with
+        # each one's height and depth read from its own arm. A generated body is not quite a mirror image (Rodin's
+        # male: the trunk 1.2 cm to one side of the legs, one arm 1.1 cm longer), and arms of two lengths cannot both
+        # hang straight from a bar.
+        tip = side[s]["tip"]
+        sh, wrist = armpit + ARMPIT_TO_JOINT * k, reach - hand
+
+        def joint(x):
+            j = mid_of(min(x, tip - 0.004 * k))
+            j.x = sx * x
+            return j
+        J[pre + "Arm"] = joint(sh + 0.03 * k)
+        J[pre + "Arm"].x = sx * sh
+        J[pre + "ForeArm"], J[pre + "Hand"] = joint(sh + share * (wrist - sh)), joint(wrist)
+        J[pre + "_tip"] = joint(reach - 0.004 * k)
+        sh_z[s] = J[pre + "Arm"].z
+    top = (sh_z["l"] + sh_z["r"]) / 2
+    for n, t in TRUNK.items():
+        z = hip_z + t * (top - hip_z)
+        ring = co[(np.abs(co[:, 2] - z) < 0.012) & (np.abs(co[:, 0]) < 0.06)]
+        front, back = ring[:, 1].min(), ring[:, 1].max()
+        J[n] = Vector((0, front + (0.5 if n in ("neck", "Head") else 0.62) * (back - front), z))
+    J["_top"] = Vector((0, J["Head"].y, H))
+    for s, (pre, sx) in SIDES.items():
+        J[pre + "Shoulder"] = Vector((sx * 0.0215 * H, J["Spine"].y, top - 0.004 * H))
+    print("RODIN height %.3f crotch %.3f hips %.3f (x %.3f), trunk middle x %.3f" % (H, crotch, hip_z, hip_x, cx))
+    for s in "lr":
+        print("RODIN", s, note[s])
+    return J
+
+
+RODIN_CHAIN = [("Hips", None, "Spine02"), ("Spine02", "Hips", "Spine01"), ("Spine01", "Spine02", "Spine"),
+               ("Spine", "Spine01", "neck"), ("neck", "Spine", "Head"), ("Head", "neck", "_top")]
+for _pre in ("Left", "Right"):
+    RODIN_CHAIN += [(_pre + "Shoulder", "Spine", _pre + "Arm"), (_pre + "Arm", _pre + "Shoulder", _pre + "ForeArm"),
+                    (_pre + "ForeArm", _pre + "Arm", _pre + "Hand"), (_pre + "Hand", _pre + "ForeArm", _pre + "_tip"),
+                    (_pre + "UpLeg", "Hips", _pre + "Leg"), (_pre + "Leg", _pre + "UpLeg", _pre + "Foot"),
+                    (_pre + "Foot", _pre + "Leg", _pre + "ToeBase"), (_pre + "ToeBase", _pre + "Foot", _pre + "_toe")]
+
+
+def heat_weights(mesh, J):
+    """Skin weights by bone heat on a throwaway armature through the joints, under Meshy's group names."""
+    arm = bpy.data.objects.new("proxy", bpy.data.armatures.new("proxy"))
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, parent, end in RODIN_CHAIN:
+        b = arm.data.edit_bones.new(name)
+        b.head, b.tail = J[name], J[end]
+        if parent:
+            b.parent = arm.data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    mesh.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    n = len(mesh.data.vertices)
+    names = {g.index: g.name for g in mesh.vertex_groups}
+    weights = {name: np.zeros(n) for name, _, _ in RODIN_CHAIN}
+    for v in mesh.data.vertices:
+        for g in v.groups:
+            weights[names[g.group]][v.index] = g.weight
+    total = sum(weights.values())
+    missing = np.nonzero(total < 1e-6)[0]
+    if len(missing) == n:
+        raise RuntimeError("bone heat found no weights for this mesh")
+    if len(missing):  # islands the heat did not reach: the weights of the nearest vertex that has some
+        co = world_co(mesh)
+        has = np.nonzero(total >= 1e-6)[0]
+        kd = kdtree(co[has])
+        src = np.array([has[kd.find(co[i])[1]] for i in missing])
+        for w in weights.values():
+            w[missing] = w[src]
+    print("HEAT", n, "vertices,", len(missing), "filled from their neighbours")
+    wm = mesh.matrix_world.copy()
+    mesh.modifiers.clear()
+    mesh.parent = None
+    mesh.matrix_world = wm
+    mesh.vertex_groups.clear()
+    bpy.data.objects.remove(arm)
+    return weights
+
+
+def load_rodin(path, body, triangles=None):
+    """As load_meshy, for a model that has no rig: the mesh scaled to a person's height with its feet on the floor,
+    joints found on it, and weights from bone heat."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=path)
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    bpy.context.view_layer.objects.active = meshes[0]
+    for o in meshes:
+        o.select_set(True)
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    mesh = bpy.context.view_layer.objects.active
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    before = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    print("WELD", before, "->", len(bm.verts))
+    bm.to_mesh(mesh.data)
+    bm.free()
+    mw = mesh.matrix_world.copy()
+    mesh.parent = None
+    mesh.matrix_world = Matrix.Identity(4)
+    mesh.data.transform(mw)
+    for o in list(bpy.data.objects):
+        if o != mesh:
+            bpy.data.objects.remove(o)
+    co = world_co(mesh)
+    low = co[co[:, 2] < co[:, 2].min() + 0.03 * (co[:, 2].max() - co[:, 2].min())]
+    turn = Matrix.Identity(4)
+    if abs(low[:, 1].max()) > abs(low[:, 1].min()) * 1.15:  # the toes point to +y: turn it round to face -y
+        turn = Matrix.Rotation(math.pi, 4, "Z")
+    k = ROUGH_HEIGHT[body] / (co[:, 2].max() - co[:, 2].min())
+    mesh.data.transform(Matrix.Scale(k, 4) @ turn)
+    co = world_co(mesh)
+    legs = co[co[:, 2] < 0.3 * co[:, 2].max()]
+    mesh.data.transform(Matrix.Translation((-(legs[:, 0].min() + legs[:, 0].max()) / 2, 0, -co[:, 2].min())))
+    mesh.data.update()
+    # Joints from the mesh as it came, then fewer faces: two reductions of one model get the same skeleton.
+    J = rodin_joints(world_co(mesh), body)
+    tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
+    if triangles and tris > triangles:
+        mod = mesh.modifiers.new("fewer", "DECIMATE")
+        mod.ratio = triangles / tris
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        print("FEWER", tris, "->", sum(len(p.vertices) - 2 for p in mesh.data.polygons), "triangles")
+    weights = heat_weights(mesh, J)
+    joints = {n: v for n, v in J.items() if not n.startswith("_")}
+    img = None
+    for m in mesh.data.materials:
+        for nd in m.node_tree.nodes if m and m.use_nodes else []:
+            if nd.type == "TEX_IMAGE" and nd.image and img is None:
+                img = nd.image
+    return mesh, joints, weights, img
+
+
+def has_rig(path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=path)
+    return any(o.type == "ARMATURE" for o in bpy.data.objects)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -352,6 +596,51 @@ def face_colours(mesh, img):
     return cols  # as stored in the image (sRGB-encoded floats for a colour texture)
 
 
+def delight(mesh, cls, cols, strength=0.9, reach=0.05):
+    """Takes baked lighting out of the skin. Some generators paint light and shadow into the texture (Rodin: the tops
+    of the arms 2.5 times as bright as their undersides, the underside of the chin darker still), which is right
+    only in the pose the model was made in. This reads the skin's colour blurred over `reach` metres of the surface,
+    takes the well-lit 80th percentile as the skin's true tone, and stores per vertex the gain that brings the
+    blurred colour to it, as the colour attribute 'delight'. The material multiplies the texture by it, so drawn
+    detail finer than the blur (muscle lines, the face) stays. Returns the lit tone, linear."""
+    me = mesh.data
+    n = len(me.vertices)
+    lin = srgb_to_lin(cols)
+    acc, cnt = np.zeros((n, 3)), np.zeros(n)
+    for p in me.polygons:
+        if cls[p.index] == "skin":
+            for v in p.vertices:
+                acc[v] += lin[p.index]
+                cnt[v] += 1
+    has = cnt > 0
+    logc = np.zeros((n, 3))
+    logc[has] = np.log(np.maximum(acc[has] / cnt[has][:, None], 2e-3))
+    edges = np.array([e.vertices[:] for e in me.edges])
+    e = edges[has[edges[:, 0]] & has[edges[:, 1]]]
+    co = world_co(mesh)
+    rounds = max(4, int(round((reach / np.linalg.norm(co[e[:, 0]] - co[e[:, 1]], axis=1).mean()) ** 2)))
+    deg = np.zeros(n)
+    np.add.at(deg, e[:, 0], 1)
+    np.add.at(deg, e[:, 1], 1)
+    m = deg > 0
+    for _ in range(rounds):
+        s = np.zeros((n, 3))
+        np.add.at(s, e[:, 0], logc[e[:, 1]])
+        np.add.at(s, e[:, 1], logc[e[:, 0]])
+        logc[m] = 0.5 * logc[m] + 0.5 * s[m] / deg[m][:, None]
+    ref = np.percentile(logc[has], 80, axis=0)
+    gain = np.ones((n, 4))
+    gain[has, :3] = np.clip(np.exp(strength * (ref - logc[has])), 0.8, 8.0)
+    attr = me.color_attributes.new("delight", "FLOAT_COLOR", "POINT")
+    attr.data.foreach_set("color", gain.ravel())
+    lit = np.exp(ref)
+    me["skin_tone"] = [float(x) for x in np.where(lit <= 0.0031308, lit * 12.92, 1.055 * lit ** (1 / 2.4) - 0.055)]  # sRGB
+    g = gain[has, :3]
+    print("DELIGHT %d skin vertices, blur %d rounds, lit tone (linear) %s, gain median %s, most %s" % (
+        int(has.sum()), rounds, np.exp(ref).round(3), np.median(g, axis=0).round(2), g.max(axis=0).round(2)))
+    return np.exp(ref)
+
+
 def hsv(c):
     mx, mn = c.max(axis=1), c.min(axis=1)
     d = mx - mn + 1e-9
@@ -550,9 +839,13 @@ def muscle_groups(body, rig, J):
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
-    name, meshy_path, template_path, out = args
+    name, meshy_path, template_path, out = args[:4]
+    rigged = has_rig(meshy_path)
     T = load_template(template_path)
-    mesh, mj, mw, img = load_meshy(meshy_path)
+    if rigged:
+        mesh, mj, mw, img = load_meshy(meshy_path)
+    else:
+        mesh, mj, mw, img = load_rodin(meshy_path, name, int(args[4]) if len(args) > 4 and args[4].isdigit() else None)
     co = world_co(mesh)
     J, shift = fit_joints(co, mj, mw, T)
     mesh.data.transform(Matrix.Translation(shift))
@@ -580,6 +873,8 @@ def main():
     cls = clean(cls, nb)
     counts = {c: int((cls == c).sum()) for c in CLASSES}
     print("CLASSES", counts)
+    if not rigged and "keeplight" not in args:
+        delight(mesh, cls, cols)
 
     # Weights on the whole fused mesh, then split.
     mesh.name = f"{name}.body"

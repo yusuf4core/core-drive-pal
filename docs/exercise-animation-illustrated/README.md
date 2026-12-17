@@ -273,20 +273,67 @@ millimetres from side to side), so the solvers measure each side on its own.
 `tools/library.py` holds the exercises beyond the pilot’s three: timing, pose solvers, simple equipment in the style
 of the bar and rack (flat bench, dumbbells, mat, pulldown machine, hip thrust bench and bar pad, seat with a back, boxes), cameras and
 per-frame measures. `tools/library_checks.py` holds their rules, and `tools/checks.py` runs them with the pilot’s.
-Thirty-five exercises so far: the proving set of twelve, then bodyweight squat, barbell curl, close-grip bench
+Thirty-six exercises so far: the proving set of twelve, then bodyweight squat, barbell curl, close-grip bench
 press, conventional deadlift, hammer curl, dumbbell bench press, front raise, goblet squat, lateral raise, chin-up,
-seated dumbbell press, glute bridge, lying triceps extension, the incline, decline and diamond push-ups, reverse curl, barbell shrug, dead bug, the hanging knee and leg raises, single-leg glute bridge and dumbbell bent-over row.
+seated dumbbell press, glute bridge, lying triceps extension, the incline, decline and diamond push-ups, reverse curl, barbell shrug, dead bug, the hanging knee and leg raises, single-leg glute bridge, dumbbell bent-over row and dumbbell Romanian deadlift.
 
 Every clip is also held to “no joint jumps” (`no_jumps` in `tools/library_checks.py`): no joint may move more than
 8 mm in a frame and more than twice as far as in the frames either side. It found the back squat’s knees stepping
 3 cm sideways as the legs left and reached straight, which the bone-speed rule and the picture check had both missed
 (fixed in `tools/meshy_solver.py`, 12).
 
+Every clip is also held to “nothing passes through the body” (`tools/pass_through.py`, read by `no_pass_through` in
+`tools/library_checks.py`), two rows per clip: hands and arms inside the trunk, head or legs, and equipment inside the
+body or the body inside equipment, each at most 1.0 cm in any frame. A point counts as inside a surface when the
+surface winds round it, which holds for the open, layered shells these characters are made of. It does not look at
+arm against arm, a bent elbow against its own upper arm, hands against what they hold (each grip has its own rule) or
+leg against leg. `tools/pass_through_control.py` proves it fires: a dumbbell pushed into the trunk and an arm swung
+into the thigh.
+
+Framing is set by `tools/framing.py` when a clip is built: the camera keeps its direction and its aim and lens change
+until the body and whatever it moves fill 90% of the square picture over the whole clip. Fixed equipment (bench, rig,
+machine) is not part of the fit, so the picture shows as much of it as lies round the body and no more.
+
 Each exercise has a form spec in `specs/<exercise>.md`: positions, bar or hand path, tempo, breathing cue points,
 common faults, sources, and the table of rules with what both bodies measure. The table is written by
 `tools/spec_checks.py`, so a spec always shows the rules its clip is held to.
 
-`LIBRARY.md` lists every exercise in the app’s library with its status. `tools/library_table.ts` writes it.
+`LIBRARY.md` lists every exercise in the app’s library with its status, in the order of work: Starter plan first,
+then by how many of the plan engine’s plans use it (`tools/library_usage.ts`). `tools/library_table.ts` writes it.
+
+The rig step also evens the legs and resets the hip weights, on any body (`tools/meshy_rig.py`):
+
+- `tools/meshy_legs.py` puts each leg joint at the mean of the left one and the mirrored right one. A generated body’s
+  legs differ by a few millimetres, and near a straight knee 2.5 mm of leg is about 10° of knee: in the squats one
+  knee reached straight four frames before the other.
+- `tools/meshy_hips.py` sets the split between pelvis and thigh round the hips from where each point is (a short
+  blend on the outside and front of the leg, lower on the inside, longer at the back). The generators’ own weights
+  dragged the hem of short shorts up into the crease in deep hip flexion and left the top of the thigh swollen.
+
+The clips are built on `characters/meshy/<body>.r5.blend` (round 4 with those two changes).
+
+### Another body
+
+Every finished clip can be made again on another pair of bodies with one command. The clips, measures, checks,
+frames, sheets and WebPs of that set go under `out/bodies/<name>/`, so the Meshy clips are not touched
+(`tools/clip_set.py`):
+
+```bash
+python3 tools/render_library.py --set rodin30 --male characters/rodin/male.r30.r5.blend --female characters/rodin/female.r30.r5.blend
+```
+
+`--only a,b` limits it to some exercises, `--steps build,check` to some steps, and `--set ""` rebuilds the Meshy
+clips where they stand. A character file is whatever the converter made: the texture is looked for beside it
+(`<body>.basecolor.png`).
+
+### A model with no rig (Rodin)
+
+`tools/meshy_to_character.py` also takes a T-pose model with no skeleton, as Hyper3D Rodin gives. It finds the joints
+from landmarks on the mesh (crotch, the narrowest rings of the legs and arms, armpits, fingertips), makes the arms’
+joints the same on both sides, weights the mesh by bone heat, and takes the lighting that is baked into the skin
+texture out again (`delight`: a smooth per-vertex gain the material multiplies the texture by). An optional last
+argument reduces the mesh to that many triangles first. The steps after it are the same, with `plain` on the reshape
+(the factors in `tools/meshy_reshape.py` are what Meshy’s bodies needed).
 
 ### Looking at the result
 
@@ -300,7 +347,7 @@ common faults, sources, and the table of rules with what both bodies measure. Th
 Build one clip (the character file is the round 4 one):
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/meshy_textured.py -- build male bench-press characters/meshy/male.r4.blend
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/meshy_textured.py -- build male bench-press characters/meshy/male.r5.blend
 ```
 
 Run every check, then write the tables into the specs:
@@ -328,7 +375,7 @@ python3 tools/make_webp.py bench-press.male
 Range-of-motion frames for one character:
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/range_of_motion.py -- male characters/meshy/male.r4.blend "$PWD/out/range-of-motion/male"
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/range_of_motion.py -- male characters/meshy/male.r5.blend "$PWD/out/range-of-motion/male"
 ```
 
 Refresh the library table:

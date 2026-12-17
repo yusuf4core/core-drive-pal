@@ -46,32 +46,34 @@ From ACE: breathe in while lowering, out while pressing.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
+Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | Handles come down level with the chest (cm above the chest, as a bar would touch it) | 1.2 | 1.2 | 0 to 3 at bottom |
 | Handles level with the middle of the chest: from the shoulder joints, towards the feet (cm) | 11 | 11 | 6 to 18 at bottom |
 | Lockout over the shoulder joints (cm, + towards the head) | -0.0 | 0.0 | -4 to 4 at top |
-| Elbows at lockout | 5.0 to 5.0 | 5.0 to 5.0 | 0 to 12 at top |
-| Dumbbells never over the face (cm towards the head from the shoulder joints) | -11 to 0.1 | -11 to 0.0 | -99 to 3, every frame |
-| Forearms upright at the bottom (° from vertical) | 12 to 15 | 14 to 15 | 0 to 20 at bottom |
-| Elbows tucked at the bottom (° between upper arm and trunk) | 56 to 57 | 54 to 55 | 45 to 75 at bottom |
+| Elbows at lockout | 4.9 to 4.9 | 5.0 to 5.0 | 0 to 12 at top |
+| Dumbbells never over the face (cm towards the head from the shoulder joints) | -11 to 0.1 | -11 to 0.1 | -99 to 3, every frame |
+| Forearms upright at the bottom (° from vertical) | 13 to 15 | 13 to 14 | 0 to 20 at bottom |
+| Elbows tucked at the bottom (° between upper arm and trunk) | 57 to 57 | 56 to 56 | 45 to 75 at bottom |
 | Hands a little wider than the shoulders at the top (hand width / shoulder width) | 1.3 | 1.2 | 1.1 to 1.4 at top |
 | Hands wider at the bottom, towards the armpits (hand width / shoulder width) | 1.6 | 1.6 | 1.4 to 1.8 at bottom |
-| Upper back on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Upper back on the bench (cm) | -0.7 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Hips on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Knees bent, feet under them | 90 to 90 | 90 to 90 | 75 to 105, every frame |
 | Hands closed on the handles (cm gap, palm and fingers) | -0.7 to -0.7 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
-| Dumbbells clear the body (cm) | 10 to 35 | 4.8 to 38 | 0.5 to 999, every frame |
+| Dumbbells clear the body (cm) | 10 to 35 | 3.7 to 38 | 0.5 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 136°/s (upperarm_twist_01_l, frame 89) | 140°/s (upperarm_twist_01_r, frame 88) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 135°/s (upperarm_l, frame 89) | 142°/s (upperarm_l, frame 89) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (trunk in bench_pad, frame 9) | 0.6 (trunk in bench_pad, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

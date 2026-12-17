@@ -48,7 +48,7 @@ ACE gives only the first: breathe out while pulling up. Breathing in on the way 
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
+Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -69,6 +69,8 @@ Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 | Nothing goes through the floor (cm) | 6.5 | 9.9 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 274°/s (upperarm_twist_01_l, frame 25) | 294°/s (upperarm_twist_01_r, frame 19) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

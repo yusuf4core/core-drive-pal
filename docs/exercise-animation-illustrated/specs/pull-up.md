@@ -40,25 +40,27 @@ None beyond the general notes in the report.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
+Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | Full hang at the bottom: elbow | 2.2 to 2.3 | 2.3 to 9.3 | 0 to 15 at hang |
 | Chin clears the bar at the top (cm above the top of the bar) | 3.0 | 3.0 | 0.5 to 12 at top |
 | Elbow range of motion (3D, Youdas 2010: 93 ± 15 to a lower top) | 154 to 154 | 150 to 157 | 90 to 160 |
-| No kipping: hip angle change | 5.7 to 5.7 | 6.1 | at most 10 |
+| No kipping: hip angle change | 5.7 | 6.1 | at most 10 |
 | No swinging: trunk angle change | 8.3 | 7.9 | at most 15 |
 | Head and body stay clear of the bar (cm) | 2.7 to 31 | 4.0 to 28 | 0.5 to 999, every frame |
-| Feet off the floor (cm) | 6.6 to 66 | 9.2 to 65 | 5 to 999, every frame |
+| Feet off the floor (cm) | 6.6 to 66 | 9.5 to 65 | 5 to 999, every frame |
 | Grip a little wider than the shoulders (grip width / shoulder width) | 1.3 to 1.3 | 1.3 to 1.3 | 1.1 to 1.6, every frame |
 | Hands stay put on the bar: knuckle drift (cm) | 0.2 | 0.0 | at most 1.5 |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.7 to -0.7 | -0.3 to -0.3 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.8 s down, 1.2 s up | 1.8 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 6.6 | 9.2 | lowest point at or above -0.6 |
+| Nothing goes through the floor (cm) | 6.6 | 9.5 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 261°/s (index_03_r, frame 2) | 205°/s (lowerarm_l, frame 28) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

@@ -47,32 +47,34 @@ ACE gives no breathing cue for the goblet squat. These are from ACE’s bodyweig
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
+Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Hips below the knees at the bottom (° the thighs sit above level: below 0 is past level) | -7.5 to -6.5 | -5.4 to -4.8 | -15 to 0 at bottom |
-| Knee flexion at the bottom | 125 to 125 | 126 to 126 | peak 115 to 140 |
-| Back straight, trunk lean never past 45° | 3.0 to 26 | 3.2 to 23 | -5 to 45, every frame |
-| Weight over the feet: shoulders in front of the midfoot (cm) | -5.6 to 1.5 | -3.6 to 1.6 | -6 to 10, every frame |
+| Hips below the knees at the bottom (° the thighs sit above level: below 0 is past level) | -6.4 | -5.3 | -15 to 0 at bottom |
+| Knee flexion at the bottom | 125 | 126 to 126 | peak 115 to 140 |
+| Back straight, trunk lean never past 45° | 3.0 to 25 | 3.2 to 24 | -5 to 45, every frame |
+| Weight over the feet: shoulders in front of the midfoot (cm) | -5.7 to 1.5 | -3.7 to 1.6 | -6 to 10, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
-| Knees track over the toes while they are bent 30° or more (° from the foot line, seen from above) | 0.0 to 1.4 | 0.0 to 5.5 | 0 to 12, every frame |
-| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 5.0 to 5.1 | 4.9 to 5.0 | 0 to 15 at bottom |
+| Knees track over the toes while they are bent 30° or more (° from the foot line, seen from above) | 0.0 to 1.3 | 0.0 to 5.4 | 0 to 12, every frame |
+| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 5.1 | 4.9 | 0 to 15 at bottom |
 | Feet about shoulder width apart (ankle width / shoulder joint width) | 0.9 to 0.9 | 0.8 to 0.8 | 0.8 to 1.3, every frame |
-| Standing tall at the top: knee | 1.8 to 4.8 | 1.9 to 4.8 | -5 to 5 at top |
-| Head in line with the spine (° between head and trunk) | 1.4 to 14 | 0.5 to 11 | 0 to 25, every frame |
-| Dumbbell upright against the chest (° between dumbbell and trunk) | 3.1 to 3.1 | 3.3 to 3.3 | 0 to 10, every frame |
+| Standing tall at the top: knee | 4.8 to 4.8 | 4.8 | -5 to 5 at top |
+| Head in line with the spine (° between head and trunk) | 1.2 to 13 | 0.1 to 11 | 0 to 25, every frame |
+| Dumbbell upright against the chest (° between dumbbell and trunk) | 3.0 to 3.0 | 3.2 to 3.2 | 0 to 10, every frame |
 | Dumbbell held at the chest (cm gap) | 1.2 | 1.3 | 0.3 to 4 at top |
 | Dumbbell clears the body (cm) | 1.2 to 1.2 | 1.3 to 1.3 | 0.3 to 999, every frame |
 | Both hands on the dumbbell (cm gap, palms to the top head) | -0.1 to -0.1 | -0.0 to -0.0 | -0.8 to 1.0, every frame |
-| Elbows close to the ribs (cm outside the shoulder joints) | -1.8 to 2.5 | 1.5 to 4.8 | -10 to 6, every frame |
-| Arms clear the legs (cm) | 2.5 to 15 | 6.7 to 15 | 0.3 to 999, every frame |
+| Elbows close to the ribs (cm outside the shoulder joints) | -1.8 to 2.3 | 1.5 to 4.9 | -10 to 6, every frame |
+| Arms clear the legs (cm) | 2.9 to 21 | 6.7 to 19 | 0.3 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 200°/s (thigh_l, frame 99) | 148°/s (thigh_r, frame 98) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 182°/s (thigh_l, frame 99) | 139°/s (thigh_l, frame 99) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0.7 (forearm in trunk, frame 0) | 1.0 (forearm in trunk, frame 0) | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

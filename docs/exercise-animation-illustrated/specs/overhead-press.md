@@ -41,14 +41,14 @@ The trunk leans back up to 9° while the bar passes the face. The rule allows 10
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | Bar stays over the midfoot (cm, + is forward) | -1.4 to 3.4 | -1.0 to 5.9 | -6 to 7, every frame |
 | Bar starts in front of the shoulder joints (cm) | 11 | 11 | 3 to 12 at rack |
 | Bar rests on the front of the shoulders (cm gap) | 1.6 | 1.6 | 0 to 3 at rack |
-| Lockout over the shoulder joints (cm) | -1.6 | -1.8 | -5 to 5 at top |
+| Lockout over the shoulder joints (cm) | -1.6 | -1.7 | -5 to 5 at top |
 | Elbows at lockout | 4.5 to 4.5 | 4.5 to 4.5 | 0 to 10 at top |
 | Forearms upright in the rack position (° from vertical) | 4.8 to 7.3 | 6.1 to 7.0 | 0 to 20 at rack |
 | Bar clears the head (cm) | 2.1 to 32 | 1.2 to 27 | 0.5 to 999, every frame |
@@ -60,9 +60,11 @@ Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.6 s down, 1.2 s up | 1.6 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 264°/s (upperarm_twist_01_l, frame 22) | 264°/s (lowerarm_r, frame 4) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

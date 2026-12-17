@@ -43,18 +43,18 @@ ACE gives no breathing cue for this exercise. This is the general rule in the NS
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
+Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Bar touches the lower chest (cm gap) | 1.3 | 2.3 | 0 to 3 at bottom |
-| Touch point from the shoulder joints, towards the feet (cm) | 17 | 18 | 8 to 24 at bottom |
-| Lockout over the shoulder joints (cm, + towards the head) | -0.2 | 0.0 | -4 to 4 at top |
-| Elbows at lockout | 2.3 to 2.3 | 3.6 to 4.4 | 0 to 12 at top |
-| Bar never over the face (cm towards the head from the shoulder joints) | -17 to 0.3 | -18 to 0.2 | -99 to 3, every frame |
-| Forearms upright at the touch (° from vertical) | 14 to 16 | 5.4 to 6.6 | 0 to 20 at bottom |
-| Elbows close to the ribs at the touch (° between upper arm and trunk) | 2.5 to 3.0 | 2.7 to 2.9 | 0 to 35 at bottom |
-| Upper back on the bench (cm) | -1.1 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Bar touches the lower chest (cm gap) | 1.2 | 1.2 | 0 to 3 at bottom |
+| Touch point from the shoulder joints, towards the feet (cm) | 18 | 19 | 8 to 24 at bottom |
+| Lockout over the shoulder joints (cm, + towards the head) | -0.0 | 0.0 | -4 to 4 at top |
+| Elbows at lockout | 7.8 to 7.8 | 8.0 to 8.0 | 0 to 12 at top |
+| Bar never over the face (cm towards the head from the shoulder joints) | -18 to 0.2 | -19 to 0.1 | -99 to 3, every frame |
+| Forearms upright at the touch (° from vertical) | 15 to 17 | 5.7 to 6.6 | 0 to 20 at bottom |
+| Elbows close to the ribs at the touch (° between upper arm and trunk) | 6.6 to 7.2 | 8.7 to 8.8 | 0 to 35 at bottom |
+| Upper back on the bench (cm) | -0.9 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Hips on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
@@ -62,12 +62,14 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Knees bent, feet under them | 90 to 90 | 90 to 90 | 75 to 105, every frame |
 | Hands in line with the shoulders (grip width / shoulder width) | 1.0 to 1.0 | 1.0 to 1.0 | 0.9 to 1.15, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
-| Bar clears the body elsewhere (cm) | 1.3 to 42 | 2.3 to 41 | -0.5 to 999, every frame |
+| Bar clears the body elsewhere (cm) | 1.2 to 42 | 1.2 to 42 | -0.5 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 156°/s (upperarm_twist_01_l, frame 91) | 171°/s (upperarm_twist_01_l, frame 90) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 151°/s (upperarm_twist_01_l, frame 91) | 174°/s (upperarm_twist_01_l, frame 91) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.9 (trunk in bench_pad, frame 20) | 0.7 (upperarm in bench_pad, frame 60) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

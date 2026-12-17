@@ -45,28 +45,30 @@ From ACE: breathe out while pressing the hips up, in while lowering.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Shoulders, hips and knees in one line at the top: hip angle | 0.6 to 1.8 | 1.7 to 2.1 | -5 to 8 at top |
-| Hips no higher than that line, no arching: hip angle | 0.6 to 90 | 1.7 to 83 | -8 to 999, every frame |
+| Shoulders, hips and knees in one line at the top: hip angle | 1.8 | 1.7 | -5 to 8 at top |
+| Hips no higher than that line, no arching: hip angle | 1.8 to 91 | 1.7 to 83 | -8 to 999, every frame |
 | Hips lifted at the top (cm off the floor) | 25 | 23 | 10 to 999 at top |
-| Hips back on the floor at the bottom (cm gap) | 0.9 | 0.6 | -0.8 to 1.5 at bottom |
+| Hips back on the floor at the bottom (cm gap) | 0.5 | 0.6 | -0.8 to 1.5 at bottom |
 | Upper back stays on the floor (cm gap) | -0.5 to -0.4 | -0.5 to -0.5 | -0.8 to 1.5, every frame |
 | Head stays on the floor (cm gap, hair included) | 0.2 to 0.2 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
-| Shins upright at the top (° from vertical) | 7.2 to 8.2 | 6.1 to 6.2 | 0 to 10 at top |
+| Shins upright at the top (° from vertical) | 7.2 | 6.2 | 0 to 10 at top |
 | Feet hip width apart (ankle width / shoulder joint width) | 0.5 to 0.5 | 0.6 to 0.6 | 0.4 to 0.8, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
-| Knees stay over the feet (cm outside the ankle) | -2.4 to -0.3 | -1.9 to -0.2 | -4 to 6, every frame |
+| Knees stay over the feet (cm outside the ankle) | -2.6 to -0.4 | -2.0 to -0.3 | -4 to 6, every frame |
 | Hands stay put on the floor: wrist and knuckle drift (cm) | 0.0 | 0.0 | at most 0.3 |
 | Palms flat on the floor (cm, lowest point of the hands) | -0.2 to -0.2 | -0.1 to -0.1 | -0.6 to 0.5, every frame |
 | Lowering is slower than lifting | 1.8 s down, 1.2 s up | 1.8 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.5 | -0.5 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 98°/s (thigh_twist_01_r, frame 19) | 89°/s (thigh_twist_02_l, frame 18) | at most 400°/s |
+| Smooth: no bone turns faster than 400°/s | 101°/s (thigh_l, frame 19) | 87°/s (thigh_twist_01_l, frame 18) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.4 (trunk in mat, frame 5) | 0.4 (trunk in mat, frame 23) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

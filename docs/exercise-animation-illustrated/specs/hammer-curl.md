@@ -45,7 +45,7 @@ From ACE: breathe out as the elbows bend, in as they straighten.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -57,16 +57,18 @@ Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 | Wrists neutral, from the side (° of bend between hand and forearm) | 0.1 to 3.5 | 0.0 to 6.7 | 0 to 10, every frame |
 | Elbows close to the body (cm outside the shoulder joint) | 3.6 to 3.8 | 5.0 to 5.2 | -3 to 9, every frame |
 | Hands closed on the handles (cm gap, palm and fingers) | -0.7 to -0.7 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
-| Dumbbells clear the body (cm) | 1.7 to 21 | 2.0 to 20 | 0.5 to 999, every frame |
+| Dumbbells clear the body (cm) | 1.6 to 21 | 1.9 to 20 | 0.5 to 999, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Knees soft, not locked or bent: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.0 s up | 2.0 s down, 1.0 s up | down at least as long as up |
 | Palms face each other (° from facing straight inwards) | 0.0 to 0.0 | 0.0 to 0.0 | 0 to 20, every frame |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 276°/s (ring_03_r, frame 17) | 277°/s (thumb_03_l, frame 17) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 276°/s (thumb_02_r, frame 17) | 277°/s (thumb_03_l, frame 17) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

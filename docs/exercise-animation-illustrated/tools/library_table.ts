@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EXERCISES, type Exercise } from "../../../packages/core/src/exercises.ts";
+import { order, usage } from "./library_usage.ts";
 
 const root = join(import.meta.dir, "..");
 const library: Record<string, string> = JSON.parse(readFileSync(join(root, "tools", "muscle-weights.json"), "utf8"))._library;
@@ -58,22 +59,40 @@ function status(ex: Exercise): [string, string] {
   return ["not started", `Could start from \`${base}\`.${kit}`];
 }
 
-const rows = EXERCISES.map((ex) => ({ ex, s: status(ex) }));
+const u = usage();
+const byId = new Map(EXERCISES.map((e) => [e.id, e]));
+const rows = order(u).map((id) => ({ ex: byId.get(id)!, s: status(byId.get(id)!) }));
 const count = (s: string) => rows.filter((r) => r.s[0] === s).length;
+const lifts = rows.filter((r) => r.ex.type === "strength");
+const todo = lifts.filter((r) => r.s[0] !== "done");
+let n = 0;
+const place = new Map(todo.map((r) => [r.ex.id, ++n]));
 const lines = [
   "# Exercise library: animation status",
   "",
   "Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in",
-  "`tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.",
+  "`tools/muscle-weights.json`, the frame checks in `out/checks.json` and the plan engine (`tools/library_usage.ts`).",
+  "Every clip is still marked needs coach review.",
   "",
   `${rows.length} exercises: ${count("done")} done, ${count("failed")} failed, ${count("not started")} not started.`,
   "",
-  "The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read",
-  "as the big compound lifts and the bodyweight basics, which is the proving set.",
+  "## The order",
   "",
-  "| Exercise | Library id | Kit | Status | Notes |",
-  "| --- | --- | --- | --- | --- |",
-  ...rows.map(({ ex, s }) => `| ${ex.name} | \`${ex.id}\` | ${ex.equipment} | ${s[0]} | ${s[1]} |`),
+  "Most used first, by what the plan engine prescribes. There is no record in the repository of what members really",
+  "log, so this is the engine’s choice, not people’s.",
+  "",
+  "- **Starter** first: the exercises in the Starter plan (More energy, 3 days, beginner, under-18 rules). “gym” is the",
+  "  plan as it comes when nothing is answered. “home” is the same plan for a member with dumbbells or no kit.",
+  `- Then by **Plans**: of ${u.total} plans the engine builds (5 goals, 2 to 6 days, 3 levels of experience, 3 kinds of`,
+  "  kit, under 18 and adult, plus every event plan at 3, 4 and 5 days, early and twelve weeks in), how many contain it.",
+  "- Then the library’s own order.",
+  "",
+  "**Next** numbers the exercises still to do, in the order they will be done. Cardio, sport and mobility entries have",
+  `no lift to animate and are not numbered. ${todo.length} lifts are left; ${todo.filter((r) => u.plans.has(r.ex.id) || u.starter.has(r.ex.id)).length} of them are in at least one plan.`,
+  "",
+  "| Next | Exercise | Library id | Kit | Starter | Plans | Status | Notes |",
+  "| --- | --- | --- | --- | --- | --- | --- | --- |",
+  ...rows.map(({ ex, s }) => `| ${place.get(ex.id) ?? ""} | ${ex.name} | \`${ex.id}\` | ${ex.equipment} | ${u.starter.get(ex.id) ?? ""} | ${u.plans.get(ex.id) ?? 0} | ${s[0]} | ${s[1]} |`),
   "",
 ];
 writeFileSync(join(root, "LIBRARY.md"), lines.join("\n"));

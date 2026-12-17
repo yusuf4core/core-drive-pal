@@ -37,7 +37,7 @@ The hands lie flat and apart, not clasped.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
+Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -50,12 +50,14 @@ Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
 | Toes stay put: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Elbows and hands stay put (cm) | 0.0 | 0.0 | at most 0.3 |
 | Head in line with the body (° between head and trunk) | 11 to 11 | 9.6 to 9.6 | 0 to 15, every frame |
-| Only forearms and toes touch the floor: head, trunk and legs clear (cm) | 7.7 to 8.2 | 9.0 to 9.6 | 2 to 999, every frame |
+| Only forearms and toes touch the floor: head, trunk and legs clear (cm) | 7.6 to 8.1 | 9.2 to 9.7 | 2 to 999, every frame |
 | A hold: the shoulders barely move (cm) | 0.0 | 0.0 | at most 1.0 |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.2 | -0.2 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 17°/s (clavicle_l, frame 61) | 16°/s (upperarm_l, frame 72) | at most 400°/s |
+| Smooth: no bone turns faster than 400°/s | 17°/s (upperarm_l, frame 45) | 18°/s (scapula_l, frame 90) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.2 (forearm in mat, frame 44) | 0.2 (forearm in mat, frame 38) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

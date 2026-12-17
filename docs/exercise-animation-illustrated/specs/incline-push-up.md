@@ -46,31 +46,33 @@ NASM’s list, in its order:
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
+Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | One line from shoulders to ankles, from the side (° at the hip, 180 is straight) | 180 to 180 | 179 to 180 | 170 to 180, every frame |
 | Arms straight at the top: elbow | 4.9 to 5.0 | 5.0 to 5.0 | 0 to 12 at top |
-| Elbows bend to a right angle or more at the bottom | 124 to 125 | 121 to 121 | 90 to 130 at bottom |
+| Elbows bend to a right angle or more at the bottom | 123 to 124 | 121 to 121 | 90 to 130 at bottom |
 | Chest or head just off the surface under the hands at the bottom (cm, the nearer of the two) | 5.0 | 5.0 | 2 to 8 at bottom |
 | Head and chest clear of that surface (cm) | 5.0 to 38 | 5.0 to 36 | 2 to 999, every frame |
-| Elbows tucked at the bottom (° between upper arm and trunk) | 48 to 51 | 48 to 49 | 30 to 60 at bottom |
+| Elbows tucked at the bottom (° between upper arm and trunk) | 49 to 51 | 48 to 48 | 30 to 60 at bottom |
 | Hands beside the chest at the bottom (cm towards the feet from the shoulder joints) | 4.2 to 4.8 | 4.1 to 4.9 | 0 to 12 at bottom |
 | Hands a little wider than the shoulders (hand width / shoulder width) | 1.4 to 1.4 | 1.4 to 1.4 | 1.1 to 1.6, every frame |
 | Hands stay put: wrist and knuckle drift (cm) | 0.0 | 0.0 | at most 0.3 |
 | Palms flat on their surface (cm, lowest point of the hands) | -0.2 to -0.2 | -0.2 to 0.1 | -0.6 to 0.5, every frame |
 | Toes stay put: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Toes on their surface (cm, lowest point of the feet) | 0.0 to 0.0 | -0.1 to -0.1 | -0.6 to 0.5, every frame |
-| Legs straight: knee | 1.8 to 1.9 | 1.9 to 1.9 | 0 to 8, every frame |
+| Legs straight: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
 | Head in line with the body (° between head and trunk) | 11 to 11 | 9.5 to 9.5 | 0 to 20, every frame |
-| Body slopes up to the hands (° from level; Ebben 2011 used boxes of 30.5 and 61 cm) | 17 to 31 | 20 to 34 | 10 to 45, every frame |
-| Only hands and toes touch: trunk and legs clear of the floor (cm) | 15 to 15 | 12 to 13 | 2 to 999, every frame |
+| Body slopes up to the hands (° from level; Ebben 2011 used boxes of 30.5 and 61 cm) | 17 to 31 | 20 to 33 | 10 to 45, every frame |
+| Only hands and toes touch: trunk and legs clear of the floor (cm) | 15 to 15 | 14 to 14 | 2 to 999, every frame |
 | Lowering is slower than lifting | 1.6 s down, 1.1 s up | 1.6 s down, 1.1 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | 0.0 | -0.1 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 113°/s (upperarm_twist_01_l, frame 73) | 113°/s (upperarm_twist_01_r, frame 75) | at most 400°/s |
+| Smooth: no bone turns faster than 400°/s | 114°/s (upperarm_twist_01_l, frame 74) | 112°/s (upperarm_twist_02_r, frame 74) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

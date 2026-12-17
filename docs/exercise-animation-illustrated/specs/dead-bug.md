@@ -50,20 +50,20 @@ NASM’s list, in its order:
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 27 of 27 pass, female: 27 of 27 pass.
+Written by `tools/spec_checks.py`. male: 29 of 29 pass, female: 29 of 29 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | Table-top: knees at right angles | 90 to 90 | 90 to 90 | 80 to 100 at table-top |
-| Table-top: knees over the hips (cm) | 0.0 to 0.5 | -0.2 to 0.0 | -6 to 6 at table-top |
+| Table-top: knees over the hips (cm) | 0.0 | 0.0 | -6 to 6 at table-top |
 | Table-top: hands over the shoulders (cm) | 0.0 | 0.0 | -6 to 6 at table-top |
-| Reach, right arm and left leg: the leg nearly straight (knee) | 10 | 10 | 0 to 20 at out |
+| Reach, right arm and left leg: the leg nearly straight (knee) | 10.0 | 10 | 0 to 20 at out |
 | Reach, right arm and left leg: the foot just short of the floor (cm, lowest point) | 6.0 | 6.0 | 2 to 12 at out |
-| Reach, right arm and left leg: the hand and forearm just short of the floor (cm, lowest point) | 6.3 | 6.3 | 2 to 12 at out |
+| Reach, right arm and left leg: the hand and forearm just short of the floor (cm, lowest point) | 6.3 | 6.2 | 2 to 12 at out |
 | Reach, right arm and left leg: the other knee stays at a right angle | 90 | 90 | 80 to 100 at out |
-| Reach, right arm and left leg: the other knee stays over the hip (cm) | 0.5 | -0.2 | -6 to 6 at out |
+| Reach, right arm and left leg: the other knee stays over the hip (cm) | 0.0 | 0.0 | -6 to 6 at out |
 | Reach, right arm and left leg: the other arm stays over the shoulder (cm) | 0.0 | 0.0 | -6 to 6 at out |
-| Reach, left arm and right leg: the leg nearly straight (knee) | 12 | 2.0 | 0 to 20 at out-other |
+| Reach, left arm and right leg: the leg nearly straight (knee) | 10 | 10 | 0 to 20 at out-other |
 | Reach, left arm and right leg: the foot just short of the floor (cm, lowest point) | 6.0 | 6.0 | 2 to 12 at out-other |
 | Reach, left arm and right leg: the hand and forearm just short of the floor (cm, lowest point) | 6.0 | 6.0 | 2 to 12 at out-other |
 | Reach, left arm and right leg: the other knee stays at a right angle | 90 | 90 | 80 to 100 at out-other |
@@ -71,16 +71,18 @@ Written by `tools/spec_checks.py`. male: 27 of 27 pass, female: 27 of 27 pass.
 | Reach, left arm and right leg: the other arm stays over the shoulder (cm) | 0.0 | 0.0 | -6 to 6 at out-other |
 | Arms straight: elbow | 8.0 to 8.0 | 8.0 to 8.0 | 0 to 15, every frame |
 | Hands and forearms never touch the floor (cm) | 6.0 to 36 | 6.0 to 33 | 2 to 999, every frame |
-| Feet never touch the floor (cm) | 6.0 to 36 | 6.0 to 33 | 2 to 999, every frame |
-| Lower back and hips stay on the floor (cm gap) | -0.6 to 0.4 | -0.4 to 0.9 | -0.8 to 1.5, every frame |
+| Feet never touch the floor (cm) | 6.0 to 37 | 6.0 to 35 | 2 to 999, every frame |
+| Lower back and hips stay on the floor (cm gap) | -0.5 to 0.9 | -0.5 to 1.1 | -0.8 to 1.5, every frame |
 | Upper back stays on the floor (cm gap) | -0.5 to -0.5 | -0.5 to -0.5 | -0.8 to 1.5, every frame |
 | Head stays on the floor (cm gap, hair included) | 0.2 to 0.2 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
 | Trunk and head do not move (cm): pelvis, hips, neck, head | 0.0 | 0.0 | at most 0.5 |
 | Lowering is slower than lifting | 2.8 s down, 2.4 s up | 2.8 s down, 2.4 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.6 | -0.5 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 254°/s (pinky_01_l, frame 162) | 252°/s (pinky_01_r, frame 69) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.5 | -0.5 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 253°/s (thumb_03_l, frame 162) | 252°/s (pinky_02_r, frame 69) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.4 (trunk in mat, frame 116) | 0.4 (trunk in mat, frame 119) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

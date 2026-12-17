@@ -44,28 +44,30 @@ This is ACE’s instruction for this exercise.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
+Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Thighs level or nearly at the bottom (° above level) | 3.9 to 4.8 | 4.8 to 5.2 | -5 to 15 at bottom |
-| Knee flexion at the bottom | 115 to 115 | 115 to 115 | peak 100 to 125 |
-| Shins and trunk roughly parallel at the bottom (° between them, side view) | 0.8 | 3.9 | 0 to 12 at bottom |
+| Thighs level or nearly at the bottom (° above level) | 4.7 | 4.7 | -5 to 15 at bottom |
+| Knee flexion at the bottom | 115 | 115 to 115 | peak 100 to 125 |
+| Shins and trunk roughly parallel at the bottom (° between them, side view) | 1.6 | 2.7 | 0 to 12 at bottom |
 | Trunk lean never past 50° | 3.0 to 28 | 3.2 to 26 | -5 to 50, every frame |
-| Weight over the feet: shoulders in front of the midfoot (cm) | -5.8 to 1.4 | -4.4 to 1.7 | -6 to 10, every frame |
+| Weight over the feet: shoulders in front of the midfoot (cm) | -5.6 to 1.4 | -4.6 to 1.7 | -6 to 10, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Knees track over the toes (° between knee line and foot line, seen from above) | 0.0 to 0.0 | 0.0 to 0.0 | 0 to 12, every frame |
-| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 3.5 to 3.5 | 3.2 to 3.2 | 0 to 15 at bottom |
-| Feet a little wider than the hips (ankle width / hip width) | 1.4 to 1.4 | 1.4 to 1.4 | 1.2 to 1.8, every frame |
-| Standing tall at the top: knee | 1.8 to 4.4 | 1.9 to 1.9 | -5 to 5 at top |
-| Head in line with the spine (° between head and trunk) | 1.4 to 15 | 0.5 to 12 | 0 to 25, every frame |
-| Hands clear the legs (cm) | 1.3 to 6.3 | 1.7 to 6.7 | 1.0 to 999, every frame |
+| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 3.5 | 3.2 | 0 to 15 at bottom |
+| Feet a little wider than the hips (ankle width / hip width) | 1.5 to 1.5 | 1.5 to 1.5 | 1.2 to 1.8, every frame |
+| Standing tall at the top: knee | 1.8 | 1.9 | -5 to 5 at top |
+| Head in line with the spine (° between head and trunk) | 1.2 to 15 | 0.1 to 13 | 0 to 25, every frame |
+| Hands clear the legs (cm) | 1.5 to 7.9 | 1.5 to 6.3 | 1.0 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 121°/s (thigh_twist_01_r, frame 89) | 127°/s (thigh_r, frame 99) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 121°/s (thigh_l, frame 99) | 120°/s (thigh_l, frame 89) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

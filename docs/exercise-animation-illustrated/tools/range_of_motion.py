@@ -114,8 +114,8 @@ POSES = [
     ("seated, arms pulled down", from_clip("lat-pulldown", 1.0)), ("lying on a bench", from_clip("bench-press", 1.0)),
 ]
 CAMERAS = {"front": (38, 8, 4.6, 50), "back": (142, 8, 4.6, 50)}
-# A closer look at some poses: ROM_POSES="arms out,deep squat" ROM_DIST=2.4, with ROM_LOOK=shoulders or head to aim
-# the cameras there instead of at the middle of the body.
+# A closer look at some poses: ROM_POSES="arms out,deep squat" ROM_DIST=2.4, with ROM_LOOK=shoulders, head, hand,
+# sleeve or hem to aim the cameras there instead of at the middle of the body.
 if os.environ.get("ROM_POSES"):
     POSES = [q for q in POSES if q[0] in os.environ["ROM_POSES"].split(",")]
     d = float(os.environ.get("ROM_DIST", 4.6))
@@ -166,6 +166,12 @@ def main():
             centre = P.head("head") + Vector((0, 0, 0.09 * c.B.height / 1.8))
         if os.environ.get("ROM_LOOK") == "shoulders":
             centre = (P.head("hand_l") + P.head("hand_r") + P.head("head") * 2) / 4
+        if os.environ.get("ROM_LOOK") == "hand":
+            centre = P.head("hand_l") + (P.head("hand_l") - P.head("lowerarm_l")).normalized() * 0.07
+        if os.environ.get("ROM_LOOK") == "sleeve":
+            centre = (P.head("upperarm_l") + P.head("lowerarm_l")) / 2
+        if os.environ.get("ROM_LOOK") == "hem":
+            centre = (P.head("thigh_l") + P.head("thigh_r")) / 2 - Vector((0, 0, 0.12 * c.B.height / 1.8))
         tgt.location = centre
         tgt.keyframe_insert("location", frame=f)
         print("POSE", f, name)

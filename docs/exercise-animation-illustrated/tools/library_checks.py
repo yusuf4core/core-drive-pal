@@ -20,6 +20,23 @@ def no_jumps(fr, meta):
             where if worst > 2.0 else "none", "none")
 
 
+def no_pass_through(fr, meta):
+    """Every clip: the hands and arms never sit more than 1 cm inside the trunk, head or legs, and no equipment sits
+    more than 1 cm inside the body or the body inside it (tools/pass_through.py). Skin on skin and skin on a pad
+    press in a little, and 1 cm is under two pixels at the size the app shows; anything deeper is a pass-through."""
+    out = []
+    for key, name in (("arms", "Hands and arms never pass into the trunk, head or legs (cm inside)"),
+                      ("kit", "Equipment never passes into the body, nor the body into it (cm inside)")):
+        if "through" not in fr[0]:
+            out.append((name, False, "not measured: rebuild the clip", "at most 1.0"))
+            continue
+        worst = max(fr, key=lambda x: x["through"][f"{key}_cm"])
+        d = worst["through"][f"{key}_cm"]
+        got = "0" if d < 0.05 else f"{d:.1f} ({worst['through'][f'{key}_where']}, frame {worst['f']})"
+        out.append((name, d <= 1.0, got, "at most 1.0"))
+    return out
+
+
 def rules(ck):
     every, key, peak, spread, planted, sides, slower_down = ck.every, ck.key, ck.peak, ck.spread, ck.planted, ck.sides, ck.slower_down
     J, A, META = ck.J, ck.A, ck.META
@@ -137,6 +154,14 @@ def rules(ck):
         n = math.hypot(ty, tz)
         return ((w[1] - h[1]) * tz - (w[2] - h[2]) * ty) / n * 100 * (-1 if ty < 0 else 1)
 
+    def arm_to_trunk(x, s):
+        """° between the upper arm and the line from the shoulder joints down to the hip joints (0 is along the side)."""
+        return ang(sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}")), sub(mid(x, "hip"), mid(x, "shoulder")))
+
+    # Rewritten on 17 December 2026, before the clip was rebuilt, from Yusuf's brief for it: elbows back close to the
+    # ribs at roughly 30 to 45 degrees from the torso, dumbbells beside the lower ribs and never into the hips or
+    # thighs, wrists neutral, torso still. The lower ribs are taken as 0.35 to 0.60 of the way from the hip joints to
+    # the shoulder joints (my figure, from where the tenth rib and the bottom of the breastbone sit).
     R["dumbbell-row"] = [
         every("Trunk a little above parallel", lambda x: A(x, "trunk"), 60, 80),
         spread("Trunk does not move", lambda x: A(x, "trunk"), 3),
@@ -145,14 +170,43 @@ def rules(ck):
         key("Hands hang under the shoulders at the bottom (cm, + is towards the feet)", "bottom",
             sides(lambda x, s: (J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100), -4, 4),
         peak("Elbows bend past a right angle at the top", sides(lambda x, s: A(x, f"elbow_{s}")), 95, 150),
+        key("Upper arms 30 to 45° from the trunk at the top (° between the upper arm and the line from shoulder to hip)",
+            "top", sides(arm_to_trunk), 30, 45),
+        every("Elbows stay close to the ribs (cm outside the shoulder joints)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -6, 10),
+        key("Dumbbells finish beside the lower ribs (handle centre: 0 at the hip joints, 1 at the shoulder joints)", "top",
+            lambda x: X(x, "db_along"), 0.35, 0.60),
         key("Hands come up beside the trunk at the top (cm below the line from hip to shoulder)", "top",
             sides(below_trunk), -4, 12),
-        key("Elbows close to the sides at the top (cm outside the shoulder joints)", "top",
-            sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -6, 10),
+        every("Dumbbells never reach the hips or thighs (cm clear of the legs)", lambda x: X(x, "db_leg_cm"), 1.5, 999),
         every("Both hands move together: wrist heights (cm apart)",
               lambda x: abs(J(x, "wrist_l")[2] - J(x, "wrist_r")[2]) * 100, 0, 1.5),
         every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),
-        every("Wrists straight, seen from the side", wrist_bend, 0, 20),
+        every("Wrists neutral, seen from the side (° of bend between hand and forearm)", wrist_bend, 0, 15),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        *feet,
+        every("Head in line with the trunk (° between them)", neck, 0, 30),
+        every("Knees over the toes (° from the foot line, seen from above)", sides(lambda x, s: A(x, f"knee_track_{s}")), 0, 15),
+        slower_down,
+    ]
+    R["dumbbell-rdl"] = [
+        every("Dumbbells stay over the midfoot (cm, + is forward)", lambda x: x["bar_fwd_cm"], -4, 10),
+        every("Knees soft and nearly fixed: knee flexion", sides(lambda x, s: A(x, f"knee_{s}")), 10, 35),
+        spread("Knee angle changes little (no squatting the weight)", sides(lambda x, s: A(x, f"knee_{s}")), 12),
+        peak("Hip flexion at the bottom (Lee 2018, barbell: 80 ± 16)", sides(lambda x, s: A(x, f"hip_{s}")), 64, 100),
+        peak("Trunk lean at the bottom", lambda x: A(x, "trunk"), 55, 80),
+        key("Standing just short of upright at the top: trunk", "top", lambda x: A(x, "trunk"), 0, 8),
+        key("Handles reach mid-shin or a little above (share of the shin: 0 at the ankle joint, 1 at the knee joint)",
+            "bottom", lambda x: X(x, "db_shin_share"), 0.4, 0.8),
+        every("Arms straight: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        every("Arms close to vertical (° from vertical)", sides(lambda x, s: math.degrees(math.atan2(
+            abs(J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]), J(x, f"shoulder_{s}")[2] - J(x, f"wrist_{s}")[2]))), 0, 30),
+        every("Dumbbells travel beside the legs, never into them (cm clear of the legs)", lambda x: X(x, "db_leg_cm"), 1.0, 12),
+        every("Both hands move together: wrist heights (cm apart)",
+              lambda x: abs(J(x, "wrist_l")[2] - J(x, "wrist_r")[2]) * 100, 0, 1.5),
+        every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),
+        every("Wrists neutral, seen from the side (° of bend between hand and forearm)", wrist_bend, 0, 15),
         every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
         every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
         *feet,

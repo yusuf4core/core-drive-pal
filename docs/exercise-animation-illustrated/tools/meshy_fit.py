@@ -4,7 +4,7 @@
 #   overlay  blender -b <character .blend> -P tools/meshy_fit.py -- overlay <body> <out dir> [norhythm]
 #            Poses the character as each panel (rest, T-pose, arms up; front, side, back), overlays the silhouettes
 #            and writes <out dir>/<pose>-<view>.png and metrics.json. Orange: reference only. Blue: model only.
-#   reshape  blender -b <character .blend> -P tools/meshy_fit.py -- reshape <body> <out .blend> [key=value ...]
+#   reshape  blender -b <character .blend> -P tools/meshy_fit.py -- reshape <body> <out .blend> [plain] [key=value ...]
 #            Scales body parts through the rig (shoulder width, waist, limb thickness, head, hands), then sets the
 #            height. See RESHAPE for the keys.
 import json

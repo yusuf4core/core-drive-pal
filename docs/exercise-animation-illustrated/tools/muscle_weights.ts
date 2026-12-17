@@ -32,6 +32,7 @@ const LIBRARY: Record<string, string> = {
   "chin-up": "chin-up",
   "dead-bug": "dead-bug",
   "dumbbell-row": "db-bent-over-row",
+  "dumbbell-rdl": "db-rdl",
   "single-leg-bridge": "single-leg-bridge",
   "hanging-knee-raise": "hanging-knee-raise",
   "hanging-leg-raise": "hanging-leg-raise",

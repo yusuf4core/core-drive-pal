@@ -13,5 +13,21 @@ import library_checks  # noqa: E402
 checks.RULES.update(library_checks.rules(checks))
 for _rules in checks.RULES.values():
     _rules.append(library_checks.no_jumps)
-checks.ROOT = os.path.normpath(os.path.join(HERE, ".."))
+_check = checks.check
+
+
+def check(path):
+    # Rules that give one row each, and the pass-through rule, which gives two.
+    meta, res = _check(path)
+    import json
+    with open(path) as f:
+        d = json.load(f)
+    res += [{"rule": r[0], "pass": bool(r[1]), "got": r[2], "want": r[3]} for r in library_checks.no_pass_through(d["frames"], d["meta"])]
+    return meta, res
+
+
+checks.check = check
+import clip_set  # noqa: E402
+
+checks.ROOT = clip_set.root()  # CLIP_SET names another set of bodies (tools/clip_set.py)
 checks.main()

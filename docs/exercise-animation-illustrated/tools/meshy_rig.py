@@ -196,9 +196,24 @@ def main():
     a = sys.argv[sys.argv.index("--") + 1:]
     body, out, flags = a[0], a[1], set(a[2:])
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    only = next((f.split("=")[1].split("+") for f in flags if f.startswith("only=")), None)
+    if only:  # a character that is already rigged: just this step (hips)
+        if "hips" in only:
+            import meshy_hips
+            meshy_hips.reweigh(rig)
+            volume(rig, VOLUME)
+        bpy.ops.wm.save_as_mainfile(filepath=out)
+        print("RIG saved", out)
+        return
+    if "nolegs" not in flags:
+        import meshy_legs
+        meshy_legs.even(rig)
     added = add_bones(rig, "notwist" not in flags, "noscapula" not in flags)
     reweigh(rig, "notwist" not in flags, "noscapula" not in flags)
     print("RIG added bones:", ", ".join(added))
+    if "nohips" not in flags:
+        import meshy_hips
+        meshy_hips.reweigh(rig)
     if "nokeys" not in flags:
         import meshy_correctives
         meshy_correctives.build(body, rig)

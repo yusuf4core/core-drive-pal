@@ -44,19 +44,19 @@ From ACE: breathe in while lowering, out while pressing back up.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
+Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Lockout over the shoulder joints (cm, + towards the head) | 0.0 | 0.0 | -4 to 4 at top |
-| Elbows straight at the top | 4.8 to 5.9 | 5.0 to 5.4 | 0 to 12 at top |
-| Elbows bend past a right angle at the bottom | 111 to 113 | 113 to 115 | 90 to 130 at bottom |
-| Bar comes down to the forehead or just behind the head (cm gap) | 2.5 | 2.6 | 1 to 6 at bottom |
-| Bar clears the head (cm) | 2.5 to 49 | 2.6 to 44 | 1 to 999, every frame |
+| Lockout over the shoulder joints (cm, + towards the head) | 0.0 | -0.0 | -4 to 4 at top |
+| Elbows straight at the top | 5.1 to 7.0 | 5.1 to 5.1 | 0 to 12 at top |
+| Elbows bend past a right angle at the bottom | 111 to 112 | 113 to 115 | 90 to 130 at bottom |
+| Bar comes down to the forehead or just behind the head (cm gap) | 2.6 | 2.5 | 1 to 6 at bottom |
+| Bar clears the head (cm) | 2.6 to 49 | 2.5 to 44 | 1 to 999, every frame |
 | Upper arms stay close to upright (° from vertical) | 0.4 to 11 | 1.4 to 11 | 0 to 20, every frame |
 | Elbows shoulder width apart (cm outside the shoulder joints) | 0.1 to 1.4 | 0.4 to 1.7 | -6 to 6, every frame |
 | Only the forearms move: shoulder joints stay put (cm) | 1.0 | 0.7 | at most 3.0 |
-| Upper back on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Upper back on the bench (cm) | -0.7 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Hips on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
@@ -66,9 +66,11 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.8 s down, 1.2 s up | 1.8 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 185°/s (lowerarm_r, frame 81) | 188°/s (lowerarm_l, frame 81) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 184°/s (lowerarm_r, frame 81) | 187°/s (lowerarm_l, frame 81) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (trunk in bench_pad, frame 0) | 0.6 (trunk in bench_pad, frame 51) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

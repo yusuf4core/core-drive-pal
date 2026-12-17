@@ -45,30 +45,32 @@ The hands do not move on the bar. The knees travel an arc about the hips. As the
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
+Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | Arms stay long: elbow | 2.2 to 2.3 | 2.3 to 9.6 | 0 to 15, every frame |
 | Arms do not pull: elbow change | 0.0 to 0.0 | 0.0 to 0.3 | at most 4 |
 | Legs hang at the bottom: thigh (° forward of straight down) | 5.0 to 5.0 | 5.0 to 5.0 | -5 to 12 at hang |
-| Knees to hip height or a little above at the top (cm above the hips) | 4.4 to 4.5 | 4.1 to 4.1 | 0 to 15 at top |
-| Knees bent at the top | 99 to 100 | 100 to 100 | 80 to 120 at top |
-| Knees nearly straight at the hang | 6.0 to 6.0 | 6.0 to 6.0 | 0 to 15 at hang |
+| Knees to hip height or a little above at the top (cm above the hips) | 4.4 | 4.1 | 0 to 15 at top |
+| Knees bent at the top | 100 to 100 | 100 to 100 | 80 to 120 at top |
+| Knees nearly straight at the hang | 6.0 to 6.1 | 6.0 to 6.0 | 0 to 15 at hang |
 | No swinging: trunk angle change | 3.8 | 3.6 | at most 15 |
 | Shoulders stay under the bar (cm behind it) | 1.8 to 6.6 | 1.5 to 5.8 | -2 to 12, every frame |
 | Balanced under the bar: centre of mass, front to back (cm, a seven-part estimate) | -0.1 to 0.1 | -0.1 to 0.0 | -1 to 1, every frame |
 | Overhand grip: palms face forward (° from straight ahead) | 2.9 to 2.9 | 2.9 to 2.9 | 0 to 25, every frame |
 | Hands a little wider than the shoulders (grip width / shoulder width) | 1.3 to 1.3 | 1.3 to 1.3 | 1.1 to 1.5, every frame |
 | Head and body stay clear of the bar (cm) | 31 to 32 | 28 to 28 | 0.5 to 999, every frame |
-| Feet off the floor (cm) | 6.7 to 48 | 9.9 to 48 | 5 to 999, every frame |
+| Feet off the floor (cm) | 6.7 to 48 | 10 to 48 | 5 to 999, every frame |
 | Hands stay put on the bar: knuckle drift (cm) | 0.0 | 0.0 | at most 1.5 |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.7 to -0.7 | -0.3 to -0.3 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 3.0 s down, 1.2 s up | 3.0 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 6.7 | 9.9 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 214°/s (thigh_r, frame 11) | 193°/s (thigh_l, frame 11) | at most 400°/s |
+| Nothing goes through the floor (cm) | 6.7 | 10 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 202°/s (thigh_r, frame 11) | 191°/s (thigh_r, frame 11) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

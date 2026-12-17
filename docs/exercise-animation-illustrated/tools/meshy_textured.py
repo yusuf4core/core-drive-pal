@@ -2,7 +2,8 @@
 # outline round the silhouette only. Run inside Blender, in four steps:
 #
 #   texture  blender -b --factory-startup -P tools/meshy_textured.py -- texture <body> <meshy rigged .glb>
-#            Saves Meshy's base colour as characters/meshy/<body>.basecolor.png (the converted .blend drops it).
+#            Saves the model's base colour as characters/meshy/<body>.basecolor.png (the converted .blend drops it),
+#            or as the path given last: the texture is looked for beside the character file first.
 #   hair     blender -b characters/meshy/<body>.blend -P tools/meshy_textured.py -- hair <out .blend> [voxel m]
 #            Makes the hair one solid shape (strands closed up and remeshed), all on the head bone, UVs carried over.
 #   build    blender -b --factory-startup -P tools/meshy_textured.py -- build <body> <exercise> <character .blend>
@@ -46,10 +47,22 @@ def args():
 
 
 def texture_path(body):
-    return os.path.join(ROOT, "characters", "meshy", f"{body}.basecolor.png")
+    """The character's painted texture: <body>.basecolor.png beside the character file. A built clip records which
+    character it was made from (scene["character"]); the Meshy folder is the fallback, as before."""
+    here = []
+    scene = bpy.context.scene
+    if scene is not None and scene.get("character"):
+        here.append(os.path.dirname(os.path.join(ROOT, scene["character"])))
+    if bpy.data.filepath:
+        here.append(os.path.dirname(bpy.data.filepath))
+    here.append(os.path.join(ROOT, "characters", "meshy"))
+    for d in here:
+        if os.path.exists(os.path.join(d, f"{body}.basecolor.png")):
+            return os.path.join(d, f"{body}.basecolor.png")
+    return os.path.join(here[-1], f"{body}.basecolor.png")
 
 
-def save_texture(body, glb):
+def save_texture(body, glb, out=None):
     bpy.ops.import_scene.gltf(filepath=glb)
     img = None
     for m in bpy.data.materials:
@@ -60,10 +73,16 @@ def save_texture(body, glb):
                     src = b.inputs["Base Color"].links[0].from_node
                     if src.type == "TEX_IMAGE":
                         img = src.image
-    img.filepath_raw = texture_path(body)
+    if img is None:  # an unlit material (Rodin's shaded model): its one image
+        img = next(n.image for m in bpy.data.materials if m.use_nodes for n in m.node_tree.nodes
+                   if n.type == "TEX_IMAGE" and n.image)
+    if max(img.size) > 4096:
+        img.scale(4096, 4096)
+    out = out or texture_path(body)
+    img.filepath_raw = out
     img.file_format = "PNG"
     img.save()
-    print("TEXTURE", img.size[:], texture_path(body))
+    print("TEXTURE", img.size[:], out)
 
 
 def face_back_to_body(hair, rig):
@@ -218,7 +237,9 @@ def build(body, exercise, source):
         p.FINGER_R = float(os.environ["MESHY_FINGER_R"])
     if os.environ.get("MESHY_GRIP_OUT"):
         p.GRIP_OUT = float(os.environ["MESHY_GRIP_OUT"])
-    p.BUILD = os.path.join(ROOT, "build", "textured")
+    import clip_set
+    p.ROOT = clip_set.root()  # measures go to <root>/out/measures: another set of bodies has its own root
+    p.BUILD = os.path.join(p.ROOT, "build", "textured")
     os.makedirs(p.BUILD, exist_ok=True)
     # The pull-up rig is wider than the bodies: from the illustrated pipeline's distance its near foot is cut by the
     # bottom of the picture. A little further back the whole rig is in frame.
@@ -231,6 +252,32 @@ def build(body, exercise, source):
         library.build_clip(body, exercise, source)
     else:
         p.build_clip(body, exercise, source=source)
+        # The pilot's own build does not measure pass-through: do it on the saved clip and add it to its measures.
+        import json
+        import pass_through
+        bpy.ops.wm.open_mainfile(filepath=os.path.join(p.BUILD, f"{exercise}.{body}.blend"))
+        rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+        rig.data.pose_position = "REST"
+        bpy.context.view_layer.update()
+        B = p.Body(body)
+        parts = p.tag_vertices(B)
+        rig.data.pose_position = "POSE"
+        bpy.context.view_layer.update()
+        res = pass_through.scan(B, parts)
+        path = os.path.join(p.ROOT, "out", "measures", f"{exercise}.{body}.json")
+        with open(path) as fh:
+            d = json.load(fh)
+        assert len(res) == len(d["frames"]), (len(res), len(d["frames"]))
+        for fr, t in zip(d["frames"], res):
+            fr["through"] = p.rounded(t)
+        with open(path, "w") as fh:
+            json.dump(d, fh, separators=(",", ":"))
+        import framing
+        framing.fit(B.meshes)
+        print("THROUGH", exercise, body, "arms %.1f kit %.1f cm" % (max(t["arms_cm"] for t in res), max(t["kit_cm"] for t in res)))
+    # Which character the clip was made from: the render finds its texture beside that file.
+    bpy.context.scene["character"] = os.path.relpath(os.path.abspath(source), ROOT)
+    bpy.ops.wm.save_mainfile()
 
 
 def lin(hexstr):
@@ -239,7 +286,7 @@ def lin(hexstr):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
-def emission(name, colour=None, image=None, tint=0.0, attribute=None, tint_colour="#5802AE"):
+def emission(name, colour=None, image=None, tint=0.0, attribute=None, tint_colour="#5802AE", gain=None):
     import illustrated
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -258,6 +305,17 @@ def emission(name, colour=None, image=None, tint=0.0, attribute=None, tint_colou
         tex.image = image
         tex.interpolation = "Linear"
         col = tex.outputs["Color"]
+        if gain is not None:  # a per-vertex colour that takes baked lighting out of the texture
+            ga = N("ShaderNodeAttribute")
+            ga.attribute_type = "GEOMETRY"
+            ga.attribute_name = gain
+            mg = N("ShaderNodeMix")
+            mg.data_type = "RGBA"
+            mg.blend_type = "MULTIPLY"
+            mg.inputs["Factor"].default_value = 1.0
+            L(col, mg.inputs["A"])
+            L(ga.outputs["Color"], mg.inputs["B"])
+            col = mg.outputs["Result"]
     else:
         rgb = N("ShaderNodeRGB")
         rgb.outputs[0].default_value = (*colour, 1)
@@ -323,9 +381,10 @@ def textured_materials():
                 if key not in mats:
                     mats[key] = emission(painted, attribute=painted, tint=tint, tint_colour=tc)
             else:
-                key = ("tex", tc, tint)
+                gain = "delight" if n.endswith(".body") and o.data.color_attributes.get("delight") is not None else None
+                key = ("tex", tc, tint, gain)
                 if key not in mats:
-                    mats[key] = emission(f"tex{tint}", image=img, tint=tint, tint_colour=tc)
+                    mats[key] = emission(f"tex{tint}{gain or ''}", image=img, tint=tint, tint_colour=tc, gain=gain)
             o.data.materials.clear()
             o.data.materials.append(mats[key])
             o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
@@ -645,7 +704,17 @@ def sample_texture(img, me, faces):
         p = me.polygons[f]
         c = np.mean([uv[i].uv[:] for i in p.loop_indices], axis=0)
         out.append(px[int(c[1] % 1 * (h - 1)), int(c[0] % 1 * (w - 1))])
-    return np.array(out)
+    out = np.array(out)
+    gain = me.color_attributes.get("delight")
+    if gain is not None and len(out):
+        # A body whose baked lighting is taken out in the material (see meshy_to_character.delight): the same here.
+        g = np.array([np.mean([gain.data[v].color[:3] for v in me.polygons[f].vertices], axis=0) for f in faces])
+        out = linear_to_srgb(np.clip(srgb_to_linear(out) * g, 0, 1))
+    return out
+
+
+def linear_to_srgb(c):
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
 
 
 def srgb_to_linear(c):
@@ -772,6 +841,10 @@ def replace_hands(name, rig, T):
         skin = np.median(sample_texture(img, body.data, near), axis=0) if near else flat
         if np.abs(flat - skin).max() > 0.2:
             # A sleeve covers the forearm here (the ring is cloth): the hand takes the skin of Meshy's own hand.
+            # Where the lighting baked into the skin was taken out, the tone it was brought to is the better guide:
+            # the little skin a long sleeve leaves at the wrist is painted in the cuff's shadow.
+            if body.data.get("skin_tone") is not None:
+                skin = np.array(body.data["skin_tone"][:], dtype=float)
             rc = np.tile(skin, (len(rc), 1))
             flat = skin
         fade = np.clip((proj + 0.02) / SEAM_FADE, 0, 1)
@@ -925,7 +998,7 @@ def prep(name, src, template, out, hands=True, shoulders=True):
 def main():
     a = args()
     if a[0] == "texture":
-        save_texture(a[1], a[2])
+        save_texture(a[1], a[2], a[3] if len(a) > 3 else None)
     elif a[0] == "hair":
         solid_hair(a[1], float(a[2]) if len(a) > 2 else 0.007)
     elif a[0] == "build":

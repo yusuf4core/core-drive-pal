@@ -41,30 +41,32 @@ None beyond the general notes in the report.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
+Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Bar stays over the midfoot (cm) | 2.0 to 5.8 | 3.5 to 5.4 | -4 to 8, every frame |
+| Bar stays over the midfoot (cm) | 2.2 to 6.2 | 3.0 to 4.9 | -4 to 8, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
-| Knees soft and nearly fixed: knee flexion | 15 to 23 | 11 to 22 | 10 to 35, every frame |
-| Knee angle changes little (no squatting the weight) | 7.0 to 7.5 | 7.0 to 8.4 | at most 12 |
-| Hip flexion at the bottom (Lee 2018: 80 ± 16) | 96 to 96 | 93 to 94 | peak 64 to 100 |
+| Knees soft and nearly fixed: knee flexion | 15 to 22 | 15 to 22 | 10 to 35, every frame |
+| Knee angle changes little (no squatting the weight) | 7.0 to 7.0 | 7.0 to 7.0 | at most 12 |
+| Hip flexion at the bottom (Lee 2018: 80 ± 16) | 96 to 96 | 94 to 94 | peak 64 to 100 |
 | Trunk lean at the bottom | 74 | 74 | peak 55 to 80 |
-| Bar reaches between mid-shin and just above the knee (cm above the knee joint) | -6.7 | -5.1 | -22 to 6 at bottom |
+| Bar reaches between mid-shin and just above the knee (cm above the knee joint) | -6.6 | -5.2 | -22 to 6 at bottom |
 | Arms straight: elbow | 2.3 to 2.3 | 2.3 to 2.3 | 0 to 5, every frame |
-| Arms close to vertical (° from vertical) | 0.5 to 23 | 0.2 to 26 | 0 to 30, every frame |
-| Bar slides down the legs (cm gap to the legs, cloth included) | 0.0 to 1.0 | 0.3 to 0.8 | -0.5 to 4, every frame |
-| Grip just outside the legs (cm between hand and the side of the thigh) | 1.9 to 6.1 | 1.5 to 5.3 | 0.5 to 12, every frame |
+| Arms close to vertical (° from vertical) | 0.4 to 23 | 0.2 to 26 | 0 to 30, every frame |
+| Bar slides down the legs (cm gap to the legs, cloth included) | -0.0 to 0.9 | 0.2 to 0.8 | -0.5 to 4, every frame |
+| Grip just outside the legs (cm between hand and the side of the thigh) | 2.1 to 6.1 | 1.8 to 5.3 | 0.5 to 12, every frame |
 | Knees over the toes (° from the foot line, seen from above) | 0.0 to 0.0 | 0.0 to 0.0 | 0 to 15, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.5 to -0.2 | -0.8 to 1.0, every frame |
-| Bar clears the body elsewhere (cm) | 0.0 to 1.0 | 0.3 to 0.8 | -0.5 to 99, every frame |
+| Bar clears the body elsewhere (cm) | -0.0 to 0.9 | 0.2 to 0.8 | -0.5 to 99, every frame |
 | Lowering is slower than lifting | 2.5 s down, 1.5 s up | 2.5 s down, 1.5 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 76°/s (spine_03, frame 107) | 76°/s (clavicle_l, frame 104) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 76°/s (spine_02, frame 105) | 76°/s (clavicle_l, frame 104) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

@@ -39,7 +39,7 @@ These characters’ upper arms are short for their forearms, as drawn on the ref
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -52,16 +52,18 @@ Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 | Elbows drawn down at the bottom: elbow | 133 to 135 | 138 to 138 | 80 to 140 at bottom |
 | Forearms upright at the bottom (° from vertical) | 21 to 22 | 11 to 11 | 0 to 25 at bottom |
 | Grip wider than the shoulders (grip width / shoulder width) | 1.8 to 1.8 | 1.9 to 1.9 | 1.3 to 1.9, every frame |
-| Seated: hips on the seat (cm) | -0.6 to -0.5 | -0.7 to -0.5 | -1.5 to 1.0, every frame |
-| Knees at a right angle | 88 to 89 | 88 to 88 | 80 to 100, every frame |
+| Seated: hips on the seat (cm) | -0.7 to -0.5 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Knees at a right angle | 88 to 88 | 88 to 88 | 80 to 100, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.8 s down, 1.1 s up | 1.8 s down, 1.1 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 262°/s (upperarm_twist_01_l, frame 14) | 260°/s (upperarm_twist_01_l, frame 15) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (trunk in thigh_pad-1, frame 0) | 0.6 (leg in seat_pad, frame 31) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

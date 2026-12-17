@@ -42,7 +42,7 @@ Only the left leg steps. The clip does not alternate sides. The hands hang by th
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 16 of 16 pass, female: 16 of 16 pass.
+Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -50,18 +50,20 @@ Written by `tools/spec_checks.py`. male: 16 of 16 pass, female: 16 of 16 pass.
 | Front hip flexion at the bottom (Comfort 2015: 93 ± 7) | 99 | 99 | peak 75 to 105 |
 | Front ankle dorsiflexion at the bottom (Comfort 2015: 25 ± 4) | 29 | 29 | peak 16 to 33 |
 | Trunk upright | 1.0 to 6.0 | 1.2 to 6.2 | -2 to 15, every frame |
-| Back knee just off the floor at the bottom (cm) | 8.0 | 6.7 | 1 to 10 at bottom |
-| Front knee no more than 6 cm past the toes at the bottom (cm) | -1.1 | 0.4 | -99 to 6 at bottom |
-| Front knee over the foot at the bottom (° from the foot line, seen from above) | 4.7 | 4.6 | 0 to 12 at bottom |
+| Back knee just off the floor at the bottom (cm) | 7.9 | 6.7 | 1 to 10 at bottom |
+| Front knee no more than 6 cm past the toes at the bottom (cm) | -0.4 | -0.2 | -99 to 6 at bottom |
+| Front knee over the foot at the bottom (° from the foot line, seen from above) | 4.9 | 4.8 | 0 to 12 at bottom |
 | Front foot flat and planted from landing to push-off: ankle, ball and heel drift (cm) | 0.0 | 0.0 | at most 0.3 |
 | Back foot pivots on its ball: ball drift (cm) | 0.0 | 0.0 | at most 1.0 |
-| Standing tall between reps: knee | 1.8 to 3.0 | 3.0 to 3.1 | 0 to 8 at stand |
-| Feet together again between reps (cm between the ankles, front to back) | 0.1 | 0.0 | 0 to 2 at stand |
+| Standing tall between reps: knee | 3.0 to 3.0 | 3.0 | 0 to 8 at stand |
+| Feet together again between reps (cm between the ankles, front to back) | 0.0 | 0.0 | 0 to 2 at stand |
 | Lowering is slower than lifting | 1.0 s down, 0.8 s up | 1.0 s down, 0.8 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.1 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 314°/s (calf_l, frame 24) | 311°/s (calf_l, frame 24) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.1 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 307°/s (calf_l, frame 24) | 305°/s (calf_l, frame 24) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

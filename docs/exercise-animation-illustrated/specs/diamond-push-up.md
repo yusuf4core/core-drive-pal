@@ -44,15 +44,15 @@ None of the sources gives a breathing cue for this exercise. This is the general
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
+Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | One line from shoulders to ankles, from the side (° at the hip, 180 is straight) | 180 to 180 | 179 to 180 | 170 to 180, every frame |
-| Arms straight at the top: elbow | 4.8 to 5.3 | 4.8 to 5.2 | 0 to 12 at top |
-| Elbows bend to a right angle or more at the bottom | 119 to 120 | 121 to 122 | 90 to 130 at bottom |
+| Arms straight at the top: elbow | 4.7 to 5.3 | 4.9 to 5.2 | 0 to 12 at top |
+| Elbows bend to a right angle or more at the bottom | 118 to 120 | 121 to 123 | 90 to 130 at bottom |
 | Chest or head just off the surface under the hands at the bottom (cm, the nearer of the two) | 5.0 | 5.0 | 2 to 8 at bottom |
-| Head and chest clear of that surface (cm) | 5.0 to 24 | 5.0 to 25 | 2 to 999, every frame |
+| Head and chest clear of that surface (cm) | 5.0 to 23 | 5.0 to 24 | 2 to 999, every frame |
 | Elbows not flared at the bottom (° between upper arm and trunk) | 29 to 30 | 36 to 36 | 0 to 60 at bottom |
 | Hands under the chest at the top (cm towards the feet from the shoulder joints) | 9.4 to 11 | 8.5 to 10 | 2 to 20 at top |
 | Hands together: gap between them (cm) | 3.4 to 3.4 | 3.6 to 3.6 | 0 to 5, every frame |
@@ -63,12 +63,14 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Toes on their surface (cm, lowest point of the feet) | 0.0 to 0.0 | -0.1 to -0.1 | -0.6 to 0.5, every frame |
 | Legs straight: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
 | Head in line with the body (° between head and trunk) | 11 to 11 | 9.4 to 9.5 | 0 to 20, every frame |
-| Only hands and toes touch: trunk and legs clear of the floor (cm) | 5.0 to 15 | 5.0 to 12 | 2 to 999, every frame |
+| Only hands and toes touch: trunk and legs clear of the floor (cm) | 5.0 to 15 | 5.0 to 14 | 2 to 999, every frame |
 | Lowering is slower than lifting | 1.6 s down, 1.1 s up | 1.6 s down, 1.1 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
 | Nothing goes through the floor (cm) | -0.2 | -0.2 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 97°/s (upperarm_r, frame 76) | 107°/s (upperarm_r, frame 75) | at most 400°/s |
+| Smooth: no bone turns faster than 400°/s | 96°/s (upperarm_twist_02_r, frame 76) | 108°/s (upperarm_r, frame 75) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

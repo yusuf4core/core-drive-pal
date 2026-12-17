@@ -43,29 +43,31 @@ ACE gives no breathing cue for this exercise. This is the general rule in the NS
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | No swinging: trunk | -0.0 to -0.0 | 0.2 to 0.2 | -3 to 3, every frame |
-| Upper arms by the sides (° forward of vertical) | 8.3 to 9.3 | 5.4 to 10 | -5 to 15, every frame |
+| Upper arms by the sides (° forward of vertical) | 8.2 to 9.2 | 6.3 to 11 | -5 to 15, every frame |
 | Elbows move little (cm) | 0.3 | 1.2 | at most 5.0 |
-| Arms nearly straight at the bottom: elbow | 9.4 to 9.6 | 2.3 to 9.8 | 0 to 15 at bottom |
+| Arms nearly straight at the bottom: elbow | 9.4 to 9.6 | 2.3 to 9.9 | 0 to 15 at bottom |
 | Elbows fully bent at the top | 132 to 132 | 131 to 133 | peak 120 to 150 |
-| Wrists neutral, from the side (° of bend between hand and forearm) | 0.2 to 3.3 | 0.2 to 5.6 | 0 to 10, every frame |
+| Wrists neutral, from the side (° of bend between hand and forearm) | 0.2 to 3.3 | 0.1 to 5.6 | 0 to 10, every frame |
 | Elbows close to the body (cm outside the shoulder joint) | 0.6 to 0.9 | 0.4 to 0.5 | -3 to 9, every frame |
 | Grip about shoulder width (grip width / shoulder width) | 1.1 to 1.1 | 1.1 to 1.1 | 0.9 to 1.3, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
-| Bar clears the body (cm) | 1.1 to 21 | 2.2 to 21 | 0.3 to 999, every frame |
+| Bar clears the body (cm) | 1.1 to 21 | 2.7 to 22 | 0.3 to 999, every frame |
 | Only the arms move: shoulder joints stay put (cm) | 0.0 | 0.0 | at most 2.0 |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Knees soft, not locked or bent: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.0 s up | 2.0 s down, 1.0 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 237°/s (lowerarm_r, frame 16) | 244°/s (lowerarm_l, frame 16) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 237°/s (lowerarm_r, frame 16) | 241°/s (lowerarm_l, frame 16) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0.6 (hand in leg, frame 0) | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

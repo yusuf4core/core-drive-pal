@@ -45,7 +45,7 @@ From ACE: breathe out while pressing, in while lowering.
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -62,12 +62,14 @@ Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 | Hands closed on the handles (cm gap, palm and fingers) | -0.7 to -0.7 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
-| Head in line with the spine (° between head and trunk) | 0.9 to 0.9 | 1.6 to 1.8 | 0 to 20, every frame |
+| Head in line with the spine (° between head and trunk) | 0.6 to 0.6 | 1.5 to 1.8 | 0 to 20, every frame |
 | Lowering is slower than lifting | 1.8 s down, 1.2 s up | 1.8 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
 | Smooth: no bone turns faster than 400°/s | 185°/s (upperarm_twist_01_r, frame 15) | 187°/s (upperarm_twist_01_l, frame 15) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.6 (leg in seat_pad, frame 0) | 0.6 (leg in seat_pad, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

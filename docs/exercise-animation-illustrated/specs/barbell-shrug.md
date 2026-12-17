@@ -47,7 +47,7 @@ ACE’s standing shrug page: breathe out on the way up and in on the way down. I
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
+Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
@@ -68,9 +68,11 @@ Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 | Knees soft, not locked or bent: knee | 1.8 to 1.8 | 1.9 to 1.9 | 0 to 8, every frame |
 | Lowering is slower than lifting | 1.6 s down, 0.9 s up | 1.6 s down, 0.9 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 47°/s (clavicle_r, frame 14) | 48°/s (clavicle_r, frame 14) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 47°/s (clavicle_l, frame 13) | 48°/s (clavicle_r, frame 14) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0.7 (forearm in trunk, frame 27) | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

@@ -42,29 +42,31 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
 | Bar stays over the midfoot (cm, + is forward) | -0.0 to 0.0 | -0.0 to 0.0 | -5 to 5, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
-| Knee flexion at the bottom | 123 to 124 | 123 to 123 | peak 110 to 130 |
-| Hip flexion at the bottom (side view: thigh and trunk) | 124 to 125 | 125 to 126 | peak 115 to 135 |
-| Ankle dorsiflexion at the bottom | 31 to 31 | 31 to 32 | peak 20 to 38 |
-| Trunk lean never past 50° | 17 to 34 | 19 to 37 | -5 to 50, every frame |
-| Hip crease at or below the top of the knee at the bottom (cm, hip joint below knee joint) | 1.3 to 1.9 | 0.8 to 1.1 | 0 to 12 at bottom |
-| Standing tall at the top: knee | 1.8 to 1.8 | 1.9 to 1.9 | -5 to 5 at top |
+| Knee flexion at the bottom | 123 to 123 | 123 to 123 | peak 110 to 130 |
+| Hip flexion at the bottom (side view: thigh and trunk) | 123 to 123 | 127 to 127 | peak 115 to 135 |
+| Ankle dorsiflexion at the bottom | 31 to 31 | 31 to 31 | peak 20 to 38 |
+| Trunk lean never past 50° | 17 to 33 | 20 to 37 | -5 to 50, every frame |
+| Hip crease at or below the top of the knee at the bottom (cm, hip joint below knee joint) | 1.4 | 1.2 | 0 to 12 at bottom |
+| Standing tall at the top: knee | 1.8 | 1.9 | -5 to 5 at top |
 | Knees track over the toes (° between knee line and foot line, seen from above) | 0.0 to 0.0 | 0.0 to 0.0 | 0 to 12, every frame |
-| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 5.4 to 5.5 | 5.0 to 5.0 | 0 to 15 at bottom |
+| Knees do not cave in at the bottom (cm the knee sits outside the ankle) | 5.5 to 5.5 | 5.0 | 0 to 15 at bottom |
 | Grip: hands outside the shoulders (grip width / shoulder width) | 1.7 to 1.7 | 1.9 to 1.9 | 1.3 to 2.0, every frame |
 | Bar rests on the upper back (cm gap, cloth included) | 0.7 to 1.0 | 0.6 to 1.0 | -0.8 to 2.0, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.2 s up | 2.0 s down, 1.2 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 257°/s (thigh_l, frame 97) | 254°/s (thigh_r, frame 96) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 272°/s (thigh_l, frame 97) | 265°/s (thigh_l, frame 97) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

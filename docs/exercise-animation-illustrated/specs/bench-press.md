@@ -40,18 +40,18 @@ The woman’s ponytail would hold her head 5 cm off the pad. It is pressed flat 
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
+Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Bar touches the lower chest (cm gap) | 1.6 | 1.7 | 0 to 3 at bottom |
+| Bar touches the lower chest (cm gap) | 1.6 | 1.4 | 0 to 3 at bottom |
 | Touch point from the shoulder joints, towards the feet (cm) | 11 | 11 | 6 to 18 at bottom |
-| Lockout over the shoulder joints (cm, + towards the head) | -0.0 | 0.0 | -4 to 4 at top |
-| Elbows at lockout | 5.0 to 5.0 | 5.0 to 5.0 | 0 to 12 at top |
+| Lockout over the shoulder joints (cm, + towards the head) | -0.0 | -0.0 | -4 to 4 at top |
+| Elbows at lockout | 4.9 to 4.9 | 5.0 to 5.0 | 0 to 12 at top |
 | Bar never over the face (cm towards the head from the shoulder joints) | -11 to 0.1 | -11 to 0.0 | -99 to 3, every frame |
-| Forearms upright at the touch (° from vertical) | 13 to 15 | 14 to 15 | 0 to 20 at bottom |
-| Elbows tucked at the touch (° between upper arm and trunk) | 56 to 57 | 54 to 54 | 45 to 75 at bottom |
-| Upper back on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
+| Forearms upright at the touch (° from vertical) | 13 to 16 | 13 to 14 | 0 to 20 at bottom |
+| Elbows tucked at the touch (° between upper arm and trunk) | 57 to 57 | 55 to 56 | 45 to 75 at bottom |
+| Upper back on the bench (cm) | -0.7 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Hips on the bench (cm) | -0.6 to -0.6 | -0.6 to -0.6 | -1.5 to 1.0, every frame |
 | Head on the bench (cm, hair included) | 0.4 to 0.4 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
@@ -59,12 +59,14 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Knees bent, feet under them | 90 to 90 | 90 to 90 | 75 to 105, every frame |
 | Grip a little wider than the shoulders (grip width / shoulder width) | 1.6 to 1.6 | 1.6 to 1.6 | 1.2 to 1.6, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
-| Bar clears the body elsewhere (cm) | 1.6 to 35 | 1.7 to 38 | -0.5 to 999, every frame |
+| Bar clears the body elsewhere (cm) | 1.6 to 35 | 1.4 to 38 | -0.5 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.3 s up | 2.0 s down, 1.3 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | 0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 123°/s (upperarm_twist_02_r, frame 90) | 129°/s (upperarm_l, frame 89) | at most 400°/s |
+| Nothing goes through the floor (cm) | 0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 121°/s (upperarm_l, frame 90) | 131°/s (upperarm_l, frame 89) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (trunk in bench_pad, frame 5) | 0.6 (trunk in bench_pad, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

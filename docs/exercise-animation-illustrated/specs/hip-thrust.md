@@ -40,29 +40,31 @@ Contreras has the plates touch the floor between reps. In the clip the hips stop
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
+Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Hips fully extended at the top: hip angle | 1.2 to 2.0 | 1.8 to 2.1 | -5 to 8 at top |
-| Shoulders, hips and knees level at the top (° from level) | 2.7 to 3.1 | 0.7 to 1.1 | 0 to 10 at top |
-| Shins upright at the top (° from vertical) | 1.5 to 1.9 | 1.9 to 2.1 | 0 to 10 at top |
-| Knees near a right angle at the top | 95 to 96 | 94 to 94 | 80 to 100 at top |
-| No arching past level: hip angle | 1.2 to 94 | 1.8 to 94 | -8 to 999, every frame |
-| Hips lowered at the bottom: hip angle | 93 to 94 | 94 to 94 | 40 to 100 at bottom |
-| Hips stay off the floor (cm) | 19 to 42 | 14 to 39 | 2 to 999, every frame |
-| Upper back stays on the bench (cm) | -0.6 to -0.3 | -1.0 to -0.3 | -1.5 to 1.5, every frame |
+| Hips fully extended at the top: hip angle | 2.0 | 1.8 | -5 to 8 at top |
+| Shoulders, hips and knees level at the top (° from level) | 2.7 to 2.7 | 0.7 to 1.0 | 0 to 10 at top |
+| Shins upright at the top (° from vertical) | 1.9 | 1.9 | 0 to 10 at top |
+| Knees near a right angle at the top | 96 to 96 | 94 to 94 | 80 to 100 at top |
+| No arching past level: hip angle | 2.0 to 93 | 1.8 to 94 | -8 to 999, every frame |
+| Hips lowered at the bottom: hip angle | 93 to 93 | 94 to 94 | 40 to 100 at bottom |
+| Hips stay off the floor (cm) | 18 to 42 | 13 to 39 | 2 to 999, every frame |
+| Upper back stays on the bench (cm) | -0.4 to -0.1 | -0.8 to -0.1 | -1.5 to 1.5, every frame |
 | Bar pad stays on the hips (cm gap) | -0.7 to -0.1 | -0.7 to -0.1 | -1.5 to 1.0, every frame |
-| Head in line with the spine (° between head and trunk) | 8.3 to 8.3 | 9.5 to 9.5 | 0 to 20, every frame |
+| Head in line with the spine (° between head and trunk) | 8.2 to 8.3 | 9.5 to 9.5 | 0 to 20, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
-| Knees stay over the feet (cm outside the ankle; the shins are upright, so there is no line to compare) | -2.5 to 0.3 | -2.8 to 0.2 | -4 to 6, every frame |
+| Knees stay over the feet (cm outside the ankle; the shins are upright, so there is no line to compare) | -2.4 to 0.3 | -2.8 to 0.2 | -4 to 6, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
 | Lowering is slower than lifting | 1.6 s down, 1.0 s up | 1.6 s down, 1.0 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 92°/s (thigh_twist_01_r, frame 18) | 123°/s (thigh_r, frame 18) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 92°/s (upperarm_twist_01_r, frame 13) | 122°/s (thigh_twist_02_l, frame 18) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (leg in barpad, frame 0) | 0.8 (trunk in bench_pad, frame 30) | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources

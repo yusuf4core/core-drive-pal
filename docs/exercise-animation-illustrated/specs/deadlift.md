@@ -48,34 +48,36 @@ ACE gives no breathing cue for this exercise. These follow the general rule in t
 ## Checks and what the clips measure
 
 <!-- checks:start -->
-Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
+Written by `tools/spec_checks.py`. male: 26 of 26 pass, female: 26 of 26 pass.
 
 | Rule | Male | Female | Must be |
 | --- | --- | --- | --- |
-| Bar stays over the midfoot (cm, + is forward) | -0.0 to 6.9 | 1.3 to 5.8 | -4 to 8, every frame |
-| Bar over the midfoot on the floor (cm) | -0.0 | 1.3 | -2 to 2 at floor |
+| Bar stays over the midfoot (cm, + is forward) | -0.0 to 7.1 | 0.3 to 5.2 | -4 to 8, every frame |
+| Bar over the midfoot on the floor (cm) | -0.0 | 0.3 | -2 to 2 at floor |
 | Plates on the floor at the bottom (cm) | 0.2 | 0.0 | -0.2 to 0.5 at floor |
-| Shins almost touching the bar on the floor (cm gap) | 1.2 | 0.8 | 0.2 to 4 at floor |
-| Bar stays close to the legs (cm gap, cloth included) | 0.9 to 3.5 | 0.8 to 2.8 | 0.0 to 9, every frame |
+| Shins almost touching the bar on the floor (cm gap) | 1.1 | 0.8 | 0.2 to 4 at floor |
+| Bar stays close to the legs (cm gap, cloth included) | 0.8 to 3.4 | 0.8 to 2.5 | 0.0 to 9, every frame |
 | Shoulders over or just in front of the bar on the floor (cm in front) | 7.2 | 7.3 | 0 to 8 at floor |
-| Hips above the knees on the floor (cm) | 5.6 to 6.1 | 6.5 to 6.7 | 5 to 45 at floor |
-| Hips below the shoulders on the floor (cm) | 19 to 20 | 21 to 21 | 10 to 60 at floor |
-| Hips and shoulders rise together until the bar passes the knees (° the trunk angle changes) | 8.5 | 7.4 | at most 15 |
+| Hips above the knees on the floor (cm) | 5.0 | 5.8 | 5 to 45 at floor |
+| Hips below the shoulders on the floor (cm) | 20 to 21 | 21 to 21 | 10 to 60 at floor |
+| Hips and shoulders rise together until the bar passes the knees (° the trunk angle changes) | 8.0 | 7.1 | at most 15 |
 | Arms straight: elbow | 4.5 to 4.6 | 4.6 to 4.7 | 0 to 6, every frame |
-| Standing tall at the top: knee | 1.8 to 1.8 | 1.9 to 1.9 | -5 to 5 at top |
-| Standing tall at the top, no lean back: trunk | 2.6 | 3.6 | -3 to 5 at top |
-| Head in line with the spine (° between head and trunk) | 0.9 to 21 | 0.5 to 19 | 0 to 25, every frame |
+| Standing tall at the top: knee | 1.8 | 1.9 | -5 to 5 at top |
+| Standing tall at the top, no lean back: trunk | 2.5 | 3.6 | -3 to 5 at top |
+| Head in line with the spine (° between head and trunk) | 0.5 to 21 | 0.1 to 19 | 0 to 25, every frame |
 | Feet planted: ankle drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Heels and balls of the feet stay down: ball drift (cm) | 0.0 | 0.0 | at most 0.2 |
 | Knees over the toes while they are bent 20° or more (° from the foot line, seen from above) | 0.0 to 0.0 | 0.0 to 0.0 | 0 to 15, every frame |
-| Hands outside the legs (cm between hand and the side of the leg) | 0.9 to 6.2 | 0.8 to 6.0 | 0.5 to 15, every frame |
+| Hands outside the legs (cm between hand and the side of the leg) | 0.9 to 6.1 | 0.8 to 6.0 | 0.5 to 15, every frame |
 | Hands closed on the bar (cm gap, palm and fingers) | -0.8 to -0.8 | -0.1 to -0.1 | -0.8 to 1.0, every frame |
-| Bar clears the body elsewhere (cm) | 0.9 to 3.5 | 0.8 to 2.8 | -0.5 to 999, every frame |
+| Bar clears the body elsewhere (cm) | 0.8 to 3.4 | 0.8 to 2.5 | -0.5 to 999, every frame |
 | Lowering is slower than lifting | 2.0 s down, 1.5 s up | 2.0 s down, 1.5 s up | down at least as long as up |
 | No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
-| Nothing goes through the floor (cm) | -0.0 | -0.3 | lowest point at or above -0.6 |
-| Smooth: no bone turns faster than 400°/s | 149°/s (clavicle_r, frame 31) | 149°/s (clavicle_r, frame 33) | at most 400°/s |
+| Nothing goes through the floor (cm) | -0.0 | -0.0 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 150°/s (clavicle_r, frame 32) | 151°/s (clavicle_l, frame 33) | at most 400°/s |
 | Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
 ## Sources
