@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   BRAND_FONT_SCRIPTS, needsFallbackFont, allResources, dayLabelName, FALLBACK_LANGUAGE, formatDate, formatNumber, hasKey, interpolate, LANGUAGES, languageResources, monthName, NAMESPACES,
-  pickableLanguages, PSEUDO_LANGUAGE, pseudoLocalise, resolveLanguage, setLanguage, showLanguagePicker, t, translate, translateList, weekdayName,
+  pickableLanguages, PSEUDO_LANGUAGE, pseudoLocalise, resolveLanguage, translatedLabels, setLanguage, showLanguagePicker, t, translate, translateList, weekdayName,
 } from "../src/i18n.ts";
 import { RESOURCES } from "../src/language-files.ts";
 
@@ -71,6 +71,16 @@ describe("translate", () => {
   });
 });
 
+describe("translatedLabels", () => {
+  it("reads each label in the language in use", () => {
+    const phases = translatedLabels(["base", "peak"], "plan:goalPhases.phases");
+    expect({ ...phases }).toEqual({ base: "Base", peak: "Peak" });
+    setLanguage(PSEUDO_LANGUAGE);
+    expect(phases.base.startsWith("[Ɓáš")).toBe(true);
+    setLanguage(FALLBACK_LANGUAGE);
+  });
+});
+
 describe("pseudo-language", () => {
   it("makes every string about 40% longer, with accents, and keeps the slots", () => {
     const p = pseudoLocalise("Log {{count}} glasses of water today");
@@ -79,6 +89,12 @@ describe("pseudo-language", () => {
     const text = "Your plan starts on Monday";
     expect(pseudoLocalise(text).length / text.length).toBeGreaterThanOrEqual(1.35);
     expect(pseudoLocalise(text).length / text.length).toBeLessThanOrEqual(1.5);
+  });
+
+  it("keeps tags for styled words", () => {
+    const p = pseudoLocalise("Your place <b>{{place}}</b> of {{size}}");
+    expect(p).toContain("<b>{{place}}</b>");
+    expect(p.startsWith("[Ýóúŕ")).toBe(true);
   });
 
   it("is made from English (UK), key for key", () => {

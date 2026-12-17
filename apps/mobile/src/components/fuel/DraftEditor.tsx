@@ -7,7 +7,7 @@ import { TextInput, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours } from "@/ui";
 
-const UNIT_LABEL: Record<PortionUnit, string> = { serving: "Servings", g: "Grams", ml: "Millilitres" };
+const UNIT_LABEL: Record<PortionUnit, string> = { get serving() { return tx("screens:fuel.draftEditor.servings"); }, get g() { return tx("screens:fuel.draftEditor.grams"); }, get ml() { return tx("screens:fuel.draftEditor.millilitres"); } };
 const PRESETS: Record<PortionUnit, number[]> = { serving: [0.5, 1, 1.5, 2], g: [50, 100, 150, 200], ml: [100, 250, 330, 500] };
 const MACROS: Array<{ key: MacroKey; label: string; unit: string }> = [
   { key: "kcal", get label() { return tx("screens:fuel.draftEditor.kcal"); }, unit: "" },
@@ -23,7 +23,6 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
   const errors = draftErrors(draft);
   const totals = draftNutrients(draft);
   const source = foodSourceLabel(draft.foodId, draft.kind);
-  const unitWord = draft.unit === "serving" ? (draft.amount === 1 ? "serving" : "servings") : draft.unit;
   const total = draftTotal(draft);
   return (
     <View style={{ gap: space.lg }}>
@@ -39,7 +38,7 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <NumberInput label={draft.unit === "serving" ? tx("screens:fuel.draftEditor.servings") : draft.unit === "g" ? tx("screens:fuel.draftEditor.grams") : tx("screens:fuel.draftEditor.millilitres")} value={draft.amount} onCommit={(n) => onChange(setAmount(draft, n))} width={96} invalid={!!errors.amount} />
-          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{unitWord}{draft.unit === "serving" ? tx("screens:fuel.draftEditor.of", { spaceUnits: spaceUnits(draft.servingLabel) }) : ""}</Text>
+          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{draft.unit === "serving" ? tx("screens:fuel.draftEditor.servingsOf", { count: draft.amount, size: spaceUnits(draft.servingLabel) }) : draft.unit}</Text>
         </View>
         {total && !errors.amount ? <Text variant="label" tone="muted" accessibilityLiveRegion="polite">{total}</Text> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -56,7 +55,7 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
           {MACROS.map((m) => (
             <View key={m.key} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: space.xs }}>
               <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>{m.label}</Text>
-              <NumberInput label={`${m.label}${m.unit ? tx("screens:fuel.draftEditor.inGrams") : ""}`} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
+              <NumberInput label={m.unit ? tx("screens:fuel.draftEditor.inGrams", { label: m.label }) : m.label} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
             </View>
           ))}
         </View>

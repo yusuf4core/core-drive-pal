@@ -64,7 +64,7 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }
                 <TextField label={tx("screens:progress.bestLiftsForm.reps")} accessibilityLabel={tx("screens:progress.bestLiftsForm.reps2", { label: chosen.label })} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder={tx("screens:progress.bestLiftsForm.n1To10")} maxLength={2} {...field(i * 2 + 1)} />
               </View>
             </View>
-            {chosen.estimate ? <Text variant="caption" tone="muted">{line ?? chosen.estimate} {" "}{tx("screens:progress.bestLiftsForm.aRoughGuideNotA")}</Text> : null}
+            {chosen.estimate ? <Text variant="caption" tone="muted">{tx("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: line ?? chosen.estimate })}</Text> : null}
           </View>
         );
       })}

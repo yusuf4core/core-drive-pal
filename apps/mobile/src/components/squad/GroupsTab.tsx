@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n";
+import { listParts, t } from "@/lib/i18n";
 import type { GroupSummary } from "@4core/api";
 import { groupSize } from "@4core/core/groups";
 import { router } from "expo-router";
@@ -80,7 +80,7 @@ function GroupRow({ group: g }: { group: GroupSummary }) {
       <GroupDot colour={g.colour} name={g.name} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{g.name}</Text>
-        <Text variant="caption" tone="muted">{groupSize(g.members)}{g.role === "owner" ? t("screens:squad.groupsTab.youRunIt") : ""}</Text>
+        <Text variant="caption" tone="muted">{listParts([groupSize(g.members), g.role === "owner" && t("screens:squad.groupsTab.youRunIt")])}</Text>
         {g.leaderName ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             <Crown size={13} color={c.accentText} />
@@ -104,7 +104,7 @@ function Invite({ group: g }: { group: GroupSummary }) {
         <GroupDot colour={g.colour} name={g.name} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong">{g.name}</Text>
-          <Text variant="caption" tone="muted">{g.invitedBy ? t("screens:squad.groupsTab.askedYouIn", { invitedBy: g.invitedBy }) : t("screens:squad.groupsTab.youReInvited")} · {groupSize(g.members)}</Text>
+          <Text variant="caption" tone="muted">{listParts([g.invitedBy ? t("screens:squad.groupsTab.askedYouIn", { invitedBy: g.invitedBy }) : t("screens:squad.groupsTab.youReInvited"), groupSize(g.members)])}</Text>
         </View>
       </View>
       {g.description ? <Text tone="muted">{g.description}</Text> : null}

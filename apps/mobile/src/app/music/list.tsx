@@ -43,7 +43,7 @@ function PlaylistList() {
   };
   const label = (p: Playlist, provider: MusicProvider) => {
     const plays = provider === active && canControl(music) && !isPlaceholderLink(provider === "spotify" ? p.spotify : p.appleMusic);
-    return plays ? "Play" : provider === "spotify" ? spotifyLinkLabel(true) : tx("screens:music.list.openIn", { value: PROVIDER_LABELS[provider] });
+    return plays ? tx("screens:music.list.play") : provider === "spotify" ? spotifyLinkLabel(true) : tx("screens:music.list.openIn", { value: PROVIDER_LABELS[provider] });
   };
 
   return (

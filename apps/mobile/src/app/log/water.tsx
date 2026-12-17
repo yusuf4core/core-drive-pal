@@ -36,7 +36,7 @@ export default function WaterSheet() {
     <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={text ? tx("screens:log.water.add", { value: oz ? tx("screens:log.water.typedFlOz", { value: Number(text) || 0 }) : tx("screens:log.water.typedMl", { value: Math.round(ml) || 0 }) }) : tx("screens:log.water.add2")} onPress={() => add(Math.round(ml))} disabled={!text} />}>
       <View>
         <Text variant="display">{fmt.liquidTotal(total)}</Text>
-        <Text tone="muted">{tx("screens:log.water.of")}{" "}{fmt.liquidTotal(cores?.targets.waterMl ?? 0)} {" "}{tx("screens:log.water.today")}{canMl > 0 ? tx("screens:log.water.includingFrom4coreCans", { liquid: fmt.liquid(canMl) }) : ""}</Text>
+        <Text tone="muted">{canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.liquidTotal(cores?.targets.waterMl ?? 0), liquid: fmt.liquid(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.liquidTotal(cores?.targets.waterMl ?? 0) })}</Text>
       </View>
       <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

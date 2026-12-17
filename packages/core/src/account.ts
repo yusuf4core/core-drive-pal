@@ -64,8 +64,7 @@ export function deletionAlertText(x: { userId: string; step: DeletionStep; error
 export function exportSummary(data: { tables: Record<string, readonly unknown[]>; files: readonly unknown[] }): string {
   const rows = Object.values(data.tables).reduce((n, t) => n + t.length, 0);
   const records = tx("common:account.record", { count: rows, rows: rows.toLocaleString(locale()) });
-  const files = data.files.length === 0 ? "" : tx("common:account.andPhoto", { count: data.files.length });
-  return `${records}${files}`;
+  return data.files.length === 0 ? records : tx("common:account.recordsAndPhotos", { records, count: data.files.length });
 }
 
 export type ConsentKind = "terms" | "privacy" | "health_data" | "marketing" | "analytics";

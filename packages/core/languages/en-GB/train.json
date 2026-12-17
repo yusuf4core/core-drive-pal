@@ -5,7 +5,18 @@
     "upperBackAndLats": "Upper back and lats",
     "lowerBack": "Lower back",
     "innerThighs": "Inner thighs",
-    "outerHips": "Outer hips"
+    "outerHips": "Outer hips",
+    "chest": "Chest",
+    "trapezius": "Traps",
+    "biceps": "Biceps",
+    "triceps": "Triceps",
+    "forearm": "Forearms",
+    "abs": "Abs",
+    "obliques": "Obliques",
+    "gluteal": "Glutes",
+    "quadriceps": "Quads",
+    "hamstring": "Hamstrings",
+    "calves": "Calves"
   },
   "trainingHistory": {
     "upperA": "Upper A",
@@ -66,11 +77,25 @@
     "assistance": "{{w}} assistance",
     "km": "{{value}}:{{padStart}} /km",
     "fastest1Km": "Fastest 1 km · {{replace}}",
-    "fastest5Km": "Fastest 5 km · {{duration}}"
+    "fastest5Km": "Fastest 5 km · {{duration}}",
+    "unitWords": {
+      "metres": "m",
+      "minutes": "min",
+      "rounds": "rounds",
+      "calories": "cal"
+    },
+    "unitLabels": {
+      "metres": "Metres",
+      "minutes": "Minutes",
+      "rounds": "Rounds",
+      "calories": "Calories"
+    }
   },
   "cardioEntry": {
     "easyRun5Km": "Easy run 5 km",
-    "n30Min": "30 min"
+    "n30Min": "30 min",
+    "dayLabel": "Wed",
+    "name": "Easy run"
   },
   "activitySources": {
     "googleHealth": "Google Health",
@@ -109,7 +134,12 @@
     "done2": "{{label}} done: {{gpsDistance}} {{unit}}",
     "km": "{{value}} km",
     "splitMile": "Mile {{n}}",
-    "splitKm": "Km {{n}}"
+    "splitKm": "Km {{n}}",
+    "status": {
+      "recording": "Recording",
+      "paused": "Paused",
+      "auto-paused": "Auto-paused"
+    }
   },
   "activities": {
     "easy": "Easy",
@@ -183,7 +213,19 @@
     "dayAWeekAboutMinA_one": "{{count}} day a week, about {{avgMinutes}} min a session.",
     "dayAWeekAboutMinA_other": "{{count}} days a week, about {{avgMinutes}} min a session.",
     "dayAWeekNone_one": "{{count}} day a week.",
-    "dayAWeekNone_other": "{{count}} days a week."
+    "dayAWeekNone_other": "{{count}} days a week.",
+    "muscles": {
+      "chest": "Chest",
+      "back": "Back",
+      "shoulders": "Shoulders",
+      "biceps": "Biceps",
+      "triceps": "Triceps",
+      "quads": "Quads",
+      "hamstrings": "Hamstrings",
+      "glutes": "Glutes",
+      "calves": "Calves",
+      "core": "Abs"
+    }
   },
   "strengthStandards": {
     "squatBenchPressAndDeadlift": "Squat, bench press and deadlift",
@@ -197,7 +239,18 @@
     "barbellRow": "Barbell row",
     "hipThrust": "Hip thrust",
     "barbellCurl": "Barbell curl",
-    "closeGripBench": "Close-grip bench"
+    "closeGripBench": "Close-grip bench",
+    "levels": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced",
+      "elite": "Elite"
+    },
+    "squat": "Squat",
+    "deadlift": "Deadlift",
+    "pullUp": "Pull-up",
+    "sourcesBodyweight": "Bodyweight",
+    "sourcesAge": "Age"
   },
   "exerciseProgress": {
     "heaviestWeight": "Heaviest weight",
@@ -277,7 +330,13 @@
     "reps": "{{best}} reps",
     "n1SetDone_one": "1 set done",
     "n1SetDone_other": "{{count}} sets done",
-    "prLine": "{{name}} {{value}}"
+    "prLine": "{{name}} {{value}}",
+    "inputs": {
+      "band": "Band",
+      "bodyweight": "Bodyweight",
+      "reps": "Reps",
+      "seconds": "Seconds"
+    }
   },
   "customExercises": {
     "weightAndReps": "Weight and reps",
@@ -358,7 +417,9 @@
     "enterAWeightInKg": "Enter a weight in kg.",
     "enter1ToReps": "Enter 1 to {{MAX_REPS_FOR_1RM}} reps.",
     "volumeBasisNote": "Based on your training, not a strength test",
-    "notEnoughData": "Log 2 weeks of training to see this"
+    "notEnoughData": "Log 2 weeks of training to see this",
+    "behind": "Behind",
+    "trained": "Trained"
   },
   "exerciseLibrary": {
     "repsKgHelp": "{{reps}} reps · {{weightKg}} kg help",
@@ -457,7 +518,15 @@
     "aWarmUp": "A warm-up",
     "notCounted": "Not counted",
     "halfSetsAreRoundedSo": "Half sets are rounded, so you may see “about”.",
-    "title": "How this is worked out"
+    "title": "How this is worked out",
+    "no": "No",
+    "yes": "Yes",
+    "energy": "Energy",
+    "performance": "Performance",
+    "hydration": "Hydration",
+    "recovery": "Recovery",
+    "streak": "Streak",
+    "leagues": "Leagues"
   },
   "music": {
     "legDay": "Leg day",
@@ -465,7 +534,10 @@
     "longRun": "Long run",
     "fightCampRounds": "Fight camp rounds",
     "appleMusic": "Apple Music",
-    "n4core": "4Core {{name}}"
+    "n4core": "4Core {{name}}",
+    "upper": "Upper",
+    "intervals": "Intervals",
+    "recovery": "Recovery"
   },
   "musicPlayer": {
     "spotify": "Spotify",
@@ -509,6 +581,11 @@
     "n1SetSoFarNext": "1 set so far. Next one in a month.",
     "setsOver": "{{days}} sets over {{monthsBetween}}.",
     "month_one": "{{count}} month",
-    "month_other": "{{count}} months"
+    "month_other": "{{count}} months",
+    "poses": {
+      "front": "Front",
+      "side": "Side",
+      "back": "Back"
+    }
   }
 }

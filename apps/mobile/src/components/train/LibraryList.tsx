@@ -10,7 +10,7 @@ import { useCustomExercises } from "@/data/library";
 import { nextPage, PAGE_SIZE } from "@/lib/paging";
 import { ChevronRight, Chip, radius, space, Text, TextField, useColours } from "@/ui";
 
-const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? t("exercises:equipment.other");
 
 type Filter = { muscle: MuscleGroup | "all"; equipment: EquipmentType | "all"; movement: MovementPattern | "all" };
 
@@ -57,7 +57,7 @@ export function LibraryList({ onPick, picking = false, more = 0 }: { onPick: (ex
         >
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="bodyStrong">{ex.name}</Text>
-            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, countedIn(ex), musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
+            <Text variant="caption" tone="muted">{[ex.custom ? t("screens:train.libraryList.yours") : null, countedIn(ex), musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
           </View>
           {picking ? <Plus size={18} color={c.accentText} /> : <ChevronRight size={18} color={c.textMuted} />}
         </Pressable>

@@ -31,7 +31,7 @@ export function CoreRings({ values, size = 240, settled = true }: Props) {
           <HexTrack key={key} radius={radii[i]!} centreX={centre} centreY={centre} stroke={stroke} colour={c.core[key]} value={values[key]} delay={i * 90} settled={settled} />
         ))}
       </Svg>
-      <RingLabel radius={radii[radii.length - 1]!} stroke={stroke} lines={[{ text: `${closed}/4`, variant: "title" }, { text: "closed", variant: "caption", tone: "muted" }]} />
+      <RingLabel radius={radii[radii.length - 1]!} stroke={stroke} lines={[{ text: t("screens:components.coreRings.count", { closed }), variant: "title" }, { text: t("screens:components.coreRings.closed"), variant: "caption", tone: "muted" }]} />
     </View>
   );
 }

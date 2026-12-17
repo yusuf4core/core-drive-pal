@@ -139,9 +139,20 @@ function find(lang: string, ns: string, path: readonly string[]): unknown {
   return node;
 }
 
+// The language files never change while running, so a plain key's text is found once per language.
+const found = new Map<string, unknown>();
+
 function lookup(lang: string, key: string, params: Params | undefined): unknown {
-  const [ns, path] = splitKey(key);
   const count = params?.["count"];
+  if (typeof count !== "number") {
+    const at = `${lang}|${key}`;
+    if (found.has(at)) return found.get(at);
+    const [ns, path] = splitKey(key);
+    const value = find(lang, ns, path);
+    found.set(at, value);
+    return value;
+  }
+  const [ns, path] = splitKey(key);
   if (typeof count === "number" && path.length) {
     const last = path[path.length - 1]!;
     const head = path.slice(0, -1);
@@ -227,6 +238,16 @@ export function t(key: string, params?: Params): string {
 }
 
 /** A list of lines in the language in use. */
+/**
+ * Labels by code, read in the language in use each time: translatedLabels(["base", "peak"], "plan:goalPhases.phases")
+ * gives { base, peak } that read "plan:goalPhases.phases.base" and "…peak".
+ */
+export function translatedLabels<K extends string>(codes: readonly K[], prefix: string): Record<K, string> {
+  const out = {} as Record<K, string>;
+  for (const code of codes) Object.defineProperty(out, code, { get: () => t(`${prefix}.${code}`), enumerable: true });
+  return out;
+}
+
 export function tList(key: string): string[] {
   return translateList(active, key);
 }
@@ -296,12 +317,13 @@ const ACCENTS: Record<string, string> = {
 };
 const PAD = " ·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙·∙";
 
-/** A string in the pseudo-language: accented, about 40% longer, in brackets. Slots like {{name}} are kept. */
+/** A string in the pseudo-language: accented, about 40% longer, in brackets. Slots like {{name}} and tags like <b> are kept. */
 export function pseudoLocalise(text: string): string {
   if (!text) return text;
-  const parts = text.split(/(\{\{[^{}]*\}\})/);
-  const accented = parts.map((p) => (p.startsWith("{{") ? p : p.replace(/[A-Za-z]/g, (ch) => ACCENTS[ch] ?? ch))).join("");
-  const letters = parts.filter((p) => !p.startsWith("{{")).join("").length;
+  const parts = text.split(/(\{\{[^{}]*\}\}|<\/?\w+>)/);
+  const kept = (p: string) => p.startsWith("{{") || /^<\/?\w+>$/.test(p);
+  const accented = parts.map((p) => (kept(p) ? p : p.replace(/[A-Za-z]/g, (ch) => ACCENTS[ch] ?? ch))).join("");
+  const letters = parts.filter((p) => !kept(p)).join("").length;
   const extra = Math.max(1, Math.round(letters * 0.4) - 2);
   return `[${accented}${PAD.slice(0, extra)}]`;
 }

@@ -12,7 +12,7 @@ import { useWorkoutHistory } from "@/data/train";
 import { useFormat } from "@/lib/units";
 import { Button, Card, EmptyState, space, Text, useColours, useToast } from "@/ui";
 
-const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? "Other";
+const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other");
 
 /** One exercise: the muscles it works, how to do it, and your history with it. */
 export default function ExerciseScreen() {
@@ -39,7 +39,7 @@ export default function ExerciseScreen() {
   }
   const muscles = musclesWorked(ex);
   const how = howTo(ex);
-  const kind = ex.unit ? { metres: "Distance", minutes: "Minutes", rounds: "Rounds", calories: "Calories" }[ex.unit] : ex.assisted ? "Assisted" : ex.trackingType === "bodyweight" ? "Bodyweight" : ex.trackingType === "time" ? "Time" : ex.type === "cardio" ? "Cardio" : t("screens:library.id.weightAndReps");
+  const kind = ex.unit ? t(`screens:library.id.kinds.${ex.unit}`) : ex.assisted ? t("screens:library.id.kinds.assisted") : ex.trackingType === "bodyweight" ? t("screens:library.id.kinds.bodyweight") : ex.trackingType === "time" ? t("screens:library.id.kinds.time") : ex.type === "cardio" ? t("screens:library.id.kinds.cardio") : t("screens:library.id.weightAndReps");
 
   const confirmDelete = () =>
     Alert.alert(t("screens:library.id.delete", { name: ex.name }), t("screens:library.id.pastWorkoutsKeepTheirSets"), [

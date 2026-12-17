@@ -1,4 +1,4 @@
-import { t as tx } from "@/lib/i18n";
+import { listParts, t as tx } from "@/lib/i18n";
 import { describeComparison } from "@4core/core/share";
 import {
   exerciseMeta,
@@ -267,7 +267,7 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
               <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.ofSetDoneOpensIt", { count: e.sets.length, name: e.name, d })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{e.sets.length} {e.sets.length === 1 ? "set" : "sets"} · {targetText(e.targetReps, e.exerciseId, e.name)}</Text>
+                  <Text variant="caption" tone="muted">{tx("screens:logger.index.setsTarget", { count: e.sets.length, target: targetText(e.targetReps, e.exerciseId, e.name) })}</Text>
                 </View>
                 <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
               </Pressable>
@@ -361,6 +361,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const barbell = exerciseMeta(e.exerciseId, e.name)?.equipment === "barbell";
   const shownWeight = weightValue(s.weightKg, unit, 2);
   const plates = barbell && s.weightKg > 0 && s.setType !== "warmup" ? platesPerSide(weightValue(s.weightKg, unit, 2), prefs.barWeight, unit) : null;
+  const platesText = plates ? (plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })) : "";
   const rStep = repStep(e.exerciseId, e.name);
   const active = w.activeSetId === s.id;
   const index = e.sets.findIndex((x) => x.id === s.id);
@@ -369,8 +370,10 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   return (
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
-        {s.setType === "warmup" ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.setOf", { setLabel: setLabel(e, index), working })}
-        {resting !== null ? tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }) : ""}
+        {listParts([
+          s.setType === "warmup" ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.setOf", { setLabel: setLabel(e, index), working }),
+          resting !== null && tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }),
+        ])}
       </Text>
       <View style={{ flexDirection: "row", gap: space.md }}>
         {labels.weight ? (
@@ -385,8 +388,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
-          {plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })}
-          {plates.leftover > 0 ? tx("screens:logger.index.short", { leftover: plates.leftover, unit }) : ""}
+          {plates.leftover > 0 ? tx("screens:logger.index.short", { plates: platesText, leftover: plates.leftover, unit }) : platesText}
         </Text>
       ) : null}
       {active ? (
@@ -480,7 +482,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" style={{ opacity: s.done ? 0.75 : 1 }}>{e.pickWeight && s.weightKg <= 0 && !s.done ? tx("screens:logger.index.pickAWeight", { targetText: targetText(String(s.reps), e.exerciseId, e.name) }) : setText(s, e.exerciseId, e.name, unit)}</Text>
         {warm ? <Text variant="caption" tone="muted">{tx("screens:logger.index.warmUpNotCounted")}</Text> : null}
-        {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)} {" "}{tx("screens:logger.index.set3")}{s.restSeconds !== undefined ? tx("screens:logger.index.rest", { clock: formatClock(s.restSeconds) }) : ""}</Text> : null}
+        {secs !== null ? <Text variant="caption" tone="muted">{s.restSeconds !== undefined ? tx("screens:logger.index.setRestTime", { clock: formatClock(secs), rest: formatClock(s.restSeconds) }) : tx("screens:logger.index.setClock", { clock: formatClock(secs) })}</Text> : null}
         {active ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
       </View>
       {w.view === "list" && isFocus && !s.done && !active ? (
@@ -601,7 +603,7 @@ function FinishSummary({ f }: { f: Finished }) {
         {stat("Duration", tx("screens:logger.index.min", { durationMin: summary.durationMin }))}
         {stat("Sets", credit.planned ? tx("screens:logger.index.of", { sets: summary.sets, planned: credit.planned }) : String(summary.sets))}
         {summary.volumeKg > 0 && stat("Volume", formatTonnage(summary.volumeKg, units.weight))}
-        {stat(tx("screens:logger.index.xpEarned"), xp === null ? "Syncing" : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
+        {stat(tx("screens:logger.index.xpEarned"), xp === null ? tx("screens:logger.index.syncing") : tx("screens:logger.index.xp", { xp }), true, f.xpEarned === null ? undefined : tx("screens:logger.index.xpEarned2", { xpEarned: f.xpEarned }))}
       </View>
       {summary.warmups > 0 ? <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:logger.index.n1WarmUpSet", { count: summary.warmups })} {" "}{tx("screens:logger.index.notCounted")}</Text> : null}
 

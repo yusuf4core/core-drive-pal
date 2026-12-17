@@ -1,13 +1,13 @@
 // Progress photos: front, side and back poses, grouped by day, compared with bodyweight and key lifts underneath,
 // and a monthly reminder. Copy talks about consistency and numbers, never appearance.
-import { t } from "./i18n.ts";
+import { t, translatedLabels } from "./i18n.ts";
 import { bestLifts, type MapSet } from "./muscle-map.ts";
 import type { Sex } from "./goals.ts";
 import type { StandardLift } from "./strength-standards.ts";
 
 export const POSES = ["front", "side", "back"] as const;
 export type Pose = (typeof POSES)[number];
-export const POSE_LABELS: Record<Pose, string> = { front: "Front", side: "Side", back: "Back" };
+export const POSE_LABELS: Record<Pose, string> = translatedLabels(POSES, "train:progressPhotos.poses");
 /** How to line the photo up with the outline. About position only. */
 export const POSE_HINTS: Record<Pose, string> = {
   get front() { return t("train:progressPhotos.faceTheCameraFeetHip"); },

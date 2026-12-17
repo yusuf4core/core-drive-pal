@@ -1,11 +1,16 @@
 // Goal plans: the timing. An event date is worked back into base, build, peak and taper weeks (Monday to Sunday).
 // The taper is pinned to the event. When a week is missed the plan repeats it, and the lost week comes off the
 // longest phase still ahead. Pure: dates are YYYY-MM-DD, today is passed in.
-import { t, locale } from "./i18n.ts";
+import { t, formatDate } from "./i18n.ts";
 
 export const PHASES = ["base", "build", "peak", "taper"] as const;
 export type Phase = (typeof PHASES)[number];
-export const PHASE_LABELS: Record<Phase, string> = { base: "Base", build: "Build", peak: "Peak", taper: "Taper" };
+export const PHASE_LABELS: Record<Phase, string> = {
+  get base() { return t("plan:goalPhases.phases.base"); },
+  get build() { return t("plan:goalPhases.phases.build"); },
+  get peak() { return t("plan:goalPhases.phases.peak"); },
+  get taper() { return t("plan:goalPhases.phases.taper"); },
+};
 
 export const MIN_EVENT_DAYS = 14;
 export const MAX_EVENT_DAYS = 364;
@@ -40,7 +45,7 @@ export function mondayOf(date: string): string {
 }
 /** "8 Feb". */
 export function shortDate(date: string): string {
-  return new Date(toUtc(date)).toLocaleDateString(locale(), { day: "numeric", month: "short", timeZone: "UTC" });
+  return formatDate(new Date(toUtc(date)), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 /** Why an event date cannot be used, or null when it can. */
@@ -187,7 +192,7 @@ export function weeksText(n: number): string {
  * "Build, 6 weeks to go", "Taper, event week". The weeks count this one, so they are the weeks left in the phase bar.
  */
 export function phaseLine(phase: Phase, weeksToGo: number): string {
-  return `${PHASE_LABELS[phase]}, ${weeksToGo <= 1 ? t("plan:goalPhases.eventWeek") : t("plan:goalPhases.toGo", { weeksText: weeksText(weeksToGo) })}`;
+  return weeksToGo <= 1 ? t("plan:goalPhases.phaseEventWeek", { phase: PHASE_LABELS[phase] }) : t("plan:goalPhases.phaseToGo", { phase: PHASE_LABELS[phase], weeksText: weeksText(weeksToGo) });
 }
 
 /** What changed after missed weeks, in plain words. Null when last week went to plan. */

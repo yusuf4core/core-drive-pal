@@ -23,13 +23,13 @@ export const SHARE_CARD_IDS = ["summary", "route", "exercises", "muscles", "pers
 export type ShareCardId = (typeof SHARE_CARD_IDS)[number];
 export const SHARE_CARD_LABELS: Record<ShareCardId, string> = {
   get summary() { return t("share:shareCards.summary"); },
-  route: "Route",
-  exercises: "Exercises",
+  get route() { return t("share:shareCards.route"); },
+  get exercises() { return t("share:shareCards.exercises"); },
   get muscles() { return t("share:shareCards.muscleMap"); },
-  perspective: "Perspective",
+  get perspective() { return t("share:shareCards.perspective"); },
   get cores() { return t("share:shareCards.n4Cores"); },
-  photo: "Photo",
-  sticker: "Sticker",
+  get photo() { return t("share:shareCards.photo"); },
+  get sticker() { return t("share:shareCards.sticker"); },
 };
 
 /** The sign-off at the foot of every card: these words, then the 4Core logo, with the tagline under them. */
@@ -156,7 +156,7 @@ export function cardioLabel(activity: string | null | undefined, isCardio: boole
   if (!isCardio) return null;
   if (!activity) return "Run";
   if (activity === "run" || activity === "walk" || activity === "ride" || activity === "hike" || activity === "swim-open") return gpsKind(activity as GpsKind).label;
-  return activityById(activity)?.label ?? "Session";
+  return activityById(activity)?.label ?? t("share:shareCards.session");
 }
 
 export type ShareInput = {
@@ -268,15 +268,17 @@ export function oneOnOneShare(r: { metric: OneOnOneMetric; outcome: OneOnOneOutc
  * A training-together session, as a member would share it: what it was, how many trained, and each person's activity
  * with their time and distance. Only the member is named: everyone else is "Friend". No routes, and nothing from Strava.
  */
-export type TogetherShare = { firstName: string | null; date: string | null; eyebrow: string; title: string; rows: Array<{ who: string; activity: string; value: string }>; more: number; body: string };
+export type TogetherShare = { firstName: string | null; date: string | null; eyebrow: string; title: string; rows: Array<{ me: boolean; who: string; activity: string; value: string }>; more: number; body: string };
 
 export const TOGETHER_SHARE_ROWS = 4;
 
 export function togetherShare(r: { rows: readonly SummaryRow[]; date: string | null; unit: "km" | "mi" }, who: { firstName: string | null | undefined; age: number }): TogetherShare {
   const lines = summaryLines(r.rows, r.unit);
   const mine = r.rows.find((x) => x.me);
-  const shown = lines.slice(0, TOGETHER_SHARE_ROWS).map((l) => ({
-    who: l.name === t("common:people.you") ? "Me" : "Friend",
+  // summaryLines puts your own row first.
+  const shown = lines.slice(0, TOGETHER_SHARE_ROWS).map((l, i) => ({
+    me: i === 0 && !!mine,
+    who: i === 0 && mine ? t("share:shareCards.me") : t("share:shareCards.friend"),
     activity: l.activity,
     value: l.note === t("squad:together.trackedOnStrava") ? t("share:shareCards.logged") : (l.note ?? [l.time, l.distance].filter(Boolean).join(" · ")),
   }));

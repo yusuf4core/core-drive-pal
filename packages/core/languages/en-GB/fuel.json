@@ -43,7 +43,13 @@
     "overByKj": "Over by {{energyValue}} kJ",
     "overByKcal": "Over by {{energyValue}} kcal",
     "energyFills": "Calories and protein fill your Energy core.",
-    "sleep": "{{hours}}h {{minutes}}m"
+    "sleep": "{{hours}}h {{minutes}}m",
+    "status": {
+      "done": "Done",
+      "planned": "Planned",
+      "rest": "Rest",
+      "good": "Good"
+    }
   },
   "portion": {
     "serving_one": "{{portion}} serving",

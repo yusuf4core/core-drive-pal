@@ -1,6 +1,6 @@
 // The moderation queue, for admins only (the database refuses anyone else): what AI moderation held back and what
 // members reported, with dismiss, delete, warn and suspend, and a log of every action.
-import { t } from "@/lib/i18n";
+import { listParts, t } from "@/lib/i18n";
 import type { QueueItem } from "@4core/api";
 import { confirmAction, heldRepeatLabel, itemWords, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
@@ -12,7 +12,8 @@ import { useHeldPhoto, useIsAdmin, useModerate, useModerationLog, useModerationQ
 import { Button, Card, ChevronLeft, EmptyState, Header, IconButton, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
 import { Image } from "expo-image";
 
-const KIND: Record<string, string> = { get message() { return t("screens:settings.moderation.message"); }, post: "Post", comment: "Comment", group: "Group", photo: "Photo", member: "Member" };
+const KINDS = ["message", "post", "comment", "group", "photo", "member"];
+const kindName = (kind: string) => (KINDS.includes(kind) ? t(`screens:settings.moderation.kinds.${kind}`) : kind);
 
 export default function Moderation() {
   const c = useColours();
@@ -76,7 +77,7 @@ function Item({ x }: { x: QueueItem }) {
     <Card style={{ padding: space.lg, gap: space.md, borderWidth: x.urgent ? 2 : 0, borderColor: c.danger }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexWrap: "wrap" }}>
         {x.urgent ? <ShieldAlert size={18} color={c.danger} /> : null}
-        <Text variant="label">{x.source === "held" ? t("screens:settings.moderation.held") : x.reports > 1 ? t("screens:settings.moderation.reports", { reports: x.reports }) : t("screens:settings.moderation.reported")} · {KIND[x.kind] ?? x.kind}</Text>
+        <Text variant="label">{listParts([x.source === "held" ? t("screens:settings.moderation.held") : x.reports > 1 ? t("screens:settings.moderation.reports", { reports: x.reports }) : t("screens:settings.moderation.reported"), kindName(x.kind)])}</Text>
         {x.source === "held" && heldRepeatLabel(x.repeats) ? <Text variant="label" tone="danger">{heldRepeatLabel(x.repeats)}</Text> : null}
         <Text variant="caption" tone="muted">{postedAgo(x.at, Date.now())}</Text>
       </View>
@@ -95,9 +96,11 @@ function Item({ x }: { x: QueueItem }) {
       ) : null}
       {photo.data ? <Image source={{ uri: photo.data }} style={{ width: "100%", aspectRatio: 1, borderRadius: radius.inner }} contentFit="contain" accessibilityLabel={t("screens:settings.moderation.heldPhoto")} /> : null}
       <Text variant="caption" tone="muted">
-        {x.memberName ? `${x.memberName}${x.memberUsername ? ` @${x.memberUsername}` : ""}` : t("screens:settings.moderation.accountDeleted")}
-        {x.warnings ? t("screens:settings.moderation.warning", { count: x.warnings }) : ""}
-        {x.suspendedUntil ? t("screens:settings.moderation.suspended") : ""}
+        {listParts([
+          x.memberName ? (x.memberUsername ? t("screens:settings.moderation.nameUsername", { name: x.memberName, username: x.memberUsername }) : x.memberName) : t("screens:settings.moderation.accountDeleted"),
+          x.warnings ? t("screens:settings.moderation.warning", { count: x.warnings }) : null,
+          x.suspendedUntil ? t("screens:settings.moderation.suspended") : null,
+        ])}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {QUEUE_ACTIONS.filter((q) => q.id !== "delete" || canDelete).filter((q) => q.id === "dismiss" || x.memberId || q.id === "delete").map((q) => (

@@ -167,7 +167,7 @@ export default function TrainScreen() {
         <EmptyState icon={<HistoryIcon size={40} color={c.accentText} />} title={t("screens:tabs.train.noWorkoutsYet")} body={t("screens:tabs.train.finishYourFirstSessionAnd")} action={{ label: t("screens:tabs.train.viewPlan"), onPress: () => setSegment("plan") }} />
       ) : (
         <>
-          <SectionLabel right={<Text variant="caption" tone="muted">{rows.length} {rows.length === 1 ? "workout" : "workouts"}</Text>}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
+          <SectionLabel right={<Text variant="caption" tone="muted">{t("screens:tabs.train.workoutCount", { count: rows.length })}</Text>}>{t("screens:tabs.train.pastWorkouts")}</SectionLabel>
           {rows.map((r) => (
             <Card key={r.id} onPress={() => router.push({ pathname: "/workout/[id]", params: { id: r.id } })} accessibilityLabel={`${r.title}, ${r.detail}${r.volume ? `, ${r.volume}` : ""}${r.prs ? `, ${r.prs}` : ""}`} style={{ padding: space.lg, gap: space.xs }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -234,7 +234,7 @@ function TodayCard({ next }: { next: NonNullable<ReturnType<typeof nextUpSession
               <Text variant="data" style={{ color: immersive.dim, fontSize: 14 }}>{e.sets} × {exerciseById(e.id)?.unit ? targetText(e.reps, e.id, e.name) : e.reps}</Text>
             </View>
           ))}
-          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: immersive.muted }}>+ {day.exercises.length - 3} {" "}{t("screens:tabs.train.more")}</Text> : null}
+          {day.exercises.length > 3 ? <Text variant="caption" style={{ color: immersive.muted }}>{t("screens:tabs.train.moreCount", { count: day.exercises.length - 3 })}</Text> : null}
         </View>
       )}
       <Button label={t("screens:tabs.train.viewSession")} onPress={open} />

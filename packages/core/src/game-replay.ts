@@ -11,7 +11,7 @@
 // (scoring.ts). A settled event goes only when the member deletes the log behind it. Badges are never taken back.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
-import { t as tx } from "./i18n.ts";
+import { t as tx, translatedLabels } from "./i18n.ts";
 import { oneOnOneAwards, type OneOnOneOutcome } from "./one-on-one.ts";
 import { togetherAwards, type TogetherWorkout } from "./together.ts";
 import { earnsXp } from "./activity-sources.ts";
@@ -199,7 +199,7 @@ type Step =
   | { kind: "award"; at: number; order: 4; item: SocialAward };
 
 /** What the 4 Cores for a day are worked out from. */
-const CORE_NAMES: Record<CoreId, string> = { energy: "Energy", performance: "Performance", hydration: "Hydration", recovery: "Recovery" };
+const CORE_NAMES: Record<CoreId, string> = translatedLabels(["energy", "performance", "hydration", "recovery"], "game:game.cores");
 
 export function replayGame(input: ReplayInput): GameSnapshot {
   const steps: Step[] = [

@@ -42,13 +42,13 @@ const list = (xs: string[]) => (xs.length > 1 ? tx("train:howWorkedOut.and", { x
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const ABOUT: Record<HowTopic, string> = {
-  energy: "Energy",
-  performance: "Performance",
-  hydration: "Hydration",
-  recovery: "Recovery",
+  get energy() { return tx("train:howWorkedOut.energy"); },
+  get performance() { return tx("train:howWorkedOut.performance"); },
+  get hydration() { return tx("train:howWorkedOut.hydration"); },
+  get recovery() { return tx("train:howWorkedOut.recovery"); },
   get xp() { return tx("train:howWorkedOut.xpAndLevels"); },
-  streak: "Streak",
-  leagues: "Leagues",
+  get streak() { return tx("train:howWorkedOut.streak"); },
+  get leagues() { return tx("train:howWorkedOut.leagues"); },
   get muscles() { return tx("train:howWorkedOut.muscleLevels"); },
   get week() { return tx("train:howWorkedOut.thisWeek"); },
 };
@@ -145,7 +145,7 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       });
 
     case "leagues": {
-      const counts = (type: (typeof rules.notInLeague)[number]) => (rules.notInLeague.includes(type) ? "No" : "Yes");
+      const counts = (type: (typeof rules.notInLeague)[number]) => (rules.notInLeague.includes(type) ? tx("train:howWorkedOut.no") : tx("train:howWorkedOut.yes"));
       return sheet({
         lines: [
           tx("train:howWorkedOut.youReWithUpTo"),

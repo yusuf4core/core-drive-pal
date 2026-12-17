@@ -37,7 +37,7 @@ export function OneOnOneCard({ item: x }: { item: OneOnOne }) {
             <Text variant="caption" tone="muted">{t("screens:squad.oneOnOneCard.n1v17Days", { title: metric.title })}</Text>
           </View>
         </View>
-        <Text tone="muted">{metric.how} {x.sent ? t("screens:squad.oneOnOneCard.itStartsWhenTheyAccept") : t("screens:squad.oneOnOneCard.itStartsWhenYouAccept")}</Text>
+        <Text tone="muted">{x.sent ? t("screens:squad.oneOnOneCard.itStartsWhenTheyAccept", { how: metric.how }) : t("screens:squad.oneOnOneCard.itStartsWhenYouAccept", { how: metric.how })}</Text>
         <Text variant="caption" tone="muted">{inviteTimeLeft(x.createdAt, now)}</Text>
         {x.sent ? (
           <Button label={t("screens:squad.oneOnOneCard.takeItBack")} variant="secondary" disabled={busy} onPress={() => cancel.mutate(x.id, { onSuccess: () => toast(t("screens:squad.oneOnOneCard.inviteTakenBack")), onError: failed })} />

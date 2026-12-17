@@ -46,10 +46,21 @@ test("every key the code asks for is in English (UK)", () => {
   const roots = ["apps/mobile/src", "packages/core/src", "packages/api/src", "supabase/functions"].map((d) => join(repo, d));
   const missing: string[] = [];
   for (const file of roots.flatMap(files)) {
-    for (const m of readFileSync(file, "utf8").matchAll(/\b(?:t|tx|tList|translate\([^,]+,)\s*\(?\s*["']([a-z]+:[\w.-]+)["']/g)) {
+    for (const m of readFileSync(file, "utf8").matchAll(/\b(?:(?:t|tx|tList|translate\([^,]+,)\s*\(?\s*|i18nKey=)["']([a-z]+:[\w.-]+)["']/g)) {
       const key = m[1]!;
       if (!hasKey(key) && !hasKey(key, { count: 1 }) && translateList(FALLBACK_LANGUAGE, key).length === 0) missing.push(`${file.slice(repo.length + 1)}: ${key}`);
     }
   }
   expect(missing).toEqual([]);
+});
+
+test("the language files hold words, not code or sentence pieces", () => {
+  const bad = NAMESPACES.flatMap((ns) => leaves(en[ns]!).map(([k, v]) => [`${ns}:${k}`, v] as const)).filter(
+    ([k, v]) =>
+      // Routes, CSS and font names belong in the code.
+      /\w\/\[\w+\]|rgba?\(|\d+px\b|^(Saira|Geist)_/.test(v) ||
+      // A piece glued on to other text, such as " · Nudged you": the whole line belongs in one key with {{slots}}.
+      (/^[\s·,;:]/.test(v) && !k.startsWith("screens:lib.breadcrumbs.") && !k.startsWith("screens:settings.nutrition.")),
+  );
+  expect(bad).toEqual([]);
 });

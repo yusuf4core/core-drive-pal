@@ -124,7 +124,7 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
   const effort = targetEffortOf(e);
   const unit = exerciseById(e.id)?.unit;
   const metres = unit === "metres";
-  const amount = unit ? UNIT_LABELS[unit] : "Reps";
+  const amount = unit ? UNIT_LABELS[unit] : t("train:workoutSession.inputs.reps");
   const repStep = unit ? unitStep(unit) : 1;
   const repMax = metres ? 10000 : LIMITS.reps[1];
   const actions = [

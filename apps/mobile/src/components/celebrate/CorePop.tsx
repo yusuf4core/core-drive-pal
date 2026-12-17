@@ -62,7 +62,7 @@ export function CorePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
             backgroundColor: c.surface,
             borderWidth: 1,
             borderColor: c.border,
-            boxShadow: tx("screens:celebrate.corePop.n06px20pxRgba0"),
+            boxShadow: "0 6px 20px rgba(0,0,0,0.18)",
           }}
         >
           <HexRing

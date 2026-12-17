@@ -31,15 +31,17 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   ...["Run for Distance", "Run for Time", "Row for Distance", "Row for Calories", "Ski Erg for Distance", "Air Bike for Calories", "Farmer’s Carry for Distance", "Walking Lunge for Distance"].map((text) => ({
     file: "packages/core/src/exercises.ts", text, why: "Old English names that saved plans may hold, matched to find the exercise.",
   })),
-  ...[["packages/core/src/tracking.ts", "Apple Health"], ["packages/core/src/share.ts", "Apple Health"], ["packages/core/src/activity-sources.ts", "Google Health"], ["packages/core/src/activity-sources.ts", "Health Connect"], ["packages/core/src/activity-sources.ts", "Apple Health"], ["packages/api/src/connections.ts", "Health Connect"]].map(([file, text]) => ({
-    file: file!, text: text!, why: "Product names, which Apple and Google keep the same in every language.",
+  ...[["packages/core/src/tracking.ts", "Apple Health"], ["packages/core/src/share.ts", "Apple Health"], ["packages/core/src/activity-sources.ts", "Google Health"], ["packages/core/src/activity-sources.ts", "Health Connect"], ["packages/core/src/activity-sources.ts", "Apple Health"], ["packages/api/src/connections.ts", "Health Connect"], ["packages/core/src/activity-sources.ts", "Strava, Google Health, Health Connect"], ["packages/core/src/social-sign-in.ts", "Google, Apple"], ["apps/mobile/src/app/settings/connected.tsx", "Strava"], ["apps/mobile/src/app/settings/account.tsx", "Google"], ["apps/mobile/src/app/settings/account.tsx", "Apple"], ["packages/core/src/glossary.ts", "Nitrosigine"], ["packages/core/src/music.ts", "Spotify"]].map(([file, text]) => ({
+    file: file!, text: text!, why: "Product and brand names, the same in every language.",
   })),
-  ...["Bug report", "Feedback or idea", "(build 0)"].map((text) => ({ file: "packages/core/src/bug-report.ts", text, why: "The email to the team, which is in English." })),
+  ...["Bug report", "Feedback or idea", "(build 0)", "Bug, Idea"].map((text) => ({ file: "packages/core/src/bug-report.ts", text, why: "The email to the team, which is in English." })),
   ...["Easy run", "Running intervals", "Strength A", "Strength B"].map((text) => ({
     file: "packages/core/src/goal-plans.ts", text, why: "Default session titles that plan-engine matches to its own (GOAL_PLAN_TITLES), never shown as they are.",
   })),
   ...["Fight camp rounds", "Road work", "Running intervals"].map((text) => ({ file: "packages/core/src/plan-engine.ts", text, why: "The Goal plans titles it matches, as above." })),
-  ...["Catch up", "Next week"].map((text) => ({ file: "packages/core/src/next-up.ts", text, why: "NextUpWhen codes. They show through nextUpWhenLabel." })),
+  ...["Catch up", "Tomorrow, Next week", "Today", "Tomorrow"].map((text) => ({ file: "packages/core/src/next-up.ts", text, why: "NextUpWhen codes. They show through nextUpWhenLabel." })),
+  ...["Sam", "Jake"].map((text) => ({ file: "packages/core/src/onboarding.ts", text, why: "The inviter’s first name in the demo invites, a name in every language." })),
+  ...["apps/mobile/src/app/profile.tsx", "apps/mobile/src/components/squad/LeagueTab.tsx"].map((file) => ({ file, text: "Bronze", why: "The league tier code a new member starts in. It shows through leagueTierName." })),
   ...["Martial arts", "HIIT class", "Spin class"].map((text) => ({ file: "packages/core/src/activities.ts", text, why: "The English name beside the id, for the reader. The label comes from train:activities.names." })),
   ...["Full body, Upper", "Easy run, Easy run with strides", "Easy ride, Tempo ride", "Swim technique, Swim endurance", "Brick, Conditioning", "Easy cardio, Mobility"].map((text) => ({
     file: "packages/core/src/plan-engine.ts", text, why: "SESSION_NAMES: the English list the engine’s tests check its titles against (PLAN_ENGINE.md section 6). Titles shown come from plan.json.",

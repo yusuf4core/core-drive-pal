@@ -121,7 +121,7 @@
       "waitingForAReply": "Waiting for a reply",
       "xp": "{{weeklyXp}} XP",
       "you": "You",
-      "nudgedYou": " · Nudged you",
+      "nudgedYou": "Nudged you",
       "accept": "Accept",
       "youAndAreFriends": "You and {{firstName}} are friends.",
       "thatRequestHasGone": "That request has gone.",
@@ -134,7 +134,7 @@
       "withFriends": "With friends",
       "done20Xp": "Done. +20 XP",
       "you": "You: {{progressLabel}}",
-      "done": ", done",
+      "done": "{{name}}, done",
       "join": "Join",
       "youReInProgressCounts": "You’re in. Progress counts from your logs.",
       "notThisTime": "Not this time"
@@ -143,8 +143,8 @@
       "youChallenged": "You challenged {{firstName}}",
       "challengedYou": "{{firstName}} challenged you",
       "n1v17Days": "1v1 · {{title}} · 7 days",
-      "itStartsWhenTheyAccept": "It starts when they accept.",
-      "itStartsWhenYouAccept": "It starts when you accept.",
+      "itStartsWhenTheyAccept": "{{how}} It starts when they accept.",
+      "itStartsWhenYouAccept": "{{how}} It starts when you accept.",
       "takeItBack": "Take it back",
       "inviteTakenBack": "Invite taken back.",
       "accept": "Accept",
@@ -172,7 +172,7 @@
       "tryAgain": "Try again",
       "noGroupsYet": "No groups yet",
       "makeOneForYourGym": "Make one for your gym, club or friends. Up to 20 people.",
-      "youRunIt": " · You run it",
+      "youRunIt": "You run it",
       "groupLeader": "Group leader: {{leaderName}}",
       "askedYouIn": "{{invitedBy}} asked you in",
       "youReInvited": "You’re invited",
@@ -240,13 +240,12 @@
       "share": "Share",
       "league": "{{tier}} league",
       "youReOf": "You’re {{spokenPlace}} of {{league}}",
-      "yourPlace": "Your place",
-      "of": "of",
       "to": "{{text}} to {{tier}}",
       "xp": "{{weeklyXp}} XP",
       "xp2MovingUp": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP, moving up",
       "xp2MovingDown": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP, moving down",
-      "xp2None": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP"
+      "xp2None": "{{spokenPlace}}. {{name}}, {{weeklyXp}} XP",
+      "yourPlaceOf": "Your place <b>{{place}}</b> of {{size}}"
     },
     "squadOff": {
       "squadIsOff": "Squad is off",
@@ -402,7 +401,6 @@
       "groupOptions": "Group options",
       "members": "{{groupSize}} members",
       "groupLeader": "Group leader: {{value}}",
-      "groupLeader2": "Group leader:",
       "you": "You",
       "chat": "Chat",
       "invite": "Invite",
@@ -418,7 +416,8 @@
       "xpRunsTheGroupGroupLeader": "{{spokenPlace}}. {{value}}, runs the group, Group leader, {{weeklyXp}} XP",
       "xpRunsTheGroupNone": "{{spokenPlace}}. {{value}}, runs the group, {{weeklyXp}} XP",
       "xpNoneGroupLeader": "{{spokenPlace}}. {{value}}, Group leader, {{weeklyXp}} XP",
-      "xpNoneNone": "{{spokenPlace}}. {{value}}, {{weeklyXp}} XP"
+      "xpNoneNone": "{{spokenPlace}}. {{value}}, {{weeklyXp}} XP",
+      "youLower": "you"
     },
     "groupInvite": {
       "invite": "Invite",
@@ -578,7 +577,8 @@
       "exercise_other": "{{count}} exercises",
       "all": "All",
       "addSpoken": "Add {{name}}",
-      "yourExerciseSpoken": "your exercise"
+      "yourExerciseSpoken": "your exercise",
+      "yours": "Yours"
     },
     "planEditing": {
       "moveUp": "Move up",
@@ -655,7 +655,8 @@
     "list": {
       "openIn": "Open in {{value}}",
       "n4corePlaylists": "4Core playlists",
-      "n4core": "4Core {{name}}"
+      "n4core": "4Core {{name}}",
+      "play": "Play"
     }
   },
   "components": {
@@ -727,7 +728,9 @@
       "hydration": "Hydration",
       "recovery": "Recovery",
       "percent": "{{name}} {{value}} percent",
-      "n4CoresOf4Closed": "4 Cores. {{closed}} of 4 closed. {{label}}."
+      "n4CoresOf4Closed": "4 Cores. {{closed}} of 4 closed. {{label}}.",
+      "count": "{{closed}}/4",
+      "closed": "closed"
     },
     "nextUpCard": {
       "buildYourPlan": "Build your plan",
@@ -759,7 +762,6 @@
     },
     "corePop": {
       "xp": "{{text}}. {{xp}} XP.",
-      "n06px20pxRgba0": "0 6px 20px rgba(0,0,0,0.18)",
       "xp2": "+{{xp}} XP"
     }
   },
@@ -767,9 +769,7 @@
     "layout": {
       "couldNotSaveYourPlan": "Could not save your plan",
       "checkYourConnectionYourAnswers": "Check your connection. Your answers are still on this phone.",
-      "savingYourPlan": "Saving your plan",
-      "sessionDayid": "session/[dayId]",
-      "timerDayid": "timer/[dayId]"
+      "savingYourPlan": "Saving your plan"
     },
     "profile": {
       "profile": "Profile",
@@ -854,10 +854,13 @@
     },
     "visuals": {
       "todaySFuelOfYour": "Today’s fuel, {{value}}% of your target",
-      "of": "{{shown}} {{energyUnit}} {{word}} of {{energyValue}}",
       "today": "Today",
       "ofYourTarget": "{{label}}, {{value}}% of your target",
-      "ofGrams": "{{label}} {{value}} of {{target}} grams"
+      "ofGrams": "{{label}} {{value}} of {{target}} grams",
+      "leftOf": "{{shown}} {{energyUnit}} left of {{energyValue}}",
+      "eatenOf": "{{shown}} {{energyUnit}} eaten of {{energyValue}}",
+      "unitLeft": "{{energyUnit}} left",
+      "unitEaten": "{{energyUnit}} eaten"
     },
     "foodRow": {
       "edit": "Edit",
@@ -878,13 +881,14 @@
       "servings": "Servings",
       "grams": "Grams",
       "millilitres": "Millilitres",
-      "of": " of {{spaceUnits}}",
       "caloriesAndMacros": "Calories and macros",
-      "inGrams": " in grams",
+      "inGrams": "{{label}} in grams",
       "savedAsYourOwnVersion": "Saved as your own version. The original stays as it is.",
       "tapANumberToChange": "Tap a number to change it for this portion.",
       "presetServings": "{{value}}x",
-      "presetAmount": "{{value}} {{unit}}"
+      "presetAmount": "{{value}} {{unit}}",
+      "servingsOf_one": "serving of {{size}}",
+      "servingsOf_other": "servings of {{size}}"
     },
     "mealChips": {
       "meal": "Meal"
@@ -920,8 +924,7 @@
       "signIn": "Sign in",
       "sendACodeToConfirm": "Send a code to confirm",
       "forgotPassword": "Forgot password?",
-      "newTo4core": "New to 4Core?",
-      "getStarted": "Get started"
+      "newTo4coreGetStarted": "New to 4Core? <link>Get started</link>"
     }
   },
   "onboarding": {
@@ -1053,7 +1056,7 @@
       "reps": "Reps",
       "reps2": "{{label}}, reps",
       "n1To10": "1 to 10",
-      "aRoughGuideNotA": "A rough guide, not a test.",
+      "aRoughGuideNotA": "{{line}} A rough guide, not a test.",
       "weightInPounds": "{{label}}, weight in pounds",
       "weightInKilograms": "{{label}}, weight in kilograms"
     },
@@ -1104,9 +1107,6 @@
       "level": "Level",
       "fromTheBestLiftsYou": "From the best lifts you added. Log the lift to earn XP for it.",
       "theLiftsBehindIt": "The lifts behind it",
-      "est1rm": "Est. 1RM",
-      "kg": "kg,",
-      "xBodyweight": "x bodyweight.",
       "estimateFromYour": "Estimate from your {{estimatedFrom}}",
       "addedByYou": "Added by you",
       "training": "Training",
@@ -1119,7 +1119,8 @@
       "setNone_one": "{{count}} set",
       "setNone_other": "{{count}} sets",
       "setAbout_one": "About {{count}} set",
-      "setAbout_other": "About {{count}} sets"
+      "setAbout_other": "About {{count}} sets",
+      "liftLine": "Est. 1RM {{kg}} kg, {{ratio}} x bodyweight. {{source}}."
     },
     "photosAdd": {
       "savedOnThisPhoneOnly": "Saved on this phone only.",
@@ -1133,7 +1134,6 @@
       "savePhoto_other": "Save {{count}} photos",
       "photo": "{{value}} photo",
       "camera": "Camera. {{value}}",
-      "of": "of",
       "close": "Close",
       "allowTheCameraToTake": "Allow the camera to take your photos, or choose them from your library.",
       "allowCamera": "Allow camera",
@@ -1144,7 +1144,8 @@
       "takeThePhoto": "Take the {{value}} photo",
       "skip": "Skip",
       "poseTake": "{{pose}}. Take",
-      "poseRetake": "{{pose}}. Retake"
+      "poseRetake": "{{pose}}. Retake",
+      "poseOf": "{{pose}} ({{index}} of {{total}})"
     },
     "photosCompare": {
       "compare": "Compare",
@@ -1214,7 +1215,9 @@
       "ml": "{{amount_ml}} ml · {{localeTimeString}}",
       "customWaterAmount": "Custom water amount",
       "addWater": "Add {{label}} water",
-      "energyProtein": "{{energy}}, {{protein}} protein"
+      "energyProtein": "{{energy}}, {{protein}} protein",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items"
     },
     "squadLayout": {
       "squad": "Squad"
@@ -1288,14 +1291,16 @@
       "todaySSessionOpensThe": "Today’s session: {{title}}. Opens the session",
       "todaySSession": "Today’s session",
       "min": "{{estMinutes}} min · {{loadLabel}}",
-      "more": "more",
       "done": "Done",
       "opensTheWorkout": "Opens the workout",
       "opensTheSession": "Opens the session",
       "movedUpFrom": "Moved up from {{value}}",
       "today": "Today",
       "statusToday": "Today",
-      "statusMissed": "Missed"
+      "statusMissed": "Missed",
+      "workoutCount_one": "{{count}} workout",
+      "workoutCount_other": "{{count}} workouts",
+      "moreCount": "+ {{count}} more"
     }
   },
   "today": {
@@ -1418,6 +1423,9 @@
     "summary": {
       "sessionSummary": "Session summary",
       "share": "Share"
+    },
+    "strip": {
+      "memberLabel": "{{name}}, {{activity}}. {{line}}"
     }
   },
   "how": {
@@ -1451,7 +1459,17 @@
       "addYourOwnCues": "Add your own cues",
       "watchOutFor": "Watch out for",
       "editExercise": "Edit exercise",
-      "deleteExercise": "Delete exercise"
+      "deleteExercise": "Delete exercise",
+      "kinds": {
+        "metres": "Distance",
+        "minutes": "Minutes",
+        "rounds": "Rounds",
+        "calories": "Calories",
+        "assisted": "Assisted",
+        "bodyweight": "Bodyweight",
+        "time": "Time",
+        "cardio": "Cardio"
+      }
     },
     "index": {
       "exercises": "Exercises",
@@ -1555,7 +1573,9 @@
       "delete": "Delete {{name}}",
       "delete2": "Delete",
       "items": "{{name}}, {{items}} items, {{energy}}",
-      "log": "Log"
+      "log": "Log",
+      "mealSummary_one": "{{count}} item · {{energy}} · {{protein}} g P",
+      "mealSummary_other": "{{count}} items · {{energy}} · {{protein}} g P"
     },
     "index": {
       "log": "Log",
@@ -1565,7 +1585,7 @@
       "searchAllFoodsFor": "Search all foods for “{{query}}”",
       "ourFoodsAndOpenFood": "Our foods and Open Food Facts",
       "addWater": "Add water",
-      "ofToday": " of {{liquidTotal}} today",
+      "ofToday": "{{total}} of {{target}} today",
       "n250Ml": "+250 ml",
       "n500Ml": "+500 ml",
       "custom": "Custom",
@@ -1594,7 +1614,9 @@
       "recent": "Recent",
       "savedMeals": "Saved meals",
       "savedMeal": "Saved meal",
-      "exercise": "Exercise"
+      "exercise": "Exercise",
+      "today": "{{total}} today",
+      "food": "Food"
     },
     "saveMeal": {
       "saveAsAMeal": "Save as a meal",
@@ -1670,16 +1692,15 @@
       "waterLog": "Water log",
       "add": "Add {{value}}",
       "add2": "Add",
-      "of": "of",
-      "today": "today",
-      "includingFrom4coreCans": ", including {{liquid}} from 4Core cans",
       "flOz": "{{v}} fl oz",
       "ml": "{{v}} ml",
       "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a core.",
       "typedFlOz": "{{value}} fl oz",
       "typedMl": "{{value}} ml",
       "customAmountFlOz": "Custom amount (fl oz)",
-      "customAmountMl": "Custom amount (ml)"
+      "customAmountMl": "Custom amount (ml)",
+      "ofTarget": "of {{target}} today",
+      "ofTargetCans": "of {{target}} today, including {{liquid}} from 4Core cans"
     },
     "weight": {
       "logWeight": "Log weight",
@@ -1752,7 +1773,7 @@
       "load": "Load",
       "eachSide": "Each side: {{plates}} {{unit}}",
       "justTheBar": "Just the {{barWeight}} {{unit}} bar",
-      "short": ", {{leftover}} {{unit}} short",
+      "short": "{{plates}}, {{leftover}} {{unit}} short",
       "setTime": "Set time {{clock}}",
       "done": "Done",
       "startSet": "Start set",
@@ -1762,8 +1783,6 @@
       "opensTheSetLongPress": "Opens the set. Long press for options",
       "pickAWeight": "{{targetText}} · pick a weight",
       "warmUpNotCounted": "Warm-up. Not counted.",
-      "set3": "set",
-      "rest": " · {{clock}} rest",
       "inProgress": "In progress · {{clock}}",
       "start": "Start",
       "markSetNotDone": "Mark set not done",
@@ -1794,12 +1813,17 @@
       "postToSquad": "Post to Squad",
       "backToToday": "Back to Today",
       "viewTraining": "View Training",
-      "restedFor": " · Rested {{clock}}",
-      "restingFor": " · Resting {{clock}}",
+      "restedFor": "Rested {{clock}}",
+      "restingFor": "Resting {{clock}}",
       "setSpoken": "{{set}}: {{detail}}",
       "setSpokenDone": "{{set}}: {{detail}}, done",
       "byDecrease": "Decrease {{label}} by {{step}}",
-      "byIncrease": "Increase {{label}} by {{step}}"
+      "byIncrease": "Increase {{label}} by {{step}}",
+      "setsTarget_one": "{{count}} set · {{target}}",
+      "setsTarget_other": "{{count}} sets · {{target}}",
+      "setRestTime": "{{clock}} set · {{rest}} rest",
+      "setClock": "{{clock}} set",
+      "syncing": "Syncing"
     },
     "swap": {
       "swapExercise": "Swap exercise",
@@ -1923,7 +1947,6 @@
       "isNowYourActivePlan": "{{name}} is now your active plan.",
       "yourPlans": "Your plans",
       "plans": "Plans",
-      "aWeek": "a week",
       "active": "Active",
       "switching": "Switching",
       "backToRecommendedPlan": "Back to recommended plan",
@@ -1938,7 +1961,9 @@
       "aBlankPlanIsYours": "A blank plan is yours to fill: you pick every day and exercise.",
       "yourOwnPlansStillGet": "Your own plans still get suggested weights and progression from your history.",
       "daysAWeekActive": "{{name}}, {{label}}, {{daysPerWeek}} days a week, active",
-      "daysAWeekSwitchToThis": "{{name}}, {{label}}, {{daysPerWeek}} days a week. Switch to this plan"
+      "daysAWeekSwitchToThis": "{{name}}, {{label}}, {{daysPerWeek}} days a week. Switch to this plan",
+      "daysAWeek_one": "{{label}} · {{count}} day a week",
+      "daysAWeek_other": "{{label}} · {{count}} days a week"
     }
   },
   "run": {
@@ -1975,12 +2000,15 @@
       "xp": "+{{xp}} XP",
       "newPersonalBest": "New personal best",
       "splits": "Splits",
-      "fastest": "  Fastest",
       "yourRouteIsPrivateShared": "Your route is private. Shared cards hide the first and last 200 m.",
       "share": "Share {{label}}",
       "postToSquad": "Post to Squad",
       "backToToday": "Back to Today",
-      "viewTraining": "View Training"
+      "viewTraining": "View Training",
+      "timeFastest": "{{time}}  Fastest",
+      "miles": "Miles",
+      "kilometres": "Kilometres",
+      "syncing": "Syncing"
     }
   },
   "session": {
@@ -2002,7 +2030,6 @@
       "setOf_other": "{{name}}. {{count}} sets of {{targetText}}. {{restText}}. {{targetHintSpoken}}",
       "today": "Today",
       "targets": "Targets",
-      "set": "Set",
       "recordRide": "Record ride",
       "recordWalk": "Record walk",
       "recordRun": "Record run",
@@ -2018,7 +2045,8 @@
       "aboutMinExerciseSets_one": "About {{estMinutes}} min · {{count}} exercise · {{totalSets}} sets · {{loadLabel}}",
       "aboutMinExerciseSets_other": "About {{estMinutes}} min · {{count}} exercises · {{totalSets}} sets · {{loadLabel}}",
       "aboutOf1rmAbout": "About {{pct}}% of 1RM: about {{part1}}",
-      "aboutOf1rmNone": "About {{pct}}% of 1RM"
+      "aboutOf1rmNone": "About {{pct}}% of 1RM",
+      "setN": "Set {{n}}"
     }
   },
   "settings": {
@@ -2174,7 +2202,6 @@
       "n4coreIsBuiltWithThese": "4Core is built with these open-source projects. Thank you to everyone who makes them."
     },
     "moderation": {
-      "message": "Message",
       "moderation": "Moderation",
       "back": "Back",
       "adminsOnly": "Admins only",
@@ -2196,9 +2223,18 @@
       "suspectedChildSexualAbuseMaterial": "Suspected child sexual abuse material. Not shown and not sent anywhere. Report it to the IWF (report.iwf.org.uk) and, if a child is at risk, CEOP. Then suspend the account.",
       "heldPhoto": "Held photo",
       "accountDeleted": "Account deleted",
-      "warning_one": " · {{count}} warning",
-      "warning_other": " · {{count}} warnings",
-      "suspended": " · Suspended"
+      "warning_one": "{{count}} warning",
+      "warning_other": "{{count}} warnings",
+      "suspended": "Suspended",
+      "kinds": {
+        "message": "Message",
+        "post": "Post",
+        "comment": "Comment",
+        "group": "Group",
+        "photo": "Photo",
+        "member": "Member"
+      },
+      "nameUsername": "{{name}} @{{username}}"
     },
     "training": {
       "cancel": "Cancel",
@@ -2513,8 +2549,8 @@
       "workout": "Workout",
       "workoutNotFound": "Workout not found",
       "pullToRefreshOnTrain": "Pull to refresh on Train and try again.",
-      "finishedForYouAfter30": " · Finished for you after 30 minutes idle",
-      "from": " · From {{source}}",
+      "finishedForYouAfter30": "Finished for you after 30 minutes idle",
+      "from": "From {{source}}",
       "duration": "Duration",
       "min": "{{durationMin}} min",
       "distance": "Distance",

@@ -344,7 +344,7 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
   return [...rows]
     .sort((a, b) => Number(b.me) - Number(a.me) || b.sec - a.sec)
     .map((r) => {
-      const label = togetherActivity(r.activity)?.label ?? "Workout";
+      const label = togetherActivity(r.activity)?.label ?? t("squad:together.workout");
       const name = r.me ? t("common:people.you") : r.firstName;
       // Strava's API Agreement: a member's Strava data is shown only to them. So friends see "Logged", with no
       // mention of Strava; the member sees a plain, factual "Tracked on Strava" and no numbers.

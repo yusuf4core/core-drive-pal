@@ -17,6 +17,8 @@ const TEXT_NAMES = new Set([
   "lead", "footer", "status", "reason", "why", "explainer", "notificationTitle", "notificationBody", "dialogTitle", "answer",
   "headline", "tagline", "blurb", "warning",
 ]);
+/** Of those, the ones that are never a code: a plain lower-case word such as "closed" is shown as it is. */
+const ALWAYS_SHOWN = new Set(["text", "accessibilityLabel", "accessibilityHint", "placeholder", "caption"]);
 /** Calls whose string arguments are shown. */
 const TEXT_CALLS = /^(toast|Alert\.alert|Alert\.prompt|Share\.share|AccessibilityInfo\.announceForAccessibility|announce)$/;
 /** Calls whose string arguments are never shown. */
@@ -38,7 +40,8 @@ function codeLike(s: string): boolean {
     /^(https?:|\/|#|\.\/|mailto:|tel:|fourcore:)/.test(b) ||
     /^[A-Z][A-Z_0-9]+$/.test(b) ||
     /^[\w-]+\.[\w-]+(\.[\w-]+)*$/.test(b) ||
-    /^(Saira|Geist)_/.test(b)
+    /^(Saira|Geist)_/.test(b) ||
+    /rgba?\(|\d+px\b/.test(b)
   );
 }
 /** Reads like a sentence or a label: starts with a capital or number and has a space, or ends a sentence. */
@@ -114,12 +117,30 @@ function where(node: ts.Node): { kind: "jsx" | "textName" | "textCall" | "free" 
   return { kind: "free" };
 }
 
+/** A t("…") call, or a ternary whose every branch is one (or nothing). */
+function translatedCall(e: ts.Expression): boolean {
+  if (ts.isParenthesizedExpression(e)) return translatedCall(e.expression);
+  if (ts.isCallExpression(e)) return /^(t|tx)$/.test(e.expression.getText());
+  if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return e.text === "";
+  if (ts.isConditionalExpression(e)) return translatedCall(e.whenTrue) && translatedCall(e.whenFalse);
+  return false;
+}
+
 /** Hard-coded text in one file. */
 export function findInSource(file: string, source: string): Finding[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: Finding[] = [];
   const add = (node: ts.Node, text: string) => out.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, text: text.trim().replace(/\s+/g, " ") });
   const visit = (node: ts.Node) => {
+    // A sentence put together from a translated piece and other words or values around it, such as
+    // {t("of")} {total} {t("today")}: the whole sentence belongs in one key with {{slots}}.
+    if (ts.isJsxElement(node)) {
+      const kids = node.children.filter((k) => !(ts.isJsxText(k) && k.containsOnlyTriviaWhiteSpaces) && !(ts.isJsxExpression(k) && k.expression && ts.isStringLiteral(k.expression) && !k.expression.text.trim()));
+      const translated = kids.some((k) => ts.isJsxExpression(k) && k.expression && translatedCall(k.expression));
+      // Whole sentences side by side, or parts each translated and set apart with " · ", are fine.
+      const other = kids.find((k) => !(ts.isJsxExpression(k) && k.expression && translatedCall(k.expression)) && !(ts.isJsxText(k) && /^[\s·]*$/.test(k.text)));
+      if (translated && other) add(node, `joined: ${node.children.map((k) => k.getText()).join("").replace(/\s+/g, " ").slice(0, 120)}`);
+    }
     if (ts.isJsxText(node)) {
       if (letters(node.text)) add(node, node.text);
       return;
@@ -129,11 +150,41 @@ export function findInSource(file: string, source: string): Finding[] {
       add(node, node.elements.map((e) => (e as ts.StringLiteral).text).join(", "));
       return;
     }
+    // A choice between labels, such as kind === "band" ? "Band" : "Bodyweight".
+    if (ts.isConditionalExpression(node)) {
+      const branch = (e: ts.Expression) => (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) ? e.text : null);
+      const [yes, no] = [branch(node.whenTrue), branch(node.whenFalse)];
+      if (yes !== null && no !== null && [yes, no].every((v) => /^\p{Lu}\p{Ll}[\p{L}’-]*( [\p{L}’-]+)?$/u.test(v)) && where(node).kind !== "code") {
+        add(node, `${yes}, ${no}`);
+        return;
+      }
+    }
+    // A map half moved to the language files: { get system() { return t("…"); }, light: "Light", dark: "Dark" }.
+    if (ts.isObjectLiteralExpression(node) && node.properties.some((q) => ts.isGetAccessorDeclaration(q))) {
+      for (const q of node.properties)
+        if (ts.isPropertyAssignment(q) && !["family", "id", "code", "category"].includes(q.name.getText().replace(/^["']|["']$/g, "")) && (ts.isStringLiteral(q.initializer) || ts.isNoSubstitutionTemplateLiteral(q.initializer)) && /^\p{Lu}\p{Ll}[\p{L}’ -]*$/u.test(q.initializer.text)) add(q.initializer, q.initializer.text);
+    }
+    // A map of labels, such as { base: "Base", build: "Build", peak: "Peak" }.
+    if (ts.isObjectLiteralExpression(node) && node.properties.length >= 3) {
+      const values = node.properties.map((q) => (ts.isPropertyAssignment(q) && (ts.isStringLiteral(q.initializer) || ts.isNoSubstitutionTemplateLiteral(q.initializer)) ? q.initializer.text : null));
+      if (values.every((v) => v !== null && /^\p{Lu}[\p{L}’-]*( \p{Lu}[\p{L}’-]*)?$/u.test(v)) && where(node).kind !== "code") {
+        add(node, values.join(", "));
+        return;
+      }
+    }
     const text = staticText(node);
     if (text !== null) {
+      // One word as a choice or a fallback, such as m.isMe ? "You" : m.firstName, or name ?? "Member".
+      let up = node.parent;
+      while (up && ts.isParenthesizedExpression(up)) up = up.parent;
+      const branch = up && ((ts.isConditionalExpression(up) && up.condition !== node) || (ts.isBinaryExpression(up) && up.right === node && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(up.operatorToken.kind)));
+      if (branch && /^\p{Lu}\p{Ll}[\p{L}’-]*$/u.test(text) && where(node).kind !== "code") {
+        add(node, text);
+        return;
+      }
       const w = where(node);
       const shown =
-        w.kind === "jsx" || w.kind === "textCall" ? letters(text) && !codeLike(text) : w.kind === "textName" ? label(text) || prose(text) : w.kind === "free" ? prose(text) : false;
+        w.kind === "jsx" ? letters(text) && (!codeLike(text) || /^\p{Ll}+$/u.test(text.trim())) : w.kind === "textCall" ? letters(text) && !codeLike(text) : w.kind === "textName" ? label(text) || prose(text) || (ALWAYS_SHOWN.has(w.name!) && /^\p{Ll}+( \p{Ll}+)*$/u.test(text.trim())) : w.kind === "free" ? prose(text) : false;
       if (shown) {
         add(node, text);
         return;

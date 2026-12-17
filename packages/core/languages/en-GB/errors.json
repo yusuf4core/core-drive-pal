@@ -21,7 +21,9 @@
     "screenshot": "Screenshot: {{value}}",
     "member": "Member: {{memberId}}",
     "report": "Report: {{id}}, {{createdAt}}",
-    "rateLimited": "You’ve sent a lot of reports. Try again later."
+    "rateLimited": "You’ve sent a lot of reports. Try again later.",
+    "unknown": "unknown",
+    "none": "none"
   },
   "emailCode": {
     "resendCodeInS": "Resend code in {{secondsLeft}} s",

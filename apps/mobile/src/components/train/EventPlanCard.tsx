@@ -12,7 +12,7 @@ import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
 export function PhaseBar({ blocks, current }: { blocks: PhaseBlock[]; current: PhaseBlock["phase"] | null }) {
   const c = useColours();
   return (
-    <View style={{ gap: space.sm }} accessible accessibilityLabel={t("screens:train.eventPlanCard.leftOf", { map: blocks.map((b) => `${PHASE_LABELS[b.phase]}, ${weeksText(b.weeks)}`).join(". "), weeksText: weeksText(blocks.reduce((n, b) => n + b.left, 0)), reduce: blocks.reduce((n, b) => n + b.weeks, 0) })}>
+    <View style={{ gap: space.sm }} accessible accessibilityLabel={t("screens:train.eventPlanCard.leftOf", { map: blocks.map((b) => t("plan:goalPhases.phaseWeeks", { phase: PHASE_LABELS[b.phase], weeksText: weeksText(b.weeks) })).join(". "), weeksText: weeksText(blocks.reduce((n, b) => n + b.left, 0)), reduce: blocks.reduce((n, b) => n + b.weeks, 0) })}>
       <View style={{ flexDirection: "row", gap: space.xs }}>
         {blocks.map((b) => (
           <View key={b.phase} style={{ flex: b.weeks, flexDirection: "row", gap: 2, borderRadius: radius.pill, overflow: "hidden" }}>
@@ -24,7 +24,7 @@ export function PhaseBar({ blocks, current }: { blocks: PhaseBlock[]; current: P
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs }}>
         {blocks.map((b) => (
-          <Text key={b.phase} variant="caption" style={{ color: b.phase === current ? c.accentText : c.textMuted }}>{PHASE_LABELS[b.phase]} {b.weeks}</Text>
+          <Text key={b.phase} variant="caption" style={{ color: b.phase === current ? c.accentText : c.textMuted }}>{t("plan:goalPhases.phaseWeeksShort", { phase: PHASE_LABELS[b.phase], weeks: b.weeks })}</Text>
         ))}
       </View>
     </View>

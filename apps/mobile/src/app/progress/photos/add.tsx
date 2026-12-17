@@ -117,7 +117,7 @@ export default function AddPhotos() {
       ) : null}
       <View style={{ paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg, flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: SCRIM }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="heading" style={{ color: WHITE }}>{POSE_LABELS[pose]} ({index + 1} {" "}{t("screens:progress.photosAdd.of")}{" "}{POSES.length})</Text>
+          <Text variant="heading" style={{ color: WHITE }}>{t("screens:progress.photosAdd.poseOf", { pose: POSE_LABELS[pose], index: index + 1, total: POSES.length })}</Text>
           <Text variant="caption" style={{ color: immersive.dim }}>{POSE_HINTS[pose]}</Text>
         </View>
         <IconButton icon={<X size={22} color={WHITE} />} label={t("screens:progress.photosAdd.close")} onPress={() => router.back()} />

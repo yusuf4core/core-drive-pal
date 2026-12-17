@@ -13,11 +13,11 @@ export type SessionType = (typeof SESSION_TYPES)[number];
 
 export const SESSION_TYPE_LABELS: Record<SessionType, string> = {
   get "leg-day"() { return t("train:music.legDay"); },
-  upper: "Upper",
+  get upper() { return t("train:music.upper"); },
   get "zone-2"() { return t("train:music.zone2"); },
-  intervals: "Intervals",
+  get intervals() { return t("train:music.intervals"); },
   get "long-run"() { return t("train:music.longRun"); },
-  recovery: "Recovery",
+  get recovery() { return t("train:music.recovery"); },
   get "fight-camp"() { return t("train:music.fightCampRounds"); },
 };
 

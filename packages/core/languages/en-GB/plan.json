@@ -5,8 +5,6 @@
     "pickADateWithinA": "Pick a date within a year.",
     "week_one": "{{count}} week",
     "week_other": "{{count}} weeks",
-    "eventWeek": "event week",
-    "toGo": "{{weeksText}} to go",
     "youMissedMostOfLast_one": "You missed most of last week.",
     "youMissedMostOfLast_other": "You missed {{weeksText}}.",
     "yourEventIsCloseSo": "{{opener}} Your event is close, so there is nothing to make up. Arrive fresh.",
@@ -14,7 +12,17 @@
     "thisOnePicksUpWhere_other": "This one is lighter, to ease you back in.",
     "isNowNot": "{{value}} is now {{weeksText}}, not {{was}}.",
     "yourTaperStillStarts": "Your taper still starts {{shortDate}}.",
-    "yourEventIsStill": "Your event is still {{shortDate}}."
+    "yourEventIsStill": "Your event is still {{shortDate}}.",
+    "phases": {
+      "base": "Base",
+      "build": "Build",
+      "peak": "Peak",
+      "taper": "Taper"
+    },
+    "phaseEventWeek": "{{phase}}, event week",
+    "phaseToGo": "{{phase}}, {{weeksText}} to go",
+    "phaseWeeks": "{{phase}}, {{weeksText}}",
+    "phaseWeeksShort": "{{phase}} {{weeks}}"
   },
   "goals": {
     "buildMuscle": "Build muscle",
@@ -152,7 +160,25 @@
     "sessionHasWorkingSetsOutside": "Session {{value}} has {{n}} working sets, outside the {{value2}} to {{value3}} target.",
     "hardSetsAWeekUnder": "{{m}}: {{value}} hard sets a week, under the {{target}} set minimum.",
     "tailoredPlan": "Tailored plan",
-    "compoundsFirstKeep1To": "Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load."
+    "compoundsFirstKeep1To": "Compounds first. Keep 1 to 3 reps in reserve. Add reps before adding load.",
+    "dayTitles": {
+      "upperA": "Upper A",
+      "lowerA": "Lower A",
+      "upperB": "Upper B",
+      "lowerB": "Lower B",
+      "legs": "Legs"
+    },
+    "groupTitles": {
+      "chest": "Chest",
+      "back": "Back",
+      "shoulders": "Shoulders",
+      "biceps": "Biceps",
+      "triceps": "Triceps",
+      "quads": "Quads",
+      "hamstrings": "Hamstrings",
+      "glutes": "Glutes",
+      "calves": "Calves"
+    }
   },
   "goalPlans": {
     "hybridRace": "Hybrid race",
@@ -212,7 +238,10 @@
     "strengthAndConditioningOnlyYour": "Strength and conditioning only. Your boxing sessions count when you log them.",
     "benchmarksRepeatEvery4Weeks": "Benchmarks repeat every 4 weeks, so you can see what changed.",
     "theStationsRotateEachWeek": "The stations rotate each week, so every one comes round.",
-    "under182To3": "Under 18: 2 to 3 reps left in reserve, and 60 minutes at most."
+    "under182To3": "Under 18: 2 to 3 reps left in reserve, and 60 minutes at most.",
+    "sled": "Sled",
+    "rower": "Rower",
+    "sandbag": "Sandbag"
   },
   "planEngine": {
     "buildMuscle": "Build muscle",
@@ -319,7 +348,26 @@
     "minOnHillsWithAPack": "{{m}} min on hills, with a pack of 5 to 8 kg",
     "minOnHillsNone": "{{m}} min on hills",
     "deloadSummary": "Lighter week: fewer sets, same weights",
-    "conditioning": "Conditioning"
+    "conditioning": "Conditioning",
+    "run": "Run",
+    "hike": "Hike",
+    "strengthTitles": {
+      "upper": "Upper",
+      "lower": "Lower",
+      "push": "Push",
+      "pull": "Pull",
+      "legs": "Legs"
+    },
+    "shoulder": "Shoulder",
+    "hip": "Hip",
+    "knee": "Knee",
+    "cycle": "Cycle",
+    "row": "Row",
+    "swim": "Swim",
+    "walk": "Walk",
+    "intervals": "Intervals",
+    "brick": "Brick",
+    "mobility": "Mobility"
   },
   "advancedTraining": {
     "repsInReserveRir": "Reps in reserve (RIR)",
@@ -575,7 +623,9 @@
     "newsAndOffers": "News and offers",
     "from4coreNowAndThen": "From 4Core, now and then",
     "min": "{{m}} min",
-    "minS": "{{m}} min {{s}} s"
+    "minS": "{{m}} min {{s}} s",
+    "light": "Light",
+    "dark": "Dark"
   },
   "workoutTemplates": {
     "workout": "Workout",

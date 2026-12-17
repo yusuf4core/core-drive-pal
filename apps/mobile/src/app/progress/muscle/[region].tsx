@@ -47,7 +47,7 @@ export default function MuscleDetail() {
                 <Text variant="bodyStrong" style={{ flex: 1 }}>{l.label}</Text>
                 <Text tone="accent">{LEVEL_LABELS[l.level]}</Text>
               </View>
-              <Text variant="caption" tone="muted">{t("screens:progress.muscleRegion.est1rm")}{" "}{Math.round(l.e1rmKg)} {" "}{t("screens:progress.muscleRegion.kg")}{" "}{formatRatio(l.ratio)} {" "}{t("screens:progress.muscleRegion.xBodyweight")}{" "}{l.estimatedFrom ? t("screens:progress.muscleRegion.estimateFromYour", { estimatedFrom: l.estimatedFrom.toLowerCase() }) : l.typedIn ? t("screens:progress.muscleRegion.addedByYou") : shortDate(l.date)}.</Text>
+              <Text variant="caption" tone="muted">{t("screens:progress.muscleRegion.liftLine", { kg: Math.round(l.e1rmKg), ratio: formatRatio(l.ratio), source: l.estimatedFrom ? t("screens:progress.muscleRegion.estimateFromYour", { estimatedFrom: l.estimatedFrom.toLowerCase() }) : l.typedIn ? t("screens:progress.muscleRegion.addedByYou") : shortDate(l.date) })}</Text>
             </View>
           ))}
         </View>

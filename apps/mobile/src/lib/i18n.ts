@@ -42,6 +42,11 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
+/** Separately translated parts shown on one line, set apart with a middle dot: "2 members · You run it". */
+export function listParts(parts: (string | false | null | undefined)[]): string {
+  return parts.filter((p): p is string => !!p).join(" · ");
+}
+
 /** The language in use. The root layout keys the app on it, so every screen redraws in the new language. */
 export const useLanguage = (): string => useSyncExternalStore(subscribe, () => i18next.language);
 

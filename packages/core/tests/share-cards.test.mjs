@@ -274,14 +274,14 @@ describe("training together share card", () => {
     expect(s.title).toBe("Cardio together");
     expect(s.eyebrow).toBe("Trained together");
     expect(s.rows.map((r) => r.who)).toEqual(["Me", "Friend"]);
-    expect(s.rows[0]).toEqual({ who: "Me", activity: "Pool swim", value: "25:00 · 1,000 m" });
+    expect(s.rows[0]).toEqual({ me: true, who: "Me", activity: "Pool swim", value: "25:00 · 1,000 m" });
     expect(JSON.stringify(s)).not.toContain("Sam");
     expect(s.body).toBe("2 of us, each with our own workout.");
   });
   test("Strava rows show nothing of the activity", () => {
     const s = togetherShare({ rows: [row("Jake", true, "run", 1800, 5000), row("Sam", false, "run", 1700, 5000, "Strava")], date: null, unit: "km" }, { firstName: "Jake", age: 30 });
     expect(s.title).toBe("Run together");
-    expect(s.rows[1]).toEqual({ who: "Friend", activity: "Run", value: "Logged" });
+    expect(s.rows[1]).toEqual({ me: false, who: "Friend", activity: "Run", value: "Logged" });
   });
   test("up to 4 rows, then how many more", () => {
     const rows = Array.from({ length: 7 }, (_, i) => row(`P${i}`, i === 0, "strength", 1800, 0));

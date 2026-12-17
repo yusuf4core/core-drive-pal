@@ -248,7 +248,7 @@ export function generateTrainingPlan(input:{days:number;goal:GoalType;age:number
    if(candidates.some(isHeavyHinge)&&picked().filter(isHeavyHinge).length!==1)issues.push(t("plan:trainingPlan.aLowerSessionNeedsExactly2"));
   }
   const sortExercises=()=>[...chosen.values()].sort((a,b)=>exerciseTier(a)-exerciseTier(b)||tierSubOrder(a)-tierSubOrder(b));
-  const title=resolved==='upper-lower'?(['Upper A','Lower A','Upper B','Lower B'][i]??t("plan:trainingPlan.day", { value: i+1 })):lowerDay?'Legs':groups.filter(g=>g!=='core').map(g=>g.charAt(0).toUpperCase()+g.slice(1)).join(' & ');
+  const title=resolved==='upper-lower'?(['upperA','lowerA','upperB','lowerB'].map((k)=>t(`plan:trainingPlan.dayTitles.${k}`))[i]??t("plan:trainingPlan.day", { value: i+1 })):lowerDay?t("plan:trainingPlan.dayTitles.legs"):groups.filter(g=>g!=='core').map(g=>t(`plan:trainingPlan.groupTitles.${g}`)).join(' & ');
   const fit=():ProgrammeDay=>{
   let exercises=sortExercises().map(template);
   const minutes=()=>estimateSessionMinutes(exercises);

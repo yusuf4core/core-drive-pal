@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { Trans } from "react-i18next";
 import type { LeagueMember, MyLeague } from "@4core/api";
 import { LEAGUE_TIERS, type LeagueTier, leagueTierName } from "@4core/core/game";
 import { cutLines, freshResult, leagueEndsText, leagueNow, leagueResultText, placeText, sharedPlaces, spokenPlace, tierAfter, zoneAt, type LeagueZone, type Place } from "@4core/core/league-week";
@@ -71,7 +72,7 @@ function Header({ tier, league, now }: { tier: LeagueTier; league: MyLeague | nu
         <View accessible accessibilityLabel={t("screens:squad.leagueTab.youReOf", { spokenPlace: spokenPlace(place).toLowerCase(), league: league.size })} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: space.xs, marginTop: space.xs, paddingHorizontal: space.xl, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: c.surface }}>
           {/* One line of text, so the spaces grow with the text size. */}
           <Text tone="muted" align="center">
-            {t("screens:squad.leagueTab.yourPlace")}{" "}<Text variant="heading">{placeText(place)}</Text> {" "}{t("screens:squad.leagueTab.of")}{" "}{league.size}
+            <Trans i18nKey="screens:squad.leagueTab.yourPlaceOf" values={{ place: placeText(place), size: league.size }} components={{ b: <Text variant="heading" /> }} />
           </Text>
         </View>
       ) : null}
@@ -125,7 +126,7 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
   const c = useColours();
   const large = useWindowDimensions().fontScale >= 1.35;
   const known = m.firstName ?? m.username;
-  const name = m.isMe ? "You" : (known ?? "Member");
+  const name = m.isMe ? t("common:people.you") : (known ?? t("common:people.member"));
   const open = m.isFriend && m.userId ? m.userId : null;
   const xp = <Text variant="data">{t("screens:squad.leagueTab.xp", { weeklyXp: m.weeklyXp.toLocaleString(locale()) })}</Text>;
   return (

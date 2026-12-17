@@ -1,4 +1,5 @@
 import { t } from "@/lib/i18n";
+import { Trans } from "react-i18next";
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -66,7 +67,7 @@ export default function SignInScreen() {
           <Text variant="label" tone="accent">{t("screens:auth.signIn.forgotPassword")}</Text>
         </Link>
         <Text variant="label" tone="muted" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="link">
-          {t("screens:auth.signIn.newTo4core")}{" "}<Text variant="label" tone="accent">{t("screens:auth.signIn.getStarted")}</Text>
+          <Trans i18nKey="screens:auth.signIn.newTo4coreGetStarted" components={{ link: <Text variant="label" tone="accent" /> }} />
         </Text>
       </View>
     </AuthLayout>

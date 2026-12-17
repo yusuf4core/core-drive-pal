@@ -256,7 +256,8 @@
     "joinedYourSession": "{{name}} joined your session.",
     "togetherFallback": "Cardio",
     "startedASessionTapToCode": "{{name}} started a session. Code {{code}}. Tap to join.",
-    "startedASessionTapToNone": "{{name}} started a session. Tap to join."
+    "startedASessionTapToNone": "{{name}} started a session. Tap to join.",
+    "workout": "Workout"
   },
   "social": {
     "you": "{{value}} (You)",
@@ -338,7 +339,11 @@
     "yourAccountCanTSend": "Your account can’t send messages right now.",
     "messagingIsOffTurnIt": "Messaging is off. Turn it on in Privacy and safety.",
     "youReNotInThis": "You’re not in this chat any more.",
-    "youCanTMessageThis": "You can’t message this member."
+    "youCanTMessageThis": "You can’t message this member.",
+    "read": "Read",
+    "sent": "Sent",
+    "previewMine": "You: {{words}}",
+    "previewFrom": "{{firstName}}: {{words}}"
   },
   "moderation": {
     "youReNotOnYour": "You’re not on your own",

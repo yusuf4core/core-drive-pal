@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n";
+import { listParts, t } from "@/lib/i18n";
 import type { SquadPerson } from "@4core/api";
 import { placeText, spokenPlace, type Place } from "@4core/core/league-week";
 import { friendsTable } from "@4core/core/squad";
@@ -12,7 +12,7 @@ import { useFriendActions, useSquadPeople } from "@/data/squad";
 import { Button, Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Avatar } from "./Avatar";
-import { locale } from "@4core/core/i18n";
+import { formatNumber, locale } from "@4core/core/i18n";
 
 export function FriendsTab() {
   const c = useColours();
@@ -27,7 +27,7 @@ export function FriendsTab() {
   const thisWeek = game?.week_key === isoWeekKey(ukDate(Date.now()));
   const table = friendsTable([
     ...friends.map((p) => ({ id: p.id, firstName: p.firstName, username: p.username, avatarPath: p.avatarPath, streak: p.streak ?? 0, weeklyXp: p.weeklyXp ?? 0, nudgedMe: p.nudgedMeAt !== null, me: false })),
-    { id: "me", firstName: profile?.first_name || "You", username: profile?.username ?? null, avatarPath: null, streak: game?.streak_days ?? 0, weeklyXp: thisWeek ? (game?.weekly_xp ?? 0) : 0, nudgedMe: false, me: true },
+    { id: "me", firstName: profile?.first_name || t("common:people.you"), username: profile?.username ?? null, avatarPath: null, streak: game?.streak_days ?? 0, weeklyXp: thisWeek ? (game?.weekly_xp ?? 0) : 0, nudgedMe: false, me: true },
   ]);
 
   return (
@@ -80,7 +80,7 @@ function Row({ p }: { p: TableRow }) {
         <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{p.me ? t("screens:squad.friendsTab.you") : p.firstName}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
           <Flame size={14} color={p.streak ? c.core.energy : c.textMuted} fill={p.streak ? c.core.energy : "transparent"} />
-          <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{p.streak}{p.nudgedMe ? t("screens:squad.friendsTab.nudgedYou") : ""}</Text>
+          <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{listParts([formatNumber(p.streak), p.nudgedMe && t("screens:squad.friendsTab.nudgedYou")])}</Text>
         </View>
         {large ? xp : null}
       </View>

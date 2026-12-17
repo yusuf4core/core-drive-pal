@@ -46,17 +46,17 @@ export type SessionLength = (typeof SESSION_LENGTHS)[number];
 export const INJURIES = ["shoulder", "elbow-wrist", "lower-back", "hip", "knee", "ankle-foot"] as const;
 export type Injury = (typeof INJURIES)[number];
 export const INJURY_LABELS: Record<Injury, string> = {
-  shoulder: "Shoulder",
+  get shoulder() { return tx("plan:planEngine.shoulder"); },
   get "elbow-wrist"() { return tx("plan:planEngine.elbowOrWrist"); },
   get "lower-back"() { return tx("plan:planEngine.lowerBack"); },
-  hip: "Hip",
-  knee: "Knee",
+  get hip() { return tx("plan:planEngine.hip"); },
+  get knee() { return tx("plan:planEngine.knee"); },
   get "ankle-foot"() { return tx("plan:planEngine.ankleOrFoot"); },
 };
 
 export const CARDIO_CHOICES = ["run", "cycle", "row", "swim", "walk", "mixed"] as const;
 export type CardioChoice = (typeof CARDIO_CHOICES)[number];
-export const CARDIO_LABELS: Record<CardioChoice, string> = { run: "Run", cycle: "Cycle", row: "Row", swim: "Swim", walk: "Walk", get mixed() { return tx("plan:planEngine.aMix"); } };
+export const CARDIO_LABELS: Record<CardioChoice, string> = { get run() { return tx("plan:planEngine.run"); }, get cycle() { return tx("plan:planEngine.cycle"); }, get row() { return tx("plan:planEngine.row"); }, get swim() { return tx("plan:planEngine.swim"); }, get walk() { return tx("plan:planEngine.walk"); }, get mixed() { return tx("plan:planEngine.aMix"); } };
 
 export const RUNNING_LEVELS = ["none", "under-10", "10-25", "25-40", "40-plus"] as const;
 export type RunningLevel = (typeof RUNNING_LEVELS)[number];
@@ -222,7 +222,7 @@ export const EFFORT_RPE: Record<Effort, number> = { easy: 4, moderate: 6, hard: 
 export const EFFORT_WORDS: Record<Effort, string> = { get easy() { return tx("plan:planEngine.easyYouCanTalk"); }, get moderate() { return tx("plan:planEngine.steadyShortSentences"); }, get hard() { return tx("plan:planEngine.hardAFewWordsAt"); } };
 
 type StrengthKind = "full" | "upper" | "lower" | "push" | "pull" | "legs";
-const STRENGTH_TITLES: Record<StrengthKind, string> = { get full() { return tx("plan:planEngine.fullBody"); }, upper: "Upper", lower: "Lower", push: "Push", pull: "Pull", legs: "Legs" };
+const STRENGTH_TITLES: Record<StrengthKind, string> = { get full() { return tx("plan:planEngine.fullBody"); }, get upper() { return tx("plan:planEngine.strengthTitles.upper"); }, get lower() { return tx("plan:planEngine.strengthTitles.lower"); }, get push() { return tx("plan:planEngine.strengthTitles.push"); }, get pull() { return tx("plan:planEngine.strengthTitles.pull"); }, get legs() { return tx("plan:planEngine.strengthTitles.legs"); } };
 
 export type CardioKind =
   | "easy-run" | "intervals" | "tempo-run" | "long-run" | "hill-run" | "mp-run" | "b2b-long" | "strides"
@@ -231,11 +231,11 @@ export type CardioKind =
   | "brick" | "conditioning" | "easy-cardio" | "mobility" | "hike" | "pack-hike" | "stairs" | "speed-agility" | "team-training" | "grip-carry";
 
 export const CARDIO_TITLES: Record<CardioKind, string> = {
-  get "easy-run"() { return tx("plan:planEngine.easyRun"); }, intervals: "Intervals", get "tempo-run"() { return tx("plan:planEngine.tempoRun"); }, get "long-run"() { return tx("plan:planEngine.longRun"); }, get "hill-run"() { return tx("plan:planEngine.hillRun"); },
+  get "easy-run"() { return tx("plan:planEngine.easyRun"); }, get intervals() { return tx("plan:planEngine.intervals"); }, get "tempo-run"() { return tx("plan:planEngine.tempoRun"); }, get "long-run"() { return tx("plan:planEngine.longRun"); }, get "hill-run"() { return tx("plan:planEngine.hillRun"); },
   get "mp-run"() { return tx("plan:planEngine.marathonPaceRun"); }, get "b2b-long"() { return tx("plan:planEngine.backToBackLongRun"); }, get strides() { return tx("plan:planEngine.easyRunWithStrides"); },
   get "easy-ride"() { return tx("plan:planEngine.easyRide"); }, get "tempo-ride"() { return tx("plan:planEngine.tempoRide"); }, get "hill-repeats"() { return tx("plan:planEngine.hillRepeats"); }, get "long-ride"() { return tx("plan:planEngine.longRide"); },
   get "swim-technique"() { return tx("plan:planEngine.swimTechnique"); }, get "swim-endurance"() { return tx("plan:planEngine.swimEndurance"); }, get "swim-intervals"() { return tx("plan:planEngine.swimIntervals"); }, get "open-water"() { return tx("plan:planEngine.openWaterPractice"); },
-  brick: "Brick", conditioning: "Conditioning", get "easy-cardio"() { return tx("plan:planEngine.easyCardio"); }, mobility: "Mobility", hike: "Hike", get "pack-hike"() { return tx("plan:planEngine.hikeWithAPack"); },
+  get brick() { return tx("plan:planEngine.brick"); }, get conditioning() { return tx("plan:planEngine.conditioning"); }, get "easy-cardio"() { return tx("plan:planEngine.easyCardio"); }, get mobility() { return tx("plan:planEngine.mobility"); }, get hike() { return tx("plan:planEngine.hike"); }, get "pack-hike"() { return tx("plan:planEngine.hikeWithAPack"); },
   get stairs() { return tx("plan:planEngine.stairsOrInclineWalk"); }, get "speed-agility"() { return tx("plan:planEngine.speedAndAgility"); }, get "team-training"() { return tx("plan:planEngine.teamTraining"); }, get "grip-carry"() { return tx("plan:planEngine.gripAndCarry"); },
 };
 
@@ -605,7 +605,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
   const km = (min: number) => (pace ? Math.round(((min * 60) / pace) * 2) / 2 : null);
   const runName = (min: number) => {
     const d = km(min);
-    return d ? tx("plan:planEngine.runAboutKm", { d }) : "Run";
+    return d ? tx("plan:planEngine.runAboutKm", { d }) : tx("plan:planEngine.run");
   };
   const run = (min: number, effort: Effort, title: string): Built =>
     noRun
@@ -698,7 +698,7 @@ export function cardioSession(kind: CardioKind, ctx: CardioCtx): Built {
     case "hike":
     case "pack-hike": {
       const m = roundTo(Math.min(ctx.longCap, HIKE_MIN[level.hike ?? "under-3"] * ctx.grow) * ctx.volume, 15);
-      return { exercises: [item("hike-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", kind === "pack-hike" ? tx("plan:planEngine.hikeWithAPack") : "Hike")], minutes: m, effort: "moderate", target: (kind === "pack-hike" ? tx("plan:planEngine.minOnHillsWithAPack", { m }) : tx("plan:planEngine.minOnHillsNone", { m })), met: CARDIO_MET[kind] };
+      return { exercises: [item("hike-minutes", 1, tx("plan:planEngine.min5", { m }), 0, "moderate", kind === "pack-hike" ? tx("plan:planEngine.hikeWithAPack") : tx("plan:planEngine.hike"))], minutes: m, effort: "moderate", target: (kind === "pack-hike" ? tx("plan:planEngine.minOnHillsWithAPack", { m }) : tx("plan:planEngine.minOnHillsNone", { m })), met: CARDIO_MET[kind] };
     }
     case "stairs": {
       const m = roundTo(Math.min(cap, 30 * ctx.grow) * ctx.volume, 5);

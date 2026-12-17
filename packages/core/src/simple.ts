@@ -16,13 +16,13 @@ export function fmtKcal(n: number, unit: "kcal" | "kj" = "kcal"): string {
 
 const PLAIN_DAY_TITLES: Record<string, string> = {
   get "bul-upper-a"() { return t("common:simple.chestShoulders"); },
-  "bul-lower-a": "Legs",
+  get "bul-lower-a"() { return t("common:simple.legs"); },
   get "bul-upper-b"() { return t("common:simple.backArms"); },
   get "bul-lower-b"() { return t("common:simple.legsGlutes"); },
   get "lfb-a"() { return t("common:simple.fullBody"); },
   get "lfb-b"() { return t("common:simple.fullBody"); },
   get "lfb-c"() { return t("common:simple.fullBody"); },
-  "ph-lower": "Legs",
+  get "ph-lower"() { return t("common:simple.legs"); },
   get "ph-run-1"() { return t("common:simple.fastRun8Km"); },
   get "ph-upper"() { return t("common:simple.upperBody"); },
   get "ph-run-2"() { return t("common:simple.easyRun12Km"); },

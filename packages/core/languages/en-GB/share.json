@@ -69,7 +69,15 @@
     "nextWeekMovesMeUpFirstPlace": "First place next week moves me up.",
     "loadTimesReps": "{{load}} × {{reps}}",
     "loadTimesSeconds": "{{load}} × {{reps}} sec",
-    "finishedSentence": "{{finishedText}}."
+    "finishedSentence": "{{finishedText}}.",
+    "me": "Me",
+    "friend": "Friend",
+    "session": "Session",
+    "route": "Route",
+    "exercises": "Exercises",
+    "perspective": "Perspective",
+    "photo": "Photo",
+    "sticker": "Sticker"
   },
   "wrapped": {
     "stillToCome": "Still to come",

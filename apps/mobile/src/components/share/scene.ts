@@ -561,8 +561,8 @@ export function togetherScene(r: TogetherShare, o: { style: ShareStyle; size: Sh
   const centred = { x: W / 2, anchor: "middle" as const };
   const rowH = o.size === "story" ? 156 : 120;
   const rowGap = o.size === "story" ? 20 : 14;
-  const row = (y: number, x: { who: string; activity: string; value: string }): Node[] => {
-    const me = x.who === "Me";
+  const row = (y: number, x: { me: boolean; who: string; activity: string; value: string }): Node[] => {
+    const me = x.me;
     const value = fit(x.value, "Saira_700Bold", { max: INNER - 120, size: o.size === "story" ? 64 : 52, min: 36, maxLines: 1 });
     return [
       { kind: "rect", x: MARGIN, y, w: INNER, h: rowH, r: 36, fill: t.panel, ...(me ? { stroke: t.accent, strokeWidth: 6 } : {}) },

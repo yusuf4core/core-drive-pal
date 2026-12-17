@@ -116,7 +116,7 @@ export default function FuelScreen() {
         {change ? <Text variant="caption" tone="muted">{change.message}</Text> : null}
       </Card>
 
-      <SectionLabel right={day.count > 0 ? <Text variant="caption" tone="muted">{day.count} {day.count === 1 ? "item" : "items"}</Text> : undefined}>{t("screens:tabs.fuel.todaySMeals")}</SectionLabel>
+      <SectionLabel right={day.count > 0 ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.itemCount", { count: day.count })}</Text> : undefined}>{t("screens:tabs.fuel.todaySMeals")}</SectionLabel>
       {day.count === 0 && !food.isPending ? <Text tone="muted">{t("screens:tabs.fuel.nothingLoggedYetAddYour")}</Text> : null}
       {food.isPending ? <MealsSkeleton /> : null}
       {food.isPending ? null : day.slots.map((s) => {

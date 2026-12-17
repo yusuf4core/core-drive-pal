@@ -11,8 +11,8 @@ export function cardioEntryId(activity: CardioActivity, outdoor: boolean): strin
 }
 
 export const DEMO_CARDIO_DAY: ProgrammeDay = {
-  id: "demo-easy-run", dayLabel: "Wed", get title() { return t("train:cardioEntry.easyRun5Km"); }, estMinutes: 30, load: "low",
-  exercises: [{ id: "run-z2", name: "Easy run", sets: 1, get reps() { return t("train:cardioEntry.n30Min"); }, targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }],
+  id: "demo-easy-run", get dayLabel() { return t("train:cardioEntry.dayLabel"); }, get title() { return t("train:cardioEntry.easyRun5Km"); }, estMinutes: 30, load: "low",
+  exercises: [{ id: "run-z2", get name() { return t("train:cardioEntry.name"); }, sets: 1, get reps() { return t("train:cardioEntry.n30Min"); }, targetRpe: 5, restSec: 0, isLower: true, alternatives: [] }],
 };
 
 export function demoCardioForAccount(email: string): ProgrammeDay | null {

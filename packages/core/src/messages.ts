@@ -45,8 +45,8 @@ export function reactionSummary(rows: ReadonlyArray<{ userId: string; reaction: 
 /** Under your own last message: "Read" once everyone else has seen it, "Read by 3" in a group, otherwise "Sent". */
 export function readReceipt(sentAt: number, othersReadAt: ReadonlyArray<number | null>, kind: ChatKind): string {
   const read = othersReadAt.filter((t) => t !== null && t >= sentAt).length;
-  if (kind === "direct") return read > 0 ? "Read" : "Sent";
-  if (read === 0) return "Sent";
+  if (kind === "direct") return read > 0 ? tx("squad:messages.read") : tx("squad:messages.sent");
+  if (read === 0) return tx("squad:messages.sent");
   return read === othersReadAt.length ? tx("squad:messages.readByEveryone") : tx("squad:messages.readBy", { read });
 }
 
@@ -62,9 +62,9 @@ export function tabBadge(chats: ReadonlyArray<{ unread: number; muted: boolean }
 /** The line under a chat's name in the list. */
 export function chatPreview(last: { kind: MessageKind; body: string; mine: boolean; firstName: string } | null, chat: ChatKind): string {
   if (!last) return chat === "group" ? tx("squad:messages.sayHelloToTheGroup") : tx("squad:messages.sayHello");
-  const who = last.mine ? "You" : last.firstName;
   const words = last.kind === "text" ? last.body.replace(/\s+/g, " ") : (quickAction(last.kind)?.label ?? last.body);
-  return chat === "group" || last.mine ? `${who}: ${words}` : words;
+  if (last.mine) return tx("squad:messages.previewMine", { words });
+  return chat === "group" ? tx("squad:messages.previewFrom", { firstName: last.firstName, words }) : words;
 }
 
 /** "14:05" today, "Yesterday", a weekday this week, then "12 Dec". */

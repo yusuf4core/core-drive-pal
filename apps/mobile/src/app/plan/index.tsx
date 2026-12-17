@@ -87,7 +87,7 @@ export default function PlansScreen() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text variant="subheading">{p.name}</Text>
-              <Text variant="caption" tone="muted">{p.label} · {p.daysPerWeek} {p.daysPerWeek === 1 ? "day" : "days"} {" "}{t("screens:plan.index.aWeek")}</Text>
+              <Text variant="caption" tone="muted">{t("screens:plan.index.daysAWeek", { label: p.label, count: p.daysPerWeek })}</Text>
             </View>
             {p.active ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: c.accent }}>

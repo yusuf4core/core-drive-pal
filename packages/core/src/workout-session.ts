@@ -114,8 +114,8 @@ export function setInputLabels(exerciseId: string, name: string, unit: WeightUni
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
   const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? tx("train:workoutSession.assist", { unit }) : type === "weighted-bodyweight" ? `+${unit}` : unit) : null;
-  const bodyweight = weight || meta?.unit ? null : type === "band" ? "Band" : type === "bodyweight" ? "Bodyweight" : null;
-  return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? "Reps" : "Seconds", bodyweight };
+  const bodyweight = weight || meta?.unit ? null : type === "band" ? tx("train:workoutSession.inputs.band") : type === "bodyweight" ? tx("train:workoutSession.inputs.bodyweight") : null;
+  return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? tx("train:workoutSession.inputs.reps") : tx("train:workoutSession.inputs.seconds"), bodyweight };
 }
 
 /** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
@@ -198,7 +198,7 @@ export type TargetEffort = (typeof TARGET_EFFORTS)[number]["label"];
 
 /** The effort for a target RPE: Easy up to 5, Steady up to 7, then Hard. */
 export function effortFor(targetRpe: number): TargetEffort {
-  return TARGET_EFFORTS.find((e) => targetRpe <= e.rpe)?.label ?? "Hard";
+  return TARGET_EFFORTS.find((e) => targetRpe <= e.rpe)?.label ?? tx("train:workoutSession.hard");
 }
 
 /** The effort for a planned exercise that is not counted in reps. Null for one that is. */

@@ -98,7 +98,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "macros",
-    term: "Macros",
+    get term() { return t("common:glossary.terms.macros"); },
     category: "fuel",
     get definition() { return t("common:glossary.shortForMacronutrientsProteinCarbs"); },
     get why() { return t("common:glossary.whereYourCaloriesComeFrom"); },
@@ -122,7 +122,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "creatine",
-    term: "Creatine",
+    get term() { return t("common:glossary.terms.creatine"); },
     category: "fuel",
     get definition() { return t("common:glossary.aNaturallyOccurringCompoundStored"); },
     get why() { return t("common:glossary.dailyCreatineSupportsStrengthAnd"); },
@@ -156,7 +156,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "reps",
-    term: "Reps",
+    get term() { return t("common:glossary.terms.reps"); },
     category: "training",
     get definition() { return t("common:glossary.shortForRepetitionsHowMany"); },
     get why() { return t("common:glossary.repRangesSteerWhetherA"); },
@@ -164,7 +164,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "sets",
-    term: "Sets",
+    get term() { return t("common:glossary.terms.sets"); },
     category: "training",
     get definition() { return t("common:glossary.aGroupOfConsecutiveReps"); },
     get why() { return t("common:glossary.totalHardSetsPerWeek"); },
@@ -188,7 +188,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "volume",
-    term: "Volume",
+    get term() { return t("common:glossary.terms.volume"); },
     category: "training",
     get definition() { return t("common:glossary.totalWorkDoneInA"); },
     get why() { return t("common:glossary.tracksHowMuchLoadYour"); },
@@ -196,7 +196,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "deload",
-    term: "Deload",
+    get term() { return t("common:glossary.terms.deload"); },
     category: "training",
     get definition() { return t("common:glossary.aPlannedLighterTrainingWeek"); },
     get why() { return t("common:glossary.clearsBuiltUpFatigueSo"); },
@@ -204,7 +204,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "tempo",
-    term: "Tempo",
+    get term() { return t("common:glossary.terms.tempo"); },
     category: "training",
     get definition() { return t("common:glossary.theSpeedOfEachPhase"); },
     get why() { return t("common:glossary.controlledLoweringBuildsStrengthAnd"); },
@@ -220,7 +220,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "supersets",
-    term: "Supersets",
+    get term() { return t("common:glossary.terms.supersets"); },
     category: "training",
     get definition() { return t("common:glossary.doingTwoExercisesBackTo"); },
     get why() { return t("common:glossary.savesTimeInTheGym"); },
@@ -230,7 +230,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   /* ---------- Recovery ---------- */
   {
     id: "readiness",
-    term: "Readiness",
+    get term() { return t("common:glossary.terms.readiness"); },
     category: "recovery",
     get definition() { return t("common:glossary.a0To100Daily"); },
     get why() { return t("common:glossary.tellsYouWhenToPush"); },
@@ -264,7 +264,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "level",
-    term: "Level",
+    get term() { return t("common:glossary.terms.level"); },
     category: "game",
     get definition() { return t("common:glossary.yourLongTermMilestoneRank"); },
     get why() { return t("common:glossary.reflectsSteadyWeeksAndMonths"); },
@@ -272,7 +272,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "streak",
-    term: "Streak",
+    get term() { return t("common:glossary.terms.streak"); },
     category: "game",
     get definition() { return t("common:glossary.consecutiveDaysWhereYouShowed"); },
     get why() { return t("common:glossary.consistencyBeatsOccasionalBigDays"); },
@@ -296,7 +296,7 @@ export const GLOSSARY: ReadonlyArray<GlossaryEntry> = [
   },
   {
     id: "quests",
-    term: "Quests",
+    get term() { return t("common:glossary.terms.quests"); },
     category: "game",
     get definition() { return t("common:glossary.threeDailyGoalsAndWeekly"); },
     get why() { return t("common:glossary.breakABigDayInto"); },

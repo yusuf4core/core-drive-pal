@@ -85,9 +85,9 @@ export default function GroupScreen() {
           {g.description ? <Text tone="muted" align="center">{g.description}</Text> : null}
           <Text variant="label" tone="muted">{t("screens:squad.groupId.members", { groupSize: groupSize(g.members) })}</Text>
           {leader ? (
-            <View accessible accessibilityLabel={t("screens:squad.groupId.groupLeader", { value: leader.isMe ? "you" : leader.firstName })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
+            <View accessible accessibilityLabel={t("screens:squad.groupId.groupLeader", { value: leader.isMe ? t("screens:squad.groupId.youLower") : leader.firstName })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: c.accentSoft }}>
               <Crown size={14} color={c.accentText} />
-              <Text variant="label" tone="accent">{t("screens:squad.groupId.groupLeader2")}{" "}{leader.isMe ? t("screens:squad.groupId.you") : leader.firstName}</Text>
+              <Text variant="label" tone="accent">{t("screens:squad.groupId.groupLeader", { value: leader.isMe ? t("screens:squad.groupId.you") : leader.firstName })}</Text>
             </View>
           ) : null}
         </View>

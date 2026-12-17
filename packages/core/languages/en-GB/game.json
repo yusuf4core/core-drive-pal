@@ -149,7 +149,13 @@
     "best": "Best: {{best}} {{dayWord}}",
     "toYour": "{{remaining}} {{dayWord}} to your {{title}}",
     "ofFreezesAFreezeCovers": "{{freezes}} of {{MAX_FREEZES}} freezes. A freeze covers one missed day.",
-    "youFallback": "You"
+    "youFallback": "You",
+    "cores": {
+      "energy": "Energy",
+      "performance": "Performance",
+      "hydration": "Hydration",
+      "recovery": "Recovery"
+    }
   },
   "leagueWeek": {
     "n1stGoesUp_one": "1st goes up",

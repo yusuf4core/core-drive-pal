@@ -228,7 +228,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
 
       <View style={{ flex: 1, justifyContent: "center", gap: space.xxl }}>
         {big(formatDuration(sec), "Time", 96)}
-        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? "Miles" : "Kilometres", 80)}
+        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? tx("screens:run.index.miles") : tx("screens:run.index.kilometres"), 80)}
         <View style={{ flexDirection: "row" }}>
           <View style={{ flex: 1 }}>{big(formatGpsPace(pace), tx("screens:run.index.pace", { paceUnit: paceUnit(run.unit) }), 44)}</View>
           <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), 44)}</View>
@@ -301,7 +301,7 @@ function Summary({ f }: { f: RunFinished }) {
         {stat("Time", formatDuration(cardio.durationSec))}
         {stat(tx("screens:run.index.averagePace"), stats.pace)}
         {f.elevation ? stat("Climb", `${f.elevation.gainM} m`) : null}
-        {stat(tx("screens:run.index.xpEarned"), xp === null ? "Syncing" : tx("screens:run.index.xp", { xp }), true)}
+        {stat(tx("screens:run.index.xpEarned"), xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (
         <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
@@ -318,7 +318,7 @@ function Summary({ f }: { f: RunFinished }) {
           {splits.map((s) => (
             <View key={s.label} style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ color: DARK.muted }}>{s.label}</Text>
-              <Text variant="bodyStrong" style={{ color: s.fastest ? DARK.accent : DARK.text, fontVariant: ["tabular-nums"] }}>{s.time}{s.fastest ? tx("screens:run.index.fastest") : ""}</Text>
+              <Text variant="bodyStrong" style={{ color: s.fastest ? DARK.accent : DARK.text, fontVariant: ["tabular-nums"] }}>{s.fastest ? tx("screens:run.index.timeFastest", { time: s.time }) : s.time}</Text>
             </View>
           ))}
         </View>

@@ -64,7 +64,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
   const me = members.find((m) => m.me) ?? null;
   const others = members.filter((m) => !m.me);
   const twoUp = fontScale <= 1.3 && boxWidth >= TWO_UP_MIN_WIDTH;
-  const label = (m: StripMember) => `${m.me ? "You" : m.firstName}, ${togetherActivity(m.activity)?.label ?? ""}. ${stripLine(m, unit)}`;
+  const label = (m: StripMember) => tx("screens:together.strip.memberLabel", { name: m.me ? tx("common:people.you") : m.firstName, activity: togetherActivity(m.activity)?.label ?? "", line: stripLine(m, unit) });
   return (
     <View onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, backgroundColor: tone.bg }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>

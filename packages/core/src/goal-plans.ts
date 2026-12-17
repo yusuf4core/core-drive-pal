@@ -27,7 +27,7 @@ export function isEventGoal(x: unknown): x is EventGoal {
 export const KIT = ["sled", "rower", "ski-erg", "air-bike", "weights", "sandbag", "wall-ball", "box", "med-ball"] as const;
 export type Kit = (typeof KIT)[number];
 export const KIT_LABELS: Record<Kit, string> = {
-  sled: "Sled", rower: "Rower", get "ski-erg"() { return t("plan:goalPlans.skiErg"); }, get "air-bike"() { return t("plan:goalPlans.airBike"); }, get weights() { return t("plan:goalPlans.dumbbellsOrKettlebells"); }, sandbag: "Sandbag", get "wall-ball"() { return t("plan:goalPlans.wallBall"); }, get box() { return t("plan:goalPlans.plyoBox"); }, get "med-ball"() { return t("plan:goalPlans.medicineBall"); },
+  get sled() { return t("plan:goalPlans.sled"); }, get rower() { return t("plan:goalPlans.rower"); }, get "ski-erg"() { return t("plan:goalPlans.skiErg"); }, get "air-bike"() { return t("plan:goalPlans.airBike"); }, get weights() { return t("plan:goalPlans.dumbbellsOrKettlebells"); }, get sandbag() { return t("plan:goalPlans.sandbag"); }, get "wall-ball"() { return t("plan:goalPlans.wallBall"); }, get box() { return t("plan:goalPlans.plyoBox"); }, get "med-ball"() { return t("plan:goalPlans.medicineBall"); },
 };
 /** What each goal asks about. */
 export const KIT_FOR: Record<EventGoal, readonly Kit[]> = {

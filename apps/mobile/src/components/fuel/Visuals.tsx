@@ -27,21 +27,20 @@ export function CalorieRing({
   const pct = Math.min(1, target > 0 ? eaten / target : 0);
   const fmt = useFormat();
   const shown = energyValue(reached ? eaten : target - eaten, fmt.units.energy);
-  const word = reached ? "eaten" : "left";
   return (
     <HexRing
       colour={c.core.energy}
       value={pct * 100}
       size={size}
       stroke={6}
-      label={fmt.hidden ? t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) }) : t("screens:fuel.visuals.of", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, word, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
+      label={fmt.hidden ? t("screens:fuel.visuals.todaySFuelOfYour", { value: Math.round(pct * 100) }) : t(reached ? "screens:fuel.visuals.eatenOf" : "screens:fuel.visuals.leftOf", { shown: fmtInt(shown), energyUnit: fmt.energyUnit, energyValue: fmtInt(energyValue(target, fmt.units.energy)) })}
       lines={
         fmt.hidden
           ? [{ text: t("screens:fuel.visuals.today"), variant: "subheading", tone: "muted" }]
           : [
               // Counts to the figure. The longest, such as 12,000 kJ, shrinks with its label to stay inside the ring.
               { text: "", variant: "display", count: { value: shown, format: "grouped" }, maxScale: 1.2 },
-              { text: `${fmt.energyUnit} ${word}`, variant: "caption", tone: "muted" },
+              { text: t(reached ? "screens:fuel.visuals.unitEaten" : "screens:fuel.visuals.unitLeft", { energyUnit: fmt.energyUnit }), variant: "caption", tone: "muted" },
             ]
       }
     />

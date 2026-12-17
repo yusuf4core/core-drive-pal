@@ -1,5 +1,5 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
-import { t, locale, weekdayName } from "./i18n.ts";
+import { t, locale, translatedLabels, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
@@ -79,10 +79,10 @@ export type PlanReasoning = {
   disclaimer: string;
 };
 
-export const MUSCLE_LABEL: Record<PlanMuscle, string> = {
-  chest: "Chest", back: "Back", shoulders: "Shoulders", biceps: "Biceps", triceps: "Triceps",
-  quads: "Quads", hamstrings: "Hamstrings", glutes: "Glutes", calves: "Calves", core: "Abs",
-};
+export const MUSCLE_LABEL: Record<PlanMuscle, string> = translatedLabels(
+  ["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "glutes", "calves", "core"],
+  "train:train.muscles",
+);
 
 /** "Why this plan": the split and why, weekly sets per muscle, the training rules and the research behind them. */
 export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days" | "summary">, opts: { split?: Split | null; details?: PlanDetails | null; age: number; chosenMinutes?: number | null; band?: [number, number] | null }): PlanReasoning {

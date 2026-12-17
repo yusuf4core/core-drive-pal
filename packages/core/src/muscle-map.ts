@@ -301,7 +301,7 @@ export type WeekSession = Pick<ScheduledSession, "status"> & { day: { exercises:
  */
 export type WeekStatus = "behind" | "trained" | "to-come" | "none";
 
-export const WEEK_STATUS_LABELS: Record<Exclude<WeekStatus, "none">, string> = { behind: "Behind", trained: "Trained", get "to-come"() { return tx("train:muscleMap.stillToCome"); } };
+export const WEEK_STATUS_LABELS: Record<Exclude<WeekStatus, "none">, string> = { get behind() { return tx("train:muscleMap.behind"); }, get trained() { return tx("train:muscleMap.trained"); }, get "to-come"() { return tx("train:muscleMap.stillToCome"); } };
 
 export type WeekRegion = {
   region: MuscleRegion;

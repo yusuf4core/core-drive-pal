@@ -152,7 +152,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: energy,
       closed: energyClosed,
       detail: input.forceClosed ? t("fuel:cores.caloriesAndProteinClosed") : t("fuel:cores.ofKcal", { kcal: Math.round(input.kcal).toLocaleString(locale()), kcalTarget: input.kcalTarget.toLocaleString(locale()) }),
-      shortStatus: energyClosed ? "Done" : `${energy}%`,
+      shortStatus: energyClosed ? t("fuel:cores.status.done") : `${energy}%`,
     },
     {
       id: "performance",
@@ -160,7 +160,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: performance,
       closed: performanceClosed,
       detail: performanceDetail,
-      shortStatus: performanceClosed ? "Done" : performance > 0 ? `${performance}%` : input.trainingDay ? (input.sessionTime ?? "Planned") : "Rest",
+      shortStatus: performanceClosed ? t("fuel:cores.status.done") : performance > 0 ? `${performance}%` : input.trainingDay ? (input.sessionTime ?? t("fuel:cores.status.planned")) : t("fuel:cores.status.rest"),
     },
     {
       id: "hydration",
@@ -168,7 +168,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: hydration,
       closed: hydrationClosed,
       detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : t("fuel:cores.ofL", { litres: formatLitres(hydrationMl), litres2: formatLitres(input.waterTargetMl) }),
-      shortStatus: hydrationClosed ? "Done" : `${formatLitres(hydrationMl)} L`,
+      shortStatus: hydrationClosed ? t("fuel:cores.status.done") : `${formatLitres(hydrationMl)} L`,
     },
     {
       id: "recovery",
@@ -176,7 +176,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       value: recovery,
       closed: recoveryClosed,
       detail: recoveryDetail,
-      shortStatus: recoveryClosed ? "Good" : input.simpleMode ? recWord.charAt(0).toUpperCase() + recWord.slice(1) : `${recovery}%`,
+      shortStatus: recoveryClosed ? t("fuel:cores.status.good") : input.simpleMode ? recWord.charAt(0).toUpperCase() + recWord.slice(1) : `${recovery}%`,
     },
   ];
 }

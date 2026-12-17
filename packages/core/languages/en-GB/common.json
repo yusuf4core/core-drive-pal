@@ -8,14 +8,14 @@
     "deleteTheirFoldersInThe": "delete their folders in the avatars, progress-photos and post-photos buckets, then the auth user, then any rows left.",
     "record_one": "{{rows}} record",
     "record_other": "{{rows}} records",
-    "andPhoto_one": " and {{count}} photo",
-    "andPhoto_other": " and {{count}} photos",
     "usageAnalytics": "Usage analytics",
     "whichScreensAndFeaturesYou": "Which screens and features you use, with a random ID. Never your health data.",
     "doneSoFarFileDeletedDeleted_one": "Done so far: {{count}} file deleted; auth user deleted.",
     "doneSoFarFileDeletedDeleted_other": "Done so far: {{count}} files deleted; auth user deleted.",
     "doneSoFarFileDeletedNotDeletedYet_one": "Done so far: {{count}} file deleted; auth user not deleted yet.",
-    "doneSoFarFileDeletedNotDeletedYet_other": "Done so far: {{count}} files deleted; auth user not deleted yet."
+    "doneSoFarFileDeletedNotDeletedYet_other": "Done so far: {{count}} files deleted; auth user not deleted yet.",
+    "recordsAndPhotos_one": "{{records}} and {{count}} photo",
+    "recordsAndPhotos_other": "{{records}} and {{count}} photos"
   },
   "units": {
     "mph": "{{num}} mph",
@@ -45,7 +45,8 @@
     "lowLoad": "Low load",
     "effort110": "Effort 1-10",
     "bestLift": "Best lift",
-    "estimated1rm": "Estimated 1RM"
+    "estimated1rm": "Estimated 1RM",
+    "legs": "Legs"
   },
   "gameReplay": {
     "closed": "{{value}} closed",
@@ -226,7 +227,21 @@
     "crewStreak": "Crew streak",
     "aSharedDailyStreakFor": "A shared daily streak for your training crew.",
     "atLeastHalfYourCrew": "At least half your crew needs to show up each day, keeping everyone accountable without pressure.",
-    "inA12PersonCrew": "In a 12-person crew, 6 active members extend the crew streak."
+    "inA12PersonCrew": "In a 12-person crew, 6 active members extend the crew streak.",
+    "terms": {
+      "macros": "Macros",
+      "creatine": "Creatine",
+      "reps": "Reps",
+      "sets": "Sets",
+      "volume": "Volume",
+      "deload": "Deload",
+      "tempo": "Tempo",
+      "supersets": "Supersets",
+      "readiness": "Readiness",
+      "level": "Level",
+      "streak": "Streak",
+      "quests": "Quests"
+    }
   },
   "greeting": {
     "goodMorning": "Good morning",

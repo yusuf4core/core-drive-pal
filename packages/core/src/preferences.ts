@@ -5,7 +5,7 @@ import { t as tx } from "./i18n.ts";
 import { readUnits, unitsForRegion, type Units } from "./units.ts";
 
 export type ThemeChoice = "system" | "light" | "dark";
-export const THEME_LABEL: Record<ThemeChoice, string> = { get system() { return tx("plan:preferences.matchSystem"); }, light: "Light", dark: "Dark" };
+export const THEME_LABEL: Record<ThemeChoice, string> = { get system() { return tx("plan:preferences.matchSystem"); }, get light() { return tx("plan:preferences.light"); }, get dark() { return tx("plan:preferences.dark"); } };
 
 
 export const NOTIFICATION_TYPES = [

@@ -25,23 +25,23 @@ export const MUSCLE_REGIONS = [
 export type MuscleRegion = (typeof MUSCLE_REGIONS)[number];
 
 export const REGION_LABELS: Record<MuscleRegion, string> = {
-  chest: "Chest",
+  get chest() { return t("train:muscleRegions.chest"); },
   get "front-deltoids"() { return t("train:muscleRegions.frontShoulders"); },
   get "back-deltoids"() { return t("train:muscleRegions.rearShoulders"); },
-  trapezius: "Traps",
+  get trapezius() { return t("train:muscleRegions.trapezius"); },
   get "upper-back"() { return t("train:muscleRegions.upperBackAndLats"); },
   get "lower-back"() { return t("train:muscleRegions.lowerBack"); },
-  biceps: "Biceps",
-  triceps: "Triceps",
-  forearm: "Forearms",
-  abs: "Abs",
-  obliques: "Obliques",
-  gluteal: "Glutes",
-  quadriceps: "Quads",
-  hamstring: "Hamstrings",
+  get biceps() { return t("train:muscleRegions.biceps"); },
+  get triceps() { return t("train:muscleRegions.triceps"); },
+  get forearm() { return t("train:muscleRegions.forearm"); },
+  get abs() { return t("train:muscleRegions.abs"); },
+  get obliques() { return t("train:muscleRegions.obliques"); },
+  get gluteal() { return t("train:muscleRegions.gluteal"); },
+  get quadriceps() { return t("train:muscleRegions.quadriceps"); },
+  get hamstring() { return t("train:muscleRegions.hamstring"); },
   get adductor() { return t("train:muscleRegions.innerThighs"); },
   get abductors() { return t("train:muscleRegions.outerHips"); },
-  calves: "Calves",
+  get calves() { return t("train:muscleRegions.calves"); },
 };
 
 export const PRIMARY_WEIGHT = 1;

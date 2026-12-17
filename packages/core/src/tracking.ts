@@ -1,4 +1,4 @@
-import { t, locale } from "./i18n.ts";
+import { t, locale, translatedLabels } from "./i18n.ts";
 import type { Exercise } from "./exercises.ts";
 import { formatPace as formatPaceIn, METRIC, weightValue, type DistanceUnit, type WeightUnit } from "./units.ts";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
@@ -18,8 +18,9 @@ export function unitAmount(n: number, unit: SetUnit): string {
 }
 
 /** The unit after a range in a plan: "800 m", "6-8 rounds". */
-export const UNIT_WORDS: Record<SetUnit, string> = { metres: "m", minutes: "min", rounds: "rounds", calories: "cal" };
-export const UNIT_LABELS: Record<SetUnit, string> = { metres: "Metres", minutes: "Minutes", rounds: "Rounds", calories: "Calories" };
+const SET_UNITS: readonly SetUnit[] = ["metres", "minutes", "rounds", "calories"];
+export const UNIT_WORDS: Record<SetUnit, string> = translatedLabels(SET_UNITS, "train:tracking.unitWords");
+export const UNIT_LABELS: Record<SetUnit, string> = translatedLabels(SET_UNITS, "train:tracking.unitLabels");
 /** How much one tap of the stepper adds. Loaded distances are short, so they move in smaller steps. */
 export function unitStep(unit: SetUnit, loaded = false): number {
   if (unit === "metres") return loaded ? 5 : 50;

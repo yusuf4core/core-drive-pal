@@ -9,7 +9,7 @@ import { haptic } from "@/lib/haptics";
 import { updateLive, useLive } from "@/lib/live-workout";
 import { ChevronRight, radius, space, Text, useColours } from "@/ui";
 
-const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? t("exercises:equipment.other");
 
 /** Swap an exercise for one that works the same muscles with equipment the member has. */
 export default function SwapSheet() {

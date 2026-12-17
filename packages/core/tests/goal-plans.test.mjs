@@ -195,7 +195,7 @@ describe("plan state", () => {
             for (const skip of [() => true, () => false, (w) => w % 3 === 1]) holds(cfg, trained(skip), today);
           }
         }
-  });
+  }, 30_000); // Every day of every plan: slow by design.
   it("a plan begun weeks ago counts down from its own start", () => {
     const s = goalPlanState(config({ startDate: "2026-11-23" }), [], START);
     expect([s.totalWeeks, s.week.week, s.weeksToGo, s.line]).toEqual([14, 4, 11, "Base, 11 weeks to go"]);

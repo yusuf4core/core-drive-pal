@@ -3,7 +3,7 @@
 // The choice is saved with the other preferences, on the account once there is one.
 import { languageInfo, pickableLanguages, resolveLanguage, showLanguagePicker } from "@4core/core/i18n";
 import { haptic } from "@/lib/haptics";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { phoneLanguages } from "@/lib/language";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { ListGroup, ListRow } from "@/ui";
@@ -18,6 +18,7 @@ export function useLanguageName(): string {
 }
 
 export function LanguageList({ onChosen }: { onChosen?: () => void }) {
+  useLanguage(); // Redraws in the new language straight away, on screens the switch keeps open.
   const chosen = usePrefs().language;
   const choose = (language: string | null) => {
     if (language === chosen) return;

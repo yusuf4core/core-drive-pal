@@ -155,11 +155,11 @@ export function goalLabel(goal: ProfileGoalType): string {
 }
 
 export function activityLabel(activity: ActivityLevel): string {
-  return ACTIVITIES.find((a) => a.id === activity)?.label ?? "Active";
+  return ACTIVITIES.find((a) => a.id === activity)?.label ?? t("plan:goals.active");
 }
 
 export function dietLabel(diet: DietType): string {
-  return DIETS.find((d) => d.id === diet)?.label ?? "Omnivore";
+  return DIETS.find((d) => d.id === diet)?.label ?? t("plan:goals.omnivore");
 }
 export function validBodyMeasurements(height: number, weight: number): boolean {
   return Number.isFinite(height) && height >= 120 && height <= 240 && Number.isFinite(weight) && weight >= 30 && weight <= 250;

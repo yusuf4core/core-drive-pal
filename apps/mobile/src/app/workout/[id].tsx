@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n";
+import { listParts, t } from "@/lib/i18n";
 import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
 import { describeComparison } from "@4core/core/share";
 import { workoutDateLabel } from "@4core/core/train";
@@ -47,7 +47,7 @@ export default function WorkoutScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: w.title }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
-        <Text tone="muted">{workoutDateLabel(w.date)}{w.autoFinished ? t("screens:workout.id.finishedForYouAfter30") : ""}{imported ? t("screens:workout.id.from", { source }) : ""}</Text>
+        <Text tone="muted">{listParts([workoutDateLabel(w.date), w.autoFinished && t("screens:workout.id.finishedForYouAfter30"), imported && t("screens:workout.id.from", { source })])}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           <Stat label={t("screens:workout.id.duration")} value={t("screens:workout.id.min", { durationMin: w.durationMin })} />
           {w.cardio && w.cardio.distanceKm > 0 ? <Stat label={t("screens:workout.id.distance")} value={t("screens:workout.id.km", { distanceKm: w.cardio.distanceKm.toFixed(2) })} /> : null}

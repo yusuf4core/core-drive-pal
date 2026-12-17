@@ -19,7 +19,7 @@ export const SLOTS: Array<{ id: Slot; label: string }> = [
   { id: "snacks", get label() { return tx("fuel:fuel.snacks"); } },
 ];
 
-export const slotLabel = (slot: Slot) => SLOTS.find((s) => s.id === slot)?.label ?? "Snacks";
+export const slotLabel = (slot: Slot) => SLOTS.find((s) => s.id === slot)?.label ?? tx("fuel:fuel.snacks");
 
 /** Fuel shows four slots. Food logged before or after training is a snack. */
 export function slotOf(meal: MealType): Slot {

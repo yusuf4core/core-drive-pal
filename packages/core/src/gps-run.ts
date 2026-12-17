@@ -3,7 +3,7 @@
 // The app feeds each fix into addFix and calls tick about once a second. The state is plain data, saved on the phone
 // after every change, so a session survives the app being closed (recoverRun). Time is moving time: it stops for a
 // manual pause and for an auto-pause (standing still), as distance does.
-import { t as tx } from "./i18n.ts";
+import { t as tx, translatedLabels } from "./i18n.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { exerciseById } from "./exercises.ts";
 import { cardioLogExercise } from "./own-sessions.ts";
@@ -465,7 +465,7 @@ export function routeOutline(route: ReadonlyArray<[number, number]>, box: { w: n
 
 // ---------------------------------------------------------------- Words
 
-export const GPS_STATUS_TEXT: Record<GpsStatus, string> = { recording: "Recording", paused: "Paused", "auto-paused": "Auto-paused" };
+export const GPS_STATUS_TEXT: Record<GpsStatus, string> = translatedLabels(["recording", "paused", "auto-paused"], "train:gpsRun.status");
 
 /** The playlist a session suits, when it was not started from a plan day. */
 export const gpsMusicSession = (kind: GpsKind): "zone-2" | "recovery" => (kind === "walk" ? "recovery" : "zone-2");

@@ -144,7 +144,7 @@ export default function SessionScreen() {
                 <SectionLabel>{isToday ? tx("screens:session.dayId.today") : tx("screens:session.dayId.targets")}</SectionLabel>
                 {e.plannedSets.map((s, n) => (
                   <View key={n} style={{ flexDirection: "row", gap: space.md }}>
-                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.set")}{" "}{n + 1}</Text>
+                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{tx("screens:session.dayId.setN", { n: n + 1 })}</Text>
                     <Text variant="data" style={{ fontSize: 14 }}>{e.pickWeight ? targetText(String(s.reps), e.exerciseId, e.name) : setText(s, e.exerciseId, e.name, unit)}</Text>
                   </View>
                 ))}

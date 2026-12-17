@@ -54,7 +54,7 @@ export function ChallengeCard({ challenge: x, compact = false }: { challenge: Ch
             <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <Avatar name={p.firstName} path={p.avatarPath} size={28} />
               <View style={{ flex: 1, gap: 4 }}>
-                <Text variant="caption">{p.firstName}{p.finishedAt ? t("screens:squad.challengeCard.done") : ""}</Text>
+                <Text variant="caption">{p.finishedAt ? t("screens:squad.challengeCard.done", { name: p.firstName }) : p.firstName}</Text>
                 <ProgressBar value={p.progress} max={rule.target} label={`${p.firstName}: ${progressLabel(rule, p.progress)}`} />
               </View>
             </View>

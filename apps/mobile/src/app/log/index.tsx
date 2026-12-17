@@ -81,7 +81,7 @@ export default function LogSheet() {
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{t("screens:log.index.addWater")}</Text>
-                <Text variant="caption" tone="muted">{fmt.liquidTotal(waterMl)}{cores ? t("screens:log.index.ofToday", { liquidTotal: fmt.liquidTotal(cores.targets.waterMl) }) : " today"}</Text>
+                <Text variant="caption" tone="muted">{cores ? t("screens:log.index.ofToday", { total: fmt.liquidTotal(waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -184,7 +184,7 @@ function Row({ icon, title, detail, onPress }: { icon: ReactNode; title: string;
   );
 }
 
-const KIND_LABEL: Record<LogResult["kind"], string> = { recent: "Recent", get "saved-meal"() { return t("screens:log.index.savedMeal"); }, food: "Food", get exercise() { return t("screens:log.index.exercise"); } };
+const KIND_LABEL: Record<LogResult["kind"], string> = { get recent() { return t("screens:log.index.recent"); }, get "saved-meal"() { return t("screens:log.index.savedMeal"); }, get food() { return t("screens:log.index.food"); }, get exercise() { return t("screens:log.index.exercise"); } };
 
 function ResultRow({ result, onPress, testID }: { result: LogResult; onPress: () => void; testID?: string }) {
   const c = useColours();
