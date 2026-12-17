@@ -3,7 +3,7 @@
 Written by `bun tools/library_table.ts` from the app’s library (`packages/core/src/exercises.ts`), the clip map in
 `tools/muscle-weights.json` and the frame checks in `out/checks.json`. Every clip is still marked needs coach review.
 
-215 exercises: 31 done, 0 failed, 184 not started.
+215 exercises: 35 done, 0 failed, 180 not started.
 
 The order is the library’s own. There is no usage data in the repository to rank by, so “most common first” was read
 as the big compound lifts and the bodyweight basics, which is the proving set.
@@ -41,7 +41,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Door frame row | `door-frame-row` | bodyweight | not started | Could start from `barbell-row`. |
 | Chest-supported DB row | `chest-supported-row` | dumbbell | not started | Could start from `barbell-row`. |
 | Single-arm dumbbell row | `single-arm-db-row` | dumbbell | not started | Could start from `barbell-row`. |
-| Dumbbell bent-over row | `db-bent-over-row` | dumbbell | not started | Could start from `barbell-row`. |
+| Dumbbell bent-over row | `db-bent-over-row` | dumbbell | done | Clip `dumbbell-row`. |
 | Seated cable row | `cable-seated-row` | cable | not started | Could start from `barbell-row`. Needs a cable kit modelled. |
 | T-bar row | `t-bar-row` | barbell | not started | Could start from `barbell-row`. |
 | Pendlay row | `pendlay-row` | barbell | not started | Could start from `barbell-row`. |
@@ -130,7 +130,7 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Leg press calf raise | `leg-press-calf-raise` | machine | not started | No finished clip in this family (calf) to start from. Needs a machine kit modelled. |
 | Barbell hip thrust | `hip-thrust` | barbell | done | Clip `hip-thrust`. |
 | Bodyweight glute bridge | `glute-bridge` | bodyweight | done | Clip `glute-bridge`. |
-| Single-leg glute bridge | `single-leg-bridge` | bodyweight | not started | Could start from `romanian-deadlift`. |
+| Single-leg glute bridge | `single-leg-bridge` | bodyweight | done | Clip `single-leg-bridge`. |
 | Cable pull-through | `cable-pull-through` | cable | not started | Could start from `romanian-deadlift`. Needs a cable kit modelled. |
 | Kettlebell swing | `kb-swing` | kettlebell | not started | Could start from `romanian-deadlift`. Needs a kettlebell kit modelled. |
 | Cable glute kickback | `cable-glute-kickback` | cable | not started | Could start from `forward-lunge`. Needs a cable kit modelled. |
@@ -142,8 +142,8 @@ as the big compound lifts and the bodyweight basics, which is the proving set.
 | Side plank | `side-plank` | bodyweight | not started | Could start from `plank`. |
 | Dead bug | `dead-bug` | bodyweight | done | Clip `dead-bug`. |
 | Hollow body hold | `hollow-body-hold` | bodyweight | not started | No finished clip in this family (crunch) to start from. |
-| Hanging knee raise | `hanging-knee-raise` | bodyweight | not started | Could start from `pull-up`. |
-| Hanging straight-leg raise | `hanging-leg-raise` | bodyweight | not started | Could start from `pull-up`. |
+| Hanging knee raise | `hanging-knee-raise` | bodyweight | done | Clip `hanging-knee-raise`. |
+| Hanging straight-leg raise | `hanging-leg-raise` | bodyweight | done | Clip `hanging-leg-raise`. |
 | Kneeling cable crunch | `cable-crunch` | cable | not started | No finished clip in this family (crunch) to start from. Needs a cable kit modelled. |
 | Cable Pallof press | `pallof-press` | cable | not started | No finished clip in this family (twist) to start from. Needs a cable kit modelled. |
 | Band Pallof press | `band-pallof-press` | band | not started | No finished clip in this family (twist) to start from. Needs a band kit modelled. |

@@ -130,6 +130,36 @@ def rules(ck):
         closed,
         slower_down,
     ]
+    def below_trunk(x, s):
+        """How far the wrist is below the line from hip to shoulder, seen from the side (cm, + is towards the floor)."""
+        h, sh, w = J(x, f"hip_{s}"), J(x, f"shoulder_{s}"), J(x, f"wrist_{s}")
+        ty, tz = sh[1] - h[1], sh[2] - h[2]
+        n = math.hypot(ty, tz)
+        return ((w[1] - h[1]) * tz - (w[2] - h[2]) * ty) / n * 100 * (-1 if ty < 0 else 1)
+
+    R["dumbbell-row"] = [
+        every("Trunk a little above parallel", lambda x: A(x, "trunk"), 60, 80),
+        spread("Trunk does not move", lambda x: A(x, "trunk"), 3),
+        every("Knees soft", sides(lambda x, s: A(x, f"knee_{s}")), 15, 35),
+        key("Arms straight at the bottom: elbow", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        key("Hands hang under the shoulders at the bottom (cm, + is towards the feet)", "bottom",
+            sides(lambda x, s: (J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100), -4, 4),
+        peak("Elbows bend past a right angle at the top", sides(lambda x, s: A(x, f"elbow_{s}")), 95, 150),
+        key("Hands come up beside the trunk at the top (cm below the line from hip to shoulder)", "top",
+            sides(below_trunk), -4, 12),
+        key("Elbows close to the sides at the top (cm outside the shoulder joints)", "top",
+            sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -6, 10),
+        every("Both hands move together: wrist heights (cm apart)",
+              lambda x: abs(J(x, "wrist_l")[2] - J(x, "wrist_r")[2]) * 100, 0, 1.5),
+        every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),
+        every("Wrists straight, seen from the side", wrist_bend, 0, 20),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        *feet,
+        every("Head in line with the trunk (° between them)", neck, 0, 30),
+        every("Knees over the toes (° from the foot line, seen from above)", sides(lambda x, s: A(x, f"knee_track_{s}")), 0, 15),
+        slower_down,
+    ]
     R["push-up"] = [
         every("One line from shoulders to ankles, from the side (° at the hip, 180 is straight)", body_line, 170, 180),
         key("Arms straight at the top: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
@@ -461,6 +491,29 @@ def rules(ck):
         every("Palms flat on the floor (cm, lowest point of the hands)", lambda x: X(x, "low_hand_cm"), -0.6, 0.5),
         slower_down,
     ]
+    leg_dir = lambda x, a, b: sub(J(x, b), J(x, a))
+    R["single-leg-bridge"] = [
+        key("Shoulders, hips and knees in one line at the top: hip angle", "top", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
+        every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
+        key("Hips lifted at the top (cm off the floor)", "top", lambda x: X(x, "hips_floor_cm"), 10, 999),
+        key("Hips back on the floor at the bottom (cm gap)", "bottom", lambda x: X(x, "hips_floor_cm"), -0.8, 1.5),
+        every("Hips stay level: left and right hip joints (cm apart in height)",
+              lambda x: abs(J(x, "hip_l")[2] - J(x, "hip_r")[2]) * 100, 0, 1.0),
+        every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
+        every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
+        key("Working shin upright at the top (° from vertical)", "top",
+            lambda x: from_vertical(sub(J(x, "knee_r"), J(x, "ankle_r"))), 0, 10),
+        every("Working foot towards the middle (ankle from the midline / shoulder joint width)",
+              lambda x: abs(J(x, "ankle_r")[0]) / META["shoulder_x"], 0.0, 0.4),
+        moved("Working foot planted: ankle and ball drift (cm)", ["ankle_r", "ball_r"], 0.2),
+        every("Free leg straight: knee", lambda x: A(x, "knee_l"), 0, 10),
+        every("Free thigh alongside the working thigh (° apart, seen from the side)",
+              lambda x: ang([0.0] + leg_dir(x, "hip_l", "knee_l")[1:], [0.0] + leg_dir(x, "hip_r", "knee_r")[1:]), 0, 8),
+        every("Free foot off the floor (cm, ankle joint)", lambda x: J(x, "ankle_l")[2] * 100, 10, 999),
+        moved("Hands stay put on the floor: wrist and knuckle drift (cm)", ["wrist_l", "wrist_r", "hand_l", "hand_r"], 0.3),
+        every("Palms flat on the floor (cm, lowest point of the hands)", lambda x: X(x, "low_hand_cm"), -0.6, 0.5),
+        slower_down,
+    ]
     R["chin-up"] = [
         key("Full hang at the bottom: elbow", "hang", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
         key("Chin clears the bar at the top (cm above the top of the bar)", "top",
@@ -478,6 +531,40 @@ def rules(ck):
         every("Hands closed on the bar (cm gap, palm and fingers)", lambda x: x["hand_bar_cm"], -0.8, 1.0),
         slower_down,
     ]
+    thigh_up = lambda x, s: math.degrees(math.atan2(J(x, f"hip_{s}")[1] - J(x, f"knee_{s}")[1],
+                                                    J(x, f"hip_{s}")[2] - J(x, f"knee_{s}")[2]))
+
+    def hanging(top_rules):
+        return [
+            every("Arms stay long: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+            spread("Arms do not pull: elbow change", sides(lambda x, s: A(x, f"elbow_{s}")), 4),
+            key("Legs hang at the bottom: thigh (° forward of straight down)", "hang", sides(thigh_up), -5, 12),
+            *top_rules,
+            spread("No swinging: trunk angle change", lambda x: A(x, "trunk"), 15),
+            every("Shoulders stay under the bar (cm behind it)", lambda x: X(x, "shoulder_y_cm"), -2, 12),
+            every("Balanced under the bar: centre of mass, front to back (cm, a seven-part estimate)",
+                  lambda x: X(x, "com_y_cm"), -1, 1),
+            every("Overhand grip: palms face forward (° from straight ahead)", lambda x: X(x, "palm_fwd_deg"), 0, 25),
+            every("Hands a little wider than the shoulders (grip width / shoulder width)", grip_ratio, 1.1, 1.5),
+            every("Head and body stay clear of the bar (cm)", lambda x: x["bar_body_cm"], 0.5, 999),
+            every("Feet off the floor (cm)", lambda x: x["floor_cm"], 5, 999),
+            planted("Hands stay put on the bar: knuckle drift (cm)", "knuckle", 1.5),
+            every("Hands closed on the bar (cm gap, palm and fingers)", lambda x: x["hand_bar_cm"], -0.8, 1.0),
+            slower_down,
+        ]
+
+    R["hanging-knee-raise"] = hanging([
+        key("Knees to hip height or a little above at the top (cm above the hips)", "top",
+            sides(lambda x, s: (J(x, f"knee_{s}")[2] - J(x, f"hip_{s}")[2]) * 100), 0, 15),
+        key("Knees bent at the top", "top", sides(lambda x, s: A(x, f"knee_{s}")), 80, 120),
+        key("Knees nearly straight at the hang", "hang", sides(lambda x, s: A(x, f"knee_{s}")), 0, 15),
+    ])
+    R["hanging-leg-raise"] = hanging([
+        key("Legs level at the top: thigh (° forward of straight down)", "top", sides(thigh_up), 80, 100),
+        key("Feet at hip height at the top (cm above the hips)", "top",
+            sides(lambda x, s: (J(x, f"ankle_{s}")[2] - J(x, f"hip_{s}")[2]) * 100), -8, 15),
+        every("Knees stay straight", sides(lambda x, s: A(x, f"knee_{s}")), 0, 15),
+    ])
     arm_out = sides(lambda x, s: math.degrees(math.atan2(abs(J(x, f"wrist_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0]),
                                                           J(x, f"shoulder_{s}")[2] - J(x, f"wrist_{s}")[2])))
     front_view = lambda v: [v[0], 0.0, v[2]]
