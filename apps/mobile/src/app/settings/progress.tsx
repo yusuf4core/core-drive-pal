@@ -1,11 +1,10 @@
 // Progress settings: which body the muscle map draws, photo reminders, and keeping photos on this phone only.
 import { t } from "@/lib/i18n";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import * as Notifications from "expo-notifications";
 import { useProfile } from "@/data/queries";
 import { useSettings, useUpdateSettings } from "@/data/progress";
-import { Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 export default function ProgressSettings() {
   const c = useColours();

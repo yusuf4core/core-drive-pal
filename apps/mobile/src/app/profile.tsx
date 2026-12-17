@@ -8,7 +8,7 @@ import { THEME_LABEL } from "@4core/core/preferences";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Bell, ChevronLeft, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
+import { Bell, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { SettingsIcon } from "@/components/settings/SettingsIcon";
 import { ProfileSkeleton } from "@/components/Skeletons";
@@ -20,7 +20,7 @@ import { useAuth } from "@/lib/auth";
 import { usePrefs } from "@/lib/prefs";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { locale } from "@4core/core/i18n";
 import { languagePickerShown, useLanguageName } from "@/components/LanguageList";
 

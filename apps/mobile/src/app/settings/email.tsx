@@ -1,13 +1,12 @@
 // Change email: a 6-digit code goes to the new address, and the change is made once it's entered.
 import { t as tx } from "@/lib/i18n";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { useAuth } from "@/lib/auth";
 import { authMessage } from "@/lib/auth-errors";
 import { db } from "@/lib/supabase";
-import { Button, Header, IconButton, Screen, Text, TextField, space, useColours, useToast } from "@/ui";
+import { Button, ChevronLeft, Header, IconButton, Screen, space, Text, TextField, useColours, useToast } from "@/ui";
 
 const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 

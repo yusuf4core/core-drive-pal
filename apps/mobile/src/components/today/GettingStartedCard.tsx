@@ -4,12 +4,12 @@
 import { t } from "@/lib/i18n";
 import type { GettingStartedItem } from "@4core/core/getting-started";
 import { router } from "expo-router";
-import { ChevronRight, Droplet, X } from "lucide-react-native";
+import { Droplet, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useDismissGettingStarted, useLogFirstWater, type GettingStartedView } from "@/data/getting-started";
 import { haptic } from "@/lib/haptics";
-import { Button, Card, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, ChevronRight, space, Text, useColours, useToast } from "@/ui";
 
 const ANSWERED_ON_ITS_OWN_SCREEN = new Set(["goal", "training", "experience", "cardio", "body"]);
 

@@ -3,14 +3,13 @@ import { t } from "@/lib/i18n";
 import { ANALYTICS_CONSENT, analyticsAllowed } from "@4core/core/account";
 import { FIND_ME_OPTIONS } from "@4core/core/squad";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { Alert, Linking } from "react-native";
 import { useConsents, useSetConsent } from "@/data/consents";
 import { useIsAdmin } from "@/data/moderation";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useBlocked, useFriendActions } from "@/data/squad";
 import { haptic } from "@/lib/haptics";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const PRIVACY_URL = "https://app.4corefuel.com/privacy";
 

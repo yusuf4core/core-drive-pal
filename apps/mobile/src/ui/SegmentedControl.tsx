@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View, type ViewStyle } from "react-native";
+import { I18nManager, Pressable, View, type ViewStyle } from "react-native";
 import Animated, { type CSSStyle } from "react-native-reanimated";
 import { haptic } from "@/lib/haptics";
 import { useReduceMotion } from "@/lib/motion";
@@ -47,11 +47,12 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               position: "absolute",
               top: pad,
               bottom: pad,
-              left: pad,
+              start: pad,
               width: segment,
               borderRadius: radius.pill,
               backgroundColor: c.surface,
-              transform: [{ translateX: index * (segment + gap) }],
+              // translateX does not follow the layout direction: right to left, the highlight moves the other way.
+              transform: [{ translateX: (I18nManager.isRTL ? -1 : 1) * index * (segment + gap) }],
               transitionProperty: "transform",
               transitionDuration: still ? 0 : duration.small,
               transitionTimingFunction: EASE_OUT_CSS,

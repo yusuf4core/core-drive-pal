@@ -1,9 +1,10 @@
-import { Check, ChevronRight } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, Switch, useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space } from "./tokens";
+import { ChevronRight } from "./icons";
 
 /** Grouped rows on one surface with hairline dividers, like the web app's grouped lists. */
 export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {

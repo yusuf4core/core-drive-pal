@@ -2,10 +2,9 @@
 import { t as tx } from "@/lib/i18n";
 import { NOTIFICATION_TYPES } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 import { pickFrom } from "./training";
 
 const hours = (from: number, count: number) => Array.from({ length: count }, (_, i) => `${String((from + i) % 24).padStart(2, "0")}:00`);

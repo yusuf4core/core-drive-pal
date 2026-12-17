@@ -19,7 +19,7 @@ export function Sheet({ visible, onClose, title, children }: Props) {
         <Pressable accessibilityLabel={t("screens:ui.sheet.close")} onPress={onClose} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: c.backdrop }} />
         <View
           accessibilityViewIsModal
-          style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: space.xxl, paddingTop: space.md, paddingBottom: insets.bottom + space.xxl, gap: space.lg, maxHeight: "86%" }}
+          style={{ backgroundColor: c.surface, borderTopStartRadius: radius.sheet, borderTopEndRadius: radius.sheet, paddingHorizontal: space.xxl, paddingTop: space.md, paddingBottom: insets.bottom + space.xxl, gap: space.lg, maxHeight: "86%" }}
         >
           <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: radius.pill, backgroundColor: c.borderStrong }} />
           {title ? <Text variant="heading">{title}</Text> : null}

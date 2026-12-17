@@ -4,14 +4,13 @@ import { ADVANCED_TERMS, type TermId } from "@4core/core/advanced-training";
 import { AUDIO_APPS } from "@4core/core/music-player";
 import { BAR_CHOICES, REST_CHOICES, restLengthText } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { useActivePlan } from "@/data/queries";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { chooseApp, useMusic } from "@/lib/music";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
 const SHOWN: TermId[] = ["rir", "rpe", "pct1rm", "e1rm", "weekly-sets", "deload", "failure"];
 

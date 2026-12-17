@@ -9,7 +9,6 @@ import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert } from "react-native";
 import { queryKeys, useActivePlan } from "@/data/queries";
@@ -17,7 +16,7 @@ import { libraryKeys } from "@/data/library";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
-import { Button, Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
 type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries">;

@@ -5,11 +5,11 @@ import type { QueueItem } from "@4core/api";
 import { confirmAction, heldRepeatLabel, itemWords, logLine, QUEUE_ACTIONS, queueOrder, type QueueAction } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
 import { router } from "expo-router";
-import { ChevronLeft, ShieldAlert } from "lucide-react-native";
+import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { useHeldPhoto, useIsAdmin, useModerate, useModerationLog, useModerationQueue } from "@/data/moderation";
-import { Button, Card, EmptyState, Header, IconButton, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
+import { Button, Card, ChevronLeft, EmptyState, Header, IconButton, radius, Screen, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
 import { Image } from "expo-image";
 
 const KIND: Record<string, string> = { get message() { return t("screens:settings.moderation.message"); }, post: "Post", comment: "Comment", group: "Group", photo: "Photo", member: "Member" };

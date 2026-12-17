@@ -1,11 +1,10 @@
 // Open-source licences, generated from our dependencies by scripts/licences.mjs (bun run licences).
 import { t } from "@/lib/i18n";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import licences from "@/data/licences.json";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
 type Licence = { name: string; version: string; licence: string; url: string | null; text: string | null; note?: string };
 

@@ -4,7 +4,6 @@
 import { t } from "@/lib/i18n";
 import { connectionLine, type Provider } from "@4core/core/activity-sources";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
 import { AppIcon } from "@/components/music/AppIcon";
@@ -14,7 +13,7 @@ import { useConnectedApps, useConnectionActions, type ConnectResult } from "@/da
 import { haptic } from "@/lib/haptics";
 import { healthConnectReady } from "@/lib/health-connect";
 import { capability, chooseApp, disconnectApp, useMusic } from "@/lib/music";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const NAMES: Record<Provider, string> = { strava: "Strava", get google_health() { return t("screens:settings.connected.googleHealth"); }, get health_connect() { return t("screens:settings.connected.healthConnect"); } };
 

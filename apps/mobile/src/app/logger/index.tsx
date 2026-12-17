@@ -516,7 +516,7 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
           </ListItem>
         ))}
       </ListItems>
-      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.addASetTo", { name: e.name })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingRight: space.md }}>
+      <Pressable onPress={() => apply((x) => addSet(x, e.key))} accessibilityRole="button" accessibilityLabel={tx("screens:logger.index.addASetTo", { name: e.name })} style={{ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", minHeight: 44, paddingEnd: space.md }}>
         <Plus size={16} color={c.accentText} />
         <Text variant="label" tone="accent">{tx("screens:logger.index.addSet")}</Text>
       </Pressable>

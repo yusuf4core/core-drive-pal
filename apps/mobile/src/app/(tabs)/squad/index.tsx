@@ -92,7 +92,7 @@ function ChatsButton() {
     <Pressable onPress={() => router.push("/squad/chats")} accessibilityRole="button" accessibilityLabel={badge ? t("screens:tabs.squad.chatsUnread", { badge }) : t("screens:tabs.squad.chats")} hitSlop={6} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
       <MessageCircle size={22} color={c.text} />
       {badge ? (
-        <View style={{ position: "absolute", top: 0, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ position: "absolute", top: 0, end: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" }}>
           <Text variant="caption" maxFontSizeMultiplier={1} style={{ color: fixed.white, fontSize: 11, lineHeight: 14 }}>{badge}</Text>
         </View>
       ) : null}

@@ -2,13 +2,12 @@ import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, type Exercise } from "@4core/core/exercises";
 import { swapAlternatives, swapExercise } from "@4core/core/workout-session";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { usePrefill } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { updateLive, useLive } from "@/lib/live-workout";
-import { radius, space, Text, useColours } from "@/ui";
+import { ChevronRight, radius, space, Text, useColours } from "@/ui";
 
 const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
 

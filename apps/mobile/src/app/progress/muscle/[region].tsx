@@ -5,12 +5,11 @@ import { formatRatio, setsText, suggestedExercises, WEEK_STATUS_LABELS, VOLUME_B
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { LEVEL_LABELS } from "@4core/core/strength-standards";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { HowLink } from "@/components/HowLink";
 import { useMuscleMap } from "@/data/progress";
-import { radius, space, Text, useColours, useScheme } from "@/ui";
+import { ChevronRight, radius, space, Text, useColours, useScheme } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });

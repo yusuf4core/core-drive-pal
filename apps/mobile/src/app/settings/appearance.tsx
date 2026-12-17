@@ -3,12 +3,11 @@ import { t as tx } from "@/lib/i18n";
 import { LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES } from "@4core/core/display";
 import { THEME_LABEL, type ThemeChoice } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { setCelebrationSound, useCelebrationSound } from "@/lib/celebration-sound";
 import { useDisplay } from "@/lib/display";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const THEMES: ThemeChoice[] = ["system", "light", "dark"];
 

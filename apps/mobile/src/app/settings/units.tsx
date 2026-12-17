@@ -3,11 +3,10 @@
 import { t } from "@/lib/i18n";
 import { unitsForRegion, type Units } from "@4core/core/units";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { phoneRegion, setPrefs, useUnits } from "@/lib/prefs";
-import { Header, IconButton, ListGroup, ListRow, Screen, SegmentedControl, Text, space, useColours } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, SegmentedControl, space, Text, useColours } from "@/ui";
 
 type Row<K extends keyof Units> = { key: K; label: string; options: Array<{ value: Units[K]; label: string }> };
 const ROWS = [

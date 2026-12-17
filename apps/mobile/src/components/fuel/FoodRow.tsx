@@ -63,7 +63,7 @@ export function FoodRow({ entry, onEdit, onDelete }: Props) {
  */
 function HiddenAtRest({ progress, children }: { progress: SharedValue<number>; children: ReactNode }) {
   const style = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
-  return <Animated.View style={[{ flexDirection: "row", marginLeft: space.sm, gap: space.xs }, style]}>{children}</Animated.View>;
+  return <Animated.View style={[{ flexDirection: "row", marginStart: space.sm, gap: space.xs }, style]}>{children}</Animated.View>;
 }
 
 function Macros({ entry, row }: { entry: LogEntry; row?: boolean }) {

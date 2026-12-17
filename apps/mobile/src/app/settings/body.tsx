@@ -3,13 +3,12 @@ import { updateProfile } from "@4core/api";
 import { BODY_RESPONSES } from "@4core/core/body-response";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { View } from "react-native";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { queryKeys, useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 /** How the member says their body responds. Sets where calories start. */
 export default function BodyResponseScreen() {

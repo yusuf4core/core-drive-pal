@@ -1,11 +1,11 @@
 // Building blocks for the onboarding screens, matching the retired web demo (apps/web, in git history).
 import { t } from "@/lib/i18n";
-import { Check, ChevronLeft, Info } from "lucide-react-native";
+import { Check, Info } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, fixed, fonts, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useKeyboardOpen, useFooterInForm } from "@/ui";
+import { palette, ChevronLeft, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -44,7 +44,7 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer, num
           {progress ? <ProgressBar {...progress} /> : null}
           <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             {onBack ? (
-              <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("screens:onboarding.parts.back")} hitSlop={8} style={{ width: 44, height: 44, marginLeft: -10, alignItems: "center", justifyContent: "center" }}>
+              <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t("screens:onboarding.parts.back")} hitSlop={8} style={{ width: 44, height: 44, marginStart: -10, alignItems: "center", justifyContent: "center" }}>
                 <ChevronLeft size={24} color={c.text} />
               </Pressable>
             ) : (
@@ -52,7 +52,7 @@ export function StepFrame({ progress, onBack, onSkip, top, children, footer, num
             )}
             {progress?.label ? <Text variant="label" tone="muted" style={onSkip ? { flex: 1, textAlign: "center" } : undefined}>{progress.label}</Text> : null}
             {onSkip ? (
-              <Pressable onPress={onSkip} accessibilityRole="button" accessibilityLabel={t("screens:onboarding.parts.skipThisQuestion")} hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, marginRight: -6, paddingHorizontal: 6, alignItems: "flex-end", justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
+              <Pressable onPress={onSkip} accessibilityRole="button" accessibilityLabel={t("screens:onboarding.parts.skipThisQuestion")} hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, marginEnd: -6, paddingHorizontal: 6, alignItems: "flex-end", justifyContent: "center" }, pressed && { opacity: 0.6 }]}>
                 <Text variant="bodyStrong" tone="accent">{t("screens:onboarding.parts.skip")}</Text>
               </Pressable>
             ) : null}

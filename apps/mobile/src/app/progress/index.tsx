@@ -8,7 +8,7 @@ import { photoDays, photoStreakText, POSES, POSE_LABELS } from "@4core/core/prog
 import { LEVEL_LABELS, STRENGTH_LEVELS } from "@4core/core/strength-standards";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, Columns2, Lock } from "lucide-react-native";
+import { Camera, Columns2, Lock } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +17,7 @@ import { HowLink } from "@/components/HowLink";
 import { MuscleBody, type Shade } from "@/components/progress/MuscleBody";
 import { useBodyMap, useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { useFormat } from "@/lib/units";
-import { Button, Card, radius, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
+import { Button, Card, ChevronRight, radius, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
 type Segment = "map" | "week" | "photos";

@@ -2,7 +2,7 @@ import { t } from "@/lib/i18n";
 import { LOG_BUTTON, LOG_BUTTON_LIFT, logButtonListBottom } from "@4core/core/display";
 import { router } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
-import { Platform, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { I18nManager, Platform, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LogHex } from "@/components/CoreIcon";
 import { crumbTabPress } from "@/lib/breadcrumbs";
@@ -73,7 +73,8 @@ function LogButton({ onPress }: { onPress: () => void }) {
   const c = useColours();
   const dark = useScheme() === "dark";
   const { logButtonSide } = useDisplay();
-  const left = logButtonSide === "left";
+  // The member picks a physical side, so it stays there in a right-to-left language, where start is the right.
+  const left = (logButtonSide === "left") !== I18nManager.isRTL;
   const bottom = insets.bottom + LOG_BUTTON_LIFT[Platform.OS === "android" ? "android" : "ios"];
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: "flex-end", alignItems: left ? "flex-start" : "flex-end" }]}>
@@ -85,7 +86,7 @@ function LogButton({ onPress }: { onPress: () => void }) {
         accessibilityHint={t("screens:tabs.layout.logFoodWaterSleepOr")}
         hitSlop={8}
         scale={0.92}
-        style={[styles.button, { marginBottom: bottom }, left ? { marginLeft: LOG_BUTTON.edge } : { marginRight: LOG_BUTTON.edge }]}
+        style={[styles.button, { marginBottom: bottom }, left ? { marginStart: LOG_BUTTON.edge } : { marginEnd: LOG_BUTTON.edge }]}
       >
         <LogHex size={LOG_BUTTON.height} colour={c.accent} lift={dark ? { kind: "glow", colour: c.accentText } : { kind: "shadow" }} />
       </PressableScale>

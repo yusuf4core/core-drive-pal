@@ -3,7 +3,7 @@ import type { ChatInfo, ChatMessage } from "@4core/api";
 import { MESSAGE_MAX, QUICK_ACTIONS, REACTIONS, chatTime, readReceipt, reactionSummary, type MessageKind, type Reaction } from "@4core/core/messages";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { Ellipsis, Send } from "lucide-react-native";
+import { Ellipsis } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +16,7 @@ import { useMyTogether } from "@/data/together";
 import { codeFromMessage, trainMessage } from "@4core/core/together";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
-import { Bone, EmptyState, fonts, IconButton, listReflow, radius, Skeleton, space, Text, useColours, useToast, KeyboardAvoidingView, useKeyboardOpen } from "@/ui";
+import { Bone, EmptyState, fonts, IconButton, KeyboardAvoidingView, listReflow, radius, Send, Skeleton, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
 import Animated from "react-native-reanimated";
 import { useReduceMotion } from "@/lib/motion";
 
@@ -130,7 +130,7 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
   };
   return (
     <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: 4 }}>
-      {showName ? <Text variant="caption" tone="muted" style={{ marginLeft: space.md }}>{m.firstName}</Text> : null}
+      {showName ? <Text variant="caption" tone="muted" style={{ marginStart: space.md }}>{m.firstName}</Text> : null}
       <Pressable
         onLongPress={menu}
         delayLongPress={300}
@@ -144,8 +144,8 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
           paddingHorizontal: space.lg,
           paddingVertical: space.md,
           borderRadius: radius.inner,
-          borderBottomRightRadius: mine ? 6 : radius.inner,
-          borderBottomLeftRadius: mine ? radius.inner : 6,
+          borderBottomEndRadius: mine ? 6 : radius.inner,
+          borderBottomStartRadius: mine ? radius.inner : 6,
           backgroundColor: quick ? c.accentSoft : mine ? c.accent : c.surface2,
           borderWidth: quick ? 1 : 0,
           borderColor: c.accentText,

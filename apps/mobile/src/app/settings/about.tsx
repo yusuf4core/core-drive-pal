@@ -1,10 +1,9 @@
 // About: version and build, what's new, terms, privacy, open-source licences.
 import { t } from "@/lib/i18n";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { Linking } from "react-native";
 import { PRIVACY_URL, TERMS_URL, appBuild, appVersion } from "@/lib/support";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
 export default function AboutScreen() {
   const c = useColours();

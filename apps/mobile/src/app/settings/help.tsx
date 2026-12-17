@@ -1,12 +1,11 @@
 // Help and feedback: report a bug, send an idea, contact support, the FAQ and rating 4Core.
 import { t } from "@/lib/i18n";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { Linking } from "react-native";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { rateApp } from "@/lib/rate";
 import { HELP_URL, SUPPORT_EMAIL, appVersion } from "@/lib/support";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 export default function HelpScreen() {
   const c = useColours();

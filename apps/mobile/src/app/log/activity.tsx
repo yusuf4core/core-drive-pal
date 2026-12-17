@@ -11,7 +11,7 @@ import { OWN_MINUTES } from "@4core/core/own-sessions";
 import { planWeek } from "@4core/core/train";
 import { randomUUID } from "expo-crypto";
 import { router } from "expo-router";
-import { ChevronRight, Minus, Plus } from "lucide-react-native";
+import { Minus, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
@@ -19,7 +19,7 @@ import { useActivePlan, useProfile, useWeekWorkouts } from "@/data/queries";
 import { useTrainActions } from "@/data/train";
 import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
-import { Button, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
+import { Button, ChevronRight, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 
 export default function LogActivitySheet() {

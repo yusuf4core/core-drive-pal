@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
-  allResources, dayLabelName, FALLBACK_LANGUAGE, formatDate, formatNumber, hasKey, interpolate, LANGUAGES, languageResources, monthName, NAMESPACES,
+  BRAND_FONT_SCRIPTS, needsFallbackFont, allResources, dayLabelName, FALLBACK_LANGUAGE, formatDate, formatNumber, hasKey, interpolate, LANGUAGES, languageResources, monthName, NAMESPACES,
   pickableLanguages, PSEUDO_LANGUAGE, pseudoLocalise, resolveLanguage, setLanguage, showLanguagePicker, t, translate, translateList, weekdayName,
 } from "../src/i18n.ts";
 import { RESOURCES } from "../src/language-files.ts";
@@ -100,5 +100,13 @@ describe("dates and numbers", () => {
     expect(dayLabelName("Thu")).toBe("Thu");
     expect(dayLabelName("Thu", "long")).toBe("Thursday");
     expect(dayLabelName("Day 1")).toBe("Day 1");
+  });
+});
+
+describe("fonts", () => {
+  it("knows which languages Saira and Geist can draw", () => {
+    expect(BRAND_FONT_SCRIPTS).toEqual(["latin", "cyrillic", "greek"]);
+    expect(needsFallbackFont("en-GB")).toBe(false);
+    for (const l of LANGUAGES) expect(l.script).toBeDefined();
   });
 });

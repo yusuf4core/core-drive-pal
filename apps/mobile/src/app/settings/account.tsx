@@ -4,7 +4,6 @@ import { deleteMyAccount } from "@4core/api";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Linking } from "react-native";
 import { deleteLocalPhotos } from "@/data/progress";
@@ -14,7 +13,7 @@ import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
 import { db } from "@/lib/supabase";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const DELETE_URL = "https://app.4corefuel.com/delete-account";
 const PROVIDER_LABEL: Record<string, string> = {

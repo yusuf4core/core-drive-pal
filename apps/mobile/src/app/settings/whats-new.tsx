@@ -1,9 +1,8 @@
 import { t } from "@/lib/i18n";
 import { WHATS_NEW, releaseDate } from "@4core/core/whats-new";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { View } from "react-native";
-import { Card, Header, IconButton, Screen, Text, space, useColours } from "@/ui";
+import { Card, ChevronLeft, Header, IconButton, Screen, space, Text, useColours } from "@/ui";
 
 export default function WhatsNewScreen() {
   const c = useColours();

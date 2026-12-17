@@ -6,7 +6,6 @@ import { BIO_MAX } from "@4core/core/moderation";
 import { checkUsernameRules } from "@4core/core/username";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Avatar } from "@/components/squad/Avatar";
@@ -15,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
-import { Button, Header, IconButton, ListGroup, Screen, Text, TextField, space, useColours, useToast, useFieldChain } from "@/ui";
+import { Button, ChevronLeft, Header, IconButton, ListGroup, Screen, space, Text, TextField, useColours, useFieldChain, useToast } from "@/ui";
 
 type Check = { state: "idle" | "checking" | "available" | "failed" } | { state: "unavailable"; reason: string };
 

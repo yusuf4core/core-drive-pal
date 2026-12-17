@@ -3,14 +3,13 @@ import { localDateKey } from "@4core/core/data";
 import { dayLabel, draftsFromEntries, pastMeals, SLOTS, type Slot } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { useLocalSearchParams } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog } from "@/data/fuel";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
-import { radius, SegmentedControl, space, Text, useColours } from "@/ui";
+import { ChevronRight, radius, SegmentedControl, space, Text, useColours } from "@/ui";
 
 /** Copy any past meal into a slot today. Opens the confirm sheet so each item can be changed first. */
 export default function CopySheet() {

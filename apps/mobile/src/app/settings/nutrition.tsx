@@ -8,13 +8,12 @@ import { trainingAndRestTargets } from "@4core/core/plan-nutrition";
 import { WATER_EVERY } from "@4core/core/preferences";
 import { fmtInt } from "@4core/core/simple";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { useFormat } from "@/lib/units";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
 export default function NutritionSettingsScreen() {

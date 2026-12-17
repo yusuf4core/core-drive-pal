@@ -6,7 +6,7 @@ import { setText } from "@4core/core/workout-session";
 import { trainedWithLabel } from "@4core/core/together";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { Ellipsis, Send, Trophy } from "lucide-react-native";
+import { Ellipsis, Trophy } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +20,7 @@ import { useComments, usePost, usePostActions } from "@/data/squad";
 import { useAuth } from "@/lib/auth";
 import { choose, type Choice } from "@/lib/choose";
 import { useUnits } from "@/lib/prefs";
-import { Card, EmptyState, fonts, IconButton, radius, space, Text, useColours, useToast, KeyboardAvoidingView, useKeyboardOpen } from "@/ui";
+import { Card, EmptyState, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
 
 /** A post in full: the whole workout, and its comments. */
 export default function PostScreen() {

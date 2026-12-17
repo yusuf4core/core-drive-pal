@@ -10,7 +10,7 @@ import type { Split } from "@4core/core/training-plan";
 import { exerciseById } from "@4core/core/exercises";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
-import { Activity, BookOpen, Check, ChevronRight, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
+import { Activity, BookOpen, Check, Dumbbell, Flag, Footprints, History as HistoryIcon, LayoutTemplate, Play, Timer, Trophy, Users } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
@@ -25,7 +25,7 @@ import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useActivePlan, useWeekWorkouts } from "@/data/queries";
 import { useWorkoutHistory } from "@/data/train";
 import { useLive } from "@/lib/live-workout";
-import { Button, Card, Chip, immersive, EmptyState, radius, Screen, SegmentedControl, space, useColours, useScheme, useToast, Text } from "@/ui";
+import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 import { weekdayName } from "@4core/core/i18n";
 

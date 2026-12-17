@@ -3,12 +3,12 @@
 import { t } from "@/lib/i18n";
 import { musclesWorked } from "@4core/core/exercise-library";
 import { countedIn, EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
-import { ChevronRight, Plus } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useCustomExercises } from "@/data/library";
 import { nextPage, PAGE_SIZE } from "@/lib/paging";
-import { Chip, radius, space, Text, TextField, useColours } from "@/ui";
+import { ChevronRight, Chip, radius, space, Text, TextField, useColours } from "@/ui";
 
 const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
 

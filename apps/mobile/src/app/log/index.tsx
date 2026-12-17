@@ -4,7 +4,7 @@ import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { router, type Href } from "expo-router";
-import { BedDouble, ChevronRight, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Timer, Utensils } from "lucide-react-native";
+import { BedDouble, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -12,7 +12,7 @@ import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores
 import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
-import { fonts, radius, space, Text, useColours } from "@/ui";
+import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
 
 /**
  * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.

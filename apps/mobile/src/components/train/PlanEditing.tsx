@@ -166,7 +166,7 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${e.name}, ${exerciseTargetText(e)}`}
           accessibilityHint={open ? t("screens:train.planEditing.hidesTheTargets") : t("screens:train.planEditing.editsTheTargets")}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingVertical: space.md, paddingRight: space.md, gap: 2, opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingVertical: space.md, paddingEnd: space.md, gap: 2, opacity: pressed ? 0.7 : 1 })}
         >
           <Text variant="bodyStrong">{e.name}</Text>
           <Text variant="caption" tone="muted">{exerciseTargetText(e)}</Text>

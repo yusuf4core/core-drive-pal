@@ -43,8 +43,8 @@ export function CorePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
         style={{
           position: "absolute",
           top: insets.top + space.xs,
-          left: space.lg,
-          right: space.lg,
+          start: space.lg,
+          end: space.lg,
           alignItems: "center",
         }}
       >
@@ -56,8 +56,8 @@ export function CorePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
             gap: space.md,
             maxWidth: "100%",
             paddingVertical: space.sm,
-            paddingLeft: space.sm,
-            paddingRight: space.xl,
+            paddingStart: space.sm,
+            paddingEnd: space.xl,
             borderRadius: radius.pill,
             backgroundColor: c.surface,
             borderWidth: 1,

@@ -7,7 +7,6 @@ import { fineTuneSessionLengths, type OnboardingAnswers } from "@4core/core/onbo
 import { knownLiftsFromForm, type KnownLiftForm } from "@4core/core/muscle-map";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { router, Stack } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +15,7 @@ import { BestLiftsForm } from "@/components/progress/BestLiftsForm";
 import { useGettingStarted, useSaveFineTune } from "@/data/getting-started";
 import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
-import { Button, Card, Chip, SegmentedControl, space, Text, useColours, useToast, KeyboardScroll, NumberPadToolbar } from "@/ui";
+import { Button, Card, ChevronRight, Chip, KeyboardScroll, NumberPadToolbar, SegmentedControl, space, Text, useColours, useToast } from "@/ui";
 
 type Change = Partial<Pick<OnboardingAnswers, "sessionMinutes" | "injuryAnswer" | "injuries" | "bestLifts">>;
 

@@ -1,13 +1,13 @@
 import { t as tx } from "@/lib/i18n";
 import { EMPTY_DAY, FREE_PROGRAMME, templateSummary } from "@4core/core/workout-templates";
 import { router, Stack } from "expo-router";
-import { ChevronRight, LayoutTemplate } from "lucide-react-native";
+import { LayoutTemplate } from "lucide-react-native";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useBeginWorkout } from "@/components/train/useBeginWorkout";
 import { useTemplates } from "@/data/library";
-import { Button, Card, EmptyState, space, Text, useColours } from "@/ui";
+import { Button, Card, ChevronRight, EmptyState, space, Text, useColours } from "@/ui";
 
 /** Your templates, and the empty workout. */
 export default function TemplatesScreen() {
