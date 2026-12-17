@@ -27,7 +27,7 @@ export default function PasswordScreen() {
     return null;
   };
   const start = async () => {
-    if (password.length < PASSWORD_MIN_LENGTH) return setError(`Use at least ${PASSWORD_MIN_LENGTH} characters.`);
+    if (password.length < PASSWORD_MIN_LENGTH) return setError(tx("errors:password.atLeast", { count: PASSWORD_MIN_LENGTH }));
     setBusy(true);
     const problem = await send();
     setBusy(false);

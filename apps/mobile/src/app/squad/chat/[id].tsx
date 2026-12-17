@@ -135,7 +135,7 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
         onLongPress={menu}
         delayLongPress={300}
         accessibilityRole="button"
-        accessibilityLabel={`${mine ? "You" : m.firstName}: ${m.body}. ${chatTime(m.at, Date.now())}`}
+        accessibilityLabel={t("screens:squad.chatId.messageSpoken", { from: mine ? t("screens:squad.chatId.you") : m.firstName, body: m.body, time: chatTime(m.at, Date.now()) })}
         accessibilityHint={t("screens:squad.chatId.doubleTapAndHoldTo")}
         accessibilityActions={[{ name: "longpress", label: t("screens:squad.chatId.reactOrReport") }]}
         onAccessibilityAction={menu}
@@ -166,7 +166,7 @@ function Bubble({ m, chat, me, older, lastMine, onReact }: { m: ChatMessage; cha
           {reactions.map((r) => {
             const Icon = REACTION_ICONS[r.reaction];
             return (
-              <Pressable key={r.reaction} onPress={() => onReact(r.reaction, !r.mine)} accessibilityRole="button" accessibilityLabel={`${r.label}, ${r.count}${r.mine ? ", yours" : ""}`} hitSlop={4}
+              <Pressable key={r.reaction} onPress={() => onReact(r.reaction, !r.mine)} accessibilityRole="button" accessibilityLabel={t(r.mine ? "screens:squad.chatId.reactionSpokenYours" : "screens:squad.chatId.reactionSpoken", { label: r.label, count: r.count })} hitSlop={4}
                 style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: r.mine ? c.accentSoft : c.surface2, borderWidth: 1, borderColor: r.mine ? c.accentText : c.border }}>
                 <Icon size={14} color={r.mine ? c.accentText : c.textMuted} />
                 <Text variant="caption" maxFontSizeMultiplier={1.4}>{r.count}</Text>

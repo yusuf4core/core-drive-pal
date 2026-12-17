@@ -33,7 +33,7 @@ export default function WaterSheet() {
     router.back();
   };
   return (
-    <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={text ? tx("screens:log.water.add", { value: oz ? `${Number(text) || 0} fl oz` : `${Math.round(ml) || 0} ml` }) : tx("screens:log.water.add2")} onPress={() => add(Math.round(ml))} disabled={!text} />}>
+    <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={text ? tx("screens:log.water.add", { value: oz ? tx("screens:log.water.typedFlOz", { value: Number(text) || 0 }) : tx("screens:log.water.typedMl", { value: Math.round(ml) || 0 }) }) : tx("screens:log.water.add2")} onPress={() => add(Math.round(ml))} disabled={!text} />}>
       <View>
         <Text variant="display">{fmt.liquidTotal(total)}</Text>
         <Text tone="muted">{tx("screens:log.water.of")}{" "}{fmt.liquidTotal(cores?.targets.waterMl ?? 0)} {" "}{tx("screens:log.water.today")}{canMl > 0 ? tx("screens:log.water.includingFrom4coreCans", { liquid: fmt.liquid(canMl) }) : ""}</Text>

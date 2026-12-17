@@ -276,7 +276,8 @@
       "messageAFriendOrSay": "Message a friend, or say hello in one of your groups.",
       "messageAFriend": "Message a friend",
       "message": "Message {{firstName}}",
-      "unread": "{{unread}} unread. "
+      "unread": "{{unread}} unread. ",
+      "muted": "Muted."
     },
     "newPost": {
       "postToSquad": "Post to Squad",
@@ -364,7 +365,11 @@
       "youCanTSendMessages": "You can’t send messages right now.",
       "send": "Send {{label}}",
       "message": "Message",
-      "send2": "Send"
+      "send2": "Send",
+      "you": "You",
+      "messageSpoken": "{{from}}: {{body}}. {{time}}",
+      "reactionSpoken": "{{label}}, {{count}}",
+      "reactionSpokenYours": "{{label}}, {{count}}, yours"
     },
     "groupId": {
       "group": "Group",
@@ -560,7 +565,9 @@
       "nothingMatchesTryAnotherWord": "Nothing matches. Try another word or filter.",
       "exercise_one": "{{count}} exercise",
       "exercise_other": "{{count}} exercises",
-      "all": "All"
+      "all": "All",
+      "addSpoken": "Add {{name}}",
+      "yourExerciseSpoken": "your exercise"
     },
     "planEditing": {
       "moveUp": "Move up",
@@ -576,7 +583,11 @@
       "repsInReserve": "Reps in reserve",
       "effort": "Effort",
       "remove": "Remove {{name}}",
-      "remove2": "Remove"
+      "remove2": "Remove",
+      "less": "Less {{what}}",
+      "more": "More {{what}}",
+      "valueSpoken": "{{label}}: {{value}}",
+      "secondsSpoken": "{{label}}: {{value}} seconds"
     },
     "termInfo": {
       "whatIs": "What is {{title}}?"
@@ -620,7 +631,9 @@
       "open": "Open {{label}}",
       "audioApps": "Audio apps",
       "showLess": "Show less",
-      "showList": "Show list"
+      "showList": "Show list",
+      "music": "Music",
+      "withApp": "{{label}}, {{app}}"
     },
     "apps": {
       "audioApps": "Audio apps",
@@ -858,7 +871,9 @@
       "caloriesAndMacros": "Calories and macros",
       "inGrams": " in grams",
       "savedAsYourOwnVersion": "Saved as your own version. The original stays as it is.",
-      "tapANumberToChange": "Tap a number to change it for this portion."
+      "tapANumberToChange": "Tap a number to change it for this portion.",
+      "presetServings": "{{value}}x",
+      "presetAmount": "{{value}} {{unit}}"
     },
     "mealChips": {
       "meal": "Meal"
@@ -1062,7 +1077,9 @@
       "compare": "Compare",
       "photo": "{{value}} photo",
       "onAnotherPhone": "On another phone",
-      "none": "None"
+      "none": "None",
+      "regionSpoken": "{{label}}: {{sets}}",
+      "regionSpokenStatus": "{{label}}: {{sets}}, {{status}}"
     },
     "muscleRegion": {
       "muscle": "Muscle",
@@ -1110,7 +1127,9 @@
       "review": "Review",
       "chooseFromLibrary": "Choose from library",
       "takeThePhoto": "Take the {{value}} photo",
-      "skip": "Skip"
+      "skip": "Skip",
+      "poseTake": "{{pose}}. Take",
+      "poseRetake": "{{pose}}. Retake"
     },
     "photosCompare": {
       "compare": "Compare",
@@ -1179,7 +1198,8 @@
       "tapAGlassToRemove": "Tap a glass to remove it.",
       "ml": "{{amount_ml}} ml · {{localeTimeString}}",
       "customWaterAmount": "Custom water amount",
-      "addWater": "Add {{label}} water"
+      "addWater": "Add {{label}} water",
+      "energyProtein": "{{energy}}, {{protein}} protein"
     },
     "squadLayout": {
       "squad": "Squad"
@@ -1631,7 +1651,9 @@
       "customAmount": "Custom amount ({{value}})",
       "flOz": "{{v}} fl oz",
       "ml": "{{v}} ml",
-      "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a core."
+      "each4coreCanAddsOf": "Each 4Core can adds {{liquid}} of fluid. Caffeine never fills a core.",
+      "typedFlOz": "{{value}} fl oz",
+      "typedMl": "{{value}} ml"
     },
     "weight": {
       "logWeight": "Log weight",
@@ -1746,7 +1768,11 @@
       "shareWorkout": "Share workout",
       "postToSquad": "Post to Squad",
       "backToToday": "Back to Today",
-      "viewTraining": "View Training"
+      "viewTraining": "View Training",
+      "restedFor": " · Rested {{clock}}",
+      "restingFor": " · Resting {{clock}}",
+      "setSpoken": "{{set}}: {{detail}}",
+      "setSpokenDone": "{{set}}: {{detail}}, done"
     },
     "swap": {
       "swapExercise": "Swap exercise",
@@ -1800,7 +1826,8 @@
       "exercises": "Exercises",
       "setAboutMin_one": "{{count}} set · about {{estimateSessionMinutes}} min",
       "setAboutMin_other": "{{count}} sets · about {{estimateSessionMinutes}} min",
-      "addExercise": "Add exercise"
+      "addExercise": "Add exercise",
+      "yourPlan": "Your plan"
     },
     "event": {
       "trainForAnEvent": "Train for an event",
@@ -1821,7 +1848,9 @@
       "yourPlan": "Your plan",
       "to": "{{value}}: {{weeksText}}, {{shortDate}} to {{shortDate2}}",
       "thisWeek": "This week",
-      "guidanceNotMedicalAdvice": "Guidance, not medical advice."
+      "guidanceNotMedicalAdvice": "Guidance, not medical advice.",
+      "goalSpoken": "{{name}}. {{line}}",
+      "goalSpokenChosen": "{{name}}. {{line}}. Chosen"
     },
     "fineTune": {
       "fineTuneYourPlan": "Fine-tune your plan",
@@ -1846,7 +1875,9 @@
       "saveAndRebuild": "Save and rebuild",
       "bestLifts": "Best lifts",
       "aRecentBestSetsYour": "{{value}}. A recent best sets your first weights and fills your muscle map.",
-      "done": "Done"
+      "done": "Done",
+      "added": "Added",
+      "noneAdded": "None added"
     },
     "index": {
       "replaceYourOwnPlan": "Replace your own plan?",
@@ -2010,7 +2041,8 @@
       "whatHappensToYourData": "What happens to your data",
       "deletingYourAccount": "Deleting your account",
       "deleteAccount": "Delete account",
-      "yourAccountClosesStraightAway": "Your account closes straight away and you’re signed out on every device."
+      "yourAccountClosesStraightAway": "Your account closes straight away and you’re signed out on every device.",
+      "providerEmail": "Email and password"
     },
     "appearance": {
       "appearance": "Appearance",
@@ -2067,7 +2099,9 @@
       "syncing": "Syncing...",
       "syncNow": "Sync now",
       "runsWalksAndRidesCome": "Runs, walks and rides come in as sessions and count for Performance. Sleep and resting heart rate feed Recovery. If 4Core recorded the same session, we keep 4Core’s.",
-      "stravaActivitiesArePrivateTo": "Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service."
+      "stravaActivitiesArePrivateTo": "Strava activities are private to you. They count for your own Performance and plan, but earn no XP, never appear in Squad and are never sent to an AI service.",
+      "connected": "Connected",
+      "notAvailableYet": "Not available for your account yet"
     },
     "email": {
       "emailChanged": "Email changed.",
@@ -2461,5 +2495,9 @@
       "activitiesFromStravaArePrivate": "Activities from Strava are private to you. They can’t be shared or posted.",
       "saveAsTemplate": "Save as template"
     }
+  },
+  "dateOfBirth": {
+    "label": "Date of birth",
+    "hint": "4Core is for ages 16 and up."
   }
 }

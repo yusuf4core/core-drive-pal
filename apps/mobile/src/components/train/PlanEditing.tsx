@@ -217,7 +217,7 @@ export function MiniStepper({ label, value, step, min, max, unit, onChange }: { 
       onPress={() => set(value + dir * step)}
       disabled={dir < 0 ? value <= min : value >= max}
       accessibilityRole="button"
-      accessibilityLabel={`${dir < 0 ? "Less" : "More"} ${label.toLowerCase()}`}
+      accessibilityLabel={t(dir < 0 ? "screens:train.planEditing.less" : "screens:train.planEditing.more", { what: label.toLowerCase() })}
       hitSlop={4}
       style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : (dir < 0 ? value <= min : value >= max) ? 0.4 : 1 })}
     >
@@ -232,7 +232,7 @@ export function MiniStepper({ label, value, step, min, max, unit, onChange }: { 
       <Text style={{ flexShrink: 1 }}>{label}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         {btn(-1)}
-        <Text variant="data" style={{ minWidth: 64, textAlign: "center" }} accessibilityLabel={`${label}: ${value}${unit ? " seconds" : ""}`}>
+        <Text variant="data" style={{ minWidth: 64, textAlign: "center" }} accessibilityLabel={t(unit ? "screens:train.planEditing.secondsSpoken" : "screens:train.planEditing.valueSpoken", { label, value })}>
           {value.toLocaleString("en-GB")}
           {unit ? ` ${unit}` : ""}
         </Text>

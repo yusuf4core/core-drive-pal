@@ -12,7 +12,7 @@ const parts = [
 ] as const;
 
 /** A date as three number fields, in UK order. */
-export function DateOfBirthField({ value, onChange, error, label = "Date of birth", hint = "4Core is for ages 16 and up." }: Props) {
+export function DateOfBirthField({ value, onChange, error, label = tx("screens:dateOfBirth.label"), hint = tx("screens:dateOfBirth.hint") }: Props) {
   const c = useColours();
   return (
     <View style={{ gap: space.xs }}>

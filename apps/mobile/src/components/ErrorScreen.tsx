@@ -7,7 +7,7 @@ import { Button, space, Text, useColours } from "@/ui";
 type Props = { title?: string; message?: string; onRetry: () => void; error?: unknown };
 
 /** A friendly full-screen error with Try again. The error itself goes to the console. */
-export function ErrorScreen({ title = "Something went wrong", message = "Check your connection and try again. Nothing you entered is lost.", onRetry, error }: Props) {
+export function ErrorScreen({ title = t("errors:screen.title"), message = t("errors:screen.message"), onRetry, error }: Props) {
   const c = useColours();
   useEffect(() => {
     if (error) console.error(error);

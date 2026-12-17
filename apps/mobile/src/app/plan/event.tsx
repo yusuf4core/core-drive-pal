@@ -114,7 +114,7 @@ function EventForm() {
             const x = EVENT_GOAL_INFO[g];
             const on = g === goal;
             return (
-              <Card key={g} onPress={() => choose(g)} accessibilityLabel={`${x.name}. ${x.line}${on ? ". Chosen" : ""}`} style={{ padding: space.lg, gap: space.xs, borderWidth: 2, borderColor: on ? c.accent : c.surface }}>
+              <Card key={g} onPress={() => choose(g)} accessibilityLabel={t(on ? "screens:plan.event.goalSpokenChosen" : "screens:plan.event.goalSpoken", { name: x.name, line: x.line })} style={{ padding: space.lg, gap: space.xs, borderWidth: 2, borderColor: on ? c.accent : c.surface }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                   <Text variant="subheading" style={{ flex: 1 }}>{x.name}</Text>
                   {on ? <Check size={20} color={c.accentText} /> : null}

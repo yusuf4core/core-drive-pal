@@ -188,7 +188,7 @@ function WeekView({ week, loading }: { week: WeekRegion[] | null; loading: boole
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
         {rows.length === 0 ? <Text tone="muted">{t("screens:progress.index.yourPlanSSetsShow")}</Text> : null}
         {rows.map((r) => (
-          <Pressable key={r.region} onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region: r.region } })} accessibilityRole="button" accessibilityLabel={`${r.label}: ${setsText(r.done, r.target)}${status(r) ? `, ${status(r)}` : ""}`} style={{ gap: space.xs }}>
+          <Pressable key={r.region} onPress={() => router.push({ pathname: "/progress/muscle/[region]", params: { region: r.region } })} accessibilityRole="button" accessibilityLabel={status(r) ? t("screens:progress.index.regionSpokenStatus", { label: r.label, sets: setsText(r.done, r.target), status: status(r) }) : t("screens:progress.index.regionSpoken", { label: r.label, sets: setsText(r.done, r.target) })} style={{ gap: space.xs }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm, rowGap: 2 }}>
               <Text variant="bodyStrong" style={{ flexGrow: 1 }}>{r.label}</Text>
               <Text variant="caption" style={{ color: r.status === "behind" ? c.warn : c.textMuted }}>{status(r)}</Text>

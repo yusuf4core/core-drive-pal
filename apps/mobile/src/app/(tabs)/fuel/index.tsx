@@ -126,7 +126,7 @@ export default function FuelScreen() {
               title={s.label}
               summary={mealSummary(s)}
               heading={
-                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addFood", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : `${fmt.energy(s.kcal)}, ${fmtGrams(s.protein)} protein`) : "Nothing logged" })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
+                <Pressable onPress={() => router.push({ pathname: "/log/food", params: { meal: s.slot } })} accessibilityRole="button" accessibilityLabel={t("screens:tabs.fuel.addFood", { label: s.label, value: s.entries.length ? (fmt.hidden ? itemsText(s.entries.length) : t("screens:tabs.fuel.energyProtein", { energy: fmt.energy(s.kcal), protein: fmtGrams(s.protein) })) : t("screens:tabs.fuel.nothingLogged") })} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
                   <Text variant="heading">{s.label}</Text>
                   <Text variant="caption" tone="muted">{mealSummary(s)}</Text>
                 </Pressable>

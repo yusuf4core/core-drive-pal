@@ -93,7 +93,7 @@ export default function AddPhotos() {
         </View>
         <View style={{ flexDirection: "row", gap: space.sm }}>
           {POSES.map((p, i) => (
-            <Pressable key={p} style={{ flex: 1, gap: space.xs }} onPress={() => { setIndex(i); setReviewing(false); }} accessibilityRole="button" accessibilityLabel={`${POSE_LABELS[p]}. ${shots[p] ? "Retake" : "Take"}`}>
+            <Pressable key={p} style={{ flex: 1, gap: space.xs }} onPress={() => { setIndex(i); setReviewing(false); }} accessibilityRole="button" accessibilityLabel={t(shots[p] ? "screens:progress.photosAdd.poseRetake" : "screens:progress.photosAdd.poseTake", { pose: POSE_LABELS[p] })}>
               <View style={{ aspectRatio: 3 / 4, borderRadius: radius.inner, overflow: "hidden", backgroundColor: immersive.ground, alignItems: "center", justifyContent: "center" }}>
                 {shots[p] ? <Image source={{ uri: shots[p] }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Text variant="caption" style={{ color: immersive.muted }}>{t("screens:progress.photosAdd.skipped")}</Text>}
               </View>

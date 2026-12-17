@@ -146,7 +146,7 @@ export default function ConnectedAppsScreen() {
                 <ListRow
                   label={t("screens:settings.connected.spotify")}
                   icon={<AppIcon id="spotify" size={24} />}
-                  detail={t("screens:settings.connected.musicInYourWorkouts", { value: spotifyOn ? "Connected" : music.unavailable ? "Not available for your account yet" : "Not connected" })}
+                  detail={t("screens:settings.connected.musicInYourWorkouts", { value: spotifyOn ? t("screens:settings.connected.connected") : music.unavailable ? t("screens:settings.connected.notAvailableYet") : t("screens:settings.connected.notConnected") })}
                   value={busy === "spotify" ? "..." : spotifyOn ? t("screens:settings.connected.disconnect") : t("screens:settings.connected.connect")}
                   onPress={busy ? undefined : spotifyOn ? onDisconnectSpotify : () => void onConnectSpotify()}
                 />

@@ -147,7 +147,7 @@ export default function FineTuneScreen() {
       <Card style={{ gap: space.md }}>
         <View style={{ gap: 2 }}>
           <Text variant="heading">{t("screens:plan.fineTune.bestLifts")}</Text>
-          <Text variant="caption" tone="muted">{t("screens:plan.fineTune.aRecentBestSetsYour", { value: value("lifts", knownLiftsFromForm(saved?.bestLifts ?? {}).lifts.length ? "Added" : "None added") })}</Text>
+          <Text variant="caption" tone="muted">{t("screens:plan.fineTune.aRecentBestSetsYour", { value: value("lifts", knownLiftsFromForm(saved?.bestLifts ?? {}).lifts.length ? t("screens:plan.fineTune.added") : t("screens:plan.fineTune.noneAdded")) })}</Text>
         </View>
         <BestLiftsForm value={nowLifts} onChange={(v) => { setLiftErrors({}); setLifts(v); }} errors={liftErrors} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} />
         <Button label={t("screens:plan.fineTune.saveAndRebuild")} variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />

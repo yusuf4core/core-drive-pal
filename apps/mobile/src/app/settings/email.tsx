@@ -28,8 +28,8 @@ export default function EmailScreen() {
     return null;
   };
   const start = async () => {
-    if (!looksLikeEmail(next)) return setError("Enter an email address.");
-    if (next === current.toLowerCase()) return setError("That’s already your email.");
+    if (!looksLikeEmail(next)) return setError(tx("errors:settings.email.enterAnEmail"));
+    if (next === current.toLowerCase()) return setError(tx("errors:settings.email.alreadyYourEmail"));
     setBusy(true);
     const problem = await send();
     setBusy(false);

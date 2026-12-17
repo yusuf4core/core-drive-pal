@@ -370,7 +370,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
         {s.setType === "warmup" ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.setOf", { setLabel: setLabel(e, index), working })}
-        {resting !== null ? ` · ${w.restFrom?.endedAt !== undefined ? "Rested" : "Resting"} ${formatClock(resting)}` : ""}
+        {resting !== null ? tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }) : ""}
       </Text>
       <View style={{ flexDirection: "row", gap: space.md }}>
         {labels.weight ? (
@@ -472,7 +472,7 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
       onPress={() => apply((x) => setView(focusSet(x, s.id), "focus"))}
       onLongPress={() => setOptions(e, s)}
       accessibilityRole="button"
-      accessibilityLabel={`${warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label })}: ${setText(s, e.exerciseId, e.name, unit)}${s.done ? ", done" : ""}`}
+      accessibilityLabel={tx(s.done ? "screens:logger.index.setSpokenDone" : "screens:logger.index.setSpoken", { set: warm ? tx("screens:logger.index.warmUpSet") : tx("screens:logger.index.set2", { label }), detail: setText(s, e.exerciseId, e.name, unit) })}
       accessibilityHint={tx("screens:logger.index.opensTheSetLongPress")}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border, opacity: pressed ? 0.75 : 1 })}
     >

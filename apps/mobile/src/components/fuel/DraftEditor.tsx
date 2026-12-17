@@ -44,7 +44,7 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
         {total && !errors.amount ? <Text variant="label" tone="muted" accessibilityLiveRegion="polite">{total}</Text> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {PRESETS[draft.unit].map((v) => (
-            <Chip key={v} label={draft.unit === "serving" ? `${v}x` : `${v} ${draft.unit}`} selected={draft.amount === v} onPress={() => { haptic.selection(); onChange(setAmount(draft, v)); }} />
+            <Chip key={v} label={draft.unit === "serving" ? tx("screens:fuel.draftEditor.presetServings", { value: v }) : tx("screens:fuel.draftEditor.presetAmount", { value: v, unit: draft.unit })} selected={draft.amount === v} onPress={() => { haptic.selection(); onChange(setAmount(draft, v)); }} />
           ))}
         </View>
         {errors.amount ? <Text variant="caption" tone="danger">{errors.amount}</Text> : null}

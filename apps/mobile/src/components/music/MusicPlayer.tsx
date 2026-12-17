@@ -43,7 +43,7 @@ export function MusicButton({ open, onPress, size = 40 }: ButtonProps) {
   return (
     <IconButton
       icon={active ? <AppIcon id={active} size={size * 0.55} /> : <Music size={size * 0.5} color={D.text} />}
-      label={`${open ? t("screens:music.musicPlayer.closeMusic") : "Music"}${active ? `, ${audioApp(active).label}` : ""}`}
+      label={active ? t("screens:music.musicPlayer.withApp", { label: open ? t("screens:music.musicPlayer.closeMusic") : t("screens:music.musicPlayer.music"), app: audioApp(active).label }) : open ? t("screens:music.musicPlayer.closeMusic") : t("screens:music.musicPlayer.music")}
       size={size}
       onPress={() => {
         haptic.tap();

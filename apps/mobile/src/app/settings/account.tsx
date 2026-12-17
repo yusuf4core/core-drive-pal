@@ -17,7 +17,13 @@ import { db } from "@/lib/supabase";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
 
 const DELETE_URL = "https://app.4corefuel.com/delete-account";
-const PROVIDER_LABEL: Record<string, string> = { email: "Email and password", google: "Google", apple: "Apple" };
+const PROVIDER_LABEL: Record<string, string> = {
+  get email() {
+    return t("screens:settings.account.providerEmail");
+  },
+  google: "Google",
+  apple: "Apple",
+};
 
 export default function AccountScreen() {
   const c = useColours();

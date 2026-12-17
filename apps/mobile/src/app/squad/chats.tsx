@@ -72,7 +72,7 @@ function ChatRow({ chat: x }: { chat: ChatSummary }) {
     <Pressable
       onPress={() => router.push({ pathname: "/squad/chat/[id]", params: { id: x.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${x.title}. ${preview}. ${unread ? t("screens:squad.chats.unread", { unread: x.unread }) : ""}${x.muted ? "Muted." : ""}`}
+      accessibilityLabel={`${x.title}. ${preview}. ${unread ? t("screens:squad.chats.unread", { unread: x.unread }) : ""}${x.muted ? t("screens:squad.chats.muted") : ""}`}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: pressed ? c.pressed : "transparent" })}
     >
       {x.kind === "group" ? <GroupDot colour={x.colour ?? c.accent} name={x.title} size={48} /> : <Avatar name={x.title} path={x.avatarPath} size={48} />}

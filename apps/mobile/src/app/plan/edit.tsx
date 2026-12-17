@@ -53,7 +53,7 @@ export default function PlanEditorScreen() {
       {
         onSuccess: () => {
           haptic.success();
-          toast(tx("screens:plan.edit.isNowYourActivePlan", { value: prog.name.trim() || "Your plan" }));
+          toast(tx("screens:plan.edit.isNowYourActivePlan", { value: prog.name.trim() || tx("screens:plan.edit.yourPlan") }));
           endDraft();
           router.back();
         },

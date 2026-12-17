@@ -241,6 +241,10 @@
     },
     "subscription": {
       "couldNotReachTheStore": "Could not reach the store. Try again."
+    },
+    "email": {
+      "enterAnEmail": "Enter an email address.",
+      "alreadyYourEmail": "That’s already your email."
     }
   },
   "share": {
@@ -280,5 +284,15 @@
     "join": {
       "couldnTJoinCheckYour": "Couldn’t join. Check your connection."
     }
+  },
+  "password": {
+    "atLeast": "Use at least {{count}} characters."
+  },
+  "run": {
+    "couldntStart": "Couldn’t start recording. Check Location is on for 4Core in Settings."
+  },
+  "screen": {
+    "title": "Something went wrong",
+    "message": "Check your connection and try again. Nothing you entered is lost."
   }
 }

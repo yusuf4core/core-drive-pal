@@ -103,7 +103,7 @@ function Start() {
       haptic.success();
       await beginGpsSession({ uid, id: randomUUID(), kind, unit: units.distance, dayId: day?.id ?? null, title: day?.title ?? null });
     } catch {
-      setError("Couldn’t start recording. Check Location is on for 4Core in Settings.");
+      setError(tx("errors:run.couldntStart"));
     } finally {
       setBusy(false);
     }

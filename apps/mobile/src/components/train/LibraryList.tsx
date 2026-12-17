@@ -52,7 +52,7 @@ export function LibraryList({ onPick, picking = false, more = 0 }: { onPick: (ex
           key={ex.id}
           onPress={() => onPick(ex)}
           accessibilityRole="button"
-          accessibilityLabel={`${picking ? "Add " : ""}${ex.name}${countedIn(ex) ? `, ${countedIn(ex)!.toLowerCase()}` : ""}${ex.custom ? ", your exercise" : ""}`}
+          accessibilityLabel={((name: string) => (picking ? t("screens:train.libraryList.addSpoken", { name }) : name))([ex.name, countedIn(ex)?.toLowerCase(), ex.custom ? t("screens:train.libraryList.yourExerciseSpoken") : null].filter(Boolean).join(", "))}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
         >
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
