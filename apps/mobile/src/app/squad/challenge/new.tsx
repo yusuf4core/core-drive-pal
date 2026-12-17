@@ -7,6 +7,7 @@ import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useChallengeActions } from "@/data/challenges";
 import { useGroups } from "@/data/groups";
 import { useHealthConnected, useOneOnOneActions } from "@/data/one-on-ones";
+import { usePlayFairFirst } from "@/data/play-fair";
 import { useSquadPeople } from "@/data/squad";
 import { Button, ListGroup, ListRow, SegmentedControl, space, Text, useToast } from "@/ui";
 
@@ -82,19 +83,20 @@ function OneOnOne({ kind, setKind, friendId }: { kind: Kind; setKind: (k: Kind) 
   const friends = (useSquadPeople().data ?? []).filter((p) => p.relation === "friend");
   const health = useHealthConnected();
   const { start } = useOneOnOneActions();
+  const playFairFirst = usePlayFairFirst();
   const [metric, setMetric] = useState<OneOnOneMetric>("cores");
   const [friend, setFriend] = useState<string | null>(friendId ?? null);
   const name = friends.find((p) => p.id === friend)?.firstName;
   const go = () => {
     if (!friend) return;
-    start.mutate({ friendId: friend, metric }, {
+    playFairFirst("one-on-one", () => start.mutate({ friendId: friend, metric }, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
         toast(`Sent. ${name ?? "They"} has 48 hours to accept.`);
         router.back();
       },
       onError: (e) => toast(e.message, "error"),
-    });
+    }));
   };
   return (
     <SheetScreen title="Start a challenge" footer={<Button label={name ? `Challenge ${name}` : "Challenge"} disabled={!friend} loading={start.isPending} onPress={go} />}>

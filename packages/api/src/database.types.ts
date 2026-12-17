@@ -2179,6 +2179,7 @@ export type Database = {
           height_cm: number | null
           id: string
           kcal_adjust: number
+          play_fair_at: string | null
           sex: Database["public"]["Enums"]["sex"] | null
           time_zone: string
           time_zones: NonNullable<Json>
@@ -2208,6 +2209,7 @@ export type Database = {
           height_cm?: number | null
           id: string
           kcal_adjust?: number
+          play_fair_at?: string | null
           sex?: Database["public"]["Enums"]["sex"] | null
           time_zone?: string
           time_zones?: NonNullable<Json>
@@ -2236,6 +2238,7 @@ export type Database = {
           height_cm?: number | null
           id?: string
           kcal_adjust?: number
+          play_fair_at?: string | null
           sex?: Database["public"]["Enums"]["sex"] | null
           time_zone?: string
           time_zones?: NonNullable<Json>

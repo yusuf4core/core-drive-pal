@@ -10,6 +10,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { socialDefaults } from "@4core/core/squad";
+import { promisePlayFair } from "../src/play-fair";
 
 const url = need("SUPABASE_URL");
 const publishable = need("SUPABASE_PUBLISHABLE_KEY");
@@ -189,6 +190,22 @@ async function main() {
   await a.client.from("profiles").update({ bio: "RLS direct bio" }).eq("id", a.id);
   const bio = await a.client.from("profiles").select("bio").eq("id", a.id).single();
   record("profiles", "a member cannot write their bio directly", bio.data?.bio !== "RLS direct bio", "bio saved without checks");
+  // The Play fair pledge: the member sets their own once, by the server clock; it cannot be unset, moved or set by anyone else.
+  const pledgeXpBefore = JSON.stringify((await admin.from("game_state").select("xp, level, weekly_xp").eq("user_id", a.id).single()).data);
+  const otherPledge = await b.client.from("profiles").update({ play_fair_at: new Date().toISOString() }).eq("id", a.id).select("id");
+  record("profiles", "another member cannot promise for them", !otherPledge.error && otherPledge.data.length === 0, otherPledge.error?.message ?? "updated");
+  const promised = await promisePlayFair(a.client);
+  const pledgeSeen = await a.client.from("profiles").select("play_fair_at").eq("id", a.id).single();
+  record("profiles", "a member can promise play fair and read it back", promised !== null && pledgeSeen.data?.play_fair_at === promised, pledgeSeen.error?.message);
+  record("profiles", "the promise is dated by the server", promised !== null && Math.abs(Date.parse(promised) - Date.now()) < 60_000, promised ?? "none");
+  await a.client.from("profiles").update({ play_fair_at: null }).eq("id", a.id);
+  await a.client.from("profiles").update({ play_fair_at: "2020-01-01T00:00:00Z" }).eq("id", a.id);
+  const kept = await admin.from("profiles").select("play_fair_at").eq("id", a.id).single();
+  record("profiles", "the promise cannot be unset or moved", kept.data?.play_fair_at !== null && Date.parse(kept.data?.play_fair_at ?? "") === Date.parse(promised ?? ""), kept.data?.play_fair_at ?? "unset");
+  const theirs = await b.client.from("profiles").select("play_fair_at").eq("id", a.id);
+  record("profiles", "another member cannot read the promise", !theirs.error && theirs.data.length === 0, theirs.error?.message);
+  const pledgeXpAfter = JSON.stringify((await admin.from("game_state").select("xp, level, weekly_xp").eq("user_id", a.id).single()).data);
+  record("profiles", "the promise changes no XP or level", pledgeXpBefore === pledgeXpAfter, `${pledgeXpBefore} -> ${pledgeXpAfter}`);
   const shot = await a.client.storage.from("bug-screenshots").upload(`${b.id}/${crypto.randomUUID()}.jpg`, new Uint8Array([255, 216, 255]), { contentType: "image/jpeg" });
   record("bug-screenshots", "cannot upload into another member's folder", shot.error !== null, "upload allowed");
 

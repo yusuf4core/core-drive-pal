@@ -144,6 +144,11 @@ bunx expo install <package>
   screen excepted); your row comes first and is never cut. A Strava workout shows as "Logged" to others, and only you
   see "Tracked on Strava" (Strava's API Agreement). "Add from watch or app" on your row links a Google Health or Health
   Connect workout, never a Strava one (`importChoices`).
+- Play fair pledge: the rule is `packages/core/src/play-fair.ts`, calls in `packages/api/src/play-fair.ts`, the sheet is
+  `components/PlayFair.tsx` (preview at `fourcore://dev/play-fair`). One full-screen sheet with one button, once per
+  account: on Today from the second day of use after 2 logged sessions, and before a first 1v1 or group (create, join
+  or accept), which then carries on. Never while logging, in a workout or GPS session, in onboarding or training
+  together. `profiles.play_fair_at` is dated by the server and cannot be unset. It changes no XP, levels or badges.
 - Leagues close every Monday at 00:00 UK time: pg_cron calls `run_league_week` hourly, which acts only once a week has ended.
   It must agree with `rankLeague` in core (`test:squad` checks).
 - League badges are drawn in `apps/mobile/src/components/league/art.ts` (metals, gemstones, medals, confetti colours).
