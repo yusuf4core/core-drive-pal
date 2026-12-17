@@ -9,8 +9,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { Chip, fixed, radius, SegmentedControl, space, useColours, Text } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
-const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 export default function ComparePhotos() {
   const c = useColours();

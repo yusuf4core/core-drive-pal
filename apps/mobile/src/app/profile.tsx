@@ -21,6 +21,7 @@ import { usePrefs } from "@/lib/prefs";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
 import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 export default function ProfileScreen() {
   const c = useColours();
@@ -77,8 +78,8 @@ export default function ProfileScreen() {
       <ListGroup title={t("screens:app.profile.progress")}>
         <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
-        {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString("en-GB") })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
-        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier })} detail={HOW_TITLE} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString("en-GB") })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
+        {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
+        {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier })} detail={HOW_TITLE} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
       </ListGroup>
 
       <ListGroup title={t("screens:app.profile.settings")}>

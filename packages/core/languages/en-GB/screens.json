@@ -489,7 +489,9 @@
       "friendRemoved": "Friend removed.",
       "report": "Report",
       "block": "Block",
-      "isBlocked": "{{firstName}} is blocked."
+      "isBlocked": "{{firstName}} is blocked.",
+      "streak": "Streak",
+      "level": "Level"
     },
     "postId": {
       "post": "Post",

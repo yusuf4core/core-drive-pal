@@ -1,7 +1,7 @@
 // What goes on each share card: the words and numbers, worked out from a workout. How a card is drawn lives in the app
 // (apps/mobile/src/components/share). Two privacy rules hold everywhere: a first name only (none under 16), and
 // never the member's bodyweight. Progress photos are never offered as a default. Pure.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { oneOnOneMetric, scoreText, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 import { exerciseById, canonicalExerciseId } from "./exercises.ts";
 import { weightsForExercise } from "./muscle-map.ts";
@@ -37,7 +37,7 @@ export const SHARE_SIGN_OFF = { get lead() { return t("share:shareCards.trainWit
 
 /** A card's date, short enough for the top row: "1 Dec 2026". */
 export const shareDate = (date: string): string =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  new Date(`${date}T12:00:00Z`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** The Sunday an ISO week ("2026-W49") ends on, as YYYY-MM-DD. */
 export function weekEndDate(weekKey: string): string {
@@ -223,7 +223,7 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     exercises: list.map((e) => ({ name: e.name, sets: t("share:shareCards.set", { count: working(e).length }), best: bestSetText(e, units.weight) })),
     muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
     comparison: describeComparison({ ...w, volumeKg }),
-    cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? t("share:shareCards.n4CoresToday") : t("share:shareCards.n4Cores2", { localeDateString: new Date(`${w.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) }), line: closed === 4 ? t("share:shareCards.all4Closed") : t("share:shareCards.of4Closed", { closed }) } : null,
+    cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? t("share:shareCards.n4CoresToday") : t("share:shareCards.n4Cores2", { localeDateString: new Date(`${w.date}T12:00:00Z`).toLocaleDateString(locale(), { day: "numeric", month: "long", timeZone: "UTC" }) }), line: closed === 4 ? t("share:shareCards.all4Closed") : t("share:shareCards.of4Closed", { closed }) } : null,
     streakDays,
     // The streak is today's, so the 4 Cores card only shows it with today's rings.
     coresStreakDays: w.date === today ? streakDays : 0,
@@ -251,7 +251,7 @@ export type OneOnOneShare = { firstName: string | null; date: string | null; eye
 export function oneOnOneShare(r: { metric: OneOnOneMetric; outcome: OneOnOneOutcome; myScore: number; theirScore: number; endsOn: string | null }, who: { firstName: string | null | undefined; age: number }): OneOnOneShare {
   const info = oneOnOneMetric(r.metric)!;
   const title = r.outcome === "win" ? t("share:shareCards.n1v1Won") : r.outcome === "draw" ? t("share:shareCards.n1v1Drawn") : t("share:shareCards.n1v1Done");
-  const n = (x: number) => x.toLocaleString("en-GB");
+  const n = (x: number) => x.toLocaleString(locale());
   return {
     firstName: shareName(who.firstName, who.age),
     date: r.endsOn ? shareDate(r.endsOn) : null,

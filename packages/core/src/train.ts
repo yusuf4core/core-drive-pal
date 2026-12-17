@@ -1,5 +1,5 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
@@ -132,7 +132,7 @@ export function workoutDateLabel(date: string, now = new Date()): string {
   if (date === today) return "Today";
   if (date === localKey(y)) return "Yesterday";
   const [yr = 1970, m = 1, d = 1] = date.split("-").map(Number);
-  return new Date(Date.UTC(yr, m - 1, d)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return new Date(Date.UTC(yr, m - 1, d)).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 export type HistoryRow = { id: string; title: string; date: string; detail: string; volume: string | null; prs: string | null; autoFinished: boolean };

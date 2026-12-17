@@ -17,9 +17,10 @@ import { GreetingTitle } from "@/components/today/GreetingTitle";
 import { useGettingStarted } from "@/data/getting-started";
 import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
+import { locale } from "@4core/core/i18n";
 
 function todayLabel(now = new Date()) {
-  return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 }
 
 export default function TodayScreen() {

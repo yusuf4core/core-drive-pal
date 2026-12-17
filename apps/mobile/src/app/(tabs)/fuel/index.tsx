@@ -22,6 +22,7 @@ import { useFormat } from "@/lib/units";
 
 const itemsText = (n: number) => t("screens:tabs.fuel.itemLogged", { count: n });
 import { MealsSkeleton } from "@/components/Skeletons";
+import { locale } from "@4core/core/i18n";
 
 export default function FuelScreen() {
   const fmt = useFormat();
@@ -193,7 +194,7 @@ export default function FuelScreen() {
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) })} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.ml", { amount_ml: w.amount_ml, localeTimeString: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>

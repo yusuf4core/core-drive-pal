@@ -11,8 +11,9 @@ import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { HowLink } from "@/components/HowLink";
 import { useMuscleMap } from "@/data/progress";
 import { radius, space, Text, useColours, useScheme } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
-const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

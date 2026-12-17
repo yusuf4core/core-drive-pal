@@ -8,6 +8,7 @@ import { confirmBlock } from "@/components/squad/PostCard";
 import { useFriendActions, useSquadPeople } from "@/data/squad";
 import { useMyTogether, useTogetherActions } from "@/data/together";
 import { Button, EmptyState, ListGroup, ListRow, radius, space, Text, useColours, useToast } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 /** A friend's card: first name, username, photo, streak, level, league and weekly XP. Nothing else. A 1v1 and training together start here. */
 export default function FriendCard() {
@@ -22,7 +23,7 @@ export default function FriendCard() {
   const failed = () => toast(t("errors:squad.memberId.thatDidnTWorkCheck"), "error");
   if (!p) return <SheetScreen title={t("screens:squad.memberId.friend")}>{people.isPending ? null : <EmptyState title={t("screens:squad.memberId.notInYourFriends")} body={t("screens:squad.memberId.theyMayHaveLeftSquad")} />}</SheetScreen>;
 
-  const stats = [["Streak", t("screens:squad.memberId.n1Day", { count: p.streak, value: p.streak ?? 0 })], ["Level", String(p.level ?? 1)], [t("screens:squad.memberId.thisWeek"), t("screens:squad.memberId.xp", { value: (p.weeklyXp ?? 0).toLocaleString("en-GB") })]] as const;
+  const stats = [[t("screens:squad.memberId.streak"), t("screens:squad.memberId.n1Day", { count: p.streak, value: p.streak ?? 0 })], [t("screens:squad.memberId.level"), (p.level ?? 1).toLocaleString(locale())], [t("screens:squad.memberId.thisWeek"), t("screens:squad.memberId.xp", { value: (p.weeklyXp ?? 0).toLocaleString(locale()) })]] as const;
   return (
     <SheetScreen title={p.firstName} {...(p.username ? { subtitle: `@${p.username}` } : {})}>
       <View style={{ alignItems: "center", gap: space.md }}>

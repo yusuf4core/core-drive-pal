@@ -14,6 +14,7 @@ import { useChats } from "@/data/chats";
 import { useGroup, useGroupActions, useGroupMembers } from "@/data/groups";
 import { choose, type Choice } from "@/lib/choose";
 import { Button, Card, EmptyState, IconButton, radius, space, Text, useColours, useToast } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 /** A group: who is in it, this week's table, its Group leader, its challenges, and the way into its chat. */
 export default function GroupScreen() {
@@ -119,7 +120,7 @@ export default function GroupScreen() {
                   </View>
                 ) : null}
               </View>
-              <Text variant="data">{t("screens:squad.groupId.xp2", { weeklyXp: m.weeklyXp.toLocaleString("en-GB") })}</Text>
+              <Text variant="data">{t("screens:squad.groupId.xp2", { weeklyXp: m.weeklyXp.toLocaleString(locale()) })}</Text>
             </Pressable>
           ))}
         </Card>

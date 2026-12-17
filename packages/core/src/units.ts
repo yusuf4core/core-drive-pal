@@ -1,6 +1,6 @@
 // Units and formats. Everything is stored and calculated in metric (kg, km, cm, ml, kcal); these turn a metric value
 // into what the member chose to see, and what they type back into metric. Pure.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 
 export type WeightUnit = "kg" | "lb";
 export type DistanceUnit = "km" | "mi";
@@ -32,7 +32,7 @@ const round = (n: number, dp: number) => {
   const f = 10 ** dp;
   return Math.round(n * f) / f;
 };
-const num = (n: number, dp: number) => round(n, dp).toLocaleString("en-GB", { maximumFractionDigits: dp });
+const num = (n: number, dp: number) => round(n, dp).toLocaleString(locale(), { maximumFractionDigits: dp });
 
 // Countries that use pounds, miles, feet and fluid ounces day to day.
 const US_STYLE = new Set(["US", "LR", "MM", "PR", "GU", "VI", "AS", "MP", "UM"]);
@@ -121,7 +121,7 @@ export const kcalToKj = (kcal: number) => kcal * KJ_PER_KCAL;
 export const kjToKcal = (kj: number) => kj / KJ_PER_KCAL;
 export const energyValue = (kcal: number, unit: EnergyUnit) => Math.round(unit === "kj" ? kcalToKj(kcal) : kcal);
 export const energyToKcal = (value: number, unit: EnergyUnit) => (unit === "kj" ? round(kjToKcal(value), 1) : value);
-export const formatEnergy = (kcal: number, unit: EnergyUnit) => `${energyValue(kcal, unit).toLocaleString("en-GB")} ${unit === "kj" ? "kJ" : "kcal"}`;
+export const formatEnergy = (kcal: number, unit: EnergyUnit) => `${energyValue(kcal, unit).toLocaleString(locale())} ${unit === "kj" ? "kJ" : "kcal"}`;
 export const energyLabel = (unit: EnergyUnit) => (unit === "kj" ? "kJ" : "kcal");
 
 // Weeks.

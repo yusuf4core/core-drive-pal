@@ -16,6 +16,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { Button, Card, EmptyState, radius, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
 import { LeagueSkeleton } from "../Skeletons";
+import { locale } from "@4core/core/i18n";
 
 export function LeagueTab() {
   const c = useColours();
@@ -126,7 +127,7 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
   const known = m.firstName ?? m.username;
   const name = m.isMe ? "You" : (known ?? "Member");
   const open = m.isFriend && m.userId ? m.userId : null;
-  const xp = <Text variant="data">{t("screens:squad.leagueTab.xp", { weeklyXp: m.weeklyXp.toLocaleString("en-GB") })}</Text>;
+  const xp = <Text variant="data">{t("screens:squad.leagueTab.xp", { weeklyXp: m.weeklyXp.toLocaleString(locale()) })}</Text>;
   return (
     <Pressable
       onPress={open ? () => router.push({ pathname: "/squad/member/[id]", params: { id: open } }) : undefined}

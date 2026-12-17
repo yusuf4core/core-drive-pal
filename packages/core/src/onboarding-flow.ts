@@ -1,6 +1,6 @@
 // The native onboarding flow: the answers a new member gives before they have an account, and the
 // plan and 4 Cores targets built from them. Pure. The web demo's own steps live in onboarding.ts.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import type { ActivityLevel, DailyTargets, GoalType, Sex } from "./goals.ts";
 import type { Dob } from "./data.ts";
 import { ageBandDefaults, defaultPendingOnboarding, TRAINING_TIME_SLOTS, type PendingOnboarding, type TrainingTimeSlot } from "./onboarding.ts";
@@ -378,7 +378,7 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
   const sessions = engine.week.filter((d) => d.session);
   const sessionMinutes = Math.round(sessions.reduce((n, d) => n + d.session!.estMinutes, 0) / Math.max(1, sessions.length));
   const what = answers.event ? t("plan:onboardingFlow.your", { name: EVENTS[answers.event.id].name.toLowerCase() }) : GOAL_PHRASE[goal];
-  const steps = engine.steps ? `, plus ${engine.steps.toLocaleString("en-GB")} steps a day` : "";
+  const steps = engine.steps ? `, plus ${engine.steps.toLocaleString(locale())} steps a day` : "";
   return {
     age: answers.age,
     goal,
@@ -391,7 +391,7 @@ export function buildOnboardingResult(a: OnboardingAnswers, today: Date = new Da
     targets,
     week: sessions.map((d) => ({ dayLabel: d.dayLabel, title: d.session!.title, time: d.time, minutes: d.session!.estMinutes, target: d.target })),
     cores: [
-      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString("en-GB") }), detail: t("plan:onboardingFlow.gProteinOnTrainingDays", { protein: targets.protein }) },
+      { id: "energy", name: t("plan:onboardingFlow.energy"), target: t("plan:onboardingFlow.kcal", { kcal: targets.kcal.toLocaleString(locale()) }), detail: t("plan:onboardingFlow.gProteinOnTrainingDays", { protein: targets.protein }) },
       { id: "performance", name: t("plan:onboardingFlow.performance"), target: t("plan:onboardingFlow.sessionsAWeek", { days: plan.days.length }), detail: t("plan:onboardingFlow.aboutMinEach", { sessionMinutes, steps }) },
       { id: "hydration", name: t("plan:onboardingFlow.hydration"), target: t("plan:onboardingFlow.lADay", { litres: formatLitres(targets.waterMl) }), detail: t("plan:onboardingFlow.waterAndCansBothCount") },
       { id: "recovery", name: t("plan:onboardingFlow.recovery"), target: t("plan:onboardingFlow.hSleep", { SLEEP_GOAL_HOURS }), detail: t("plan:onboardingFlow.plusADailyReadinessCheck") },

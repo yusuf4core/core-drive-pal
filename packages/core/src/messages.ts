@@ -2,7 +2,7 @@
 // unread counts. Pure. The squad edge function checks every message before anyone sees it.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
-import { t as tx } from "./i18n.ts";
+import { t as tx, locale } from "./i18n.ts";
 
 export const MESSAGE_MAX = 500;
 /** Messages a member may send in an hour, across all chats. */
@@ -71,10 +71,10 @@ export function chatPreview(last: { kind: MessageKind; body: string; mine: boole
 export function chatTime(at: number, nowMs: number, timeZone = "Europe/London"): string {
   const day = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
   const days = Math.round((Date.parse(day(nowMs)) - Date.parse(day(at))) / 86_400_000);
-  if (days <= 0) return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
+  if (days <= 0) return new Intl.DateTimeFormat(locale(), { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
   if (days === 1) return "Yesterday";
-  if (days < 7) return new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long" }).format(at);
-  return new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(at);
+  if (days < 7) return new Intl.DateTimeFormat(locale(), { timeZone, weekday: "long" }).format(at);
+  return new Intl.DateTimeFormat(locale(), { timeZone, day: "numeric", month: "short" }).format(at);
 }
 
 /**

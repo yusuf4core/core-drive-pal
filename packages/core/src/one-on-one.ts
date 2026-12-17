@@ -9,7 +9,7 @@
 // supabase/migrations/20261231091500_one_on_ones.sql keeps the same limits, and game-sync the same scores.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { challengeDates, challengeEndsOn, challengeTimeLeft, type ChallengeDay } from "./challenges.ts";
 import { XP_RULES } from "./game.ts";
 
@@ -142,7 +142,7 @@ export function inviteTimeLeft(sentAt: number, now: number): string {
 /** "18 cores", "1 workout", "12,480 steps". */
 export function scoreText(metric: OneOnOneMetric, score: number): string {
   const info = oneOnOneMetric(metric)!;
-  const n = score.toLocaleString("en-GB");
+  const n = score.toLocaleString(locale());
   const unit = score === 1 ? info.unit.replace(/s$/, "") : info.unit;
   return `${n} ${unit}`;
 }

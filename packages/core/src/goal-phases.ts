@@ -1,7 +1,7 @@
 // Goal plans: the timing. An event date is worked back into base, build, peak and taper weeks (Monday to Sunday).
 // The taper is pinned to the event. When a week is missed the plan repeats it, and the lost week comes off the
 // longest phase still ahead. Pure: dates are YYYY-MM-DD, today is passed in.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 
 export const PHASES = ["base", "build", "peak", "taper"] as const;
 export type Phase = (typeof PHASES)[number];
@@ -40,7 +40,7 @@ export function mondayOf(date: string): string {
 }
 /** "8 Feb". */
 export function shortDate(date: string): string {
-  return new Date(toUtc(date)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return new Date(toUtc(date)).toLocaleDateString(locale(), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 /** Why an event date cannot be used, or null when it can. */

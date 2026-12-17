@@ -5,7 +5,7 @@
 //
 // The back end (supabase/migrations/20261231120000_together.sql) applies the same limits and rules; game-sync pays
 // the bonus through game-replay.ts. Imports use explicit .ts paths so the Deno edge runtime can bundle this file.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { ACTIVITIES, activityEntry } from "./activities.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import { XP_RULES } from "./game.ts";
@@ -140,7 +140,7 @@ export function togetherDistance(distanceM: number, activityId: string, unit: Di
   const m = Math.max(0, distanceM);
   const measure = togetherActivity(activityId)?.measure;
   // Swims and rows are counted in metres, whatever the member's distance unit.
-  if (measure === "per100" || measure === "per500") return `${Math.round(m).toLocaleString("en-GB")} m`;
+  if (measure === "per100" || measure === "per500") return `${Math.round(m).toLocaleString(locale())} m`;
   return unit === "mi" ? t("squad:together.mi", { value: (m / MILE).toFixed(2) }) : t("squad:together.km", { value: (m / 1000).toFixed(2) });
 }
 

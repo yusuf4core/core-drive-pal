@@ -1,9 +1,9 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import type { ProgrammeDay } from "./programmes.ts";
 
 export function fmtInt(n: number): string {
   const safe = Number.isFinite(n) ? Math.round(n) : 0;
-  return safe.toLocaleString("en-GB");
+  return safe.toLocaleString(locale());
 }
 
 export function fmtGrams(n: number): string {

@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 export type Flavour = "citrus" | "berry" | "tropical";
 export type Stim = "high" | "low" | "non";
 export type Sku = { id: string; flavour: Flavour; stim: Stim; name: string; img: string; caffeine: number; launched: boolean };
@@ -130,7 +130,7 @@ export function localDateKey(d = new Date()): string {
 export const todayKey = () => localDateKey();
 export const nowTime = () => new Date().toTimeString().slice(0, 5);
 export const longDate = (d = new Date()) =>
-  d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 
 export type Dob = { d: string; m: string; y: string };
 export function parseDob(dob: Dob): Date | null {

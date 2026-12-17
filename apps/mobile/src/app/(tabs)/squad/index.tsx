@@ -19,6 +19,7 @@ import { FriendsTab } from "@/components/squad/FriendsTab";
 import { LeagueTab } from "@/components/squad/LeagueTab";
 import { SquadOff } from "@/components/squad/SquadOff";
 import { Button, Card, fixed, radius, Screen, SegmentedControl, space, useColours, useToast, Text } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 type Segment = "feed" | "league" | "friends" | "groups";
 
@@ -105,7 +106,7 @@ function Notices() {
   const notices = useSquadNotices();
   const n = notices.data;
   if (!n || (!n.warningId && !n.suspendedUntil)) return null;
-  const until = n.suspendedUntil ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" }).format(n.suspendedUntil) : null;
+  const until = n.suspendedUntil ? new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", timeZone: "Europe/London" }).format(n.suspendedUntil) : null;
   return (
     <Card style={{ padding: space.lg, gap: space.sm, backgroundColor: c.dangerBg }}>
       {until ? <Text variant="bodyStrong">{SUSPENDED_NOTE(until)}</Text> : null}

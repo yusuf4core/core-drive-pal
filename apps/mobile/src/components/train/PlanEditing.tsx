@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { Chip, fixed, radius, space, useColours, Text } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 type ListProps = {
   exercises: ExerciseTemplate[];
@@ -233,7 +234,7 @@ export function MiniStepper({ label, value, step, min, max, unit, onChange }: { 
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         {btn(-1)}
         <Text variant="data" style={{ minWidth: 64, textAlign: "center" }} accessibilityLabel={t(unit ? "screens:train.planEditing.secondsSpoken" : "screens:train.planEditing.valueSpoken", { label, value })}>
-          {value.toLocaleString("en-GB")}
+          {value.toLocaleString(locale())}
           {unit ? ` ${unit}` : ""}
         </Text>
         {btn(1)}

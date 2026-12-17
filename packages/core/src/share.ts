@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import { formatDuration, formatPace, HYDE_PARK_ROUTE, type CardioSummary } from "./tracking.ts";
 import { formatDistance as formatDistanceIn, formatTonnage, METRIC, type Units } from "./units.ts";
@@ -22,7 +22,7 @@ const PITCHES_PER_KM = 10;
 /** "an African elephant", "2 African elephants". Counts are whole numbers; one is "a" or "an". */
 export function countNoun(count: number, singular: string, plural: string, article: "a" | "an" = /^[aeiou]/i.test(singular) ? "an" : "a"): string {
   const whole = Math.round(count);
-  return whole === 1 ? `${article} ${singular}` : `${whole.toLocaleString("en-GB")} ${plural}`;
+  return whole === 1 ? `${article} ${singular}` : `${whole.toLocaleString(locale())} ${plural}`;
 }
 
 /** Picks one comparison object for a workout. The share card draws the illustration for `object`, so text and picture always agree. */
@@ -37,7 +37,7 @@ export function describeComparison(workout: Pick<WorkoutEntry, "volumeKg" | "car
   const pick = [...LIFT_LADDER].reverse().find((o) => Math.floor(kg / o.kg) >= 1) ?? LIFT_LADDER[0]!;
   const count = Math.floor(kg / pick.kg);
   const what = count < 1 ? t("share:share.partOf", { article: pick.article, singular: pick.singular }) : countNoun(count, pick.singular, pick.plural, pick.article);
-  return { object: pick.object, count, text: t("share:share.youLiftedKgThatS", { kg: Math.round(kg).toLocaleString("en-GB"), what }) };
+  return { object: pick.object, count, text: t("share:share.youLiftedKgThatS", { kg: Math.round(kg).toLocaleString(locale()), what }) };
 }
 
 export function workoutComparison(workout: Pick<WorkoutEntry, "volumeKg" | "cardio">): string {

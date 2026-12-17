@@ -18,6 +18,7 @@ import { MuscleBody, type Shade } from "@/components/progress/MuscleBody";
 import { useBodyMap, useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { useFormat } from "@/lib/units";
 import { Button, Card, radius, SegmentedControl, space, Text, useColours, useScheme } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 type Segment = "map" | "week" | "photos";
 
@@ -237,7 +238,7 @@ function PhotosView() {
       </Card>
       {days.map((d) => (
         <View key={d.date} style={{ gap: space.sm }}>
-          <SectionLabel right={d.bodyweightKg ? <Text variant="caption" tone="muted">{fmt.weight(d.bodyweightKg)}</Text> : undefined}>{new Date(`${d.date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</SectionLabel>
+          <SectionLabel right={d.bodyweightKg ? <Text variant="caption" tone="muted">{fmt.weight(d.bodyweightKg)}</Text> : undefined}>{new Date(`${d.date}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" })}</SectionLabel>
           <View style={{ flexDirection: "row", gap: space.sm }}>
             {POSES.map((pose) => {
               const p = d.poses[pose];

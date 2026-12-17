@@ -1,6 +1,6 @@
 // Reports from Settings > Help: a bug or an idea, with the app version, phone and screen attached automatically.
 // Pure: the limits the database also enforces, the words in the sheet and the email the support team reads.
-import { t as tx } from "./i18n.ts";
+import { t as tx, locale } from "./i18n.ts";
 export type ReportKind = "bug" | "idea";
 
 export const REPORT_BODY_MAX = 4000;
@@ -20,7 +20,7 @@ export type ReportContext = { appVersion: string | null; build: string | null; d
 export function reportBodyError(body: string): string | null {
   const t = body.trim();
   if (t.length < 3) return tx("errors:bugReport.addAFewWords");
-  if (t.length > REPORT_BODY_MAX) return tx("errors:bugReport.keepItUnderCharacters", { REPORT_BODY_MAX: REPORT_BODY_MAX.toLocaleString("en-GB") });
+  if (t.length > REPORT_BODY_MAX) return tx("errors:bugReport.keepItUnderCharacters", { REPORT_BODY_MAX: REPORT_BODY_MAX.toLocaleString(locale()) });
   return null;
 }
 

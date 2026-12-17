@@ -9,6 +9,7 @@ import { useOneOnOneActions } from "@/data/one-on-ones";
 import { usePlayFairFirst } from "@/data/play-fair";
 import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
+import { locale } from "@4core/core/i18n";
 
 /**
  * A 1v1 on the Challenges list. An invite (to answer, or waiting on the friend), the live head-to-head (both names, both
@@ -97,7 +98,7 @@ function HeadToHead({ item: x }: { item: OneOnOne }) {
         <View key={s.key} style={{ flex: stacked ? undefined : 1, minWidth: 0, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md, gap: space.xs, alignItems: "center", borderWidth: 2, borderColor: s.ahead ? c.accent : c.surface2 }}>
           {s.key === "them" ? <Avatar name={s.name} path={s.path} size={32} /> : <MeDot />}
           <Text variant="label" tone={s.ahead ? "accent" : "muted"} numberOfLines={1}>{s.name}</Text>
-          <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString("en-GB")}</Text>
+          <Text variant="display" style={{ fontVariant: ["tabular-nums"] }} numberOfLines={1} adjustsFontSizeToFit>{s.score.toLocaleString(locale())}</Text>
         </View>
       ))}
     </View>

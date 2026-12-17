@@ -1,7 +1,7 @@
 // Your data and your account: the rules behind Export my data and Delete account. Pure.
 
 /** The export's file name, dated by the member's own day: 4core-data-2026-12-12.json. */
-import { t as tx } from "./i18n.ts";
+import { t as tx, locale } from "./i18n.ts";
 export function exportFileName(localDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate)) throw new Error(`Not a date: ${localDate}`);
   return `4core-data-${localDate}.json`;
@@ -63,7 +63,7 @@ export function deletionAlertText(x: { userId: string; step: DeletionStep; error
 /** How many rows and files an export holds, for the line under the button. */
 export function exportSummary(data: { tables: Record<string, readonly unknown[]>; files: readonly unknown[] }): string {
   const rows = Object.values(data.tables).reduce((n, t) => n + t.length, 0);
-  const records = tx("common:account.record", { count: rows, rows: rows.toLocaleString("en-GB") });
+  const records = tx("common:account.record", { count: rows, rows: rows.toLocaleString(locale()) });
   const files = data.files.length === 0 ? "" : tx("common:account.andPhoto", { count: data.files.length });
   return `${records}${files}`;
 }

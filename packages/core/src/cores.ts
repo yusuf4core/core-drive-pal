@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import type { LogEntry } from "./log.ts";
 import { recoveryStatus } from "./simple.ts";
 import { energyValue, type EnergyUnit } from "./units.ts";
@@ -104,7 +104,7 @@ export function energyParts(input: Pick<CoreInputs, "kcal" | "kcalTarget" | "pro
 /** “Over by 450 kcal”, in the member’s energy unit. Null when not far enough over to say. */
 export function energyOverNote(overKcal: number, unit: EnergyUnit): string | null {
   if (!(overKcal > 0)) return null;
-  return (unit === "kj" ? t("fuel:cores.overByKj", { energyValue: energyValue(overKcal, unit).toLocaleString("en-GB") }) : t("fuel:cores.overByKcal", { energyValue: energyValue(overKcal, unit).toLocaleString("en-GB") }));
+  return (unit === "kj" ? t("fuel:cores.overByKj", { energyValue: energyValue(overKcal, unit).toLocaleString(locale()) }) : t("fuel:cores.overByKcal", { energyValue: energyValue(overKcal, unit).toLocaleString(locale()) }));
 }
 
 export function buildCores(input: CoreInputs): CoreDatum[] {
@@ -151,7 +151,7 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       name: t("fuel:cores.energy"),
       value: energy,
       closed: energyClosed,
-      detail: input.forceClosed ? t("fuel:cores.caloriesAndProteinClosed") : t("fuel:cores.ofKcal", { kcal: Math.round(input.kcal).toLocaleString("en-GB"), kcalTarget: input.kcalTarget.toLocaleString("en-GB") }),
+      detail: input.forceClosed ? t("fuel:cores.caloriesAndProteinClosed") : t("fuel:cores.ofKcal", { kcal: Math.round(input.kcal).toLocaleString(locale()), kcalTarget: input.kcalTarget.toLocaleString(locale()) }),
       shortStatus: energyClosed ? "Done" : `${energy}%`,
     },
     {

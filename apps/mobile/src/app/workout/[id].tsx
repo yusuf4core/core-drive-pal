@@ -13,8 +13,9 @@ import { useWorkoutHistory } from "@/data/train";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(locale());
 
 /** A past workout in full: every set, with timing where it was measured. */
 export default function WorkoutScreen() {

@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import type { Exercise } from "./exercises.ts";
 import { formatPace as formatPaceIn, METRIC, weightValue, type DistanceUnit, type WeightUnit } from "./units.ts";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
@@ -10,7 +10,7 @@ export type SetUnit = "metres" | "minutes" | "rounds" | "calories";
 
 /** "800 m", "45 min", "1 round", "15 cal". */
 export function unitAmount(n: number, unit: SetUnit): string {
-  const v = n.toLocaleString("en-GB");
+  const v = n.toLocaleString(locale());
   if (unit === "metres") return `${v} m`;
   if (unit === "minutes") return t("train:tracking.min", { v });
   if (unit === "calories") return t("train:tracking.cal", { v });

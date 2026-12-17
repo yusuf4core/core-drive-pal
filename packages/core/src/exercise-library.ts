@@ -1,5 +1,5 @@
 // The exercise library: what an exercise works, how to do it, and the member's own history with it. Pure.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { cuesFor } from "./custom-exercises.ts";
 import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
@@ -51,7 +51,7 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[]): ExerciseSt
   }
   const most = Math.max(...done.map((d) => d.set.reps));
   const unit = type === "time" || type === "cardio" || type === "intervals" ? " sec" : " reps";
-  return { bestSet: `${most.toLocaleString("en-GB")}${unit}`, est1RM: null, lastDone, sessions: dates.size };
+  return { bestSet: `${most.toLocaleString(locale())}${unit}`, est1RM: null, lastDone, sessions: dates.size };
 }
 
 /** "Chest, Triceps" and "Front shoulders": the muscles an exercise works. */

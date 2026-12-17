@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { UK_FOODS, nutrientsForItem, type FoodItem } from "./foods";
 import { EXERCISES } from "./exercises";
 import type { LogEntry } from "./log";
@@ -25,7 +25,7 @@ export function contextSuggestion(input: { now: Date; log: LogEntry[]; workouts:
   const id = (kind: string) => `shortcut-${kind}-${today}`;
   if (hour >= 6 && hour < 11 && breakfast.length && !input.log.some(l => l.date === today && l.meal === "breakfast") && !input.dismissed.includes(id("breakfast"))) return { id: id("breakfast"), title: t("common:shortcuts.sameBreakfastAsYesterday"), kind: "breakfast", foods: breakfast };
   const last = [...input.workouts].reverse().find(w => w.date < today && new Date(`${w.date}T12:00:00`).getDay() === input.now.getDay());
-  if (input.trainingDay && last && !input.workouts.some(w => w.date === today) && !input.dismissed.includes(id("workout"))) return { id: id("workout"), title: t("common:shortcuts.repeatLastSSession", { localeDateString: input.now.toLocaleDateString("en-GB", { weekday: "long" }) }), kind: "workout", workout: last };
+  if (input.trainingDay && last && !input.workouts.some(w => w.date === today) && !input.dismissed.includes(id("workout"))) return { id: id("workout"), title: t("common:shortcuts.repeatLastSSession", { localeDateString: input.now.toLocaleDateString(locale(), { weekday: "long" }) }), kind: "workout", workout: last };
   if (hour >= 14 && hour < 20 && input.waterMl < input.waterTargetMl * .6 && !input.dismissed.includes(id("water"))) return { id: id("water"), title: t("common:shortcuts.logAGlassOfWater"), kind: "water" };
   return null;
 }

@@ -12,6 +12,7 @@ import { useFriendActions, useSquadPeople } from "@/data/squad";
 import { Button, Card, EmptyState, radius, space, Text, useColours, useToast } from "@/ui";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Avatar } from "./Avatar";
+import { locale } from "@4core/core/i18n";
 
 export function FriendsTab() {
   const c = useColours();
@@ -64,7 +65,7 @@ type TableRow = { id: string; firstName: string; username: string | null; avatar
 function Row({ p }: { p: TableRow }) {
   const c = useColours();
   const large = useWindowDimensions().fontScale >= 1.35;
-  const xp = <Text variant="data">{t("screens:squad.friendsTab.xp", { weeklyXp: p.weeklyXp.toLocaleString("en-GB") })}</Text>;
+  const xp = <Text variant="data">{t("screens:squad.friendsTab.xp", { weeklyXp: p.weeklyXp.toLocaleString(locale()) })}</Text>;
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/squad/member/[id]", params: { id: p.id } })}

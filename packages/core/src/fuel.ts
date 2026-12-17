@@ -1,6 +1,6 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
-import { t as tx } from "./i18n.ts";
+import { t as tx, locale } from "./i18n.ts";
 import { buildCores, type CoreId } from "./cores.ts";
 import { EXERCISES } from "./exercises.ts";
 import { importedKcalAdded, type DailyTargets, type UserProfile } from "./goals.ts";
@@ -313,7 +313,7 @@ export function pastMeals(log: LogEntry[], today: string, days = 14): PastMeal[]
 export function dayLabel(date: string, today: string): string {
   if (date === previousDay(today)) return "Yesterday";
   const [y = 1970, m = 1, d = 1] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 // ---------------------------------------------------------------- Recents and saved meals

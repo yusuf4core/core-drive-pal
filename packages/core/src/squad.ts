@@ -2,7 +2,7 @@
 // Friends only ever see a first name, username, photo, streak, level, league and weekly XP, and the workouts a member
 // posts. Members in the same league see a username and weekly XP.
 // Food, body and health data never appear: sharedWorkout copies only what is listed, so nothing new can slip through.
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import { canonicalExerciseId, currentExerciseName } from "./exercises.ts";
 import { sentenceCase } from "./exercise-names.ts";
 import { sharedPlaces, type Place } from "./league-week.ts";
@@ -97,7 +97,7 @@ export function sharedWorkoutFromRows(row: SharedWorkoutRows, muscles: ReadonlyA
 export function postStats(w: Pick<SharedWorkout, "durationMin" | "volumeKg" | "distanceKm" | "prs">): Array<{ label: string; value: string }> {
   const out = [{ label: t("squad:squad.time"), value: w.durationMin >= 60 ? t("squad:squad.hMin", { value: Math.floor(w.durationMin / 60), value2: w.durationMin % 60 }) : t("squad:squad.min", { durationMin: w.durationMin }) }];
   if (w.distanceKm) out.push({ label: t("squad:squad.distance"), value: t("squad:squad.km", { value: Math.round(w.distanceKm * 100) / 100 }) });
-  else if (w.volumeKg > 0) out.push({ label: t("squad:squad.volume"), value: t("squad:squad.kg", { volumeKg: w.volumeKg.toLocaleString("en-GB") }) });
+  else if (w.volumeKg > 0) out.push({ label: t("squad:squad.volume"), value: t("squad:squad.kg", { volumeKg: w.volumeKg.toLocaleString(locale()) }) });
   if (w.prs.length) out.push({ label: t("squad:squad.personalBest", { count: w.prs.length }), value: String(w.prs.length) });
   return out;
 }
@@ -121,7 +121,7 @@ export function postedAgo(at: number, nowMs: number): string {
   if (min < 60) return t("squad:squad.min2", { min });
   if (min < 24 * 60) return `${Math.floor(min / 60)} h`;
   if (min < 48 * 60) return "Yesterday";
-  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
 // ---------------------------------------------------------------- Friends

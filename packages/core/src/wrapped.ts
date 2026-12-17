@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { t, locale } from "./i18n.ts";
 import type { LogEntry } from "./log";
 import type { WorkoutEntry } from "./programmes";
 import type { CoreId } from "./cores";
@@ -47,9 +47,9 @@ export function computeWrapped(input: WrappedInput) {
 }
 
 export function wrappedCards(stats: ReturnType<typeof computeWrapped>, firstName: string): StoryCard[] {
-  const dateLabel = new Date(`${stats.month}-01T12:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const dateLabel = new Date(`${stats.month}-01T12:00:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" });
   const card = (title: string, value: string, detail: string): StoryCard => ({ firstName, title, value, detail, dateLabel });
-  return [card(t("share:wrapped.yourSessions"), String(stats.sessions), t("share:wrapped.everySessionWasALittle")), card(t("share:wrapped.youMoved"), stats.volumeKg ? `${(stats.volumeKg/1000).toFixed(1)} t` : t("share:wrapped.km", { distanceKm: stats.distanceKm }), stats.volumeKg ? t("share:wrapped.likeLiftingPacked20Kg", { value: Math.round(stats.volumeKg/20).toLocaleString("en-GB"), distanceKm: stats.distanceKm }) : t("share:wrapped.aboutFiveKilometreParkLoops", { value: (stats.distanceKm/5).toFixed(1) })), card(t("share:wrapped.yourFavouriteMuscle"), stats.mostMuscle, t("share:wrapped.theGroupYouTrainedMost")), card(t("share:wrapped.yourBestLift"), stats.bestLift?.load ?? t("share:wrapped.nextMonth"), stats.bestLift ? t("share:wrapped.reps", { name: stats.bestLift.name, reps: stats.bestLift.reps }) : t("share:wrapped.yourFirstLoggedLiftWill")), card(t("share:wrapped.yourLongestStreak"), t("share:wrapped.days", { longestStreak: stats.longestStreak }), t("share:wrapped.oneDayAtATime")), card(t("share:wrapped.n4CoresClosed"), String(stats.coresClosed), t("share:wrapped.energyPerformanceHydrationAndRecovery")), card(t("share:wrapped.yourGoToFood"), stats.topFood, t("share:wrapped.theFoodYouLoggedMost")), card(t("share:wrapped.your4corePersonality"), stats.personality, t("share:wrapped.yourHabitsMadeThisMonth"))];
+  return [card(t("share:wrapped.yourSessions"), String(stats.sessions), t("share:wrapped.everySessionWasALittle")), card(t("share:wrapped.youMoved"), stats.volumeKg ? `${(stats.volumeKg/1000).toFixed(1)} t` : t("share:wrapped.km", { distanceKm: stats.distanceKm }), stats.volumeKg ? t("share:wrapped.likeLiftingPacked20Kg", { value: Math.round(stats.volumeKg/20).toLocaleString(locale()), distanceKm: stats.distanceKm }) : t("share:wrapped.aboutFiveKilometreParkLoops", { value: (stats.distanceKm/5).toFixed(1) })), card(t("share:wrapped.yourFavouriteMuscle"), stats.mostMuscle, t("share:wrapped.theGroupYouTrainedMost")), card(t("share:wrapped.yourBestLift"), stats.bestLift?.load ?? t("share:wrapped.nextMonth"), stats.bestLift ? t("share:wrapped.reps", { name: stats.bestLift.name, reps: stats.bestLift.reps }) : t("share:wrapped.yourFirstLoggedLiftWill")), card(t("share:wrapped.yourLongestStreak"), t("share:wrapped.days", { longestStreak: stats.longestStreak }), t("share:wrapped.oneDayAtATime")), card(t("share:wrapped.n4CoresClosed"), String(stats.coresClosed), t("share:wrapped.energyPerformanceHydrationAndRecovery")), card(t("share:wrapped.yourGoToFood"), stats.topFood, t("share:wrapped.theFoodYouLoggedMost")), card(t("share:wrapped.your4corePersonality"), stats.personality, t("share:wrapped.yourHabitsMadeThisMonth"))];
 }
 
 export function demoNovemberWrapped(): WrappedInput {
