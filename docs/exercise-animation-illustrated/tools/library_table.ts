@@ -35,6 +35,13 @@ const BASE: Record<string, string> = {
 const BLOCKED: Record<string, string> = {
   "hack-squat": "The knee tracking rule cannot pass at a shoulder-width stance with the legs nearly straight; see specs/hack-squat.md.",
 };
+// Exercises not animated yet because what to show is Yusuf's call, not a rule's.
+const HELD: Record<string, string> = {
+  "towel-door-row":
+    "held: safety query. Guides disagree on the anchor: StrengthLog says any secure object, including a door; " +
+    "others warn the door or handle can break and say never to anchor to a door, handle or hinge. Needs a decision " +
+    "on what the clip shows (towel over the top of a closed door, a door frame, a post) before it is drawn.",
+};
 const MODELLED = new Set(["barbell", "dumbbell", "bodyweight", "cable"]);
 
 function results(clip: string, body: string): Check[] | null {
@@ -57,6 +64,7 @@ function status(ex: Exercise): [string, string] {
     if (failed.length) return ["failed", failed.join("; ")];
     return ["done", `Clip \`${clip}\`. ${NOTES[ex.id] ?? ""}`.trim()];
   }
+  if (HELD[ex.id]) return ["not started", HELD[ex.id]];
   if (ex.type !== "strength") return ["not started", "Cardio, sport or mobility entry: no lift to animate. Needs a decision on what, if anything, to show."];
   const base = BASE[ex.pose];
   const kit = MODELLED.has(ex.equipment) ? "" : ` Needs ${ex.equipment === "other" ? "its own" : `a ${ex.equipment}`} kit modelled.`;
