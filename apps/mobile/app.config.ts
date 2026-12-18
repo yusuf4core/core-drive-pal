@@ -9,6 +9,7 @@ const androidMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "";
 // Crash reports (src/lib/monitoring.ts). EAS builds upload source maps and debug files to Sentry only when
 // SENTRY_AUTH_TOKEN (a secret EAS variable, never EXPO_PUBLIC_), SENTRY_ORG and SENTRY_PROJECT are all set. Without them
 // the build still succeeds and uploads nothing, and the app runs without Sentry until EXPO_PUBLIC_SENTRY_DSN is set.
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? "";
 const sentryOrg = process.env.SENTRY_ORG ?? "";
 const sentryProject = process.env.SENTRY_PROJECT ?? "";
 const sentryUpload = Boolean(process.env.SENTRY_AUTH_TOKEN && sentryOrg && sentryProject);
@@ -57,6 +58,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
     ...(androidMapsKey ? { config: { googleMaps: { apiKey: androidMapsKey } } } : {}),
+    // Push on Android goes through Firebase: the project's google-services.json, kept on EAS as the file variable
+    // GOOGLE_SERVICES_JSON (WAITING_FOR_YUSUF.md). Without it the app builds and runs, with no pushes on Android.
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     intentFilters: [
       {
         action: "VIEW",

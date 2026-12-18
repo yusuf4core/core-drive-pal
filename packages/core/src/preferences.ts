@@ -20,7 +20,13 @@ export const NOTIFICATION_TYPES = [
   { id: "newsOffers", get label() { return tx("plan:preferences.newsAndOffers"); }, get detail() { return tx("plan:preferences.from4coreNowAndThen"); } },
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]["id"];
-export type NotificationPrefs = Record<NotificationType, boolean> & { quietHours: boolean; quietStart: string; quietEnd: string };
+export type NotificationPrefs = Record<NotificationType, boolean> & {
+  quietHours: boolean;
+  quietStart: string;
+  quietEnd: string;
+  /** An under 18 turned a social or messaging switch on themselves (push.ts SOCIAL_TYPES). Until then they get none. */
+  socialChosen: boolean;
+};
 
 export type Prefs = {
   theme: ThemeChoice;
@@ -63,6 +69,7 @@ export const DEFAULT_NOTIFICATIONS: NotificationPrefs = {
   quietHours: true,
   quietStart: "22:00",
   quietEnd: "07:00",
+  socialChosen: false,
 };
 
 export function defaultPrefs(region: string | null | undefined): Prefs {
@@ -116,6 +123,7 @@ export function readPrefs(raw: unknown, defaults: Prefs): Prefs {
       quietHours: bool(n["quietHours"], defaults.notifications.quietHours),
       quietStart: time(n["quietStart"], defaults.notifications.quietStart),
       quietEnd: time(n["quietEnd"], defaults.notifications.quietEnd),
+      socialChosen: bool(n["socialChosen"], defaults.notifications.socialChosen),
     },
     language: languageCode(r["language"], defaults.language),
   };
@@ -168,6 +176,7 @@ export function prefsToNotificationSettings(n: NotificationPrefs) {
     quiet_hours_enabled: n.quietHours,
     quiet_hours_start: n.quietStart,
     quiet_hours_end: n.quietEnd,
+    social_chosen: n.socialChosen,
   };
 }
 /** Reads the account's rows back into preferences. */
@@ -203,6 +212,7 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
         quietHours: n["quiet_hours_enabled"],
         quietStart: hm(n["quiet_hours_start"]),
         quietEnd: hm(n["quiet_hours_end"]),
+        socialChosen: n["social_chosen"],
       },
     },
     defaults,

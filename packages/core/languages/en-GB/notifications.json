@@ -69,6 +69,29 @@
     "together_joined": {
       "title": "Training together",
       "body": "{{name}} joined your session."
-    }
+    },
+    "offer": {
+      "title": "News from 4Core",
+      "body": "Something new for you. Tap to see it."
+    },
+    "test": {
+      "title": "Test push",
+      "body": "Push notifications are working on this phone."
+    },
+    "channel": "Notifications"
+  },
+  "primer": {
+    "title": "Turn on notifications?",
+    "body": "So we can tell you when friends message you or challenge you.",
+    "allow": "Continue",
+    "notNow": "Not now",
+    "off": "Notifications are off for 4Core. Turn them on in your phone’s Settings."
+  },
+  "sessionEnded": "This session has ended.",
+  "testPush": {
+    "label": "Send me a test push",
+    "detail": "Arrives within a minute. Development builds only.",
+    "queued": "Test push on its way.",
+    "failed": "Couldn’t queue a test push."
   }
 }

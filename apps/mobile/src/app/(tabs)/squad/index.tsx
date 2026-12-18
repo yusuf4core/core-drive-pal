@@ -1,8 +1,8 @@
 import { t } from "@/lib/i18n";
 import { SUSPENDED_NOTE, WARNING_NOTE } from "@4core/core/moderation";
-import { router, Stack, useFocusEffect } from "expo-router";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { MessageCircle } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { HeaderActions } from "@/components/TabStack";
 import { GroupsTab } from "@/components/squad/GroupsTab";
@@ -26,6 +26,11 @@ type Segment = "feed" | "league" | "friends" | "groups";
 export default function SquadScreen() {
   const toast = useToast();
   const [segment, setSegment] = useState<Segment>("feed");
+  // A tapped push opens a section (friend requests, the league, groups and challenges).
+  const opened = useLocalSearchParams<{ segment?: string }>().segment;
+  useEffect(() => {
+    if (opened === "feed" || opened === "league" || opened === "friends" || opened === "groups") setSegment(opened);
+  }, [opened]);
   const [refreshing, setRefreshing] = useState(false);
   const settings = useSettings();
   const on = useSquadOn();

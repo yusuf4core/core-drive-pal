@@ -1,5 +1,6 @@
 // Live check of the deployed edge functions. Creates two users, exercises username-check, export-data and
-// delete-account, and removes everything it made. Usage: bun packages/api/tests/functions.ts
+// delete-account, runs the push sender against a fake Expo, and removes everything it made.
+// Usage: bun packages/api/tests/functions.ts
 // FUNCTIONS=local tests this branch's functions served on this machine (bun run functions:local) instead.
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
@@ -10,6 +11,7 @@ import { askCoach, coachStatus, CoachRefused, describeLog, listCoachMessages, ph
 import { setConsent } from "../src/account";
 import { savePlan } from "../src/plans";
 import { functionsFetch, functionsLocal } from "./local-functions";
+import { pushSendChecks } from "./push-send";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -137,6 +139,9 @@ async function main() {
   if (!functionsLocal) check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
 
   await coachChecks();
+
+  // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).
+  await pushSendChecks(url, publishable, admin, check);
 }
 
 type Member = Awaited<ReturnType<typeof user>>;

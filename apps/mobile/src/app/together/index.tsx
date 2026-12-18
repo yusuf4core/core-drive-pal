@@ -27,7 +27,8 @@ export default function Together() {
 function Start() {
   const toast = useToast();
   // Opened from a friend's card: they are invited once the session starts.
-  const { invite: friendId } = useLocalSearchParams<{ invite?: string }>();
+  // Or from a push for a session that has since ended (lib/push.ts): a short note says so.
+  const { invite: friendId, ended } = useLocalSearchParams<{ invite?: string; ended?: string }>();
   const { start, invite } = useTogetherActions();
   const { invites } = useMyTogether();
   const plan = useActivePlan();
@@ -50,6 +51,11 @@ function Start() {
   return (
     <SheetScreen title={t("screens:together.index.trainTogether")} subtitle={t("screens:together.index.upToFriendsEachOf", { TOGETHER_MAX })}
       footer={<Button label={t("screens:together.index.startSession")} onPress={go} loading={start.isPending} />}>
+      {ended === "1" ? (
+        <Card>
+          <Text variant="bodyStrong">{t("notifications:sessionEnded")}</Text>
+        </Card>
+      ) : null}
       {invites.map((i) => (
         <Card key={i.id} style={{ gap: space.sm }}>
           <Text variant="bodyStrong">{t("screens:together.index.askedYouToTrainTogether", { hostName: i.hostName })}</Text>

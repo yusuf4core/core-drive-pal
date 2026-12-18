@@ -7,6 +7,7 @@ import { AuthLayout } from "@/components/AuthLayout";
 import { usePutOffUsername } from "@/data/getting-started";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
+import { forgetThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
 import { Button, TextField, useToast } from "@/ui";
 
@@ -72,7 +73,7 @@ export default function UsernameScreen() {
       <TextField label={tx("screens:onboarding.username.username")} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" maxLength={20} hint={hint} error={error} returnKeyType="go" onSubmitEditing={() => check.state === "available" && !busy && void save()} />
       <Button label={tx("screens:onboarding.username.continue")} onPress={save} loading={busy} disabled={check.state !== "available" || skipping} />
       <Button label={tx("screens:onboarding.username.skipForNow")} variant="secondary" onPress={skip} loading={skipping} disabled={busy} />
-      <Button label={tx("screens:onboarding.username.signOut")} variant="ghost" onPress={() => void db.auth.signOut()} />
+      <Button label={tx("screens:onboarding.username.signOut")} variant="ghost" onPress={() => void forgetThisPhone().then(() => db.auth.signOut())} />
     </AuthLayout>
   );
 }

@@ -12,6 +12,7 @@ import { shareExport } from "@/lib/export-data";
 import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
+import { clearThisPhone } from "@/lib/push";
 import { db } from "@/lib/supabase";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
@@ -77,6 +78,8 @@ export default function AccountScreen() {
       await deleteMyAccount(db);
       // Nothing of theirs stays on this phone: progress photos kept here and the Spotify sign-in go too.
       deleteLocalPhotos();
+      // The server removed this phone with the account; forget its token here too.
+      await clearThisPhone();
       await spotify.disconnect().catch(() => undefined);
       haptic.success();
       // The account is gone on the server; this clears the session and cached data on this phone.

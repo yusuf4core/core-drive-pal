@@ -1605,6 +1605,7 @@ export type Database = {
           id: string
           kind: string
           leased_until: string | null
+          local_test: boolean
           payload: NonNullable<Json>
           reason: string | null
           send_after: string | null
@@ -1618,6 +1619,7 @@ export type Database = {
           id?: string
           kind: string
           leased_until?: string | null
+          local_test?: boolean
           payload?: NonNullable<Json>
           reason?: string | null
           send_after?: string | null
@@ -1630,6 +1632,7 @@ export type Database = {
           id?: string
           kind?: string
           leased_until?: string | null
+          local_test?: boolean
           payload?: NonNullable<Json>
           reason?: string | null
           send_after?: string | null
@@ -3656,13 +3659,14 @@ export type Database = {
       open_direct_chat: { Args: { friend: string }; Returns: string }
       push_apply: { Args: { decisions: Json }; Returns: number }
       push_lease: {
-        Args: { n: number; only_users?: string[] }
+        Args: { n: number; test_rows?: boolean }
         Returns: {
           created_at: string
           decided_at: string | null
           id: string
           kind: string
           leased_until: string | null
+          local_test: boolean
           payload: NonNullable<Json>
           reason: string | null
           send_after: string | null
@@ -3677,7 +3681,7 @@ export type Database = {
         }
       }
       push_receipts_due: {
-        Args: { n: number; older_than?: string; only_users?: string[] }
+        Args: { n: number; older_than?: string; test_rows?: boolean }
         Returns: {
           attempts: number
           id: string
@@ -3703,7 +3707,7 @@ export type Database = {
         Returns: undefined
       }
       push_take: {
-        Args: { n: number; only_users?: string[] }
+        Args: { n: number; test_rows?: boolean }
         Returns: {
           attempts: number
           body: string

@@ -2,6 +2,33 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## A separate Supabase test project (before the friends beta)
+
+The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own
+members in the live database, and the live cron can see what they queue. Before real members arrive, they should
+run against a project of their own.
+
+1. **Make the project.** supabase.com > New project, in the same organisation, named `4core-test`, region London
+   (as live). The free plan is enough. Keep its database password in your password manager.
+2. **Send me, privately in `.env.test` at the repo root (git-ignored, never in chat):**
+   - `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_PASSWORD`
+     for the test project (Project settings > API keys, and Database).
+   - `SUPABASE_ACCESS_TOKEN` can be the same personal token as live.
+   I then apply every migration to it (`bun run db:push`), deploy every function, run `bun run auth:config` and
+   `bun run push:cron`, and change the test scripts to read `.env.test`, refusing to run if `SUPABASE_URL` is the live
+   one.
+3. **Function secrets on the test project** (Edge Functions > Secrets), test values only:
+   - `OPENAI_API_KEY`: a separate OpenAI key with a low monthly limit, so moderation is really checked.
+   - `RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`, `MODERATION_ALERT_FROM`, `SUPPORT_EMAIL`, `SUPPORT_FROM`: a Resend key
+     limited to sending, and an address of yours (never the team inbox, so test alerts don’t look real).
+   - Leave `STRAVA_*`, `GOOGLE_HEALTH_*` and `EXPO_ACCESS_TOKEN` unset: those suites use fakes.
+   - `PUSH_SEND_SECRET` is set by `push:cron`.
+4. **Auth:** nothing extra. `auth:config` sets the code emails; the tests make users with the secret key.
+5. **The `GOOGLE_ID_TOKEN` check** in `test:social-sign-in` stays optional: it needs the Google client IDs added to the
+   test project’s Google provider.
+
+After that, only `bun run db:push` and `bun run functions:deploy` from main touch live, and the tests never do.
+
 ## EAS builds (branch `eas-setup`)
 
 1. Done 15 December: the EAS project is `@fourcore-nutrition/fourcore` (owner and project ID in `app.config.ts`), and
@@ -19,22 +46,54 @@ Things only you can do. Everything else is built around them, behind a flag or p
    the secret key), `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`,
    `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, `EXPO_PUBLIC_META_APP_ID` and `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`.
 
-## Crash reports and usage analytics (branch `claude/monitoring-eas-env`)
+## Push notifications (branch `claude/push-notifications`)
+
+Built and live on the back end: the migration is applied, `push-send` is deployed and pg_cron calls it every minute
+(the shared secret is in Vault and the function’s secrets, set by `bun run push:cron`). Nothing reaches a phone until:
+
+1. **Android: Firebase.** Checked 18 December: there is no Firebase project on your Google account, and no FCM V1 key
+   on EAS (expo.dev > 4Core > Credentials > Android > `com.fourcorenutrition.app` > Service credentials is empty).
+   1. https://console.firebase.google.com > **Create a project**. Pick the Google Cloud project you already use for
+      Google sign-in (so it is one project), name it 4Core. Google Analytics: off.
+   2. In it, **Add app** > Android. Package name `com.fourcorenutrition.app`. Register, then **Download
+      google-services.json**. This file is not a secret (it names the project), but keep it out of git.
+   3. On expo.dev > Environment variables > **Add variables**: name `GOOGLE_SERVICES_JSON`, type **File**, upload
+      that file, environments preview and production (and development). `app.config.ts` reads it; without it Android
+      builds work but get no pushes.
+   4. Firebase > Project settings > **Service accounts** > **Generate new private key**. This one is a secret: don’t
+      email or commit it.
+   5. expo.dev > 4Core > Credentials > Android > `com.fourcorenutrition.app` > **FCM V1 service account key** > **Add
+      a service account key** > upload that JSON. (Or `bunx eas-cli credentials -p android` > production > Google
+      Service Account > Manage your FCM V1 key.) Then delete the file from your computer.
+   6. A new Android build (native config changed): `bunx eas-cli build --platform android --profile preview`.
+2. **iOS: the APNs key**, once the Apple developer account is approved: `bunx eas-cli credentials -p ios` > Push
+   Notifications: Manage your Apple Push Notifications Key > let EAS make one (it signs in to Apple; only you can).
+3. **Optional:** if you turn on “Enhanced security for push notifications” in expo.dev > Project settings >
+   Notifications, also put the Expo access token in Supabase secrets as `EXPO_ACCESS_TOKEN`. Off now, and nothing
+   needs it.
+
+## Crash reports and usage analytics (merged in #72)
 
 Both are built and off until their keys are set. The app runs normally without them.
 
-1. **Sentry.** Make a React Native project in Sentry, in the **EU** data region (the privacy policy says EU). Then on
-   EAS, for preview and production (and development if you want the test crash to report):
-   - `EXPO_PUBLIC_SENTRY_DSN`: the project’s DSN (public, plain text).
-   - `SENTRY_ORG` and `SENTRY_PROJECT`: the organisation and project slugs (plain text).
-   - `SENTRY_AUTH_TOKEN`: an organisation auth token, visibility **secret**. Never `EXPO_PUBLIC_`.
-   Until all three of the last ones are set, builds succeed and upload no source maps. Check: in a development build,
-   Profile > Developer > Test crash, then the error appears in Sentry (with a readable stack once a preview build
-   uploads source maps).
+1. **Sentry.** Done 18 December: organisation `4core-nutrition-ltd` (EU data region), project `fourcore-app`
+   (React Native). On EAS, preview and production, plain text: `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`
+   (`4core-nutrition-ltd`) and `SENTRY_PROJECT` (`fourcore-app`). **Left for you: the auth token**, so EAS builds
+   upload source maps (until then builds succeed and crash reports have unreadable stacks):
+   1. In Sentry, open https://4core-nutrition-ltd.sentry.io/settings/account/api/auth-tokens/ (avatar > User Settings >
+      Personal Tokens) and choose **Create New Token**. Name it `eas-source-maps` and tick only: Project **Read**
+      (`project:read`), Release **Admin** (`project:releases`) and Organization **Read** (`org:read`). Create.
+      (An organisation token, https://4core-nutrition-ltd.sentry.io/settings/auth-tokens/, also works: its scopes are
+      fixed for CI and source maps.)
+   2. Copy the token once, from that page.
+   3. On expo.dev: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/environment-variables >
+      **Add variables**. Name `SENTRY_AUTH_TOKEN`, paste the value, visibility **Secret**, environments **preview** and
+      **production**. Save. Never `EXPO_PUBLIC_`.
+   Check: in a development build, Profile > Developer > Test crash, then the error appears in Sentry.
 
-2. **PostHog.** Make a project in PostHog’s **EU** cloud and put its project API key on EAS as
-   `EXPO_PUBLIC_POSTHOG_KEY` (public). Nothing is sent until an adult member turns on Privacy and safety > Usage
-   analytics; under 18s never send and don’t see the switch.
+2. **PostHog: done.** EU cloud. The empty “Default project” (ID 406874) is renamed “4Core app”, and its public
+   project token is on EAS as `EXPO_PUBLIC_POSTHOG_KEY`, plain text, preview and production. Nothing is sent until an
+   adult member turns on Privacy and safety > Usage analytics; under 18s never send and don’t see the switch.
 
 3. **A new native build** for both (`@sentry/react-native` is a native module; PostHog needs the new JavaScript only,
    but ships with it).

@@ -40,6 +40,7 @@ import { useSaveOnboarding } from "@/lib/use-save-onboarding";
 import { space, Text, ToastProvider, useAppFonts, useColours, useScheme, type Colours } from "@/ui";
 import { crumb, crumbRoute } from "@/lib/breadcrumbs";
 import { takePendingLink, usePendingLink } from "@/lib/pending-link";
+import { usePush } from "@/lib/push";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -159,6 +160,8 @@ function RootStack() {
   // an account keeps a friend invite with their onboarding answers, as the invite route does.
   const pendingLink = usePendingLink();
   const onTabs = step === "home" && here === "(tabs)";
+  // Pushes: this phone's token on the account, and a tapped push opens its screen once the member is on the tabs.
+  usePush(signedIn, onTabs);
   const { update: updateOnboarding } = onboarding;
   useEffect(() => {
     if (!pendingLink) return;

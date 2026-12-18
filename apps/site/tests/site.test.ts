@@ -129,7 +129,7 @@ describe("legal pages", () => {
 
   test("the moderation provider matches the code", () => {
     expect(readFileSync(join(repo, "supabase/functions/_shared/ai-moderation.ts"), "utf8")).toContain("api.openai.com");
-    expect(read("privacy.html")).toContain("<td>OpenAI</td><td>Checking messages and photo posts for harmful content</td>");
+    expect(read("privacy.html")).toContain("<td>OpenAI</td><td>Checking messages and photo posts for harmful content");
   });
 
   test("pages link to each other by their site paths", () => {

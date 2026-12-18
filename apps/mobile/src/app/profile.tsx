@@ -19,6 +19,7 @@ import { useAdvancedMode } from "@/lib/advanced-mode";
 import { useAuth } from "@/lib/auth";
 import { monitoringOn, testCrash } from "@/lib/monitoring";
 import { usePrefs } from "@/lib/prefs";
+import { sendMeATestPush } from "@/lib/push";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
@@ -106,6 +107,7 @@ export default function ProfileScreen() {
         <ListGroup title={t("screens:dev.developer")}>
           <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:dev.languageTools")} detail={t("screens:dev.languageToolsDetail")} onPress={() => router.push("/dev/language")} />
           <ListRow icon={<SettingsIcon icon={Bug} />} label={t("screens:dev.testCrash")} detail={monitoringOn ? t("screens:dev.testCrashDetail") : t("screens:dev.testCrashNoDsn")} destructive onPress={testCrash} />
+          <ListRow icon={<SettingsIcon icon={Bell} />} label={t("notifications:testPush.label")} detail={t("notifications:testPush.detail")} onPress={() => void sendMeATestPush().then((ok) => toast(t(ok ? "notifications:testPush.queued" : "notifications:testPush.failed"), ok ? undefined : "error"))} />
         </ListGroup>
       ) : null}
 

@@ -187,6 +187,13 @@ async function main() {
   record("health_tokens", "a member cannot read even their own tokens", tokens.error !== null || (tokens.data ?? []).length === 0, tokens.error?.message);
   const tokenWrite = await a.client.from("health_tokens").insert({ user_id: a.id, provider: "google_health", access_token: "x" }).select("user_id");
   record("health_tokens", "a member cannot write tokens", tokenWrite.error !== null || (tokenWrite.data ?? []).length === 0, tokenWrite.error?.message ?? "insert allowed");
+  // push_messages: server only. A member can't read the pushes sent to them, or write any.
+  const pushRead = await a.client.from("push_messages").select("id");
+  record("push_messages", "a member cannot read pushes, even their own", pushRead.error !== null || (pushRead.data ?? []).length === 0, pushRead.error?.message);
+  const pushWrite = await a.client.from("push_messages").insert({ queue_id: crypto.randomUUID(), device_id: crypto.randomUUID(), user_id: a.id, title: "x", body: "x", link: "/" }).select("id");
+  record("push_messages", "a member cannot write pushes", pushWrite.error !== null || (pushWrite.data ?? []).length === 0, pushWrite.error?.message ?? "insert allowed");
+  const lease = await a.client.rpc("push_lease", { n: 1 });
+  record("push_messages", "a member cannot run the sender's steps", lease.error !== null, lease.error?.message ?? "push_lease allowed");
   const stateWrite = await a.client.from("oauth_states").insert({ state: `rls-state-${run}-${"x".repeat(32)}`, user_id: a.id, provider: "strava" }).select("state");
   record("oauth_states", "a member cannot write sign-in states", stateWrite.error !== null || (stateWrite.data ?? []).length === 0, stateWrite.error?.message ?? "insert allowed");
   const fakeStrava = await a.client.from("health_connections").update({ external_user_id: "someone-else" }).eq("id", rowsA["health_connections"]!.id).select("id");
