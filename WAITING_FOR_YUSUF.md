@@ -64,11 +64,8 @@ Both are built and off until their keys are set. The app runs normally without t
       **production**. Save. Never `EXPO_PUBLIC_`.
    Check: in a development build, Profile > Developer > Test crash, then the error appears in Sentry.
 
-2. **PostHog: not set yet.** The account is on the EU cloud (eu.posthog.com) with one empty project, “Default
-   project” (ID 406874). Making a second project, “4Core app”, needs a card on the PostHog plan, so I stopped there.
-   Your choice: rename “Default project” to “4Core app” (Project settings > General > Display name) and use it, or
-   add a card and make a new one. Then put its **Project token** (Settings > General > Project token & ID, starts
-   `phc_`, public) on EAS as `EXPO_PUBLIC_POSTHOG_KEY`, plain text, preview and production. Nothing is sent until an
+2. **PostHog: done.** EU cloud. The empty “Default project” (ID 406874) is renamed “4Core app”, and its public
+   project token is on EAS as `EXPO_PUBLIC_POSTHOG_KEY`, plain text, preview and production. Nothing is sent until an
    adult member turns on Privacy and safety > Usage analytics; under 18s never send and don’t see the switch.
 
 3. **A new native build** for both (`@sentry/react-native` is a native module; PostHog needs the new JavaScript only,
