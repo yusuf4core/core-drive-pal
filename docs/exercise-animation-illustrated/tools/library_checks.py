@@ -946,6 +946,22 @@ def rules(ck):
         every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
         slower_down,
     ]
+    # Written 18 December 2026 from BarBend, GORNATION and Onnit: up on the balls of the feet, the knees forward and
+    # down far past the toes, the hips kept straight so the body leans back in one line, a light hold on an upright,
+    # lowered slowly, a moment at the bottom.
+    R["sissy-squat"] = [
+        key("Knees bend deeply at the bottom: knee", "bottom", sides(lambda x, s: A(x, f"knee_{s}")), 90, 130),
+        key("Nearly straight at the top: knee", "top", sides(lambda x, s: A(x, f"knee_{s}")), 0, 15),
+        every("Hips straight, no bend at the waist (° between thigh line and trunk line)", lambda x: X(x, "hip_line_deg"), 0, 15),
+        key("Knees well past the toes at the bottom (cm in front of the balls of the feet)", "bottom",
+            lambda x: X(x, "knee_past_toes_cm"), 15, 999),
+        every("Up on the balls of the feet: heels off the floor (cm)", lambda x: X(x, "heel_up_cm"), 2, 999),
+        moved("Balls of the feet stay put (cm)", ["ball_l", "ball_r"], 0.5),
+        every("Balanced over the balls of the feet (cm, body's mean point)", lambda x: X(x, "balance_cm"), -4, 4),
+        every("One hand on the upright (cm gap)", lambda x: X(x, "hand_upright_cm"), -0.8, 1.0),
+        every("Head in line with the trunk (° between them)", neck, 0, 25),
+        slower_down,
+    ]
     # Hammer curl: the dumbbell curl's rules, and the palms face each other all the way.
     R["hammer-curl"] = R["dumbbell-curl"] + [
         every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),

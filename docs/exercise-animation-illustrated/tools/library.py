@@ -4265,6 +4265,133 @@ def make_db_overhead_tricep(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Assisted sissy squat
+
+def make_sissy_squat(c):
+    """Assisted sissy squat (BarBend, GORNATION, Onnit): feet about hip width, up on the balls of the feet, one hand
+    lightly on a rack upright in front. The knees travel forward and down far past the toes while the hips stay
+    straight, so the body leans back in one line from the knees to the head. Lowered slowly, a moment at the bottom,
+    back up. The free arm reaches forward for balance (BarBend)."""
+    P, B = c.P, c.B
+    half = B.hip.x
+    K0, K1 = 6.0, 105.0          # knee bend, top and bottom
+    P0, P1 = 18.0, 40.0          # heel raised, top and bottom
+    l1 = (P.rest["calf_l"].translation - P.rest["thigh_l"].translation).length
+    l2 = (P.rest["foot_l"].translation - P.rest["calf_l"].translation).length
+    d = straight_reach(c, 172.0)
+    POLE_R = 0.016
+    held = held_fingers(c, POLE_R + 0.002)
+    balls = {"l": Vector((half, 0.0, c.ball_z["l"])), "r": Vector((-half, 0.0, c.ball_z["r"]))}
+    st = {"a": 5.0, "pole": None, "turn": None}
+
+    def body(u):
+        e = smoothstep(u, 0.0, 1.0)
+        k, pitch, a = lerp(K0, K1, e), lerp(P0, P1, e), st["a"]
+        P.reset()
+        ank = {}
+        for s in "lr":
+            ank[s] = balls[s] - foot_offset(c, s, pitch)
+        an = (ank["l"] + ank["r"]) / 2
+        kn = an + l2 * Vector((0, -math.sin(D(a)), math.cos(D(a))))
+        hc = kn + l1 * Vector((0, -math.sin(D(a - k)), math.cos(D(a - k))))
+        # Hips straight: the trunk carries on the line of the thighs, leaning back.
+        p.trunk_pose(P, B, hc, a - k, neck=0.3 * (k - a), head=0.1 * (k - a))
+        for s in "lr":
+            toe_stance(c, s, balls[s], pitch)
+            p.leg_ik(P, s, ank[s], Vector((0, -1, 0)), track=0.0)
+            toe_stance(c, s, balls[s], pitch)
+        return k
+
+    def arms(u):
+        # The free arm reaches forward, rising as the knees bend (BarBend).
+        sh = P.head("upperarm_l")
+        lift = lerp(22.0, 85.0, smoothstep(u, 0.0, 0.8))
+        dirn = Vector((0.12, -math.sin(D(lift)), -math.cos(D(lift)))).normalized()
+        p.arm_ik(P, "l", sh + dirn * d * 0.98, Vector((0.6, 0.0, -1.0)))
+        curl_fingers(P, "l")
+        if st["pole"] is not None:
+            st["turn"] = rope_hand(P, "r", st["pole"], (0, 0, 1), (1, 0, 0), Vector((-1.0, 0.0, -0.6)), POLE_R + 0.002,
+                                   held["r"], st["turn"])
+        else:
+            p.arm_ik(P, "r", P.head("upperarm_r") + Vector((-0.05, -d * 0.7, -d * 0.7)), Vector((-0.3, 0.3, -1.0)))
+
+    def at(u):
+        body(u)
+        arms(u)
+
+    # Balanced over the balls of the feet: the shins lean forward as far as puts the body's mean point over them.
+    def balance(u):
+        def f(a):
+            st["a"] = a
+            settle(c, lambda: at(u))
+            pts, cats, kinds = points(c)
+            return float(pts[kinds != "eyes", 1].mean()) - balls["l"].y
+        e = smoothstep(u, 0.0, 1.0)
+        k = lerp(K0, K1, e)
+        lo, hi = -10.0, k + 5.0
+        return p.bisect(f, lo, hi, iters=14) if f(lo) * f(hi) < 0 else (lo if abs(f(lo)) < abs(f(hi)) else hi)
+
+    US = [0.0, 0.25, 0.5, 0.75, 1.0]
+    AS = [balance(u) for u in US]
+
+    def a_at(u):
+        for i in range(len(US) - 1):
+            if u <= US[i + 1]:
+                return lerp(AS[i], AS[i + 1], (u - US[i]) / (US[i + 1] - US[i]))
+        return AS[-1]
+
+    # The upright: in front of the right shoulder, the hand on it at shoulder height at the bottom, the arm nearly
+    # straight there; at the top the elbow bends.
+    st["a"] = a_at(1.0)
+    settle(c, lambda: at(1.0))
+    shb = P.head("upperarm_r")
+    st["a"] = a_at(0.0)
+    settle(c, lambda: at(0.0))
+    sht = P.head("upperarm_r")
+    gz = shb.z + 0.10
+    reach = d * 0.92
+    gy = shb.y - math.sqrt(max(reach * reach - 0.10 ** 2 - 0.05 ** 2, 0.01))
+    st["pole"] = Vector((shb.x - 0.08, gy, gz))
+
+    def pole_reach(u):
+        st["a"] = a_at(u)
+        settle(c, lambda: at(u))
+        return (P.head("hand_r") - st["pole"]).length
+
+    print("SISSY shins %s degrees forward, upright at (%.2f, %.2f, %.2f), top shoulder %.2f m from it" % (
+        [round(v, 1) for v in AS], st["pole"].x, st["pole"].y, st["pole"].z, (sht - st["pole"]).length))
+    cyl("upright", POLE_R, 2.0, (st["pole"].x, st["pole"].y, 1.0), "Z", "frame")
+    box("upright_foot", (0.22, 0.22, 0.02), (st["pole"].x - 0.04, st["pole"].y - 0.04, 0.01), "frame")
+
+    def pose(u, f=None):
+        st["a"] = a_at(u)
+        at(u)
+        return {}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "calf_l", "calf_r", "upperarm_l", "upperarm_r",
+                                           "foot_l", "foot_r", "ball_l", "ball_r")}
+        hip = (J["thigh_l"] + J["thigh_r"]) / 2
+        sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
+        kn = (J["calf_l"] + J["calf_r"]) / 2
+        ball = (J["ball_l"] + J["ball_r"]) / 2
+        body_ = kinds != "eyes"
+        hd = (cats == "hand") & body_ & (pts[:, 0] < 0) & (np.abs(pts[:, 2] - st["pole"].z) < 0.07)
+        heel = []
+        for s, sx in (("l", 1), ("r", -1)):
+            heel.append(float((mw @ (pb[f"foot_{s}"].matrix @ c.heel_local[s])).z) * 100)
+        return {"hip_line_deg": math.degrees((sho - hip).angle(hip - kn)),
+                "knee_past_toes_cm": (ball.y - kn.y) * 100,
+                "heel_up_cm": min(heel),
+                "balance_cm": (float(pts[body_, 1].mean()) - ball.y) * 100,
+                "hand_upright_cm": (float(np.hypot(pts[hd, 0] - st["pole"].x, pts[hd, 1] - st["pole"].y).min()) - POLE_R) * 100
+                if hd.any() else 99.0}
+
+    return pose, extra, 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5886,6 +6013,12 @@ EXERCISES.update({
         "steps": [("raise", 1.4, "concentric", 1.0), ("top", 0.4, "hold", 1.0), ("lower", 3.0, "eccentric", 0.0),
                   ("hang", 0.4, "hold", 0.0)],
         "camera": (52, 8, 4.75, 50), "target": (0, -0.14, 1.22), "poster": 0.3,
+    },
+    "sissy-squat": {
+        "make": make_sissy_squat,
+        "steps": [("lower", 2.5, "eccentric", 1.0), ("bottom", 0.6, "hold", 1.0), ("rise", 1.5, "concentric", 0.0),
+                  ("top", 0.4, "hold", 0.0)],
+        "camera": (75, 8, 4.0, 50), "target": (0, -0.1, 0.8), "poster": 0.5,
     },
     "rear-delt-fly": {
         "make": make_rear_delt_fly,
