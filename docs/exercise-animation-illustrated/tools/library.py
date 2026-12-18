@@ -316,13 +316,17 @@ def kit_materials():
 # ---------------------------------------------------------------------------------------------------------------------
 # Bench press
 
-def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None, skull=False, lock=5.0):
+def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None, skull=False, lock=5.0,
+                     pullover=False):
     """dumbbells: (grip at the top, grip at the bottom) as multiples of the shoulder joints' width, for a dumbbell in
     each hand instead of the bar. The hands come together a little as they rise.
     skull: the lying triceps extension. From the same lockout the elbows bend and the bar comes down towards the
     forehead, the upper arms staying close to upright.
-    lock: degrees short of straight at the lockout."""
+    lock: degrees short of straight at the lockout.
+    pullover: the same body on the same bench, then bench_pullover's arms and dumbbell."""
     P, B = c.P, c.B
+    if pullover:
+        hand_frames(c)  # from the meshes at rest, before anything is posed
     bar = p.Barbell(c.female)
     if dumbbells:
         bar.r = 0.015
@@ -400,14 +404,22 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
     trunk()
     pts, zu, zg, zh, gl, hd = lows()
     allp, allc, _ = eval_points(c)
-    make_bench(pad_y0, float(allp[allc == "head", 1].max()) + 0.05, H, padw)
+    pad_y1 = float(allp[allc == "head", 1].max()) + 0.05
+    if pullover:
+        # The pad ends 6 cm past where the back of the head rests on it, leaving room behind the head for the
+        # dumbbell to come down.
+        pad_y1 = (P.matrix("head") @ occiput).y + 0.06
+    make_bench(pad_y0, pad_y1, H, padw)
     if dumbbells:
         for sd in "lr":
             c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", bar.r, c.female)
-    else:
+    elif not pullover:
         c.props["barbell"] = p.make_barbell(bar)
     print("BENCH lean %.1f arch %.2f neck %.1f back %.1f hips %.1f cm over the pad, hair flattened at %d points" % (
         st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
+
+    if pullover:
+        return bench_pullover(c, trunk, H, padw)
 
     # The palms face the feet under a bar held over the chest. In the triceps extension they stay square to the
     # forearms, so they turn to face the ceiling as the forearms come down (st["k"]: how far down, 0 to 1).
@@ -5078,6 +5090,152 @@ def make_cable_fly(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell pullover
+
+PULLOVER_STEPS = [("top", 0.4, "hold", 0.0), ("lower", 2.0, "eccentric", 1.0), ("stretch", 0.4, "hold", 1.0),
+                  ("pull", 1.4, "concentric", 0.0)]
+
+
+def bench_pullover(c, trunk, H, padw):
+    """Dumbbell pullover (StrengthLog, BarBend), from the flat bench press set-up: lying face up, feet planted, one
+    dumbbell held at one end in both hands (the goblet squat's hold, palms on the sides of its top end) over the chest
+    with the elbows slightly bent. The arms swing back about the shoulders, the bend unchanged, until the upper arms
+    are close to in line with the trunk behind the head, then pull back over the chest. The hips stay down."""
+    P, B = c.P, c.B
+    BEND, A0, A1, WRIST_DOWN = 12.0, -6.0, 85.0, 0.085  # palms low on the top end, the fingers up its sides
+    r = 0.015
+    c.props["db"], reach_in = make_dumbbell("db", r, c.female)
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    top_off = reach_in - head_l / 2
+    grip = {"out": 0.0, "curl": (22, 42, 30), "thumb": 8}
+    st = {"R": 0.6}
+
+    def rest_shoulders():
+        # Where the shoulder joints sit on the chest at rest: the rhythm moves them as the arms go overhead, and a
+        # target that follows it keeps moving between the arm passes.
+        m = P.matrix("spine_03") @ P.rest["spine_03"].inverted()
+        return (m @ P.rest["upperarm_l"].translation + m @ P.rest["upperarm_r"].translation) / 2
+
+    def tilt(a):
+        """How far the dumbbell leans back from upright, for the arms this far back. It stays close to hanging, the
+        wrists giving, so its lower end passes over the face and the crown with a few centimetres to spare (mapped on
+        both bodies, 18 December 2026); at the stretch it turns back a little with the arms."""
+        if a < 6.0:
+            return a * 0.5
+        return 3.0 + 17.0 * smoothstep(a, 75.0, 85.0)
+
+    def place(a, R, dx=None):
+        """The top end's centre R from the shoulder joints along the arms' line at a degrees from straight up (towards
+        the head), and the hands on it. Returns the dumbbell's matrix."""
+        trunk()
+        S = rest_shoulders()
+        arm = Vector((0, math.sin(D(a)), math.cos(D(a))))
+        d = Vector((0, math.sin(D(tilt(a))), math.cos(D(tilt(a)))))  # the dumbbell's axis, to its top end
+        T = S + arm * R + Vector((st["dx"] if dx is None else dx, 0, 0))
+        for side, sx in (("l", 1), ("r", -1)):
+            n, along, depth = c.palm[side]
+            nw = Vector((-sx, 0, 0))
+            wrist = T - nw * (head_r + depth + grip["out"]) - d * WRIST_DOWN
+            back = Vector((0, -math.cos(D(a)), math.sin(D(a))))
+            p.arm_ik(P, side, wrist, Vector((sx * 1.0, 0, 0)) + back * 0.4)
+            lf = Matrix((along.cross(n), along, n)).transposed()
+            wf = Matrix((d.cross(nw), d, nw)).transposed()
+            P.set(f"hand_{side}", wf @ lf.transposed())
+            curl_fingers(P, side, degs=grip["curl"], thumb=grip["thumb"])
+        centre = T - d * top_off
+        return Matrix.Translation(centre) @ Matrix.Rotation(D(-tilt(a)), 4, "X") @ Matrix.Rotation(D(-90), 4, "Y")
+
+    st["dx"] = 0.0
+
+    def reach(a):
+        """How far out the top end sits for the elbows to keep the same bend at this angle, and how far to the side
+        for both elbows to bend alike (the two arms are not quite the same)."""
+        R = st.get("R", 0.55)
+        for _ in range(3):
+            def even(dx):
+                place(a, R, dx)
+                return elbow_flex(P, "l") - elbow_flex(P, "r")
+            st["dx"] = p.bisect(even, -0.06, 0.06, iters=12) if even(-0.06) * even(0.06) < 0 else st["dx"]
+
+            def bend_at(r_):
+                place(a, r_)
+                return (elbow_flex(P, "l") + elbow_flex(P, "r")) / 2 - BEND
+            R = p.bisect(bend_at, 0.35, 0.80, iters=16)
+        return R
+
+    st["R"] = reach(0.0)
+
+    def hand_gap(m, pts, cats):
+        q = (pts - np.array(m.translation)) @ np.array(m.to_3x3())
+        hq = q[cats == "hand"]
+        da = np.abs(hq[:, 0] - top_off) - head_l / 2
+        dr = np.hypot(hq[:, 1], hq[:, 2]) - head_r
+        dist = np.where((da < 0) & (dr < 0), np.maximum(da, dr), np.hypot(np.maximum(da, 0), np.maximum(dr, 0)))
+        return float(dist.min()) if len(hq) else 0.99
+
+    for thumb, first, out in [(8, 22, 0.0), (0, 22, 0.0), (-8, 22, 0.0), (-16, 22, 0.0), (-16, 14, 0.0),
+                              (-16, 14, 0.004), (-24, 8, 0.004), (-24, 8, 0.008)]:
+        grip["thumb"], grip["curl"], grip["out"] = thumb, (first, 42, 30), out
+        m = place(A0, reach(A0))
+        pts, cats, kinds = points(c)
+        b = hand_gap(m, pts, cats)
+        if b >= -0.004:
+            break
+
+    def body_gap(m, pts, cats):
+        # The head and trunk: the forearms run along the handle in this hold, and the hands are on the top end.
+        keep = np.isin(cats, ["head", "trunk", "leg"]) | (cats == "hand")
+        return dumbbell_gaps(m, pts[keep], cats[keep], r, head_r, head_l, reach_in)[1]
+
+    pad = bpy.data.objects["bench_pad"]
+    pad_end = pad.location.y + pad.dimensions.y / 2
+
+    def pad_gap(m):
+        """The dumbbell's lower end above the pad's top, where it is over the pad (a ring of points round its rim)."""
+        ax, c0 = m.to_3x3().col[0], m.translation
+        low = []
+        for e in (-reach_in, -reach_in + head_l):
+            for k in range(16):
+                t = 2 * math.pi * k / 16
+                q = c0 + ax * e + (m.to_3x3().col[1] * math.cos(t) + m.to_3x3().col[2] * math.sin(t)) * head_r
+                if q.y < pad_end and abs(q.x) < pad.dimensions.x / 2:
+                    low.append(q.z - H)
+        return min(low) if low else 0.99
+
+    def clear(a):
+        m = place(a, reach(a))
+        pts, cats, kinds = points(c)
+        return min(body_gap(m, pts, cats), pad_gap(m))
+
+    # Back as far as the asked angle, stopping before the first angle on the way where the dumbbell would come within
+    # 1.3 cm of the head, the hair or the bench.
+    a1 = 40.0
+    while a1 < A1 and clear(min(a1 + 2.5, A1)) >= 0.013:
+        a1 = min(a1 + 2.5, A1)
+    st["a1"] = a1
+    print("PULLOVER top end %.3f from the shoulder joints, %.3f to the side, elbows %.0f bent, arms %.0f to %.0f degrees back, "
+          "thumbs %d, hands %.3f out" % (st["R"], st["dx"], BEND, A0, a1, grip["thumb"], grip["out"]))
+
+    def pose(u, f=None):
+        a = lerp(A0, st["a1"], u)
+        m = place(a, reach(a))
+        return {"props": {"db": m}, "pad_top": H, "pad_half": padw / 2, "arm_deg": a}
+
+    def extra(info, pts, cats, kinds):
+        on = (np.abs(pts[:, 0]) < padw / 2 - 0.01) & np.isin(kinds, ["body", "top", "shorts"])
+        hy = (B.rig.matrix_world @ B.rig.pose.bones["thigh_l"].head).y
+        up = on & (cats == "trunk") & (pts[:, 1] > hy + 0.28)
+        g = on & (cats == "trunk") & (pts[:, 1] < hy + 0.10)
+        h = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
+        m = info["props"]["db"]
+        return {"bench_back_cm": (pts[up, 2].min() - H) * 100, "bench_hips_cm": (pts[g, 2].min() - H) * 100,
+                "bench_head_cm": (pts[h, 2].min() - H) * 100, "hand_db_cm": hand_gap(m, pts, cats) * 100,
+                "db_body_cm": body_gap(m, pts, cats) * 100, "db_pad_cm": pad_gap(m) * 100}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -6782,6 +6940,11 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "db-pullover": {
+        "make": lambda c: make_bench_press(c, pullover=True),
+        "steps": PULLOVER_STEPS,
+        "camera": (60, 14, 3.9, 50), "target": (0, 0.45, 0.75), "poster": 0.6,
     },
     "cable-chest-fly": {
         "make": make_cable_fly,

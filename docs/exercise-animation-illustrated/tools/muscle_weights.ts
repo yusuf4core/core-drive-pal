@@ -70,6 +70,7 @@ const LIBRARY: Record<string, string> = {
   "split-squat": "split-squat",
   "chest-supported-row": "chest-supported-row",
   "cable-chest-fly": "cable-chest-fly",
+  "db-pullover": "db-pullover",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

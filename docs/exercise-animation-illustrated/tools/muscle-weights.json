@@ -78,7 +78,8 @@
   "thruster-db": "thruster-db",
   "split-squat": "split-squat",
   "chest-supported-row": "chest-supported-row",
-  "cable-chest-fly": "cable-chest-fly"
+  "cable-chest-fly": "cable-chest-fly",
+  "db-pullover": "db-pullover"
  },
  "back-squat": {
   "gluteal": 1,
@@ -377,5 +378,10 @@
  "cable-chest-fly": {
   "chest": 1,
   "front-deltoids": 0.5
+ },
+ "db-pullover": {
+  "chest": 1,
+  "upper-back": 1,
+  "triceps": 0.5
  }
 }

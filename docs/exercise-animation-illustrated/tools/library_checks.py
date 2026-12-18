@@ -812,6 +812,31 @@ def rules(ck):
     # Written 18 December 2026 from PureGym and WebMD: pulleys at shoulder height, staggered stance, a very slight
     # forward hinge, a soft unchanging elbow bend; the arms sweep in an arc until the handles meet in front of the
     # chest, then open slowly only as far as the hands in line with the chest.
+    # Written 18 December 2026 from StrengthLog and BarBend: lying on a flat bench, feet planted, hips down, one
+    # dumbbell held at one end in both hands over the chest, a slight bend in the elbows kept throughout; lowered behind
+    # the head to a stretch, then pulled back over the chest. "Close to in line with the trunk" is my reading of
+    # "as far as you comfortably can": neither source gives an angle.
+    def arm_back(x, s):
+        """Upper arm from straight up, seen from the side (°, + towards the head)."""
+        u = sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}"))
+        return math.degrees(math.atan2(u[1], u[2]))
+
+    R["db-pullover"] = [
+        every("Elbows slightly bent", sides(lambda x, s: A(x, f"elbow_{s}")), 8, 30),
+        spread("Elbow bend stays the same", sides(lambda x, s: A(x, f"elbow_{s}")), 8),
+        key("Dumbbell over the chest at the top (° upper arm from straight up, + towards the head)", "top",
+            sides(arm_back), -20, 8),
+        key("Lowered behind the head to the stretch (° upper arm from straight up)", "stretch", sides(arm_back), 70, 100),
+        every("Upper back on the bench (cm)", lambda x: X(x, "bench_back_cm"), -1.5, 1.0),
+        every("Hips stay on the bench (cm)", lambda x: X(x, "bench_hips_cm"), -1.5, 1.0),
+        every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
+        *feet,
+        every("Knees bent, feet under them", sides(lambda x, s: A(x, f"knee_{s}")), 75, 105),
+        every("Hands on the top end of the dumbbell (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbell clears the head and trunk (cm)", lambda x: X(x, "db_body_cm"), 1.0, 999),
+        every("Dumbbell clears the bench (cm)", lambda x: X(x, "db_pad_cm"), 1.0, 999),
+        slower_down,
+    ]
     R["cable-chest-fly"] = [
         every("Elbows softly bent", sides(lambda x, s: A(x, f"elbow_{s}")), 8, 35),
         spread("Elbow bend stays the same", sides(lambda x, s: A(x, f"elbow_{s}")), 8),
