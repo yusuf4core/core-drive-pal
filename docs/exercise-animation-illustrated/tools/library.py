@@ -6432,7 +6432,7 @@ def make_seated_dumbbell_press(c):
     return pose, extra, r
 
 
-def make_incline_dumbbell_press(c, incline=45.0):
+def make_incline_dumbbell_press(c, incline=45.0, curl=False):
     """Incline dumbbell press: lying back on a bench set at `incline` degrees, feet flat, a dumbbell in each hand.
     From straight arms over the shoulder joints, palms towards the feet, down and wider until the upper arms are
     FLARE degrees from the trunk with the elbows BEHIND the line of the shoulders, forearms upright, and back up.
@@ -6507,6 +6507,31 @@ def make_incline_dumbbell_press(c, incline=45.0):
     print("INCLINE %.0f: lean %.1f, neck %.1f, back %.1f and hips %.1f cm off the pad, %d points of the head and hair "
           "pressed flat" % (incline, st["lean"], st["neck"], (zu - Q) * 100, (zg - Q) * 100, flat))
 
+    def build_bench():
+        """The bench, from the body on it as posed now: a seat, and a back along the plane from just above the seat
+        to past the head."""
+        pts, cats, kinds = points(c)
+        hipy = P.head("thigh_l").y
+        under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+        seat = float(pts[under, 2].min()) + 0.006
+        meet = (math.cos(inc) * seat - Q) / math.sin(inc)   # where the back's surface comes down to the seat's
+        front = min(0.26, B.thigh - 0.11)
+        box("seat_pad", (0.36, meet - hipy + front, 0.06), (0, (meet + hipy - front) / 2, seat - 0.03), "pad")
+        s_lo = float(Vector((0, meet, seat)) @ t) + 0.05
+        s_hi = float((pts[cats == "head"] @ tn).max()) + 0.04
+        back = box("back_pad", (padw, s_hi - s_lo, 0.06), t * ((s_lo + s_hi) / 2) + n * (Q - 0.03), "pad")
+        back.rotation_euler = (inc, 0, 0)
+        prop = t * (s_lo + (s_hi - s_lo) * 0.62) + n * (Q - 0.06)   # under the back, where its strut meets it
+        box("back_post", (0.06, 0.05, prop.z - 0.03), (0, prop.y, (prop.z - 0.03) / 2 + 0.03), "frame")
+        box("seat_post", (0.06, 0.06, seat - 0.09), (0, hipy - 0.12, (seat - 0.09) / 2 + 0.03), "frame")
+        for i, y in enumerate((hipy - 0.12, prop.y)):
+            box(f"seat_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
+        box("seat_beam", (0.06, prop.y - hipy + 0.2, 0.05), (0, (prop.y + hipy - 0.12) / 2, 0.055), "frame")
+        return seat, hipy
+
+    if curl:
+        return incline_curl(c, body, build_bench, reach_in)
+
     def arms(b, gx):
         # The elbows point where they finish: out, down the bench and a little behind it.
         bar_hands(c, b, gx, st["tilt"], r, (0, -1, 0.15), tuple(u))
@@ -6575,25 +6600,9 @@ def make_incline_dumbbell_press(c, incline=45.0):
           "bent %.0f at the bottom, %.1f cm behind the shoulders, dumbbells %.1f cm off the body" % (
               top.z, bot.y, bot.z, low_x, low_x / B.shoulder.x, st["tilt"], elbow_flex(P, "l"), -float(e @ n) * 100, gap() * 100))
 
-    # The bench, from the body on it: a seat, and a back along the plane from just above the seat to past the head.
+    # The bench, from the body on it.
     settle(c, at_bot)
-    pts, cats, kinds = points(c)
-    hipy = P.head("thigh_l").y
-    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
-    seat = float(pts[under, 2].min()) + 0.006
-    meet = (math.cos(inc) * seat - Q) / math.sin(inc)   # where the back's surface comes down to the seat's
-    front = min(0.26, B.thigh - 0.11)
-    box("seat_pad", (0.36, meet - hipy + front, 0.06), (0, (meet + hipy - front) / 2, seat - 0.03), "pad")
-    s_lo = float(Vector((0, meet, seat)) @ t) + 0.05
-    s_hi = float((pts[cats == "head"] @ tn).max()) + 0.04
-    back = box("back_pad", (padw, s_hi - s_lo, 0.06), t * ((s_lo + s_hi) / 2) + n * (Q - 0.03), "pad")
-    back.rotation_euler = (inc, 0, 0)
-    prop = t * (s_lo + (s_hi - s_lo) * 0.62) + n * (Q - 0.06)   # under the back, where its strut meets it
-    box("back_post", (0.06, 0.05, prop.z - 0.03), (0, prop.y, (prop.z - 0.03) / 2 + 0.03), "frame")
-    box("seat_post", (0.06, 0.06, seat - 0.09), (0, hipy - 0.12, (seat - 0.09) / 2 + 0.03), "frame")
-    for i, y in enumerate((hipy - 0.12, prop.y)):
-        box(f"seat_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
-    box("seat_beam", (0.06, prop.y - hipy + 0.2, 0.05), (0, (prop.y + hipy - 0.12) / 2, 0.055), "frame")
+    seat, hipy = build_bench()
 
     def pose(u, f=None):
         body()
@@ -6620,6 +6629,89 @@ def make_incline_dumbbell_press(c, incline=45.0):
                 "bench_hips_cm": (float(q[on & (s - hip_s < 0.10)].min()) - Q) * 100,
                 "bench_head_cm": (float(q[hd].min()) - Q) * 100,
                 "seat_cm": (float(pts[under, 2].min()) - seat) * 100}
+
+    return pose, extra, r
+
+
+INCLINE_CURL_STEPS = [("curl", 1.0, "concentric", 1.0), ("top", 0.3, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                      ("bottom", 0.3, "hold", 0.0)]
+
+
+def make_incline_db_curl(c):
+    """Incline dumbbell curl (StrengthLog, BarBend): seated back against an incline bench (BarBend: 45 to 65 degrees;
+    55 here), a dumbbell in each hand, the arms hanging straight down (both: perpendicular to the floor, BarBend), so
+    behind the body. Curl both together (BarBend allows alternating) as high as the elbows allow without drifting
+    forward (BarBend: the upper arms stay fixed behind the body), then lower with control to hanging arms (both)."""
+    return make_incline_dumbbell_press(c, incline=55.0, curl=True)
+
+
+def incline_curl(c, body, build_bench, reach_in):
+    """The arms of the incline curl, on the incline press's body and bench (see make_incline_db_curl)."""
+    P, B = c.P, c.B
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    go = p.grip_out(r)
+    BOTTOM = 12.0   # a near-straight arm (8) left the elbow solve touchy at the start of the curl
+    st = {"grip_x": B.shoulder.x + 0.03, "top": 135.0}
+
+    def arms(u):
+        flex = lerp(BOTTOM, st["top"], u)
+        out = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{side}")
+            lat = (st["grip_x"] - abs(sh.x)) / c.reach
+            du = Vector((sx * lat, 0, -math.sqrt(1 - lat * lat)))   # straight down: the upper arms do not move
+            e = sh + du * B.upper
+            df = p.rot_x(-flex) @ du
+            w = e + df * B.fore
+            hd = Vector((0, df.y, df.z)).normalized()
+            pn = p.rot_x(-flex) @ Vector((0, -1, 0))
+            g = w + hd * p.GRIP_ALONG + pn * go
+            # A fixed pole, the elbows pointing down and back: one taken from the bend swings about while the arm is near straight.
+            p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=Vector((sx * 0.15, 0.5, -1.0)), bar_r=r)
+            out[side] = Matrix.Translation(g)
+        return out
+
+    def gap(u):
+        body()
+        g = arms(u)
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] for m in g.values())
+
+    # Out to the side until the dumbbells clear the body (thighs, hips) all the way up; then the top as high as
+    # leaves them 1.5 cm off the shoulders.
+    for _ in range(30):
+        if min(gap(k) for k in (0.0, 0.2, 0.4, 0.6)) >= 0.015:
+            break
+        st["grip_x"] += 0.005
+    for _ in range(12):
+        if gap(1.0) >= 0.015:
+            break
+        st["top"] -= 4.0
+    body()
+    arms(0.0)
+    held = {n: P.matrix(f"hand_{n[-1]}").inverted() @ m for n, m in P.pose.items()
+            if n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))}
+    seat, hipy = build_bench()
+    print("INCLINECURL grip x %.3f (shoulder %.3f), top %.0f, seat %.3f" % (st["grip_x"], B.shoulder.x, st["top"], seat))
+
+    def pose(u, f=None):
+        body()
+        g = arms(u)
+        for n, m in held.items():
+            P.pose[n] = P.matrix(f"hand_{n[-1]}") @ m
+        return {"props": {"db_l": g["l"], "db_r": g["r"]}, "M": g}
+
+    def extra(info, pts, cats, kinds):
+        both = [dumbbell_gaps(info["M"][s], pts, cats, r, head_r, head_l, reach_in) for s in "lr"]
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        fwd = []
+        for s in "lr":
+            v = mw @ pb[f"lowerarm_{s}"].head - mw @ pb[f"upperarm_{s}"].head
+            fwd.append(math.degrees(math.atan2(-v.y, -v.z)))   # the upper arm forward of straight down
+        return {"hand_db_cm": min(h for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "upper_arm_fwd_deg": max(fwd), "db_floor_cm": min(float(m.translation.z) for m in info["M"].values())
+                * 100 - head_r * 100}
 
     return pose, extra, r
 
@@ -7676,6 +7768,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "incline-db-curl": {
+        "make": make_incline_db_curl,
+        "steps": INCLINE_CURL_STEPS,
+        "camera": (70, 10, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
     },
     "db-chest-fly": {
         "make": make_db_chest_fly,

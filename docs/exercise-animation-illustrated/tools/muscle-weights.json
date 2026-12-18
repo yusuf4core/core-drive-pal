@@ -87,7 +87,8 @@
   "pec-deck-fly": "pec-deck-fly",
   "leg-extension": "leg-extension",
   "leg-curl": "leg-curl",
-  "db-chest-fly": "db-chest-fly"
+  "db-chest-fly": "db-chest-fly",
+  "incline-db-curl": "incline-db-curl"
  },
  "back-squat": {
   "gluteal": 1,
@@ -426,5 +427,9 @@
  "db-chest-fly": {
   "chest": 1,
   "front-deltoids": 0.5
+ },
+ "incline-db-curl": {
+  "biceps": 1,
+  "forearm": 0.5
  }
 }

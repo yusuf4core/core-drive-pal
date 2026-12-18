@@ -960,6 +960,21 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from StrengthLog and BarBend: incline bench 45 to 65 degrees, back against it, arms
+    # hanging straight down behind the body, elbows pinned back; curl as high as possible without the elbows
+    # drifting forward; lower with control.
+    R["incline-db-curl"] = [
+        key("Arms hanging straight at the bottom (elbow)", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        key("Curled high at the top (elbow)", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 110, 145),
+        # Back of straight down is allowed (BarBend: the arms stay behind the torso); forward drift is the fault.
+        every("Upper arms stay down and back, never drifting forward (° forward of straight down)",
+              lambda x: X(x, "upper_arm_fwd_deg"), -8, 5),
+        moved("Back stays against the bench: hips and shoulders (cm)", ["hip_l", "hip_r", "shoulder_l", "shoulder_r"], 1.0),
+        every("Hands closed on the dumbbells (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Dumbbells clear the floor (cm)", lambda x: X(x, "db_floor_cm"), 1.0, 999),
+        slower_down,
+    ]
     # Written 18 December 2026 from StrengthLog and PureGym: flat bench, feet flat, shoulder blades back, palms facing,
     # a slight fixed elbow bend; open in an arc until the arms are almost level, no lower than the chest; back together
     # over the chest short of touching; lower slowly.
