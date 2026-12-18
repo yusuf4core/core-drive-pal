@@ -63,7 +63,8 @@
   "face-pull": "face-pull",
   "hack-squat": "hack-squat",
   "hip-abduction": "hip-abduction",
-  "single-arm-db-row": "single-arm-db-row"
+  "single-arm-db-row": "single-arm-db-row",
+  "door-frame-row": "door-frame-row"
  },
  "back-squat": {
   "gluteal": 1,
@@ -285,6 +286,10 @@
   "abductors": 1
  },
  "single-arm-db-row": {
+  "upper-back": 1,
+  "biceps": 0.5
+ },
+ "door-frame-row": {
   "upper-back": 1,
   "biceps": 0.5
  }

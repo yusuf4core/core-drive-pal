@@ -3490,6 +3490,104 @@ def make_single_arm_db_row(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Door frame row
+
+def make_door_frame_row(c):
+    """Door frame row (BodBot, LoadMuscle): one hand on the side of a door frame at about shoulder height, the feet
+    shoulder-width apart in front of it, leaning back until the arm is straight with the body straight from head to
+    heels. The body is pulled into the frame by bending the elbow and squeezing the shoulder blade back, held, then
+    lowered slowly. No momentum, no shrugging. The other arm hangs by the side."""
+    P, B = c.P, c.B
+    POST_R = 0.016                 # the frame’s rounded edge, 3.2 cm across
+    GRIP_R = POST_R + 0.002
+    held = held_fingers(c, GRIP_R)
+    LEAN0, TOP_FLEX, KNEE = 28.0, 120.0, 8.0
+    toe_out, half = 6.0, B.hip.x * 2.0
+    d = straight_reach(c, 174.0)
+    t, s_ = B.thigh, B.shank
+    leg = math.sqrt(t * t + s_ * s_ + 2 * t * s_ * math.cos(D(KNEE)))
+    st = {"phi": LEAN0, "turn": None}
+    post = Vector((B.shoulder.x + 0.04, -0.6, 1.3))   # just outside the left shoulder and the left foot
+
+    def body(phi):
+        P.reset()
+        ph = D(phi)
+        up = math.sqrt(max(leg * leg - (half - B.hip.x) ** 2, 0.01))
+        hc = Vector((0, up * math.sin(ph), c.ank_z + up * math.cos(ph)))
+        p.trunk_pose(P, B, hc, -phi, neck=0.0, head=0.0)
+        for s, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, 0, c.ank_z))
+            p.leg_ik(P, s, ank, Vector((0, -1, 0)), track=toe_out)
+            p.place_foot(P, B, s, ank, toe_out)
+        sc = shoulders(P)
+        down = (hc - sc).normalized()
+        sr = P.head("upperarm_r")
+        p.arm_ik(P, "r", sr + down * (d * 0.98) + Vector((-0.05, 0, 0)), Vector((-0.2, 1.0, 0)))
+        curl_fingers(P, "r")
+
+    def arm():
+        st["turn"] = rope_hand(P, "l", post, (0, 0, 1), (-1, 0, 0), Vector((0.0, 0.6, -1.0)), GRIP_R, held["l"], st["turn"])
+
+    def at(phi):
+        body(phi)
+        arm()
+
+    # The frame: at the start the arm is 6 degrees short of straight, the hand at about shoulder height.
+    body(0.0)
+    post.z = P.head("upperarm_l").z - 0.12
+    body(LEAN0)
+    sh = P.head("upperarm_l")
+    reach = d + p.GRIP_ALONG
+    post.y = sh.y - math.sqrt(max(reach ** 2 - (post.x - sh.x) ** 2 - (post.z - sh.z) ** 2, 0.01))
+
+    def short(y):
+        post.y = y
+        settle(c, lambda: at(LEAN0))
+        return elbow_flex(P, "l") - 6.0
+    if short(post.y - 0.05) * short(post.y + 0.08) < 0:
+        post.y = p.bisect(short, post.y - 0.05, post.y + 0.08, iters=14)
+
+    def top(phi):
+        settle(c, lambda: at(phi))
+        return elbow_flex(P, "l") - TOP_FLEX
+    phi1 = p.bisect(top, -3.0, LEAN0, iters=14) if top(-3.0) * top(LEAN0) < 0 else 0.0
+    settle(c, lambda: at(phi1))
+    print("DOORROW post (%.3f, %.3f, %.3f), lean %.1f to %.1f, elbow %.0f to %.0f" % (
+        post.x, post.y, post.z, LEAN0, phi1, 6.0, elbow_flex(P, "l")))
+
+    # A doorway: two upright posts 0.85 m apart and a header, the hand on the left one.
+    W, HGT = 0.85, 2.05
+    cyl("door_post_l", POST_R, HGT, (post.x, post.y, HGT / 2), "Z", "frame")
+    cyl("door_post_r", POST_R, HGT, (post.x - W, post.y, HGT / 2), "Z", "frame")
+    box("door_head", (W + 2 * POST_R, 2 * POST_R, 0.06), (post.x - W / 2, post.y, HGT + 0.03), "frame")
+
+    def pose(u, f=None):
+        phi = lerp(LEAN0, phi1, u)
+        at(phi)
+        return {"lean_back": phi}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_l", "foot_r")}
+        hip = (J["thigh_l"] + J["thigh_r"]) / 2
+        sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
+        ank = (J["foot_l"] + J["foot_r"]) / 2
+        v = sho - ank
+        body = kinds != "eyes"
+        hd = (cats == "hand") & body & (pts[:, 0] > 0) & (np.abs(pts[:, 2] - post.z) < 0.07)
+        hand = float(np.hypot(pts[hd, 0] - post.x, pts[hd, 1] - post.y).min()) - POST_R
+        tr = (cats == "trunk") & body
+        chest = float(np.hypot(pts[tr, 0] - post.x, pts[tr, 1] - post.y).min()) - POST_R
+        hl = J["thigh_l"] - J["thigh_r"]
+        return {"body_back_deg": math.degrees(math.atan2(v.y, v.z)),
+                "body_line_deg": math.degrees((sho - hip).angle(hip - ank)),
+                "hand_frame_cm": hand * 100, "chest_frame_cm": chest * 100,
+                "hips_roll_deg": math.degrees(math.atan2(abs(hl.z), math.hypot(hl.x, hl.y)))}
+
+    return pose, extra, POST_R
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5121,6 +5219,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "door-frame-row": {
+        "make": make_door_frame_row,
+        "steps": [("pull", 1.2, "concentric", 1.0), ("top", 1.0, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.4, "hold", 0.0)],
+        "camera": (75, 6, 4.2, 50), "target": (0, -0.1, 0.95), "poster": 0.3,
     },
     "single-arm-db-row": {
         "make": make_single_arm_db_row,

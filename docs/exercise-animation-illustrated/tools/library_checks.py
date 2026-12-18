@@ -551,6 +551,26 @@ def rules(ck):
     # Written 18 December 2026 from PureGym and Gravitus: knee and hand on the bench, trunk close to parallel, flat
     # back, arm hanging straight, elbow back close to the side until just past the trunk, forearm upright, dumbbell to
     # the waist or hip, palm in, shoulders and hips square, one second at the top, two seconds down.
+    # Written 18 December 2026 from BodBot and LoadMuscle: one hand on the frame at about shoulder height, feet
+    # shoulder-width, leaning back with the arm straight and the body straight, pulled into the frame, a pause, a slow
+    # lowering, no momentum, no shrugging.
+    R["door-frame-row"] = [
+        key("Leaning back with the arm straight at the start (° the body leans back)", "bottom",
+            lambda x: X(x, "body_back_deg"), 20, 40),
+        key("Arm straight at the start: elbow", "bottom", lambda x: A(x, "elbow_l"), 0, 12),
+        every("Body straight from head to heels (° bend at the hips)", lambda x: X(x, "body_line_deg"), 0, 10),
+        every("Never past upright (° the body leans back)", lambda x: X(x, "body_back_deg"), 0, 45),
+        peak("Elbow bends well past a right angle at the top", lambda x: A(x, "elbow_l"), 100, 140),
+        key("Pulled in towards the frame at the top (cm from the trunk to the frame)", "top",
+            lambda x: X(x, "chest_frame_cm"), 0, 30),
+        every("Elbow close to the side (cm outside the shoulder joint)",
+              lambda x: (abs(J(x, "elbow_l")[0]) - abs(J(x, "shoulder_l")[0])) * 100, -8, 10),
+        every("Hand stays on the frame (cm gap)", lambda x: X(x, "hand_frame_cm"), -0.8, 1.0),
+        every("Hips square, no twisting (° the hip line tilts)", lambda x: X(x, "hips_roll_deg"), 0, 5),
+        *feet,
+        every("Head in line with the trunk (° between them)", neck, 0, 20),
+        slower_down,
+    ]
     R["single-arm-db-row"] = [
         every("Trunk close to parallel to the floor", lambda x: A(x, "trunk"), 65, 90),
         spread("Trunk does not move", lambda x: A(x, "trunk"), 3),
