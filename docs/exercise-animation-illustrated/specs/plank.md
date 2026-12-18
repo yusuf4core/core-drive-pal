@@ -1,40 +1,96 @@
-# Plank (front, on the forearms)
+# Forearm plank
+
+## Sources
+- [Front Plank, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/): lie face down, elbows close to the sides directly under the shoulders, palms down, legs straight, toes pulled towards the shins. Brace and lift the whole body, shoulders stacked over the elbows, straight line through the body. Faults: sagging or arching the low back, hips hiking up, bending the knees, shrugging.
+- [Straight talk on planking, Harvard Health Publishing](https://www.harvardhealth.org/blog/straight-talk-on-planking-2019111318304): rest on the forearms, legs extended, feet together, straight line from head and neck to feet, gaze down, head and neck in line, hips neither rising nor sagging. Works abdominals, back, hips and buttocks.
+- [Plank coaching card, University of Sussex Sport](https://www.sussex.ac.uk/sport/documents/plank.pdf): forearms on the floor, back flat in a straight line between shoulders, hips and ankles, head in line with the spine. Primary: obliques, rectus abdominis; secondary: erector spinae, latissimus dorsi, hip flexors.
+
+Note: ExRx could not be loaded (403); no NASM page could be loaded.
+
+## Where sources disagree
+- Feet: together (Harvard) versus hip width (common coaching). Chosen: feet together to hip width, both fine.
+- Hands: palms down (ACE) versus forearms parallel or hands lightly together. Chosen: forearms parallel, palms down, elbows under the shoulders (ACE).
+
+## Start position
+This is a static hold: start and end are the same pose. Face down, weight on the forearms and toes. Elbows directly under the shoulders, upper arms vertical (elbow about 90 degrees), forearms parallel, palms down. Body one straight line from head to heels: knees straight, hips level with the line (not piked, not sagging). Body slopes slightly up from heels to shoulders (shoulders about 30 cm off the floor), so the trunk is about 10 to 15 degrees short of flat. Spine neutral, head in line, eyes on the floor just ahead of the hands. Shoulders pushed away from the floor, not shrugged.
+
+## End position
+Same as the start (held).
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 5. The only thing that matters is the straight line from head to heels and the elbows under the shoulders, which show only from the side.
+
+## Common faults
+- Hips sagging (low back arched).
+- Hips piked up.
+- Knees bent or resting on the floor.
+- Elbows in front of or behind the shoulders.
+- Head dropped or craned up.
+- Shoulders shrugged to the ears or chest sinking between the shoulder blades.
+
+## Primary muscles
+Abdominals, obliques.
+
+## Confidence
+High for alignment. Medium for the exact trunk tilt, which depends on forearm length (derived, coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "The straight head-to-heel line and elbows under the shoulders show only from the side."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["abdominals", "obliques"],
+  "start": {"trunk": [72, 88], "hip": [165, 180], "knee": [170, 180], "elbow": [75, 100], "shoulder": [70, 100], "spine": "neutral"},
+  "end": {"trunk": [72, 88], "hip": [165, 180], "knee": [170, 180], "elbow": [75, 100], "shoulder": [70, 100], "spine": "neutral"},
+  "confidence": "high",
+  "coach_to_check": ["trunk [72, 88]: derived from shoulder height on the forearms and body length, not measured", "shoulder [70, 100]: upper arm vertical with a slightly inclined trunk, derived"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `plank`. Bodies: male and female.
 Evidence: measured muscle activity in the standard position (Schoenfeld 2014) and written guidance (NSCA).
 Builds on the 2D spec `docs/exercise-animation-pilot/specs/plank.md`.
 
-## Positions
+### Positions
 
 - **Hold:** forearms flat on the floor, elbows under the shoulders and bent to a right angle, on the toes. One straight line from head to heels. Head in line with the body, eyes on the floor.
 - Nothing else moves. The clip shows the hold with a slow breath: the trunk rises and settles by less than a centimetre.
 
-## Bar or hand path
+### Bar or hand path
 
 Elbows, hands and toes do not move.
 
-## Tempo
+### Tempo
 
 A 3.0 s loop: one slow breath. Every move eases in and out. Lowering is never faster than lifting.
 
-## Breathing cue points
+### Breathing cue points
 
 - In over the first 1.5 s, out over the next 1.5 s. Steady breathing, never held.
 
 The general rule in the NSCA text: breathe out through the hardest part of the lift and in on the way back.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Hips sagging.
 - Hips piked up.
 - Head hanging or craned up.
 - Shoulders drifting behind the elbows.
 
-## On these characters
+### On these characters
 
 The hands lie flat and apart, not clasped.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
@@ -60,7 +116,7 @@ Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.2 (forearm in mat, frame 44) | 0.2 (forearm in mat, frame 38) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Schoenfeld BJ, Contreras B, Tiryaki-Sonmez G, Willardson JM, Fontana F. An electromyographic comparison of a modified version of the plank with a long lever and posterior tilt versus the traditional plank exercise. *Sports Biomech* 2014;13(3):296-306. [PubMed](https://pubmed.ncbi.nlm.nih.gov/25325773/)
 - Haff G, Triplett NT (eds). *Essentials of Strength Training and Conditioning*, 4th ed. NSCA, Human Kinetics, 2016. Exercise technique chapter. Taken from the 2D spec, not re-read for this one. [WorldCat](https://search.worldcat.org/title/Essentials-of-strength-training-and-conditioning/oclc/897825644)

@@ -1,34 +1,87 @@
 # Seated hip abduction machine
 
+## Sources
+- [Hip Muscle Activity during Isometric Contraction of Hip Abduction, J Phys Ther Sci 2014 (PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3944285/): abduction tested at 0 to 80 degrees of hip flexion. Upper and lower gluteus maximus activity rose as hip flexion increased (peak at 80 degrees), tensor fasciae latae fell, gluteus medius stayed about the same. Supports the seated, hip-flexed position working the glutes as well as gluteus medius.
+- [Hip Abduction Machine, StrengthLog](https://www.strengthlog.com/hip-abduction-machine/): adjust the machine, sit, hold the handles, push the pads out as far as possible, return with control. Primary: hip abductors; secondary: glutes.
+- [Machine seated hip abduction, Weight Training Guide](https://weighttraining.guide/exercises/machine-seated-hip-abduction): sit with legs inside the pads, lie back against the pad and hold the handles, push the knees out to full abduction, hold for two, control the return without letting the stack drop. Sit upright or lean slightly forward to bias gluteus maximus, sit back to bias gluteus medius. Synergists: gluteus medius, minimus, maximus, piriformis.
+
+Note: ExRx, ACE and NASM pages for this machine could not be loaded or found (ExRx returned 403). No source gives measured joint angles for the machine itself, so the angles below are mostly set by the machine geometry.
+
+## Where sources disagree
+- Trunk: back against the pad (Weight Training Guide default, StrengthLog) versus a slight forward lean to bias gluteus maximus (Weight Training Guide tip, consistent with the PMC study's higher glute max activity at more hip flexion). Chosen: back against the pad, sitting tall, which is the default machine setup.
+
+## Start position
+Seated tall, back and pelvis against the backrest, hands on the side handles. Thighs roughly horizontal on the seat, knees bent about 90 degrees, feet on the foot rests, pads against the outside of the knees or lower thighs. Legs together (or at the narrowest machine setting). Spine neutral, head in line, eyes forward.
+
+## End position
+Same trunk, hip flexion and knee bend. Knees pushed apart as far as is controlled, about 30 to 45 degrees per leg (coach to check: not measured in a source), thighs moving out in the horizontal plane. Pelvis stays on the seat, back stays on the pad. Feet stay on the foot rests and rotate out with the arms of the machine.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Front view from slightly above, azimuth 0, elevation 40. With the hips bent to 90 degrees, abduction swings the thighs apart in a near-horizontal plane, so a front view raised above eye level shows the gap between the knees opening. A side view would hide the movement completely.
+
+## Common faults
+- Pelvis lifting or rocking off the seat, or the trunk swinging forward and back to throw the pads out.
+- Hunching or slumping the back off the pad.
+- Letting the weight stack slam at the end of each rep (legs snapping together).
+- Partial range.
+
+## Primary muscles
+Hip abductors, glutes.
+
+## Confidence
+Medium for posture and range of motion cues. Low for the numeric abduction angle and exact hip and knee angles, which are set by the machine (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "front", "azimuth": 0, "elevation": 40, "why": "With the hips flexed, abduction opens the thighs in a near-horizontal plane: a raised front view shows the knees spreading; a side view hides it."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["hip abductors", "glutes"],
+  "start": {"knee": [75, 110], "hip": [80, 110], "trunk": [-20, 5], "spine": "neutral"},
+  "end": {"knee": [75, 110], "hip": [80, 110], "trunk": [-20, 5], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["hip and knee about 90 come from the machine seat, not a measured source", "end abduction about 30 to 45 degrees per leg (not a checker key, describe in the pose)", "trunk [-20, 5]: backrest recline varies by machine"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `hip-abduction`. Bodies: male and female.
 Evidence: three written how-to guides (PureGym, Gravitus and StrengthLog, read on 18 December 2026). Muscle & Strength’s guide refused the request (HTTP 403). No source gives an angle for how far the knees go apart.
 
-## Positions
+### Positions
 
 - **Start:** sitting upright, all the way back on the seat, back against the back pad, hips over the machine’s pivots (Gravitus). Hands on the handles at the sides (PureGym, StrengthLog, Gravitus). Pads on the outside of the knees, feet on the foot rests, knees together (PureGym, Gravitus).
 - **Widest:** the knees pushed apart as far as is comfortable (PureGym), with control (Gravitus), held for a second (Gravitus, PureGym).
 - **Return:** the knees come back together slowly (PureGym), over two to three seconds (Gravitus).
 
-## Bar or hand path
+### Bar or hand path
 
 The hands do not move. Each leg turns outwards as one piece, thigh, shin and foot, about an upright line through its hip joint, carried by the machine’s arm, knee pad and foot rest. The upper body stays still (PureGym).
 
-## Tempo
+### Tempo
 
 1.2 s pushing out, 1.0 s held, 2.5 s returning, 0.3 s with the knees together. Loop 5.0 s. Every move eases in and out. Gravitus gives a one-second hold and a two to three second return; PureGym a pause and a slow return.
 
-## Breathing cue points
+### Breathing cue points
 
 **No source gives a breathing cue.** Out as the knees push apart (0 to 1.2 s) and in on the return (2.2 to 4.7 s) are mine, for the coach to set.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Rocking the trunk, or leaning back (Gravitus). PureGym: keep the upper body still.
 - Half reps (Gravitus): the knees go from together to wide.
 - Letting the weights slam on the return (Gravitus): the return is the slow half.
 - Pushing past what is comfortable (PureGym).
 
-## On these characters
+### On these characters
 
 - **How far apart.** “As far as you can comfortably go” (PureGym), “as far as possible” (StrengthLog), “as far as you can with control” (Gravitus). The clip turns each thigh 40 degrees out from straight ahead. **This number is mine, for the coach.**
 - **Trunk.** Gravitus says upright is the default and leaning forward is a choice; leaning back is a fault. The clip sits upright.
@@ -36,7 +89,7 @@ The hands do not move. Each leg turns outwards as one piece, thigh, shin and foo
 - **The machine.** A seat, a back pad, two handles at the sides, and two arms that turn about the hip joints, each with a pad outside the knee and a rest under the foot. The back pad stops below her hair.
 - **Weight.** The clip shows no weight stack.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
@@ -63,7 +116,7 @@ Written by `tools/spec_checks.py`. male: 18 of 18 pass, female: 18 of 18 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.6 (abd_knee_pad_r in leg, frame 83) | 0.5 (abd_knee_pad_r in leg, frame 18) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - PureGym. Seated hip abduction. [puregym.com/exercises/legs/inner-outer-thigh/seated-hip-abduction](https://www.puregym.com/exercises/legs/inner-outer-thigh/seated-hip-abduction/). Read 18 December 2026.
 - Gravitus (Bryan Alger). Seated hip abduction: the ultimate guide. [gravitus.com/guides/exercises/seated-hip-abduction](https://gravitus.com/guides/exercises/seated-hip-abduction). Read 18 December 2026.

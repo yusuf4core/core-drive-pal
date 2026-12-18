@@ -1,11 +1,69 @@
 # Neutral-grip pull-up
 
+## Sources
+- [Pull-ups, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/): full grip, legs gently crossed (not bent), head in line with the trunk, shoulders back and down, drive elbows down towards the sides, body vertical with no swinging, chin to bar level, lower to arms fully extended.
+- [Pull-Up, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/pull-up): start from a full hang, depress then retract the shoulder blades, pull until the chin clears the bar, controlled descent; faults: kipping, partial range, losing core control; primary lats and rhomboids.
+- [Pull-Ups With a Neutral Grip, StrengthLog](https://www.strengthlog.com/pull-ups-with-a-neutral-grip/): palms facing each other about shoulder-width, start with arms fully extended, finish chin over the handles, chest up, look up at the bar; primary lats, secondary biceps and rear delts.
+- [Prinold and Bull 2016, Scapula kinematics of pull-up techniques (PMC4916995)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995): shoulder-width front grip used as the low-impingement technique; wide and reverse grips show riskier patterns. No absolute joint angles at the hang or top.
+
+## Where sources disagree
+- Legs: ACE crosses straight legs; many gym guides bend the knees. Chosen: legs straight or lightly crossed, hips extended, knees allowed to bend a little.
+- Top: chin level with the bar (ACE), chin clears the bar (NASM, StrengthLog), or chest to the bar. Chosen: chin just above the handles.
+- Head: StrengthLog looks up at the bar; ACE keeps the head in line with the trunk. Chosen: head neutral, eyes forward and slightly up.
+
+## Start position
+- Dead hang from parallel handles about shoulder-width, palms facing each other, thumbs wrapped.
+- Elbows straight, arms overhead (shoulder about 160 to 180). Shoulders slightly set (not shrugged into the ears).
+- Body vertical, legs straight or lightly crossed, feet off the floor. Spine neutral, head neutral.
+
+## End position
+- Chin just above the handles. Elbows fully bent and pulled down in front of and beside the ribs (elbow inside angle about 35 to 80).
+- Upper arms close to the trunk (shoulder about 10 to 50).
+- Chest up, slight lean back allowed, no swing. Spine neutral, head neutral.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Three-quarter side view (azimuth 60, elevation 0). Side-on shows the chin rising above the handles and a vertical body; the 30 degree turn stops the two arms hiding each other.
+
+## Common faults
+- Kipping, swinging or kicking the legs.
+- Half reps: bent elbows at the bottom or chin below the handles at the top.
+- Shoulders shrugged up to the ears at the top, head jutting forward to reach the bar.
+- Excessive arch or lean back.
+
+## Primary muscles
+lats, biceps, upper back
+
+## Confidence
+Medium. Positions are clearly sourced. The top elbow and shoulder angles are not reported in the sources I could open (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 0, "why": "Side-on shows chin over the handles and a vertical body; the small turn separates the two arms."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["lats", "biceps", "upper back"],
+  "start": {"elbow": [165, 180], "shoulder": [160, 180], "trunk": [-10, 5], "hip": [160, 180], "knee": [120, 180], "spine": "neutral"},
+  "end": {"elbow": [35, 80], "shoulder": [10, 50], "trunk": [-20, 5], "hip": [150, 180], "knee": [120, 180], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["end elbow 35 to 80", "end shoulder 10 to 50", "knee lower bound 120 (bent legs allowed)"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `neutral-grip-pull-up`. Library id: `neutral-pullup`. Bodies: male and female.
 Evidence: one short written description (StrengthLog, a commercial app’s exercise page) and one measured study of
 muscle activity across grips (Dickie 2017, abstract, found through PubMed). Two other pages found (Fitbod, Mirafit)
 refuse automated reading. Builds on `specs/chin-up.md` and the pull-up spec: the same hang, rise, legs and tempo.
 
-## Positions
+### Positions
 
 - **Start:** hanging from two parallel handles, palms facing each other, about shoulder-width apart. Arms fully
   extended. Legs together, a little bent, feet off the floor.
@@ -13,16 +71,16 @@ refuse automated reading. Builds on `specs/chin-up.md` and the pull-up spec: the
 - **Top:** a short pause, chin above the handles.
 - **Lower:** with control until the arms are fully extended again.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands do not move. The body rises between the handles and a little behind them, so the face clears.
 
-## Tempo
+### Tempo
 
 1.2 s up, 0.3 s at the top, 1.8 s down, 0.5 s hanging. Loop 3.8 s. Every move eases in and out. Lowering is never
 faster than lifting. StrengthLog says only “with control”: these are the chin-up clip’s numbers.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out on the way up.
 - In on the way down.
@@ -30,13 +88,13 @@ faster than lifting. StrengthLog says only “with control”: these are the chi
 This is the general rule from the NSCA text, as in the pull-up and chin-up specs. StrengthLog says the opposite
 (breathe in pulling up, out lowering). For the coach to decide.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Kipping or swinging.
 - Stopping short of a full hang at the bottom.
 - Chin not reaching the handles.
 
-## On these characters
+### On these characters
 
 - **How high.** StrengthLog allows chin over the bar or bar to the upper chest. The clip does the first.
 - **Handle spacing.** “About shoulder-width”: the handles sit over the shoulder joints.
@@ -46,7 +104,7 @@ This is the general rule from the NSCA text, as in the pull-up and chin-up specs
   repetition much the same across overhand, underhand, neutral and rope grips, except the middle trapezius, which
   worked harder overhand than neutral. It gives no positions.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
@@ -74,7 +132,7 @@ Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - StrengthLog. [Pull-ups with a neutral grip](https://www.strengthlog.com/pull-ups-with-a-neutral-grip/). Read 17 December 2026. A commercial page. Neutral grip about shoulder-width, chest up, pull until the chin is over the bar or the bar touches the upper chest, lower with control to fully extended arms.
 - Dickie JA, Faulkner JA, Barnes MJ, Lark SD. Electromyographic analysis of muscle activation during pull-up variations. *J Electromyogr Kinesiol* 2017;32:30-36. Found through PubMed, abstract read. [DOI](https://doi.org/10.1016/j.jelekin.2016.11.004)

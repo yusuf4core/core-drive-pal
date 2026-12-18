@@ -1,38 +1,104 @@
-# Dumbbell rear delt fly
+# Dumbbell rear delt fly (dumbbell)
+
+## Sources
+- [Dynamite Delts: ACE Research Identifies Top Shoulder Exercises, ACE ProSource 2015](https://www.acefitness.org/continuing-education/prosource/research-special-issue-2015/5320/dynamite-delts-ace-research-identifies-top-shoulder-exercises/): seated rear lateral raise was the top rear deltoid exercise (about 73 percent MVC); bent over with a flat back, raise the dumbbells out to the sides until the elbows reach shoulder height with the arms perpendicular to the torso, keep a fixed elbow bend of about 10 to 30 degrees, lower slowly.
+- [Incline Reverse Fly, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/34/incline-reverse-fly/): arms hang with elbows slightly bent and palms facing; raise up and out until the arms are near shoulder height with the dumbbells in line with or slightly in front of the ears; squeeze the shoulder blades; faults: arching the back and raising the weights behind the head (shifts work to the lats).
+- [Effect of hand position on EMG activity of the posterior shoulder musculature during a horizontal abduction exercise (Schoenfeld et al. 2013, J Strength Cond Res 27(10):2644-9), abstract via Europe PMC](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%22hand%20position%22%20%22posterior%20shoulder%22%20horizontal%20abduction%20Schoenfeld&resultType=core&format=json): a neutral grip produced more posterior deltoid and infraspinatus activity than a pronated grip during horizontal abduction.
+- [Kneeling Reverse Fly, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/128/kneeling-reverse-fly/): shoulder blades down and back held throughout, no low-back arch (cable version, used for cues only).
+
+## Where sources disagree
+- Trunk angle: ACE coaching wants the trunk near parallel to the floor so the arms move in true horizontal abduction; the ACE research version is seated with the chest on the thighs; many gyms use a 45 degree hinge. Chosen: 60 to 90 from vertical, target near horizontal. Coach to check the lower limit.
+- Elbow: slight fixed bend (ACE 10 to 30 degrees, inside 150 to 170) versus straight. Chosen: fixed slight bend.
+- Grip: neutral (palms facing) is supported by the Schoenfeld study and ACE. Chosen: neutral.
+
+## Start position
+- Standing, feet hip width, knees soft (inside 150 to 175), hinged at the hips to a flat back 60 to 90 from vertical.
+- Arms hang straight down under the shoulders, dumbbells together, palms facing, elbows slightly bent (150 to 170).
+- Shoulder angle (upper arm to trunk line) about 55 to 100, depending on the trunk angle.
+- Head in line with the spine, gaze to the floor.
+
+## End position
+- Arms raised out to the sides in a wide arc until the upper arms are level with the shoulders and perpendicular to the trunk, dumbbells in line with the shoulders (not behind the head), shoulder blades squeezed.
+- Elbow bend unchanged (150 to 170).
+- Shoulder angle about 75 to 100 (arm perpendicular to the trunk, now out to the side).
+- Trunk and legs unchanged, no lifting of the chest.
+
+Note for the checker: in the house shoulder convention the start and end shoulder angles are similar (arm perpendicular to the trunk both times). The real change is horizontal abduction: from arms hanging together under the chest to arms out to the sides at shoulder height.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Front three-quarter, azimuth 45, elevation 20. The arms travel out to the sides, which a pure side view hides (the near arm covers the far one and the motion is towards the camera). A pure front view hides the trunk angle. Forty-five degrees and slightly above shows both the flat back angle and the arms reaching shoulder height.
+
+## Common faults
+- Standing up or lifting the chest to swing the weights.
+- Rounded back or over-arched lower back.
+- Arms pulled back towards the hips like a row, or dumbbells travelling behind the head.
+- Bending and straightening the elbows during the rep.
+- Shrugging the shoulders towards the ears.
+- Raising the arms above shoulder height.
+
+## Primary muscles
+rear deltoid, upper back
+
+## Confidence
+Medium. Arm path, elbow bend and end height are well sourced. The bent-over trunk angle for the standing dumbbell version comes from ACE coaching text and is a coach-to-check range.
+
+```pose-rules
+{
+  "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 20, "why": "Shows both the flat bent-over trunk and the arms arcing out to shoulder height, which a side view hides."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["rear deltoid", "upper back"],
+  "start": {"knee": [150, 175], "hip": [80, 125], "trunk": [60, 90], "spine": "neutral",
+            "elbow": [150, 170], "shoulder": [55, 100]},
+  "end": {"knee": [150, 175], "hip": [80, 125], "trunk": [60, 90], "spine": "neutral",
+          "elbow": [150, 170], "shoulder": [75, 100]},
+  "confidence": "medium",
+  "coach_to_check": ["trunk lower limit 60 (some coach a 45 degree hinge)", "hip 80 to 125", "knee 150 to 175", "start shoulder 55 to 100 depends on trunk angle"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `rear-delt-fly`. Bodies: male and female.
 Evidence: two written guides (Sweat and BarBend, read on 18 December 2026). StrengthLog, Coach and Healthline returned 404, Muscle & Strength refused the request (403), and the ACE library index had no entry.
 
-## Positions
+### Positions
 
 - **Start (bottom):** feet shoulder width, knees a little bent, hinged at the hips (Sweat, BarBend), back straight and braced (BarBend), torso about parallel to the floor (Sweat). A dumbbell in each hand, palms facing each other (BarBend), arms hanging below the chest (Sweat), elbows slightly bent (Sweat, BarBend).
 - **Top:** the arms raised out and up until level with the floor (BarBend) at shoulder height (Sweat), the elbows leading (BarBend), shoulder blades squeezed (Sweat, BarBend).
 - **Down:** lowered slowly, with control (BarBend).
 
-## Bar or hand path
+### Bar or hand path
 
 An arc out to each side, in line with the shoulders, from hanging to level.
 
-## Tempo
+### Tempo
 
 1.2 s up, 0.4 s at the top, 2.0 s down, 0.3 s at the bottom. Loop 3.9 s. Neither source gives numbers.
 
-## Breathing cue points
+### Breathing cue points
 
 Out on the way up, in on the way down (Sweat).
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Shrugging the shoulders to the ears (BarBend): the shoulder joints move under 3 cm.
 - Arching the lower back and swinging (BarBend): the trunk holds still within 3 degrees.
 
-## On these characters
+### On these characters
 
 - **Trunk angle.** 72 degrees from upright, a little above parallel, the same as the dumbbell row. Sweat says parallel. Other guides in the search say nearly parallel, not fully.
 - **Start.** Hanging under the shoulders (Sweat). BarBend starts in front of the knees.
 - **Built from the lateral raise.** The same arm path in the room, without the lateral raise’s turn of the hands at the top.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
@@ -64,7 +130,7 @@ Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Sweat. Bent-over reverse fly. [sweat.com/exercises/bent-over-reverse-fly](https://sweat.com/exercises/bent-over-reverse-fly.md). Read 18 December 2026.
 - BarBend. How to do the reverse flye. [barbend.com/reverse-flye](https://barbend.com/reverse-flye/). Read 18 December 2026.

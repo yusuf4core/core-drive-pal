@@ -1414,7 +1414,8 @@ def make_dumbbell_curl(c, neutral=False):
         pts, cats, kinds = points(c)
         hz = P.head("hand_l").z
         legs = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - hz + 0.05) < 0.12)
-        st["grip_x"] = max(B.shoulder.x + 0.02, float(np.abs(pts[legs, 0]).max()) + reach_in + 0.02)
+        # The dumbbells' inner ends 0.6 cm outside the thighs: the arms then hang within 15 degrees of the trunk.
+        st["grip_x"] = max(B.shoulder.x + 0.02, float(np.abs(pts[legs, 0]).max()) + reach_in + 0.006)
         print("CURL grip x %.3f (shoulder %.3f)" % (st["grip_x"], B.shoulder.x))
     # The hands close on the handles once and stay closed: the fingers as wrapped at the bottom, for every frame.
     body()

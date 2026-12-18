@@ -1,39 +1,97 @@
-# Hamstring walkout
+# Hamstring walkout (bodyweight)
+
+Note: "hamstring walkout" here is the supine bridge walkout (hips held up in a bridge while the heels step away and back), as used by physiotherapy and coaching sources. It is not the standing inchworm or hand walkout, which some sites also call a "walkout". If the 3D clip shows an inchworm, the clip and the exercise do not match.
+
+## Sources
+- [Hamstring walkout, Physitrack (physiotherapy exercise library)](https://au.physitrack.com/home-exercise-video/hamstring-walkout): lie on the back, knees bent, feet flat and hip width; lift into a bridge with shoulders, hips and knees in a straight line; weight in the heels, walk the feet away one at a time until the knees are almost straight, hips as high as possible, upper body relaxed; walk back.
+- [Hamstring Walkouts guide, Fitness Volt (P. Dale)](https://fitnessvolt.com/hamstring-walkouts-guide/): arms by the sides without pressing down, toes pulled up and heels pressed down, small steps out until the legs are almost straight, never let the buttocks touch the floor, do not over-arch the lower back. Primary: hamstrings and glutes.
+- [Building a Better Gluteal Bridge, Lehecka et al., Int J Sports Phys Ther 2017 (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5534144): bridge with the hip extended to neutral; at 90 degrees knee flexion biceps femoris activity was about 75% MVIC, falling to about 23% at 135 degrees, while glute activity stayed similar.
+- [Effects of knee flexion angles on joint and muscle force during bridging, Takeshita et al., J Healthc Eng 2022 (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9168199): bridges at 60, 90 and 120 degrees knee flexion (goniometer), pelvis raised to maximal hip extension; biceps femoris force rises sharply as the knee straightens. This is why walking the heels out loads the hamstrings.
+
+## Where sources disagree
+- How high the hips stay at the far point: Physitrack says as high as possible; Fitness Volt only says the buttocks must not touch the floor. With nearly straight knees the hips must drop somewhat. Chosen: hips clearly off the floor, body roughly straight from shoulders to knees, hip 150 to 180 at the far point (coach to check).
+- Start knee angle: not given by the walkout sources; standard bridge in both studies is 90 degrees. Chosen: 80 to 110.
+
+## Start position
+- Supine, shoulders and head on the floor, arms by the sides palms down, feet hip width with heels close to the buttocks, toes up.
+- Bridge held: shoulders, hips and knees in a line (hip 165 to 180), knee 80 to 110, neutral spine (no rib flare or lumbar arch).
+- Trunk about -105 to -125 (hips above the shoulders).
+
+## End position
+- Heels walked out until the knees are almost straight (145 to 175), heels on the floor, toes up.
+- Hips still lifted, buttocks off the floor; trunk about -92 to -112; neutral spine.
+
+## Middle position (if needed)
+Yes: one heel stepped further out than the other, hips still level and high. Without it the two stills read as a bridge sliding into a hip drop rather than a walk.
+
+## Camera
+Side view, azimuth 90, elevation 10: hip height, the straight shoulder-hip-knee line and knee angle are sagittal; slight elevation shows both feet during the stepping frame.
+
+## Common faults
+- Hips sagging or buttocks touching the floor, especially at the far point.
+- Over-arching the lower back to get the hips up.
+- Arms pushing into the floor; head lifting.
+- Knees locked fully straight or big strides; feet turned out wide.
+
+## Primary muscles
+hamstrings, glutes
+
+## Confidence
+Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimates (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Hip height, the shoulder-hip-knee line and knee angle are all in the sagittal plane; slight elevation shows both feet."},
+  "symmetric": true,
+  "middle": "One heel stepped further out than the other, hips still level and high",
+  "muscles": ["hamstrings", "glutes"],
+  "start": {"knee": [80, 110], "hip": [165, 180], "trunk": [-125, -105], "spine": "neutral"},
+  "end": {"knee": [145, 175], "hip": [150, 180], "trunk": [-112, -92], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["trunk ranges", "end hip 150 to 180", "start knee 80 to 110"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `hamstring-walkout`. Bodies: male and female.
 Evidence: three written guides (Sweat, Catalyst Athletics and Runna, read on 18 December 2026). Coach, BarBend and PureGym returned 404, and Men’s Health could not be fetched.
 
-## Positions
+### Positions
 
 - **In (start and end):** the top of a glute bridge: lying on the back, arms by the sides (Sweat, Runna), feet hip width (Sweat), knees bent, hips pressed up until the body is in a line from the chin to the knees (Sweat).
 - **Walking out:** the heels step away one at a time, alternating (Sweat; Catalyst: walk the heels), the hips kept as high as possible (Runna, Catalyst) and as still as possible (Sweat).
 - **Out:** as far as just before the hips start to drop (Runna), the legs nearly straight (Catalyst: a hamstring bridge). The clip stops with the knees about 19 degrees bent and the hips about halfway down.
 - **Walking in:** the same steps back to the bridge.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands stay flat on the mat. Each heel lifts about 3.5 cm as it steps, three steps out and three back. The feet pivot on the heels, toes coming up, as the shins tip towards the floor.
 
-## Tempo
+### Tempo
 
 3.6 s walking out, 0.6 s out, 3.0 s walking in, 0.6 s in. Loop 7.8 s. The sources say slowly and with control, with no numbers.
 
-## Breathing cue points
+### Breathing cue points
 
 In while stepping out, out while stepping in (Sweat).
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Hips dropping early: they stay at bridge height until the legs cannot reach further, then lower only as far as they must.
 - Arching the back: the hips never go above the shoulders-to-knees line.
 
-## On these characters
+### On these characters
 
 - **Six steps.** None of the sources gives a number of steps. Three each way keeps each step short.
 - **Built from the glute bridge.** The bridge’s lying-down solver, unchanged; the glute bridge and single-leg bridge clips still pass.
 - **Knee at the far point.** The build aims for 28 degrees, which measures about 19 on the finished clip: a few millimetres of reach make a large change in the angle when the leg is that straight.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
@@ -59,7 +117,7 @@ Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.4 (head in mat, frame 158) | 0.4 (trunk in mat, frame 73) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Sweat. Glute bridge walkout. [sweat.com/exercises/glute-bridge-walkout](https://sweat.com/exercises/glute-bridge-walkout). Read 18 December 2026.
 - Catalyst Athletics. Glute-ham bridge walkout. [catalystathletics.com/exercise/731/Glute-Ham-Bridge-Walkout](https://catalystathletics.com/exercise/731/Glute-Ham-Bridge-Walkout). Read 18 December 2026.

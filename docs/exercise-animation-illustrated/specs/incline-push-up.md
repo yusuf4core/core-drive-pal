@@ -1,31 +1,89 @@
-# Incline push-up
+# Incline push-up (bodyweight)
+
+## Sources
+- [Incline Push-Up, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/incline-push-up): hands slightly wider than shoulder width on a bench, feet back, straight line head to heels, neutral spine, elbows about 45 degrees from the body, lower until the chest nearly touches the bench, faults include sagging hips and flared elbows; primary pectorals and triceps.
+- [Incline push-ups, University of Calgary SHRed Injuries programme](https://ucalgary.ca/shred-injuries/all-sports/ice-hockey/scap-push-ups): hands on a bench edge, elbows about 45 degrees from the torso and not flared to 90, body straight head to ankles, lower until the chest is level with the bench edge, chin tucked so the neck stays in line.
+- [Perfecting the Push-up for All Levels, ACE](https://www.acefitness.org/resources/pros/expert-articles/7265/perfecting-the-push-up-for-all-levels/): hands a little wider than shoulder width, elbows rotated to point back towards the feet, feet about hip width, glutes and thighs squeezed to keep trunk and hips still; pectorals, deltoids and triceps move the body.
+- [San Juan et al., Push-up plus in traditional and modified positions, PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4327800): push-up range from about 100 degrees of elbow flexion (inside angle about 80) to full extension, depth standardised by sternum contact on a block, about 180 degrees kept between upper and lower body.
+
+## Where sources disagree
+- Hand width: NASM and ACE say slightly wider than shoulder width; some coaching pages say shoulder width. Chosen: slightly wider than shoulder width.
+- Elbow flare: one University of Calgary page in the same programme lists 90 degrees; the main pages and NASM say about 45. Chosen: about 45 degrees.
+- Top lockout: NASM says do not lock the elbows; most cues allow full extension. Chosen: elbows straight or nearly straight (160 to 180).
+
+## Start position
+Hands on the edge of a sturdy bench or box (about knee to hip height), slightly wider than shoulder width, wrists under or just in front of the shoulders. Arms straight. Feet back together or hip width, on the balls of the feet. One straight line from head to heels: knees and hips straight, glutes tight, neutral spine, chin slightly tucked, eyes on the bench edge. Trunk inclined about 40 to 70 degrees from vertical depending on bench height (head higher than feet). Upper arms roughly perpendicular to the body.
+
+## End position
+Chest lowered to the bench edge (sternum just above it). Elbows bent to about 70 to 100 degrees, pointing back at about 45 degrees from the trunk, forearms near vertical. Body still a straight plank from head to heels, trunk now steeper (about 55 to 80 degrees from vertical). Shoulder blades drawn back, neck in line.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 10 (slightly above so the near arm does not hide the far arm and the elbow tuck can be judged). The plank line, the elbow bend and the depth to the bench all read from the side.
+
+## Common faults
+- Hips sagging or piking up.
+- Head dropping or chin poking forward.
+- Elbows flared out to 90 degrees.
+- Partial depth (chest well short of the bench).
+- Shoulders shrugged towards the ears.
+- Hands placed far forward of the shoulders.
+
+## Primary muscles
+Pectorals, triceps, anterior deltoid.
+
+## Confidence
+Medium. Elbow flare and depth are well sourced; trunk angle depends on bench height and is derived geometrically for a bench of about 40 to 60 cm.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Plank line, elbow bend and chest depth to the bench read from the side; slight elevation keeps the far arm visible."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["pectorals", "triceps", "anterior deltoid"],
+  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [40, 70], "spine": "neutral",
+            "elbow": [160, 180], "shoulder": [60, 95]},
+  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [55, 80], "spine": "neutral",
+          "elbow": [70, 100], "shoulder": [25, 60]},
+  "confidence": "medium",
+  "coach_to_check": ["trunk ranges (depend on bench height)", "start shoulder 60 to 95", "end shoulder 25 to 60"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `incline-push-up`. Bodies: male and female.
 Evidence: written guidance (NASM, read on 17 December 2026) and one measured study of the load (Ebben 2011, according to PubMed, abstract only). Neither gives joint angles beyond NASM’s elbows at about 45° from the body.
 
-## Positions
+### Positions
 
 - **Start:** hands flat on a box, a little wider than the shoulders, feet back on the floor so the body slopes up to the hands. Arms straight but not locked. One line from head to heels, on the toes.
 - **Descent:** the body lowers as one piece. Elbows bend back at about 45° from the body.
 - **Bottom:** chest nearly on the box (5 cm off it in the clip), hands beside the chest.
 - **Press:** push the box away until the arms are straight but not locked.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands and toes do not move. The shoulders travel down and forward over the box, about 11 cm along the body, then back.
 
-## Tempo
+### Tempo
 
 1.6 s down, 0.2 s at the bottom, 1.1 s up, 0.4 s at the top. Loop 3.3 s. Every move eases in and out. Lowering is never faster than lifting. None of the sources gives a tempo; this is the push-up clip’s.
 
-## Breathing cue points
+### Breathing cue points
 
 - In on the way down (frame 0 to 1.6 s).
 - Out on the press (from 1.8 s).
 
 None of the sources gives a breathing cue for this exercise. This is the general rule in the NSCA text, as in the push-up spec: breathe out through the hardest part and in on the way back.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 NASM’s list, in its order:
 
@@ -35,7 +93,7 @@ NASM’s list, in its order:
 - Stopping short because the hands are raised.
 - Leaning too far forward.
 
-## On these characters
+### On these characters
 
 - **Box height.** NASM names a bench or a wall and gives no height. The clip uses a 30.5 cm box, the lower of the two Ebben measured (30.48 and 60.96 cm). On it the body slopes 31° (him) and 34° (her) at the top. On the 61 cm box she would slope more than 45°, past the limit this spec set before the clip was built.
 - **Where the hands go.** NASM does not say where the hands sit along the body. The first draft put them under the shoulders at the top, as the floor push-up’s rule asks, and then tried the arms square to the body. Both left the hands level with the neck at the bottom. The clip now sets them so the wrists are 4.5 cm towards the feet from the shoulder joints at the bottom, the same as the floor push-up, which puts them about 7 cm ahead of the shoulders at the top. **The rule changed with it:** “hands under the shoulders at the top” became “hands beside the chest at the bottom”. That is a rule changed after a clip had failed, and it is yours to accept or reverse.
@@ -43,7 +101,7 @@ NASM’s list, in its order:
 - **Lockout.** NASM says not to lock the elbows at the top. The clip stops 5° short of straight.
 - **The box** is plain, in the kit colours, with its near edge 4 cm behind the heels of the hands.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
@@ -75,7 +133,7 @@ Written by `tools/spec_checks.py`. male: 23 of 23 pass, female: 23 of 23 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - NASM Exercise Library: incline push-up. [nasm.org](https://www.nasm.org/resource-center/exercise-library/incline-push-up). Read 17 December 2026.
 - Ebben WP, Wurm B, VanderZanden TL, Spadavecchia ML, Durocher JJ, Bickham CT, Petushek EJ. Kinetic analysis of several variations of push-ups. *J Strength Cond Res* 2011;25(10):2891-2894. [PubMed](https://pubmed.ncbi.nlm.nih.gov/21873902/), [doi:10.1519/JSC.0b013e31820c8587](https://doi.org/10.1519/JSC.0b013e31820c8587). Abstract read.

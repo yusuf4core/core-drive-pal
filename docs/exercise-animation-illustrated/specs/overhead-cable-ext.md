@@ -1,30 +1,94 @@
-# Overhead cable tricep extension
+# Overhead cable tricep extension (cable)
+
+## Sources
+- [Triceps Extension, ACE Exercise Library](https://www.acefitness.org/exercise-library-details/2/74/): dumbbell overhead version. Split stance, core braced, shoulders down and back, head in line with the spine; upper arms vertical and still, elbows pointing forward and about shoulder width apart; lower until the elbows reach about 90 degrees or the upper arms start to drift; extend without locking.
+- [Strengthen the triceps (excerpt from Fitness: Steps to Success), Human Kinetics](https://us.humankinetics.com/blogs/excerpt/strengthen-the-triceps): overhead extension with elbows close to the ears pointing up; lower until the upper arms are perpendicular to the floor (forearms about horizontal); common error is arching the back and tipping the hips forward; stagger the feet if the back arches.
+- [Overhead Cable Triceps Extension (lower position), StrengthLog](https://www.strengthlog.com/overhead-cable-triceps-extension/): rope on the low pulley, face away from the machine, feet shoulder width or staggered, slight forward hinge at the hips, back straight, upper arms beside the ears; elbows keep the same distance apart; extend fully without locking; only the elbow moves.
+- [Maeo et al. 2023, Eur J Sport Sci 23(7):1240-1250 (abstract via Europe PMC, PMID 35819335)](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:35819335%20AND%20SRC:MED&resultType=core&format=json): overhead cable elbow extension trained from 90 degrees of elbow flexion to full extension gave more triceps growth than a neutral-arm pushdown, as the long head is stretched with the arm overhead.
+
+## Where sources disagree
+- Trunk: ACE and Human Kinetics keep the trunk upright; StrengthLog (cable from a low or high pulley, facing away) uses a slight forward hinge so the cable clears the head. Chosen: slight forward lean of 0 to 20 degrees, staggered stance.
+- Stance: feet together, shoulder width or staggered. Chosen: staggered split stance (ACE, and the Human Kinetics fix for back arching).
+- Depth: ACE and the Maeo protocol stop at about 90 degrees elbow flexion; StrengthLog and many coaches let the rope go further behind the head. Chosen: about 90 degrees, allowing a little deeper. Coach to check the lower limit.
+- Start: for the cable version facing away from the pulley the set starts with the elbows bent (rope behind the head) and the work is the press up. The ACE dumbbell version starts extended. Here start = bent (stretched), end = extended.
+
+## Start position
+- Standing facing away from the cable, staggered stance, knees soft, slight forward lean of the trunk with a neutral spine and braced core.
+- Rope held behind the head, upper arms beside the ears and close to vertical (shoulder about 150 to 180 in the house convention), elbows pointing forward and up, about shoulder width apart.
+- Elbow inside angle about 60 to 100 (about 90 is the sourced figure).
+- Head in line with the spine, gaze forward.
+
+## End position
+- Elbows extended to about 165 to 180, not forcefully locked.
+- Upper arms unchanged: still beside the ears.
+- Trunk, legs and head unchanged.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 5. Elbow angle, upper arm staying beside the ear, trunk lean and lower back arch all read from the side. The camera should be on the side away from the cable column so the machine does not hide the figure.
+
+## Common faults
+- Elbows flaring wide.
+- Upper arms drifting forward or back during the rep (shoulder joint moving, turning it into a pullover or press).
+- Arching the lower back and pushing the ribs and hips forward.
+- Leaning or bobbing the trunk to move the weight.
+- Head poking forward.
+- Slamming the elbows into lockout.
+
+## Primary muscles
+triceps
+
+## Confidence
+Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo protocol). Trunk lean for the cable version comes from one coaching source (StrengthLog).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["triceps"],
+  "start": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "spine": "neutral",
+            "elbow": [60, 100], "shoulder": [150, 180]},
+  "end": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "spine": "neutral",
+          "elbow": [165, 180], "shoulder": [150, 180]},
+  "confidence": "medium",
+  "coach_to_check": ["trunk lean 0 to 20 (cable version, single source)", "start elbow lower limit 60", "hip 155 to 180 with the slight hinge", "shoulder 150 to 180"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `overhead-cable-ext`. Bodies: male and female.
 Evidence: three written how-to guides (ATHLEAN-X, REP Fitness and Sweat, read on 18 December 2026). Muscle & Strength’s guide refused the request (HTTP 403) and was not read. ATHLEAN-X gives the only numbers, for tempo. No source gives a joint angle.
 
-## Positions
+### Positions
 
 - **Start (top):** standing tall with the back to a low pulley and the rope attachment, a step in front of the stack so the cable is already under tension. Feet hip width. Arms straight overhead, not locked, palms facing each other on the rope’s ends. The upper arms by the head, elbows pointing forward.
 - **Bottom:** the elbows bend and the hands lower behind the head, until the rope is behind the head. The upper arms do not move.
 - **Return:** the elbows straighten to push the rope back up overhead, stopping short of a locked elbow, with a brief pause.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands travel an arc about the elbows, from over the head to behind it. The elbows, shoulders and trunk do not move. The cable runs from the knot of the rope, just past the hands, down behind the back to the pulley.
 
-## Tempo
+### Tempo
 
 2.0 s lowering, 0.4 s held at the bottom, 1.0 s pushing up, 0.4 s held at the top. Loop 3.8 s. Every move eases in and out. ATHLEAN-X gives about two seconds down and one up, with a pause at the top. REP Fitness says to extend slowly and lower under control, with a brief pause at the top.
 
-## Breathing cue points
+### Breathing cue points
 
 - In as the hands lower (0 to 2.0 s). Sweat says this.
 - Out as the arms straighten (2.4 to 3.4 s). Sweat says this.
 
 ATHLEAN-X and REP Fitness give no breathing cue.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Leaning forward (ATHLEAN-X): the trunk stays upright.
 - The elbows drifting out or forward (ATHLEAN-X, REP Fitness): they stay by the head.
@@ -32,7 +96,7 @@ ATHLEAN-X and REP Fitness give no breathing cue.
 - Cutting the range short (ATHLEAN-X, REP Fitness): the hands go behind the head and the arms straighten.
 - Locking out hard (REP Fitness).
 
-## On these characters
+### On these characters
 
 - **Which version.** Sweat shows a different setup: a high pulley, a bent-over stance and the rope pressed forward from in front of the face. ATHLEAN-X and REP Fitness both use a low pulley and an upright stance, and ATHLEAN-X calls a forward lean the main fault. The clip shows the low-pulley version. **The coach should confirm it is the one the app means.**
 - **Lockout.** ATHLEAN-X says arms straight in one place and not locked out in another. REP Fitness says not locked. The clip stops 8 degrees short of straight.
@@ -42,7 +106,7 @@ ATHLEAN-X and REP Fitness give no breathing cue.
 - **The grip.** Palms facing each other, held near each rope end, the stoppers above the fists. The hand stays in line with the forearm and the rope bends where it leaves the fist.
 - **Weight.** The clip shows no weight stack moving.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
@@ -72,7 +136,7 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ATHLEAN-X. Cable tricep extensions. [learn.athleanx.com/articles/cable-tricep-extensions](https://learn.athleanx.com/articles/cable-tricep-extensions). Read 18 December 2026.
 - REP Fitness. Cable tricep overhead extensions: mastering form, benefits and variations. [repfitness.com/blogs/training/cable-tricep-overhead-extensions-mastering-form-benefits-and-variations](https://repfitness.com/blogs/training/cable-tricep-overhead-extensions-mastering-form-benefits-and-variations). Read 18 December 2026.

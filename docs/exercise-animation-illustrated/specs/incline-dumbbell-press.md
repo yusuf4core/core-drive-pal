@@ -1,5 +1,59 @@
 # Incline dumbbell press
 
+## Sources
+- [Incline chest press, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/): bench 45 to 60 degrees, closed pronated grip, shoulder blades down and back, press to full elbow extension with the dumbbells over the eyes or slightly higher, lower to the upper chest slightly wide toward the armpits, elbows under the wrists, head, shoulders, buttocks and feet stay in contact.
+- [Two-arm incline dumbbell chest press, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/two-arm-incline-dumbbell-chest-press): bench 45 degrees (steeper shifts work to the front deltoid), feet flat slightly wider than shoulder width, elbows about 45 degrees from the torso, lower to chest level, press up and slightly forward without locking the elbows; faults are bench too steep, elbows flared or tucked, bouncing, arching, locking out.
+- [Rodriguez-Ridao et al. 2020, Effect of five bench inclinations on the EMG of the pectoralis major, anterior deltoid and triceps, IJERPH (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505): upper pectoralis peaks at 30 degrees incline; anterior deltoid dominates at 45 and 60 degrees; shoulders abducted about 45 degrees in the lowering; elbows extended at the top without hyperextension.
+
+ExRx refused automated access (HTTP 403), so it is not cited.
+
+## Where sources disagree
+- Bench angle: ACE 45 to 60, NASM 45 (and warns against steeper), the EMG study finds 30 best for the upper chest. Chosen: 30 to 45 degrees, drawn at about 35 to 40. This gives trunk -45 to -60 from vertical.
+- Top lockout: ACE full extension, NASM just short of lockout. Range 160 to 180 covers both.
+- Elbow flare: ACE allows elbows close or flared; NASM and the study use about 45 degrees from the torso. Chosen: about 45 degrees.
+
+## Start position
+Lying back on a 30 to 45 degree incline bench: head, upper back and buttocks on the pad, feet flat on the floor a little wider than the hips. Shoulder blades pulled down and back, natural low back curve (not a big arch), head on the pad. Dumbbells pressed up with straight arms (elbow 160 to 180), above the upper chest or eyes, arms vertical, pronated grip (palms toward the feet), wrists straight, dumbbells close together but not clashing.
+
+## End position
+Bottom of the press: dumbbells lowered to the sides of the upper chest, about level with it, forearms close to vertical with the elbows under the wrists, elbows about 45 degrees out from the torso and a little below bench level. Elbow about 70 to 100. Body contact unchanged.
+
+## Camera
+Side view, azimuth 80, elevation 10. A small turn off pure side (80, not 90) lets the far dumbbell show, while still reading the bench angle, the vertical forearm, the elbow angle and the press line from the upper chest. Elevation 10 keeps the near arm from hiding the chest.
+
+## Common faults
+- Bench near upright (looks like a shoulder press) or flat.
+- Elbows flared straight out to 90 degrees or tucked to the ribs.
+- Wrists bent back, forearms not vertical at the bottom.
+- Big lumbar arch, buttocks off the bench, feet off the floor.
+- Dumbbells finishing over the face or stomach rather than over the upper chest.
+- Shoulders shrugged up off the pad at the top.
+
+## Primary muscles
+pectorals (upper or clavicular part), anterior deltoid, triceps.
+
+## Confidence
+Medium to high. Bench angle and elbow flare are well sourced. Shoulder angle values are derived geometry, marked to check.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 80, "elevation": 10, "why": "Reads bench angle, vertical forearms and elbow bend; the slight turn shows both dumbbells."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["pectorals", "anterior deltoid", "triceps"],
+  "start": {"trunk": [-62, -42], "elbow": [160, 180], "shoulder": [110, 140], "spine": "neutral"},
+  "end": {"trunk": [-62, -42], "elbow": [65, 105], "shoulder": [40, 80], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["shoulder [110, 140] at the top: derived from vertical arms on a 30 to 45 degree bench", "shoulder [40, 80] at the bottom: derived from 45 degree elbow flare", "end elbow [65, 105]: from forearms vertical, not measured in a study"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `incline-dumbbell-press`. Library id: `incline-db`. Bodies: male and female.
 Evidence: three written descriptions (a University of Nebraska Medical Center exercise transcript, a Peloton
 article quoting an instructor and a physiotherapist, and a Breaking Muscle article) and two measured studies of bench
@@ -7,7 +61,7 @@ angle (Trebs 2010 and Coratella 2020, abstracts, found through PubMed). ACE, NAS
 exercise that I could read. Two of the three written sources are commercial.
 Builds on `specs/dumbbell-bench-press.md`: the same hands, tempo and breathing.
 
-## Positions
+### Positions
 
 - **Set-up:** bench back at 45°. Sitting back against it with head, upper back and hips on the pad and both feet flat
   on the floor. Shoulder blades squeezed into the bench.
@@ -18,38 +72,38 @@ Builds on `specs/dumbbell-bench-press.md`: the same hands, tempo and breathing.
   behind them. No bounce.
 - **Press:** straight up to locked-out arms. Head, back, hips and feet keep their contact.
 
-## Bar or hand path
+### Bar or hand path
 
 Straight up and down in the room, not square to the bench: down and a little forward and outward, up and a little
 inward. Never over the face.
 
-## Bench angle
+### Bench angle
 
 45°. UNMC says 45°. Peloton says about 30°, with 30 to 45° typical. Trebs 2010 measured the press at 0, 28, 44 and
 56°: the upper (clavicular) chest worked harder at 44° than at 0 or 28°, and the front of the shoulder worked harder
 at every incline than flat. Coratella 2020 found the same for the upper chest at 45° against flat, in ten
 bodybuilders. Both used a barbell or did not say. 30° is also defensible: for the coach to decide.
 
-## Tempo
+### Tempo
 
 2.0 s down, 0.3 s at the bottom, 1.3 s up, 0.5 s at the top. Loop 4.1 s. Every move eases in and out. Lowering is
 never faster than lifting. The sources say “slowly” and give no numbers: these are the flat press clip’s.
 
-## Breathing cue points
+### Breathing cue points
 
 - In on the way down (frame 0 to 2.0 s).
 - Out on the press (from 2.3 s).
 
 From Peloton: breathe out pressing up, in lowering.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Letting the dumbbells bounce together at the top (UNMC).
 - Dumbbells drifting out to the sides or over the face.
 - Bouncing out of the bottom.
 - Hips or head lifting off the bench.
 
-## On these characters
+### On these characters
 
 - **Depth.** “Back to the chest” (UNMC), “chest level” (Peloton), “approximately flush alongside your chest”
   if mobility allows (Breaking Muscle). None gives a measure. With the forearms upright on a 45° bench, the handles
@@ -71,7 +125,7 @@ From Peloton: breathe out pressing up, in lowering.
 - **Getting the dumbbells up** from the thighs is not shown.
 - The woman’s ponytail is pressed flat against the pad so her head rests on the bench, as in the flat press.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
@@ -104,7 +158,7 @@ Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.6 (trunk in seat_pad, frame 0) | 0.6 (trunk in back_pad, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - University of Nebraska Medical Center, Center for Healthy Living. [Incline dumbbell bench press, transcript](https://www.unmc.edu/cfhl/_documents/incline_dumbbell_bench_press_transcript.txt). Read 17 December 2026. Bench at 45°, feet flat, full grip, elbows at 45°, press straight overhead to lockout, lower slowly to the chest, no bouncing the dumbbells together.
 - Peloton. [Incline dumbbell chest press](https://www.onepeloton.com/blog/incline-dumbbell-chest-press) (L. Mazzo, 22 August 2024). Read 17 December 2026. A commercial article. 30 to 45°, feet planted, shoulder blades into the bench, elbows about 45° from the trunk, arms perpendicular to the floor at the top, breathing.

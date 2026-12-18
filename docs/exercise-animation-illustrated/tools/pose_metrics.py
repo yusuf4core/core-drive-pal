@@ -64,7 +64,11 @@ class Clip:
             m[f"hip_{s}"] = 180 - a[f"hip_{s}"]
             m[f"elbow_{s}"] = 180 - a[f"elbow_{s}"]
             m[f"ankle_{s}"] = a[f"ankle_{s}"]
-            m[f"shoulder_{s}"] = _angle(_sub(j[f"hip_{s}"], j[f"shoulder_{s}"]), _sub(j[f"elbow_{s}"], j[f"shoulder_{s}"]))
+            # The upper arm against the trunk's long axis (shoulders' midpoint to hips' midpoint): 0 hanging by the
+            # side, 90 forward or out, 180 overhead.
+            down = _sub([(a + b) / 2 for a, b in zip(j["hip_l"], j["hip_r"])],
+                        [(a + b) / 2 for a, b in zip(j["shoulder_l"], j["shoulder_r"])])
+            m[f"shoulder_{s}"] = _angle(down, _sub(j[f"elbow_{s}"], j[f"shoulder_{s}"]))
         m["trunk"] = a["trunk"]
         for k in ("knee", "hip", "elbow", "ankle", "shoulder"):
             m[k] = min(m[f"{k}_l"], m[f"{k}_r"]) if k in ("knee", "hip", "elbow") else (m[f"{k}_l"] + m[f"{k}_r"]) / 2

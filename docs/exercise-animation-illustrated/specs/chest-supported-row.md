@@ -1,39 +1,97 @@
 # Chest-supported dumbbell row
 
+Note: no NSCA, ACE or NASM page for this exercise was found or could be opened. Sources are a coach-written guide verified by a NASM-certified reviewer, a weightlifting coaching library and Stronger by Science.
+
+## Sources
+- [Chest-Supported Row, Garage Gym Reviews (Ravi Davda, CPT; verified by Erin Chancer, NASM CNC)](https://www.garagegymreviews.com/chest-supported-row): bench at 30 to 45 degrees, chest firmly on the pad, feet flat, neutral grip, arms fully extended at the start, retract the shoulder blades then row towards the hips; faults: chest lifting off, dropping the weights, bench set too high or low; lats, rhomboids, trapezius, rear delts, biceps.
+- [Dumbbell Incline Bench Row, Catalyst Athletics](https://catalystathletics.com/exercise/824/Dumbbell-Incline-Bench-Row/): chest down on an incline bench, arms hanging at full length, row the elbows back as far as possible while squeezing the shoulder blades back and down.
+- [Rowing, Stronger by Science](https://www.strongerbyscience.com/rowing/): elbows tucked (0 to 30 degrees from the trunk) bias shoulder extension and the lats; flared (60 to 90) bias horizontal extension and rear delts; 45 splits both; start from protracted shoulder blades and finish fully retracted for the upper back.
+
+## Where sources disagree
+- Bench angle: 30 degrees (Peloton coach quoted in search) vs 45 degrees (others). Chosen: 30 to 45 degrees, so the trunk is 45 to 60 degrees forward of vertical.
+- Elbow path: tucked towards the hips (Garage Gym Reviews) vs flared for the upper back. Chosen: neutral grip, elbows about 30 to 45 degrees from the trunk, pulled towards the lower ribs.
+
+## Start position
+- Lying chest down on a bench inclined 30 to 45 degrees, chest and belly on the pad, chin just over the top of the pad. Feet on the floor behind, legs nearly straight or slightly bent.
+- Arms hanging straight down from the shoulders, elbows straight, neutral grip (palms facing in). Shoulder blades allowed to slide forward.
+- Spine neutral, head in line with the trunk.
+
+## End position
+- Elbows pulled back past the trunk, dumbbells at the lower ribs. Elbows bent about 60 to 110 degrees.
+- Upper arms close to the sides (about 0 to 45 degrees from the trunk line), shoulder blades squeezed together and down.
+- Chest still on the pad, neck neutral.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view (azimuth 90, elevation 10). Shows the bench angle, the arm hanging straight down and the elbow travelling past the trunk. The slight elevation stops the bench hiding the far arm.
+
+## Common faults
+- Chest lifting off the pad or the back arching to heave the weight.
+- Shrugging the shoulders to the ears; head craning up.
+- Short range: arms not straight at the bottom, elbows not reaching the trunk at the top.
+- Elbows flared to 90 degrees (turns it into a rear-delt row).
+
+## Primary muscles
+lats, upper back, rear deltoid, biceps
+
+## Confidence
+Medium. Positions are consistent; trunk follows directly from the 30 to 45 degree bench. End elbow and shoulder ranges are coaching standard (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Shows the bench angle, the straight hanging arm and the elbow passing the trunk."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
+  "start": {"trunk": [42, 63], "elbow": [160, 180], "shoulder": [35, 70], "spine": "neutral"},
+  "end": {"trunk": [42, 63], "elbow": [60, 110], "shoulder": [0, 45], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["end elbow 60 to 110", "end shoulder 0 to 45", "start shoulder 35 to 70 (arm vertical against a 45 to 60 degree trunk)"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `chest-supported-row`. Bodies: male and female.
 Evidence: two written guides (StrengthLog and BarBend, read on 18 December 2026). Coach and PureGym returned 404.
 
-## Positions
+### Positions
 
 - **Bottom (start):** chest and stomach on a bench set at 45 degrees (BarBend; StrengthLog: about 45, 30 to 45 in general), toes pressed into the floor (BarBend), head neutral and looking a little forward (StrengthLog), a dumbbell in each hand with the palms facing (BarBend), arms hanging straight down (StrengthLog).
 - **Top:** elbows pulled up towards the ceiling (BarBend) and back towards the lower ribs (StrengthLog), upper arms tucked to the body (BarBend; StrengthLog: elbows close), shoulder blades squeezed together, a brief pause (both).
 - **Return:** lower slowly to straight arms (both). The chest stays on the pad throughout (BarBend).
 
-## Bar or hand path
+### Bar or hand path
 
 The hands travel up and back from under the shoulders to beside the waist, the forearms hanging straight down once the row starts.
 
-## Tempo
+### Tempo
 
 1.0 s up, 0.5 s pause at the top, 1.6 s down, 0.3 s at the bottom. Loop 3.4 s. Both sources say pause and lower slowly; neither gives numbers.
 
-## Breathing cue points
+### Breathing cue points
 
 Neither source gives one.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Elbows flaring (StrengthLog): the elbows stay within 10 cm outside the shoulder joints.
 - Chest peeling off the bench (BarBend): the chest stays within 1.5 cm of the pad.
 - Momentum (both): the trunk does not move.
 
-## On these characters
+### On these characters
 
 - **New kit: a chest-supported row bench.** A pad at 45 degrees from the hips to the shoulders, on two posts and floor feet, in the flat style. Its surface is fitted to the chest (6 mm in), and it stops at the shoulders so the arms hang past its sides. No seat: the legs run straight back to the toes.
 - **Elbows a little out on the female body.** Her elbows sit up to 30 cm out along the upper arm’s sideways lean, as far as keeps the dumbbells clear of her hips at the top. The male body needs 12.
 - **Straight legs on the toes.** BarBend says toes into the floor; neither source says whether the knees bend.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
@@ -62,7 +120,7 @@ Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.6 (trunk in row_pad, frame 0) | 0.6 (trunk in row_pad, frame 19) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - StrengthLog. Chest-supported dumbbell row. [strengthlog.com/chest-supported-dumbbell-row](https://www.strengthlog.com/chest-supported-dumbbell-row/). Read 18 December 2026.
 - BarBend. Chest-supported row. [barbend.com/chest-supported-row](https://barbend.com/chest-supported-row/). Read 18 December 2026.

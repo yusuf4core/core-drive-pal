@@ -1,25 +1,83 @@
 # Overhead press (barbell, standing)
 
+## Sources
+- [Standing Shoulder Press, ACE Exercise Library](https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/71/standing-shoulder-press): rack at shoulder height, hands about shoulder width, bar resting across the front of the shoulders with elbows pointing forward, step back with a straight tall back, press straight overhead, lower to the shoulders.
+- [What is the overhead press, Human Kinetics excerpt from Foundational Strength (J. Flagg)](https://us.humankinetics.com/blogs/excerpt/what-is-the-overhead-press): the bar starts just over the collarbones directly over the midfoot and must travel in a perfectly vertical line; the lifter moves the head around the bar rather than the bar around the face; forward drift near the forehead is the usual failure.
+- [Exercise Technique module 3.0 to 3.3 (TSAC), NSCA](https://www.nsca.com/contentassets/24f7e187e9aa4a588439c9612231c7fd/tsac-module-3.0--3.3.pdf): shoulder press: grip slightly wider than shoulder width, neutral spine; errors: hands, elbows and shoulders not in one vertical plane, low back arching, head out of neutral. Primary muscles: anterior and medial deltoids, trapezius, serratus anterior, triceps.
+- [Resistance training for the older adult: progressions to achieve an overhead press, NSCA Personal Training Quarterly 8.4](https://www.nsca.com/contentassets/308466ea629044a3833935c8a3d5d78d/ptq-8.4.2-resistance-training-for-the-older-adult-progressions-to-achieve-an-overhead-press.pdf): the finished overhead position is the arm vertical with the biceps beside the ear.
+- [Overhead Press: Muscles Worked and Proper Form, StrengthLog](https://www.strengthlog.com/overhead-press/): feet about hip width, grip slightly wider than shoulders, bar unracked onto the front delts, press to straight arms, a slight backward lean is normal, no leg drive; primary front delts, secondary triceps and lateral delts.
+
+## Where sources disagree
+- Grip: about shoulder width (ACE) versus slightly wider (NSCA, StrengthLog). Chosen: just outside shoulder width, forearms vertical.
+- Trunk: ACE and NSCA want a straight tall back and warn against arching; StrengthLog accepts a slight backward lean. Chosen: start within a few degrees of vertical, allowing a small lean back to clear the face (to -7), lockout back to vertical.
+
+## Start position
+- Standing tall, feet hip width, knees and hips straight (170 to 180), glutes and abdominals braced, neutral spine.
+- Bar resting on the front delts / just above the collarbones, over the midfoot. Forearms vertical, elbows slightly in front of the bar, wrists stacked over elbows.
+- Head neutral, chin slightly drawn back so the bar can pass the face.
+
+## End position
+- Arms locked out vertically overhead, biceps beside the ears, bar over the back of the head / middle of the foot, shoulders shrugged up slightly to support the bar.
+- Head pushed "through the window" back to neutral, trunk vertical, knees and hips straight.
+- Bar path is a straight vertical line from start to finish.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 5: shows the vertical bar path over the midfoot, trunk lean, forearm angle and full lockout with the arm by the ear.
+
+## Common faults
+- Leaning back or over-arching the lower back; bending the knees to drive (push press).
+- Bar drifting forward of the face or finishing in front of the head.
+- Elbows flared behind the bar at the start; bent wrists; unlocked elbows at the top.
+- Head jutting forward or tipped back at lockout.
+
+## Primary muscles
+anterior deltoid, lateral deltoid, triceps
+
+## Confidence
+Medium to high. Lockout and bar path are well sourced; start elbow and shoulder angles are geometric estimates (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "The defining features are the vertical bar path over the midfoot, the trunk staying upright and the arm finishing by the ear, all sagittal."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-7, 3], "elbow": [35, 75], "shoulder": [20, 60], "spine": "neutral", "load_fwd_cm": [-3, 8]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [168, 180], "shoulder": [160, 180], "spine": "neutral", "load_fwd_cm": [-5, 5]},
+  "confidence": "medium",
+  "coach_to_check": ["start elbow 35 to 75", "start shoulder 20 to 60", "start trunk lean back to -7"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `overhead-press`. Bodies: male and female.
 Evidence: written guidance (NSCA). Saeterbakken 2013 compares standing and seated, barbell and dumbbell presses, and gives no joint angles.
 Builds on the 2D spec `docs/exercise-animation-pilot/specs/overhead-press.md`.
 
-## Positions
+### Positions
 
 - **Start:** standing, bar resting on the front of the shoulders just under the chin, hands just outside the shoulders, forearms upright, elbows a little in front of the bar.
 - **Press:** the head moves back a little to let the bar pass the face, then comes through as the bar clears the forehead.
 - **Top:** arms straight, bar over the shoulder joints and the midfoot, trunk upright.
 - **Lower:** the same path back to the shoulders. Knees stay straight throughout: no leg drive.
 
-## Bar or hand path
+### Bar or hand path
 
 Close to vertical over the midfoot. It starts 11 cm in front of the shoulder joints and finishes over them.
 
-## Tempo
+### Tempo
 
 1.2 s up, 0.4 s at the top, 1.6 s down, 0.4 s at the shoulders. Loop 3.6 s. Every move eases in and out. Lowering is never faster than lifting.
 
-## Breathing cue points
+### Breathing cue points
 
 - In at the shoulders before the press.
 - Out as the bar passes the forehead (about 0.6 s).
@@ -27,18 +85,18 @@ Close to vertical over the midfoot. It starts 11 cm in front of the shoulder joi
 
 The general rule in the NSCA text: breathe out through the hardest part of the lift and in on the way back.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Leaning back to turn it into an incline press.
 - Pressing the bar forward around the face.
 - Bending the knees to start the bar.
 - Stopping short of straight arms.
 
-## On these characters
+### On these characters
 
 The trunk leans back up to 9° while the bar passes the face. The rule allows 10°. On a real lifter with longer upper arms the lean would be smaller. Ask the coach whether 9° reads as too much.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
@@ -67,7 +125,7 @@ Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Haff G, Triplett NT (eds). *Essentials of Strength Training and Conditioning*, 4th ed. NSCA, Human Kinetics, 2016. Exercise technique chapter, standing shoulder press. Taken from the 2D spec, not re-read for this one. [WorldCat](https://search.worldcat.org/title/Essentials-of-strength-training-and-conditioning/oclc/897825644)
 - Saeterbakken AH, Fimland MS. Effects of body position and loading modality on muscle activity and strength in shoulder presses. *J Strength Cond Res* 2013;27(7):1824-1831. [PubMed](https://pubmed.ncbi.nlm.nih.gov/23096062/), doi:[10.1519/JSC.0b013e318276b873](https://doi.org/10.1519/JSC.0b013e318276b873)

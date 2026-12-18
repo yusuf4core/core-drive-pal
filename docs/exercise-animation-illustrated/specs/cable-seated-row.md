@@ -1,35 +1,93 @@
 # Seated cable row
 
+## Sources
+- [Seated Row, ACE Exercise Library](https://www.acefitness.org/exerciselibrary/48/seated-row): narrow handle, feet on the platform with knees bent, back straight and chest lifted, pull the elbows back close to the ribs until the handle touches the stomach, pause, avoid any lean back.
+- [Seated Machine Row Close Grip, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/seated-machine-row-close-grip): neutral close grip, shoulders back and down, drive the elbows back, retract the shoulder blades, stop the return just short of full extension; faults: pulling with the arms, rounding, leaning forward too far, momentum; primary lats and rhomboids, secondary middle trapezius, rear delt, biceps.
+- [Seated Cable Row, NFPT](https://nfpt.com/seated-cable-row/): allows a start with the trunk forward about 45 degrees, finishing upright, chest out, shoulder blades squeezed; faults: rounding the back when reaching forward.
+- [Pulling Exercises for Strength Training and Rehabilitation, J Funct Morphol Kinesiol 2017](https://mdpi.com/2411-5142/2/3/33): seated cable row shoulder sagittal range about 79 to 82 degrees; thoracic and lumbar curvature changes small (about 5 to 8 degrees), so the spine stays near neutral.
+
+## Where sources disagree
+- Trunk at the start: NFPT allows reaching forward to about 45 degrees; ACE and NASM keep the back upright and list leaning as a fault. Chosen: upright or slight forward lean (up to about 20 degrees) at full reach, upright at the finish.
+- End: handle to the stomach (ACE) vs towards the torso (NASM). Chosen: handle to the upper abdomen.
+
+## Start position
+- Seated on the bench, feet on the platform, knees slightly bent (about 140 to 175).
+- Trunk upright or a little forward, spine neutral, chest up. Arms straight forward, neutral grip on a V handle.
+- Shoulders allowed to come slightly forward but not rounded. Head neutral.
+
+## End position
+- Trunk vertical (no lean back past about 10 degrees), chest up.
+- Elbows pulled back close to the ribs and behind the trunk, elbow inside angle about 50 to 100. Handle touching the upper abdomen.
+- Shoulder blades squeezed together and down. Head neutral. Knees unchanged.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view (azimuth 90, elevation 5). Shows trunk lean, the straight arm at the start and the elbow passing behind the trunk at the finish.
+
+## Common faults
+- Rowing by swinging the trunk back (lean back past vertical).
+- Rounded back while reaching forward.
+- Shrugging; elbows flaring wide.
+- Short range: arms not straight at the start or handle not reaching the abdomen.
+- Locking the knees straight.
+
+## Primary muscles
+lats, upper back, rear deltoid, biceps
+
+## Confidence
+Medium. High for the positions; elbow and shoulder end ranges are coaching standard (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Trunk angle, straight arm reach and the elbow passing behind the trunk are all sagittal."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
+  "start": {"trunk": [-5, 20], "hip": [70, 110], "knee": [140, 175], "elbow": [160, 180], "shoulder": [70, 100], "spine": "neutral"},
+  "end": {"trunk": [-10, 5], "hip": [85, 115], "knee": [140, 175], "elbow": [50, 100], "shoulder": [0, 45], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["start trunk up to 20 forward", "end elbow 50 to 100", "end shoulder 0 to 45", "hip ranges"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `cable-seated-row`. Bodies: male and female.
 Evidence: three written guides (PureGym, REP Fitness and BarBend, read on 18 December 2026). StrengthLog returned
 404; ACE’s library has no seated row page.
 
-## Positions
+### Positions
 
 - **Set-up:** seated on the bench facing the low pulley (all three), feet braced on the foot plate (PureGym, REP), knees slightly bent (REP, BarBend), a V-handle in both hands with a neutral grip (REP, BarBend).
 - **Stretch:** arms extended in front with a slight bend at the elbows (REP), the shoulders drawn a little forward, not forced (PureGym), torso mainly upright (all three).
 - **Squeeze:** the handle rowed to the belly (PureGym: the belly button; REP: the abdomen), elbows driven back close to the body (REP, BarBend), shoulder blades squeezed together (PureGym, REP), chest up (BarBend, REP).
 - **Return:** arms extended slowly back to the start (PureGym, REP), without slumping (REP).
 
-## Bar or hand path
+### Bar or hand path
 
 Along the cable, from in front of the knees back to the belly, the cable running from the pulley between the feet.
 
-## Tempo
+### Tempo
 
 1.0 s pull, 0.5 s squeeze, 1.6 s return, 0.4 s at the stretch. Loop 3.5 s. PureGym and REP: return slowly; none give counts.
 
-## Breathing cue points
+### Breathing cue points
 
 None of the three gives one.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Leaning back to move the load (all three): the trunk never goes past 4 degrees behind upright.
 - Too much forward lean at the stretch (PureGym, REP): at most 15 degrees.
 - Elbows flaring (REP): at most 6 cm outside the shoulder joints at the squeeze.
 
-## On these characters
+### On these characters
 
 - **Kit:** a new low-row station: bench, a floor rail to the cable tower, two foot plates 70 degrees up (one per foot, the cable between them), the pulley low in front, and a V-handle (upright grips 11 cm apart, struts to the clip). Still: `out/character-review/final/kit/seated-row-station-light.png` and `-dark.png`.
 - **Handle height at the squeeze:** the grips are upright, so the fists sit below the handle’s middle. The middle comes in 21 cm above the hip joints so the fists, not the handle’s centre, land at the belly button and clear the thighs.
@@ -37,7 +95,7 @@ None of the three gives one.
 - **The stretch** ends where the more bent elbow is at 12 degrees: the arms differ by a few millimetres.
 - Ankles 18 cm below the hip joints, knees 25 degrees bent.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
@@ -68,7 +126,7 @@ Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.6 (leg in bench_pad, frame 29) | 0.6 (leg in bench_pad, frame 27) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - PureGym. Seated cable row. [puregym.com/exercises/back/rows/seated-cable-row](https://www.puregym.com/exercises/back/rows/seated-cable-row/). Read 18 December 2026.
 - REP Fitness. How to do a seated cable low row. [repfitness.com/blogs/training/how-to-do-a-seated-cable-low-row](https://repfitness.com/blogs/training/how-to-do-a-seated-cable-low-row). Read 18 December 2026.

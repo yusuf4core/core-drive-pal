@@ -1,31 +1,87 @@
-# Hip thrust (barbell)
+# Barbell hip thrust
+
+## Sources
+- [Barbell Hip Thrust, Contreras, Cronin and Schoenfeld, NSCA Strength and Conditioning Journal 33(5) 2011, hosted copy](https://www.lookgreatnaked.com/articles/barbell_hip_thrust.pdf): the NSCA Exercise Technique column. Upper back across a padded bench slightly below the low-bar squat position, bar padded and placed at the hip crease, feet about shoulder width at a distance that gives a 90 degree knee with a vertical shin at the top, spine and pelvis neutral (slight arch fine, no excessive lumbar hyperextension), knees track over toes, head and neck stay in line with the spine, hips rise until the torso is parallel with the ground (optionally a little higher into hyperextension), 1-count hold, bar lightly returns to the floor. Muscles: gluteus maximus, hamstrings, adductor magnus, erector spinae, quadriceps.
+- [A comprehensive biomechanical analysis of the barbell hip thrust, Brazil et al., PLoS ONE 2021 (PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC8006986/): 19 trained men at 70% 1RM. Hip extensor range 75 plus or minus 19 degrees, knee extension only 21 plus or minus 7 degrees, knee flexion about 108 degrees at peak hip moment (near the bottom), pelvic-trunk near neutral. Hip extensor demand far exceeds knee and pelvic-trunk demand; ankle negligible.
+- [Understanding the barbell hip thrust, ACE (American Council on Exercise)](https://www.acefitness.org/continuing-education/certified/november-2019/7403/understanding-the-barbell-hip-thrust/): shoulders on a bench, knees bent, feet flat, bar across the top of the hips on a pad, move to full hip extension. Targets the gluteal complex.
+- [Barbell glute hip thrust, Human Kinetics excerpt (Contreras)](https://us.humankinetics.com/blogs/excerpt/barbell-glute-hip-thrust): mid back on a 30 to 40 cm bench, feet about hip width, knees about 90 degrees, hips driven up until parallel to the floor, chin tucked, lower until the backside is 2.5 to 5 cm above the floor; do not cut the last 10 to 15% of range for load.
+
+## Where sources disagree
+- Foot width: shoulder width (NSCA column) versus hip width (Human Kinetics excerpt). Both are normal; the image should show roughly hip to shoulder width.
+- Head: NSCA says the head tracks in line with the spine; the later Contreras excerpt says tuck the chin. Chosen: neutral neck, slight chin tuck, eyes forward towards the knees at the top (not looking at the ceiling).
+- Top position: torso parallel to the floor with hips at neutral (NSCA, HK) versus a little extra hip hyperextension (NSCA allows about 10 degrees). Chosen: hips at neutral, which is the standard.
+
+## Start position
+Bottom of the rep, bar about to leave the floor. Upper back (just below the shoulder blades) across the long edge of a bench about 30 to 40 cm high. Bar padded and sitting in the hip crease. Feet flat, hip to shoulder width, toes forward or slightly out. Hips low, buttocks a few cm above the floor. Torso slopes down from the bench to the hips (about 45 to 70 degrees back from vertical, coach to check: derived from bench height and torso length, not measured in a source). Knee more bent than at the top (about 60 to 85 degrees inside angle, from Brazil et al. 108 degree knee flexion at peak moment and about 20 degrees of knee extension through the lift). Hip about 85 to 120 degrees. Spine neutral, neck in line. Hands holding the bar either side of the hips.
+
+## End position
+Lockout. Hips fully extended (hip about 175 to 180 degrees), torso parallel to the floor, so trunk about -90 (lying-on-back direction). Knees at about 90 degrees with shins vertical (ankle about 0). Ribs down: the extension comes from the hips, not the lower back. Knees over the toes, not caved in. Head in line, chin slightly tucked. Bar directly over the hips.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 5. The movement is entirely sagittal: knee angle, vertical shin, torso parallel to the floor and hip extension all read from the side.
+
+## Common faults
+- Lumbar hyperextension at the top (ribs flare, back arches over the bench instead of the hips extending).
+- Feet too far away (knee well over 90, shin slanting forwards of vertical, work moves to hamstrings) or too close (knee well under 90, heels lift).
+- Stopping short of full hip extension.
+- Knees caving inwards.
+- Head thrown back looking at the ceiling, or chin jammed to the chest.
+- Back sliding up or down the bench; bar sitting on the stomach rather than the hip crease.
+
+## Primary muscles
+Glutes. (Hamstrings, quadriceps and erector spinae assist; the bent knee reduces hamstring contribution.)
+
+## Confidence
+High for the top position (90 degree knee, vertical shin, torso parallel to the floor, hip neutral: NSCA plus two others). Medium for the bottom position numbers.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Sagittal movement: knee angle, vertical shin, torso level with the floor and hip extension all read from the side."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["glutes"],
+  "start": {"knee": [60, 85], "hip": [85, 120], "trunk": [-70, -45], "spine": "neutral"},
+  "end": {"knee": [80, 100], "hip": [170, 180], "trunk": [-100, -80], "ankle": [-10, 10], "spine": "neutral"},
+  "confidence": "high",
+  "coach_to_check": ["start trunk [-70, -45]: derived from a 30 to 40 cm bench and torso length, not measured in a source", "start knee [60, 85] and hip [85, 120]: derived from Brazil et al. ranges of motion"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `hip-thrust`. Bodies: male and female.
 Evidence: written technique (Contreras, Cronin and Schoenfeld 2011, read in full on 17 December 2026) and measured joint motion (Brazil 2021: hip range 75 ± 19°, knee 21 ± 7°, lift time 0.83 ± 0.15 s at 70% of maximum).
 
-## Positions
+### Positions
 
 - **Start:** upper back across a padded bench, just below the shoulder blades. Feet flat, about shoulder width apart. A padded bar in the crease of the hips, hands on the bar. Hips low.
 - **Thrust:** the hips drive up. The back hinges over the edge of the bench without sliding along it.
 - **Top:** trunk level with the floor, hips fully extended, knees at a right angle with the shins upright. Held for a count.
 - **Lower:** under control to the start.
 
-## Bar or hand path
+### Bar or hand path
 
 The bar rises and falls with the hips, 36 cm in Brazil 2021. It stays in the hip crease.
 
-## Tempo
+### Tempo
 
 1.0 s up, 0.6 s held at the top, 1.6 s down, 0.3 s at the bottom. Loop 3.5 s. Contreras gives a 1 count up, 1 count held and 1 count down. Every move eases in and out. Lowering is never faster than lifting.
 
-## Breathing cue points
+### Breathing cue points
 
 - A big breath in and brace at the bottom, before the thrust (Contreras).
 - Out at the top or on the way down.
 
 The general rule in the NSCA text: breathe out through the hardest part of the lift and in on the way back.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Arching the lower back instead of extending the hips.
 - Feet too far away (shins sloping) or too close.
@@ -33,11 +89,11 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 - Sliding up and down the bench.
 - Stopping short of level.
 
-## On these characters
+### On these characters
 
 Contreras has the plates touch the floor between reps. In the clip the hips stop about 20 cm above the floor and the plates stay off it, which is the paper’s constant tension method. Head and neck stay in line with the spine, as the paper asks. Earlier in the night the clip tucked the chin by 22° and a rule required it. That rule had no source, so both were changed to match the paper.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
@@ -67,7 +123,7 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (leg in barpad, frame 0) | 0.8 (trunk in bench_pad, frame 30) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Contreras B, Cronin J, Schoenfeld B. Barbell hip thrust. *Strength Cond J* 2011;33(5):58-61. [Author copy](https://www.lookgreatnaked.com/articles/barbell_hip_thrust.pdf)
 - Brazil A, Needham L, Palmer JL, Bezodis IN. A comprehensive biomechanical analysis of the barbell hip thrust. *PLoS One* 2021;16(3):e0249307. [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC8006986/), doi:[10.1371/journal.pone.0249307](https://doi.org/10.1371/journal.pone.0249307)

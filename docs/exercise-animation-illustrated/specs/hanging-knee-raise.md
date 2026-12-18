@@ -1,37 +1,96 @@
-# Hanging knee raise
+# Hanging knee raise (bodyweight)
+
+## Sources
+- [Hanging Knee Raises, Healthline (medically reviewed by a NASM-CPT)](https://www.healthline.com/health/fitness/hanging-knee-raises): overhand grip, dead hang; tilt the top of the pelvis towards the bottom ribs and lightly squeeze the glutes so the lower back does not arch; raise the knees towards the chest; no swinging, controlled lowering; rectus abdominis and external obliques are the focus, plus internal obliques and hip flexors.
+- [Hanging Knee Raises, PureGym](https://puregym.com/exercises/abs/hanging-knee-raises): overhand grip shoulder-width, dead hang with shoulder blades down, pelvis tucked; knees bent to 90 degrees, thighs at least parallel to the floor, then towards the chest; lats braced, arms straight, to stop the swing; abs, hip flexors, grip.
+- [Hanging Knee Raise, StrengthLog](https://www.strengthlog.com/hanging-knee-raise/): hang with straight legs, lift the knees as high as you can with bent legs, no swinging, lower with control; abs and hip flexors primary, obliques secondary.
+- [How To Do A Hanging Knee Raise, Coach (coachweb.com)](https://coachweb.com/abs-exercises/6696/how-to-do-a-hanging-knee-raise): overhand grip, body straight; raise the knees until the thighs are parallel with the ground, slowly.
+
+## Where sources disagree
+- Height: thighs parallel (Coach, PureGym minimum) versus knees towards the chest (Healthline, StrengthLog). Chosen: thighs at least parallel, knees towards the chest preferred: hip 40 to 90.
+- Pelvis: Healthline and PureGym want a posterior tilt; StrengthLog does not mention it. Chosen: pelvis tucks at the top (lower back rounds slightly as the knees pass the hips).
+
+## Start position
+- Dead hang from a bar, overhand grip about shoulder-width, arms straight (elbow 170 to 180), shoulder 165 to 180 (arms overhead), shoulder blades set down, not shrugged.
+- Body straight under the bar: hip 165 to 180, knee 165 to 180, trunk -10 to 10, legs together, feet off the floor.
+- Neutral spine and head, eyes forward.
+
+## End position
+- Knees drawn up to at least hip height, towards the chest: hip 40 to 90, knee 45 to 100.
+- Pelvis tucked, lower back slightly rounded (controlled flexion, not an arch).
+- Arms still straight (elbow 165 to 180), shoulder 150 to 180; the torso tilts back a little to balance under the bar: trunk -30 to 5.
+- Head neutral.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side, azimuth 90, elevation 0. Knee height relative to the hips, pelvic tuck and any swing are sagittal.
+
+## Common faults
+- Knees stopping below hip height (hip over 100).
+- Swinging, legs travelling behind the body at the start.
+- Arched lower back, pelvis tipped forward.
+- Bent arms or a pull-up during the raise; shrugged shoulders.
+- Feet touching the floor.
+
+## Primary muscles
+abdominals, hip flexors, obliques
+
+## Confidence
+Medium: the end height is well sourced; the trunk lean and spine flexion at the top are coaching estimates.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 0, "why": "Knee height relative to the hips, pelvic tuck and swing are sagittal."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["abdominals", "hip flexors", "obliques"],
+  "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [-10, 10], "elbow": [170, 180], "shoulder": [165, 180], "spine": "neutral"},
+  "end": {"knee": [45, 100], "hip": [40, 90], "trunk": [-30, 5], "elbow": [165, 180], "shoulder": [150, 180], "spine": "flexed"},
+  "confidence": "medium",
+  "coach_to_check": ["end trunk -30 to 5 (backward tilt under the bar, not sourced)", "lumbar flexion at the top: slight posterior tilt per Healthline, amount not sourced"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `hanging-knee-raise`. Bodies: male and female.
 Evidence: written guidance (an ACE article by a CSCS, read on 17 December 2026) and one measured study of muscle activity (Escamilla 2006, according to PubMed, abstract only). Neither gives a joint angle. ACE gives one number, the lowering time, and the clip does not meet it (see below).
 
-## Positions
+### Positions
 
 - **Start (hang):** hanging from the bar by the hands, overhand, arms long, legs hanging with the knees a little bent.
 - **Top:** knees lifted towards the chest, to hip height or a little above (4 cm above the hips in the clip), shins hanging. The pelvis tucks under.
 - **Lower:** slowly back to the hang, with no swing.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands do not move on the bar. The knees travel an arc about the hips. As the legs come forward the hips go back (7 to 9 cm) and the shoulders end 6 to 7 cm behind the bar, so the body’s weight stays under the hands and nothing swings.
 
-## Tempo
+### Tempo
 
 1.2 s up, 0.4 s held, 3.0 s down, 0.4 s at the hang. Loop 5.0 s. Every move eases in and out.
 
 **ACE says to take about five seconds to lower. The clip takes three.** Five would make a 7 s loop. This is for the coach to set.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out as the knees lift (0 to 1.2 s).
 - In on the way down (1.6 to 4.6 s).
 
 **No source gives a breathing cue.** These are mine.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Swinging (ACE, the only fault it names: the slow lowering is there to stop it).
 - Pulling with the arms (mine: the elbows do not change).
 
-## On these characters
+### On these characters
 
 - **How high.** ACE says as high as possible, towards the chest. The clip stops with the thighs just past level and the pelvis tucked 14°. Higher needs more rounding of the back than I wanted to guess at.
 - **Straps or hands.** ACE starts beginners on a captain’s chair, then straps, then the hands. Escamilla 2006 measured the knee-up with straps. The clip hangs from the hands.
@@ -42,7 +101,7 @@ The hands do not move on the bar. The knees travel an arc about the hips. As the
 - **Caution in the sources.** ACE says exercises with the legs unsupported are not recommended for people with diagnosed lower-back pain. Whether the app says so is for you and the coach.
 - **Escamilla 2006** found the hanging knee-up with straps among the exercises with the highest abdominal and latissimus activity of those tested. It supports what the exercise is for, not the positions.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
@@ -73,7 +132,7 @@ Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Rohmann R (CSCS). 6 Exercises for a Stronger Core. American Council on Exercise, 28 May 2015. [acefitness.org](https://www.acefitness.org/resources/pros/expert-articles/5452/6-exercises-for-a-stronger-core/). Read 17 December 2026.
 - Escamilla RF, Babb E, DeWitt R, Jew P, Kelleher P, Burnham T, Busch J, D’Anna K, Mowbray R, Imamura RT. Electromyographic analysis of traditional and nontraditional abdominal exercises: implications for rehabilitation and training. *Phys Ther* 2006;86(5):656-671. [PubMed](https://pubmed.ncbi.nlm.nih.gov/16649890/). Abstract read. PubMed lists no DOI for it.

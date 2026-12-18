@@ -1,31 +1,89 @@
-# Push-up
+# Push-up (bodyweight)
+
+## Sources
+- [Push-Up, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/push-up): hands slightly wider than shoulder width, under or just outside the shoulders, feet together or hip width, straight line head to heels with a neutral spine, elbows about 45 degrees from the body, lower until the chest nearly touches the floor or the elbows reach about 90 degrees; faults: sagging hips, flared elbows, partial range, jerky reps. Primary: pectoralis major and triceps; secondary anterior deltoid, serratus anterior.
+- [Perfecting the Push-up for All Levels, ACE (P. McCall)](https://www.acefitness.org/resources/pros/expert-articles/7265/perfecting-the-push-up-for-all-levels/): high plank, legs hip width, hands a little wider than shoulder width with fingers forward, elbows rotated to point back towards the feet, trunk and hips stable so the body moves as one lever, glutes and thighs squeezed. Prime movers: pectorals, deltoids, triceps.
+- [Selective Activation of Shoulder, Trunk, and Arm Muscles: push-up variants, Marcolin et al., J Athl Train 2015 (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4732391): standard push-up with hands under the shoulders at acromion width, rigid posture with trunk and legs aligned, looking ahead; narrow hands raise triceps and pectoral activity.
+- [Kinematic Analysis of Four Plyometric Push-Up Variations, Moore et al., Int J Exerc Sci 2012 (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4738879): self-selected hand separation was about 0.52 to 0.55 m; start from fully extended elbows with a straight torso.
+
+## Where sources disagree
+- Hand width: under the shoulders at shoulder width (Marcolin) versus slightly wider (NASM, ACE). Chosen: slightly wider than shoulder width, hands under or just outside the shoulders.
+- Lockout: NASM says do not fully lock the elbows; ACE and Moore start from fully extended elbows. Chosen: straight but not forced, 160 to 180.
+- Depth: chest nearly touching the floor (NASM, common standard) versus elbows at 90 (NASM alternative). Chosen: chest a fist or less from the floor, elbows about 70 to 100.
+
+## Start position
+- High plank on hands and toes. Body straight from head to heels: knees and hips 165 to 180.
+- Trunk about +65 to +82 from vertical (head higher than feet).
+- Arms vertical under the shoulders, elbows straight. Head neutral, eyes to the floor just ahead of the hands.
+
+## End position
+- Body still one straight line, chest just above the floor (trunk about +78 to +90).
+- Elbows bent about 70 to 100, tucked about 45 degrees from the body, forearms near vertical.
+- Upper arm close to the trunk line in side view.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 10: shows the straight body line, sagging or piking hips, elbow depth and the forearm staying vertical. A little elevation stops the far arm hiding behind the near one.
+
+## Common faults
+- Hips sagging (lumbar extension) or piking up.
+- Head dropping or craning up.
+- Elbows flared to 90 degrees from the body; hands far forward of the shoulders.
+- Half-depth reps; shoulders shrugged to the ears.
+
+## Primary muscles
+pectorals, triceps, anterior deltoid
+
+## Confidence
+High for posture and depth; trunk and shoulder numbers are derived from body geometry (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Body line, hip sag and elbow depth are sagittal; slight elevation separates the two arms."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["pectorals", "triceps", "anterior deltoid"],
+  "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [65, 82], "elbow": [160, 180], "shoulder": [55, 85], "spine": "neutral"},
+  "end": {"knee": [165, 180], "hip": [165, 180], "trunk": [78, 90], "elbow": [70, 100], "shoulder": [5, 40], "spine": "neutral"},
+  "confidence": "high",
+  "coach_to_check": ["trunk ranges", "shoulder ranges"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `push-up`. Bodies: male and female.
 Evidence: written guidance (ACE, read on 17 December 2026). Cogley 2005 and Suprak 2011 measured muscle activity and load at set hand positions, and give no joint angles.
 
-## Positions
+### Positions
 
 - **Start:** hands flat on the floor about shoulder width apart, shoulders over the hands, arms straight. Body in one line from head to heels, on the toes, legs straight.
 - **Descent:** the body lowers as one piece. Elbows bend back at about 50° from the body.
 - **Bottom:** chest just off the floor (5 cm in the clip). No sag at the hips, no pike.
 - **Press:** push the floor away until the arms are straight. Hips stay level with the shoulders.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands and toes do not move. The shoulders travel down and slightly forward of the hands, then back.
 
-## Tempo
+### Tempo
 
 1.6 s down, 0.2 s at the bottom, 1.1 s up, 0.4 s at the top. Loop 3.3 s. Every move eases in and out. Lowering is never faster than lifting.
 
-## Breathing cue points
+### Breathing cue points
 
 - In on the way down (frame 0 to 1.6 s).
 - Out on the press (from 1.8 s).
 
 The general rule in the NSCA text: breathe out through the hardest part of the lift and in on the way back.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Hips sagging.
 - Hips piking up.
@@ -33,17 +91,17 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 - Half reps.
 - Elbows flared straight out at 90°.
 
-## On these characters
+### On these characters
 
 ACE has the feet together and allows the elbows to flare. The clip has the feet hip width apart and the elbows at 50°, which ACE gives as the variation that is easier on the shoulders. ACE lowers until the chest or chin touches the mat. The clip stops 5 cm short so that nothing passes through the floor. Hand width is 1.4 times the distance between the shoulder joints, which is about the width of the shoulders.
 
-## Still pose guides
+### Still pose guides
 
 - **Camera:** side (azimuth 90 degrees from the front, elevation 5), orthographic.
 - **Start:** arms straight, frame 0 of the clip. **End:** the bottom, frame 51.
 - One camera frames both poses, so the two images line up exactly. Made by `tools/pose_stills.py`; files in `out/stills-pilot/guides/push-up-<body>-<start|end>.png`.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
@@ -72,7 +130,7 @@ Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ACE Exercise Library: push-up. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/)
 - Cogley RM, Archambault TA, Fibeger JF, Koverman MM, Youdas JW, Hollman JH. Comparison of muscle activation using various hand positions during the push-up exercise. *J Strength Cond Res* 2005;19(3):628-633. [PubMed](https://pubmed.ncbi.nlm.nih.gov/16095413/), doi:[10.1519/15094.1](https://doi.org/10.1519/15094.1)

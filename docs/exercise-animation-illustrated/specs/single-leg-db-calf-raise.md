@@ -1,33 +1,148 @@
 # Single-leg dumbbell calf raise
 
+## Sources
+- [Get Stronger Calves With These 5 Exercises, ACE](https://www.acefitness.org/resources/pros/expert-articles/5771/get-stronger-calves-with-these-5-exercises/): single-leg stepped heel raise, ball of the foot secure on the step, heel lowered below the step edge, knee straight throughout, rise as high as possible.
+- [Standing Calf Raises (Wall), ACE Exercise Library](https://acefitness.org/resources/everyone/exercise-library/73/standing-calf-raises-wall): hand support on a wall, knees straight, feet not rotated, single-leg version by bending the other knee to lift that foot.
+- [Reliability of a heel-rise test compared with goniometry for ankle plantarflexion, PMC5808010](https://pmc.ncbi.nlm.nih.gov/articles/PMC5808010): single-leg heel rise with the stance knee extended, fingertips on the wall, standing tall; active plantarflexion range about 63 to 67 degrees non-weight-bearing; heel rise height about 9 cm.
+- [2023 study, Triceps surae hypertrophy is greater after standing versus seated calf-raise training, Frontiers in Physiology](https://www.frontiersin.org/articles/10.3389/fphys.2023.1272106/full): standing calf raise with the knee straight (0 degrees), ankle from 20 degrees dorsiflexion to 30 degrees plantarflexion; standing loads the gastrocnemius more.
+
+## Where sources disagree
+- Support and dumbbell hand: some guides hold the dumbbell on the working side, others on the opposite side; all use a hand on a wall or rack. Chosen: dumbbell in the hand on the working side, other hand lightly on a support.
+- Knee: "straight" (ACE) vs "straight but not locked" (gym guides). Chosen: straight, soft lock allowed (165 to 180).
+
+## Start position
+- Ball of the working foot on the edge of a step, heel hanging off and lowered below the step: foot about 15 to 20 degrees dorsiflexed.
+- Working knee straight, hip extended, trunk upright. Free leg bent at the knee with the foot tucked behind the working ankle.
+- Dumbbell hanging at arm's length at the side. Other hand on a wall or rack.
+- The shin stays close to vertical: the stretch comes from the foot angle, not from leaning.
+- Spine neutral, head neutral, eyes forward.
+
+## End position
+- Up on the ball of the foot as high as possible: heel well above the step, foot about 25 to 35 degrees plantarflexed (coach to check).
+- Knee still straight, body tall, no lean forward or hip bend. Dumbbell still hanging at the side.
+
+## Middle position (if needed)
+Not needed. Optional: the flat-foot neutral position, only if the stretched start would read as a fault.
+
+## Camera
+Side view (azimuth 90, elevation 0) from the working-leg side. The foot angle and heel height relative to the step are only readable side-on, and eye level shows the step edge clearly.
+
+## Common faults
+- Bending the working knee (turns it into a soleus-dominant or squat-like move).
+- Leaning the body forward or bending at the hips to rise.
+- Ball of the foot slipping off the step; ankle rolling out onto the little toe.
+- Short range: heel never below the step or not rising fully.
+- Pulling up with the supporting hand.
+
+## Primary muscles
+calves
+
+## Confidence
+Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle) stays near vertical in both stills; the foot angles above come from the Frontiers study (20 dorsiflexion to 30 plantarflexion) and are not checked by the current keys.
+
+```pose-rules
+{
+  "camera": {
+    "view": "side",
+    "azimuth": 90,
+    "elevation": 0,
+    "why": "The heel drop and rise relative to the step edge only read side-on."
+  },
+  "symmetric": false,
+  "middle": false,
+  "muscles": [
+    "calves"
+  ],
+  "start": {
+    "standing": true,
+    "knee": [
+      165,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "ankle": [
+      -5,
+      10
+    ],
+    "spine": "neutral"
+  },
+  "end": {
+    "standing": true,
+    "knee": [
+      165,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "ankle": [
+      -5,
+      10
+    ],
+    "spine": "neutral"
+  },
+  "confidence": "medium",
+  "coach_to_check": [
+    "foot angle start about 15 to 20 degrees dorsiflexion, end about 25 to 35 plantarflexion (not a checker key)",
+    "shin angle -5 to 10 in both stills"
+  ],
+  "sides": {
+    "leg": "l",
+    "arm": "l"
+  }
+}
+```
+
+## Integration notes
+
+- The left leg works and the left hand holds the dumbbell; the right hand holds a support and the right foot is off the floor.
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `single-leg-db-calf-raise`. Bodies: male and female.
 Evidence: four written guides (PureGym, REP Fitness, Life Time and ACE, read on 18 December 2026). StrengthLog and Healthline returned 404 and Hevy refused the request (403).
 
-## Positions
+### Positions
 
 - **Start (bottom):** the ball of the working foot on the edge of a step (PureGym, Life Time), the heel dropped below the step for range (PureGym). A dumbbell in the hand on the working side (REP), the other hand holding a wall or a rack for balance (REP, Life Time). The free knee bent, the foot lifted (ACE; PureGym crosses it behind the working ankle).
 - **Top:** up on the ball of the foot as high as it goes (PureGym, Life Time), a pause (PureGym; ACE: briefly; REP: a beat).
 - **Down:** slowly (Life Time, ACE), 2 to 3 seconds (REP), no bouncing (REP).
 
-## Bar or hand path
+### Bar or hand path
 
 The dumbbell hangs at the side and rises and falls with the body. The balancing hand stays on the upright.
 
-## Tempo
+### Tempo
 
 1.0 s up, 0.6 s held, 2.5 s down, 0.5 s at the bottom. Loop 4.6 s. REP gives 2 to 3 seconds down.
 
-## Breathing cue points
+### Breathing cue points
 
 Out on the way up and in on the way down (ACE, for the wall calf raise).
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Bouncing at the bottom (REP): a half-second stop in the stretch.
 - Swaying (Life Time): the body stays upright, hip over the ankle, the other hand on the upright.
 - Turning the foot in or out (ACE treats that as a variation): the foot points straight ahead.
 
-## On these characters
+### On these characters
 
 - **How far.** Neither source gives an angle. As in the machine calf raise, the ankle goes from 20 degrees below a right angle to 25 above it (Kassiano 2023’s range, used for `calf-raise`).
 - **The support.** Drawn as a single upright, the rack’s, held at about chest height. A wall would do the same job.
@@ -35,7 +150,7 @@ Out on the way up and in on the way down (ACE, for the wall calf raise).
 - **Weight.** One dumbbell, on the working side (REP). Another guide found in the search puts it in the other hand for counterbalance; the sources disagree.
 - **The dumbbell** hangs a little out from the side, 2 cm clear of the hip and leg all the way.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
@@ -66,7 +181,7 @@ Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.2 (step in foot, frame 0) | 0.3 (step in foot, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - PureGym. Single leg calf raises. [puregym.com/exercises/legs/calf-exercises/single-leg-calf-raises](https://www.puregym.com/exercises/legs/calf-exercises/single-leg-calf-raises/). Read 18 December 2026.
 - REP Fitness. Dumbbell calf raises. [uk.repfitness.com/blogs/training/dumbbell-calf-raises](https://uk.repfitness.com/blogs/training/dumbbell-calf-raises). Read 18 December 2026.

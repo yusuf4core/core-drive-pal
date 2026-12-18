@@ -1,29 +1,85 @@
 # Kneeling cable crunch
 
+## Sources
+- [Cable Crunch, StrengthLog](https://www.strengthlog.com/cable-crunch/): rope on the high pulley, kneel a few feet away facing the stack, hold the rope ends either side of the head throughout, bend the upper body forward by contracting the abs; primary abs, secondary obliques.
+- [Standing Crunch (cable), ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/331/standing-crunch): high pulley, rope ends beside the ears, elbows tucked in front of the body, draw the navel in and roll the rib cage down against the pull of the cable, return slowly. Used for the spinal flexion cue and hand position (standing variant of the same movement).
+- [Cable Crunch, BarBend](https://barbend.com/cable-crunch/): kneel hip to shoulder width, rope held as at the top of a hammer curl, exhale and curl the spine as far as possible towards the floor, keep the hips stable; faults: too heavy (arms, traps, back take over) and momentum; primary rectus abdominis.
+
+Note: no ACE, NASM, NSCA or peer-reviewed page for the kneeling version was found, and ExRx refused automated access. This file rests on two coaching sources and an ACE standing variant.
+
+## Where sources disagree
+- Facing the stack or away: BarBend allows either; StrengthLog and most coaching cues face the stack. Chosen: facing the stack, rope over the head.
+- Rope position: beside the head (StrengthLog, ACE) or across the upper back like a hammer curl (BarBend). Chosen: hands beside the head or ears, elbows pointing down and forward.
+- Hip movement: BarBend says keep the hips stable; some coaches let the hips drift back a little. Chosen: hips stay roughly over the knees, movement comes from rounding the spine.
+
+## Start position
+Kneeling on both knees (pad under them), knees about hip width, shins flat on the floor behind. Thighs near vertical, hips over or slightly behind the knees. Rope held with the hands beside the head, elbows bent and pointing down in front of the body. Trunk upright to slightly forward, spine neutral with a little tension on the cable. Head in line with the trunk.
+
+## End position
+Spine rounded (flexed): rib cage pulled down towards the pelvis, elbows travel down towards the mid-thighs. Hands stay fixed beside the head, arm angles unchanged. Hips move little: the trunk tilts forward mainly by spinal flexion. Head follows the curve, chin slightly tucked, eyes towards the floor.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, near eye level: azimuth 90, elevation 5. Spinal flexion, hips staying over the knees and fixed hands are all sagittal plane.
+
+## Common faults
+- Sitting back onto the heels (hip flexion instead of spinal flexion).
+- Pulling with the arms: elbows straightening or hands leaving the head.
+- Flat back at the end (a hinge, not a crunch).
+- Hips far behind the knees at the start.
+- Neck cranked forward independent of the trunk.
+
+## Primary muscles
+abdominals, obliques
+
+## Confidence
+Low to medium. The movement description agrees across sources, but no source gives angles. All numbers are geometry estimates from the described positions.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Spinal flexion, hip position over the knees and the fixed rope position are all in the sagittal plane."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["abdominals", "obliques"],
+  "start": {"knee": [75, 110], "hip": [145, 180], "trunk": [0, 30], "elbow": [30, 80], "spine": "neutral"},
+  "end": {"knee": [75, 110], "hip": [95, 140], "trunk": [45, 85], "elbow": [30, 80], "spine": "flexed"},
+  "confidence": "low",
+  "coach_to_check": ["all angle ranges (no sourced numbers)", "how much hip drift back is acceptable", "shoulder angle not ruled: hands beside the head with elbows down and forward"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `cable-crunch`. Bodies: male and female.
 Evidence: four written how-to guides (Breaking Muscle, REP Fitness, GymNation and ATHLEAN-X, read on 18 December 2026). They disagree on where the hands go and how far down to curl. There is no measured study of this exercise in PubMed (a search for the cable crunch and the kneeling crunch with electromyography found none). No source gives a joint angle.
 
-## Positions
+### Positions
 
 - **Start (top):** kneeling tall on a mat, facing a high pulley with the rope attachment. Thighs upright, hips over the knees, the tops of the feet flat on the mat behind. The trunk a little forward of upright (8 degrees in the clip). The hands hold the rope together in front of the forehead, knuckles almost touching, the rope’s ends hanging below the fists.
 - **Bottom:** the spine curls down, the ribs drawn towards the pelvis, until the elbows are near the top of the thighs (8 cm above the hip joints for him, 5 cm for her). The hips stay where they are.
 - **Return:** the spine uncurls under control to the start, without the cable pulling the body upright.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands stay in front of the forehead all the way: they move only because the head moves. The curl is all in the spine and neck. The pelvis keeps the start’s tilt (0.0 degrees of change in the clip), so the hips do not hinge and do not move back. The cable runs from the knot of the rope, just above the hands, to the pulley.
 
-## Tempo
+### Tempo
 
 1.5 s curling down, 0.5 s held, 2.0 s back up, 0.4 s at the top. Loop 4.4 s. Every move eases in and out.
 ATHLEAN-X gives about two seconds down, a pause and two seconds up. Breaking Muscle gives two to three seconds for the return and one for the curl. The clip sits between them: the return is the slower half.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out as the spine curls down (0 to 1.5 s). Breaking Muscle, REP Fitness, GymNation and ATHLEAN-X all say this.
 - In on the way back up (2.0 to 4.0 s). Breaking Muscle, REP Fitness and ATHLEAN-X say this.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Turning it into a hip hinge: the hips stay locked over the knees (ATHLEAN-X, REP Fitness, GymNation, Breaking Muscle).
 - Sitting back onto the heels (Breaking Muscle, GymNation).
@@ -31,7 +87,7 @@ ATHLEAN-X gives about two seconds down, a pause and two seconds up. Breaking Mus
 - The rope drifting away from the head (GymNation).
 - Letting the cable snap the body back upright: the return is the slower half (ATHLEAN-X).
 
-## On these characters
+### On these characters
 
 - **Where the hands go.** The sources disagree: in front of the forehead with the knuckles touching (Breaking Muscle), by the temples (ATHLEAN-X, GymNation), or behind the head by the ears (REP Fitness). The first build held the rope by the temples. The strands then ran from the hands past both sides of the head to the knot, and as the head bowed they swept through it whatever the rope length or hand width. Breaking Muscle’s hold keeps the rope in front of the face. **This is for the coach.**
 - **How far down.** Elbows to the thighs (Breaking Muscle, REP Fitness) or towards the waist (GymNation). With the hips fixed and the thighs upright, the clip curls the spine 70 degrees and the elbows finish 5 to 8 cm above the hip joints: near the top of the thighs, not on them. Further needs the hips to hinge, which every source says not to do.
@@ -41,7 +97,7 @@ ATHLEAN-X gives about two seconds down, a pause and two seconds up. Breaking Mus
 - **Kneeling.** On a mat, knees under the hips, shins along the mat, the feet pointed with the tops of the shoes on the mat. No source says what to do with the feet. Athlean-X suggests a pad under the knees.
 - **Weight.** Every source says to use less than feels natural, and GymNation names too much weight as the most common error. The clip shows no weight stack moving.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
@@ -69,7 +125,7 @@ Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.3 (leg in mat, frame 0) | 0.3 (leg in mat, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Breaking Muscle. Cable crunch. [breakingmuscle.com/cable-crunch](https://breakingmuscle.com/cable-crunch/). Read 18 December 2026.
 - REP Fitness. Cable crunches. [repfitness.com/blogs/training/cable-crunches](https://repfitness.com/blogs/training/cable-crunches). Read 18 December 2026.

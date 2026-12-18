@@ -1,12 +1,73 @@
 # Standing calf raise (machine)
 
+## Sources
+- [Calf Raise, ACE Exercise Library (weight machine)](https://acefitness.org/resources/everyone/exercise-library/294/calf-raise): ball of the foot on the platform, legs kept straight throughout, press through the toes as far as possible, return slowly; target calves.
+- [Standing calf raise, ACE Exercise Library (bodyweight version; ACE serves it at this URL despite the slug)](https://www.acefitness.org/resources/everyone/exercise-library/73/glute-bridge): feet hip-width and facing forward, knees extended, feet not rotating, brief hold at the top, slow lowering; names the gastrocnemius.
+- [Leg Press Calf Raise, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/leg-press-calf-raise): forefeet on the platform with heels hanging off, feet about hip-width, knees not bending, full plantarflexion at the top, full dorsiflexion lowering for stretch, avoid partial reps; gastrocnemius primary, soleus assists.
+- [Past-failure partials vs initial partials for calf hypertrophy, Larsen et al. 2025 (PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12375417/): standing straight-leg calf raise in a Smith machine on a step, knee extended; goniometer-measured full range about 31 degrees dorsiflexion to about 34 degrees plantarflexion (0 = foot at 90 degrees to the tibia); pause in the stretched position.
+
+## Where sources disagree
+- Bottom: NASM's steps stop just short of full heel drop, its FAQ and the PMC study use full dorsiflexion with a pause. Chosen: full stretch, heels clearly below the platform (about 20 to 30 degrees dorsiflexion).
+- Knees: all say straight; none allow a bend. Chosen: knee 170 to 180 (soft, not hyperextended).
+- Foot angle: ACE offers toes in or out as variations; standard is feet parallel, hip-width.
+
+## Start position
+- Standing on the machine's step with the balls of the feet on the edge, feet hip-width and parallel, shoulder pads on top of the shoulders, hands on the handles.
+- Body tall: knee and hip at least 170, trunk within 5 of vertical, neutral spine, head neutral, eyes forward.
+- Heels lowered below the step into a full stretch: foot about 20 to 30 degrees of dorsiflexion past neutral. Because the knee stays straight and the body stays upright, the shin stays near vertical (shin angle about -5 to 10); the movement is the foot pivoting, so the checker should read heel height, not shin angle.
+
+## End position
+- Same straight body: knee and hip at least 170, trunk within 5 of vertical.
+- Up on the balls of the feet in full plantarflexion, about 25 to 35 degrees past neutral; heels well above the step. Ankles do not roll out; weight through the big and second toes.
+- The whole body rises in one piece (the shoulder pad and load move straight up).
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side, azimuth 90, elevation 0. Only the side shows heel drop below the step, full rise on the toes and straight knees. Eye-level elevation keeps the step edge and heel height readable.
+
+## Common faults
+- Bent knees (turns it into a seated-style soleus raise, or a knee dip to bounce the weight).
+- Half reps: heels never dropping below the step, or not rising fully.
+- Leaning forward at the hips or bending the trunk to move the pads.
+- Ankles rolling outward (weight on the little toes) or feet turned out a lot.
+- Heels on the step with toes hanging (wrong foot placement).
+
+## Primary muscles
+calves
+
+## Confidence
+High for posture and range; ankle convention note below.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 0, "why": "Only the side shows heel drop below the step, the full rise and straight knees."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["calves"],
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
+            "ankle": [-5, 10]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
+          "ankle": [-10, 5]},
+  "confidence": "high",
+  "coach_to_check": ["shin angle stays near vertical, so heel height is the real check: about 20 to 30 deg dorsiflexion (heel below toes) at the start and 25 to 35 deg plantarflexion at the end, from the PMC goniometer data", "shin angle ranges are geometry, not sourced numbers"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `calf-raise`. Library id: `calf-raise`. Bodies: male and female.
 Evidence: one measured range (Kassiano 2023, abstract only, on a leg-press machine, not standing) and one written
 description of the machine version (Liftosaur, a commercial app’s exercise page). ExRx and Muscle & Strength have
 pages for this exercise but refuse automated reading, and ACE and NASM have no page for the machine version that I
 could find. This is the thinnest evidence of any spec so far.
 
-## Positions
+### Positions
 
 - **Start (the stretch):** balls of the feet on the edge of the block, hip-width, toes forward, heels hanging below
   the block. Shoulders under the pads, hands on the handles. Knees straight but not locked. Body upright.
@@ -14,11 +75,11 @@ could find. This is the thinnest evidence of any spec so far.
 - **Top:** a short pause, up on the balls of the feet.
 - **Lower:** slowly, under control, until the heels are below the block again. A short pause. No bounce.
 
-## Bar or hand path
+### Bar or hand path
 
 The body and the pads travel straight up and down, about 10 cm on these characters. The hands ride with the pads.
 
-## Ankle range
+### Ankle range
 
 Kassiano 2023 defines the full range as 25° either side of a right angle between foot and shin (-25° stretched,
 +25° raised). The clip goes from 20° below to 25° above. The 20° is mine: standing on a block with straight knees, few
@@ -26,12 +87,12 @@ people reach 25° of stretch, and Wikipedia notes the straight knee is what stre
 study found training in the stretched half built more muscle than the full range. That is a programming question and
 the clip shows the full range.
 
-## Tempo
+### Tempo
 
 1.0 s up, 0.6 s at the top, 2.0 s down, 0.5 s in the stretch. Loop 4.1 s. Every move eases in and out. Lowering is
 never faster than lifting. No source gives a tempo: Liftosaur says only “controlled”, with a brief hold at the top.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out on the way up.
 - In on the way down.
@@ -39,19 +100,19 @@ never faster than lifting. No source gives a tempo: Liftosaur says only “contr
 No source gives breathing for this exercise. This is the general rule in the NSCA text: breathe out through the
 hardest part of the lift and in on the way back.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Bouncing out of the bottom.
 - Cutting the range short, at the top or the bottom.
 - Bending and straightening the knees to help.
 
-## On these characters
+### On these characters
 
 The machine is a plain one in the kit’s style: a block, a column behind, and a yoke with two shoulder pads and two
 handles that rides up and down with the shoulders. No real machine was copied. Where the hands go is not in any
 source I could read: handles in front of the pads are common on these machines, and it keeps the arms out of the way.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
@@ -80,7 +141,7 @@ Written by `tools/spec_checks.py`. male: 20 of 20 pass, female: 20 of 20 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.2 (block in foot, frame 0) | 0.4 (block in foot, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - Kassiano W, Costa B, Kunevaliki G, et al. Greater gastrocnemius muscle hypertrophy after partial range of motion training performed at long muscle lengths. *J Strength Cond Res* 2023;37(9):1746-1753. Found through PubMed, abstract only. [DOI](https://doi.org/10.1519/JSC.0000000000004460)
 - Liftosaur. [Leverage machine standing calf raise](https://liftosaur.com/exercises/leverage-machine-standing-calf-raise). Shoulders under the pads, feet hip-width with the balls of the feet on the edge, legs straight but not locked, heels as high as possible with a brief hold, then below the platform, no bouncing.

@@ -1,0 +1,53 @@
+"""My integration choices on top of the researched pose-rules (the research agents could not see the clips): which
+limbs work in a one-sided exercise, and anything else recorded here with its reason. Applied to specs/<clip>.md and
+noted in the spec under "Integration notes".
+
+    python3 tools/spec_integrate.py
+"""
+import json
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# clip -> (changes to the pose-rules, the note recorded in the spec)
+CHANGES = {
+    "bw-single-leg-rdl": ({"sides": {"leg": "l"}}, "The clip stands on the left leg: leg ranges are for the left."),
+    "single-leg-rdl": ({"sides": {"leg": "l"}}, "The clip stands on the left leg: leg ranges are for the left."),
+    "curtsy-lunge": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
+    "forward-lunge": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
+    "reverse-lunge": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
+    "split-squat": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
+    "dead-bug": ({"sides": {"leg": "l", "arm": "r"}},
+                 "The clip reaches the left leg and the right arm: ranges are for those limbs."),
+    "single-arm-db-row": ({"sides": {"leg": "r", "arm": "l"}},
+                          "The left arm rows; the right knee is on the bench (the knee range is for it)."),
+    "single-leg-bridge": ({"sides": {"leg": "r"}}, "The right leg works; the left is held straight."),
+    "single-leg-db-calf-raise": ({"sides": {"leg": "l", "arm": "l"}},
+                                 "The left leg works and the left hand holds the dumbbell; the right hand holds a "
+                                 "support and the right foot is off the floor."),
+    "sissy-squat": ({"symmetric": "legs"}, "One hand holds the support, so only the legs are checked as a pair."),
+}
+
+
+def apply(clip, change, note):
+    path = os.path.join(ROOT, "specs", f"{clip}.md")
+    s = open(path).read()
+    m = re.search(r"```pose-rules\n(.*?)\n```", s, re.S)
+    rules = json.loads(m.group(1))
+    rules.update(change)
+    s = s[:m.start(1)] + json.dumps(rules, indent=2) + s[m.end(1):]
+    head = "## Integration notes"
+    line = f"- {note}"
+    if head not in s:
+        s = s.replace("## Independent review", f"{head}\n\n{line}\n\n## Independent review", 1)
+    elif line not in s:
+        s = s.replace(head + "\n\n", f"{head}\n\n{line}\n", 1)
+    open(path, "w").write(s)
+
+
+if __name__ == "__main__":
+    for clip, (change, note) in CHANGES.items():
+        if os.path.exists(os.path.join(ROOT, "specs", f"{clip}.md")):
+            apply(clip, change, note)
+            print("INTEGRATED", clip)

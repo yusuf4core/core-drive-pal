@@ -1,42 +1,98 @@
 # Cable Pallof press
 
+## Sources
+- [Standing Anti-rotation Press, ACE Exercise Library](https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/332/standing-anti-rotation-press): feet about hip width, knees slightly bent, hips level, pulley at about chest height directly to one side; handle in both hands at the chest with the elbows close to the sides; press straight out in front of the chest, hold 2 to 3 seconds, return; back straight and tall.
+- [Core Development Through the Use of Sled Training, NSCA Personal Training Quarterly 4.2 (King)](https://www.nsca.com/contentassets/79bfa916ec694b10a4ae3bcc79f19476/ptq-4.2.9-core-development-through-the-use-of-sled-training.pdf): Pallof press is an anti-rotation movement; feet under the hips, knees slightly flexed, core braced, straps in the centre of the chest with the arms fully extended; serape effect links obliques, serratus and rhomboids.
+- [Stephens et al. 2021, Anti-rotational and rotational abdominal exercises and the concurrent muscle activation, Int J Exerc Sci Conf Proc (Gonzaga)](https://digitalcommons.wku.edu/ijesab/vol8/iss9/12): EMG of rectus abdominis, internal and external obliques and erector spinae during anti-rotation Pallof press holds; obliques significantly involved; pilot study of four.
+- [Exercise of the month: Pallof press, University of Hertfordshire (Performance Herts)](https://performanceherts.co.uk/news-exercise-of-the-month-1297): cable or band parallel to the arms, handle in the centre of the chest, torso facing forward, press out and return; faults: too heavy so the torso rotates and the low back rounds, shoulders raised.
+
+## Where sources disagree
+- Cable height: ACE and Herts use chest height; some coaching uses shoulder height. Chosen: chest height, so the cable runs level with the hands.
+- Stance: ACE hip width; NSCA feet under the hips; some coaches use wider. Chosen: hip to shoulder width, knees soft.
+- Hold or press reps: ACE holds 2 to 3 seconds at extension; Herts presses and returns. Either way the end still is the arms extended.
+
+## Start position
+Standing side-on to a cable stack set at chest height, a step or two away so the cable is under tension. Feet hip to shoulder width, knees slightly bent, hips and shoulders square to the front (not turned towards the stack). Both hands clasped on the handle at the centre of the chest, elbows bent and close to the ribs. Trunk vertical, neutral spine, core braced, head neutral, eyes forward.
+
+## End position
+Arms pressed straight out in front of the chest at chest height, elbows straight or nearly straight, hands on the midline of the body. Trunk, hips and shoulders still square to the front, no rotation or lean towards the stack. Legs unchanged.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Front three-quarter, slightly above, from the side away from the stack: azimuth 45, elevation 15. A front view foreshortens the arms; a side view hides whether the torso stays square. Forty-five degrees with a little height shows arm extension, the square hips and shoulders, and the cable line to the side.
+
+## Common faults
+- Torso or hips rotating towards the stack.
+- Leaning sideways away from or towards the cable.
+- Hands drifting off the midline towards the stack.
+- Shrugged shoulders, arms pressed up above chest height.
+- Locked knees or a deep squat.
+- Low back rounded or arched.
+
+## Primary muscles
+obliques, abdominals
+
+## Confidence
+Medium. Positions are consistent across sources. Arm angle ranges are geometry from the described hand positions; no source gives angles.
+
+```pose-rules
+{
+  "camera": {"view": "front three-quarter, from the side away from the stack", "azimuth": 45, "elevation": 15, "why": "Shows arm extension without foreshortening, the square hips and shoulders, and the cable line to the side."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["obliques", "abdominals"],
+  "start": {"standing": true, "knee": [155, 180], "hip": [160, 180], "trunk": [-5, 5], "elbow": [35, 85], "shoulder": [5, 45], "spine": "neutral"},
+  "end": {"standing": true, "knee": [155, 180], "hip": [160, 180], "trunk": [-5, 5], "elbow": [160, 180], "shoulder": [75, 100], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["elbow and shoulder ranges (derived from hands at the chest and arms straight out at chest height)", "knee lower limit 155 for a soft knee", "symmetric is true for the limbs, but the cable acts from one side: the trunk must not rotate"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `pallof-press`. Bodies: male and female.
 Evidence: two written guides (StrengthLog and BarBend, read on 18 December 2026). PureGym returned 404; ACE’s
 library has no Pallof press.
 
-## Positions
+### Positions
 
 - **Start:** standing side-on to a cable machine (both), the handle on the cable at chest height (both), feet hip width (StrengthLog), knees slightly bent (both), chest up (BarBend), the handle in both hands at the chest (both).
 - **Pressed:** the arms straight out in front of the chest (both), held briefly (StrengthLog).
 - **Return:** back to the chest under control (both).
 - Throughout: the torso and hips do not turn (both), the shoulders stay back (BarBend), and the handle does not drift towards the machine (BarBend).
 
-## Bar or hand path
+### Bar or hand path
 
 Straight out from the chest and back, square to the cable, which runs level from the machine on the left.
 
-## Tempo
+### Tempo
 
 1.0 s out, 1.2 s held, 1.4 s back, 0.4 s at the chest. Loop 4.0 s. BarBend: a very slow, controlled tempo; neither gives counts.
 
-## Breathing cue points
+### Breathing cue points
 
 Neither source gives one.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Torso or hips turning (both): shoulders and hips move less than 1 cm.
 - Pressing towards the machine (BarBend): the handle stays within 2 cm of the body’s middle line.
 - Shoulders slouching forward (BarBend): the collarbones are held at rest instead of following the arms.
 
-## On these characters
+### On these characters
 
 - **Kit:** one tower of the cable station, side-on, its pulley at mid-chest height, 1 m to the left. A single upright handle.
 - **Both hands on the handle, one above the other,** palms facing it from either side. BarBend describes interlocked fingers on a band; a stacked grip on a handle reads more clearly.
 - **The handle leans forward a little once pressed out** (by the forearms’ mean slope, about 15 degrees) so it lies square across both palms; held upright, it ran into the lower palm.
 - Stands 1 m from the machine; neither source gives a distance (BarBend: far enough for tension, not so far that form breaks).
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 14 of 14 pass, female: 14 of 14 pass.
@@ -59,7 +115,7 @@ Written by `tools/spec_checks.py`. male: 14 of 14 pass, female: 14 of 14 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - StrengthLog. Pallof press. [strengthlog.com/pallof-press](https://www.strengthlog.com/pallof-press/). Read 18 December 2026.
 - BarBend. Pallof press. [barbend.com/pallof-press](https://barbend.com/pallof-press/). Read 18 December 2026.

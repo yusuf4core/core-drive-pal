@@ -1,39 +1,95 @@
-# Reverse curl (standing, straight bar, palms down)
+# Barbell reverse curl
+
+## Sources
+- [Barbell reverse curl, Weight Training Guide](https://weighttraining.guide/exercises/barbell-reverse-curl/): stand with a shoulder-width overhand grip, elbows at the sides, curl until the forearms are nearly vertical, lower under control, keep the body still, no swinging. Target: brachioradialis; synergists: biceps and brachialis; wrist extensors stabilise.
+- [Reverse Barbell Curl, StrengthLog](https://www.strengthlog.com/reverse-barbell-curl/): overhand grip about shoulder width, upper arms at the sides or slightly forward, do not let them travel back, keep tension at the bottom. Primary: biceps; secondary: forearm flexors.
+- [Effect of the shoulder position on the biceps brachii EMG in different dumbbell curls, Oliveira et al., J Sports Sci Med 2009 (PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3737788/): standing curl with the arms alongside the body; elbow range about 132 degrees, starting from near full extension (about 20 degrees of flexion). Activity rises towards the top of the concentric phase. Used for the standing posture and elbow range (this study used a supinated grip).
+- [Biceps curl, Wikipedia](https://en.wikipedia.org/wiki/Biceps_curl): reverse curl uses a pronated, shoulder-width grip, elbows tucked and stationary, bar driven to the shoulders; works the forearm muscles more than the biceps. Extra source only.
+
+Note: ExRx and ACE pages could not be loaded (ExRx 403; no ACE reverse curl page found).
+
+## Where sources disagree
+- Primary muscle: brachioradialis (Weight Training Guide, Wikipedia) versus biceps (StrengthLog). The overhand grip puts the biceps at a mechanical disadvantage and the brachioradialis and brachialis do much of the work. Chosen: forearms first, biceps second.
+- Upper arm: strictly at the sides (Weight Training Guide) versus at the sides or slightly forward (StrengthLog). Chosen: at the sides, a little forward drift at the top is acceptable, never backwards.
+
+## Start position
+Standing tall, feet hip width, knees and hips straight, trunk vertical. Barbell held with an overhand (pronated) grip, hands about shoulder width, arms hanging straight, bar resting against the front of the thighs. Wrists straight. Shoulders down and back, head neutral, eyes forward.
+
+## End position
+Elbows bent until the forearms are nearly vertical, bar in front of the upper chest or shoulders, knuckles up, wrists straight (not cocked back or curled). Upper arms still by the sides (or a few degrees forward). Trunk vertical: no leaning back, no hip drive.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Three-quarter side view, azimuth 60, elevation 5. The elbow angle, upper arm staying at the side and any trunk lean read from the side; turning to 60 also shows the overhand grip (backs of the hands and knuckles), which is the one thing that tells this apart from a normal curl.
+
+## Common faults
+- Swinging the bar with the hips or leaning back.
+- Elbows drifting backwards, or the shoulders lifting the bar forwards.
+- Wrists bending back under the load.
+- Partial range (not straightening at the bottom).
+- Using an underhand grip (that is a normal curl).
+
+## Primary muscles
+Forearms, biceps.
+
+## Confidence
+Medium to high. Posture and grip are well agreed; the end elbow range and bar position are partly derived (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 5, "why": "Side information (elbow angle, upper arm at the side, trunk upright) plus enough front to show the overhand grip."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["forearms", "biceps"],
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [0, 15], "load_fwd_cm": [0, 15]},
+  "end": {"knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [30, 65], "shoulder": [0, 25], "load_fwd_cm": [10, 30]},
+  "confidence": "medium",
+  "coach_to_check": ["end elbow [30, 65]: 'forearms nearly vertical', derived from Oliveira et al. supinated curl range", "load_fwd_cm start [0, 15] and end [10, 30]: bar in front of the thighs then the shoulders, not measured"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `reverse-curl`. Bodies: male and female.
 Evidence: written guidance (ACE’s exercise page and an ACE article by Pete McCall, 2015) and measured muscle activity across grips (Coratella 2023, according to PubMed, abstract).
 Builds on `specs/barbell-curl.md`: the same stance, tempo and arm path, with the palms down.
 
-## Positions
+### Positions
 
 - **Start:** standing tall, bar at arm’s length in front of the thighs, palms down, hands about shoulder width apart so hands, elbows and shoulders line up. Elbows soft.
 - **Curl:** the elbows bend and the bar rises towards the shoulders, led by the backs of the hands. The elbows stay down and close to the sides.
 - **Top:** elbows fully bent, bar in front of the shoulders, wrists straight.
 - **Lower:** slowly back to nearly straight arms.
 
-## Bar or hand path
+### Bar or hand path
 
 An arc about the elbows, from the front of the thighs to the front of the shoulders.
 
-## Tempo
+### Tempo
 
 1.0 s up, 0.3 s at the top, 2.0 s down, 0.3 s at the bottom. Loop 3.6 s. Every move eases in and out. Lowering is never faster than lifting. ACE’s page says only to lower slowly. McCall gives 1 to 2 s up and 3 to 4 s down as a harder option, which is slower than the clip.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out on the curl (frame 0 to 1.0 s).
 - In on the way down (1.3 to 3.3 s).
 
 Neither ACE source gives a breathing cue. This is the general rule in the NSCA text, as in the barbell curl spec.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Swinging the trunk to start the bar.
 - Elbows drifting forward or flaring out.
 - Wrists bending back under the bar.
 - Dropping the bar on the way down.
 
-## On these characters
+### On these characters
 
 - **Upper arms forward.** Palms down, the bar sits on the body’s side of the hands, so the arms must swing further forward for it to clear the thighs: 13° forward of vertical on him and 10° to 14° on her, where the palms-up curl has 7° to 9°. The rule (at most 15°) is the barbell curl’s and was not changed. The first build had the elbows 8° bent at the bottom, as the barbell curl does, and failed it at 16° (him) and 19° (her); the clip now starts with the elbows 12° bent, which is inside “arms nearly straight” (at most 15°).
 - **Her elbows are uneven at the bottom:** 8° and 14°. Her arms differ by a millimetre or two and one straight bar runs through both hands. On the first build her left arm ran out of reach and the elbow jumped 11 mm in one frame, which the no-joint-jumps rule caught.
@@ -42,7 +98,7 @@ Neither ACE source gives a breathing cue. This is the general rule in the NSCA t
 - **Straight bar.** McCall allows a straight or an EZ bar. The clip uses the straight bar with the small plates of the barbell curl.
 - **Coratella 2023** measured ten bodybuilders curling with palms up, palms down and a neutral grip. On the way up the biceps worked 19% less with the palms down than with the palms up, and the front of the shoulder a little more. It supports what the exercise changes, not the positions.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
@@ -73,7 +129,7 @@ Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ACE Exercise Library: reverse bicep curl. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/310/reverse-bicep-curl/). Read 17 December 2026.
 - McCall P. How to improve grip strength. ACE, 8 December 2015. [acefitness.org](https://acefitness.org/education-and-resources/professional/expert-articles/5765/how-to-improve-grip-strength). Read 17 December 2026.

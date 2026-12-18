@@ -1,38 +1,93 @@
-# Goblet squat (one dumbbell)
+# Goblet squat
+
+## Sources
+- [Goblet squat, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat): feet about shoulder width, dumbbell held upright in front of the chest, elbows close to the ribs, back straight, lower until the hips drop below the knees, press through both feet.
+- [The goblet squat: a trainer's coaching and programming guide, NASM](https://www.nasm.org/resource-center/blog/training/how-to-perform-goblet-squats): feet hip to shoulder width, toes straight to slightly out, dumbbell vertical against the chest, elbows tucked, chest tall and torso upright (front load counterbalances), knees track over toes, as deep as a neutral spine allows, sit between the knees; faults are forward lean, knees caving, feet turning out, shallow depth, lost brace; quads and glutes primary.
+- [How to do a goblet squat, Human Kinetics (excerpt from Kevin Carr, Prescribing Movement as Medicine)](https://us.humankinetics.com/blogs/excerpt/how-to-do-a-goblet-squat): feet shoulder width or slightly wider, toes straight, weight held tight to the chest, tall chest, lower until the thighs are parallel, elbows come inside the knees at the bottom.
+- [Straub and Powers 2024, A biomechanical review of the squat exercise, Int J Sports Phys Ther (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10987311/): front-loaded squats (front, goblet) are done with a more upright trunk than back squats; parallel depth is about 90 to 110 degrees of knee flexion, deep 110 to 135; trunk and tibia angles similar gives a balanced hip and knee demand.
+
+## Where sources disagree
+- Depth: ACE hips below knees, Human Kinetics thighs parallel, NASM as deep as a neutral spine allows. Chosen: thighs at or just below parallel (knee flexion about 100 to 130, inside angle about 50 to 80).
+- Toes: Human Kinetics and NASM straight ahead (NASM allows slightly out). Chosen: straight to slightly turned out, up to about 15 degrees.
+- Stance: hip to slightly wider than shoulder width; chosen shoulder width.
+
+## Start position
+Standing tall, feet shoulder width, toes forward or slightly out. Knees and hips straight (at least 170), trunk vertical, neutral spine, head level. Dumbbell held vertically against the sternum with both hands cupping the top end, elbows tucked down by the ribs. The load sits a little in front of the chest, in front of the midfoot.
+
+## End position
+Bottom of the squat: thighs at or just below parallel, hips sat down between the knees, knees out over the toes, heels down. Trunk upright, leaning forward only about as much as the shins (about 15 to 40 from vertical), neutral spine, chest up, head level with eyes forward. Elbows between or just inside the knees. Dumbbell still on the chest.
+
+## Camera
+Side view, azimuth 90, elevation 5 (with a small turn, 75 to 80, acceptable to show the elbows inside the knees). The side view is where depth, trunk angle, shin angle and heel contact are judged.
+
+## Common faults
+- Heels lifting, weight on the toes.
+- Excessive forward lean, chest dropping, dumbbell drifting away from the chest.
+- Rounded low back or tail tucking under at the bottom.
+- Knees caving inward.
+- Shallow squat (thighs well above parallel).
+- Elbows flared out, dumbbell held at arm's length.
+
+## Primary muscles
+quadriceps, glutes (adductors assist; abdominals and upper back hold the trunk).
+
+## Confidence
+High for posture, stance and depth. Medium for the exact trunk and ankle ranges (the review is qualitative on trunk angle).
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Depth, trunk lean, shin angle and heel contact are all judged in the sagittal plane."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["quadriceps", "glutes"],
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
+            "load_fwd_cm": [0, 20]},
+  "end": {"knee": [45, 90], "hip": [45, 90], "trunk": [10, 40], "ankle": [20, 45], "spine": "neutral",
+          "load_fwd_cm": [0, 25]},
+  "confidence": "high",
+  "coach_to_check": ["trunk [10, 40] and ankle [20, 45]: from the review's qualitative 'more upright' and trunk roughly parallel to tibia", "load_fwd_cm: the dumbbell is held on the chest, so it sits a little in front of the midfoot rather than over it"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `goblet-squat`. Bodies: male and female.
 Evidence: written guidance (ACE) and a review of squat mechanics (Schoenfeld 2010, abstract only read for this spec).
 
-## Positions
+### Positions
 
 - **Start:** standing tall, feet about shoulder width apart. One dumbbell held upright against the chest in both hands, cupping its top end, elbows down and close to the ribs.
 - **Descent:** hips go back and down as the knees bend. Back straight, chest up, the dumbbell staying on the chest.
 - **Bottom:** hips below the knees.
 - **Ascent:** push back up to standing, the dumbbell still on the chest.
 
-## Bar or hand path
+### Bar or hand path
 
 The dumbbell does not move on the chest: it travels with the trunk. The shoulders stay over the feet all the way.
 
-## Tempo
+### Tempo
 
 2.0 s down, 0.3 s at the bottom, 1.3 s up, 0.5 s standing. Loop 4.1 s. Every move eases in and out. Lowering is never faster than lifting. ACE gives no tempo: this one is the back squat’s.
 
-## Breathing cue points
+### Breathing cue points
 
 - In on the way down (frame 0 to 2.0 s).
 - Out on the way up (2.3 to 3.6 s).
 
 ACE gives no breathing cue for the goblet squat. These are from ACE’s bodyweight squat.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - The back rounding.
 - Elbows flaring out.
 - Heels lifting or feet shifting.
 - Knees caving in.
 
-## On these characters
+### On these characters
 
 - **Depth.** The thighs finish 5° (her) and 7° (him) past level, with the knees bent 125°. That is the least that puts the hip joints below the knee joints: ACE gives no number.
 - **Feet.** The ankles are 0.85 of the shoulder joint width apart (39 cm for him, 30 cm for her), toes turned out 15°. ACE says “shoulder-width”: the first build had the ankles exactly under the shoulder joints, and his thighs then turned too fast as he stood up (431°/s against the 400°/s limit) and his shoulders sat 6.6 cm behind the midfoot against the 6 cm allowed. I narrowed the stance instead of changing either rule. The toe angle is mine.
@@ -44,7 +99,7 @@ ACE gives no breathing cue for the goblet squat. These are from ACE’s bodyweig
 - **Dumbbell.** 1.2 to 1.3 cm off the chest, 3° from the line of the trunk, its top level with the shoulder joints.
 - Schoenfeld 2010 reviews the barbell squat, not the goblet squat. It supports the general points (knees over the toes, heels down, a neutral spine), not the numbers.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
@@ -77,7 +132,7 @@ Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ACE Exercise Library: goblet squat. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat/). Read 17 December 2026.
 - ACE Exercise Library: bodyweight squat (breathing only). [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/). Read 17 December 2026.

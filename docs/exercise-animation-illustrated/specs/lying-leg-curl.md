@@ -1,34 +1,86 @@
-# Lying leg curl
+# Lying leg curl (machine)
+
+## Sources
+- [Lying leg curl, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/lying-leg-curl): lie face down, pad just above the ankles, hips stay on the pad, core braced, hold the handles; curl the heels toward the glutes; return under control stopping just short of full extension; faults are heavy jerky reps, partial range, rushing, hips shifting or rotating; primary hamstrings, secondary calves.
+- [Lying hamstrings curl, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/153/lying-hamstrings-curl/): knee joint lined up with the machine axis, pad on the lower third of the calves (not the heel), brace, do not arch the back; curl until the knees are bent past 90 degrees, the lower legs are vertical, or the pads nearly touch the buttocks; pause, lower slowly.
+- [Maeo et al. 2021, Greater hamstrings hypertrophy after training at long versus short muscle lengths, Med Sci Sports Exerc (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7969179/): prone leg curl machine with the hip at about 30 degrees of flexion (angled pad), knee range 0 to 90 degrees of flexion.
+
+## Where sources disagree
+- End range: ACE past 90 degrees flexion or pads nearly touching the buttocks; Maeo et al. 90 degrees. Chosen: at least 90 degrees flexion (inside angle 90 or less), up to near full flexion.
+- Start: NASM stops just short of full extension; Maeo starts from 0 (straight). Chosen: nearly straight, inside 160 to 180.
+- Hip: most machines have an angled pad giving some hip flexion (about 30 degrees in Maeo); flat benches give none. Chosen: hip 145 to 180.
+
+## Start position
+Lying face down on the machine, hips and chest on the pad, knees just off the end of the bench with the knee joint level with the machine's pivot. Roller on the lower calves just above the ankles. Knees nearly straight (160 to 180). Hands holding the handles, head resting down or chin on the pad in line with the spine, neutral spine, hips pressed into the pad.
+
+## End position
+Knees bent to at least 90 (inside 35 to 90), heels drawn toward the buttocks, roller pressing on the lower calves, shins at or past vertical. Hips still pressed into the pad (no hip lift), low back not arched, head still down, feet flexed (toes toward shins).
+
+## Camera
+Side view, azimuth 90, elevation 15. The knee angle, the shin reaching vertical and the hips staying on the pad are all side-plane features. A little elevation stops the machine frame hiding the far leg.
+
+## Common faults
+- Hips lifting off the pad or low back arching to swing the weight.
+- Partial curl that stops well short of 90 degrees.
+- Knees misaligned with the pivot (knees on the pad or far off the end).
+- Roller on the heels or Achilles tendon.
+- Head lifted and neck cranked back.
+- Hips twisting.
+
+## Primary muscles
+hamstrings (calves assist).
+
+## Confidence
+High for knee range and positions. Medium for the trunk value, which depends on the machine's pad angle.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 15, "why": "Knee bend, shin angle and hips staying on the pad are all in the side plane."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["hamstrings"],
+  "start": {"knee": [160, 180], "hip": [145, 180], "trunk": [80, 110], "spine": "neutral"},
+  "end": {"knee": [35, 90], "hip": [145, 180], "trunk": [80, 110], "spine": "neutral"},
+  "confidence": "high",
+  "coach_to_check": ["trunk [80, 110]: prone is +90; an angled pad puts the shoulders a little below the hips, not sourced as a number", "hip [145, 180]: from Maeo's 30 degree hip flexion machine"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `lying-leg-curl`. Bodies: male and female.
 Evidence: two written guides (StrengthLog and BarBend, read on 18 December 2026). PureGym returned 404.
 
-## Positions
+### Positions
 
 - **Bottom (start):** face down on the machine’s pad, the knees just off its end and in line with the machine’s pivot (StrengthLog), the roller on the backs of the lower shins, just above the Achilles (BarBend), set so the legs are straight against it (BarBend), hands on the handles (BarBend).
 - **Top:** the heels curled up until the shins are past a right angle to the thighs (BarBend: at least 90 degrees; StrengthLog: as far as possible). The clip goes to 105 degrees.
 - **Return:** lower slowly to straight legs (both).
 - Throughout: the hips pressed into the pad (BarBend).
 
-## Bar or hand path
+### Bar or hand path
 
 The roller swings about the knees with the shins.
 
-## Tempo
+### Tempo
 
 1.2 s up, 0.4 s at the top, 1.8 s down, 0.3 s at the bottom. Loop 3.7 s. Both sources ask for slow lowering; neither gives numbers.
 
-## Breathing cue points
+### Breathing cue points
 
 Neither source gives one.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Hips lifting off the pad (BarBend): the hips stay within 1.5 cm of it and do not move.
 - Rushing (BarBend): the lowering takes longer than the lift.
 - Knees out of line with the pivot (StrengthLog): within 3 cm all the way.
 
-## On these characters
+### On these characters
 
 - **New kit: a lying leg curl machine.** A flat pad from the shoulders to just short of the knees on two posts, a lever on each side pivoting in line with the knees, the roller between the levers, and a handle under each front corner of the pad, in the flat style. Neither source says whether the pad is flat or angled at the hips: it is drawn flat.
 - **Resting on the pad:** the lean that levels the chest with the belly and thighs, then the height that rests the lowest of them 4 mm in.
@@ -36,7 +88,7 @@ Neither source gives one.
 - **Head down past the pad’s end**, the neck bent 10 degrees, looking at the floor. Neither source gives the head.
 - **Feet** keep their standing angle to the shins.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
@@ -60,7 +112,7 @@ Written by `tools/spec_checks.py`. male: 15 of 15 pass, female: 15 of 15 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.5 (trunk in curl_pad, frame 103) | 0.5 (trunk in curl_pad, frame 23) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - StrengthLog. Lying leg curl. [strengthlog.com/lying-leg-curl](https://www.strengthlog.com/lying-leg-curl/). Read 18 December 2026.
 - BarBend. Lying leg curl. [barbend.com/lying-leg-curl](https://barbend.com/lying-leg-curl/). Updated 21 November 2024, read 18 December 2026.

@@ -1,10 +1,76 @@
-# Trap bar deadlift
+# Trap bar deadlift (barbell)
+
+## Sources
+- [A biomechanical analysis of straight and hexagonal barbell deadlifts using submaximal loads (Swinton et al. 2011, J Strength Cond Res 25(7):2000-9), abstract via Europe PMC](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:21659894%20AND%20SRC:MED&resultType=core&format=json): the hexagonal bar gave lower peak moments at the lumbar spine, hip and ankle and a higher peak moment at the knee than a straight bar, and more force, velocity and power. This means a more upright trunk and more knee bend at the start.
+- [Exercise Progressions for Resuming Strength Training Following Posterior-Chain Muscle Injury, NSCA Coach 11.4 (PDF)](https://www.nsca.com/globalassets/education/articles/coaches/11.4/nsca-coach-_-issue-11.4.3-exercise-progressions-for-resuming-strength-training-following-posterior-chain-muscle-injury.pdf): straight-bar deadlift start from the floor has a hip angle of about 50 degrees (about 80 with the bar below the knee, 110 above the knee), shoulders in front of the bar, finish standing.
+- [An electromyographic and kinetic comparison of conventional and Romanian deadlifts (Lee et al. 2018), PMC6323186](https://pmc.ncbi.nlm.nih.gov/articles/PMC6323186/): conventional deadlift knee flexion about 85 degrees (inside about 95) and hip flexion about 91 degrees; medium stance about pelvis width.
+- [The NASM Guide to Squats and Deadlifts, NASM (PDF)](https://trainer.nasm.org/hubfs/NASM_Free%20Guide_Squats%20and%20Deadlifts.pdf): hips slightly higher than the knees, shoulders over or slightly in front of the bar, neutral head, bar path straight and vertical close to the body, knees over the 2nd and 3rd toes, neutral spine; the lifter stands inside the bar in the beginner variation.
+- [Deadlift, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/6/deadlift/): feet about shoulder width, back flat, chest lifted, push the hips forward to stand tall with shoulders back and legs straight.
+- [Trap bar vs. conventional deadlift, StrengthLog](https://www.strengthlog.com/trap-bar-deadlift/): neutral handles; the bar sits in line with the feet, allowing a more upright torso; more quadriceps work than the conventional deadlift; do not lean back at the top; arms straight.
+
+## Where sources disagree
+- Trunk and hip at the start: no opened source gives measured trap bar angles. The straight-bar start (NSCA hip about 50) is more bent over; Swinton's joint moments show the trap bar start is more upright with more knee bend. Chosen ranges below are derived and marked coach to check.
+- Handles: high handles (shorter range, easier) or low handles (same height as a straight bar). Chosen: low handles, the standard test version.
+- Stance: hip width (most coaching) or about shoulder width (ACE for the straight bar). Chosen: hip width, hands at the sides of the feet.
+
+## Start position
+- Standing inside the bar, feet hip width, toes forward or slightly out, handles in line with the middle of the feet (load_fwd_cm about 0).
+- Neutral grip on the handles, arms straight, shoulders over or slightly in front of the handles.
+- Hips slightly above the knees and below the shoulders: knee inside about 75 to 115, hip about 55 to 95, trunk 30 to 55 degrees from vertical, shin 10 to 25 forward. Coach to check.
+- Neutral spine, chest up, head in line with the spine, gaze to the floor a little ahead.
+
+## End position
+- Standing tall at lockout: knee and hip 170 to 180, trunk vertical (within 5), shoulders back, no leaning back.
+- Arms straight, handles beside the thighs over the midfoot.
+- Head in line with the spine.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Side view, azimuth 90, elevation 5. Start hip height, trunk angle, flat back and the vertical handle path over the midfoot all read from the side. The bar frame should be drawn so it does not hide the hip and knee.
+
+## Common faults
+- Rounded back at the start or during the pull.
+- Hips shooting up first (turning it into a stiff-leg pull).
+- Squatting too low with the hips under the knees.
+- Handles drifting forward of the midfoot, weight on the toes.
+- Leaning back or over-arching at lockout.
+- Bending the elbows or shrugging during the lift.
+- Knees caving in.
+
+## Primary muscles
+quadriceps, glutes, hamstrings
+
+## Confidence
+Medium for lockout, stance, grip and faults (well sourced). Low for the start joint angles, which are derived from straight-bar data and Swinton's joint moments rather than measured for the trap bar.
+
+```pose-rules
+{
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Start hip height, trunk angle, flat back and the vertical handle path over midfoot read from the side."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["quadriceps", "glutes", "hamstrings"],
+  "start": {"knee": [75, 115], "hip": [55, 95], "trunk": [30, 55], "ankle": [10, 25], "spine": "neutral",
+            "elbow": [170, 180], "load_fwd_cm": [-5, 5]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
+          "elbow": [170, 180], "load_fwd_cm": [-5, 5]},
+  "confidence": "medium",
+  "coach_to_check": ["start knee 75 to 115", "start hip 55 to 95", "start trunk 30 to 55", "start ankle 10 to 25", "all start angles derived, not measured for the trap bar"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `trap-bar-deadlift`. Bodies: male and female.
 Evidence: two written guides (StrengthLog’s low-handles page and BarBend, read on 18 December 2026). StrengthLog’s
 main trap bar page covers benefits only; PureGym returned 404.
 
-## Positions
+### Positions
 
 - **Set-up:** standing inside the bar, feet hip width, toes forward (BarBend), the handles in line with the middle of the feet (both). Hinge down and grip the low handles, palms facing in (StrengthLog), shoulder blades down and back (BarBend), back straight (StrengthLog).
 - **On the floor:** hips about level with the knees, shoulders over or just in front of the handles, trunk more upright than the conventional deadlift (StrengthLog’s benefits page, BarBend).
@@ -12,32 +78,32 @@ main trap bar page covers benefits only; PureGym returned 404.
 - **Top:** standing straight (both), shoulders down, no lean back (BarBend).
 - **Lowering:** back to the floor with control (both).
 
-## Bar or hand path
+### Bar or hand path
 
 Straight up and down over the middle of the feet, between the legs’ sides.
 
-## Tempo
+### Tempo
 
 1.5 s up, 0.5 s standing, 2.0 s down, 0.5 s on the floor. Loop 4.5 s, as the conventional deadlift. Both sources: controlled lowering, no counts. StrengthLog: a fresh breath before each rep, so the bar settles on the floor.
 
-## Breathing cue points
+### Breathing cue points
 
 Breathe in before bending down, hold it through the lift (StrengthLog: a deep belly breath, BarBend).
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Hips rising faster than the shoulders (BarBend): the trunk angle changes by less than 15 degrees until the handles pass the knees.
 - Bent arms (StrengthLog): elbows within 8 degrees of straight all the way.
 - Leaning back at the top (both): trunk within 3 degrees behind upright.
 
-## On these characters
+### On these characters
 
 - **Kit:** a new trap bar: a hexagon of 32 mm tube round the lifter at the plates’ centre height, low handles 20 cm long inside it, sleeves and 45 cm plates to the sides. Still: `out/character-review/final/kit/trap-bar-light.png` and `-dark.png`.
 - **Low handles**, as StrengthLog’s page. Neither source gives a hip height or trunk angle. On these bodies, with straight arms to handles 22.5 cm up, shoulders directly over the handles would put the hips 7 cm below the knees; the clip sets the hips 1 cm above the knees, which leaves the shoulders 5 cm in front of the handles and the trunk at 54 to 59 degrees (the conventional deadlift: 63 to 66).
 - **The arms differ by a few millimetres in length:** the bar rolls by that much (under 1 cm across the handles) so both arms are straight, as the deadlift’s bar tilts.
 - Stance: ankles 0.55 times the shoulder width either side, toes out 5 degrees.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
@@ -67,7 +133,7 @@ Written by `tools/spec_checks.py`. male: 21 of 21 pass, female: 21 of 21 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - StrengthLog. Trap bar deadlift with low handles. [strengthlog.com/trap-bar-deadlift-with-low-handles](https://www.strengthlog.com/trap-bar-deadlift-with-low-handles/). Read 18 December 2026.
 - StrengthLog. Trap bar deadlift benefits. [strengthlog.com/trap-bar-deadlift](https://www.strengthlog.com/trap-bar-deadlift/). Read 18 December 2026.

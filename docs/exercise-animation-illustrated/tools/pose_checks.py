@@ -48,17 +48,28 @@ def neutral(body):
 def position_rules(r):
     r = dict(r)
     if r.get("standing"):
-        r.setdefault("knee", [170, 180])
-        r.setdefault("hip", [170, 180])
+        # The house rule for a standing start or lockout: a spec may narrow the knee and hip, never loosen them below
+        # 170 (only the trunk may differ by spec).
+        for k in ("knee", "hip"):
+            lo, hi = r.get(k, [170, 180])
+            r[k] = [max(lo, 170), max(hi, 170)]
         r.setdefault("trunk", [-5, 5])
         r.setdefault("spine", "neutral")
-        r.setdefault("load_fwd_cm", [-5, 5])
+        lo, hi = r.get("load_fwd_cm", [-5, 5])
+        r["load_fwd_cm"] = [max(lo, -5), min(hi, 5)]
     r.setdefault("spine", "neutral")
     return r
 
 
-def check_position(m, r, ref):
+LEG = ("knee", "hip", "ankle")
+ARM = ("elbow", "shoulder")
+
+
+def check_position(m, r, ref, sides=None):
+    """sides: the working leg and arm of a one-sided exercise ({"leg": "l", "arm": "r"}); its ranges are checked on
+    those limbs only (a spec may give the other limbs their own ranges as "<joint>_other")."""
     out = []
+    sides = sides or {}
     for k in ("knee", "hip", "trunk", "elbow", "shoulder", "ankle", "load_fwd_cm"):
         if k not in r:
             continue
@@ -70,9 +81,19 @@ def check_position(m, r, ref):
             out.append((NAMES[k], lo <= v <= hi, f"{v:.1f}", f"{lo} to {hi}"))
             continue
         if k in ("knee", "hip", "elbow", "ankle", "shoulder"):
+            side = sides.get("leg" if k in LEG else "arm")
             vs = [m[f"{k}_l"], m[f"{k}_r"]]
-            ok = all(lo <= v <= hi for v in vs)
-            got = f"{vs[0]:.0f} / {vs[1]:.0f}"
+            if side:
+                ok = lo <= m[f"{k}_{side}"] <= hi
+                got = f"{m[f'{k}_{side}']:.0f} ({'left' if side == 'l' else 'right'}, working)"
+                other = r.get(f"{k}_other")
+                if other:
+                    o = "r" if side == "l" else "l"
+                    ok = ok and other[0] <= m[f"{k}_{o}"] <= other[1]
+                    got += f", {m[f'{k}_{o}']:.0f} other (want {other[0]} to {other[1]})"
+            else:
+                ok = all(lo <= v <= hi for v in vs)
+                got = f"{vs[0]:.0f} / {vs[1]:.0f}"
         else:
             v = m[k]
             ok, got = lo <= v <= hi, f"{v:.0f}"
@@ -85,9 +106,12 @@ def check_position(m, r, ref):
     return out
 
 
-def check_symmetry(m):
+def check_symmetry(m, which=True):
+    """which: True for the whole body, "legs" or "arms" where only those move as a pair (an assisted sissy squat
+    holds the support with one hand)."""
     worst, where = 0.0, ""
-    for k in ("knee", "hip", "elbow", "ankle", "shoulder"):
+    joints = LEG if which == "legs" else ARM if which == "arms" else LEG + ARM
+    for k in joints:
         d = abs(m[f"{k}_l"] - m[f"{k}_r"])
         if d > worst:
             worst, where = d, k
@@ -115,11 +139,11 @@ def run(only=None):
                 m = c.metrics(fr)
                 rows = []
                 if rules and pos in rules:
-                    rows += check_position(m, position_rules(rules[pos]), refs[body])
+                    rows += check_position(m, position_rules(rules[pos]), refs[body], rules.get("sides"))
                 elif "lumbar" in m:
                     rows += check_position(m, {"spine": "neutral"}, refs[body])
                 if rules and rules.get("symmetric"):
-                    rows.append(check_symmetry(m))
+                    rows.append(check_symmetry(m, rules["symmetric"]))
                 entry["positions"][pos] = {"frame": fr, "metrics": {k: round(v, 1) for k, v in m.items()},
                                            "rules": rows}
             fails = [r for r in entry["existing"] if not r[1]]

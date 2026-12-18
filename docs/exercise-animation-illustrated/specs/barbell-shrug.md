@@ -1,31 +1,94 @@
-# Barbell shrug
+# Barbell shrug (barbell)
+
+## Sources
+- [Shrug, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/72/shrug/): barbell; knees slightly bent, hips straight, back tall; overhand grip about shoulder width; raise the shoulders straight up towards the ears as high as possible, lower slowly; do not roll the shoulders; strengthens the trapezius and upper back.
+- [Barbell Shrug, StrengthLog](https://www.strengthlog.com/barbell-shrug/): barbell held with straight arms in front of the body; lift the shoulders straight up as high as possible and lower; primary upper trapezius, secondary forearm flexors.
+- [Modifying a shrug exercise can facilitate the upward rotator muscles of the scapula (Pizzari et al. 2014, Clin Biomech 29(2):201-5), abstract via Europe PMC](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:10.1016/j.clinbiomech.2013.11.011&resultType=core&format=json): the standard shrug is done with the arms at the sides (0 degrees of shoulder abduction); upper trapezius is the main muscle measured.
+- [Correct Cues for Scapular Motion, ACE Certified News 2012](https://www.acefitness.org/certifiednewsarticle/2384/correct-cues-for-scapular-motion/): elevation is the shoulder blade moving up the rib cage (a shrug); a dropped head increases upper trapezius involvement and elevation, so keep the head neutral.
+
+## Where sources disagree
+- Knees: ACE says slightly bent; the house rule for standing lifts is at least 170. Chosen: 165 to 180 (soft but nearly straight).
+- Grip width: ACE says about shoulder width; many coaches go slightly wider so the hands clear the thighs. Chosen: shoulder width or just outside, overhand.
+- Rolling: all sources agree on straight up and down, no rolling.
+
+## Start position
+- Standing tall, feet hip width, knees soft (165 to 180), hips extended (170 to 180), trunk vertical, neutral spine.
+- Bar held at arm's length against the front of the thighs, arms straight (elbow 170 to 180) and hanging by the sides (shoulder 0 to 15).
+- Shoulders relaxed down, bar roughly over the midfoot.
+- Head in line with the spine, gaze forward.
+
+## End position
+- Shoulders lifted straight up towards the ears as high as possible.
+- Arms still straight, bar risen only by the shoulder lift (a few centimetres), still close to the thighs.
+- Knees, hips, trunk and head unchanged.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Front three-quarter, azimuth 30, elevation 5. The lift is a small vertical shoulder movement; a front angle shows the shoulders rising towards the ears and the neck shortening, which a side view barely shows. Turning 30 degrees keeps the straight arms, upright trunk and bar position in front of the thighs visible.
+
+## Common faults
+- Rolling the shoulders forward or backward.
+- Bending the elbows (turning it into an upright row).
+- Leaning back or using the legs and hips to bounce the bar.
+- Head jutting forward or dropping.
+- Rounding the upper back with the shoulders pulled forward.
+- Tiny range (shoulders barely move).
+
+## Primary muscles
+trapezius
+
+## Confidence
+Medium. Position and cues are consistent across sources. The load_fwd_cm range is derived (bar against the front of the thighs) and the end has no sourced shoulder elevation figure.
+
+```pose-rules
+{
+  "camera": {"view": "front three-quarter", "azimuth": 30, "elevation": 5, "why": "Shows the shoulders rising towards the ears, with straight arms and upright trunk still visible."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["trapezius"],
+  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
+            "elbow": [170, 180], "shoulder": [0, 15], "load_fwd_cm": [-3, 10]},
+  "end": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
+          "elbow": [170, 180], "shoulder": [0, 15], "load_fwd_cm": [-3, 10]},
+  "confidence": "medium",
+  "coach_to_check": ["knee lower limit 165 (ACE soft knees versus house rule 170)", "load_fwd_cm -3 to 10 (bar against the front of the thighs)"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `barbell-shrug`. Bodies: male and female.
 Evidence: written guidance (ACE’s barbell shrug and standing dumbbell shrug pages) and measured muscle activity in the standard shrug (Pizzari 2014, according to PubMed, abstract). No source gives a height in centimetres.
 
-## Positions
+### Positions
 
 - **Start:** standing tall, knees slightly bent, hips straight. Bar at arm’s length in front of the thighs, palms down, hands about shoulder width apart. Arms straight.
 - **Shrug:** the shoulders rise straight up towards the ears, as high as they go. The arms stay straight and the bar rides up with them.
 - **Top:** a short hold.
 - **Lower:** slowly back to the start.
 
-## Bar or hand path
+### Bar or hand path
 
 Straight up and down in front of the thighs, by as much as the shoulders rise. Nothing else moves.
 
-## Tempo
+### Tempo
 
 0.9 s up, 0.5 s at the top, 1.6 s down, 0.4 s at the bottom. Loop 3.4 s. Every move eases in and out. Lowering is never faster than lifting. ACE says only to lower slowly.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out on the shrug (frame 0 to 0.9 s).
 - In on the way down (1.4 to 3.0 s).
 
 ACE’s standing shrug page: breathe out on the way up and in on the way down. Its barbell page gives no cue.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Rolling the shoulders. ACE: do not roll them.
 - Bending the elbows to lift the bar.
@@ -33,7 +96,7 @@ ACE’s standing shrug page: breathe out on the way up and in on the way down. I
 - Bending the wrists.
 - Pushing the head forward.
 
-## On these characters
+### On these characters
 
 - **How high.** ACE says as high as possible. The clip lifts the collarbones 22°, which raises the shoulder joints 7.7 cm on him and 5.5 cm on her. That figure is mine: no source gives one, and a coach should say whether it reads as a full shrug.
 - **The collar.** At the top his crew neck pulls into a V and the cloth over the shoulders bunches towards the neck. It reads as a shrug at app size. An artist should look at it close up.
@@ -44,7 +107,7 @@ ACE’s standing shrug page: breathe out on the way up and in on the way down. I
 - **Pizzari 2014** compared the standard shrug, arms by the sides, with a shrug at 30° of abduction, and found more upper and lower trapezius activity in the second. The clip is the standard shrug, which is what the library lists.
 - **Plates** are small (30 cm across), as in the barbell curl.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
@@ -75,7 +138,7 @@ Written by `tools/spec_checks.py`. male: 22 of 22 pass, female: 22 of 22 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ACE Exercise Library: shrug (barbell). [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/72/shrug/). Read 17 December 2026.
 - ACE Exercise Library: standing shrug (dumbbells). [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/75/standing-shrug/). Read 17 December 2026.

@@ -1,37 +1,94 @@
 # Chin-up
 
+## Sources
+- [Chin-Ups vs. Pull-Ups: A Trainer's Guide to Programming Both, NASM](https://www.nasm.org/resource-center/blog/training/chin-ups-vs-pull-ups-the-difference-the-benefits-muscles-worked): supinated grip at shoulder width or slightly narrower, full dead hang at the bottom, set the shoulder blades down and back first, braced slightly hollow body, pull until the chin clears the bar; faults: kipping, partial range, craning the neck; lats and biceps with posterior deltoid and teres major.
+- [ACE-Sponsored Research: What Is the Best Back Exercise?, ACE Certified, April 2018](https://www.acefitness.org/continuing-education/certified/april-2018/6959/ace-sponsored-research-what-is-the-best-back-exercise/): chin-up with palms towards the body, shoulders pulled back and down, elbows near the sides, chin level with the bar, lowered until the elbows fully straighten; pull-up and chin-up gave the highest latissimus dorsi activation of eight back exercises.
+- [Chin-Up, StrengthLog](https://www.strengthlog.com/chin-up/): supinated grip about shoulder width, lower until the arms are fully extended, pull until the chin is over the bar or the bar touches the upper chest, chest up; primary lats, secondary biceps, rear deltoids, forearm flexors.
+
+Note: the search budget ran out before a peer-reviewed kinematic study of the chin-up could be found and opened, so there are no measured joint angles here.
+
+## Where sources disagree
+- Top: chin level with the bar (ACE), chin clearing the bar (NASM), or bar to upper chest (StrengthLog). Chosen: chin just over the bar.
+- Grip width: shoulder width (ACE, StrengthLog) or slightly narrower (NASM). Chosen: shoulder width.
+- Legs: not specified. Common practice is legs straight under the body or knees bent and crossed if the bar is low. Chosen: legs straight and together, slightly in front of the body (hollow), which reads clearest.
+
+## Start position
+Dead hang from an overhead bar, palms facing the body, hands shoulder width. Arms straight overhead, shoulder blades set (not fully shrugged to the ears). Body long and slightly hollow, legs straight and together, feet off the floor. Trunk vertical, neutral spine, head neutral, eyes forward or slightly up.
+
+## End position
+Chin just over the bar, chest up towards the bar. Elbows fully bent and pointing down and slightly forward, close to the sides. Shoulder blades down and back. Body still slightly hollow, no swing or kick, trunk near vertical or a little leaned back. Neck neutral, not craned over the bar.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Three-quarter side view at about eye level: azimuth 60, elevation 5. With a supinated grip the elbows travel forward and down in the sagittal plane, so a side-biased view shows the elbow angle and chin over the bar; turning 30 degrees towards the front shows both hands on the bar and the grip width.
+
+## Common faults
+- Kipping or swinging the legs.
+- Partial range: arms not straight at the bottom, or chin below the bar at the top.
+- Neck craned forward to reach the bar.
+- Shoulders shrugged up to the ears at the top.
+- Large lean back turning it into a row.
+- Elbows flared wide.
+
+## Primary muscles
+lats, biceps, upper back
+
+## Confidence
+Medium for positions, low for angle numbers. Positions agree across sources; all angle ranges are geometry estimates from those positions.
+
+```pose-rules
+{
+  "camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 5, "why": "Elbow flexion and chin over the bar are sagittal with a supinated grip; a 30 degree turn shows both hands and grip width."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["lats", "biceps", "upper back"],
+  "start": {"elbow": [165, 180], "shoulder": [160, 180], "hip": [160, 180], "knee": [160, 180], "trunk": [-10, 10], "spine": "neutral"},
+  "end": {"elbow": [25, 75], "shoulder": [5, 55], "hip": [150, 180], "knee": [150, 180], "trunk": [-20, 5], "spine": "neutral"},
+  "confidence": "low",
+  "coach_to_check": ["all angle ranges (no measured kinematics sourced)", "end shoulder range (upper arm alongside the trunk, elbows forward)", "end trunk lean back limit of 20"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
+
 Status: **needs coach review**. Clip id: `chin-up`. Bodies: male and female.
 Evidence: written guidance (ACE) and measured elbow motion and muscle activity (Youdas 2010, abstract).
 
-## Positions
+### Positions
 
 - **Start (hang):** hanging from the bar with the palms facing the lifter, thumbs wrapped round, arms fully extended. Head in line with the trunk, wrists in line with the forearms, shoulder blades drawn back and down.
 - **Pull:** the elbows bend and drive straight down towards the floor, staying in front of the body. The body stays upright with no swing.
 - **Top:** the chin level with the bar. A short pause.
 - **Lower:** slowly back to fully extended arms, keeping the shoulders, wrists and trunk as they were.
 
-## Bar or hand path
+### Bar or hand path
 
 The hands do not move. The body rises straight up under the bar and drifts a little behind it so that the face clears it.
 
-## Tempo
+### Tempo
 
 1.2 s up, 0.3 s at the top, 1.8 s down, 0.5 s at the hang. Loop 3.8 s. Every move eases in and out. Lowering is never faster than lifting. ACE says “slowly” both ways and a momentary pause at the top, with no numbers: these are the pull-up clip’s.
 
-## Breathing cue points
+### Breathing cue points
 
 - Out on the pull (frame 0 to 1.2 s).
 - In on the way down (1.5 to 3.3 s).
 
 ACE gives only the first: breathe out while pulling up. Breathing in on the way down is mine, to complete the cycle.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Swinging the body.
 - Elbows flaring out to the sides.
 - Stopping short of full extension at the bottom.
 
-## On these characters
+### On these characters
 
 - **Built from the pull-up.** The bar, the hang, the rise, the drift behind the bar and the legs are the pull-up clip’s. The grip is turned underhand at shoulder joint width, and the elbows come down in front.
 - **Hand width.** ACE does not give one. Shoulder joint width is mine.
@@ -45,7 +102,7 @@ ACE gives only the first: breathe out while pulling up. Breathing in on the way 
 - **Feet.** His feet are 6.5 cm off the floor at the hang, hers 9.9 cm. The rule asks for 5 cm.
 - Youdas 2010 (according to PubMed): the chest and biceps worked harder in the chin-up than in the pull-up, and the lower trapezius harder in the pull-up. The app’s library marks the upper back and biceps for this exercise.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
@@ -73,7 +130,7 @@ Written by `tools/spec_checks.py`. male: 19 of 19 pass, female: 19 of 19 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0 | 0 | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ACE Exercise Library: chin-ups. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/190/chin-ups/). Read 17 December 2026.
 - Youdas JW, Amundson CL, Cicero KS, Hahn JJ, Harezlak DT, Hollman JH. Surface electromyographic activation patterns and elbow joint motion during a pull-up, chin-up, or perfect-pullup rotational exercise. *J Strength Cond Res* 2010;24(12):3404-3414. [PubMed](https://pubmed.ncbi.nlm.nih.gov/21068680/), [doi:10.1519/JSC.0b013e3181f1598c](https://doi.org/10.1519/JSC.0b013e3181f1598c). Abstract read.

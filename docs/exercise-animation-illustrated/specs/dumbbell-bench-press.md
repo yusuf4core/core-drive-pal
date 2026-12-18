@@ -1,39 +1,97 @@
-# Dumbbell bench press (flat)
+# Dumbbell bench press
+
+## Sources
+- [Chest Press, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/): flat bench, five points of contact (head, shoulders, buttocks, feet), shoulder blades down and back, dumbbells pressed to straight elbows level with or just below the eyes, lowered to mid-chest slightly wider towards the armpits, neutral wrists, no low back arch.
+- [How to perform a dumbbell bench press, Human Kinetics (Tapp and Wludyga, Exercises for Resistance Training)](https://us.humankinetics.com/blogs/excerpt/how-to-perform-a-dumbbell-bench-press): feet flat, dumbbells over the shoulders, pronated grip, lower until the dumbbells line up with the chest, hands slightly closer at the top; muscles pectoralis major, anterior deltoid, triceps.
+- [Noteboom et al. 2024, Effects of bench press technique variations on musculoskeletal shoulder loads, Frontiers in Physiology](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2024.1393235/full): tested shoulder abduction of 45, 70 and 90 degrees; 45 raised superior shear, larger angles raised total joint load; small angles and narrow grips may suit people with pain above the joint. No single recommendation.
+
+## Where sources disagree
+- Elbow flare: ACE allows elbows close (triceps) or flared (chest); popular coaching uses about 45 degrees; Noteboom shows 45 and 70 both have trade-offs and 90 raises load. Chosen: upper arm about 40 to 75 degrees from the trunk at the bottom, never flared to 90.
+- Grip: pronated (ACE, Human Kinetics) or neutral (Human Kinetics option). Chosen: pronated.
+- Top: ACE presses to eye level, Human Kinetics over the shoulders. Chosen: arms vertical over the shoulders.
+
+## Start position
+- Lying flat on a bench, head, upper back and buttocks on the bench, feet flat on the floor. Shoulder blades pulled down and back. Neutral spine with no exaggerated arch.
+- Dumbbells pressed up over the shoulders, elbows straight but not snapped, palms facing the feet, dumbbells close but not touching.
+- Head resting on the bench.
+
+## End position
+- Dumbbells lowered to the sides of mid-chest, forearms roughly vertical under the dumbbells.
+- Elbows bent to about 60 to 100 degrees and slightly below the bench line; upper arms about 40 to 75 degrees out from the trunk (seen from above, an arrow shape, not a T).
+- Same five points of contact, head on the bench, wrists straight.
+
+## Middle position (if needed)
+Not needed.
+
+## Camera
+Three-quarter elevated view from the foot end and side (azimuth 60, elevation 30). A pure side view hides the elbow flare; this angle shows the press height and the arrow shape of the arms.
+
+## Common faults
+- Elbows flared to 90 degrees (T shape) or wrists bent back.
+- Dumbbells drifting over the face or down over the belly.
+- Head, hips or feet leaving the bench or floor; big lumbar arch.
+- Bouncing off the chest or stopping well short of chest level.
+- Shoulders rolled forward off the bench at the top.
+
+## Primary muscles
+pectorals, anterior deltoid, triceps
+
+## Confidence
+Medium. Positions are well sourced. Bottom elbow and shoulder angle ranges are coaching standard, not measured for dumbbells (coach to check).
+
+```pose-rules
+{
+  "camera": {"view": "three-quarter elevated", "azimuth": 60, "elevation": 30, "why": "Shows both the vertical press and the elbow flare, which a pure side view hides."},
+  "symmetric": true,
+  "middle": false,
+  "muscles": ["pectorals", "anterior deltoid", "triceps"],
+  "start": {"trunk": [-95, -80], "elbow": [160, 180], "shoulder": [75, 100], "spine": "neutral"},
+  "end": {"trunk": [-95, -80], "elbow": [60, 100], "shoulder": [40, 80], "spine": "neutral"},
+  "confidence": "medium",
+  "coach_to_check": ["end elbow 60 to 100", "end shoulder 40 to 80", "trunk -95 to -80 allows a small natural arch"]
+}
+```
+
+## Independent review
+
+Not reviewed yet.
+
+## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
 Status: **needs coach review**. Clip id: `dumbbell-bench-press`. Bodies: male and female.
 Evidence: written guidance (ACE, “chest press”) and measured muscle activity against the barbell bench press (Welsch 2005 and van den Tillaar 2012, abstracts).
 Builds on `specs/bench-press.md`: the same bench, set-up and tempo.
 
-## Positions
+### Positions
 
 - **Start:** lying on the bench with head, shoulders and hips on the pad and both feet flat on the floor. Shoulder blades down and back. A dumbbell in each hand at arm’s length, palms towards the feet, thumbs round the handles, wrists straight.
 - **Descent:** slowly down towards the middle of the chest, the hands moving a little wider, towards the armpits.
 - **Bottom:** handles level with the chest. No bounce.
 - **Press:** back up to straight elbows. Head, shoulders, hips and feet keep their contact. The lower back does not arch further.
 
-## Bar or hand path
+### Bar or hand path
 
 Down and a little towards the feet and outwards; up and a little inwards. Never over the face.
 
-## Tempo
+### Tempo
 
 2.0 s down, 0.3 s at the bottom, 1.3 s up, 0.5 s at the top. Loop 4.1 s. Every move eases in and out. Lowering is never faster than lifting. ACE says “slowly” and “controlled” and gives no numbers: these are the bench press clip’s.
 
-## Breathing cue points
+### Breathing cue points
 
 - In on the way down (frame 0 to 2.0 s).
 - Out on the press (from 2.3 s).
 
 From ACE: breathe in while lowering, out while pressing.
 
-## Common faults the clip avoids
+### Common faults the clip avoids
 
 - Bouncing the dumbbells off the chest.
 - Arching the lower back or lifting the hips.
 - Wrists bending back.
 - Dumbbells drifting over the face.
 
-## On these characters
+### On these characters
 
 - **Top position.** ACE puts the dumbbells “level with or just below the eyes” at the top. The clip finishes over the shoulder joints, with the arms upright, as the barbell bench press spec does. That is roughly 20 to 25 cm nearer the feet than ACE’s words (my estimate from the head joint: the eyes are not measured). For the coach to decide.
 - **Depth.** ACE says the dumbbells touch the chest. With the hands this wide, a dumbbell’s head sits outside the chest, and lowering until it touched took his hands 9 cm below his chest and his elbows far under the bench. So the handles stop level with the chest, 1.2 cm above it, where a bar would touch. The heads are then 5 cm (her) and 10 cm (him) from the body.
@@ -43,7 +101,7 @@ From ACE: breathe in while lowering, out while pressing.
 - Welsch 2005 found chest and front-shoulder activity alike in the barbell and dumbbell bench press and called them interchangeable in a programme. van den Tillaar 2012 found lifters pressed about 16% less with dumbbells than with a bar. Neither describes positions.
 - As in the bench press, the woman’s ponytail is pressed flat against the pad so her head rests on the bench.
 
-## Checks and what the clips measure
+### Checks and what the clips measure
 
 <!-- checks:start -->
 Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
@@ -76,7 +134,7 @@ Written by `tools/spec_checks.py`. male: 24 of 24 pass, female: 24 of 24 pass.
 | Equipment never passes into the body, nor the body into it (cm inside) | 0.7 (trunk in bench_pad, frame 9) | 0.6 (trunk in bench_pad, frame 0) | at most 1.0 |
 <!-- checks:end -->
 
-## Sources
+### Sources
 
 - ACE Exercise Library: chest press. [acefitness.org](https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/). Read 17 December 2026.
 - Welsch EA, Bird M, Mayhew JL. Electromyographic activity of the pectoralis major and anterior deltoid muscles during three upper-body lifts. *J Strength Cond Res* 2005;19(2):449-452. [PubMed](https://pubmed.ncbi.nlm.nih.gov/15903389/), [doi:10.1519/14513.1](https://doi.org/10.1519/14513.1). Abstract read.
