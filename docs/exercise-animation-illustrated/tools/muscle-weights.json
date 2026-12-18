@@ -90,7 +90,8 @@
   "db-chest-fly": "db-chest-fly",
   "incline-db-curl": "incline-db-curl",
   "pallof-press": "pallof-press",
-  "trap-bar-deadlift": "trap-bar-deadlift"
+  "trap-bar-deadlift": "trap-bar-deadlift",
+  "cable-seated-row": "cable-seated-row"
  },
  "back-squat": {
   "gluteal": 1,
@@ -445,5 +446,11 @@
   "trapezius": 0.5,
   "upper-back": 0.5,
   "lower-back": 0.5
+ },
+ "cable-seated-row": {
+  "upper-back": 1,
+  "back-deltoids": 0.5,
+  "trapezius": 0.5,
+  "biceps": 0.5
  }
 }

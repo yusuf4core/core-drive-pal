@@ -6157,6 +6157,235 @@ def make_trap_bar_deadlift(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Seated cable row
+
+def make_v_handle(GX, GL, APEX, r=0.015):
+    """A V (triangle) row handle: two upright grips GX either side of its middle, GL long, their ends joined by struts
+    to the apex APEX in front where the cable clips on. Returns the root (an empty at the grips' centre, its -y
+    towards the apex)."""
+    root = bpy.data.objects.new("vhandle", None)
+    bpy.context.scene.collection.objects.link(root)
+    parts = []
+    apex = Vector((0, -APEX, 0))
+    for k, sx in enumerate((1, -1)):
+        g = tag(p.cylinder(f"vh_grip{k}", r, GL, (0, 0, 0), axis="Z", verts=16), "steel")
+        g.matrix_world = Matrix.Translation((sx * GX, 0, 0))
+        parts.append(g)
+        for j, sz in enumerate((1, -1)):
+            s_ = tag(p.cylinder(f"vh_strut{k}{j}", 0.008, 1.0, (0, 0, 0), axis="Z", verts=10), "steel")
+            s_.matrix_world = cable_matrix(Vector((sx * GX, 0, sz * GL / 2)), apex)
+            parts.append(s_)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.016, location=tuple(apex), segments=16, ring_count=8)
+    parts.append(tag(bpy.context.object, "steel"))
+    bpy.context.object.name = "vh_clip"
+    for o in parts:
+        o.parent = root
+    return root
+
+
+SEATED_ROW_STEPS = [("pull", 1.0, "concentric", 1.0), ("squeeze", 0.5, "hold", 1.0), ("return", 1.6, "eccentric", 0.0),
+                    ("stretch", 0.4, "hold", 0.0)]
+
+
+def make_cable_seated_row(c):
+    """Seated cable row, V-handle (PureGym, REP Fitness, BarBend): sitting on the bench facing the low pulley, feet
+    braced on the foot plate, knees slightly bent (REP), the handle in both hands with a neutral grip. From arms
+    extended in front, the torso mainly upright with the shoulders drawn a little forward (PureGym: not forced),
+    row the handle to the belly button (PureGym; REP: the abdomen), elbows driving back close to the body (REP),
+    shoulder blades squeezed together (both), chest up, no leaning back to move the load (all three). Then extend
+    the arms slowly back to the start."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    l1, l2 = B.thigh, B.shank
+    KNEE, TILT, DROP = 25.0, 70.0, 0.18 * k     # knee bend; foot plate 70 degrees up from the floor; ankles below the hips
+    LEAN0, LEAN1 = 8.0, 0.0                    # trunk at the stretch (a little forward) and at the pull
+    BLADES0, BLADES1 = 10.0, -6.0              # shoulder blades: drawn forward at the stretch, squeezed back at the pull
+    BEND0 = 12.0                               # the more bent elbow at the stretch: extended, not locked (REP)
+    GX, GL, APEX, R_H = 0.055, 0.11, 0.13, 0.015
+    held = held_fingers(c, R_H)
+    hip_z = 0.50 * k
+    st = {"g0": Vector(), "g1": Vector(), "pz": 0.0, "py": 0.0, "px": 0.3}
+
+    def blades(deg):
+        rot = ms.trunk_rot(P)
+        for s, sx in (("l", 1), ("r", -1)):
+            fwd = Matrix.Rotation(math.radians(sx * deg), 3, rot @ Vector((0, 0, 1)))
+            P.set(f"clavicle_{s}", fwd @ P.follow(f"clavicle_{s}").to_3x3())
+
+    d_leg = math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * math.cos(D(KNEE)))
+
+    def body(u):
+        P.reset()
+        t = smoothstep(u, 0.0, 1.0)
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), lerp(LEAN0, LEAN1, t), neck=0.0)
+        blades(lerp(BLADES0, BLADES1, t))
+        for side in "lr":
+            hip = P.head(f"thigh_{side}")
+            ank = hip + Vector((0, -math.sqrt(d_leg ** 2 - DROP ** 2), -DROP))
+            p.leg_ik(P, side, ank, Vector((0, -0.3, 1.0)))
+            P.set(f"foot_{side}", p.rot_x(-TILT) @ P.rest[f"foot_{side}"].to_3x3(), head=ank)
+
+    def grips(g, a):
+        return {s: g + Vector((sx * GX, 0, 0)) for s, sx in (("l", 1), ("r", -1))}
+
+    def axis(u):
+        return Vector((0, 0, 1))
+
+    def arms(g, u):
+        for side, sx in (("l", 1), ("r", -1)):
+            hold_handle(c, side, sx, grips(g, None)[side], tuple(axis(u)), Vector((sx * st["px"], 0.6, -1.0)), R_H, held[side])
+
+    def at(u, g):
+        body(u)
+        arms(g, u)
+
+    # Seat: under the hips, seated upright.
+    body(1.0)
+    hipy = P.head("thigh_l").y
+    pts, cats, kinds = points(c)
+    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+    seat = float(pts[under, 2].min()) + 0.006
+    # Navel height and the belly's front at the pull.
+    z1 = hip_z + 0.21 * k   # the handle's middle: the fists below it come to the belly button
+    belly = pts[(cats == "trunk") & (np.abs(pts[:, 0]) < 0.06) & (np.abs(pts[:, 2] - z1) < 0.03)]
+    front = float(belly[:, 1].min())
+
+    def hands_trunk(g):
+        settle(c, lambda: at(1.0, g))
+        q, qc, _ = points(c)
+        h = q[qc == "hand"]
+        b = q[qc == "trunk"]
+        b = b[np.all((b >= h.min(0) - 0.06) & (b <= h.max(0) + 0.06), axis=1)]
+        return float(np.sqrt(((h[::2, None, :] - b[None, ::2, :]) ** 2).sum(-1)).min()) if len(b) else 0.2
+
+    # Pulled in: the handle at the belly, as close as leaves the fists 2 cm off it (the forearms clear the waist).
+    y1 = front - 0.03
+    while hands_trunk(Vector((0, y1, z1))) < 0.02 and y1 > front - 0.25:
+        y1 -= 0.005
+    st["g1"] = Vector((0, y1, z1))
+
+    def arms_in():
+        """How far (cm) the arms pass into the body at the squeeze: the pass-through check's own measure."""
+        settle(c, lambda: at(1.0, st["g1"]))
+        P.apply()
+        bpy.context.view_layer.update()
+        return pass_through.Through(B, c.parts).measure()["arms_cm"]
+
+    # Elbows close to the sides (REP): turned out only as far as keeps the forearms out of the waist (0.3 cm).
+    while arms_in() > 0.3 and st["px"] < 0.6:
+        st["px"] += 0.025
+    # Feet, foot plate and pulley: the plate against the soles, the pulley in front of it.
+    pts, cats, kinds = points(c)
+    shoes = pts[kinds == "shoes"]
+    n = Vector((0, -math.sin(D(TILT)), -math.cos(D(TILT))))
+    off = float((shoes @ np.array(n)).max())
+    sole = shoes[(shoes @ np.array(n)) > off - 0.01].mean(0)
+    sole = Vector(sole) + n * (off - Vector(sole).dot(n))
+    PT = 0.03
+    plate_c = sole + n * (PT / 2 + 0.001)
+    # Stretched: along the line from the pulled-in handle towards the pulley, until the elbows open to BEND0.
+    st["py"] = plate_c.y - 0.16
+
+    def line(z_p):
+        return (Vector((0, st["py"] + 0.045, z_p)) - st["g1"]).normalized()
+
+    def elbows(g):
+        settle(c, lambda: at(0.0, g))
+        return max(elbow_flex(P, s) for s in "lr") - BEND0
+
+    def stretch_for(z_p):
+        dv = line(z_p)
+        t = p.bisect(lambda t: elbows(st["g1"] + dv * t), 0.15, 0.80, iters=16)
+        return st["g1"] + dv * t
+
+    def legs_gap(g0, z_p):
+        """Clearance from the handle and hands to the legs over the row, and from the cable."""
+        worst = 9.0
+        for u in (0.0, 0.3, 0.6, 1.0):
+            g = g0.lerp(st["g1"], smoothstep(u, 0.0, 1.0))
+            settle(c, lambda: at(u, g))
+            q, qc, qk = points(c)
+            leg = q[(qc == "leg") & (qk != "shoes")]
+            h = q[qc == "hand"]
+            near = leg[np.all((leg >= h.min(0) - 0.08) & (leg <= h.max(0) + 0.08), axis=1)]
+            if len(near):
+                worst = min(worst, float(np.sqrt(((h[::2, None, :] - near[None, ::3, :]) ** 2).sum(-1)).min()))
+            a, b = np.array(g + Vector((0, -APEX, 0))), np.array((0, st["py"] + 0.045, z_p))
+            ab = b - a
+            tt = np.clip(((leg - a) @ ab) / (ab @ ab), 0, 1)
+            worst = min(worst, float(np.linalg.norm(leg - (a + np.outer(tt, ab)), axis=1).min()) - 0.004)
+        return worst
+
+    # The pulley: as low as lets the hands, handle and cable run 2 cm clear of the knees and thighs.
+    z_p = plate_c.z
+    while True:
+        g0 = stretch_for(z_p)
+        gap = legs_gap(g0, z_p)
+        if gap >= 0.02 or z_p > z1 + 0.15:
+            break
+        z_p += 0.02
+    st["pz"], st["g0"] = z_p, g0
+    print("SEATEDROW elbow pole out %.3f" % st["px"])
+    print("SEATEDROW seat %.3f, handle in at %.3f (%.1f cm off the belly front), out %.2f m along the cable to %.3f; "
+          "pulley %.3f up, %.2f m in front; legs gap %.1f cm" % (seat, z1, (front - y1) * 100, (g0 - st["g1"]).length,
+                                                                g0.z, z_p, -st["py"], gap * 100))
+
+    # Kit: bench, foot plates (one each side, the cable between them), the cable tower and a floor rail to it.
+    make_bench(hipy - 0.22, hipy + 0.62, seat, width=0.32)
+    for k_, sx in enumerate((1, -1)):
+        o = box(f"row_foot{k_}", (0.17, 0.30, PT), (sx * 0.115, plate_c.y, plate_c.z), "pad")
+        o.rotation_euler = (-D(TILT), 0, 0)
+        o.location = (sx * 0.115, plate_c.y, plate_c.z)
+    low = plate_c.z - 0.30 * math.sin(D(TILT)) / 2
+    for k_, sx in enumerate((1, -1)):
+        box(f"row_post{k_}", (0.05, 0.05, low), (sx * 0.115, plate_c.y - 0.04, low / 2), "frame")
+    box("row_bar", (0.28, 0.05, 0.05), (0, plate_c.y - 0.04, low - 0.03), "frame")
+    rail_y0, rail_y1 = st["py"] - 0.10, hipy - 0.08
+    box("row_rail", (0.08, rail_y1 - rail_y0, 0.04), (0, (rail_y0 + rail_y1) / 2, 0.02), "frame")
+    pulley = Vector((0, st["py"], st["pz"]))
+    make_cable_station(pulley)
+    c.props["vhandle"] = make_v_handle(GX, GL, APEX, R_H)
+    c.props["cable"] = tag(p.cylinder("cable", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
+    exit_pt = Vector((0, st["py"] + 0.045, st["pz"]))
+
+    def handle_at(u):
+        return st["g0"].lerp(st["g1"], smoothstep(u, 0.0, 1.0))
+
+    def pose(u, f=None):
+        g = handle_at(u)
+        at(u, g)
+        return {"props": {"vhandle": Matrix.Translation(g), "cable": cable_matrix(exit_pt, g + Vector((0, -APEX, 0)))},
+                "g": g, "sole_n": n, "sole_off": off + 0.0}
+
+    def extra(info, pts, cats, kinds):
+        g = info["g"]
+        h = pts[cats == "hand"]
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        out = {}
+        gaps = []
+        for s_, sx in (("l", 1), ("r", -1)):
+            q = h[h[:, 0] * sx > 0] - np.array(g + Vector((sx * GX, 0, 0)))
+            q = q[np.abs(q[:, 2]) < GL / 2]
+            gaps.append(float((np.hypot(q[:, 0], q[:, 1]) - R_H).min()) if len(q) else 0.99)
+        out["hand_handle_cm"] = min(gaps) * 100
+        tr = pts[cats == "trunk"]
+        tr = tr[np.all((tr >= h.min(0) - 0.06) & (tr <= h.max(0) + 0.06), axis=1)]
+        out["hands_body_cm"] = (float(np.sqrt(((h[::2, None, :] - tr[None, ::2, :]) ** 2).sum(-1)).min()) if len(tr) else 0.2) * 100
+        out["handle_above_hips_cm"] = (g.z - hip_z) * 100
+        sh = shoes_now = pts[kinds == "shoes"]
+        out["soles_plate_cm"] = (off - float((sh @ np.array(n)).max())) * 100
+        under_ = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+        out["seat_gap_cm"] = (float(pts[under_, 2].min()) - seat) * 100
+        el = {s_: np.array(mw @ pb[f"lowerarm_{s_}"].head) for s_ in "lr"}
+        shj = {s_: np.array(mw @ pb[f"upperarm_{s_}"].head) for s_ in "lr"}
+        out["elbow_out_cm"] = max(abs(el[s_][0]) - abs(shj[s_][0]) for s_ in "lr") * 100
+        out["elbow_back_cm"] = min(el[s_][1] - shj[s_][1] for s_ in "lr") * 100
+        return out
+
+    return pose, extra, R_H
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -8029,6 +8258,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "cable-seated-row": {
+        "make": make_cable_seated_row,
+        "steps": SEATED_ROW_STEPS,
+        "camera": (75, 10, 5.0, 50), "target": (0, -0.45, 0.6), "poster": 0.5,
     },
     "trap-bar-deadlift": {
         "make": make_trap_bar_deadlift,

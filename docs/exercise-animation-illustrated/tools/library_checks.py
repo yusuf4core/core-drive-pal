@@ -1348,6 +1348,28 @@ def rules(ck):
             return rule, d <= hi, ck.fmt(d), f"at most {hi}"
         return r
 
+    # Written 18 December 2026 from PureGym, REP Fitness and BarBend: seated, feet on the foot plate, knees slightly
+    # bent; arms extended at the start, shoulders drawn forward a little but not forced; row the handle to the belly
+    # button, elbows back close to the body, shoulder blades squeezed; torso mainly upright, no leaning back.
+    R["cable-seated-row"] = [
+        key("Arms extended at the stretch (elbow)", "stretch", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        key("Handle to the belly at the squeeze (cm, fists off the belly)", "squeeze", lambda x: X(x, "hands_body_cm"), 0.5, 4),
+        key("Handle at belly height at the squeeze (cm above the hip joints)", "squeeze",
+            lambda x: X(x, "handle_above_hips_cm"), 12, 28),
+        key("Elbows drawn back behind the shoulders at the squeeze (cm)", "squeeze", lambda x: X(x, "elbow_back_cm"), 5, 40),
+        key("Elbows close to the body at the squeeze (cm outside the shoulder joints)", "squeeze",
+            lambda x: X(x, "elbow_out_cm"), -10, 6),
+        key("Torso upright at the squeeze, no leaning back: trunk", "squeeze", lambda x: A(x, "trunk"), -4, 5),
+        key("Shoulders forward a little at the stretch, not forced: trunk", "stretch", lambda x: A(x, "trunk"), 2, 15),
+        every("Never leaning back: trunk", lambda x: A(x, "trunk"), -4, 15),
+        every("Knees slightly bent", sides(lambda x, s: A(x, f"knee_{s}")), 12, 40),
+        every("Feet on the foot plate (cm, soles off the plate)", lambda x: X(x, "soles_plate_cm"), -0.8, 1.0),
+        every("Seated on the bench (cm, hips off the pad)", lambda x: X(x, "seat_gap_cm"), -1.0, 1.0),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        *feet,
+        every("Hands closed on the handle (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     # Written 18 December 2026 from StrengthLog (low handles) and BarBend: feet hip width, toes forward, handles in line
     # with the middle of the feet; shoulders over the handles on the floor, back straight; push the floor away with
     # hips and shoulders rising together; stand straight, no lean back; lower with control.
