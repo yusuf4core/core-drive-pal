@@ -60,6 +60,7 @@ const LIBRARY: Record<string, string> = {
   "bw-single-leg-rdl": "bw-single-leg-rdl",
   "single-leg-db-calf-raise": "single-leg-db-calf-raise",
   "table-row": "table-row",
+  "db-overhead-tricep": "overhead-cable-ext",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

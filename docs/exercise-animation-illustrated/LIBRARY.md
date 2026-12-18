@@ -34,7 +34,7 @@ no lift to animate and are not numbered. 123 lifts are left; 51 of them are in a
 |  | Standing calf raise | `calf-raise` | machine | gym | 200 | done | Clip `calf-raise`. |
 |  | Incline dumbbell press | `incline-db` | dumbbell | gym | 173 | done | Clip `incline-dumbbell-press`. |
 |  | Kneeling cable crunch | `cable-crunch` | cable | gym | 146 | done | Clip `cable-crunch`. |
-|  | Overhead cable tricep extension | `overhead-cable-ext` | cable | gym | 140 | done | Clip `overhead-cable-ext`. |
+|  | Overhead cable tricep extension | `overhead-cable-ext` | cable | gym | 140 | done | Clip `db-overhead-tricep`. |
 |  | Neutral-grip pull-up | `neutral-pullup` | bodyweight | gym | 136 | done | Clip `neutral-grip-pull-up`. |
 |  | Overhead press | `ohp` | barbell | gym | 126 | done | Clip `overhead-press`. |
 |  | Cable face pull | `face-pull` | cable | gym | 126 | done | Clip `face-pull`. |

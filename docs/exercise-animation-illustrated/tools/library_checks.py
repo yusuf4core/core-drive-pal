@@ -569,6 +569,29 @@ def rules(ck):
     # Written 18 December 2026 from Coach and StrengthLog: hands slightly wider than the shoulders, overhand, heels on
     # the floor, straight from head to heels, pulled up until the chest nearly touches, lowered slowly; no chin jab,
     # no hip sag, no hip thrust.
+    # Written 18 December 2026 from StrengthLog, Coach and WebMD: straight arms overhead, the upper arms vertical and
+    # still, elbows forward and about shoulder width, only the elbows bend, the dumbbells behind the head without
+    # touching it, torso still and braced, pressed back up, not locked.
+    R["db-overhead-tricep"] = [
+        every("Standing tall, torso still: trunk", lambda x: A(x, "trunk"), -3, 6),
+        spread("Torso does not rock", lambda x: A(x, "trunk"), 3),
+        every("Upper arms up by the head (° forward of vertical)", sides(lambda x, s: math.degrees(math.atan2(
+            J(x, f"shoulder_{s}")[1] - J(x, f"elbow_{s}")[1], J(x, f"elbow_{s}")[2] - J(x, f"shoulder_{s}")[2]))), 0, 20),
+        every("Elbows about shoulder width (cm outside the shoulder joint)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -4, 8),
+        moved("Elbows stay put (cm)", ["elbow_l", "elbow_r"], 4.0),
+        key("Arms straight overhead at the top, not locked: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 4, 15),
+        peak("Dumbbells lowered behind the head: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 90, 145),
+        key("Hands behind the head at the bottom (cm behind the head joint)", "bottom", lambda x: X(x, "hands_behind_head_cm"), 0, 999),
+        every("Arms clear of the head (cm)", lambda x: X(x, "arm_head_cm"), 0.5, 999),
+        every("Hands closed on the dumbbells (cm gap)", lambda x: X(x, "hand_db_cm"), 0, 1.0),
+        every("Dumbbells clear of the head and body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Dumbbells clear of each other (cm)", lambda x: X(x, "db_db_cm"), 0.5, 999),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
     R["table-row"] = [
         every("Straight from head to heels: no hip sag or thrust (° bend at the hips)", lambda x: X(x, "body_line_deg"), 0, 10),
         key("Arms straight at the bottom: elbow", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),

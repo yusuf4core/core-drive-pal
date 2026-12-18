@@ -68,7 +68,8 @@
   "pike-push-up": "pike-push-up",
   "bw-single-leg-rdl": "bw-single-leg-rdl",
   "single-leg-db-calf-raise": "single-leg-db-calf-raise",
-  "table-row": "table-row"
+  "table-row": "table-row",
+  "db-overhead-tricep": "overhead-cable-ext"
  },
  "back-squat": {
   "gluteal": 1,
@@ -314,5 +315,8 @@
   "upper-back": 1,
   "biceps": 0.5,
   "abs": 0.5
+ },
+ "db-overhead-tricep": {
+  "triceps": 1
  }
 }

@@ -4075,6 +4075,141 @@ def make_table_row(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell overhead triceps extension
+
+def make_db_overhead_tricep(c):
+    """Standing dumbbell overhead triceps extension, a dumbbell in each hand (Coach; StrengthLog standing). Pressed to
+    straight arms overhead, the upper arms vertical and still (StrengthLog, WebMD), elbows pointing forward as far as
+    the shoulders allow and staying put (Coach), about shoulder width (WebMD). Only the elbows bend, lowering the
+    dumbbells behind the head without touching it (WebMD), then pressing back up, not locked. Torso braced and
+    still, shoulders down (WebMD)."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    toe_out, half = 8.0, B.hip.x * 1.35
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for s in "lr":
+        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+    LEAN, TOP_E, MAX_E = 2.0, 8.0, 135.0
+    l1, l2 = B.upper, B.fore
+    go = p.grip_out(r)
+    st = {"ex": 0.14 * k, "bot": 110.0, "flex": 10.0}
+    held = held_fingers(c, r)
+
+    def body():
+        P.reset()
+        hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
+        p.trunk_pose(P, B, hc, LEAN, neck=0.0)
+        legs_standing(c, al, ar, toe_out)
+
+    def frame(side, sx, e):
+        S = P.head(f"upperarm_{side}")
+        x = max(-0.9, min(0.9, (sx * st["ex"] - S.x) / l1))
+        rr = math.sqrt(1 - x * x)
+        fl = D(st["flex"])
+        dU = Vector((x, -math.sin(fl) * rr, math.cos(fl) * rr))
+        back = Vector((0, math.cos(fl), math.sin(fl)))
+        back = (back - dU * back.dot(dU)).normalized()
+        E = S + dU * l1
+        dF = dU * math.cos(D(e)) + back * math.sin(D(e))
+        return E, E + dF * l2, dF, back
+
+    def arms(u):
+        e = lerp(TOP_E, st["bot"], u)
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            E, W, dF, back = frame(side, sx, e)
+            p.arm_ik(P, side, W, -back)
+            hdir = dF
+            pn = Vector((-sx, 0, 0))
+            pn = (pn - hdir * pn.dot(hdir)).normalized()
+            xax = hdir.cross(pn)
+            rot = Matrix((xax, hdir, pn)).transposed()
+            P.set(f"hand_{side}", rot)
+            m = P.matrix(f"hand_{side}")
+            for n, loc in held[side].items():
+                P.pose[n] = m @ loc
+            g = P.head(f"hand_{side}") + hdir * p.GRIP_ALONG + pn * go
+            M[side] = Matrix.Translation(g) @ rot.to_4x4()
+        return M
+
+    def at(u):
+        body()
+        return arms(u)
+
+    from mathutils.kdtree import KDTree
+
+    def clear(u):
+        """The nearest the arms come to the head, and the dumbbells to the body and to each other (m)."""
+        M = settle(c, lambda: at(u))
+        pts, cats, kinds = points(c)
+        sel = kinds != "eyes"
+        hd = pts[(cats == "head") & np.isin(kinds, ["body", "hair"])]
+        t = KDTree(len(hd))
+        for i, q in enumerate(hd):
+            t.insert(q, i)
+        t.balance()
+        arm = pts[np.isin(cats, ["hand", "forearm", "upperarm"])]
+        a = min(t.find(Vector(q))[2] for q in arm[::2])
+        d = min(dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in)[1] for s in "lr")
+        ends = {s: [M[s] @ Vector((sx * (reach_in - head_l / 2), 0, 0)) for sx in (1, -1)] for s in "lr"}
+        bound = math.hypot(head_r, head_l / 2)
+        dd = min((x - y).length for x in ends["l"] for y in ends["r"]) - 2 * bound
+        return a, d, dd
+
+    def worst(u):
+        a, d, dd = clear(u)
+        return min(a - 0.015, d - 0.01, dd - 0.005)
+
+    # Elbows about shoulder width (WebMD), the upper arms upright seen from the front, wider only if the arms or
+    # dumbbells would touch the head, the body or each other at the top or at a 110 degree bend; then down as far as they all stay clear, at most 135 degrees.
+    st["bot"] = 110.0
+    body()
+    x0 = P.head("upperarm_l").x
+    def width(ex):
+        st["ex"] = ex
+        return min(worst(1.0), worst(0.0))
+    if width(x0) < 0 < width(x0 + 0.10):
+        st["ex"] = p.bisect(width, x0, x0 + 0.10, iters=12)
+    else:
+        st["ex"] = x0 if width(x0) >= 0 else x0 + 0.10
+    def depth(bot):
+        st["bot"] = bot
+        return worst(1.0)
+    st["bot"] = p.bisect(depth, 90.0, MAX_E, iters=12) if depth(MAX_E) < 0 < depth(90.0) else (MAX_E if depth(MAX_E) >= 0 else 90.0)
+    print("OVERTRI elbows %.1f cm from the middle, bend %.0f to %.0f degrees, top clear %s" % (
+        st["ex"] * 100, TOP_E, st["bot"], ["%.1f" % (v * 100) for v in clear(0.0)]))
+
+    def pose(u, f=None):
+        M = at(u)
+        return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        M = info["M"]
+        sel = kinds != "eyes"
+        out = {}
+        out["hand_db_cm"] = max(abs(dumbbell_gaps(M[s], pts, cats, r, head_r, head_l, reach_in)[0]) for s in "lr") * 100
+        out["db_body_cm"] = min(dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in)[1] for s in "lr") * 100
+        ends = {s: [M[s] @ Vector((sx * (reach_in - head_l / 2), 0, 0)) for sx in (1, -1)] for s in "lr"}
+        out["db_db_cm"] = (min((x - y).length for x in ends["l"] for y in ends["r"]) - 2 * math.hypot(head_r, head_l / 2)) * 100
+        hd = pts[(cats == "head") & np.isin(kinds, ["body", "hair"])]
+        t = KDTree(len(hd))
+        for i, q in enumerate(hd):
+            t.insert(q, i)
+        t.balance()
+        arm = pts[np.isin(cats, ["hand", "forearm", "upperarm"])]
+        out["arm_head_cm"] = min(t.find(Vector(q))[2] for q in arm[::3]) * 100
+        head = mw @ pb["head"].head
+        out["hands_behind_head_cm"] = min((mw @ pb[f"hand_{s}"].head).y - head.y for s in "lr") * 100
+        return out
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5706,6 +5841,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "db-overhead-tricep": {
+        "make": make_db_overhead_tricep,
+        "steps": [("lower", 2.0, "eccentric", 1.0), ("bottom", 0.4, "hold", 1.0), ("extend", 1.0, "concentric", 0.0),
+                  ("top", 0.4, "hold", 0.0)],
+        "camera": (65, 6, 4.4, 50), "target": (0, 0.1, 1.1), "poster": 0.4,
     },
     "table-row": {
         "make": make_table_row,
