@@ -37,6 +37,12 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 
 None beyond the general notes in the report.
 
+## Still pose guides
+
+- **Camera:** front three-quarter (azimuth 30 degrees from the front, elevation 8), orthographic.
+- **Start:** the dead hang, frame 0 of the clip. **End:** the top, chin over the bar, frame 40.
+- One camera frames both poses, so the two images line up exactly. Made by `tools/pose_stills.py`; files in `out/stills-pilot/guides/pull-up-<body>-<start|end>.png`.
+
 ## Checks and what the clips measure
 
 <!-- checks:start -->

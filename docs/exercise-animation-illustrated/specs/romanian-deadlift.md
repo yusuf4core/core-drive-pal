@@ -38,6 +38,13 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 
 None beyond the general notes in the report.
 
+## Still pose guides
+
+- **Camera:** side, turned 25 degrees towards the front (azimuth 65 degrees from the front, elevation 5), orthographic.
+- A true side view hides the body behind the near plate.
+- **Start:** standing tall, frame 0 of the clip. **End:** the bottom of the hinge, frame 79.
+- One camera frames both poses, so the two images line up exactly. Made by `tools/pose_stills.py`; files in `out/stills-pilot/guides/romanian-deadlift-<body>-<start|end>.png`.
+
 ## Checks and what the clips measure
 
 <!-- checks:start -->

@@ -39,6 +39,13 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 - The knees stepped 3 cm sideways in one frame as the legs left straight and again as they reached it (frames 12, 13 and 97), a fault in how the pilot’s leg solver handles a nearly straight leg. `tools/meshy_solver.py` (12) now moves them smoothly, and the “no joint jumps” rule covers it.
 - The knees still go from straight to 5° of bend in one frame at the start of the descent. It is inside the rule and not visible on the contact sheets.
 
+## Still pose guides
+
+- **Camera:** side, turned 25 degrees towards the front (azimuth 65 degrees from the front, elevation 5), orthographic.
+- A true side view hides the trunk and arms behind the near plate.
+- **Start:** the standing start, frame 0 of the clip. **End:** the bottom of the squat, frame 64.
+- One camera frames both poses, so the two images line up exactly. Made by `tools/pose_stills.py`; files in `out/stills-pilot/guides/back-squat-<body>-<start|end>.png`.
+
 ## Checks and what the clips measure
 
 <!-- checks:start -->

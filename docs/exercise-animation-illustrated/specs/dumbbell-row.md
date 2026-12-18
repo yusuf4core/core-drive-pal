@@ -45,6 +45,12 @@ As the barbell row’s spec. None of the pages read gives a different cue.
 - **Rules.** The rules for this clip were rewritten to the brief before the clip was rebuilt (upper arm angle, elbows close in every frame, where the dumbbells finish, clear of the legs, wrists within 15°). Nothing was loosened afterwards. The first build of the new solver put the dumbbells beside the hip crease and failed the “beside the lower ribs” rule; the forearm angle was changed, not the rule.
 - **Knee bend and stance** are the barbell row’s.
 
+## Still pose guides
+
+- **Camera:** side (azimuth 90 degrees from the front, elevation 5), orthographic.
+- **Start:** arms hanging, frame 0 of the clip. **End:** the dumbbells pulled in, frame 31.
+- One camera frames both poses, so the two images line up exactly. Made by `tools/pose_stills.py`; files in `out/stills-pilot/guides/dumbbell-row-<body>-<start|end>.png`.
+
 ## Checks and what the clips measure
 
 <!-- checks:start -->

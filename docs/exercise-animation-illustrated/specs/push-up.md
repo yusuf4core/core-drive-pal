@@ -37,6 +37,12 @@ The general rule in the NSCA text: breathe out through the hardest part of the l
 
 ACE has the feet together and allows the elbows to flare. The clip has the feet hip width apart and the elbows at 50°, which ACE gives as the variation that is easier on the shoulders. ACE lowers until the chest or chin touches the mat. The clip stops 5 cm short so that nothing passes through the floor. Hand width is 1.4 times the distance between the shoulder joints, which is about the width of the shoulders.
 
+## Still pose guides
+
+- **Camera:** side (azimuth 90 degrees from the front, elevation 5), orthographic.
+- **Start:** arms straight, frame 0 of the clip. **End:** the bottom, frame 51.
+- One camera frames both poses, so the two images line up exactly. Made by `tools/pose_stills.py`; files in `out/stills-pilot/guides/push-up-<body>-<start|end>.png`.
+
 ## Checks and what the clips measure
 
 <!-- checks:start -->
