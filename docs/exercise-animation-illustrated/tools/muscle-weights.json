@@ -79,7 +79,8 @@
   "split-squat": "split-squat",
   "chest-supported-row": "chest-supported-row",
   "cable-chest-fly": "cable-chest-fly",
-  "db-pullover": "db-pullover"
+  "db-pullover": "db-pullover",
+  "reverse-lunge": "reverse-lunge"
  },
  "back-squat": {
   "gluteal": 1,
@@ -383,5 +384,11 @@
   "chest": 1,
   "upper-back": 1,
   "triceps": 0.5
+ },
+ "reverse-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5,
+  "adductor": 0.5
  }
 }

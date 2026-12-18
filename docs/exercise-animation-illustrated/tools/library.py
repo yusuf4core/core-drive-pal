@@ -4410,15 +4410,22 @@ CURTSY_STEPS = [("step", 1.1, "step", 0.3), ("descent", 1.3, "eccentric", 1.0), 
                 ("ascent", 1.0, "concentric", 0.3), ("return", 1.1, "step", 0.0), ("stand", 0.5, "hold", 0.0)]
 
 
-def make_curtsy_lunge(c):
+def make_curtsy_lunge(c, reverse=False):
     """Dumbbell curtsy lunge (StrengthLog, BarBend, Sweat): one dumbbell held upright against the chest (BarBend's
     goblet hold). The right foot steps back and across, landing single file behind the left (BarBend), on its ball;
     both knees bend until the front knee is about a right angle (BarBend, Sweat) and the back knee is just off the
     floor (StrengthLog, Sweat), the trunk upright (StrengthLog) and the front knee over the toes. Push up through
-    the front foot and step back to the start. u: 0 to 0.3 the step, 0.3 to 1 the depth."""
+    the front foot and step back to the start. u: 0 to 0.3 the step, 0.3 to 1 the depth.
+    reverse: the dumbbell reverse lunge (Sweat, Coach, BarBend). A dumbbell in each hand by the sides (Sweat), the
+    right foot steps a big step straight back in its own lane (Coach: hip width between the feet), both knees bend to
+    about a right angle (Sweat) with the back knee just off the floor (Sweat), the front knee over the ankle (Sweat),
+    the trunk upright (Coach, BarBend: a slight lean allowed). Push through the front foot and step back up (Sweat,
+    Coach)."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
     KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.15
+    if reverse:
+        KNEE, ACROSS, ANKLE = 88.0, -1.0, 8.0  # the back foot in its own lane; the front shin near upright (Sweat)
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r0 = Vector((-fx, 0, c.ankle_z["r"]))
     L = {s: leg_len(P, s, 178.5) for s in "lr"}
@@ -4486,6 +4493,9 @@ def make_curtsy_lunge(c):
         p.trunk_pose(P, B, hips(dl), 1.0)
         return (rb() - foot_offset(c, "r", 30.0) - P.head("thigh_r")).length - L["r"]
     st["land"] = p.bisect(reach, 0.0, 1.0, iters=14) if reach(0.0) > 0 else 0.0
+
+    if reverse:
+        return reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS)
 
     # The goblet hold, set on the chest standing tall.
     r = 0.015
@@ -4559,6 +4569,64 @@ def make_curtsy_lunge(c):
     print("CURTSY back ball %.2f m behind, %.2f m across; lands with the hips %.0f%% down; front knee %.0f, back knee "
           "%.3f m up" % (st["yb"], fx * ACROSS + fx, st["land"] * 100,
                          180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")), P.head("calf_r").z))
+    return pose, extra, r
+
+
+def reverse_lunge_hold(c, body, st, KNEE, fx, ACROSS):
+    """The reverse lunge's dumbbells: one in each hand hanging by the sides (the split squat's hold), moved out from
+    the thighs only as far as keeps them 1.5 cm clear through the step and the lunge."""
+    P, B = c.P, c.B
+    r = 0.015
+    for s in "lr":
+        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    held = held_fingers(c, r)
+    st["out"] = 0.05
+
+    def arms():
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            S = P.head(f"upperarm_{side}")
+            g = S + Vector((sx * st["out"], -0.02, -(straight_reach(c, 172.0) + p.GRIP_ALONG)))
+            hold_handle(c, side, sx, g, (0, -1, 0), Vector((sx * 0.3, 1, 0)), r, held[side])
+            M[side] = handle_matrix(g, (0, -1, 0))
+        return M
+
+    def gap(u):
+        body(u)
+        M = settle(c, arms)
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(M[s], pts, cats, r, head_r, head_l, reach_in)[1] for s in "lr")
+    for _ in range(12):
+        if min(gap(u) for u in (0.0, 0.15, 0.3, 0.65, 1.0)) >= 0.015:
+            break
+        st["out"] += 0.01
+
+    def pose(u, f=None):
+        pitch = body(u)
+        M = arms()
+        return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M, "rear_pitch": pitch}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        sel = kinds != "eyes"
+        both = [dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in) for s in "lr"]
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        k = mw @ pb["calf_r"].head
+        near = (cats == "leg") & (np.linalg.norm(pts - np.array(k), axis=1) < 0.09) & (pts[:, 2] < k.z + 0.02)
+        hl, hr = mw @ pb["thigh_l"].head, mw @ pb["thigh_r"].head
+        dbz = min(float(np.array([(M[s] @ Vector((sx * (reach_in - head_l / 2), 0, 0))).z for sx in (1, -1)]).min())
+                  for s in "lr")
+        return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "rear_knee_cm": float(pts[near, 2].min()) * 100 if near.any() else 99.0,
+                "hips_turn_deg": abs(math.degrees(math.atan2(hl.y - hr.y, hl.x - hr.x))),
+                "db_floor_cm": (dbz - head_r) * 100}
+
+    body(1.0)
+    print("REVERSE back ball %.2f m behind; lands with the hips %.0f%% down; front knee %.0f, back knee %.3f m up, "
+          "dumbbells %.2f out" % (st["yb"], st["land"] * 100,
+                                  180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")),
+                                  P.head("calf_r").z, st["out"]))
     return pose, extra, r
 
 
@@ -6950,6 +7018,11 @@ EXERCISES.update({
         "make": make_cable_fly,
         "steps": FLY_STEPS,
         "camera": (32, 14, 5.5, 50), "target": (0, 0.0, 1.1), "poster": 0.7,
+    },
+    "reverse-lunge": {
+        "make": lambda c: make_curtsy_lunge(c, reverse=True),
+        "steps": CURTSY_STEPS,
+        "camera": (60, 8, 4.3, 50), "target": (0, 0.2, 0.75), "poster": 0.55,
     },
     "chest-supported-row": {
         "make": make_chest_supported_row,

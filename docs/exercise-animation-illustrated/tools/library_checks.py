@@ -821,6 +821,32 @@ def rules(ck):
         u = sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}"))
         return math.degrees(math.atan2(u[1], u[2]))
 
+    # Written 18 December 2026 from Sweat, Coach and BarBend: a dumbbell in each hand by the sides, a big step straight
+    # back with hip to shoulder width between the feet, both knees to about a right angle (Coach: the front knee a
+    # little past it), the back knee just off the floor, the front knee over the ankle, the trunk upright with at most
+    # a slight lean, then push through the front foot and step back up.
+    R["reverse-lunge"] = [
+        peak("Front knee bent to about a right angle at the bottom", lambda x: A(x, "knee_l"), 80, 115),
+        peak("Back knee bent to about a right angle at the bottom", lambda x: A(x, "knee_r"), 75, 120),
+        key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 12),
+        key("Back knee in line with or behind the front heel at the bottom (cm behind the front ankle)", "bottom",
+            lambda x: (J(x, "knee_r")[1] - J(x, "ankle_l")[1]) * 100, -2, 999),
+        key("Back foot in its own lane (cm between the ankles, side to side)", "bottom",
+            lambda x: abs(J(x, "ankle_l")[0] - J(x, "ankle_r")[0]) * 100, 12, 40),
+        key("Front knee over the ankle at the bottom (cm, + ahead of the ankle)", "bottom",
+            lambda x: (J(x, "ankle_l")[1] - J(x, "knee_l")[1]) * 100, -5, 12),
+        every("Trunk upright, at most a slight lean", lambda x: A(x, "trunk"), -2, 15),
+        key("Front knee over the foot at the bottom (° from the foot line, seen from above)", "bottom",
+            lambda x: A(x, "knee_track_l"), 0, 15),
+        moved("Front foot stays planted: ankle, ball and heel drift (cm)", ["ankle_l", "ball_l", "heel_l"], 0.3),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Dumbbells clear the floor (cm)", lambda x: X(x, "db_floor_cm"), 1.0, 999),
+        key("Standing tall between reps: knee", "stand", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        key("Feet together again between reps (cm between the ankles, front to back)", "stand",
+            lambda x: abs(J(x, "ankle_l")[1] - J(x, "ankle_r")[1]) * 100, 0, 2),
+        slower_down,
+    ]
     R["db-pullover"] = [
         every("Elbows slightly bent", sides(lambda x, s: A(x, f"elbow_{s}")), 8, 30),
         spread("Elbow bend stays the same", sides(lambda x, s: A(x, f"elbow_{s}")), 8),
