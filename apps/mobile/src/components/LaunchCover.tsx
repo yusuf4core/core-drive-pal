@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { BAND, FOUR_PATH, launchMark } from "@4core/core/launch-mark";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
@@ -117,7 +118,7 @@ export function LaunchCover({ ready }: { ready: boolean }) {
       onLayout={onLayout}
       pointerEvents={ready && drawn ? "none" : "auto"}
       accessible
-      accessibilityLabel="4Core, loading"
+      accessibilityLabel={t("screens:components.launchCover.n4coreLoading")}
       style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }, coverStyle]}
     >
       <Animated.View style={[{ width: BOX, height: BOX }, markStyle]}>

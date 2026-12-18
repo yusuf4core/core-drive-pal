@@ -3,6 +3,7 @@
 // change is saved to AsyncStorage, so a session survives the app being closed and can be resumed or saved after.
 // The rules for each fix live in packages/core/src/gps-run.ts; this file only holds the state, saves it and lets
 // screens subscribe. Location is collected only between start and finish, as the privacy policy says.
+import { t } from "@/lib/i18n";
 import { addFix, pauseRun, recoverRun, resumeRun, startRun, tick, type DistanceUnit, type Fix, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -89,7 +90,7 @@ const TRACKING: Location.LocationTaskOptions = {
   // 4Core decides when a session is still (core auto-pause); iOS pausing updates itself could stop them for good.
   pausesUpdatesAutomatically: false,
   showsBackgroundLocationIndicator: true,
-  foregroundService: { notificationTitle: "4Core is recording", notificationBody: "Your session keeps recording with the screen locked.", killServiceOnDestroy: false },
+  foregroundService: { get notificationTitle() { return t("screens:lib.gpsRecorder.n4coreIsRecording"); }, get notificationBody() { return t("screens:lib.gpsRecorder.yourSessionKeepsRecordingWith"); }, killServiceOnDestroy: false },
 };
 
 async function startUpdates() {

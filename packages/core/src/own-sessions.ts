@@ -1,5 +1,6 @@
 // A member's own sport sessions: a boxing class, a club run. Logged as a finished workout, so XP, streaks and the
 // plan all count it. It stands in for a matching session in this week's plan when there is one. Pure.
+import { t } from "./i18n.ts";
 import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
 import { exerciseById } from "./exercises.ts";
 import type { Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
@@ -7,22 +8,22 @@ import { isCardioDay } from "./cardio-entry.ts";
 import { weekSchedule } from "./week-schedule.ts";
 
 export const OWN_KINDS = [
-  { id: "boxing", label: "Boxing class", exerciseId: "sport-boxing" },
-  { id: "run", label: "Club run", exerciseId: "sport-run" },
-  { id: "class", label: "Fitness class", exerciseId: "sport-class" },
-  { id: "ride", label: "Ride", exerciseId: "sport-ride" },
-  { id: "swim", label: "Swim", exerciseId: "sport-swim" },
-  { id: "team", label: "Team sport", exerciseId: "sport-team" },
-  { id: "other", label: "Something else", exerciseId: "sport-other" },
+  { id: "boxing", get label() { return t("plan:ownSessions.boxingClass"); }, exerciseId: "sport-boxing" },
+  { id: "run", get label() { return t("plan:ownSessions.clubRun"); }, exerciseId: "sport-run" },
+  { id: "class", get label() { return t("plan:ownSessions.fitnessClass"); }, exerciseId: "sport-class" },
+  { id: "ride", get label() { return t("plan:ownSessions.ride"); }, exerciseId: "sport-ride" },
+  { id: "swim", get label() { return t("plan:ownSessions.swim"); }, exerciseId: "sport-swim" },
+  { id: "team", get label() { return t("plan:ownSessions.teamSport"); }, exerciseId: "sport-team" },
+  { id: "other", get label() { return t("plan:ownSessions.somethingElse"); }, exerciseId: "sport-other" },
 ] as const;
 export type OwnKind = (typeof OWN_KINDS)[number]["id"];
 
 export const OWN_MINUTES: readonly [number, number] = [5, 300];
 export const EFFORTS = [
-  { id: "easy", label: "Easy", rpe: 4 },
-  { id: "steady", label: "Steady", rpe: 6 },
-  { id: "hard", label: "Hard", rpe: 8 },
-  { id: "max", label: "All out", rpe: 10 },
+  { id: "easy", get label() { return t("plan:ownSessions.easy"); }, rpe: 4 },
+  { id: "steady", get label() { return t("plan:ownSessions.steady"); }, rpe: 6 },
+  { id: "hard", get label() { return t("plan:ownSessions.hard"); }, rpe: 8 },
+  { id: "max", get label() { return t("plan:ownSessions.allOut"); }, rpe: 10 },
 ] as const;
 export type Effort = (typeof EFFORTS)[number]["id"];
 
@@ -43,13 +44,13 @@ export function matchOwnSession(prog: Pick<Programme, "id" | "days">, workouts: 
 
 /** "Counts as Wednesday’s boxing class", for the sheet. */
 export function matchText(prog: Pick<Programme, "id"> | null, day: ProgrammeDay | null): string {
-  if (day) return `Counts as ${day.title} in your plan.`;
-  return prog ? "An extra session. It still counts towards your week." : "It counts towards your training.";
+  if (day) return t("plan:ownSessions.countsAsInYourPlan", { title: day.title });
+  return prog ? t("plan:ownSessions.anExtraSessionItStill") : t("plan:ownSessions.itCountsTowardsYourTraining");
 }
 
 export function ownMinutesError(minutes: number): string | null {
-  if (!Number.isFinite(minutes) || minutes < OWN_MINUTES[0]) return `At least ${OWN_MINUTES[0]} minutes.`;
-  return minutes > OWN_MINUTES[1] ? `${OWN_MINUTES[1]} minutes at most.` : null;
+  if (!Number.isFinite(minutes) || minutes < OWN_MINUTES[0]) return t("plan:ownSessions.atLeastMinutes", { value: OWN_MINUTES[0] });
+  return minutes > OWN_MINUTES[1] ? t("plan:ownSessions.minutesAtMost", { value: OWN_MINUTES[1] }) : null;
 }
 
 export type OwnSessionInput = {
@@ -82,7 +83,7 @@ export function ownSessionEntry(input: OwnSessionInput): WorkoutEntry {
     durationMin: minutes,
     volumeKg: 0,
     prs: [],
-    exercises: [{ exerciseId: input.exerciseId, name: ex?.name ?? input.title, isLower: ex?.isLower ?? false, ...(km ? { note: `${km} km` } : {}), sets: [{ weightKg: 0, reps: minutes, rpe: EFFORTS.find((e) => e.id === input.effort)!.rpe, done: true, setType: "working", completedAt: input.now }] }],
+    exercises: [{ exerciseId: input.exerciseId, name: ex?.name ?? input.title, isLower: ex?.isLower ?? false, ...(km ? { note: t("plan:ownSessions.km", { km }) } : {}), sets: [{ weightKg: 0, reps: minutes, rpe: EFFORTS.find((e) => e.id === input.effort)!.rpe, done: true, setType: "working", completedAt: input.now }] }],
     startedAt: input.now - minutes * 60_000,
     finishedAt: input.now,
     plannedSets: 1,

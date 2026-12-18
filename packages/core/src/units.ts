@@ -1,5 +1,6 @@
 // Units and formats. Everything is stored and calculated in metric (kg, km, cm, ml, kcal); these turn a metric value
 // into what the member chose to see, and what they type back into metric. Pure.
+import { t, locale } from "./i18n.ts";
 
 export type WeightUnit = "kg" | "lb";
 export type DistanceUnit = "km" | "mi";
@@ -31,7 +32,7 @@ const round = (n: number, dp: number) => {
   const f = 10 ** dp;
   return Math.round(n * f) / f;
 };
-const num = (n: number, dp: number) => round(n, dp).toLocaleString("en-GB", { maximumFractionDigits: dp });
+const num = (n: number, dp: number) => round(n, dp).toLocaleString(locale(), { maximumFractionDigits: dp });
 
 // Countries that use pounds, miles, feet and fluid ounces day to day.
 const US_STYLE = new Set(["US", "LR", "MM", "PR", "GU", "VI", "AS", "MP", "UM"]);
@@ -89,7 +90,7 @@ export function formatPace(secPerKm: number | null, unit: DistanceUnit): string 
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} /${unit}`;
 }
 /** Speed for rides: km/h or mph. */
-export const formatSpeed = (kmh: number, unit: DistanceUnit) => (unit === "mi" ? `${num(kmToMi(kmh), 1)} mph` : `${num(kmh, 1)} km/h`);
+export const formatSpeed = (kmh: number, unit: DistanceUnit) => (unit === "mi" ? t("common:units.mph", { num: num(kmToMi(kmh), 1) }) : t("common:units.kmH", { num: num(kmh, 1) }));
 
 // Height.
 export function cmToFtIn(cm: number): { ft: number; in: number } {
@@ -100,9 +101,9 @@ export function cmToFtIn(cm: number): { ft: number; in: number } {
 }
 export const ftInToCm = (ft: number, inches: number) => round((ft * 12 + inches) * CM_PER_IN, 1);
 export function formatHeight(cm: number, unit: HeightUnit): string {
-  if (unit === "cm") return `${Math.round(cm)} cm`;
+  if (unit === "cm") return t("common:units.cm", { cm: Math.round(cm) });
   const h = cmToFtIn(cm);
-  return `${h.ft} ft ${h.in} in`;
+  return t("common:units.ftIn", { ft: h.ft, in: h.in });
 }
 
 // Liquids. Water and drinks are logged in 50 ml steps or whole fluid ounces.
@@ -111,8 +112,8 @@ export const flOzToMl = (oz: number) => oz * ML_PER_FL_OZ;
 export const liquidValue = (ml: number, unit: LiquidUnit) => (unit === "fl-oz" ? round(mlToFlOz(ml), 0) : Math.round(ml));
 export const liquidToMl = (value: number, unit: LiquidUnit) => (unit === "fl-oz" ? Math.round(flOzToMl(value)) : Math.round(value));
 export function formatLiquid(ml: number, unit: LiquidUnit): string {
-  if (unit === "fl-oz") return `${num(mlToFlOz(ml), 0)} fl oz`;
-  return ml >= 1000 ? `${num(ml / 1000, 1)} L` : `${Math.round(ml)} ml`;
+  if (unit === "fl-oz") return t("common:units.flOz", { num: num(mlToFlOz(ml), 0) });
+  return ml >= 1000 ? `${num(ml / 1000, 1)} L` : t("common:units.ml", { ml: Math.round(ml) });
 }
 
 // Energy.
@@ -120,7 +121,7 @@ export const kcalToKj = (kcal: number) => kcal * KJ_PER_KCAL;
 export const kjToKcal = (kj: number) => kj / KJ_PER_KCAL;
 export const energyValue = (kcal: number, unit: EnergyUnit) => Math.round(unit === "kj" ? kcalToKj(kcal) : kcal);
 export const energyToKcal = (value: number, unit: EnergyUnit) => (unit === "kj" ? round(kjToKcal(value), 1) : value);
-export const formatEnergy = (kcal: number, unit: EnergyUnit) => `${energyValue(kcal, unit).toLocaleString("en-GB")} ${unit === "kj" ? "kJ" : "kcal"}`;
+export const formatEnergy = (kcal: number, unit: EnergyUnit) => `${energyValue(kcal, unit).toLocaleString(locale())} ${unit === "kj" ? "kJ" : "kcal"}`;
 export const energyLabel = (unit: EnergyUnit) => (unit === "kj" ? "kJ" : "kcal");
 
 // Weeks.

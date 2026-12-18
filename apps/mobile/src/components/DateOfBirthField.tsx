@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { TextInput, View } from "react-native";
 import { fonts, radius, space, Text, useColours } from "@/ui";
 
@@ -5,13 +6,13 @@ type Value = { day: string; month: string; year: string };
 type Props = { value: Value; onChange: (update: (prev: Value) => Value) => void; error?: string | null; label?: string; hint?: string };
 
 const parts = [
-  { key: "day", label: "Day", placeholder: "DD", maxLength: 2, flex: 1 },
-  { key: "month", label: "Month", placeholder: "MM", maxLength: 2, flex: 1 },
-  { key: "year", label: "Year", placeholder: "YYYY", maxLength: 4, flex: 1.5 },
+  { key: "day", get label() { return tx("screens:components.dateOfBirthField.day"); }, placeholder: "DD", maxLength: 2, flex: 1 },
+  { key: "month", get label() { return tx("screens:components.dateOfBirthField.month"); }, placeholder: "MM", maxLength: 2, flex: 1 },
+  { key: "year", get label() { return tx("screens:components.dateOfBirthField.year"); }, placeholder: "YYYY", maxLength: 4, flex: 1.5 },
 ] as const;
 
 /** A date as three number fields, in UK order. */
-export function DateOfBirthField({ value, onChange, error, label = "Date of birth", hint = "4Core is for ages 16 and up." }: Props) {
+export function DateOfBirthField({ value, onChange, error, label = tx("screens:dateOfBirth.label"), hint = tx("screens:dateOfBirth.hint") }: Props) {
   const c = useColours();
   return (
     <View style={{ gap: space.xs }}>

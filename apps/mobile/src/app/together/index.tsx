@@ -1,5 +1,6 @@
 // Training together: start a session (QR code and 6-character code for friends to join), or the session the member is
 // in: who is there, invite friends, start your own activity, leave or end it. Rules are packages/core/src/together.ts.
+import { t } from "@/lib/i18n";
 import { nextUpSession } from "@4core/core/next-up";
 import { TOGETHER_MAX, TOGETHER_MIN_MINUTES, togetherActivity, TOGETHER_XP } from "@4core/core/together";
 import { EMPTY_DAY, FREE_PROGRAMME } from "@4core/core/workout-templates";
@@ -18,7 +19,7 @@ import { Button, Card, ListGroup, ListRow, space, Text, useToast } from "@/ui";
 
 export default function Together() {
   const mine = useMyTogether();
-  if (mine.isPending) return <SheetScreen title="Train together"><View /></SheetScreen>;
+  if (mine.isPending) return <SheetScreen title={t("screens:together.index.trainTogether")}><View /></SheetScreen>;
   return mine.current ? <Session id={mine.current.id} code={mine.current.code} /> : <Start />;
 }
 
@@ -42,28 +43,28 @@ function Start() {
     start.mutate({ activity, sharedRest: strength && rest, follow: strength && follow && next ? next.day : null }, {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
-        if (friendId) invite.mutate({ sessionId: r.id, friendId }, { onSuccess: (x) => toast(x.ok ? "Invite sent." : x.reason, x.ok ? undefined : "error") });
+        if (friendId) invite.mutate({ sessionId: r.id, friendId }, { onSuccess: (x) => toast(x.ok ? t("screens:together.index.inviteSent") : x.reason, x.ok ? undefined : "error") });
       },
-      onError: () => toast("Couldn’t start. Check your connection.", "error"),
+      onError: () => toast(t("errors:together.index.couldnTStartCheckYour"), "error"),
     });
   return (
-    <SheetScreen title="Train together" subtitle={`Up to ${TOGETHER_MAX} friends. Each of you logs on your own phone.`}
-      footer={<Button label="Start session" onPress={go} loading={start.isPending} />}>
+    <SheetScreen title={t("screens:together.index.trainTogether")} subtitle={t("screens:together.index.upToFriendsEachOf", { TOGETHER_MAX })}
+      footer={<Button label={t("screens:together.index.startSession")} onPress={go} loading={start.isPending} />}>
       {invites.map((i) => (
         <Card key={i.id} style={{ gap: space.sm }}>
-          <Text variant="bodyStrong">{i.hostName} asked you to train together</Text>
-          <Button label="Join" onPress={() => router.push({ pathname: "/together/join", params: { code: i.code } })} />
+          <Text variant="bodyStrong">{t("screens:together.index.askedYouToTrainTogether", { hostName: i.hostName })}</Text>
+          <Button label={t("screens:together.index.join")} onPress={() => router.push({ pathname: "/together/join", params: { code: i.code } })} />
         </Card>
       ))}
-      <Button label="Join with a code" variant="secondary" icon={<QrIcon size={18} />} onPress={() => router.push("/together/join")} />
+      <Button label={t("screens:together.index.joinWithACode")} variant="secondary" icon={<QrIcon size={18} />} onPress={() => router.push("/together/join")} />
       <ActivityPicker value={activity} onChange={setActivity} />
       {strength ? (
-        <ListGroup title="Options">
-          <ListRow label="Follow my workout" detail={next ? `Everyone gets ${next.day.title}, with their own weights and reps` : "Friends get the same exercises as you"} toggle={{ value: follow && next !== null, onChange: setFollow }} />
-          <ListRow label="Shared rest timer" detail="One rest timer for everyone" toggle={{ value: rest, onChange: setRest }} />
+        <ListGroup title={t("screens:together.index.options")}>
+          <ListRow label={t("screens:together.index.followMyWorkout")} detail={next ? t("screens:together.index.everyoneGetsWithTheirOwn", { title: next.day.title }) : t("screens:together.index.friendsGetTheSameExercises")} toggle={{ value: follow && next !== null, onChange: setFollow }} />
+          <ListRow label={t("screens:together.index.sharedRestTimer")} detail={t("screens:together.index.oneRestTimerForEveryone")} toggle={{ value: rest, onChange: setRest }} />
         </ListGroup>
       ) : null}
-      <Text variant="caption" tone="muted">Finish {TOGETHER_MIN_MINUTES} minutes or more and you each get {TOGETHER_XP} XP, once a day. Joining by code or QR is how 4Core knows you trained together. Location isn’t used for this.</Text>
+      <Text variant="caption" tone="muted">{t("screens:together.index.finishMinutesOrMoreAnd", { TOGETHER_MIN_MINUTES, TOGETHER_XP })}</Text>
     </SheetScreen>
   );
 }
@@ -89,23 +90,23 @@ function Session({ id, code }: { id: string; code: string }) {
     else router.push("/together/indoor");
   };
   const end = () =>
-    Alert.alert(me?.host ? "End the session?" : "Leave the session?", me?.host ? "It ends for everyone. Workouts already logged are kept." : "Your workout is kept.", [
-      { text: "Cancel", style: "cancel" },
-      { text: me?.host ? "End" : "Leave", style: "destructive", onPress: () => leave.mutate({ sessionId: id, endForAll: me?.host ?? false }, { onSuccess: () => router.back(), onError: () => toast("Couldn’t do that. Try again.", "error") }) },
+    Alert.alert(me?.host ? t("screens:together.index.endTheSession") : t("screens:together.index.leaveTheSession"), me?.host ? t("screens:together.index.itEndsForEveryoneWorkouts") : t("screens:together.index.yourWorkoutIsKept"), [
+      { text: t("screens:together.index.cancel"), style: "cancel" },
+      { text: me?.host ? t("screens:together.index.end") : t("screens:together.index.leave"), style: "destructive", onPress: () => leave.mutate({ sessionId: id, endForAll: me?.host ?? false }, { onSuccess: () => router.back(), onError: () => toast(t("errors:together.index.couldnTDoThatTry"), "error") }) },
     ]);
   return (
-    <SheetScreen title="Train together" footer={<Button label={act?.track === "sets" ? "Start my workout" : `Start my ${act?.label.toLowerCase() ?? "session"}`} onPress={startMine} />}>
+    <SheetScreen title={t("screens:together.index.trainTogether")} footer={<Button label={act?.track === "sets" ? t("screens:together.index.startMyWorkout") : t("screens:together.index.startMy", { value: act?.label.toLowerCase() ?? t("screens:together.index.startMyFallback") })} onPress={startMine} />}>
       <TogetherCode code={code} />
-      <Button label="Invite friends" variant="secondary" icon={<UserPlus size={18} />} onPress={() => router.push({ pathname: "/together/invite", params: { id } })} />
-      <ListGroup title={`In this session · ${members.filter((m) => !m.left).length} of ${TOGETHER_MAX}`}>
+      <Button label={t("screens:together.index.inviteFriends")} variant="secondary" icon={<UserPlus size={18} />} onPress={() => router.push({ pathname: "/together/invite", params: { id } })} />
+      <ListGroup title={t("screens:together.index.inThisSessionOf", { length: members.filter((m) => !m.left).length, TOGETHER_MAX })}>
         {members.map((m) => (
-          <ListRow key={m.userId} label={m.me ? "You" : m.firstName} detail={`${togetherActivity(m.activity)?.label ?? ""}${m.host ? " · Started it" : ""}${m.left ? " · Left" : ""}`}
+          <ListRow key={m.userId} label={m.me ? t("screens:together.index.you") : m.firstName} detail={`${togetherActivity(m.activity)?.label ?? ""}${m.host ? " · Started it" : ""}${m.left ? " · Left" : ""}`}
             icon={<Avatar name={m.firstName} path={m.avatarPath} size={32} />}
-            {...(m.me ? { value: m.workoutId ? "Added" : "Add from watch or app", onPress: () => router.push("/together/import"), accessibilityHint: "Adds a workout from a connected watch or app" } : {})} />
+            {...(m.me ? { value: m.workoutId ? t("screens:together.index.added") : t("screens:together.index.addFromWatchOrApp"), onPress: () => router.push("/together/import"), accessibilityHint: t("screens:together.index.addsAWorkoutFromA") } : {})} />
         ))}
       </ListGroup>
-      <Button label="See the summary" variant="secondary" onPress={() => router.push({ pathname: "/together/summary", params: { id } })} />
-      <Button label={me?.host ? "End session" : "Leave session"} variant="ghost" onPress={end} />
+      <Button label={t("screens:together.index.seeTheSummary")} variant="secondary" onPress={() => router.push({ pathname: "/together/summary", params: { id } })} />
+      <Button label={me?.host ? t("screens:together.index.endSession") : t("screens:together.index.leaveSession")} variant="ghost" onPress={end} />
     </SheetScreen>
   );
 }

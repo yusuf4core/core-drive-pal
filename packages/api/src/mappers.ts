@@ -2,6 +2,7 @@
 import type { LogEntry, SavedMeal, SavedMealItem } from "@4core/core/log";
 import { currentExerciseName } from "@4core/core/exercises";
 import { sentenceCase } from "@4core/core/exercise-names";
+import { currentSavedText } from "@4core/core/i18n";
 import { emptyNutrients, type FoodItem, type Nutrients } from "@4core/core/foods";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry, LoggedExercise } from "@4core/core/programmes";
 import type { TailoredPlan } from "@4core/core/training-plan";
@@ -177,7 +178,7 @@ export function rowsToProgramme(plan: Tables<"plans">, sessions: Array<Tables<"p
     .map((s) => ({
       id: s.day_id,
       dayLabel: s.day_label,
-      title: s.title,
+      title: currentSavedText(s.title),
       estMinutes: s.est_minutes,
       load: s.load,
       exercises: [...s.plan_exercises]
@@ -185,7 +186,7 @@ export function rowsToProgramme(plan: Tables<"plans">, sessions: Array<Tables<"p
         .map((e): ExerciseTemplate => ({ id: e.exercise_id, name: currentExerciseName(e.exercise_id, e.name), sets: e.sets, reps: e.reps, targetRpe: Number(e.target_rpe), restSec: e.rest_sec, isLower: e.is_lower, alternatives: e.alternatives })),
     }));
   // Plans lift by the gym goals: Lose fat lifts as More energy (plan-engine.ts gymGoal), so a plan never holds it.
-  return { id: plan.programme_id, goal: plan.goal === "lose" ? "maintain" : plan.goal, name: plan.name, daysPerWeek: plan.days_per_week, deloadEvery: plan.deload_every, summary: plan.summary, days };
+  return { id: plan.programme_id, goal: plan.goal === "lose" ? "maintain" : plan.goal, name: currentSavedText(plan.name), daysPerWeek: plan.days_per_week, deloadEvery: plan.deload_every, summary: plan.summary, days };
 }
 
 export type WorkoutRows = {
@@ -295,7 +296,7 @@ export function rowsToWorkout(workout: Tables<"workouts">, sets: Array<Tables<"w
     week: workout.week,
     programmeId: workout.programme_id,
     dayId: workout.day_id,
-    title: workout.title,
+    title: currentSavedText(workout.title),
     durationMin: workout.duration_min,
     volumeKg: Number(workout.volume_kg),
     // Saved before exercise names moved to sentence case: "Barbell bench press 80 kg × 8".

@@ -1,5 +1,6 @@
 // A member's own exercises: name, muscles, equipment and how it is tracked. Private to them. In workouts and plans
 // they have the id "custom-<row id>". Pure.
+import { t } from "./i18n.ts";
 import { allExercises, DEFAULT_CUES, DEFAULT_MISTAKES, EXERCISES, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
 import { isMuscleRegion, REGION_ZONE, weightsFromPicks, ZONE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
 import type { TrackingType } from "./tracking.ts";
@@ -7,11 +8,11 @@ import type { TrackingType } from "./tracking.ts";
 export type CustomExerciseKind = "weight_reps" | "bodyweight" | "assisted" | "time" | "distance";
 
 export const CUSTOM_KINDS: ReadonlyArray<{ id: CustomExerciseKind; label: string; hint: string }> = [
-  { id: "weight_reps", label: "Weight and reps", hint: "Log kg and reps" },
-  { id: "bodyweight", label: "Bodyweight", hint: "Log reps" },
-  { id: "assisted", label: "Assisted", hint: "Log the help in kg, and reps" },
-  { id: "time", label: "Time", hint: "Log seconds" },
-  { id: "distance", label: "Distance", hint: "Log metres" },
+  { id: "weight_reps", get label() { return t("train:customExercises.weightAndReps"); }, get hint() { return t("train:customExercises.logKgAndReps"); } },
+  { id: "bodyweight", get label() { return t("train:customExercises.bodyweight"); }, get hint() { return t("train:customExercises.logReps"); } },
+  { id: "assisted", get label() { return t("train:customExercises.assisted"); }, get hint() { return t("train:customExercises.logTheHelpInKg"); } },
+  { id: "time", get label() { return t("train:customExercises.time"); }, get hint() { return t("train:customExercises.logSeconds"); } },
+  { id: "distance", get label() { return t("train:customExercises.distance"); }, get hint() { return t("train:customExercises.logMetres"); } },
 ];
 
 /** Muscles are body regions (muscle-regions.ts), the same names the muscle map uses. */
@@ -147,16 +148,16 @@ export type CustomExerciseErrors = Partial<Record<"name" | "primaryMuscles" | "s
 export function validateCustomExercise(input: CustomExerciseInput, editingId?: string): CustomExerciseErrors {
   const errors: CustomExerciseErrors = {};
   const name = input.name.trim();
-  if (name.length < 2) errors.name = "Give it a name.";
-  else if (name.length > 60) errors.name = "Keep the name under 60 characters.";
+  if (name.length < 2) errors.name = t("train:customExercises.giveItAName");
+  else if (name.length > 60) errors.name = t("train:customExercises.keepTheNameUnder60");
   else {
     const lower = name.toLowerCase();
-    if (EXERCISES.some((e) => e.name.toLowerCase() === lower)) errors.name = "That one is in the library already.";
-    else if (allExercises().some((e) => e.custom && e.id !== editingId && e.name.toLowerCase() === lower)) errors.name = "You have an exercise with that name.";
+    if (EXERCISES.some((e) => e.name.toLowerCase() === lower)) errors.name = t("train:customExercises.thatOneIsInThe");
+    else if (allExercises().some((e) => e.custom && e.id !== editingId && e.name.toLowerCase() === lower)) errors.name = t("train:customExercises.youHaveAnExerciseWith");
   }
-  if (input.primaryMuscles.length === 0) errors.primaryMuscles = "Pick the main muscle it works.";
-  else if (input.primaryMuscles.length > 4) errors.primaryMuscles = "Pick up to 4 main muscles.";
-  if (input.secondaryMuscles.length > 6) errors.secondaryMuscles = "Pick up to 6.";
+  if (input.primaryMuscles.length === 0) errors.primaryMuscles = t("train:customExercises.pickTheMainMuscleIt");
+  else if (input.primaryMuscles.length > 4) errors.primaryMuscles = t("train:customExercises.pickUpTo4Main");
+  if (input.secondaryMuscles.length > 6) errors.secondaryMuscles = t("train:customExercises.pickUpTo6");
   return errors;
 }
 

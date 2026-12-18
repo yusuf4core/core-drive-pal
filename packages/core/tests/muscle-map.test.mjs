@@ -99,7 +99,7 @@ describe("muscle map", () => {
     const map = muscleMap(man([set(day(0), "back-squat", 140, 5)]));
     for (const r of map) {
       expect(r.status).toBe("not-enough");
-      expect(r.next).toBe(NOT_ENOUGH_DATA);
+      expect(r.next).toBe(NOT_ENOUGH_DATA());
     }
     expect(trainingSpan([set(day(-13), "back-squat", 60, 5)], TODAY)).toEqual({ days: 14, enough: true, first: day(-13) });
   });
@@ -162,7 +162,7 @@ describe("muscle map", () => {
     expect(abs.next).toBe("6 sets a week, and beat a best set, for Advanced");
     expect(VOLUME_REGIONS).toEqual(["abs", "obliques", "forearm", "calves"]);
     for (const r of VOLUME_REGIONS) expect(REGION_KEY_LIFTS[r]).toEqual([]);
-    expect(VOLUME_BASIS_NOTE).toBe("Based on your training, not a strength test");
+    expect(VOLUME_BASIS_NOTE()).toBe("Based on your training, not a strength test");
   });
 
   it("fills strength regions on day one from typed-in best lifts, which never earn XP", () => {

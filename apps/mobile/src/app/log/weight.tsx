@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { WEIGHT_RANGE_KG } from "@4core/core/onboarding-flow";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -21,33 +22,33 @@ export default function WeightSheet() {
   const before = last?.kg ?? profile?.weight_kg ?? null;
   return (
     <SheetScreen numberPad
-      title="Log weight"
-      subtitle="Only you see this."
+      title={t("screens:log.weight.logWeight")}
+      subtitle={t("screens:log.weight.onlyYouSeeThis")}
       footer={
         <Button
-          label="Save weight"
+          label={t("screens:log.weight.saveWeight")}
           disabled={!ok}
           loading={save.isPending}
           onPress={() =>
             save.mutate(kg, {
-              onSuccess: () => { toast("Weight saved"); router.dismissAll(); },
-              onError: () => toast("Could not save. Check your connection.", "error"),
+              onSuccess: () => { toast(t("screens:log.weight.weightSaved")); router.dismissAll(); },
+              onError: () => toast(t("errors:log.weight.couldNotSaveCheckYour"), "error"),
             })
           }
         />
       }
     >
       <TextField
-        label={`Today (${unit})`}
+        label={t("screens:log.weight.today", { unit })}
         value={text}
         onChangeText={setText}
         keyboardType="decimal-pad"
         returnKeyType="done"
         maxLength={5}
         placeholder={before ? String(weightValue(before, unit, 1)) : unit === "lb" ? "155" : "70"}
-        error={text.trim() && !ok && text.trim().length > 1 ? `Enter a weight from ${formatWeight(WEIGHT_RANGE_KG[0], unit, 0)} to ${formatWeight(WEIGHT_RANGE_KG[1], unit, 0)}.` : null}
+        error={text.trim() && !ok && text.trim().length > 1 ? t("screens:log.weight.enterAWeightFromTo", { weight: formatWeight(WEIGHT_RANGE_KG[0], unit, 0), weight2: formatWeight(WEIGHT_RANGE_KG[1], unit, 0) }) : null}
       />
-      <Text tone="muted">Weigh in about three times a week. After 2 weeks, your calories adjust to how your body responds.</Text>
+      <Text tone="muted">{t("screens:log.weight.weighInAboutThreeTimes")}</Text>
     </SheetScreen>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { effectiveStreakDate, streakSummary } from "@4core/core/game";
 import { Flame, Snowflake } from "lucide-react-native";
 import { View } from "react-native";
@@ -21,7 +22,7 @@ export default function StreakSheet() {
   });
   const active = s.days > 0;
   return (
-    <SheetScreen title="Streak" subtitle={s.best}>
+    <SheetScreen title={t("screens:app.streak.streak")} subtitle={s.best}>
       <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.md }} accessible accessibilityLabel={`${s.title}. ${s.status}`}>
         <Flame size={56} color={active ? c.core.energy : c.textMuted} fill={active ? c.core.energy : "transparent"} />
         <Text variant="display">{s.days}</Text>
@@ -30,7 +31,7 @@ export default function StreakSheet() {
       </View>
       {s.next ? (
         <Card style={{ gap: space.sm }}>
-          <Text variant="label">Next: {s.next.title}</Text>
+          <Text variant="label">{t("screens:app.streak.next", { title: s.next.title })}</Text>
           <Bar pct={s.next.pct} colour={c.core.energy} />
           <Text variant="caption" tone="muted">{s.next.line}</Text>
         </Card>

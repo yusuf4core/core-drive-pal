@@ -1,4 +1,5 @@
 // The profile photo: take, choose or remove it. Used by Profile (tap the photo) and Edit profile.
+import { t } from "@/lib/i18n";
 import { removeProfilePhoto, setProfilePhoto } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { PHOTOS_MIN_AGE } from "@4core/core/moderation";
@@ -42,17 +43,17 @@ export function useProfilePhoto() {
       const r = await setProfilePhoto(db, randomUUID(), await squarePhoto(uri));
       if (!r.ok) return toast(r.reason, "error");
       haptic.success();
-      toast("Photo saved.");
+      toast(t("screens:lib.profilePhoto.photoSaved"));
       await refresh();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That didn’t work. Try again.", "error");
+      toast(e instanceof Error ? e.message : t("errors:lib.profilePhoto.thatDidnTWorkTry"), "error");
     } finally {
       setBusy(false);
     }
   };
   const take = async () => {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) return toast("Allow the camera in Settings to take a photo.", "error");
+    if (!granted) return toast(t("errors:lib.profilePhoto.allowTheCameraInSettings"), "error");
     const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9, cameraType: ImagePicker.CameraType.front });
     if (!shot.canceled && shot.assets[0]) await save(shot.assets[0].uri);
   };
@@ -64,25 +65,25 @@ export function useProfilePhoto() {
     setBusy(true);
     try {
       client.setQueryData(queryKeys.profile(uid), await removeProfilePhoto(db));
-      toast("Photo removed.");
+      toast(t("screens:lib.profilePhoto.photoRemoved"));
     } catch {
-      toast("Could not remove it. Check your connection.", "error");
+      toast(t("errors:lib.profilePhoto.couldNotRemoveItCheck"), "error");
     } finally {
       setBusy(false);
     }
   };
   /** Take, choose or remove: an action sheet on iOS, an alert on Android. */
   const options = () => {
-    if (!canPhoto) return Alert.alert("Profile photos", `Photos can be added from ${PHOTOS_MIN_AGE}.`);
+    if (!canPhoto) return Alert.alert(t("screens:lib.profilePhoto.profilePhotos"), t("screens:lib.profilePhoto.photosCanBeAddedFrom", { PHOTOS_MIN_AGE }));
     const has = !!profile?.avatar_path;
-    const choices = ["Take photo", "Choose from library", ...(has ? ["Remove photo"] : []), "Cancel"];
+    const choices = [t("screens:lib.profilePhoto.takePhoto"), t("screens:lib.profilePhoto.chooseFromLibrary"), ...(has ? [t("screens:lib.profilePhoto.removePhoto")] : []), "Cancel"];
     const run = (i: number) => {
       if (i === 0) void take();
       if (i === 1) void choose();
       if (has && i === 2) void remove();
     };
     if (Platform.OS === "ios") return ActionSheetIOS.showActionSheetWithOptions({ options: choices, cancelButtonIndex: choices.length - 1, ...(has ? { destructiveButtonIndex: 2 } : {}) }, run);
-    Alert.alert("Profile photo", undefined, choices.slice(0, -1).map((text, i) => ({ text, onPress: () => run(i) })).concat({ text: "Cancel", onPress: () => undefined }));
+    Alert.alert(t("screens:lib.profilePhoto.profilePhoto"), undefined, choices.slice(0, -1).map((text, i) => ({ text, onPress: () => run(i) })).concat({ text: t("screens:lib.profilePhoto.cancel"), onPress: () => undefined }));
   };
   return { busy, options };
 }

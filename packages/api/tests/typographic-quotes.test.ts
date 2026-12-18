@@ -60,4 +60,16 @@ describe("typographic quotes in copy", () => {
       expect(straightQuotes(readFileSync(join(repo, file), "utf8"), file)).toEqual([]);
     });
   }
+
+  // The language files: every string in them is copy.
+  const strings = (v: unknown, path: string): [string, string][] =>
+    typeof v === "string" ? [[path, v]] : Array.isArray(v) ? v.flatMap((x, i) => strings(x, `${path}.${i}`)) : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => strings(x, path ? `${path}.${k}` : k)) : [];
+  const languageFiles = files("packages/core/languages").filter((f) => f.endsWith(".json"));
+  test("finds the language files", () => expect(languageFiles.length).toBeGreaterThan(5));
+  for (const file of languageFiles) {
+    test(file, () => {
+      const bad = strings(JSON.parse(readFileSync(join(repo, file), "utf8")), "").filter(([, s]) => /['"]/.test(s) && prose(s) && !markup(s)).map(([k, s]) => `${k}: ${s}`);
+      expect(bad).toEqual([]);
+    });
+  }
 });

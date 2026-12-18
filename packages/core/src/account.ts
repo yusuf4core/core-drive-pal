@@ -1,6 +1,7 @@
 // Your data and your account: the rules behind Export my data and Delete account. Pure.
 
 /** The export's file name, dated by the member's own day: 4core-data-2026-12-12.json. */
+import { t as tx, locale } from "./i18n.ts";
 export function exportFileName(localDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate)) throw new Error(`Not a date: ${localDate}`);
   return `4core-data-${localDate}.json`;
@@ -43,28 +44,27 @@ export function deletionCaller(answer: { user: boolean; status?: number; code?: 
 
 /** What the member sees when a step could not be finished. The team has been alerted and the button can be pressed again. */
 export function deletionIncompleteMessage(step: DeletionStep): string {
-  if (step === "caller") return "Could not reach 4Core to delete your account. Check your connection and try again.";
-  return "Your account is not fully deleted yet. Try again to finish. We have been told and will finish it if it keeps failing.";
+  if (step === "caller") return tx("common:account.couldNotReach4coreTo");
+  return tx("common:account.yourAccountIsNotFully");
 }
 
 /** The alert email for a deletion that stopped part way. Holds the account ID only: no name, email or content. */
 export function deletionAlertText(x: { userId: string; step: DeletionStep; error: string; filesDeleted: number; authUserGone: boolean }): string {
   return [
-    `Deleting account ${x.userId} stopped at the ${x.step} step after ${DELETE_ATTEMPTS} tries.`,
-    `Error: ${x.error}`,
-    `Done so far: ${x.filesDeleted} ${x.filesDeleted === 1 ? "file" : "files"} deleted; auth user ${x.authUserGone ? "deleted" : "not deleted yet"}.`,
+    tx("common:account.deletingAccountStoppedAtThe", { userId: x.userId, step: x.step, DELETE_ATTEMPTS }),
+    tx("common:account.error", { error: x.error }),
+    (x.authUserGone ? tx("common:account.doneSoFarFileDeletedDeleted", { count: x.filesDeleted }) : tx("common:account.doneSoFarFileDeletedNotDeletedYet", { count: x.filesDeleted })),
     "",
-    "The member was told to try again, which finishes the job. If it keeps failing, finish it by hand:",
-    "delete their folders in the avatars, progress-photos and post-photos buckets, then the auth user, then any rows left.",
+    tx("common:account.theMemberWasToldTo"),
+    tx("common:account.deleteTheirFoldersInThe"),
   ].join("\n");
 }
 
 /** How many rows and files an export holds, for the line under the button. */
 export function exportSummary(data: { tables: Record<string, readonly unknown[]>; files: readonly unknown[] }): string {
   const rows = Object.values(data.tables).reduce((n, t) => n + t.length, 0);
-  const records = `${rows.toLocaleString("en-GB")} ${rows === 1 ? "record" : "records"}`;
-  const files = data.files.length === 0 ? "" : ` and ${data.files.length} ${data.files.length === 1 ? "photo" : "photos"}`;
-  return `${records}${files}`;
+  const records = tx("common:account.record", { count: rows, rows: rows.toLocaleString(locale()) });
+  return data.files.length === 0 ? records : tx("common:account.recordsAndPhotos", { records, count: data.files.length });
 }
 
 export type ConsentKind = "terms" | "privacy" | "health_data" | "marketing" | "analytics";
@@ -82,8 +82,8 @@ export function currentConsents(records: readonly ConsentRecord[]): Partial<Reco
 
 /** The Usage analytics switch: its label and the one line under it. */
 export const ANALYTICS_CONSENT = {
-  label: "Usage analytics",
-  detail: "Which screens and features you use, with a random ID. Never your health data.",
+  get label() { return tx("common:account.usageAnalytics"); },
+  get detail() { return tx("common:account.whichScreensAndFeaturesYou"); },
 } as const;
 
 /**

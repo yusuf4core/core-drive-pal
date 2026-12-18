@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { groupSize, parseGroupCode } from "@4core/core/groups";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -24,15 +25,15 @@ export default function JoinGroup() {
       onSuccess: (r) => {
         if (!r.ok) return toast(r.reason, "error");
         router.back();
-        toast(`You’re in ${g?.name ?? "the group"}.`);
+        toast(t("screens:squad.groupJoin.youReIn", { value: g?.name ?? t("screens:squad.groupJoin.youReInFallback") }));
         setTimeout(() => router.push({ pathname: "/squad/group/[id]", params: { id: r.id } }), 350);
       },
       onError: (e) => toast(e.message, "error"),
     }));
   };
   return (
-    <SheetScreen title="Join a group" footer={g && !g.isMember ? <Button label={`Join ${g.name}`} loading={joinByCode.isPending} onPress={join} /> : undefined}>
-      <TextField label="Invite code or link" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="ABCD2345" autoFocus={!params.code} />
+    <SheetScreen title={t("screens:squad.groupJoin.joinAGroup")} footer={g && !g.isMember ? <Button label={t("screens:squad.groupJoin.join", { name: g.name })} loading={joinByCode.isPending} onPress={join} /> : undefined}>
+      <TextField label={t("screens:squad.groupJoin.inviteCodeOrLink")} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="ABCD2345" autoFocus={!params.code} />
       {g ? (
         <Card style={{ padding: space.lg, gap: space.md }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -43,12 +44,12 @@ export default function JoinGroup() {
             </View>
           </View>
           {g.description ? <Text tone="muted">{g.description}</Text> : null}
-          {g.isMember ? <Button label="Open group" variant="secondary" onPress={() => { router.back(); router.push({ pathname: "/squad/group/[id]", params: { id: g.id } }); }} /> : null}
+          {g.isMember ? <Button label={t("screens:squad.groupJoin.openGroup")} variant="secondary" onPress={() => { router.back(); router.push({ pathname: "/squad/group/[id]", params: { id: g.id } }); }} /> : null}
         </Card>
       ) : code && preview.isSuccess ? (
-        <EmptyState title="No group with that code" body="Check the code with whoever sent it." />
+        <EmptyState title={t("screens:squad.groupJoin.noGroupWithThatCode")} body={t("screens:squad.groupJoin.checkTheCodeWithWhoever")} />
       ) : (
-        <Text tone="muted">Ask someone in the group for its code or link.</Text>
+        <Text tone="muted">{t("screens:squad.groupJoin.askSomeoneInTheGroup")}</Text>
       )}
     </SheetScreen>
   );

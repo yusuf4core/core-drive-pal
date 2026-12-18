@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { Flame } from "lucide-react-native";
 import { View } from "react-native";
 import { radius, space, Text, useColours } from "@/ui";
@@ -9,7 +10,7 @@ export function StreakBadge({ days, bare = false }: { days: number; bare?: boole
   return (
     <View
       accessible={!bare}
-      accessibilityLabel={`${days} day streak`}
+      accessibilityLabel={t("screens:components.streakBadge.dayStreak", { days })}
       style={{ flexDirection: "row", alignItems: "center", gap: space.xs, height: 44, paddingHorizontal: bare ? space.sm : space.md, borderRadius: radius.pill, backgroundColor: bare ? "transparent" : c.surface }}
     >
       <Text variant="data" maxFontSizeMultiplier={bare ? 1.2 : undefined} style={{ fontSize: 18 }}>{days}</Text>

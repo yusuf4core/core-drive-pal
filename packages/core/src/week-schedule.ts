@@ -1,6 +1,7 @@
 // This week's sessions on their days, in the member's week (Monday to Sunday, or Sunday to Saturday). A session counts as done when a workout for it was finished this week, on any
 // day. When a session is done early, the sessions still ahead move forward into the free training days, in order,
 // as long as no two sessions that train the same muscles land on back-to-back days. Pure.
+import { t as tx, weekdayName } from "./i18n.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { weekdayOfDate } from "./goal-phases.ts";
 import { dayLabelToWeekday, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
@@ -108,7 +109,7 @@ export function weekSchedule(
         day: i.day,
         plannedWeekday: dayLabelToWeekday(i.day.dayLabel),
         weekday,
-        weekdayName: WEEKDAY_NAMES[weekday - 1] ?? "Monday",
+        weekdayName: weekdayName(weekday),
         position,
         status,
         moved: !i.workout && position !== i.plannedAt,
@@ -120,7 +121,7 @@ export function weekSchedule(
 
 /** The line under a session's title: "Today", "Planned for Saturday", "Done this week". */
 export function sessionDayText(item: Pick<ScheduledSession, "status" | "weekdayName">): string {
-  if (item.status === "done") return "Done this week";
-  if (item.status === "today") return "Today";
-  return `Planned for ${item.weekdayName}`;
+  if (item.status === "done") return tx("plan:weekSchedule.doneThisWeek");
+  if (item.status === "today") return tx("plan:weekSchedule.today");
+  return tx("plan:weekSchedule.plannedFor", { weekdayName: item.weekdayName });
 }

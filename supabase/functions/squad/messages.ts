@@ -4,12 +4,13 @@ import { canSend, MESSAGE_MAX, MESSAGES_AN_HOUR, quickAction, TOO_MANY_MESSAGES,
 import { json } from "../_shared/http.ts";
 import { checkWords, isUuid, member, no, raiseSupport, refuseWords, text, type Admin, type Body, type Me } from "./common.ts";
 import type { SupportKind } from "../../../packages/core/src/moderation.ts";
+import { t } from "../_shared/i18n.ts";
 
 const KINDS: ReadonlyArray<MessageKind> = ["text", "nudge", "cheer", "train"];
 
 export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Response> {
   const chatId = body.chat;
-  if (!isUuid(chatId)) return no("Pick a chat.");
+  if (!isUuid(chatId)) return no(t("errors:server.pickChat"));
   const kind = (KINDS as ReadonlyArray<unknown>).includes(body.kind) ? (body.kind as MessageKind) : "text";
 
   const [who, chat, membership] = await Promise.all([
@@ -18,8 +19,8 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
     admin.from("chat_members").select("user_id").eq("chat_id", chatId).eq("user_id", me.id).maybeSingle(),
   ]);
   if (chat.error) throw new Error(chat.error.message);
-  if (!chat.data) return no("That chat isn’t there any more.");
-  if (!who.squadOn) return no("Turn Squad on first.");
+  if (!chat.data) return no(t("errors:server.chatGone"));
+  if (!who.squadOn) return no(t("errors:server.turnSquadOnShort"));
 
   let friends: boolean | undefined;
   let blocked: boolean | undefined;
@@ -41,7 +42,7 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
     otherMessagingOn = Boolean(s.data?.messages_on);
   } else {
     const group = await admin.from("groups").select("removed_at").eq("id", chat.data.group_id).maybeSingle();
-    if (!group.data || group.data.removed_at) return no("That group isn’t there any more.");
+    if (!group.data || group.data.removed_at) return no(t("errors:server.groupGone"));
   }
 
   const allowed = canSend({ kind: chat.data.kind, member: Boolean(membership.data), friends, blocked, messagingOn: who.messagesOn, otherMessagingOn, suspended: who.suspended });
@@ -49,14 +50,14 @@ export async function sendMessage(admin: Admin, me: Me, body: Body): Promise<Res
 
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const sent = await admin.from("messages").select("id", { count: "exact", head: true }).eq("user_id", me.id).gte("created_at", hourAgo);
-  if ((sent.count ?? 0) >= MESSAGES_AN_HOUR) return no(TOO_MANY_MESSAGES);
+  if ((sent.count ?? 0) >= MESSAGES_AN_HOUR) return no(TOO_MANY_MESSAGES());
 
   let words: string;
   let mark: string;
   let support: SupportKind | null = null;
   if (kind === "text") {
     const raw = text(body.body).trim();
-    if (!raw) return no("Write a message first.");
+    if (!raw) return no(t("errors:server.writeMessage"));
     const checked = await checkWords(raw, MESSAGE_MAX, who.age, "message");
     if (!checked.ok) return await refuseWords(admin, me, checked, "message", chatId, { body: raw.slice(0, MESSAGE_MAX * 2), chat: chatId });
     words = checked.text;

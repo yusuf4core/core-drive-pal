@@ -14,6 +14,7 @@ import { deleteActivity, deleteSourceData, dropDuplicates, writeActivity, writeD
 import { adminClient, caller, corsHeaders, json } from "../_shared/http.ts";
 import * as google from "./google-health.ts";
 import * as strava from "./strava.ts";
+import { t, speaks } from "../_shared/i18n.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 type Remote = Exclude<Provider, "health_connect">;
@@ -151,7 +152,7 @@ async function start(admin: Admin, userId: string, provider: Remote) {
   const { count } = await admin.from("health_connections").select("*", { count: "exact", head: true }).eq("provider", provider).eq("status", "connected");
   const { data: mine } = await admin.from("health_connections").select("status").eq("user_id", userId).eq("provider", provider).maybeSingle();
   const ok = canConnect({ provider, enabled: f.enabled, connectedCount: count ?? 0, cap: f.cap, alreadyConnected: !!mine });
-  if (!ok.ok) return json({ error: ok.reason === "full" ? "Google Health is full for the beta. We will let you know when there is room." : "Not available yet.", reason: ok.reason }, 409);
+  if (!ok.ok) return json({ error: ok.reason === "full" ? t("errors:server.googleHealthFull") : t("errors:server.notAvailableYet"), reason: ok.reason }, 409);
   const state = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
   await admin.from("oauth_states").delete().lt("created_at", new Date(Date.now() - STATE_TTL_MS).toISOString());
   const { error } = await admin.from("oauth_states").insert({ state, user_id: userId, provider });
@@ -276,7 +277,7 @@ async function stravaEvent(admin: Admin, e: StravaEvent) {
 
 // ---------------------------------------------------------------- Routing
 
-Deno.serve(async (req) => {
+Deno.serve(speaks(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const url = new URL(req.url);
   const path = url.pathname.replace(/^.*\/connections/, "");
@@ -303,19 +304,19 @@ Deno.serve(async (req) => {
 
     if (req.method !== "POST") return json({ error: "Use POST." }, 405);
     const me = await caller(req);
-    if (!me) return json({ error: "Sign in to manage connected apps." }, 401);
+    if (!me) return json({ error: t("errors:server.signInConnections") }, 401);
     const body = (await req.json().catch(() => ({}))) as { action?: string; provider?: string; force?: boolean };
 
     switch (body.action) {
       case "status":
         return json({ providers: await status(admin, me.id) });
       case "start":
-        if (!isRemote(body.provider)) return json({ error: "Unknown app." }, 400);
+        if (!isRemote(body.provider)) return json({ error: t("errors:server.unknownApp") }, 400);
         return await start(admin, me.id, body.provider);
       case "sync":
         return json({ synced: await sync(admin, me.id, isRemote(body.provider) ? body.provider : null, body.force === true), providers: await status(admin, me.id) });
       case "disconnect":
-        if (!isRemote(body.provider)) return json({ error: "Unknown app." }, 400);
+        if (!isRemote(body.provider)) return json({ error: t("errors:server.unknownApp") }, 400);
         await disconnect(admin, me.id, body.provider);
         return json({ disconnected: true, providers: await status(admin, me.id) });
       case "strava-subscribe": {
@@ -329,6 +330,6 @@ Deno.serve(async (req) => {
     }
   } catch (error) {
     console.error(error);
-    return json({ error: "Could not reach that app just now. Try again." }, 500);
+    return json({ error: t("errors:server.appUnreachable") }, 500);
   }
-});
+}));

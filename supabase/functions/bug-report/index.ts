@@ -7,22 +7,23 @@
 import { reportEmail, type ReportKind } from "../../../packages/core/src/bug-report.ts";
 import { alertDelivery, isTestData } from "../../../packages/core/src/moderation.ts";
 import { adminClient, caller, corsHeaders, json } from "../_shared/http.ts";
+import { t, speaks } from "../_shared/i18n.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+Deno.serve(speaks(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   const me = await caller(req);
-  if (!me) return json({ error: "Sign in to send a report." }, 401);
+  if (!me) return json({ error: t("errors:server.signInReport") }, 401);
   const body = await req.json().catch(() => ({}));
   const id = (body as { id?: unknown }).id;
-  if (typeof id !== "string" || !UUID.test(id)) return json({ error: "Which report?" }, 400);
+  if (typeof id !== "string" || !UUID.test(id)) return json({ error: t("errors:server.whichReport") }, 400);
 
   const admin = adminClient();
   const { data: r, error } = await admin.from("bug_reports").select("*").eq("id", id).eq("user_id", me.id).maybeSingle();
-  if (error) return json({ error: "Could not read that report." }, 500);
-  if (!r) return json({ error: "No such report." }, 404);
+  if (error) return json({ error: t("errors:server.reportUnreadable") }, 500);
+  if (!r) return json({ error: t("errors:server.noSuchReport") }, 404);
   if (r.emailed_at) return json({ ok: true, emailed: true });
 
   let screenshotUrl: string | null = null;
@@ -62,4 +63,4 @@ Deno.serve(async (req) => {
   }
   await admin.from("bug_reports").update({ emailed_at: new Date().toISOString() }).eq("id", r.id);
   return json({ ok: true, emailed: true });
-});
+}));

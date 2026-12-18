@@ -9,6 +9,7 @@ import { DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller,
 import { isTestData } from "../../../packages/core/src/moderation.ts";
 import { alertTeam } from "../_shared/alerts.ts";
 import { adminClient, corsHeaders, json, SERVER_ONLY_USER_TABLES, USER_BUCKETS, USER_TABLES } from "../_shared/http.ts";
+import { t, speaks } from "../_shared/i18n.ts";
 
 type Admin = ReturnType<typeof adminClient>;
 type AuthAnswer = { status?: number; code?: string; message: string };
@@ -88,11 +89,11 @@ async function clearLeftovers(admin: Admin, userId: string): Promise<string[]> {
   return left;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(speaks(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "Sign in to delete your account." }, 401);
+  if (!token) return json({ error: t("errors:server.signInDelete") }, 401);
   const admin = adminClient();
 
   // Who is asking. Auth checks the token first, so "user not found" is a real token for an account already deleted:
@@ -109,7 +110,7 @@ Deno.serve(async (req) => {
     lastAnswer = error ? `${answer.status ?? "no status"} ${answer.code ?? ""} ${answer.message}` : "";
   }
   if (who === "already-deleted") userId = claims(token).sub ?? "";
-  if (who === "signed-out" || (who === "already-deleted" && !userId)) return json({ error: "Sign in to delete your account." }, 401);
+  if (who === "signed-out" || (who === "already-deleted" && !userId)) return json({ error: t("errors:server.signInDelete") }, 401);
   if (who === "unreachable") {
     console.error(JSON.stringify({ event: "account-deletion-step-failed", step: "caller", error: lastAnswer }));
     return json({ error: deletionIncompleteMessage("caller"), step: "caller" }, 503);
@@ -141,4 +142,4 @@ Deno.serve(async (req) => {
     await alertTeam({ kind: "deletion", itemId: userId, what: deletionAlertText({ userId, step: failed, error: message, filesDeleted, authUserGone }) }, { testData });
     return json({ error: deletionIncompleteMessage(failed), step: failed }, 500);
   }
-});
+}));

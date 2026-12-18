@@ -1,0 +1,555 @@
+{
+  "exercises": {
+    "bench-press": {
+      "cues": [
+        "Plant feet flat and pull shoulder blades together.",
+        "Lower the bar to mid-chest with elbows around 45 degrees.",
+        "Press up and slightly back to lockout."
+      ],
+      "mistakes": [
+        "Bouncing the bar off your chest.",
+        "Lifting your hips off the bench."
+      ]
+    },
+    "incline-db": {
+      "cues": [
+        "Set the bench to 30 degrees.",
+        "Lower dumbbells to the outer chest with control.",
+        "Press up smoothly without clanging the weights."
+      ],
+      "mistakes": [
+        "Setting the bench too steep so shoulders take over.",
+        "Dropping elbows too far behind the torso."
+      ]
+    },
+    "barbell-row": {
+      "cues": [
+        "Hinge to roughly 45 degrees with a flat back.",
+        "Pull the bar to your lower ribs.",
+        "Lower smoothly without losing your brace."
+      ],
+      "mistakes": [
+        "Jerking the bar with your lower back.",
+        "Standing too upright so the range shrinks."
+      ]
+    },
+    "weighted-pull-up": {
+      "cues": [
+        "Start from a controlled dead hang.",
+        "Drive elbows down toward your hips.",
+        "Lower all the way down with control."
+      ],
+      "mistakes": [
+        "Kipping or swinging legs for momentum.",
+        "Stopping halfway down."
+      ]
+    },
+    "table-row": {
+      "cues": [
+        "Lie under a sturdy table, hands on the edge, shoulder-width.",
+        "Body straight from heels to head.",
+        "Pull your chest to the table, then lower slowly."
+      ],
+      "mistakes": [
+        "Hips sagging.",
+        "Shrugging up to your ears."
+      ],
+      "safety": "Only under a heavy, sturdy table that can’t tip or slide. Test it with your weight first."
+    },
+    "towel-door-row": {
+      "cues": [
+        "Loop a towel round both handles of a closed door.",
+        "Hold the ends, feet near the door, lean back with straight arms.",
+        "Pull your chest to the door, then lower slowly."
+      ],
+      "mistakes": [
+        "Bending at the hips instead of staying straight.",
+        "Letting go at the bottom."
+      ],
+      "safety": "Use a door that opens away from you, so pulling keeps it shut. Lock it, and tell others in the house."
+    },
+    "door-frame-row": {
+      "cues": [
+        "Grip a door frame with one hand at chest height.",
+        "Feet close to the frame, lean back until your arm is straight.",
+        "Pull yourself in, then lower slowly. Swap sides."
+      ],
+      "mistakes": [
+        "Twisting to pull with the body.",
+        "Leaning back too far on the first set."
+      ],
+      "safety": "Grip the frame, never the door edge. Start with a small lean and keep your feet close."
+    },
+    "ohp": {
+      "cues": [
+        "Squeeze glutes and brace your ribs down.",
+        "Press the bar straight up, moving your head slightly back then through.",
+        "Lock out directly over mid-foot."
+      ],
+      "mistakes": [
+        "Leaning far back into the lower spine.",
+        "Pressing the bar out in front of your face."
+      ]
+    },
+    "back-squat": {
+      "cues": [
+        "Set the bar snugly on your upper back and brace.",
+        "Sit down between your hips while keeping knees tracking over toes.",
+        "Drive up smoothly through the whole foot."
+      ],
+      "mistakes": [
+        "Heels lifting off the floor.",
+        "Knees caving inward out of the bottom."
+      ]
+    },
+    "rdl": {
+      "cues": [
+        "Unlock knees slightly and push hips straight back.",
+        "Keep the bar skimming your thighs and shins.",
+        "Stand tall by driving your hips forward."
+      ],
+      "mistakes": [
+        "Rounding your lower back to reach lower.",
+        "Letting the bar drift away from your legs."
+      ]
+    },
+    "bw-split-squat": {
+      "cues": [
+        "Long stance, back heel up.",
+        "Lower straight down until both knees are near 90 degrees.",
+        "Push through the front foot to stand. Do all reps, then swap."
+      ],
+      "mistakes": [
+        "Front knee caving in.",
+        "Leaning far forward."
+      ],
+      "safety": "Hold a wall or chair for balance until you feel steady."
+    },
+    "bw-reverse-lunge": {
+      "cues": [
+        "Step back and lower the back knee towards the floor.",
+        "Keep your weight in the front foot.",
+        "Drive back up to standing."
+      ],
+      "mistakes": [
+        "Short steps that push the knee far past the toes.",
+        "Dropping the back knee hard."
+      ],
+      "safety": "Clear space behind you and hold a wall if you wobble."
+    },
+    "chair-split-squat": {
+      "cues": [
+        "Back foot on a chair or sofa behind you.",
+        "Lower until your front thigh is near level.",
+        "Push through the front foot to stand. Swap sides."
+      ],
+      "mistakes": [
+        "Standing too close to the chair.",
+        "Bouncing at the bottom."
+      ],
+      "safety": "Put the chair against a wall so it can’t slide. Hold a wall for balance."
+    },
+    "sissy-squat": {
+      "cues": [
+        "Hold a door frame with one hand, feet hip-width.",
+        "Rise onto your toes and let your knees travel forward as you lean back.",
+        "Go only as low as feels good, then drive back up."
+      ],
+      "mistakes": [
+        "Bending at the hips.",
+        "Dropping too low too soon."
+      ],
+      "safety": "Hold the door frame the whole time. Start shallow and stop if your knees hurt."
+    },
+    "bw-single-leg-rdl": {
+      "cues": [
+        "Stand on one leg, slight bend in the knee.",
+        "Hinge at the hip, back leg reaching behind you.",
+        "Feel the stretch, then stand tall by squeezing your glute."
+      ],
+      "mistakes": [
+        "Rounding the back.",
+        "Twisting the hips open."
+      ],
+      "safety": "Hold a wall or chair for balance until you feel steady."
+    },
+    "sliding-leg-curl": {
+      "cues": [
+        "Lie on your back, heels on a towel or in socks on a smooth floor.",
+        "Lift your hips, then slide your heels out until your legs are nearly straight.",
+        "Pull your heels back in, hips up the whole time."
+      ],
+      "mistakes": [
+        "Hips dropping as you slide out.",
+        "Going too far too soon."
+      ],
+      "safety": "Use a smooth floor and a towel or socks. Stop if your hamstring cramps."
+    },
+    "nordic-negative": {
+      "cues": [
+        "Kneel on a cushion, heels anchored under a heavy sofa or held by someone.",
+        "Body straight, lower forward as slowly as you can.",
+        "Catch yourself with your hands, push back up. Lowering only."
+      ],
+      "mistakes": [
+        "Bending at the hips.",
+        "Dropping fast at the end."
+      ],
+      "safety": "Anchor your heels under something heavy that can’t move. Start with 3 to 5 slow reps and catch yourself with your hands."
+    },
+    "hamstring-walkout": {
+      "cues": [
+        "Start in a glute bridge.",
+        "Walk your heels out in small steps, hips up.",
+        "Walk back in and lower. That is one rep."
+      ],
+      "mistakes": [
+        "Hips dropping as you walk out.",
+        "Big steps."
+      ],
+      "safety": "Walk out only as far as you can keep your hips up. Stop if your hamstring cramps."
+    },
+    "glute-bridge": {
+      "safety": "Push through your heels and stop if your lower back aches."
+    },
+    "run-distance": {
+      "cues": [
+        "Run tall with a quick, light step.",
+        "Keep your shoulders loose.",
+        "Hold a pace you could repeat."
+      ]
+    },
+    "run-minutes": {
+      "cues": [
+        "Run tall with a quick, light step.",
+        "Keep your shoulders loose.",
+        "Hold a pace you could repeat."
+      ]
+    },
+    "shuttle-run": {
+      "cues": [
+        "Run tall with a quick, light step.",
+        "Keep your shoulders loose.",
+        "Hold a pace you could repeat."
+      ]
+    },
+    "sled-push-distance": {
+      "cues": [
+        "Arms long or bent, body at a low angle.",
+        "Short, quick steps through the ball of the foot.",
+        "Keep the sled moving."
+      ]
+    },
+    "sled-pull-distance": {
+      "cues": [
+        "Sit your hips back and brace.",
+        "Pull hand over hand, or walk back with straight arms.",
+        "Keep the rope tight between pulls."
+      ]
+    },
+    "burpee-broad-jump": {
+      "cues": [
+        "Chest to the floor, then step or jump up.",
+        "Jump forward with both feet.",
+        "Land soft and settle before the next one."
+      ]
+    },
+    "wall-ball": {
+      "cues": [
+        "Squat with the ball at your chest.",
+        "Drive up and throw in one movement.",
+        "Catch it soft and go straight into the next squat."
+      ]
+    },
+    "med-ball-slam": {
+      "cues": [
+        "Reach tall with the ball overhead.",
+        "Throw it down as hard as you can.",
+        "Reset your feet before each one."
+      ]
+    },
+    "med-ball-rotation": {
+      "cues": [
+        "Stand side on to a wall.",
+        "Turn from your hips, then let the ball go.",
+        "Do every rep on one side, then swap."
+      ]
+    },
+    "jump-squat": {
+      "cues": [
+        "Dip, then jump as high as you can.",
+        "Land soft through your whole foot.",
+        "Reset before each rep."
+      ]
+    },
+    "broad-jump": {
+      "cues": [
+        "Swing your arms and jump forward.",
+        "Land soft and hold it for a second.",
+        "Walk back. Full effort every rep."
+      ]
+    },
+    "power-clean": {
+      "cues": [
+        "Start tight with the bar over mid-foot.",
+        "Stand up fast, then pull yourself under.",
+        "Catch it high with your elbows up."
+      ]
+    },
+    "db-snatch": {
+      "cues": [
+        "Start with the dumbbell between your feet.",
+        "Drive your hips and keep it close.",
+        "Punch it overhead and lock out."
+      ]
+    },
+    "box-jump-over": {
+      "cues": [
+        "Jump or step up, then step down.",
+        "Keep a steady rhythm.",
+        "Lower the box before your form slips."
+      ]
+    },
+    "wall-walk": {
+      "cues": [
+        "Start face down with your feet at the wall.",
+        "Walk your feet up and your hands in.",
+        "Come down with the same control."
+      ]
+    },
+    "conditioning-round": {
+      "cues": [
+        "Use a bike, rower, rope or shuttles.",
+        "Go hard but even. The last round should match the first.",
+        "Breathe slowly in the rest."
+      ]
+    },
+    "ride-minutes": {
+      "cues": [
+        "Spin a light gear at a steady cadence.",
+        "Keep your upper body relaxed.",
+        "Hold the effort the plan asks for."
+      ]
+    },
+    "swim-minutes": {
+      "cues": [
+        "Long, relaxed strokes.",
+        "Breathe out under the water.",
+        "Rest at the wall when the plan says."
+      ]
+    },
+    "walk-minutes": {
+      "cues": [
+        "Walk tall at a pace you can talk at.",
+        "Swing your arms.",
+        "Hills and stairs count."
+      ]
+    },
+    "hike-minutes": {
+      "cues": [
+        "Steady pace, short steps uphill.",
+        "Eat and drink every hour.",
+        "Carry the pack the plan asks for."
+      ]
+    },
+    "row-minutes": {
+      "cues": [
+        "Legs, then body, then arms.",
+        "Same order back.",
+        "Hold the effort the plan asks for."
+      ]
+    },
+    "mobility-flow": {
+      "cues": [
+        "Move slowly through each position.",
+        "Breathe out as you ease in.",
+        "Nothing should hurt."
+      ]
+    },
+    "sport-boxing": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-run": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-class": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-ride": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-walk": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-swim": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-team": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "sport-other": {
+      "cues": [
+        "Log the minutes you trained.",
+        "Rate how hard it felt.",
+        "Your plan counts it as a session."
+      ]
+    },
+    "bench-rounds-12": {
+      "cues": [
+        "12 minutes on the clock.",
+        "Each round: 5 pull-ups or rows, 10 push-ups, 15 squats.",
+        "Count the full rounds."
+      ]
+    },
+    "bench-row-10": {
+      "cues": [
+        "10 minutes on the rower.",
+        "Start steady. Push in the last 3.",
+        "Log your metres."
+      ]
+    },
+    "bench-bike-5": {
+      "cues": [
+        "5 minutes on an air bike.",
+        "Pick a pace you can hold for 4.",
+        "Log your calories."
+      ]
+    },
+    "bench-thruster-8": {
+      "cues": [
+        "8 minutes on the clock.",
+        "6 dumbbell thrusters, then 6 burpees. Keep going.",
+        "Use the same dumbbells each time. Count the full rounds."
+      ]
+    }
+  },
+  "defaults": {
+    "push": {
+      "cues": [
+        "Set your shoulder blades back and down.",
+        "Lower under control for 2 to 3 seconds.",
+        "Drive smoothly to lockout without shrugging."
+      ],
+      "mistakes": [
+        "Flaring elbows straight out to 90 degrees.",
+        "Bouncing the weight at the bottom."
+      ]
+    },
+    "pull": {
+      "cues": [
+        "Keep your chest proud and ribs stacked.",
+        "Lead with your elbows, not your wrists.",
+        "Pause briefly at the squeeze, then lower slowly."
+      ],
+      "mistakes": [
+        "Using momentum from your lower back.",
+        "Shrugging shoulders up toward your ears."
+      ]
+    },
+    "squat": {
+      "cues": [
+        "Brace your core and root your whole foot.",
+        "Track knees over toes as you sit down.",
+        "Drive up smoothly through mid-foot."
+      ],
+      "mistakes": [
+        "Letting heels lift off the floor.",
+        "Knees caving inward on the way up."
+      ]
+    },
+    "hinge": {
+      "cues": [
+        "Soften your knees and push your hips straight back.",
+        "Keep the load close and spine neutral.",
+        "Drive hips forward to stand tall without leaning back."
+      ],
+      "mistakes": [
+        "Rounding the lower back under load.",
+        "Turning the hinge into a squat."
+      ]
+    },
+    "lunge": {
+      "cues": [
+        "Keep your torso tall and front foot flat.",
+        "Drop the back knee smoothly under control.",
+        "Push through the front foot to return."
+      ],
+      "mistakes": [
+        "Front heel lifting or knee collapsing inward.",
+        "Rushing the lowering phase."
+      ]
+    },
+    "carry": {
+      "cues": [
+        "Stand tall with shoulders packed down.",
+        "Brace your trunk and avoid leaning to one side.",
+        "Take short, steady steps."
+      ],
+      "mistakes": [
+        "Leaning sideways or shrugging the traps.",
+        "Taking overly long strides."
+      ]
+    },
+    "core": {
+      "cues": [
+        "Tuck your ribs down toward your pelvis.",
+        "Breathe steadily while keeping tension.",
+        "Move slowly without swinging."
+      ],
+      "mistakes": [
+        "Arching the lower back off the floor.",
+        "Holding your breath through the set."
+      ]
+    },
+    "cardio": {
+      "cues": [
+        "Keep an even rhythm you can sustain.",
+        "Relax your jaw and shoulders.",
+        "Hold steady form as fatigue builds."
+      ],
+      "mistakes": [
+        "Starting too fast and fading early.",
+        "Letting posture collapse late in the effort."
+      ]
+    },
+    "mobility": {
+      "cues": [
+        "Move slowly to a comfortable end range.",
+        "Breathe out as you ease into the position.",
+        "Keep the movement smooth, never forced."
+      ],
+      "mistakes": [
+        "Bouncing at the end range.",
+        "Holding your breath during the stretch."
+      ]
+    }
+  }
+}

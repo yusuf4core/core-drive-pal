@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { router } from "expo-router";
 import { useState } from "react";
 import { AuthLayout } from "@/components/AuthLayout";
@@ -31,7 +32,7 @@ export default function ForgotPasswordScreen() {
 
   if (sentAt !== null) {
     return (
-      <AuthLayout title="Check your email">
+      <AuthLayout title={t("screens:auth.forgotPassword.checkYourEmail")}>
         <EmailCodeForm
           email={address}
           sentAt={sentAt}
@@ -43,17 +44,17 @@ export default function ForgotPasswordScreen() {
             return null;
           }}
         />
-        <Text variant="caption" tone="muted">If there’s no account for this email, no code is sent.</Text>
-        <Button label="Use a different email" variant="ghost" onPress={() => setSentAt(null)} />
+        <Text variant="caption" tone="muted">{t("screens:auth.forgotPassword.ifThereSNoAccount")}</Text>
+        <Button label={t("screens:auth.forgotPassword.useADifferentEmail")} variant="ghost" onPress={() => setSentAt(null)} />
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Reset password" intro="We’ll email you a 6-digit code to choose a new one.">
-      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />
+    <AuthLayout title={t("screens:auth.forgotPassword.resetPassword")} intro={t("screens:auth.forgotPassword.weLlEmailYouA")}>
+      <TextField label={t("screens:auth.forgotPassword.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" returnKeyType="send" onSubmitEditing={send} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
-      <Button label="Send code" onPress={send} loading={busy} disabled={!address} />
+      <Button label={t("screens:auth.forgotPassword.sendCode")} onPress={send} loading={busy} disabled={!address} />
     </AuthLayout>
   );
 }

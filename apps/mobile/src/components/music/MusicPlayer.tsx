@@ -1,5 +1,6 @@
 // The round music button and what it opens, for the logger and the run screen: a slim bar, which a tap expands into
 // the full panel.
+import { t } from "@/lib/i18n";
 import type { SessionType } from "@4core/core/music";
 import { audioApp, problemText, spotifyLinkLabel, unavailableText, type MusicProblemKind, type PlayerControl } from "@4core/core/music-player";
 import { Image } from "expo-image";
@@ -31,7 +32,7 @@ export function useMusicProblem() {
   const { active } = useMusic();
   return (kind: MusicProblemKind | null, app = active) => {
     // Not an error: the panel and the chooser say it, and the app still opens.
-    if (kind && kind !== "not-invited") toast(problemText(kind, app ? audioApp(app).label : "The app"), kind === "no-device" ? "default" : "error");
+    if (kind && kind !== "not-invited") toast(problemText(kind, app ? audioApp(app).label : t("screens:music.musicPlayer.theApp")), kind === "no-device" ? "default" : "error");
   };
 }
 
@@ -42,7 +43,7 @@ export function MusicButton({ open, onPress, size = 40 }: ButtonProps) {
   return (
     <IconButton
       icon={active ? <AppIcon id={active} size={size * 0.55} /> : <Music size={size * 0.5} color={D.text} />}
-      label={`${open ? "Close music" : "Music"}${active ? `, ${audioApp(active).label}` : ""}`}
+      label={active ? t("screens:music.musicPlayer.withApp", { label: open ? t("screens:music.musicPlayer.closeMusic") : t("screens:music.musicPlayer.music"), app: audioApp(active).label }) : open ? t("screens:music.musicPlayer.closeMusic") : t("screens:music.musicPlayer.music")}
       size={size}
       onPress={() => {
         haptic.tap();
@@ -81,7 +82,7 @@ function SlimBar({ onExpand }: { onExpand: () => void }) {
   const { active, now } = music;
   const app = active ? audioApp(active) : null;
   const control = canControl(music);
-  const track = control ? (now?.title ?? "Nothing playing") : (app?.label ?? "Choose a music app");
+  const track = control ? (now?.title ?? t("screens:music.musicPlayer.nothingPlaying")) : (app?.label ?? t("screens:music.musicPlayer.chooseAMusicApp"));
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.sm, borderRadius: radius.inner, backgroundColor: D.panel }}>
       <Pressable
@@ -91,7 +92,7 @@ function SlimBar({ onExpand }: { onExpand: () => void }) {
         }}
         accessibilityRole="button"
         accessibilityLabel={`${track}${control && now?.artist ? `, ${now.artist}` : ""}`}
-        accessibilityHint="Opens the music player"
+        accessibilityHint={t("screens:music.musicPlayer.opensTheMusicPlayer")}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.sm, opacity: pressed ? 0.75 : 1 })}
       >
         {control && now?.artworkUrl ? (
@@ -108,7 +109,7 @@ function SlimBar({ onExpand }: { onExpand: () => void }) {
       {control ? (
         <IconButton
           icon={now?.isPlaying ? <Pause size={18} color={fixed.black} fill={fixed.black} /> : <Play size={18} color={fixed.black} fill={fixed.black} />}
-          label={now?.isPlaying ? "Pause" : "Play"}
+          label={now?.isPlaying ? t("screens:music.musicPlayer.pause") : t("screens:music.musicPlayer.play")}
           size={40}
           onPress={() => {
             haptic.tap();
@@ -140,15 +141,15 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
     problem(await command(what));
   };
   const open = async () => {
-    if (app && !(await openNowPlaying(app.id, control ? (now?.link ?? null) : null))) toast(`${app.label} is not on this phone.`, "error");
+    if (app && !(await openNowPlaying(app.id, control ? (now?.link ?? null) : null))) toast(t("errors:music.musicPlayer.isNotOnThisPhone", { label: app.label }), "error");
   };
 
   return (
     <Animated.View {...(still ? {} : { entering: FadeInUp.duration(180), exiting: FadeOutUp.duration(140) })} style={{ backgroundColor: D.panel, borderRadius: radius.inner, padding: space.lg, gap: space.md }}>
       {!app ? (
         <View style={{ gap: space.xs }}>
-          <Text variant="subheading" style={{ color: D.text }}>Music while you train</Text>
-          <Text variant="caption" style={{ color: D.muted }}>Choose the app you listen with.</Text>
+          <Text variant="subheading" style={{ color: D.text }}>{t("screens:music.musicPlayer.musicWhileYouTrain")}</Text>
+          <Text variant="caption" style={{ color: D.muted }}>{t("screens:music.musicPlayer.chooseTheAppYouListen")}</Text>
         </View>
       ) : control ? (
         <>
@@ -168,8 +169,8 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
             onPress={() => void open()}
             disabled={!now}
             accessibilityRole="link"
-            accessibilityLabel={now ? `${now.title}${now.artist ? `, ${now.artist}` : ""}` : "Nothing playing"}
-            accessibilityHint={now ? `Opens in ${app.label}` : undefined}
+            accessibilityLabel={now ? `${now.title}${now.artist ? `, ${now.artist}` : ""}` : t("screens:music.musicPlayer.nothingPlaying")}
+            accessibilityHint={now ? t("screens:music.musicPlayer.opensIn", { label: app.label }) : undefined}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, opacity: pressed ? 0.75 : 1 })}
           >
             {now?.artworkUrl ? (
@@ -180,21 +181,21 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
               </View>
             )}
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text variant="subheading" numberOfLines={2} style={{ color: D.text }}>{now?.title ?? "Nothing playing"}</Text>
-              <Text variant="caption" numberOfLines={1} style={{ color: D.muted }}>{now?.artist || (FEATURES.musicPlaylists ? "Start a song, or pick a 4Core playlist." : `Start a song in ${app.label}.`)}</Text>
+              <Text variant="subheading" numberOfLines={2} style={{ color: D.text }}>{now?.title ?? t("screens:music.musicPlayer.nothingPlaying")}</Text>
+              <Text variant="caption" numberOfLines={1} style={{ color: D.muted }}>{now?.artist || (FEATURES.musicPlaylists ? t("screens:music.musicPlayer.startASongOrPick") : t("screens:music.musicPlayer.startASongIn", { label: app.label }))}</Text>
             </View>
           </Pressable>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.xxl }}>
-            <IconButton icon={<SkipBack size={24} color={D.text} fill={D.text} />} label="Previous" disabled={blocked("previous")} onPress={() => void tell("previous")} style={{ backgroundColor: D.raised }} />
+            <IconButton icon={<SkipBack size={24} color={D.text} fill={D.text} />} label={t("screens:music.musicPlayer.previous")} disabled={blocked("previous")} onPress={() => void tell("previous")} style={{ backgroundColor: D.raised }} />
             <IconButton
               icon={now?.isPlaying ? <Pause size={26} color={fixed.black} fill={fixed.black} /> : <Play size={26} color={fixed.black} fill={fixed.black} />}
-              label={now?.isPlaying ? "Pause" : "Play"}
+              label={now?.isPlaying ? t("screens:music.musicPlayer.pause") : t("screens:music.musicPlayer.play")}
               size={touch + 8}
               disabled={blocked(now?.isPlaying ? "pause" : "play")}
               onPress={() => void tell(now?.isPlaying ? "pause" : "play")}
               style={{ backgroundColor: D.text }}
             />
-            <IconButton icon={<SkipForward size={24} color={D.text} fill={D.text} />} label="Next" disabled={blocked("next")} onPress={() => void tell("next")} style={{ backgroundColor: D.raised }} />
+            <IconButton icon={<SkipForward size={24} color={D.text} fill={D.text} />} label={t("screens:music.musicPlayer.next")} disabled={blocked("next")} onPress={() => void tell("next")} style={{ backgroundColor: D.raised }} />
           </View>
         </>
       ) : (
@@ -202,20 +203,20 @@ function FullPanel({ sessionType, onCollapse }: { sessionType: SessionType; onCo
           <AppIcon id={app.id} size={36} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="subheading" style={{ color: D.text }}>{app.label}</Text>
-            <Text variant="caption" style={{ color: D.muted }}>{music.unavailable ? unavailableText(app.label) : music.free ? `Controls need ${app.label} Premium.` : canConnect(music) ? "Connect it to play, pause and skip here." : `Play, pause and skip in ${app.label}.`}</Text>
+            <Text variant="caption" style={{ color: D.muted }}>{music.unavailable ? unavailableText(app.label) : music.free ? t("screens:music.musicPlayer.controlsNeedPremium", { label: app.label }) : canConnect(music) ? t("screens:music.musicPlayer.connectItToPlayPause") : t("screens:music.musicPlayer.playPauseAndSkipIn", { label: app.label })}</Text>
           </View>
         </View>
       )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        {app && canConnect(music) ? <Pill label={`Connect ${app.label}`} onPress={() => void chooseApp(app.id).then((k) => problem(k, app.id))} /> : null}
+        {app && canConnect(music) ? <Pill label={t("screens:music.musicPlayer.connect", { label: app.label })} onPress={() => void chooseApp(app.id).then((k) => problem(k, app.id))} /> : null}
         {app?.id === "spotify" ? (
           spotifyHere ? <Pill label={spotifyLinkLabel(true)} a11y="Open Spotify" onPress={() => void open()} /> : <Pill label={spotifyLinkLabel(false)} a11y="Get Spotify free" onPress={() => void openSpotifyStore()} />
         ) : app ? (
-          <Pill label={`Open ${app.label}`} onPress={() => void open()} />
+          <Pill label={t("screens:music.musicPlayer.open", { label: app.label })} onPress={() => void open()} />
         ) : null}
-        <Pill label="Audio apps" onPress={() => router.push("/music/apps")} />
-        {app ? <Pill label="Show less" icon={<ChevronUp size={16} color={D.text} />} onPress={onCollapse} /> : null}
-        {FEATURES.musicPlaylists ? <Pill label="Show list" onPress={() => router.push({ pathname: "/music/list", params: { type: sessionType } })} /> : null}
+        <Pill label={t("screens:music.musicPlayer.audioApps")} onPress={() => router.push("/music/apps")} />
+        {app ? <Pill label={t("screens:music.musicPlayer.showLess")} icon={<ChevronUp size={16} color={D.text} />} onPress={onCollapse} /> : null}
+        {FEATURES.musicPlaylists ? <Pill label={t("screens:music.musicPlayer.showList")} onPress={() => router.push({ pathname: "/music/list", params: { type: sessionType } })} /> : null}
       </View>
     </Animated.View>
   );

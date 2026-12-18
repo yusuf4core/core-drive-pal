@@ -2,6 +2,7 @@
 // Friends only ever see a first name, username, photo, streak, level, league and weekly XP, and the workouts a member
 // posts. Members in the same league see a username and weekly XP.
 // Food, body and health data never appear: sharedWorkout copies only what is listed, so nothing new can slip through.
+import { t, locale } from "./i18n.ts";
 import { canonicalExerciseId, currentExerciseName } from "./exercises.ts";
 import { sentenceCase } from "./exercise-names.ts";
 import { sharedPlaces, type Place } from "./league-week.ts";
@@ -11,9 +12,9 @@ import type { WorkoutEntry } from "./programmes.ts";
 
 export type PostVisibility = "friends" | "groups" | "private";
 export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: string; done: string }> = [
-  { id: "friends", label: "Friends", done: "Posted to your friends." },
-  { id: "groups", label: "Groups", done: "Posted to your groups." },
-  { id: "private", label: "Only me", done: "Posted. Only you can see it." },
+  { id: "friends", get label() { return t("squad:squad.friends"); }, get done() { return t("squad:squad.postedToYourFriends"); } },
+  { id: "groups", get label() { return t("squad:squad.groups"); }, get done() { return t("squad:squad.postedToYourGroups"); } },
+  { id: "private", get label() { return t("squad:squad.onlyMe"); }, get done() { return t("squad:squad.postedOnlyYouCanSee"); } },
 ];
 /** A new post starts here, and the database's default is the same. */
 export const DEFAULT_POST_VISIBILITY: PostVisibility = "friends";
@@ -31,8 +32,8 @@ export const socialDefaults = (age: number | null | undefined): SocialDefaults =
 
 /** Who can find me: by username search, or nobody. Friends and an invite link the member shares still work. */
 export const FIND_ME_OPTIONS: ReadonlyArray<{ findable: boolean; label: string; detail: string }> = [
-  { findable: true, label: "Anyone with my username", detail: "They can find you and ask to be friends" },
-  { findable: false, label: "Nobody", detail: "Nobody finds you by search. You can still add people and share your invite" },
+  { findable: true, get label() { return t("squad:squad.anyoneWithMyUsername"); }, get detail() { return t("squad:squad.theyCanFindYouAnd"); } },
+  { findable: false, get label() { return t("squad:squad.nobody"); }, get detail() { return t("squad:squad.nobodyFindsYouBySearch"); } },
 ];
 
 export type SharedSet = { weightKg: number; reps: number };
@@ -94,10 +95,10 @@ export function sharedWorkoutFromRows(row: SharedWorkoutRows, muscles: ReadonlyA
 
 /** The numbers on a post: time, then distance or volume, then personal bests. */
 export function postStats(w: Pick<SharedWorkout, "durationMin" | "volumeKg" | "distanceKm" | "prs">): Array<{ label: string; value: string }> {
-  const out = [{ label: "Time", value: w.durationMin >= 60 ? `${Math.floor(w.durationMin / 60)} h ${w.durationMin % 60} min` : `${w.durationMin} min` }];
-  if (w.distanceKm) out.push({ label: "Distance", value: `${Math.round(w.distanceKm * 100) / 100} km` });
-  else if (w.volumeKg > 0) out.push({ label: "Volume", value: `${w.volumeKg.toLocaleString("en-GB")} kg` });
-  if (w.prs.length) out.push({ label: w.prs.length === 1 ? "Personal best" : "Personal bests", value: String(w.prs.length) });
+  const out = [{ label: t("squad:squad.time"), value: w.durationMin >= 60 ? t("squad:squad.hMin", { value: Math.floor(w.durationMin / 60), value2: w.durationMin % 60 }) : t("squad:squad.min", { durationMin: w.durationMin }) }];
+  if (w.distanceKm) out.push({ label: t("squad:squad.distance"), value: t("squad:squad.km", { value: Math.round(w.distanceKm * 100) / 100 }) });
+  else if (w.volumeKg > 0) out.push({ label: t("squad:squad.volume"), value: t("squad:squad.kg", { volumeKg: w.volumeKg.toLocaleString(locale()) }) });
+  if (w.prs.length) out.push({ label: t("squad:squad.personalBest", { count: w.prs.length }), value: String(w.prs.length) });
   return out;
 }
 
@@ -105,22 +106,22 @@ export function postStats(w: Pick<SharedWorkout, "durationMin" | "volumeKg" | "d
 export function likedBy(total: number, names: readonly string[], liked: boolean): string | null {
   if (total <= 0) return null;
   const first = liked ? "you" : names[0];
-  if (!first) return `${total} ${total === 1 ? "like" : "likes"}`;
+  if (!first) return t("squad:squad.like", { count: total });
   const others = total - 1;
-  if (others <= 0) return `Liked by ${first}`;
+  if (others <= 0) return t("squad:squad.likedBy", { first });
   const second = liked ? names[0] : names[1];
-  if (others === 1 && second) return `Liked by ${first} and ${second}`;
-  return `Liked by ${first} and ${others} ${others === 1 ? "other" : "others"}`;
+  if (others === 1 && second) return t("squad:squad.likedByAnd", { first, second });
+  return t("squad:squad.likedByAndOther", { count: others, first });
 }
 
 /** "Now", "5 min", "3 h", "Yesterday", "12 Dec". */
 export function postedAgo(at: number, nowMs: number): string {
   const min = Math.floor((nowMs - at) / 60_000);
   if (min < 1) return "Now";
-  if (min < 60) return `${min} min`;
+  if (min < 60) return t("squad:squad.min2", { min });
   if (min < 24 * 60) return `${Math.floor(min / 60)} h`;
   if (min < 48 * 60) return "Yesterday";
-  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
 // ---------------------------------------------------------------- Friends
@@ -138,7 +139,7 @@ export function parseFriendCode(raw: string): string | null {
 /** "ABCD-2345", easier to read out. */
 export const formatFriendCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 export const inviteLink = (code: string) => `https://app.4corefuel.com/invite/${code}`;
-export const inviteMessage = (code: string) => `Train with me on 4Core. Add me with this link: ${inviteLink(code)} or my friend code, ${formatFriendCode(code)}.`;
+export const inviteMessage = (code: string) => t("squad:squad.trainWithMeOn4core", { inviteLink: inviteLink(code), friendCode: formatFriendCode(code) });
 
 /** Members can search once they have typed this much of a username. */
 export const SEARCH_MIN = 3;

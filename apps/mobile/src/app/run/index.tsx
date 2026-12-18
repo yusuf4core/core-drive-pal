@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
 import { formatDuration } from "@4core/core/tracking";
@@ -102,7 +103,7 @@ function Start() {
       haptic.success();
       await beginGpsSession({ uid, id: randomUUID(), kind, unit: units.distance, dayId: day?.id ?? null, title: day?.title ?? null });
     } catch {
-      setError("Couldn’t start recording. Check Location is on for 4Core in Settings.");
+      setError(tx("errors:run.couldntStart"));
     } finally {
       setBusy(false);
     }
@@ -112,9 +113,9 @@ function Start() {
   return (
     <View style={{ flex: 1, padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xl, gap: space.xl }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text variant="label" style={{ color: DARK.muted }}>{day ? day.title : "Record a session"}</Text>
+        <Text variant="label" style={{ color: DARK.muted }}>{day ? day.title : tx("screens:run.index.recordASession")}</Text>
         <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
-          <Text variant="bodyStrong" style={{ color: DARK.accent }}>Close</Text>
+          <Text variant="bodyStrong" style={{ color: DARK.accent }}>{tx("screens:run.index.close")}</Text>
         </Pressable>
       </View>
       <Text variant="display" style={{ color: DARK.text }}>{gpsKind(kind).label}</Text>
@@ -135,26 +136,26 @@ function Start() {
       <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
           <MapPin size={18} color={DARK.accent} />
-          <Text variant="label" style={{ color: DARK.text }}>{blocked ? (access === "off" ? "Location Services are off" : "Location is off for 4Core") : "Your location, only while you record"}</Text>
+          <Text variant="label" style={{ color: DARK.text }}>{blocked ? (access === "off" ? tx("screens:run.index.locationServicesAreOff") : tx("screens:run.index.locationIsOffFor4core")) : tx("screens:run.index.yourLocationOnlyWhileYou")}</Text>
         </View>
         <Text style={{ color: DARK.muted }}>
           {blocked
-            ? "Turn it on in Settings to measure distance, pace and your route."
-            : "4Core uses it to measure distance, pace and your route, and stops when you finish. It keeps recording with the screen locked. Routes stay private."}
+            ? tx("screens:run.index.turnItOnInSettings")
+            : tx("screens:run.index.n4coreUsesItToMeasure")}
         </Text>
       </View>
       {error ? <Text style={{ color: immersive.error }} accessibilityRole="alert">{error}</Text> : null}
       {blocked ? (
-        <Pill label="Open Settings" solid onPress={() => void Linking.openSettings()} />
+        <Pill label={tx("screens:run.index.openSettings")} solid onPress={() => void Linking.openSettings()} />
       ) : (
         <Pressable
           onPress={() => void start()}
           disabled={busy || access === null}
           accessibilityRole="button"
-          accessibilityLabel={`Start ${gpsKind(kind).label.toLowerCase()}`}
+          accessibilityLabel={tx("screens:run.index.start", { label: gpsKind(kind).label.toLowerCase() })}
           style={({ pressed }) => ({ alignSelf: "center", width: 112, height: 112, borderRadius: 56, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.8 : 1 })}
         >
-          <Text variant="heading" style={{ color: fixed.white }}>Start</Text>
+          <Text variant="heading" style={{ color: fixed.white }}>{tx("screens:run.index.start2")}</Text>
         </Pressable>
       )}
     </View>
@@ -185,16 +186,16 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
   const sec = movingSec(run, now);
 
   const finish = () => {
-    Alert.alert(`Finish ${gpsKind(run.kind).label.toLowerCase()}?`, undefined, [
-      { text: "Keep going", style: "cancel" },
+    Alert.alert(tx("screens:run.index.finish", { label: gpsKind(run.kind).label.toLowerCase() }), undefined, [
+      { text: tx("screens:run.index.keepGoing"), style: "cancel" },
       {
-        text: "Finish",
+        text: tx("screens:run.index.finish2"),
         onPress: () => {
           onLeave();
           void finishRun(run).then((r) => {
             if (r === "discarded") {
               haptic.warning();
-              Alert.alert("Too short to save", "Sessions under a minute or 100 m are not kept.");
+              Alert.alert(tx("screens:run.index.tooShortToSave"), tx("screens:run.index.sessionsUnderAMinuteOr"));
               router.back();
             } else haptic.success();
           });
@@ -217,7 +218,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
           <Text variant="label" style={{ color: DARK.muted }} numberOfLines={1}>{run.title}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: run.status === "recording" ? immersive.live : immersive.paused }} />
-            <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{recovered ? "Unfinished session" : GPS_STATUS_TEXT[run.status]}</Text>
+            <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{recovered ? tx("screens:run.index.unfinishedSession") : GPS_STATUS_TEXT[run.status]}</Text>
           </View>
         </View>
         <MusicButton open={music} onPress={() => setMusic(!music)} />
@@ -227,26 +228,26 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
 
       <View style={{ flex: 1, justifyContent: "center", gap: space.xxl }}>
         {big(formatDuration(sec), "Time", 96)}
-        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? "Miles" : "Kilometres", 80)}
+        {big(formatGpsDistance(run.distanceM, run.unit), run.unit === "mi" ? tx("screens:run.index.miles") : tx("screens:run.index.kilometres"), 80)}
         <View style={{ flexDirection: "row" }}>
-          <View style={{ flex: 1 }}>{big(formatGpsPace(pace), `Pace ${paceUnit(run.unit)}`, 44)}</View>
-          <View style={{ flex: 1 }}>{big(formatGpsPace(avg), `Average ${paceUnit(run.unit)}`, 44)}</View>
+          <View style={{ flex: 1 }}>{big(formatGpsPace(pace), tx("screens:run.index.pace", { paceUnit: paceUnit(run.unit) }), 44)}</View>
+          <View style={{ flex: 1 }}>{big(formatGpsPace(avg), tx("screens:run.index.average", { paceUnit: paceUnit(run.unit) }), 44)}</View>
         </View>
-        {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>Paused while you’re still. It restarts when you move.</Text> : null}
-        {recovered ? <Text align="center" style={{ color: DARK.muted }}>4Core was closed during this session. Resume it, or finish to save what was recorded.</Text> : null}
+        {run.status === "auto-paused" ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.pausedWhileYouReStill")}</Text> : null}
+        {recovered ? <Text align="center" style={{ color: DARK.muted }}>{tx("screens:run.index.n4coreWasClosedDuringThis")}</Text> : null}
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.lg }}>
         {paused ? (
           <>
-            <Pill label="Finish" icon={<Square size={18} color={DARK.text} fill={DARK.text} />} onPress={finish} wide />
-            <Pill label="Resume" solid icon={<Play size={18} color={fixed.black} fill={fixed.black} />} onPress={() => { haptic.tap(); void resumeGpsSession(); }} wide />
+            <Pill label={tx("screens:run.index.finish2")} icon={<Square size={18} color={DARK.text} fill={DARK.text} />} onPress={finish} wide />
+            <Pill label={tx("screens:run.index.resume")} solid icon={<Play size={18} color={fixed.black} fill={fixed.black} />} onPress={() => { haptic.tap(); void resumeGpsSession(); }} wide />
           </>
         ) : (
           <Pressable
             onPress={() => { haptic.tap(); void pauseGpsSession(); }}
             accessibilityRole="button"
-            accessibilityLabel="Pause"
+            accessibilityLabel={tx("screens:run.index.pause")}
             style={({ pressed }) => ({ width: 96, height: 96, borderRadius: 48, backgroundColor: fixed.white, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
           >
             <Pause size={36} color={fixed.black} fill={fixed.black} />
@@ -298,39 +299,39 @@ function Summary({ f }: { f: RunFinished }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
         {stat("Distance", `${stats.distance} ${unit}`)}
         {stat("Time", formatDuration(cardio.durationSec))}
-        {stat("Average pace", stats.pace)}
+        {stat(tx("screens:run.index.averagePace"), stats.pace)}
         {f.elevation ? stat("Climb", `${f.elevation.gainM} m`) : null}
-        {stat("XP earned", xp === null ? "Syncing" : `+${xp} XP`, true)}
+        {stat(tx("screens:run.index.xpEarned"), xp === null ? tx("screens:run.index.syncing") : tx("screens:run.index.xp", { xp }), true)}
       </View>
       {entry.prs.length > 0 ? (
         <View style={{ backgroundColor: "rgba(88,2,174,0.28)", borderRadius: radius.card, padding: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Trophy size={18} color={immersive.accentSoft} />
-            <Text variant="label" style={{ color: immersive.accentSoft }}>New personal best</Text>
+            <Text variant="label" style={{ color: immersive.accentSoft }}>{tx("screens:run.index.newPersonalBest")}</Text>
           </View>
           {entry.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>
       ) : null}
       {splits.length ? (
         <View style={{ backgroundColor: DARK.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
-          <Text variant="heading" style={{ color: DARK.text }}>Splits</Text>
+          <Text variant="heading" style={{ color: DARK.text }}>{tx("screens:run.index.splits")}</Text>
           {splits.map((s) => (
             <View key={s.label} style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Text style={{ color: DARK.muted }}>{s.label}</Text>
-              <Text variant="bodyStrong" style={{ color: s.fastest ? DARK.accent : DARK.text, fontVariant: ["tabular-nums"] }}>{s.time}{s.fastest ? "  Fastest" : ""}</Text>
+              <Text variant="bodyStrong" style={{ color: s.fastest ? DARK.accent : DARK.text, fontVariant: ["tabular-nums"] }}>{s.fastest ? tx("screens:run.index.timeFastest", { time: s.time }) : s.time}</Text>
             </View>
           ))}
         </View>
       ) : null}
-      <Text variant="caption" style={{ color: DARK.muted }}>Your route is private. Shared cards hide the first and last 200{"\u00a0"}m.</Text>
+      <Text variant="caption" style={{ color: DARK.muted }}>{tx("screens:run.index.yourRouteIsPrivateShared")}</Text>
       <View style={{ gap: space.md }}>
         <Pressable onPress={() => router.push({ pathname: "/share/[id]", params: { id: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, borderRadius: radius.pill, backgroundColor: c.accent, flexDirection: "row", gap: space.sm, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
           <Share2 size={18} color={c.onAccent} />
-          <Text variant="bodyStrong" style={{ color: c.onAccent }}>Share {gpsKind((cardio.activity as GpsKind | undefined) ?? "run").label.toLowerCase()}</Text>
+          <Text variant="bodyStrong" style={{ color: c.onAccent }}>{tx("screens:run.index.share", { label: gpsKind((cardio.activity as GpsKind | undefined) ?? "run").label.toLowerCase() })}</Text>
         </Pressable>
-        <Pill label="Post to Squad" onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} />
-        <Pill label="Back to Today" solid onPress={() => leave("/")} />
-        <Pill label="View Training" onPress={() => leave("/train")} />
+        <Pill label={tx("screens:run.index.postToSquad")} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} />
+        <Pill label={tx("screens:run.index.backToToday")} solid onPress={() => leave("/")} />
+        <Pill label={tx("screens:run.index.viewTraining")} onPress={() => leave("/train")} />
       </View>
     </ScrollView>
   );

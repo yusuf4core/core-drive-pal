@@ -1,5 +1,6 @@
 // Muscle weights per exercise, by body region: primary muscles weigh 1, secondary 0.5. Region names match
 // react-native-body-highlighter's slugs exactly, so the muscle map can draw them as they are. Pure.
+import { t } from "./i18n.ts";
 import { EXERCISES, type Exercise, type MuscleZone } from "./exercises.ts";
 
 export const MUSCLE_REGIONS = [
@@ -24,23 +25,23 @@ export const MUSCLE_REGIONS = [
 export type MuscleRegion = (typeof MUSCLE_REGIONS)[number];
 
 export const REGION_LABELS: Record<MuscleRegion, string> = {
-  chest: "Chest",
-  "front-deltoids": "Front shoulders",
-  "back-deltoids": "Rear shoulders",
-  trapezius: "Traps",
-  "upper-back": "Upper back and lats",
-  "lower-back": "Lower back",
-  biceps: "Biceps",
-  triceps: "Triceps",
-  forearm: "Forearms",
-  abs: "Abs",
-  obliques: "Obliques",
-  gluteal: "Glutes",
-  quadriceps: "Quads",
-  hamstring: "Hamstrings",
-  adductor: "Inner thighs",
-  abductors: "Outer hips",
-  calves: "Calves",
+  get chest() { return t("train:muscleRegions.chest"); },
+  get "front-deltoids"() { return t("train:muscleRegions.frontShoulders"); },
+  get "back-deltoids"() { return t("train:muscleRegions.rearShoulders"); },
+  get trapezius() { return t("train:muscleRegions.trapezius"); },
+  get "upper-back"() { return t("train:muscleRegions.upperBackAndLats"); },
+  get "lower-back"() { return t("train:muscleRegions.lowerBack"); },
+  get biceps() { return t("train:muscleRegions.biceps"); },
+  get triceps() { return t("train:muscleRegions.triceps"); },
+  get forearm() { return t("train:muscleRegions.forearm"); },
+  get abs() { return t("train:muscleRegions.abs"); },
+  get obliques() { return t("train:muscleRegions.obliques"); },
+  get gluteal() { return t("train:muscleRegions.gluteal"); },
+  get quadriceps() { return t("train:muscleRegions.quadriceps"); },
+  get hamstring() { return t("train:muscleRegions.hamstring"); },
+  get adductor() { return t("train:muscleRegions.innerThighs"); },
+  get abductors() { return t("train:muscleRegions.outerHips"); },
+  get calves() { return t("train:muscleRegions.calves"); },
 };
 
 export const PRIMARY_WEIGHT = 1;

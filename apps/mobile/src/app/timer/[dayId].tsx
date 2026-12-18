@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { pauseTimer, resumeTimer, startTimer, timerMinutes, timerSeconds, timerShare, type SessionTimer } from "@4core/core/session-timer";
 import { formatClock, targetHint, targetText } from "@4core/core/workout-session";
 import { useKeepAwake } from "expo-keep-awake";
@@ -28,13 +29,13 @@ export default function SessionTimerScreen() {
     return () => clearInterval(id);
   }, [timer]);
 
-  if (!day) return <EmptyState title="Session not found" body="It may have changed with your plan." action={{ label: "Back", onPress: () => router.back() }} />;
+  if (!day) return <EmptyState title={tx("screens:timer.dayId.sessionNotFound")} body={tx("screens:timer.dayId.itMayHaveChangedWith")} action={{ label: tx("screens:timer.dayId.back"), onPress: () => router.back() }} />;
   const seconds = timer ? timerSeconds(timer, now) : 0;
   const paused = timer !== null && timer.pausedAt !== null;
   const finish = () =>
-    Alert.alert("Finish session?", `${timerMinutes(seconds)} min. You can check it before it saves.`, [
-      { text: "Keep going", style: "cancel" },
-      { text: "Finish", onPress: () => router.replace({ pathname: "/log/session", params: { dayId: day.id, minutes: String(timerMinutes(seconds)) } }) },
+    Alert.alert(tx("screens:timer.dayId.finishSession"), tx("screens:timer.dayId.minYouCanCheckIt", { timerMinutes: timerMinutes(seconds) }), [
+      { text: tx("screens:timer.dayId.keepGoing"), style: "cancel" },
+      { text: tx("screens:timer.dayId.finish"), onPress: () => router.replace({ pathname: "/log/session", params: { dayId: day.id, minutes: String(timerMinutes(seconds)) } }) },
     ]);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, paddingBottom: Math.max(insets.bottom, space.lg), gap: space.lg }}>
@@ -45,21 +46,21 @@ export default function SessionTimerScreen() {
         ))}
       </Card>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.md }}>
-        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${Math.floor(seconds / 60)} minutes ${seconds % 60} seconds, of about ${day.estMinutes} minutes`}>
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={tx("screens:timer.dayId.minutesSecondsOfAboutMinutes", { value: Math.floor(seconds / 60), value2: seconds % 60, estMinutes: day.estMinutes })}>
           <HexRing
             colour={c.core.performance}
             value={timerShare(seconds, day.estMinutes)}
             size={240}
             stroke={14}
-            lines={[{ text: formatClock(seconds), variant: "display" }, { text: `of about ${day.estMinutes} min`, variant: "caption", tone: "muted" }]}
+            lines={[{ text: formatClock(seconds), variant: "display" }, { text: tx("screens:timer.dayId.ofAboutMin", { estMinutes: day.estMinutes }), variant: "caption", tone: "muted" }]}
           />
         </View>
-        {paused ? <Text tone="muted">Paused</Text> : null}
+        {paused ? <Text tone="muted">{tx("screens:timer.dayId.paused")}</Text> : null}
       </View>
       {timer ? (
         <View style={{ gap: space.sm }}>
           <Button
-            label={paused ? "Resume" : "Pause"}
+            label={paused ? tx("screens:timer.dayId.resume") : tx("screens:timer.dayId.pause")}
             variant="secondary"
             icon={paused ? <Play size={18} color={c.text} /> : <Pause size={18} color={c.text} />}
             onPress={() => {
@@ -68,11 +69,11 @@ export default function SessionTimerScreen() {
               setNow(Date.now());
             }}
           />
-          <Button label="Finish" onPress={finish} />
+          <Button label={tx("screens:timer.dayId.finish")} onPress={finish} />
         </View>
       ) : (
         <Button
-          label="Start"
+          label={tx("screens:timer.dayId.start")}
           icon={<Play size={18} color={c.onAccent} />}
           onPress={() => {
             haptic.success();

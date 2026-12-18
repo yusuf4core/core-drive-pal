@@ -9,6 +9,7 @@
 // count 1, secondary 0.5) and whether the member is progressing: "Based on your training, not a strength test".
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t as tx } from "./i18n.ts";
 import { canonicalExerciseId, EXERCISES, exerciseById, type Exercise } from "./exercises.ts";
 import type { Sex } from "./goals.ts";
 import { exerciseMuscleWeights, MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
@@ -17,8 +18,8 @@ import type { ScheduledSession } from "./week-schedule.ts";
 import { isEstimatedLift, LIFT_LABELS, LEVEL_LABELS, levelForRatio, nextLevel, standardFor, STRENGTH_LEVELS, type StandardLift, type StrengthLevel, type StrengthStandards, type Thresholds } from "./strength-standards.ts";
 
 export const VOLUME_REGIONS: readonly MuscleRegion[] = ["abs", "obliques", "forearm", "calves"];
-export const VOLUME_BASIS_NOTE = "Based on your training, not a strength test";
-export const NOT_ENOUGH_DATA = "Log 2 weeks of training to see this";
+export const VOLUME_BASIS_NOTE = () => tx("train:muscleMap.volumeBasisNote");
+export const NOT_ENOUGH_DATA = () => tx("train:muscleMap.notEnoughData");
 export const STRENGTH_WINDOW_DAYS = 90;
 export const MIN_TRAINING_DAYS = 14;
 export { MAX_REPS_FOR_1RM };
@@ -244,7 +245,7 @@ export const VOLUME_STEPS = { intermediate: 3, advanced: 6, elite: 10 } as const
 function volumeRegion(input: MapInput, region: MuscleRegion, span: { days: number; enough: boolean }): RegionResult {
   const base = { region, label: REGION_LABELS[region], basis: "volume" as const, lifts: [], typedInOnly: false, estimated: false };
   const weekly = setsByRegion(input.sets, addDays(input.today, -27), input.today, input.weights)[region] / 4;
-  if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, weeklySets: weekly, next: NOT_ENOUGH_DATA };
+  if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, weeklySets: weekly, next: NOT_ENOUGH_DATA() };
   const up = progressing(input, region);
   const longEnough = span.days >= 56;
   let level: StrengthLevel = "beginner";
@@ -254,10 +255,10 @@ function volumeRegion(input: MapInput, region: MuscleRegion, span: { days: numbe
   const score =
     level === "elite" ? 4 : level === "advanced" ? 3 + Math.min(0.99, (weekly - VOLUME_STEPS.advanced) / (VOLUME_STEPS.elite - VOLUME_STEPS.advanced)) : level === "intermediate" ? 2 + Math.min(0.99, (weekly - VOLUME_STEPS.intermediate) / (VOLUME_STEPS.advanced - VOLUME_STEPS.intermediate)) : 1 + Math.min(0.99, weekly / VOLUME_STEPS.intermediate);
   const next =
-    level === "beginner" ? `${VOLUME_STEPS.intermediate} sets a week for 4 weeks for Intermediate`
-    : level === "intermediate" ? `${VOLUME_STEPS.advanced} sets a week, and beat a best set, for Advanced`
-    : level === "advanced" ? `${VOLUME_STEPS.elite} sets a week for 8 weeks, still progressing, for Elite`
-    : `Elite. Keep ${VOLUME_STEPS.elite} sets a week going`;
+    level === "beginner" ? tx("train:muscleMap.setsAWeekFor4", { intermediate: VOLUME_STEPS.intermediate })
+    : level === "intermediate" ? tx("train:muscleMap.setsAWeekAndBeat", { advanced: VOLUME_STEPS.advanced })
+    : level === "advanced" ? tx("train:muscleMap.setsAWeekFor8", { elite: VOLUME_STEPS.elite })
+    : tx("train:muscleMap.eliteKeepSetsAWeek", { elite: VOLUME_STEPS.elite });
   return { ...base, status: "level", level, score, weeklySets: weekly, next };
 }
 
@@ -269,13 +270,13 @@ function strengthRegion(input: MapInput, region: MuscleRegion, lifts: Map<Standa
   // Typed-in lifts fill the map on day one. Logged sets need 2 weeks of training first.
   const usable = span.enough ? found : found.filter((l) => l.typedIn);
   if (!usable.length) {
-    if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, lifts: [], next: NOT_ENOUGH_DATA, typedInOnly: false };
+    if (!span.enough) return { ...base, status: "not-enough", level: null, score: 0, lifts: [], next: NOT_ENOUGH_DATA(), typedInOnly: false };
     const first = LIFT_LABELS[keys[0]!];
-    return { ...base, status: "needs-lift", level: null, score: 0, lifts: [], next: `Log a ${first.toLowerCase()} to see your level`, typedInOnly: false };
+    return { ...base, status: "needs-lift", level: null, score: 0, lifts: [], next: tx("train:muscleMap.logAToSeeYour", { first: first.toLowerCase() }), typedInOnly: false };
   }
   const best = usable[0]!;
   const up = nextLevel(best.level);
-  const next = up ? `${best.label} ${formatRatio(best.thresholds[up])} x bodyweight for ${LEVEL_LABELS[up]}` : `Elite. Keep your ${best.label.toLowerCase()} above ${formatRatio(best.thresholds.elite)} x bodyweight`;
+  const next = up ? tx("train:muscleMap.xBodyweightFor", { label: best.label, ratio: formatRatio(best.thresholds[up]), value: LEVEL_LABELS[up] }) : tx("train:muscleMap.eliteKeepYourAboveX", { label: best.label.toLowerCase(), ratio: formatRatio(best.thresholds.elite) });
   return { ...base, status: "level", level: best.level, score: best.score, lifts: usable, next, typedInOnly: usable.every((l) => l.typedIn) && typedInOnly, estimated: usable.filter((l) => l.level === best.level).every((l) => isEstimatedLift(l.lift)) };
 }
 
@@ -300,7 +301,7 @@ export type WeekSession = Pick<ScheduledSession, "status"> & { day: { exercises:
  */
 export type WeekStatus = "behind" | "trained" | "to-come" | "none";
 
-export const WEEK_STATUS_LABELS: Record<Exclude<WeekStatus, "none">, string> = { behind: "Behind", trained: "Trained", "to-come": "Still to come" };
+export const WEEK_STATUS_LABELS: Record<Exclude<WeekStatus, "none">, string> = { get behind() { return tx("train:muscleMap.behind"); }, get trained() { return tx("train:muscleMap.trained"); }, get "to-come"() { return tx("train:muscleMap.stillToCome"); } };
 
 export type WeekRegion = {
   region: MuscleRegion;
@@ -352,26 +353,26 @@ export function setsText(done: number, target: number): string {
   let n = Math.round(done);
   if (done > 0) n = Math.max(1, n);
   if (target > 0 && done < target && to > 1) n = Math.min(n, to - 1);
-  if (target <= 0) return `${about}${n} ${n === 1 ? "set" : "sets"}`;
-  return `${about}${n} of ${to} ${to === 1 ? "set" : "sets"}`;
+  if (target <= 0) return tx("train:muscleMap.set", { count: n, about });
+  return tx("train:muscleMap.ofSet", { count: to, about, n });
 }
 
 const listLabels = (rows: readonly WeekRegion[], n = 3) => {
   const named = rows.slice(0, n).map((r) => r.label.toLowerCase());
   const more = rows.length - named.length;
-  if (more > 0) return `${named.join(", ")} and ${more} more`;
-  return named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}` : (named[0] ?? "");
+  if (more > 0) return tx("train:muscleMap.andMore", { named: named.join(", "), more });
+  return named.length > 1 ? tx("train:muscleMap.and", { named: named.slice(0, -1).join(", "), value: named[named.length - 1] }) : (named[0] ?? "");
 };
 
 /** One line for the This week view: what a missed session left behind, else how many muscles are still to come. */
 export function weekSummary(week: readonly WeekRegion[]): string {
-  if (!week.some((r) => r.target > 0 || r.done > 0)) return "No sets this week yet.";
+  if (!week.some((r) => r.target > 0 || r.done > 0)) return tx("train:muscleMap.noSetsThisWeekYet");
   const behind = week.filter((r) => r.status === "behind").sort((a, b) => b.target - b.done - (a.target - a.done));
   const ahead = week.filter((r) => r.status === "to-come").length;
-  const ahead1 = `${ahead} ${ahead === 1 ? "muscle" : "muscles"} still to come.`;
-  if (behind.length) return `Behind after a missed session: ${listLabels(behind)}.${ahead ? ` ${ahead1}` : ""}`;
-  if (ahead) return `${week.some((r) => r.status === "trained") ? "On track. " : ""}${ahead1}`;
-  return "On track. Every planned muscle trained.";
+  const ahead1 = tx("train:muscleMap.muscleStillToCome", { count: ahead });
+  if (behind.length) return tx("train:muscleMap.behindAfterAMissedSession", { listLabels: listLabels(behind), value: ahead ? ` ${ahead1}` : "" });
+  if (ahead) return `${week.some((r) => r.status === "trained") ? tx("train:muscleMap.onTrack") : ""}${ahead1}`;
+  return tx("train:muscleMap.onTrackEveryPlannedMuscle");
 }
 
 // ---------------------------------------------------------------- Suggestions
@@ -431,7 +432,7 @@ export function partForRegion(region: MuscleRegion): { part: DiagramPart; side: 
 export const ONBOARDING_LIFTS: readonly StandardLift[] = ["squat", "bench", "deadlift", "overhead-press", "pull-up"];
 
 /** What the weight field means for each lift. Pull-ups take the weight added on a belt, 0 for bodyweight. */
-export const KNOWN_LIFT_HINT: Partial<Record<StandardLift, string>> = { "pull-up": "Added weight, 0 for bodyweight" };
+export const KNOWN_LIFT_HINT: Partial<Record<StandardLift, string>> = { get "pull-up"() { return tx("train:muscleMap.addedWeight0ForBodyweight"); } };
 
 /** A row may be for an alternative to the lift (the swap buttons), by exercise id. */
 export type KnownLiftForm = Partial<Record<StandardLift, { weight: string; reps: string; exerciseId?: string }>>;
@@ -456,28 +457,28 @@ export type LiftSwap = {
 
 export const LIFT_SWAPS: Record<OnboardingLift, readonly LiftSwap[]> = {
   bench: [
-    { exerciseId: "bench-press", label: "Bench press", hint: null, estimate: null, convert: null },
-    { exerciseId: "db-bench-press", label: "Flat dumbbell press", hint: "Weight of one dumbbell", estimate: "Each dumbbell is taken as about 37% of a barbell bench press.", convert: { per: "dumbbell", factor: 1 / 0.37 } },
-    { exerciseId: "machine-chest-press", label: "Machine chest press", hint: "The weight on the stack", estimate: "Machines vary. A barbell bench press is taken as about 85% of the stack.", convert: { per: "load", factor: 0.85 } },
+    { exerciseId: "bench-press", get label() { return tx("train:muscleMap.benchPress"); }, hint: null, estimate: null, convert: null },
+    { exerciseId: "db-bench-press", get label() { return tx("train:muscleMap.flatDumbbellPress"); }, get hint() { return tx("train:muscleMap.weightOfOneDumbbell"); }, get estimate() { return tx("train:muscleMap.eachDumbbellIsTakenAs"); }, convert: { per: "dumbbell", factor: 1 / 0.37 } },
+    { exerciseId: "machine-chest-press", get label() { return tx("train:muscleMap.machineChestPress"); }, get hint() { return tx("train:muscleMap.theWeightOnTheStack"); }, get estimate() { return tx("train:muscleMap.machinesVaryABarbellBench"); }, convert: { per: "load", factor: 0.85 } },
   ],
   squat: [
-    { exerciseId: "back-squat", label: "Squat", hint: null, estimate: null, convert: null },
-    { exerciseId: "hack-squat", label: "Hack squat", hint: "The plates on the sled", estimate: "A back squat is taken as about 80% of a hack squat.", convert: { per: "load", factor: 0.8 } },
-    { exerciseId: "leg-press", label: "Leg press", hint: "The plates on the sled", estimate: "A back squat is taken as about 40% of a 45-degree leg press.", convert: { per: "load", factor: 0.4 } },
+    { exerciseId: "back-squat", get label() { return tx("train:muscleMap.squat"); }, hint: null, estimate: null, convert: null },
+    { exerciseId: "hack-squat", get label() { return tx("train:muscleMap.hackSquat"); }, get hint() { return tx("train:muscleMap.thePlatesOnTheSled"); }, get estimate() { return tx("train:muscleMap.aBackSquatIsTaken"); }, convert: { per: "load", factor: 0.8 } },
+    { exerciseId: "leg-press", get label() { return tx("train:muscleMap.legPress"); }, get hint() { return tx("train:muscleMap.thePlatesOnTheSled"); }, get estimate() { return tx("train:muscleMap.aBackSquatIsTaken2"); }, convert: { per: "load", factor: 0.4 } },
   ],
   deadlift: [
-    { exerciseId: "conv-deadlift", label: "Deadlift", hint: null, estimate: null, convert: null },
-    { exerciseId: "trap-bar-deadlift", label: "Trap bar deadlift", hint: null, estimate: "A deadlift is taken as about 90% of a trap bar deadlift.", convert: { per: "load", factor: 0.9 } },
-    { exerciseId: "rdl", label: "Romanian deadlift", hint: null, estimate: "A Romanian deadlift is taken as about 70% of a deadlift.", convert: { per: "load", factor: 1 / 0.7 } },
+    { exerciseId: "conv-deadlift", get label() { return tx("train:muscleMap.deadlift"); }, hint: null, estimate: null, convert: null },
+    { exerciseId: "trap-bar-deadlift", get label() { return tx("train:muscleMap.trapBarDeadlift"); }, hint: null, get estimate() { return tx("train:muscleMap.aDeadliftIsTakenAs"); }, convert: { per: "load", factor: 0.9 } },
+    { exerciseId: "rdl", get label() { return tx("train:muscleMap.romanianDeadlift"); }, hint: null, get estimate() { return tx("train:muscleMap.aRomanianDeadliftIsTaken"); }, convert: { per: "load", factor: 1 / 0.7 } },
   ],
   "overhead-press": [
-    { exerciseId: "ohp", label: "Overhead press", hint: null, estimate: null, convert: null },
-    { exerciseId: "seated-db-press", label: "Dumbbell shoulder press", hint: "Weight of one dumbbell", estimate: "Each dumbbell is taken as about 38% of a barbell overhead press.", convert: { per: "dumbbell", factor: 1 / 0.38 } },
+    { exerciseId: "ohp", get label() { return tx("train:muscleMap.overheadPress"); }, hint: null, estimate: null, convert: null },
+    { exerciseId: "seated-db-press", get label() { return tx("train:muscleMap.dumbbellShoulderPress"); }, get hint() { return tx("train:muscleMap.weightOfOneDumbbell"); }, get estimate() { return tx("train:muscleMap.eachDumbbellIsTakenAs2"); }, convert: { per: "dumbbell", factor: 1 / 0.38 } },
   ],
   "pull-up": [
-    { exerciseId: "neutral-pullup", label: "Pull-up", hint: "Added weight, 0 for bodyweight", estimate: null, convert: null },
-    { exerciseId: "lat-pulldown", label: "Lat pulldown", hint: "The weight on the stack", estimate: "A pulldown of about 90% of your bodyweight is taken as one bodyweight pull-up.", convert: { per: "pulldown", share: 0.9 } },
-    { exerciseId: "assisted-pullup", label: "Assisted pull-up", hint: "The help, in kg", estimate: "Your bodyweight less the help is taken as the load you pull.", convert: { per: "assist" } },
+    { exerciseId: "neutral-pullup", get label() { return tx("train:muscleMap.pullUp"); }, get hint() { return tx("train:muscleMap.addedWeight0ForBodyweight"); }, estimate: null, convert: null },
+    { exerciseId: "lat-pulldown", get label() { return tx("train:muscleMap.latPulldown"); }, get hint() { return tx("train:muscleMap.theWeightOnTheStack"); }, get estimate() { return tx("train:muscleMap.aPulldownOfAbout90"); }, convert: { per: "pulldown", share: 0.9 } },
+    { exerciseId: "assisted-pullup", get label() { return tx("train:muscleMap.assistedPullUp"); }, get hint() { return tx("train:muscleMap.theHelpInKg"); }, get estimate() { return tx("train:muscleMap.yourBodyweightLessTheHelp"); }, convert: { per: "assist" } },
   ],
 };
 
@@ -510,14 +511,14 @@ export function swapEstimateLine(lift: StandardLift, exerciseId: string | null |
   // No weight, no estimate: only an assisted pull-up can have 0 kg (no help on the day).
   if (!swap || !(reps >= 1) || !(weightKg > 0 || (weightKg === 0 && swap.exerciseId === "assisted-pullup"))) return null;
   const load = swapLoad(lift, swap.exerciseId, weightKg, bodyweightKg);
-  if (load === null) return lift === "pull-up" ? "Add your weight to estimate your pull-up from this." : null;
+  if (load === null) return lift === "pull-up" ? tx("train:muscleMap.addYourWeightToEstimate") : null;
   const name = LIFT_LABELS[lift].toLowerCase();
   if (lift === "pull-up") {
     const added = Math.round(load - bodyweightKg);
-    const what = added > 0 ? `a pull-up with about ${added} kg added` : added >= 0 ? "a bodyweight pull-up" : "a pull-up with some help";
-    return `Estimate from your ${swap.label.toLowerCase()}: ${what}, ${reps} ${reps === 1 ? "rep" : "reps"}.`;
+    const what = added > 0 ? tx("train:muscleMap.aPullUpWithAbout", { added }) : added >= 0 ? tx("train:muscleMap.aBodyweightPullUp") : tx("train:muscleMap.aPullUpWithSome");
+    return tx("train:muscleMap.estimateFromYourRep", { count: reps, label: swap.label.toLowerCase(), what });
   }
-  return `Estimate from your ${swap.label.toLowerCase()}: ${name} about ${Math.round(load / 2.5) * 2.5} kg for ${reps}.`;
+  return tx("train:muscleMap.estimateFromYourAboutKg", { label: swap.label.toLowerCase(), name, value: Math.round(load / 2.5) * 2.5, reps });
 }
 
 /**
@@ -538,8 +539,8 @@ export function knownLiftsFromForm(form: KnownLiftForm): { lifts: Array<{ lift: 
     // A bodyweight pull-up is 0 added, and an assisted one may have no help on the day.
     const zeroOk = (lift === "pull-up" && !swap) || swap?.exerciseId === "assisted-pullup";
     const minWeight = zeroOk ? 0 : 1;
-    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" && !swap ? "Enter the added weight, or 0." : "Enter a weight in kg.";
-    else if (!r || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS_FOR_1RM) errors[lift] = `Enter 1 to ${MAX_REPS_FOR_1RM} reps.`;
+    if (!w || !Number.isFinite(weightKg) || weightKg < minWeight || weightKg > 500) errors[lift] = lift === "pull-up" && !swap ? tx("train:muscleMap.enterTheAddedWeightOr") : tx("train:muscleMap.enterAWeightInKg");
+    else if (!r || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS_FOR_1RM) errors[lift] = tx("train:muscleMap.enter1ToReps", { MAX_REPS_FOR_1RM });
     else lifts.push({ lift, weightKg: Math.round(weightKg * 4) / 4, reps, ...(swap ? { exerciseId: swap.exerciseId } : {}) });
   }
   return { lifts, errors };

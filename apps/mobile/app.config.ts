@@ -18,6 +18,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: "fourcore-nutrition",
   scheme: "fourcore",
   version: "1.0.0",
+  // EAS Update (docs/updates.md): text, language files and other JavaScript ship over the air to builds on the same
+  // runtime. The runtime is a fingerprint of the native code and config, so an update never reaches a build whose native
+  // side differs from it (a new native module, a changed plugin): that needs a new build.
+  runtimeVersion: { policy: "fingerprint" },
+  updates: { url: "https://u.expo.dev/8430cb0c-8a6d-4a33-be2c-f04bfa5defed" },
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "./assets/images/icon.png",
@@ -61,6 +66,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "expo-router",
+    // The languages the app has, so iOS and Android offer them per app. Add each new one here (docs/languages.md).
+    ["expo-localization", { supportedLocales: { ios: ["en"], android: ["en"] } }],
     [
       "expo-image-picker",
       {

@@ -4,6 +4,7 @@
 import type { OneOnOneMetric, OneOnOneOutcome, OneOnOneStatus } from "@4core/core/one-on-one";
 import { unwrap, unwrapMaybe, type Db } from "./client";
 import { said } from "./squad-call";
+import { t } from "@4core/core/i18n";
 
 export type OneOnOne = {
   id: string;
@@ -33,7 +34,7 @@ export async function listOneOnOnes(db: Db): Promise<OneOnOne[]> {
     metric: r.metric as OneOnOneMetric,
     status: r.status as OneOnOneStatus,
     sent: r.sent,
-    them: { id: r.them, firstName: r.their_name ?? "Member", avatarPath: r.their_avatar },
+    them: { id: r.them, firstName: r.their_name ?? t("common:people.member"), avatarPath: r.their_avatar },
     createdAt: Date.parse(r.created_at),
     expiresAt: Date.parse(r.expires_at),
     acceptedAt: ms(r.accepted_at),

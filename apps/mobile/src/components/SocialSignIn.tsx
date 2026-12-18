@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { SocialProvider } from "@4core/core/social-sign-in";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useState } from "react";
@@ -36,7 +37,7 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after" }: {
   const line = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
       <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
-      <Text variant="caption" tone="muted">or</Text>
+      <Text variant="caption" tone="muted">{t("screens:components.socialSignIn.or")}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: c.border }} />
     </View>
   );
@@ -57,7 +58,7 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after" }: {
           onPress={() => void run("google")}
           disabled={disabled || busy !== null}
           accessibilityRole="button"
-          accessibilityLabel="Continue with Google"
+          accessibilityLabel={t("screens:components.socialSignIn.continueWithGoogle")}
           accessibilityState={{ disabled: disabled || busy !== null, busy: busy === "google" }}
           style={({ pressed }) => [
             { minHeight: 52, borderRadius: radius.pill, borderWidth: 1, borderColor: googleButton.border, backgroundColor: googleButton.fill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space.md, paddingHorizontal: space.xxl },
@@ -68,7 +69,7 @@ export function SocialSignIn({ onPress, disabled = false, divider = "after" }: {
           {busy === "google" ? <ActivityIndicator color={googleButton.text} /> : (
             <>
               <GoogleMark />
-              <Text variant="bodyStrong" style={{ color: googleButton.text }}>Continue with Google</Text>
+              <Text variant="bodyStrong" style={{ color: googleButton.text }}>{t("screens:components.socialSignIn.continueWithGoogle")}</Text>
             </>
           )}
         </Pressable>

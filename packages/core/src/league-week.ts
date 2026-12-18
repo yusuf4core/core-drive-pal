@@ -1,7 +1,8 @@
 // The weekly league: who is in which, who moves up or down, and how ties go. Pure.
 // The Monday job runs in the database (private.close_league and private.start_league_week, supabase/migrations), to
 // these same rules. packages/api/tests/leagues.ts checks the two agree.
-import { isoWeekKey, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, type LeagueTier } from "./game.ts";
+import { t } from "./i18n.ts";
+import { isoWeekKey, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, type LeagueTier, leagueTierName } from "./game.ts";
 import { ukDate } from "./time-zones.ts";
 
 export const LEAGUE_SIZE = 30;
@@ -83,8 +84,8 @@ export const spokenPlace = (p: Place) => `${p.tied ? "Joint " : ""}${ordinal(p.r
 export function cutLines(size: number, tier: LeagueTier): { up: string | null; down: string | null } {
   const cuts = leagueCuts(size);
   return {
-    up: cuts.up === 0 || tier === LEAGUE_TIERS.at(-1) ? null : cuts.up === 1 ? "1st goes up" : `Top ${cuts.up} go up`,
-    down: cuts.down === 0 || tier === LEAGUE_TIERS[0] ? null : cuts.down === 1 ? "Last place goes down" : `Bottom ${cuts.down} go down`,
+    up: cuts.up === 0 || tier === LEAGUE_TIERS.at(-1) ? null : t("game:leagueWeek.n1stGoesUp", { count: cuts.up }),
+    down: cuts.down === 0 || tier === LEAGUE_TIERS[0] ? null : t("game:leagueWeek.lastPlaceGoesDown", { count: cuts.down }),
   };
 }
 
@@ -113,21 +114,21 @@ export function leagueNow<T extends { tier: LeagueTier; endsAt: number }>(x: { g
 }
 
 /** "3rd of 28", or "3rd" when the size is not known. */
-export const finishedText = (r: Pick<LeagueResult, "rank" | "size">) => (r.size ? `${ordinal(r.rank)} of ${r.size}` : ordinal(r.rank));
+export const finishedText = (r: Pick<LeagueResult, "rank" | "size">) => (r.size ? t("game:leagueWeek.of", { ordinal: ordinal(r.rank), r: r.size }) : ordinal(r.rank));
 
 /** Last week in a line or two. Kind, whichever way it went. */
 export function leagueResultText(r: Omit<LeagueResult, "weekKey">): { title: string; body: string } {
   const to = resultTier(r);
-  if (r.outcome === "promoted") return { title: `You’re up to ${to}`, body: `${finishedText(r)} in ${r.tier}.` };
-  if (r.outcome === "stayed") return { title: `You held ${to}, ${finishedText(r)}`, body: "A new week has started." };
+  if (r.outcome === "promoted") return { title: t("game:leagueWeek.youReUpTo", { to }), body: t("game:leagueWeek.in", { finishedText: finishedText(r), tier: leagueTierName(r.tier) }) };
+  if (r.outcome === "stayed") return { title: t("game:leagueWeek.youHeld", { to, finishedText: finishedText(r) }), body: t("game:leagueWeek.aNewWeekHasStarted") };
   const up = leagueCuts(r.size ?? LEAGUE_SIZE).up;
-  return { title: `Back to ${to}`, body: `${up > 1 ? `Top ${up}` : "First place"} next week moves you up.` };
+  return { title: t("game:leagueWeek.backTo", { to }), body: (up > 1 ? t("game:leagueWeek.nextWeekMovesYouUpTop", { up }) : t("game:leagueWeek.nextWeekMovesYouUpFirstPlace")) };
 }
 
 /** "Ends in 3 days", "Ends in 5 hours". */
 export function leagueEndsText(endsAt: number, nowMs: number): string {
   const hours = Math.max(0, Math.ceil((endsAt - nowMs) / 3_600_000));
-  if (hours >= 48) return `Ends in ${Math.floor(hours / 24)} days`;
-  if (hours > 24) return "Ends in 1 day";
-  return hours <= 1 ? "Ends within the hour" : `Ends in ${hours} hours`;
+  if (hours >= 48) return t("game:leagueWeek.endsInDays", { value: Math.floor(hours / 24) });
+  if (hours > 24) return t("game:leagueWeek.endsIn1Day");
+  return hours <= 1 ? t("game:leagueWeek.endsWithinTheHour") : t("game:leagueWeek.endsInHours", { hours });
 }

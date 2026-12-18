@@ -1,3 +1,4 @@
+import { t as tx } from "./i18n.ts";
 import { addDays, dayStart, streakDay, wallClock } from "./time-zones.ts";
 
 export type XpEventType =
@@ -173,28 +174,33 @@ export const LEAGUE_PROMOTED = 7;
 export const LEAGUE_RELEGATED = 5;
 export const LEAGUE_TIERS: LeagueTier[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Core"];
 
+/** A league's name to show: the stored tier is a code, the same in every language. */
+export function leagueTierName(tier: LeagueTier): string {
+  return tx(`game:tiers.${tier.toLowerCase()}`);
+}
+
 export const XP_RULES: Record<
   Exclude<XpEventType, "streak_milestone" | "demo_grant" | "muscle_level_up">,
   { xp: number; everyday: boolean; limit: number; scope: "day" | "workout" | "week" | "month" | "none"; label: string }
 > = {
-  meal_logged: { xp: 10, everyday: true, limit: 4, scope: "day", label: "Meal logged" },
-  food_log_complete: { xp: 20, everyday: true, limit: 1, scope: "day", label: "Full day logged" },
-  protein_target_hit: { xp: 25, everyday: true, limit: 1, scope: "day", label: "Protein target hit" },
-  water_target_hit: { xp: 10, everyday: true, limit: 1, scope: "day", label: "Water target hit" },
-  workout_finished: { xp: 50, everyday: true, limit: 2, scope: "day", label: "Workout finished" },
-  new_pr: { xp: 10, everyday: true, limit: 3, scope: "workout", label: "New personal record" },
-  rest_day_logged: { xp: 15, everyday: true, limit: 1, scope: "day", label: "Planned rest logged" },
-  coach_action: { xp: 10, everyday: true, limit: 2, scope: "day", label: "Coach suggestion used" },
-  daily_quest: { xp: 20, everyday: false, limit: 3, scope: "day", label: "Daily quest done" },
-  weekly_quest: { xp: 100, everyday: false, limit: 2, scope: "week", label: "Weekly quest done" },
-  core_closed: { xp: 10, everyday: true, limit: 4, scope: "day", label: "Core closed" },
-  perfect_day: { xp: 50, everyday: false, limit: 1, scope: "day", label: "Perfect day" },
-  friend_joined: { xp: 100, everyday: false, limit: 10, scope: "month", label: "Friend joined" },
-  challenge_win: { xp: 30, everyday: false, limit: 5, scope: "week", label: "1v1 win" },
-  challenge_finish: { xp: 20, everyday: false, limit: 5, scope: "week", label: "Challenge finished" },
-  train_together: { xp: 20, everyday: false, limit: 1, scope: "day", label: "Trained together" },
-  group_leader: { xp: 25, everyday: false, limit: 1, scope: "none", label: "Group leader" },
-  can_scan: { xp: 0, everyday: false, limit: 0, scope: "none", label: "Can scan" },
+  meal_logged: { xp: 10, everyday: true, limit: 4, scope: "day", get label() { return tx("game:game.mealLogged"); } },
+  food_log_complete: { xp: 20, everyday: true, limit: 1, scope: "day", get label() { return tx("game:game.fullDayLogged"); } },
+  protein_target_hit: { xp: 25, everyday: true, limit: 1, scope: "day", get label() { return tx("game:game.proteinTargetHit"); } },
+  water_target_hit: { xp: 10, everyday: true, limit: 1, scope: "day", get label() { return tx("game:game.waterTargetHit"); } },
+  workout_finished: { xp: 50, everyday: true, limit: 2, scope: "day", get label() { return tx("game:game.workoutFinished"); } },
+  new_pr: { xp: 10, everyday: true, limit: 3, scope: "workout", get label() { return tx("game:game.newPersonalRecord"); } },
+  rest_day_logged: { xp: 15, everyday: true, limit: 1, scope: "day", get label() { return tx("game:game.plannedRestLogged"); } },
+  coach_action: { xp: 10, everyday: true, limit: 2, scope: "day", get label() { return tx("game:game.coachSuggestionUsed"); } },
+  daily_quest: { xp: 20, everyday: false, limit: 3, scope: "day", get label() { return tx("game:game.dailyQuestDone"); } },
+  weekly_quest: { xp: 100, everyday: false, limit: 2, scope: "week", get label() { return tx("game:game.weeklyQuestDone"); } },
+  core_closed: { xp: 10, everyday: true, limit: 4, scope: "day", get label() { return tx("game:game.coreClosed"); } },
+  perfect_day: { xp: 50, everyday: false, limit: 1, scope: "day", get label() { return tx("game:game.perfectDay"); } },
+  friend_joined: { xp: 100, everyday: false, limit: 10, scope: "month", get label() { return tx("game:game.friendJoined"); } },
+  challenge_win: { xp: 30, everyday: false, limit: 5, scope: "week", get label() { return tx("game:game.n1v1Win"); } },
+  challenge_finish: { xp: 20, everyday: false, limit: 5, scope: "week", get label() { return tx("game:game.challengeFinished"); } },
+  train_together: { xp: 20, everyday: false, limit: 1, scope: "day", get label() { return tx("game:game.trainedTogether"); } },
+  group_leader: { xp: 25, everyday: false, limit: 1, scope: "none", get label() { return tx("game:game.groupLeader"); } },
+  can_scan: { xp: 0, everyday: false, limit: 0, scope: "none", get label() { return tx("game:game.canScan"); } },
 };
 
 export const STREAK_MILESTONES: Array<{
@@ -207,80 +213,80 @@ export const STREAK_MILESTONES: Array<{
   walletDetail?: string;
   under16Detail?: string;
 }> = [
-  { days: 7, title: "7-day streak", xp: 100, freezes: 0, badgeId: "consistency-7" },
+  { days: 7, get title() { return tx("game:game.n7DayStreak"); }, xp: 100, freezes: 0, badgeId: "consistency-7" },
   {
     days: 30,
-    title: "30-day streak",
+    get title() { return tx("game:game.n30DayStreak"); },
     xp: 300,
     freezes: 0,
     badgeId: "consistency-30",
-    walletTitle: "Free 4Core can of choice",
-    walletDetail: "Unlocked at 30 streak days. Claim any can.",
-    under16Detail: "Unlocked at 30 streak days. Non-stim cans only (under 16).",
+    get walletTitle() { return tx("game:game.free4coreCanOfChoice"); },
+    get walletDetail() { return tx("game:game.unlockedAt30StreakDays"); },
+    get under16Detail() { return tx("game:game.unlockedAt30StreakDays2"); },
   },
   {
     days: 50,
-    title: "50-day streak",
+    get title() { return tx("game:game.n50DayStreak"); },
     xp: 0,
     freezes: 0,
-    walletTitle: "10% off next shop order",
-    walletDetail: "Unlocked at 50 streak days. Use code STREAK10.",
+    get walletTitle() { return tx("game:game.n10OffNextShopOrder"); },
+    get walletDetail() { return tx("game:game.unlockedAt50StreakDays"); },
   },
   {
     days: 100,
-    title: "100 Club",
+    get title() { return tx("game:game.n100Club"); },
     xp: 0,
     freezes: 0,
     badgeId: "consistency-100",
-    walletTitle: "4Core merch item",
-    walletDetail: "Unlocked at 100 streak days. 100 Club edition.",
+    get walletTitle() { return tx("game:game.n4coreMerchItem"); },
+    get walletDetail() { return tx("game:game.unlockedAt100StreakDays"); },
   },
   {
     days: 365,
-    title: "Full year",
+    get title() { return tx("game:game.fullYear"); },
     xp: 0,
     freezes: 0,
     badgeId: "consistency-365",
-    walletTitle: "£50 4Core gift card + profile frame",
-    walletDetail: "Unlocked at 365 streak days.",
+    get walletTitle() { return tx("game:game.n504coreGiftCardProfile"); },
+    get walletDetail() { return tx("game:game.unlockedAt365StreakDays"); },
   },
 ];
 
 export const BADGES: BadgeDef[] = [
-  { id: "group-leader", name: "Group leader", family: "Social", how: "Earn the most group XP over 48 hours" },
+  { id: "group-leader", get name() { return tx("game:game.groupLeader"); }, family: "Social", get how() { return tx("game:game.earnTheMostGroupXp"); } },
   // Consistency
-  { id: "consistency-7", name: "First week", family: "Consistency", how: "Reach a 7-day streak" },
-  { id: "consistency-14", name: "Two weeks strong", family: "Consistency", how: "Reach a 14-day streak" },
-  { id: "consistency-30", name: "Month locked", family: "Consistency", how: "Reach a 30-day streak" },
-  { id: "consistency-100", name: "100 Club", family: "Consistency", how: "Reach a 100-day streak" },
-  { id: "consistency-365", name: "Year of 4Core", family: "Consistency", how: "Reach a 365-day streak" },
+  { id: "consistency-7", get name() { return tx("game:game.firstWeek"); }, family: "Consistency", get how() { return tx("game:game.reachA7DayStreak"); } },
+  { id: "consistency-14", get name() { return tx("game:game.twoWeeksStrong"); }, family: "Consistency", get how() { return tx("game:game.reachA14DayStreak"); } },
+  { id: "consistency-30", get name() { return tx("game:game.monthLocked"); }, family: "Consistency", get how() { return tx("game:game.reachA30DayStreak"); } },
+  { id: "consistency-100", get name() { return tx("game:game.n100Club"); }, family: "Consistency", get how() { return tx("game:game.reachA100DayStreak"); } },
+  { id: "consistency-365", get name() { return tx("game:game.yearOf4core"); }, family: "Consistency", get how() { return tx("game:game.reachA365DayStreak"); } },
   // Strength
-  { id: "strength-first", name: "First session", family: "Strength", how: "Finish your first logged workout" },
-  { id: "strength-10", name: "Ten in the bank", family: "Strength", how: "Finish 10 workouts" },
-  { id: "strength-pr", name: "New ceiling", family: "Strength", how: "Set 3 personal records" },
-  { id: "strength-volume", name: "Heavy hitter", family: "Strength", how: "Lift 25,000 kg total volume" },
-  { id: "muscle-intermediate", name: "Building", family: "Strength", how: "Reach Intermediate on any muscle" },
-  { id: "muscle-advanced", name: "Well built", family: "Strength", how: "Reach Advanced on any muscle" },
-  { id: "muscle-elite", name: "Elite", family: "Strength", how: "Reach Elite on any muscle" },
+  { id: "strength-first", get name() { return tx("game:game.firstSession"); }, family: "Strength", get how() { return tx("game:game.finishYourFirstLoggedWorkout"); } },
+  { id: "strength-10", get name() { return tx("game:game.tenInTheBank"); }, family: "Strength", get how() { return tx("game:game.finish10Workouts"); } },
+  { id: "strength-pr", get name() { return tx("game:game.newCeiling"); }, family: "Strength", get how() { return tx("game:game.set3PersonalRecords"); } },
+  { id: "strength-volume", get name() { return tx("game:game.heavyHitter"); }, family: "Strength", get how() { return tx("game:game.lift25000KgTotal"); } },
+  { id: "muscle-intermediate", get name() { return tx("game:game.building"); }, family: "Strength", get how() { return tx("game:game.reachIntermediateOnAnyMuscle"); } },
+  { id: "muscle-advanced", get name() { return tx("game:game.wellBuilt"); }, family: "Strength", get how() { return tx("game:game.reachAdvancedOnAnyMuscle"); } },
+  { id: "muscle-elite", get name() { return tx("game:game.elite"); }, family: "Strength", get how() { return tx("game:game.reachEliteOnAnyMuscle"); } },
   // Fuel
-  { id: "fuel-protein-3", name: "Protein rhythm", family: "Fuel", how: "Hit your protein target 3 days" },
-  { id: "fuel-protein-7", name: "Protein week", family: "Fuel", how: "Hit your protein target 7 days" },
-  { id: "fuel-water-7", name: "Hydrated week", family: "Fuel", how: "Hit your water target 7 days" },
-  { id: "fuel-perfect", name: "All 4 closed", family: "Fuel", how: "Close all 4 Cores in one day" },
+  { id: "fuel-protein-3", get name() { return tx("game:game.proteinRhythm"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget3"); } },
+  { id: "fuel-protein-7", get name() { return tx("game:game.proteinWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget7"); } },
+  { id: "fuel-water-7", get name() { return tx("game:game.hydratedWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourWaterTarget7"); } },
+  { id: "fuel-perfect", get name() { return tx("game:game.all4Closed"); }, family: "Fuel", get how() { return tx("game:game.closeAll4CoresIn"); } },
   // Explorer
-  { id: "explorer-wearable", name: "Synced up", family: "Explorer", how: "Connect Apple Health or Strava" },
-  { id: "explorer-programmes", name: "Programme switcher", family: "Explorer", how: "Try 2 training programmes" },
-  { id: "explorer-all-prog", name: "Full library", family: "Explorer", how: "Try every training programme" },
-  { id: "explorer-coach", name: "Coached", family: "Explorer", how: "Act on 3 coach suggestions" },
+  { id: "explorer-wearable", get name() { return tx("game:game.syncedUp"); }, family: "Explorer", get how() { return tx("game:game.connectAppleHealthOrStrava"); } },
+  { id: "explorer-programmes", get name() { return tx("game:game.programmeSwitcher"); }, family: "Explorer", get how() { return tx("game:game.try2TrainingProgrammes"); } },
+  { id: "explorer-all-prog", get name() { return tx("game:game.fullLibrary"); }, family: "Explorer", get how() { return tx("game:game.tryEveryTrainingProgramme"); } },
+  { id: "explorer-coach", get name() { return tx("game:game.coached"); }, family: "Explorer", get how() { return tx("game:game.actOn3CoachSuggestions"); } },
   // Social
-  { id: "social-friend", name: "First friend", family: "Social", how: "Add your first friend" },
-  { id: "social-challenge", name: "Challenge winner", family: "Social", how: "Finish a weekly challenge" },
+  { id: "social-friend", get name() { return tx("game:game.firstFriend"); }, family: "Social", get how() { return tx("game:game.addYourFirstFriend"); } },
+  { id: "social-challenge", get name() { return tx("game:game.challengeWinner"); }, family: "Social", get how() { return tx("game:game.finishAWeeklyChallenge"); } },
   // Given out by the Monday league reset, in the database. The same four are in its migration.
-  { id: "league-winner", name: "League winner", family: "Social", how: "Finish first in your weekly league" },
-  { id: "league-promoted", name: "Moving up", family: "Social", how: "Get promoted to a higher league" },
-  { id: "league-gold", name: "Gold league", family: "Social", how: "Reach the Gold league" },
-  { id: "league-diamond", name: "Diamond league", family: "Social", how: "Reach the Diamond league" },
-  { id: "social-crew", name: "Group streak", family: "Social", how: "Reach Gold league or higher" },
+  { id: "league-winner", get name() { return tx("game:game.leagueWinner"); }, family: "Social", get how() { return tx("game:game.finishFirstInYourWeekly"); } },
+  { id: "league-promoted", get name() { return tx("game:game.movingUp"); }, family: "Social", get how() { return tx("game:game.getPromotedToAHigher"); } },
+  { id: "league-gold", get name() { return tx("game:game.goldLeague"); }, family: "Social", get how() { return tx("game:game.reachTheGoldLeague"); } },
+  { id: "league-diamond", get name() { return tx("game:game.diamondLeague"); }, family: "Social", get how() { return tx("game:game.reachTheDiamondLeague"); } },
+  { id: "social-crew", get name() { return tx("game:game.groupStreak"); }, family: "Social", get how() { return tx("game:game.reachGoldLeagueOrHigher"); } },
 ];
 
 export function dateKeyFrom(nowMs: number, dayOffset = 0, timeZone?: string): string {
@@ -312,16 +318,16 @@ export function xpForLevel(level: number): number {
  * early on, then less often as levels take longer.
  */
 export const LEVEL_TITLES = [
-  { from: 1, title: "Rookie" },
-  { from: 4, title: "Regular" },
-  { from: 7, title: "Grinder" },
-  { from: 10, title: "Contender" },
-  { from: 15, title: "Competitor" },
-  { from: 20, title: "Athlete" },
-  { from: 25, title: "Pro" },
-  { from: 35, title: "Elite" },
-  { from: 50, title: "Core" },
-  { from: 75, title: "Legend" },
+  { from: 1, get title() { return tx("game:game.rookie"); } },
+  { from: 4, get title() { return tx("game:game.regular"); } },
+  { from: 7, get title() { return tx("game:game.grinder"); } },
+  { from: 10, get title() { return tx("game:game.contender"); } },
+  { from: 15, get title() { return tx("game:game.competitor"); } },
+  { from: 20, get title() { return tx("game:game.athlete"); } },
+  { from: 25, get title() { return tx("game:game.pro"); } },
+  { from: 35, get title() { return tx("game:game.elite"); } },
+  { from: 50, get title() { return tx("game:game.core"); } },
+  { from: 75, get title() { return tx("game:game.legend"); } },
 ] as const;
 
 /** "Levels 4 to 6" for each title, and "Level 75 and up" for the last. */
@@ -329,7 +335,7 @@ export function levelTitleRanges(): Array<{ title: string; from: number; to: num
   return LEVEL_TITLES.map((t, i) => {
     const next = LEVEL_TITLES[i + 1];
     const to = next ? next.from - 1 : null;
-    return { title: t.title, from: t.from, to, label: to === null ? `Level ${t.from} and up` : `Levels ${t.from} to ${to}` };
+    return { title: t.title, from: t.from, to, label: to === null ? tx("game:game.levelAndUp", { from: t.from }) : tx("game:game.levelsTo", { from: t.from, to }) };
   });
 }
 
@@ -380,11 +386,11 @@ export function awardXp(
 } {
   // Scanning or drinking a can NEVER awards XP.
   if (event.type === "can_scan") {
-    return { state, awarded: 0, reason: "Can scans earn points only" };
+    return { state, awarded: 0, reason: tx("game:game.canScansEarnPointsOnly") };
   }
   // Idempotency by event id
   if (state.xpLedger.some((e) => e.id === event.id)) {
-    return { state, awarded: 0, reason: "Duplicate event" };
+    return { state, awarded: 0, reason: tx("game:game.duplicateEvent") };
   }
 
   const effectiveNow = nowMs + state.dayOffset * 86_400_000;
@@ -394,17 +400,17 @@ export function awardXp(
   // Logs dated more than 24 hours ago earn no XP
   if (event.type !== "demo_grant" && event.type !== "streak_milestone") {
     if (typeof event.timestamp === "number" && effectiveNow - event.timestamp > 86_400_000) {
-      return { state, awarded: 0, reason: "Logged more than 24 hours ago" };
+      return { state, awarded: 0, reason: tx("game:game.loggedMoreThan24Hours") };
     }
     const eventMs = dayStart(addDays(eventDate, 1), state.timeZone) - 1000;
     if (Number.isFinite(eventMs) && effectiveNow - eventMs > 86_400_000) {
-      return { state, awarded: 0, reason: "Logged more than 24 hours ago" };
+      return { state, awarded: 0, reason: tx("game:game.loggedMoreThan24Hours") };
     }
   }
 
   // Rest day XP only for planned rest days
   if (event.type === "rest_day_logged" && event.isPlannedRestDay === false) {
-    return { state, awarded: 0, reason: "Planned rest days only" };
+    return { state, awarded: 0, reason: tx("game:game.plannedRestDaysOnly") };
   }
 
   const weekKey = isoWeekKey(eventDate);
@@ -418,7 +424,7 @@ export function awardXp(
     // Fixed amounts from their own rules: streak milestones, demo grants and muscle level-ups (LEVEL_UP_XP).
     baseXp = Math.max(0, Math.round(event.amount ?? 0));
     everyday = false;
-    label = event.label ?? (event.type === "streak_milestone" ? "Streak milestone" : event.type === "muscle_level_up" ? "New muscle level" : "Demo XP");
+    label = event.label ?? (event.type === "streak_milestone" ? tx("game:game.streakMilestone") : event.type === "muscle_level_up" ? tx("game:game.newMuscleLevel") : tx("game:game.demoXp"));
   } else {
     const rule = rules.xp[event.type];
     // A workout finished early earns its share of the full award (amount), never more.
@@ -428,17 +434,17 @@ export function awardXp(
 
     if (rule.scope === "day") {
       const count = state.xpLedger.filter((e) => e.type === event.type && e.date === eventDate).length;
-      if (count >= rule.limit) return { state, awarded: 0, reason: "Daily action limit reached" };
+      if (count >= rule.limit) return { state, awarded: 0, reason: tx("game:game.dailyActionLimitReached") };
     } else if (rule.scope === "workout") {
       const wid = event.workoutId ?? eventDate;
       const count = state.xpLedger.filter((e) => e.type === event.type && (e.workoutId ?? e.date) === wid).length;
-      if (count >= rule.limit) return { state, awarded: 0, reason: "Workout PR limit reached" };
+      if (count >= rule.limit) return { state, awarded: 0, reason: tx("game:game.workoutPrLimitReached") };
     } else if (rule.scope === "week") {
       const count = state.xpLedger.filter((e) => e.type === event.type && e.weekKey === weekKey).length;
-      if (count >= rule.limit) return { state, awarded: 0, reason: "Weekly limit reached" };
+      if (count >= rule.limit) return { state, awarded: 0, reason: tx("game:game.weeklyLimitReached") };
     } else if (rule.scope === "month") {
       const count = state.xpLedger.filter((e) => e.type === event.type && e.monthKey === monthKey).length;
-      if (count >= rule.limit) return { state, awarded: 0, reason: "Monthly limit reached" };
+      if (count >= rule.limit) return { state, awarded: 0, reason: tx("game:game.monthlyLimitReached") };
     }
   }
 
@@ -449,7 +455,7 @@ export function awardXp(
       .reduce((sum, e) => sum + e.xp, 0);
     const room = Math.max(0, rules.dailyCap - everydayToday);
     granted = Math.min(baseXp, room);
-    if (granted <= 0) return { state, awarded: 0, reason: `Daily ${rules.dailyCap} XP everyday cap reached` };
+    if (granted <= 0) return { state, awarded: 0, reason: tx("game:game.dailyXpEverydayCapReached", { dailyCap: rules.dailyCap }) };
   }
 
   if (granted <= 0) return { state, awarded: 0 };
@@ -672,16 +678,16 @@ export function expireStreakRepair(state: GameState, nowMs = Date.now()): GameSt
 
 export function repairStreak(state: GameState, closedCores: number, nowMs = Date.now()): { ok: boolean; state: GameState; reason?: string } {
   const next = expireStreakRepair(state, nowMs);
-  if (!next.repairOffer) return { ok: false, state: next, reason: "The 24-hour repair window has ended" };
-  if (closedCores < 2) return { ok: false, state: next, reason: "Close 2 Cores today to repair your streak" };
+  if (!next.repairOffer) return { ok: false, state: next, reason: tx("game:game.the24HourRepairWindow") };
+  if (closedCores < 2) return { ok: false, state: next, reason: tx("game:game.close2CoresTodayTo") };
   const today = dateKeyFrom(nowMs, next.dayOffset, next.timeZone);
   const days = next.repairOffer.previousStreak + (next.streakCalendar[today] === "secured" || next.streakCalendar[today] === "perfect" ? 1 : 0);
   return { ok: true, state: { ...next, streakDays: days, bestStreak: Math.max(next.bestStreak, days), milestoneDays: days, streakCalendar: { ...next.streakCalendar, [next.repairOffer.missedDate]: "frozen" }, repairOffer: null } };
 }
 
 export function buyFreeze(state: GameState): { ok: boolean; state: GameState; reason?: string } {
-  if (state.freezes >= MAX_FREEZES) return { ok: false, state, reason: "You already hold 2 freezes" };
-  if (state.xp < FREEZE_COST_XP) return { ok: false, state, reason: "Earn 200 XP to buy a freeze" };
+  if (state.freezes >= MAX_FREEZES) return { ok: false, state, reason: tx("game:game.youAlreadyHold2Freezes") };
+  if (state.xp < FREEZE_COST_XP) return { ok: false, state, reason: tx("game:game.earn200XpToBuy") };
   return { ok: true, state: { ...state, xp: state.xp - FREEZE_COST_XP, freezes: state.freezes + 1 } };
 }
 
@@ -782,8 +788,8 @@ export function buildDailyQuests(input: {
 
   quests.push({
     id: "dq-breakfast",
-    title: "Log breakfast",
-    detail: input.hasBreakfast ? "Logged today" : "Start your food log",
+    title: tx("game:game.logBreakfast"),
+    detail: input.hasBreakfast ? tx("game:game.loggedToday") : tx("game:game.startYourFoodLog"),
     done: input.hasBreakfast,
     route: "/intake",
     action: "food",
@@ -791,8 +797,8 @@ export function buildDailyQuests(input: {
 
   quests.push({
     id: "dq-lunch",
-    title: "Log lunch",
-    detail: input.hasLunch ? "Logged today" : "Add your midday meal",
+    title: tx("game:game.logLunch"),
+    detail: input.hasLunch ? tx("game:game.loggedToday") : tx("game:game.addYourMiddayMeal"),
     done: input.hasLunch,
     route: "/intake",
     action: "food",
@@ -801,8 +807,8 @@ export function buildDailyQuests(input: {
   if (input.isTrainingDay) {
     quests.push({
       id: "dq-session",
-      title: `Finish ${input.nextSessionTitle}`,
-      detail: input.workoutLoggedToday ? "Session done" : "Log today’s session",
+      title: tx("game:game.finish", { nextSessionTitle: input.nextSessionTitle }),
+      detail: input.workoutLoggedToday ? tx("game:game.sessionDone") : tx("game:game.logTodaySSession"),
       done: input.workoutLoggedToday,
       route: "/train",
       action: "workout",
@@ -810,8 +816,8 @@ export function buildDailyQuests(input: {
   } else if (input.protein < input.proteinTarget) {
     quests.push({
       id: "dq-protein",
-      title: `Hit ${Math.round(input.proteinTarget)} g protein`,
-      detail: `${Math.round(input.protein)} of ${Math.round(input.proteinTarget)} g`,
+      title: tx("game:game.hitGProtein", { proteinTarget: Math.round(input.proteinTarget) }),
+      detail: tx("game:game.ofG", { protein: Math.round(input.protein), proteinTarget: Math.round(input.proteinTarget) }),
       done: input.protein >= input.proteinTarget,
       route: "/intake",
       action: "food",
@@ -819,8 +825,8 @@ export function buildDailyQuests(input: {
   } else {
     quests.push({
       id: "dq-water",
-      title: `Drink ${(input.waterTargetMl / 1000).toFixed(1)}L water`,
-      detail: `${(input.waterMl / 1000).toFixed(1)} of ${(input.waterTargetMl / 1000).toFixed(1)} L`,
+      title: tx("game:game.drinkLWater", { value: (input.waterTargetMl / 1000).toFixed(1) }),
+      detail: tx("game:game.ofL", { value: (input.waterMl / 1000).toFixed(1), value2: (input.waterTargetMl / 1000).toFixed(1) }),
       done: input.waterMl >= input.waterTargetMl,
       route: "/today",
       action: "water",
@@ -844,14 +850,14 @@ export function buildWeeklyQuests(input: {
   return [
     {
       id: "wq-train",
-      title: `Train ${trainTarget} times`,
+      title: tx("game:game.trainTimes", { trainTarget }),
       progress: Math.min(trainTarget, input.sessionsThisWeek),
       target: trainTarget,
       done: input.sessionsThisWeek >= trainTarget,
     },
     {
       id: "wq-protein",
-      title: "Hit protein 5 days",
+      title: tx("game:game.hitProtein5Days"),
       progress: Math.min(5, input.proteinDaysHit),
       target: 5,
       done: input.proteinDaysHit >= 5,
@@ -893,7 +899,7 @@ export function seedGoldLeague(userName: string, userWeeklyXp: number): LeagueMe
   });
   return [
     ...others,
-    { id: "user-self", name: `${userName.split(" ")[0] ?? "You"} (You)`, initials, weeklyXp: userWeeklyXp, isUser: true },
+    { id: "user-self", name: tx("game:game.you", { value: userName.split(" ")[0] ?? tx("game:game.youFallback") }), initials, weeklyXp: userWeeklyXp, isUser: true },
   ];
 }
 
@@ -911,10 +917,10 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
 
   // Seed today's ledger with 2 meals + 1 daily quest already done (lunch)
   const seededLedger: XpLedgerEntry[] = [
-    { id: `seed-meal-1-${today}`, type: "meal_logged", xp: 10, everyday: true, date: today, weekKey, monthKey, label: "Breakfast logged", at: nowMs - 6 * 3_600_000 },
-    { id: `seed-meal-2-${today}`, type: "meal_logged", xp: 10, everyday: true, date: today, weekKey, monthKey, label: "Lunch logged", at: nowMs - 2 * 3_600_000 },
-    { id: `seed-dq-1-${today}`, type: "daily_quest", xp: 20, everyday: false, date: today, weekKey, monthKey, label: "Daily quest: Log lunch", at: nowMs - 2 * 3_600_000 },
-    { id: `seed-dq-2-${today}`, type: "daily_quest", xp: 20, everyday: false, date: today, weekKey, monthKey, label: "Daily quest: Morning fuel", at: nowMs - 5 * 3_600_000 },
+    { id: `seed-meal-1-${today}`, type: "meal_logged", xp: 10, everyday: true, date: today, weekKey, monthKey, label: tx("game:game.breakfastLogged"), at: nowMs - 6 * 3_600_000 },
+    { id: `seed-meal-2-${today}`, type: "meal_logged", xp: 10, everyday: true, date: today, weekKey, monthKey, label: tx("game:game.lunchLogged"), at: nowMs - 2 * 3_600_000 },
+    { id: `seed-dq-1-${today}`, type: "daily_quest", xp: 20, everyday: false, date: today, weekKey, monthKey, label: tx("game:game.dailyQuestLogLunch"), at: nowMs - 2 * 3_600_000 },
+    { id: `seed-dq-2-${today}`, type: "daily_quest", xp: 20, everyday: false, date: today, weekKey, monthKey, label: tx("game:game.dailyQuestMorningFuel"), at: nowMs - 5 * 3_600_000 },
   ];
 
   return {
@@ -939,8 +945,8 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
         id: "wallet-league-silver",
         source: "league",
         kind: "points",
-        title: "Silver league 2nd place",
-        detail: "20 bonus points banked from last week’s league.",
+        title: tx("game:game.silverLeague2ndPlace"),
+        detail: tx("game:game.n20BonusPointsBankedFrom"),
         earnedAt: dateKeyFrom(nowMs, -3),
         claimed: true,
         redeemed: true,
@@ -949,8 +955,8 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
         id: "wallet-ref-1",
         source: "referral",
         kind: "can",
-        title: "Friend invite bonus can",
-        detail: "Earned when Callum joined from your invite. Redeem for one can.",
+        title: tx("game:game.friendInviteBonusCan"),
+        detail: tx("game:game.earnedWhenCallumJoinedFrom"),
         earnedAt: dateKeyFrom(nowMs, -8),
         claimed: false,
         redeemed: false,
@@ -968,7 +974,7 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
       "social-crew",
     ],
     leagueTier: "Gold",
-    leagueMembers: seedGoldLeague("Jake Morgan", userWeeklyXp),
+    leagueMembers: seedGoldLeague(tx("game:game.jakeMorgan"), userWeeklyXp),
     leaguePushTimestamps: [],
     sundayResult: null,
     privacy: {
@@ -983,9 +989,9 @@ export function seedJakeGameState(nowMs = Date.now()): GameState {
     queuedCelebrations: [],
     recapForceVisibleDate: null,
     friends: [
-      { id: "fr-1", name: "Callum Reid", initials: "CR", streak: 19, level: 11, activeToday: true },
-      { id: "fr-2", name: "Priya Shah", initials: "PS", streak: 34, level: 15, activeToday: true },
-      { id: "fr-3", name: "Theo Brooks", initials: "TB", streak: 9, level: 8, activeToday: false },
+      { id: "fr-1", name: tx("game:game.callumReid"), initials: "CR", streak: 19, level: 11, activeToday: true },
+      { id: "fr-2", name: tx("game:game.priyaShah"), initials: "PS", streak: 34, level: 15, activeToday: true },
+      { id: "fr-3", name: tx("game:game.theoBrooks"), initials: "TB", streak: 9, level: 8, activeToday: false },
     ],
     communityProgress: 18420,
     communityTarget: 25000,
@@ -1065,7 +1071,7 @@ export function previousLeaderWindow(now: number): LeaderWindow {
 export function nextLeaderLabel(now: number): string {
   const end = groupLeaderWindow(now).end;
   const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(end);
-  return `Next leader picked at 09:00 ${day}`;
+  return tx("game:game.nextLeaderPickedAt09", { day });
 }
 export function groupLeaderStandings(members: Array<{ id: string; joinedAt?: number }>, events: GroupXp[], window: LeaderWindow) {
   return members.map((member) => {
@@ -1104,22 +1110,22 @@ export function streakSummary(input: { streakDays: number; bestStreak: number; f
   const securedToday = input.securedOn === input.today;
   const dayWord = (n: number) => (n === 1 ? "day" : "days");
   const status = securedToday
-    ? "Today is secured. Log again tomorrow to keep it going."
+    ? tx("game:game.todayIsSecuredLogAgain")
     : days > 0
-      ? "Log a meal, hit your water target or finish a workout today to keep it going."
-      : "Log a meal, hit your water target or finish a workout today to start one.";
+      ? tx("game:game.logAMealHitYour")
+      : tx("game:game.logAMealHitYour2");
   const last = STREAK_MILESTONES[STREAK_MILESTONES.length - 1]!;
   const milestone = days >= last.days ? null : nextStreakMilestone(days, 0);
   const best = Math.max(input.bestStreak, days);
   return {
     days,
-    title: days > 0 ? `${days} ${dayWord(days)} in a row` : "No streak yet",
+    title: days > 0 ? tx("game:game.inARow", { days, dayWord: dayWord(days) }) : tx("game:game.noStreakYet"),
     status,
     securedToday,
-    best: `Best: ${best} ${dayWord(best)}`,
+    best: tx("game:game.best", { best, dayWord: dayWord(best) }),
     next: milestone
-      ? { title: milestone.title, remaining: milestone.remaining, pct: milestone.pct, line: `${milestone.remaining} ${dayWord(milestone.remaining)} to your ${milestone.title}` }
+      ? { title: milestone.title, remaining: milestone.remaining, pct: milestone.pct, line: tx("game:game.toYour", { remaining: milestone.remaining, dayWord: dayWord(milestone.remaining), title: milestone.title }) }
       : null,
-    freezes: `${input.freezes} of ${MAX_FREEZES} freezes. A freeze covers one missed day.`,
+    freezes: tx("game:game.ofFreezesAFreezeCovers", { freezes: input.freezes, MAX_FREEZES }),
   };
 }

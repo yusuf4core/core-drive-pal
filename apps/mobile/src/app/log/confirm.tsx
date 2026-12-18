@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { draftEdited, draftErrors, draftNutrients, draftToEntry, ownVersionOf, portionLabel, slotLabel, slotOf, type FoodDraft } from "@4core/core/fuel";
 import { clockTime } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
@@ -48,7 +49,7 @@ export default function ConfirmScreen() {
       const d = chosen[0]!;
       const entry = { ...draftToEntry(d, { id: editing.id, date: editing.date, time, meal }), source: editing.source, pts: editing.pts, ...(draftEdited(d) || editing.edited ? { edited: true } : {}) };
       actions.updateFood(entry);
-      toast("Saved");
+      toast(t("screens:log.confirm.saved"));
     } else {
       const ownFoods: Array<{ id: string; food: NonNullable<ReturnType<typeof ownVersionOf>> }> = [];
       const entries = chosen.map((d) => {
@@ -62,7 +63,7 @@ export default function ConfirmScreen() {
         return draftToEntry(draft, { id: randomUUID(), date: pending.date, time, meal });
       });
       actions.logFood(entries, ownFoods);
-      toast(entries.length === 1 ? `Logged to ${label}` : `Logged ${entries.length} items to ${label}`);
+      toast(t("screens:log.confirm.loggedTo", { count: entries.length, label }));
     }
     router.dismissAll();
   };
@@ -76,9 +77,9 @@ export default function ConfirmScreen() {
 
   return (
     <SheetScreen numberPad
-      title={editing ? "Edit food" : `Add to ${label}`}
-      subtitle={drafts.length > 1 ? `${chosen.length} of ${drafts.length} items · ${fmt.energy(kcal)}` : `${fmt.energy(kcal)}`}
-      footer={<Button label={editing ? "Save changes" : chosen.length > 1 ? `Add ${chosen.length} items to ${label}` : `Add to ${label}`} onPress={save} disabled={invalid || chosen.length === 0} />}
+      title={editing ? t("screens:log.confirm.editFood") : t("screens:log.confirm.addTo", { label })}
+      subtitle={drafts.length > 1 ? t("screens:log.confirm.ofItems", { chosen: chosen.length, drafts: drafts.length, energy: fmt.energy(kcal) }) : `${fmt.energy(kcal)}`}
+      footer={<Button label={editing ? t("screens:log.confirm.saveChanges") : chosen.length > 1 ? t("screens:log.confirm.addItemsTo", { chosen: chosen.length, label }) : t("screens:log.confirm.addTo", { label })} onPress={save} disabled={invalid || chosen.length === 0} />}
     >
       <MealChips value={meal} onChange={setMeal} />
       {drafts.length === 1 ? (
@@ -90,10 +91,10 @@ export default function ConfirmScreen() {
           return (
             <View key={d.key} style={{ borderRadius: radius.inner, backgroundColor: c.surface2, padding: space.md, gap: space.md, opacity: on ? 1 : 0.55 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                <Pressable onPress={() => toggle(d.key)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Include ${d.name}`} hitSlop={8} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.accentText : c.borderStrong, backgroundColor: on ? c.accentText : "transparent", alignItems: "center", justifyContent: "center" }}>
+                <Pressable onPress={() => toggle(d.key)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={t("screens:log.confirm.include", { name: d.name })} hitSlop={8} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.accentText : c.borderStrong, backgroundColor: on ? c.accentText : "transparent", alignItems: "center", justifyContent: "center" }}>
                   {on ? <Check size={16} color={c.onAccent} strokeWidth={3} /> : null}
                 </Pressable>
-                <Pressable onPress={() => setOpen(expanded ? null : d.key)} accessibilityRole="button" accessibilityLabel={`${d.name}, ${portionLabel(d)}, ${fmt.energy(draftNutrients(d).kcal)}`} accessibilityHint={expanded ? "Closes the editor" : "Opens it to edit"} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md }}>
+                <Pressable onPress={() => setOpen(expanded ? null : d.key)} accessibilityRole="button" accessibilityLabel={`${d.name}, ${portionLabel(d)}, ${fmt.energy(draftNutrients(d).kcal)}`} accessibilityHint={expanded ? t("screens:log.confirm.closesTheEditor") : t("screens:log.confirm.opensItToEdit")} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.md }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text variant="bodyStrong" numberOfLines={2}>{d.name}</Text>
                     <Text variant="caption" tone="muted">{portionLabel(d)}{d.unit === "serving" && d.amount !== 1 ? ` × ${d.amount}` : ""} · {fmt.energy(draftNutrients(d).kcal)}</Text>

@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { addDay, movePlanExercise, planErrors, planWarnings, removeDay, removePlanExercise, renameDay, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT } from "@4core/core/plan-editor";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
@@ -15,6 +16,7 @@ import { useWeekSetting } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll } from "@/ui";
+import { weekdayName } from "@4core/core/i18n";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
 export default function PlanEditorScreen() {
@@ -38,8 +40,8 @@ export default function PlanEditorScreen() {
   if (!prog) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Plan" }} />
-        <EmptyState title="Nothing to edit" body="Open a plan from Your plans." action={{ label: "Back", onPress: () => router.back() }} />
+        <Stack.Screen options={{ title: tx("screens:plan.edit.plan") }} />
+        <EmptyState title={tx("screens:plan.edit.nothingToEdit")} body={tx("screens:plan.edit.openAPlanFromYour")} action={{ label: tx("screens:plan.edit.back"), onPress: () => router.back() }} />
       </View>
     );
   }
@@ -52,20 +54,20 @@ export default function PlanEditorScreen() {
       {
         onSuccess: () => {
           haptic.success();
-          toast(`${prog.name.trim() || "Your plan"} is now your active plan.`);
+          toast(tx("screens:plan.edit.isNowYourActivePlan", { value: prog.name.trim() || tx("screens:plan.edit.yourPlan") }));
           endDraft();
           router.back();
         },
-        onError: () => toast("Could not save. Check your connection.", "error"),
+        onError: () => toast(tx("errors:plan.edit.couldNotSaveCheckYour"), "error"),
       },
     );
   };
 
   const cancel = () => {
     if (!draft?.dirty) return router.back();
-    Alert.alert("Discard changes?", "Your plan stays as it was.", [
-      { text: "Keep editing", style: "cancel" },
-      { text: "Discard", style: "destructive", onPress: () => router.back() },
+    Alert.alert(tx("screens:plan.edit.discardChanges"), tx("screens:plan.edit.yourPlanStaysAsIt"), [
+      { text: tx("screens:plan.edit.keepEditing"), style: "cancel" },
+      { text: tx("screens:plan.edit.discard"), style: "destructive", onPress: () => router.back() },
     ]);
   };
 
@@ -73,22 +75,22 @@ export default function PlanEditorScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen
         options={{
-          title: "Edit plan",
+          title: tx("screens:plan.edit.editPlan"),
           headerBackVisible: false,
           gestureEnabled: !draft?.dirty,
-          headerLeft: () => <HeaderButton label="Cancel" onPress={cancel} />,
-          headerRight: () => <HeaderButton label="Save" primary busy={save.isPending} onPress={submit} />,
+          headerLeft: () => <HeaderButton label={tx("screens:plan.edit.cancel")} onPress={cancel} />,
+          headerRight: () => <HeaderButton label={tx("screens:plan.edit.save")} primary busy={save.isPending} onPress={submit} />,
           // iOS: native bar items. Save is the prominent (filled accent) one, Cancel stays plain.
-          unstable_headerLeftItems: () => [{ type: "button", label: "Cancel", variant: "plain", onPress: cancel }],
-          unstable_headerRightItems: () => [{ type: "button", label: "Save", variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
+          unstable_headerLeftItems: () => [{ type: "button", label: tx("screens:plan.edit.cancel"), variant: "plain", onPress: cancel }],
+          unstable_headerRightItems: () => [{ type: "button", label: tx("screens:plan.edit.save"), variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
       <KeyboardScroll scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
-        <TextField label="Plan name" value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
+        <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
 
         {tried && errors.length ? (
           <Card style={{ gap: space.xs, backgroundColor: c.dangerBg }}>
-            <Text variant="bodyStrong" tone="danger">Before you save</Text>
+            <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
             {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
           </Card>
         ) : null}
@@ -97,21 +99,21 @@ export default function PlanEditorScreen() {
           <DayCard key={day.id} day={day} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
-        {prog.days.length < 7 ? <Button label="Add a session" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
+        {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
 
         {warnings.length ? (
           <Card style={{ gap: space.sm }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <AlertTriangle size={18} color={c.accentText} />
-              <Text variant="heading">Worth a look</Text>
+              <Text variant="heading">{tx("screens:plan.edit.worthALook")}</Text>
             </View>
             {warnings.map((w) => <Text key={w}>{w}</Text>)}
-            <Text variant="caption" tone="muted">Advice only. You can save the plan as it is.</Text>
+            <Text variant="caption" tone="muted">{tx("screens:plan.edit.adviceOnlyYouCanSave")}</Text>
           </Card>
         ) : null}
 
-        <Button label="Save plan" loading={save.isPending} onPress={submit} />
-        <Text variant="caption" tone="muted" align="center">Saving makes it your active plan. Suggested weights and progression still come from your history.</Text>
+        <Button label={tx("screens:plan.edit.savePlan")} loading={save.isPending} onPress={submit} />
+        <Text variant="caption" tone="muted" align="center">{tx("screens:plan.edit.savingMakesItYourActive")}</Text>
       </KeyboardScroll>
     </View>
   );
@@ -122,32 +124,32 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
   const { weekStart } = useWeekSetting();
   const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
   const remove = () =>
-    Alert.alert(`Remove ${day.title || "this session"}?`, "Its exercises go with it.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => updateDraft((p) => removeDay(p, day.id)) },
+    Alert.alert(tx("screens:plan.edit.remove", { value: day.title || tx("screens:plan.edit.removeFallback") }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
+      { text: tx("screens:plan.edit.cancel"), style: "cancel" },
+      { text: tx("screens:plan.edit.remove2"), style: "destructive", onPress: () => updateDraft((p) => removeDay(p, day.id)) },
     ]);
   return (
     <Card style={{ gap: space.md, padding: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Session" value={day.title} onChangeText={(t) => updateDraft((p) => renameDay(p, day.id, t))} maxLength={40} />
+          <TextField label={tx("screens:plan.edit.session")} value={day.title} onChangeText={(t) => updateDraft((p) => renameDay(p, day.id, t))} maxLength={40} />
         </View>
         {canRemove ? (
-          <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={`Remove ${day.title || "session"}`} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+          <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={tx("screens:plan.edit.remove3", { value: day.title || tx("screens:plan.edit.remove3Fallback") })} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
             <Trash2 size={20} color={c.danger} />
           </Pressable>
         ) : null}
       </View>
-      <View style={{ gap: space.xs }} accessibilityRole="radiogroup" accessibilityLabel={`Day for ${day.title}`}>
-        <Text variant="label" tone="muted">Day</Text>
+      <View style={{ gap: space.xs }} accessibilityRole="radiogroup" accessibilityLabel={tx("screens:plan.edit.dayFor", { title: day.title })}>
+        <Text variant="label" tone="muted">{tx("screens:plan.edit.day")}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
           {weekdaysInOrder(weekStart).map((n) => {
             const d = WEEKDAY_SHORT[n - 1]!;
-            return <Chip key={d} label={d} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, n))} />;
+            return <Chip key={d} label={weekdayName(n, "short")} selected={day.dayLabel === d} onPress={() => updateDraft((p) => setDayWeekday(p, day.id, n))} />;
           })}
         </View>
       </View>
-      <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? `${sets} ${sets === 1 ? "set" : "sets"} · about ${estimateSessionMinutes(day.exercises)} min` : ""}</Text>}>Exercises</SectionLabel>
+      <SectionLabel right={<Text variant="caption" tone="muted">{day.exercises.length ? tx("screens:plan.edit.setAboutMin", { count: sets, estimateSessionMinutes: estimateSessionMinutes(day.exercises) }) : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
       <ExerciseList
         exercises={day.exercises}
         onDragging={onDragging}
@@ -155,7 +157,7 @@ function DayCard({ day, onDragging, canRemove }: { day: ProgrammeDay; onDragging
         onPatch={(i, patch) => updateDraft((p) => updatePlanExercise(p, day.id, i, patch))}
         onRemove={(i) => updateDraft((p) => removePlanExercise(p, day.id, i))}
       />
-      <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
+      <Button label={tx("screens:plan.edit.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
     </Card>
   );
 }

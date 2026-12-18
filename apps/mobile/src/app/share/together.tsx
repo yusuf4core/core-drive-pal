@@ -1,5 +1,6 @@
 // Share a training-together session: what it was, and each person's activity, time and distance. Only the member is
 // named. No routes, and nothing from Strava.
+import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { SHARE_SIZES, shareFileName, togetherShare, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { localDateKey } from "@4core/core/data";
@@ -31,18 +32,18 @@ export default function ShareTogether() {
   const { buttons, picture } = useCardExport(
     words && { id: `together-${id}-${style}`, sceneAt: (at) => togetherScene(words, { style, size: at }), size, style, fileName: shareFileName(words.title, "summary"), body: "male" },
   );
-  if (!words) return <SheetScreen title="Share session">{members.isPending ? null : <EmptyState title="Nothing to share yet" body="Finish your workout first." />}</SheetScreen>;
+  if (!words) return <SheetScreen title={t("screens:share.together.shareSession")}>{members.isPending ? null : <EmptyState title={t("screens:share.together.nothingToShareYet")} body={t("screens:share.together.finishYourWorkoutFirst")} />}</SheetScreen>;
   const frame = SHARE_SIZES[size];
   const height = Math.min(window.height * 0.52, (window.width - space.xl * 4) * (frame.height / frame.width));
   const width = height * (frame.width / frame.height);
   return (
-    <SheetScreen title="Share session" footer={buttons}>
+    <SheetScreen title={t("screens:share.together.shareSession")} footer={buttons}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
           <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} value={style} onChange={setStyle} />
+          <SegmentedControl options={[{ value: "dark", label: t("screens:share.together.dark") }, { value: "light", label: t("screens:share.together.light") }]} value={style} onChange={setStyle} />
         </View>
       </View>
       <View style={{ alignSelf: "center", width, height, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border }}>

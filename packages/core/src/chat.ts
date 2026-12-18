@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 export type ChatMessage = {
   id: string;
   senderId: string;
@@ -37,12 +38,12 @@ const CONTACT = [
 
 export function moderateChatMessage(raw: string, age: number): ChatModerationResult {
   const text = raw.trim().replace(/\s+/g, " ");
-  if (!text) return { ok: false, reason: "Write a message first." };
+  if (!text) return { ok: false, reason: t("squad:chat.writeAMessageFirst") };
   if (BLOCKED.some((pattern) => pattern.test(text))) {
-    return { ok: false, reason: "That message wasn’t sent. Keep it friendly." };
+    return { ok: false, reason: t("squad:chat.thatMessageWasnTSent") };
   }
   if (age < 18 && CONTACT.some((pattern) => pattern.test(text))) {
-    return { ok: false, reason: "Under 18s can’t share phone numbers, emails, handles or links in chat." };
+    return { ok: false, reason: t("squad:chat.under18sCanTShare") };
   }
   const maskedText = text.replace(MILD_SWEARS, (word) => `${word[0]}${"*".repeat(Math.max(1, word.length - 1))}`);
   return { ok: true, text: maskedText, masked: maskedText !== text };
@@ -89,10 +90,10 @@ export function toggleMessageReaction(thread: ChatThread, messageId: string, rea
 
 export function quickChatText(kind: "nudge" | "core" | "pr" | "train", name: string): string {
   const first = name.split(" ")[0] || "there";
-  if (kind === "nudge") return `Nudge: your session is waiting, ${first}. You in?`;
-  if (kind === "core") return "Nice work closing a core. Keep it going.";
-  if (kind === "pr") return "New PB. Strong work.";
-  return "Train together? I can make 18:00 tomorrow.";
+  if (kind === "nudge") return t("squad:chat.nudgeYourSessionIsWaiting", { first });
+  if (kind === "core") return t("squad:chat.niceWorkClosingACore");
+  if (kind === "pr") return t("squad:chat.newPbStrongWork");
+  return t("squad:chat.trainTogetherICanMake");
 }
 
 function message(
@@ -112,48 +113,48 @@ export function seedDemoChats(nowMs = Date.now()): ChatThread[] {
     {
       id: "chat-sam",
       kind: "direct",
-      title: "Sam Taylor",
+      title: t("squad:chat.samTaylor"),
       initials: "ST",
       participantIds: ["self", "fr-sam"],
       messages: [
-        message("sam-1", "fr-sam", "Sam", "Legs tomorrow at 18:00?", ago(95)),
-        message("sam-2", "self", "You", "Yes. Easy warm-up first.", ago(90), ["self", "fr-sam"]),
-        message("sam-3", "fr-sam", "Sam", "Sound. Bring your lifting shoes.", ago(8), []),
+        message("sam-1", "fr-sam", "Sam", t("squad:chat.legsTomorrowAt1800"), ago(95)),
+        message("sam-2", "self", "You", t("squad:chat.yesEasyWarmUpFirst"), ago(90), ["self", "fr-sam"]),
+        message("sam-3", "fr-sam", "Sam", t("squad:chat.soundBringYourLiftingShoes"), ago(8), []),
       ],
     },
     {
       id: "chat-jas",
       kind: "direct",
-      title: "Jas Patel",
+      title: t("squad:chat.jasPatel"),
       initials: "JP",
       participantIds: ["self", "fr-jas"],
       messages: [
-        message("jas-1", "self", "You", "Your 5K time was rapid.", ago(1400), ["self", "fr-jas"]),
-        message("jas-2", "fr-jas", "Jas", "Cheers. Next target is under 25 minutes.", ago(1380), ["self", "fr-jas"]),
+        message("jas-1", "self", "You", t("squad:chat.your5kTimeWasRapid"), ago(1400), ["self", "fr-jas"]),
+        message("jas-2", "fr-jas", "Jas", t("squad:chat.cheersNextTargetIsUnder"), ago(1380), ["self", "fr-jas"]),
       ],
     },
     {
       id: "chat-maya",
       kind: "direct",
-      title: "Maya Lin",
+      title: t("squad:chat.mayaLin"),
       initials: "ML",
       participantIds: ["self", "fr-maya"],
       messages: [
-        message("maya-1", "fr-maya", "Maya", "Closed Hydration before lunch for once.", ago(320), ["self"]),
-        message("maya-2", "self", "You", "Early start wins.", ago(310), ["self", "fr-maya"]),
+        message("maya-1", "fr-maya", "Maya", t("squad:chat.closedHydrationBeforeLunchFor"), ago(320), ["self"]),
+        message("maya-2", "self", "You", t("squad:chat.earlyStartWins"), ago(310), ["self", "fr-maya"]),
       ],
     },
     {
       id: "chat-leg-day",
       kind: "group",
-      title: "Leg Day Legends",
+      title: t("squad:chat.legDayLegends"),
       initials: "LD",
       participantIds: ["self", "fr-sam", "fr-jas", "fr-maya"],
       messages: [
-        message("leg-1", "fr-jas", "Jas", "Saturday session is on. Who is in?", ago(240)),
-        message("leg-2", "fr-maya", "Maya", "Me. Squats first, coffee after.", ago(230)),
-        message("leg-3", "self", "You", "I am in for 10:00.", ago(220), ["self", "fr-sam", "fr-jas", "fr-maya"]),
-        message("leg-4", "fr-sam", "Sam", "10:00 works. I will book the racks.", ago(12), []),
+        message("leg-1", "fr-jas", "Jas", t("squad:chat.saturdaySessionIsOnWho"), ago(240)),
+        message("leg-2", "fr-maya", "Maya", t("squad:chat.meSquatsFirstCoffeeAfter"), ago(230)),
+        message("leg-3", "self", "You", t("squad:chat.iAmInFor10"), ago(220), ["self", "fr-sam", "fr-jas", "fr-maya"]),
+        message("leg-4", "fr-sam", "Sam", t("squad:chat.n1000WorksIWill"), ago(12), []),
       ],
     },
   ];

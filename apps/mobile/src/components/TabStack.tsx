@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { router, Stack } from "expo-router";
 import type { ReactNode } from "react";
@@ -52,8 +53,8 @@ export function HeaderActions({ children }: { children?: ReactNode }) {
       <Pressable
         onPress={() => router.push("/streak")}
         accessibilityRole="button"
-        accessibilityLabel={`${days} day streak`}
-        accessibilityHint="Opens your streak"
+        accessibilityLabel={t("screens:components.tabStack.dayStreak", { days })}
+        accessibilityHint={t("screens:components.tabStack.opensYourStreak")}
         hitSlop={4}
         style={({ pressed }) => [pressed && { opacity: 0.6 }]}
       >

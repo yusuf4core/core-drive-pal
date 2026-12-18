@@ -1,4 +1,5 @@
 // “How this is worked out”: one short sheet for each rule. The words and numbers are packages/core/src/how-worked-out.ts.
+import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { HOW_TITLE, HOW_TOPICS, howWorkedOut, type HowTable, type HowTopic } from "@4core/core/how-worked-out";
 import { useLocalSearchParams } from "expo-router";
@@ -24,7 +25,7 @@ export default function HowSheetScreen() {
   });
 
   return (
-    <SheetScreen fit title={HOW_TITLE} subtitle={sheet.about}>
+    <SheetScreen fit title={HOW_TITLE()} subtitle={sheet.about}>
       <View style={{ gap: space.sm }}>
         {sheet.lines.map((line) => <Text key={line}>{line}</Text>)}
       </View>
@@ -36,7 +37,7 @@ export default function HowSheetScreen() {
       ) : null}
       {sheet.sources.length ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>Sources</SectionLabel>
+          <SectionLabel>{tx("screens:how.topic.sources")}</SectionLabel>
           {sheet.sources.map((s) => (
             <Pressable
               key={s.url}

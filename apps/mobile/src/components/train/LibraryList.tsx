@@ -1,15 +1,16 @@
 // The exercise library list: search, then filters for muscle, equipment and movement. Used by the library screen
 // and by the add-exercise sheet of the plan and template editors.
+import { t } from "@/lib/i18n";
 import { musclesWorked } from "@4core/core/exercise-library";
 import { countedIn, EQUIPMENT_TYPES, filterExercises, MOVEMENT_PATTERNS, MUSCLE_GROUPS, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup } from "@4core/core/exercises";
-import { ChevronRight, Plus } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useCustomExercises } from "@/data/library";
 import { nextPage, PAGE_SIZE } from "@/lib/paging";
-import { Chip, radius, space, Text, TextField, useColours } from "@/ui";
+import { ChevronRight, Chip, radius, space, Text, TextField, useColours } from "@/ui";
 
-const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? t("exercises:equipment.other");
 
 type Filter = { muscle: MuscleGroup | "all"; equipment: EquipmentType | "all"; movement: MovementPattern | "all" };
 
@@ -39,24 +40,24 @@ export function LibraryList({ onPick, picking = false, more = 0 }: { onPick: (ex
   const shown = all.slice(0, count);
   return (
     <View style={{ gap: space.md }}>
-      <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, muscle or equipment" autoCorrect={false} clearButtonMode="while-editing" />
-      <FilterRow label="Muscle" options={MUSCLE_GROUPS} value={f.muscle} onChange={(muscle) => setF({ ...f, muscle })} />
-      <FilterRow label="Equipment" options={EQUIPMENT_TYPES} value={f.equipment} onChange={(equipment) => setF({ ...f, equipment })} />
-      <FilterRow label="Movement" options={MOVEMENT_PATTERNS} value={f.movement} onChange={(movement) => setF({ ...f, movement })} />
+      <TextField label={t("screens:train.libraryList.search")} value={query} onChangeText={setQuery} placeholder={t("screens:train.libraryList.nameMuscleOrEquipment")} autoCorrect={false} clearButtonMode="while-editing" />
+      <FilterRow label={t("screens:train.libraryList.muscle")} options={MUSCLE_GROUPS} value={f.muscle} onChange={(muscle) => setF({ ...f, muscle })} />
+      <FilterRow label={t("screens:train.libraryList.equipment")} options={EQUIPMENT_TYPES} value={f.equipment} onChange={(equipment) => setF({ ...f, equipment })} />
+      <FilterRow label={t("screens:train.libraryList.movement")} options={MOVEMENT_PATTERNS} value={f.movement} onChange={(movement) => setF({ ...f, movement })} />
       <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
-        {all.length === 0 ? "Nothing matches. Try another word or filter." : `${all.length} ${all.length === 1 ? "exercise" : "exercises"}`}
+        {all.length === 0 ? t("screens:train.libraryList.nothingMatchesTryAnotherWord") : t("screens:train.libraryList.exercise", { count: all.length })}
       </Text>
       {shown.map((ex) => (
         <Pressable
           key={ex.id}
           onPress={() => onPick(ex)}
           accessibilityRole="button"
-          accessibilityLabel={`${picking ? "Add " : ""}${ex.name}${countedIn(ex) ? `, ${countedIn(ex)!.toLowerCase()}` : ""}${ex.custom ? ", your exercise" : ""}`}
+          accessibilityLabel={((name: string) => (picking ? t("screens:train.libraryList.addSpoken", { name }) : name))([ex.name, countedIn(ex)?.toLowerCase(), ex.custom ? t("screens:train.libraryList.yourExerciseSpoken") : null].filter(Boolean).join(", "))}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}
         >
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="bodyStrong">{ex.name}</Text>
-            <Text variant="caption" tone="muted">{[ex.custom ? "Yours" : null, countedIn(ex), musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
+            <Text variant="caption" tone="muted">{[ex.custom ? t("screens:train.libraryList.yours") : null, countedIn(ex), musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
           </View>
           {picking ? <Plus size={18} color={c.accentText} /> : <ChevronRight size={18} color={c.textMuted} />}
         </Pressable>
@@ -70,7 +71,7 @@ function FilterRow<T extends string>({ label, options, value, onChange }: { labe
     <View style={{ gap: space.xs }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text variant="label" tone="muted">{label}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        <Chip label="All" selected={value === "all"} onPress={() => onChange("all")} />
+        <Chip label={t("screens:train.libraryList.all")} selected={value === "all"} onPress={() => onChange("all")} />
         {options.map((o) => <Chip key={o.id} label={o.label} selected={value === o.id} onPress={() => onChange(value === o.id ? "all" : o.id)} />)}
       </ScrollView>
     </View>

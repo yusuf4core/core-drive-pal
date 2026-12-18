@@ -1,4 +1,5 @@
-import type { LeagueTier } from "@4core/core/game";
+import { t } from "@/lib/i18n";
+import { leagueTierName, type LeagueTier } from "@4core/core/game";
 import { hexPath } from "@4core/core/hex";
 import { useEffect, useMemo } from "react";
 import { View } from "react-native";
@@ -70,7 +71,7 @@ export function Badge({ art, size, sheen = false, label, name = "badge" }: { art
   return (
     <View accessible={Boolean(label)} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 100 100"><BadgeArt art={art} name={name} /></Svg>
-      {sheen && !still ? <Sheen size={size} name={`${name}-sheen`} /> : null}
+      {sheen && !still ? <Sheen size={size} name={t("screens:league.leagueBadge.sheen", { name })} /> : null}
     </View>
   );
 }
@@ -80,5 +81,5 @@ type Props = { tier: LeagueTier; size: number; sheen?: boolean; /** Read out. Le
 /** A league's hexagon badge. */
 export function LeagueBadge({ tier, size, sheen = false, label }: Props) {
   const art = useMemo(() => leagueArt(tier, FOUR_PATH), [tier]);
-  return <Badge art={art} size={size} sheen={sheen} label={label} name={`league-${tier}`} />;
+  return <Badge art={art} size={size} sheen={sheen} label={label} name={t("screens:league.leagueBadge.league", { tier: leagueTierName(tier) })} />;
 }

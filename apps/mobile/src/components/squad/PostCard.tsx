@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { SquadPost } from "@4core/api";
 import { likedBy, POST_VISIBILITIES, postedAgo, postStats } from "@4core/core/squad";
 import { muscleLine } from "@4core/core/share-cards";
@@ -20,35 +21,35 @@ export function usePostMenu() {
   const toast = useToast();
   const { remove, hide, show } = usePostActions();
   const { block } = useFriendActions();
-  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const failed = () => toast(t("errors:squad.postCard.thatDidnTWorkCheck"), "error");
   return (p: SquadPost, onGone?: () => void) => {
     if (p.userId === me) {
-      const SHOW = { friends: ["Show to friends", "Friends can see it now."], groups: ["Show to your groups", "Your groups can see it now."], private: ["Show to only me", "Only you can see it now."] } as const;
+      const SHOW = { friends: [t("screens:squad.postCard.showToFriends"), t("screens:squad.postCard.friendsCanSeeItNow")], groups: [t("screens:squad.postCard.showToYourGroups"), t("screens:squad.postCard.yourGroupsCanSeeIt")], private: [t("screens:squad.postCard.showToOnlyMe"), t("screens:squad.postCard.onlyYouCanSeeIt")] } as const;
       choose(undefined, [
         ...POST_VISIBILITIES.filter((v) => v.id !== p.visibility).map((v) => ({ label: SHOW[v.id][0], onPress: () => show.mutate({ id: p.id, visibility: v.id }, { onSuccess: () => toast(SHOW[v.id][1]), onError: failed }) })),
         {
-          label: "Delete post",
+          label: t("screens:squad.postCard.deletePost"),
           destructive: true,
-          onPress: () => Alert.alert("Delete this post?", "Its photos, likes and comments go too. Your workout stays.", [
-            { text: "Keep it", style: "cancel" },
-            { text: "Delete", style: "destructive", onPress: () => remove.mutate(p.id, { onSuccess: () => { toast("Post deleted."); onGone?.(); }, onError: failed }) },
+          onPress: () => Alert.alert(t("screens:squad.postCard.deleteThisPost"), t("screens:squad.postCard.itsPhotosLikesAndComments"), [
+            { text: t("screens:squad.postCard.keepIt"), style: "cancel" },
+            { text: t("screens:squad.postCard.delete"), style: "destructive", onPress: () => remove.mutate(p.id, { onSuccess: () => { toast(t("screens:squad.postCard.postDeleted")); onGone?.(); }, onError: failed }) },
           ]),
         },
       ]);
       return;
     }
     choose(undefined, [
-      { label: "Hide this post", onPress: () => hide.mutate({ postId: p.id }, { onSuccess: () => { toast("Hidden."); onGone?.(); }, onError: failed }) },
-      { label: "Report post", onPress: () => router.push({ pathname: "/squad/report", params: { kind: "post", id: p.id } }), destructive: true },
-      { label: `Block ${p.firstName}`, destructive: true, onPress: () => confirmBlock(p.firstName, () => block.mutate(p.userId, { onSuccess: () => { toast(`${p.firstName} is blocked.`); onGone?.(); }, onError: failed })) },
+      { label: t("screens:squad.postCard.hideThisPost"), onPress: () => hide.mutate({ postId: p.id }, { onSuccess: () => { toast(t("screens:squad.postCard.hidden")); onGone?.(); }, onError: failed }) },
+      { label: t("screens:squad.postCard.reportPost"), onPress: () => router.push({ pathname: "/squad/report", params: { kind: "post", id: p.id } }), destructive: true },
+      { label: t("screens:squad.postCard.block", { firstName: p.firstName }), destructive: true, onPress: () => confirmBlock(p.firstName, () => block.mutate(p.userId, { onSuccess: () => { toast(t("screens:squad.postCard.isBlocked", { firstName: p.firstName })); onGone?.(); }, onError: failed })) },
     ]);
   };
 }
 
 export function confirmBlock(name: string, onBlock: () => void): void {
-  Alert.alert(`Block ${name}?`, "You won’t see each other anywhere in Squad. We won’t tell them. You can unblock them in Privacy and safety.", [
-    { text: "Cancel", style: "cancel" },
-    { text: "Block", style: "destructive", onPress: onBlock },
+  Alert.alert(t("screens:squad.postCard.block2", { name }), t("screens:squad.postCard.youWonTSeeEach"), [
+    { text: t("screens:squad.postCard.cancel"), style: "cancel" },
+    { text: t("screens:squad.postCard.block3"), style: "destructive", onPress: onBlock },
   ]);
 }
 
@@ -66,7 +67,7 @@ export function Photos({ post }: { post: SquadPost }) {
         const ratio = n === 1 ? Math.min(1.6, Math.max(0.8, p.width / p.height)) : wide ? 1.6 : 1;
         return (
           <View key={p.path} style={{ flexGrow: 1, flexBasis: wide ? "100%" : "40%", aspectRatio: ratio, backgroundColor: c.surface2 }}>
-            {uri ? <Image source={{ uri, cacheKey: p.path }} accessibilityLabel={`Photo ${i + 1} of ${n}`} style={{ flex: 1 }} contentFit="cover" transition={150} /> : null}
+            {uri ? <Image source={{ uri, cacheKey: p.path }} accessibilityLabel={t("screens:squad.postCard.photoOf", { value: i + 1, n })} style={{ flex: 1 }} contentFit="cover" transition={150} /> : null}
           </View>
         );
       })}
@@ -81,7 +82,7 @@ export function Muscles({ muscles }: { muscles: SquadPost["workout"]["muscles"] 
   if (primary.length + secondary.length === 0) return null;
   const shades = [...secondary.map((region) => ({ region, color: c.accentText + "66" })), ...primary.map((region) => ({ region, color: c.accentText }))];
   return (
-    <View accessible accessibilityLabel={`Muscles trained: ${muscleLine(primary.length ? primary : secondary)}`} style={{ backgroundColor: c.surface2, borderRadius: radius.inner, paddingVertical: space.md, gap: space.sm, alignItems: "center" }}>
+    <View accessible accessibilityLabel={t("screens:squad.postCard.musclesTrained", { muscleLine: muscleLine(primary.length ? primary : secondary) })} style={{ backgroundColor: c.surface2, borderRadius: radius.inner, paddingVertical: space.md, gap: space.sm, alignItems: "center" }}>
       <View style={{ flexDirection: "row", gap: space.xxl }}>
         <MuscleBody side="front" gender={gender} shades={shades} scale={0.42} />
         <MuscleBody side="back" gender={gender} shades={shades} scale={0.42} />
@@ -116,7 +117,7 @@ export function PostCard({ post, onOpen, onGone, together = null }: { post: Squa
   const ago = postedAgo(post.createdAt, Date.now());
   const toggle = () => {
     haptic.tap();
-    like.mutate({ id: post.id, liked: !post.liked }, { onError: () => toast("That didn’t save. Check your connection.", "error") });
+    like.mutate({ id: post.id, liked: !post.liked }, { onError: () => toast(t("errors:squad.postCard.thatDidnTSaveCheck"), "error") });
   };
   const head = (
     <>
@@ -131,28 +132,28 @@ export function PostCard({ post, onOpen, onGone, together = null }: { post: Squa
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <Avatar name={post.firstName} username={post.username} path={post.avatarPath} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{post.userId === me ? "You" : post.firstName}</Text>
+          <Text variant="bodyStrong" numberOfLines={large ? 2 : 1}>{post.userId === me ? t("screens:squad.postCard.you") : post.firstName}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             {post.visibility === "private" ? <Lock size={13} color={c.textMuted} /> : null}
-            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{post.visibility === "private" ? `Only you · ${ago}` : post.visibility === "groups" ? `Groups · ${ago}` : ago}</Text>
+            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>{post.visibility === "private" ? t("screens:squad.postCard.onlyYou", { ago }) : post.visibility === "groups" ? t("screens:squad.postCard.groups", { ago }) : ago}</Text>
           </View>
         </View>
-        <IconButton icon={<Ellipsis size={20} color={c.textMuted} />} label="Post options" variant="plain" onPress={() => menu(post, onGone)} />
+        <IconButton icon={<Ellipsis size={20} color={c.textMuted} />} label={t("screens:squad.postCard.postOptions")} variant="plain" onPress={() => menu(post, onGone)} />
       </View>
       {onOpen ? (
-        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={post.title} accessibilityHint="Opens the full workout" style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.7 }]}>{head}</Pressable>
+        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={post.title} accessibilityHint={t("screens:squad.postCard.opensTheFullWorkout")} style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.7 }]}>{head}</Pressable>
       ) : head}
       <Photos post={post} />
       <Muscles muscles={post.workout.muscles} />
       {likes ? <Text variant="caption" tone="muted">{likes}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={post.liked ? "Unlike" : "Like"} accessibilityState={{ selected: post.liked }} style={({ pressed }) => ({ minHeight: touch, flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: post.liked ? c.accentSoft : c.surface2, opacity: pressed ? 0.7 : 1 })}>
+        <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={post.liked ? t("screens:squad.postCard.unlike") : t("screens:squad.postCard.like")} accessibilityState={{ selected: post.liked }} style={({ pressed }) => ({ minHeight: touch, flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: post.liked ? c.accentSoft : c.surface2, opacity: pressed ? 0.7 : 1 })}>
           <Heart size={20} color={post.liked ? c.accentText : c.text} fill={post.liked ? c.accentText : "transparent"} />
-          <Text variant="label" tone={post.liked ? "accent" : "default"}>{post.liked ? "Liked" : "Like"}</Text>
+          <Text variant="label" tone={post.liked ? "accent" : "default"}>{post.liked ? t("screens:squad.postCard.liked") : t("screens:squad.postCard.like")}</Text>
         </Pressable>
-        <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={post.comments === 1 ? "1 comment" : `${post.comments} comments`} style={({ pressed }) => ({ minHeight: touch, flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.surface2, opacity: pressed ? 0.7 : 1 })}>
+        <Pressable onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={t("screens:squad.postCard.n1Comment", { count: post.comments })} style={({ pressed }) => ({ minHeight: touch, flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.surface2, opacity: pressed ? 0.7 : 1 })}>
           <MessageCircle size={20} color={c.text} />
-          <Text variant="label">{post.comments ? (post.comments === 1 ? "1 comment" : `${post.comments} comments`) : "Comment"}</Text>
+          <Text variant="label">{post.comments ? (t("screens:squad.postCard.n1Comment", { count: post.comments })) : t("screens:squad.postCard.comment")}</Text>
         </Pressable>
       </View>
     </Card>

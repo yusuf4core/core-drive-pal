@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { EVENT_GOAL_INFO, type GoalPlanState } from "@4core/core/goal-plans";
 import { PHASE_LABELS, shortDate, weeksText, type PhaseBlock } from "@4core/core/goal-phases";
 import { recommendedPlan } from "@4core/core/plan-editor";
@@ -11,7 +12,7 @@ import { Button, Card, radius, space, Text, useColours, useToast } from "@/ui";
 export function PhaseBar({ blocks, current }: { blocks: PhaseBlock[]; current: PhaseBlock["phase"] | null }) {
   const c = useColours();
   return (
-    <View style={{ gap: space.sm }} accessible accessibilityLabel={`${blocks.map((b) => `${PHASE_LABELS[b.phase]}, ${weeksText(b.weeks)}`).join(". ")}. ${weeksText(blocks.reduce((n, b) => n + b.left, 0))} left of ${blocks.reduce((n, b) => n + b.weeks, 0)}.`}>
+    <View style={{ gap: space.sm }} accessible accessibilityLabel={t("screens:train.eventPlanCard.leftOf", { map: blocks.map((b) => t("plan:goalPhases.phaseWeeks", { phase: PHASE_LABELS[b.phase], weeksText: weeksText(b.weeks) })).join(". "), weeksText: weeksText(blocks.reduce((n, b) => n + b.left, 0)), reduce: blocks.reduce((n, b) => n + b.weeks, 0) })}>
       <View style={{ flexDirection: "row", gap: space.xs }}>
         {blocks.map((b) => (
           <View key={b.phase} style={{ flex: b.weeks, flexDirection: "row", gap: 2, borderRadius: radius.pill, overflow: "hidden" }}>
@@ -23,7 +24,7 @@ export function PhaseBar({ blocks, current }: { blocks: PhaseBlock[]; current: P
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs }}>
         {blocks.map((b) => (
-          <Text key={b.phase} variant="caption" style={{ color: b.phase === current ? c.accentText : c.textMuted }}>{PHASE_LABELS[b.phase]} {b.weeks}</Text>
+          <Text key={b.phase} variant="caption" style={{ color: b.phase === current ? c.accentText : c.textMuted }}>{t("plan:goalPhases.phaseWeeksShort", { phase: PHASE_LABELS[b.phase], weeks: b.weeks })}</Text>
         ))}
       </View>
     </View>
@@ -40,27 +41,27 @@ export function EventPlanCard({ state }: { state: GoalPlanState }) {
   const activate = useActivatePlan();
   const back = () =>
     recommended
-      ? activate.mutate(recommended.planId, { onSuccess: () => toast(`Back on ${recommended.name}.`), onError: () => toast("Could not switch. Check your connection.", "error") })
+      ? activate.mutate(recommended.planId, { onSuccess: () => toast(t("screens:train.eventPlanCard.backOn", { name: recommended.name })), onError: () => toast(t("errors:train.eventPlanCard.couldNotSwitchCheckYour"), "error") })
       : router.push("/plan");
   return (
     <Card style={{ gap: space.md }}>
-      <SectionLabel right={<Text variant="caption" tone="muted">{info.eventWord}, {shortDate(state.config.eventDate)}</Text>}>Your event</SectionLabel>
+      <SectionLabel right={<Text variant="caption" tone="muted">{info.eventWord}, {shortDate(state.config.eventDate)}</Text>}>{t("screens:train.eventPlanCard.yourEvent")}</SectionLabel>
       <View style={{ gap: space.xs }}>
         <Text variant="heading">{info.name}</Text>
         <Text variant="bodyStrong" tone="accent">{state.line}</Text>
-        <Text tone="muted">{state.finished ? "Well done. Rest up, then pick what is next." : state.light ? "A lighter week, so the work sinks in." : state.phaseText}</Text>
+        <Text tone="muted">{state.finished ? t("screens:train.eventPlanCard.wellDoneRestUpThen") : state.light ? t("screens:train.eventPlanCard.aLighterWeekSoThe") : state.phaseText}</Text>
       </View>
       <PhaseBar blocks={state.blocks} current={state.finished ? null : state.phase} />
       {state.adjustment ? (
         <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.inner, padding: space.md, gap: space.xxs }}>
-          <Text variant="bodyStrong">Plan adjusted</Text>
+          <Text variant="bodyStrong">{t("screens:train.eventPlanCard.planAdjusted")}</Text>
           <Text>{state.adjustment}</Text>
         </View>
       ) : null}
       <View style={{ gap: space.sm }}>
-        {state.config.goal === "functional-fitness" ? <Button label="Benchmarks" variant="secondary" onPress={() => router.push("/plan/benchmarks")} /> : null}
-        <Button label={state.finished ? "Pick your next event" : "Change your event"} variant="secondary" onPress={() => router.push("/plan/event")} />
-        <Button label="Back to recommended plan" variant={state.finished ? "primary" : "ghost"} loading={activate.isPending} onPress={back} />
+        {state.config.goal === "functional-fitness" ? <Button label={t("screens:train.eventPlanCard.benchmarks")} variant="secondary" onPress={() => router.push("/plan/benchmarks")} /> : null}
+        <Button label={state.finished ? t("screens:train.eventPlanCard.pickYourNextEvent") : t("screens:train.eventPlanCard.changeYourEvent")} variant="secondary" onPress={() => router.push("/plan/event")} />
+        <Button label={t("screens:train.eventPlanCard.backToRecommendedPlan")} variant={state.finished ? "primary" : "ghost"} loading={activate.isPending} onPress={back} />
       </View>
     </Card>
   );

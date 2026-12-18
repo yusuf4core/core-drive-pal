@@ -6,6 +6,7 @@ import type { ProgrammeDay } from "@4core/core/programmes";
 import { unwrap, type Db } from "./client";
 import { TRY_AGAIN } from "./squad-call";
 import type { Json } from "./database.types";
+import { t } from "@4core/core/i18n";
 
 export type TogetherMember = LiveMember & {
   avatarPath: string | null;
@@ -37,7 +38,7 @@ export type TogetherResult = { ok: true; id: string } | { ok: false; reason: str
 function refused(error: { message: string; code?: string } | null): string | null {
   if (!error) return null;
   const why = joinRefusalFrom(error.message);
-  return why ? JOIN_REFUSAL_TEXT[why] : TRY_AGAIN;
+  return why ? JOIN_REFUSAL_TEXT[why] : TRY_AGAIN();
 }
 
 /** Starts a session. The code comes back for the QR code and to read out. */
@@ -48,7 +49,7 @@ export async function startTogether(
   const { data, error } = await db.rpc("start_together", { what: input.activity, rest: input.sharedRest, follow_day: (input.follow ?? null) as unknown as Json });
   const reason = refused(error);
   const row = data?.[0];
-  return reason || !row ? { ok: false, reason: reason ?? TRY_AGAIN } : { ok: true, id: row.id, code: row.code };
+  return reason || !row ? { ok: false, reason: reason ?? TRY_AGAIN() } : { ok: true, id: row.id, code: row.code };
 }
 
 /** Joins with a code, scanned or typed, as the activity the member picked. */
@@ -108,7 +109,7 @@ const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 export async function togetherMembers(db: Db, sessionId: string): Promise<TogetherMember[]> {
   return unwrap(await db.rpc("together_session", { s: sessionId })).map((r) => ({
     userId: r.user_id,
-    firstName: r.first_name ?? "Member",
+    firstName: r.first_name ?? t("common:people.member"),
     avatarPath: r.avatar,
     activity: r.activity,
     me: r.me,
@@ -132,7 +133,7 @@ export async function myTogether(db: Db): Promise<TogetherOpen[]> {
   return unwrap(await db.rpc("my_together")).map((r) => ({
     id: r.session_id,
     code: r.code,
-    hostName: r.host_name ?? "A friend",
+    hostName: r.host_name ?? t("common:people.aFriend"),
     invited: r.invited,
     follow: (r.follow as unknown as ProgrammeDay | null) ?? null,
     sharedRest: r.shared_rest,

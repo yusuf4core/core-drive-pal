@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { router } from "expo-router";
 import { useCallback } from "react";
@@ -14,9 +15,9 @@ export function useBeginWorkout() {
   return useCallback(
     (day: ProgrammeDay, programmeId: string) => {
       if (live) {
-        Alert.alert("Workout in progress", `Finish or discard ${live.title} first.`, [
-          { text: "Cancel", style: "cancel" },
-          { text: "Resume", onPress: () => router.push("/logger") },
+        Alert.alert(t("screens:train.useBeginWorkout.workoutInProgress"), t("screens:train.useBeginWorkout.finishOrDiscardFirst", { title: live.title }), [
+          { text: t("screens:train.useBeginWorkout.cancel"), style: "cancel" },
+          { text: t("screens:train.useBeginWorkout.resume"), onPress: () => router.push("/logger") },
         ]);
         return;
       }

@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
 import { mealTotals, savedMealFrom, slotEntries, slotLabel, suggestMealName, type Slot } from "@4core/core/fuel";
 import { router, useLocalSearchParams } from "expo-router";
@@ -20,8 +21,8 @@ export default function SaveMealSheet() {
   const meal = savedMealFrom(name, entries, slot);
   const t = mealTotals(entries);
   return (
-    <SheetScreen title="Save as a meal" subtitle={`${slotLabel(slot)} · ${entries.length} ${entries.length === 1 ? "item" : "items"} · ${fmt.energy(t.kcal)}`} footer={<Button label="Save meal" disabled={!meal} onPress={() => { if (meal) { actions.saveMeal(meal); router.back(); } }} />}>
-      <TextField label="Meal name" value={name} onChangeText={setName} autoFocus selectTextOnFocus returnKeyType="done" error={!name.trim() ? "Add a name" : null} />
+    <SheetScreen title={tx("screens:log.saveMeal.saveAsAMeal")} subtitle={tx("screens:log.saveMeal.item", { count: entries.length, slotLabel: slotLabel(slot), energy: fmt.energy(t.kcal) })} footer={<Button label={tx("screens:log.saveMeal.saveMeal")} disabled={!meal} onPress={() => { if (meal) { actions.saveMeal(meal); router.back(); } }} />}>
+      <TextField label={tx("screens:log.saveMeal.mealName")} value={name} onChangeText={setName} autoFocus selectTextOnFocus returnKeyType="done" error={!name.trim() ? tx("screens:log.saveMeal.addAName") : null} />
       <Text tone="muted">{entries.map((e) => e.name).join(", ")}</Text>
     </SheetScreen>
   );

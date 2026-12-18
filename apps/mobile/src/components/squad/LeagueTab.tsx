@@ -1,5 +1,7 @@
+import { t } from "@/lib/i18n";
+import { Trans } from "react-i18next";
 import type { LeagueMember, MyLeague } from "@4core/api";
-import { LEAGUE_TIERS, type LeagueTier } from "@4core/core/game";
+import { LEAGUE_TIERS, type LeagueTier, leagueTierName } from "@4core/core/game";
 import { cutLines, freshResult, leagueEndsText, leagueNow, leagueResultText, placeText, sharedPlaces, spokenPlace, tierAfter, zoneAt, type LeagueZone, type Place } from "@4core/core/league-week";
 import { router, useIsFocused } from "expo-router";
 import { ArrowDown, ArrowUp, Share2, Trophy } from "lucide-react-native";
@@ -15,6 +17,7 @@ import { useReduceMotion } from "@/lib/motion";
 import { Button, Card, EmptyState, radius, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { Avatar } from "./Avatar";
 import { LeagueSkeleton } from "../Skeletons";
+import { locale } from "@4core/core/i18n";
 
 export function LeagueTab() {
   const c = useColours();
@@ -25,7 +28,7 @@ export function LeagueTab() {
   const update = useUpdateSettings();
   const game = useGameState().data;
   if (settings && !settings.leagues) {
-    return <EmptyState icon={<Trophy size={40} color={c.accentText} />} title="Leagues are off" body="Turn them on to join a weekly league with members at your level." action={{ label: "Turn on leagues", onPress: () => update.mutate({ leagues: true }, { onError: () => toast("Could not save. Check your connection.", "error") }) }} />;
+    return <EmptyState icon={<Trophy size={40} color={c.accentText} />} title={t("screens:squad.leagueTab.leaguesAreOff")} body={t("screens:squad.leagueTab.turnThemOnToJoin")} action={{ label: t("screens:squad.leagueTab.turnOnLeagues"), onPress: () => update.mutate({ leagues: true }, { onError: () => toast(t("errors:squad.leagueTab.couldNotSaveCheckYour"), "error") }) }} />;
   }
   const now = Date.now();
   const mine = leagueNow({ gameTier: game?.league_tier ?? "Bronze", league: league.data, last, nowMs: now });
@@ -36,16 +39,16 @@ export function LeagueTab() {
       {/* No badge until the league is known, so the wrong one never flashes. */}
       {game || mine.league ? <Header tier={mine.tier} league={mine.league} now={now} /> : null}
       {mine.league ? <Table league={mine.league} /> : league.isPending ? <LeagueSkeleton /> : league.isError ? (
-        <EmptyState title="Could not load your league" body="Check your connection." action={{ label: "Try again", onPress: () => void league.refetch() }} />
+        <EmptyState title={t("screens:squad.leagueTab.couldNotLoadYourLeague")} body={t("screens:squad.leagueTab.checkYourConnection")} action={{ label: t("screens:squad.leagueTab.tryAgain"), onPress: () => void league.refetch() }} />
       ) : (
-        <EmptyState title="Earn XP to join this week" body="Log a meal or finish a workout, and you’re in. It starts again every Monday." />
+        <EmptyState title={t("screens:squad.leagueTab.earnXpToJoinThis")} body={t("screens:squad.leagueTab.logAMealOrFinish")} />
       )}
       {text ? (
         <Card style={{ gap: space.xs, padding: space.lg }}>
-          <Text variant="label" tone="muted">Last week</Text>
+          <Text variant="label" tone="muted">{t("screens:squad.leagueTab.lastWeek")}</Text>
           <Text variant="heading">{text.title}</Text>
           <Text tone="muted">{text.body}</Text>
-          <Button label="Share" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={() => router.push("/share/league")} style={{ marginTop: space.sm, alignSelf: "flex-start" }} />
+          <Button label={t("screens:squad.leagueTab.share")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={() => router.push("/share/league")} style={{ marginTop: space.sm, alignSelf: "flex-start" }} />
         </Card>
       ) : null}
       <HowLink topic="leagues" centred />
@@ -63,13 +66,13 @@ function Header({ tier, league, now }: { tier: LeagueTier; league: MyLeague | nu
   return (
     <Card style={{ alignItems: "center", gap: space.sm, borderRadius: radius.hero, backgroundColor: look.soft }}>
       <LeagueBadge tier={tier} size={128} sheen />
-      <Text variant="display" align="center" accessibilityRole="header">{tier} league</Text>
+      <Text variant="display" align="center" accessibilityRole="header">{t("screens:squad.leagueTab.league", { tier: leagueTierName(tier) })}</Text>
       {league ? <Text variant="label" align="center" style={{ color: look.text }}>{leagueEndsText(league.endsAt, now)}</Text> : null}
       {place && league ? (
-        <View accessible accessibilityLabel={`You’re ${spokenPlace(place).toLowerCase()} of ${league.size}`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: space.xs, marginTop: space.xs, paddingHorizontal: space.xl, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: c.surface }}>
+        <View accessible accessibilityLabel={t("screens:squad.leagueTab.youReOf", { spokenPlace: spokenPlace(place).toLowerCase(), league: league.size })} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: space.xs, marginTop: space.xs, paddingHorizontal: space.xl, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: c.surface }}>
           {/* One line of text, so the spaces grow with the text size. */}
           <Text tone="muted" align="center">
-            Your place <Text variant="heading">{placeText(place)}</Text> of {league.size}
+            <Trans i18nKey="screens:squad.leagueTab.yourPlaceOf" values={{ place: placeText(place), size: league.size }} components={{ b: <Text variant="heading" /> }} />
           </Text>
         </View>
       ) : null}
@@ -111,7 +114,7 @@ function Table({ league }: { league: MyLeague }) {
 function ZoneLine({ text, colour, ground, tier, up = false }: { text: string; colour: string; ground: string; tier: LeagueTier | null; up?: boolean }) {
   const Arrow = up ? ArrowUp : ArrowDown;
   return (
-    <View accessible accessibilityLabel={tier ? `${text} to ${tier}` : text} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: ground, borderTopWidth: up ? 0 : 2, borderTopColor: colour }}>
+    <View accessible accessibilityLabel={tier ? t("screens:squad.leagueTab.to", { text, tier: leagueTierName(tier) }) : text} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: ground, borderTopWidth: up ? 0 : 2, borderTopColor: colour }}>
       <Arrow size={18} strokeWidth={2.5} color={colour} />
       <Text variant="label" style={{ color: colour, flex: 1 }}>{text}</Text>
       {tier ? <LeagueBadge tier={tier} size={26} /> : null}
@@ -123,16 +126,16 @@ function Row({ m, place, zone, ground, colour, last }: { m: LeagueMember; place:
   const c = useColours();
   const large = useWindowDimensions().fontScale >= 1.35;
   const known = m.firstName ?? m.username;
-  const name = m.isMe ? "You" : (known ?? "Member");
+  const name = m.isMe ? t("common:people.you") : (known ?? t("common:people.member"));
   const open = m.isFriend && m.userId ? m.userId : null;
-  const xp = <Text variant="data">{m.weeklyXp.toLocaleString("en-GB")} XP</Text>;
+  const xp = <Text variant="data">{t("screens:squad.leagueTab.xp", { weeklyXp: m.weeklyXp.toLocaleString(locale()) })}</Text>;
   return (
     <Pressable
       onPress={open ? () => router.push({ pathname: "/squad/member/[id]", params: { id: open } }) : undefined}
       disabled={!open}
       accessible
       accessibilityRole={open ? "button" : undefined}
-      accessibilityLabel={`${spokenPlace(place)}. ${name}, ${m.weeklyXp} XP${zone === "up" ? ", moving up" : zone === "down" ? ", moving down" : ""}`}
+      accessibilityLabel={(zone === "up" ? t("screens:squad.leagueTab.xp2MovingUp", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }) : zone === "down" ? t("screens:squad.leagueTab.xp2MovingDown", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }) : t("screens:squad.leagueTab.xp2None", { spokenPlace: spokenPlace(place), name, weeklyXp: m.weeklyXp }))}
       style={({ pressed }) => ({ backgroundColor: ground ?? c.surface, borderBottomWidth: last && colour ? 2 : 0, borderBottomColor: colour ?? "transparent", paddingHorizontal: space.sm, paddingVertical: space.xxs, opacity: pressed ? 0.7 : 1 })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.inner, borderWidth: 2, borderColor: m.isMe ? c.accentText : "transparent", backgroundColor: m.isMe ? c.surface : "transparent" }}>

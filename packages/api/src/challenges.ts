@@ -3,6 +3,7 @@
 import type { ChallengeId } from "@4core/core/challenges";
 import { unwrap, unwrapMaybe, type Db } from "./client";
 import { said } from "./squad-call";
+import { t } from "@4core/core/i18n";
 
 export type ChallengePerson = { id: string; firstName: string; avatarPath: string | null; progress: number; finishedAt: number | null; me: boolean };
 export type ChallengeSummary = {
@@ -17,7 +18,7 @@ export async function listChallenges(db: Db): Promise<ChallengeSummary[]> {
     id: r.id, challenge: r.challenge as ChallengeId, groupId: r.group_id, groupName: r.group_name, startsOn: r.starts_on, endsOn: r.ends_on,
     status: r.status as ChallengeSummary["status"], progress: r.progress, finishedAt: r.finished_at ? Date.parse(r.finished_at) : null,
     people: (r.people as Array<{ id: string; firstName: string | null; avatarPath: string | null; progress: number; finishedAt: string | null; me: boolean }>).map((p) => ({
-      id: p.id, firstName: p.firstName ?? "Member", avatarPath: p.avatarPath, progress: p.progress, finishedAt: p.finishedAt ? Date.parse(p.finishedAt) : null, me: p.me,
+      id: p.id, firstName: p.firstName ?? t("common:people.member"), avatarPath: p.avatarPath, progress: p.progress, finishedAt: p.finishedAt ? Date.parse(p.finishedAt) : null, me: p.me,
     })),
   }));
 }

@@ -1,15 +1,15 @@
+import { t } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
 import { dayLabel, draftsFromEntries, pastMeals, SLOTS, type Slot } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { useLocalSearchParams } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLog } from "@/data/fuel";
 import { openConfirm } from "@/lib/log-draft";
 import { useFormat } from "@/lib/units";
-import { radius, SegmentedControl, space, Text, useColours } from "@/ui";
+import { ChevronRight, radius, SegmentedControl, space, Text, useColours } from "@/ui";
 
 /** Copy any past meal into a slot today. Opens the confirm sheet so each item can be changed first. */
 export default function CopySheet() {
@@ -22,9 +22,9 @@ export default function CopySheet() {
   const meals = useMemo(() => pastMeals(food.data ?? [], today), [food.data, today]);
   const label = SLOTS.find((s) => s.id === slot)?.label ?? "";
   return (
-    <SheetScreen title={`Copy to ${label}`} subtitle="Pick any meal from the last two weeks.">
+    <SheetScreen title={t("screens:log.copy.copyTo", { label })} subtitle={t("screens:log.copy.pickAnyMealFromThe")}>
       <SegmentedControl options={SLOTS.map((s) => ({ value: s.id, label: s.label }))} value={slot} onChange={setSlot} />
-      {meals.length === 0 ? <Text tone="muted">Nothing logged in the last two weeks yet.</Text> : null}
+      {meals.length === 0 ? <Text tone="muted">{t("screens:log.copy.nothingLoggedInTheLast")}</Text> : null}
       {meals.map((m) => (
         <Pressable
           key={`${m.date}-${m.slot}`}
@@ -36,7 +36,7 @@ export default function CopySheet() {
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="label" tone="muted">{dayLabel(m.date, today)} · {m.label}</Text>
             <Text variant="bodyStrong" numberOfLines={2}>{m.entries.map((e) => e.name).join(", ")}</Text>
-            <Text variant="caption" tone="muted">{fmt.energy(m.kcal)} · {fmtInt(m.protein)} g protein</Text>
+            <Text variant="caption" tone="muted">{t("screens:log.copy.gProtein", { energy: fmt.energy(m.kcal), protein: fmtInt(m.protein) })}</Text>
           </View>
           <ChevronRight size={18} color={c.textMuted} />
         </Pressable>

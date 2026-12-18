@@ -1,4 +1,5 @@
 // Share last week's league: the badge and what happened.
+import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { freshResult } from "@4core/core/league-week";
 import { leagueShare, SHARE_SIZES, shareFileName, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
@@ -11,6 +12,7 @@ import { useCardExport } from "@/components/share/useCardExport";
 import { useProfile } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
 import { EmptyState, radius, SegmentedControl, space, useColours, useScheme } from "@/ui";
+import { leagueTierName } from "@4core/core/game";
 
 export default function ShareLeague() {
   const c = useColours();
@@ -23,20 +25,20 @@ export default function ShareLeague() {
   const result = freshResult(last.data, Date.now());
   const words = result ? leagueShare(result, { firstName: profile?.first_name, age: ageOn(profile?.date_of_birth, Date.now()) }) : null;
   const { buttons, picture } = useCardExport(
-    words && { id: `league-${words.tier}-${style}`, sceneAt: (at) => leagueScene(words, { style, size: at }), size, style, fileName: shareFileName(`${words.tier} league`, "summary"), body: "male" },
+    words && { id: `league-${words.tier}-${style}`, sceneAt: (at) => leagueScene(words, { style, size: at }), size, style, fileName: shareFileName(t("screens:share.league.league", { tier: leagueTierName(words.tier) }), "summary"), body: "male" },
   );
-  if (!words) return <SheetScreen title="Share league">{last.isPending ? null : <EmptyState title="No result to share" body="Your next one is on Monday." />}</SheetScreen>;
+  if (!words) return <SheetScreen title={t("screens:share.league.shareLeague")}>{last.isPending ? null : <EmptyState title={t("screens:share.league.noResultToShare")} body={t("screens:share.league.yourNextOneIsOn")} />}</SheetScreen>;
   const frame = SHARE_SIZES[size];
   const height = Math.min(window.height * 0.52, (window.width - space.xl * 4) * (frame.height / frame.width));
   const width = height * (frame.width / frame.height);
   return (
-    <SheetScreen title="Share league" footer={buttons}>
+    <SheetScreen title={t("screens:share.league.shareLeague")} footer={buttons}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
           <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} value={style} onChange={setStyle} />
+          <SegmentedControl options={[{ value: "dark", label: t("screens:share.league.dark") }, { value: "light", label: t("screens:share.league.light") }]} value={style} onChange={setStyle} />
         </View>
       </View>
       <View style={{ alignSelf: "center", width, height, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border }}>

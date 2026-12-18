@@ -1,5 +1,6 @@
 // When a plan's sessions come out well under the length the member chose, say so and why, rather than showing 60
 // chosen and 43 delivered without a word. The engine never pads a session past the weekly sets band. Pure.
+import { t } from "./i18n.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import type { ProgrammeDay } from "./programmes.ts";
 
@@ -21,9 +22,9 @@ export function sessionLengthNote(days: readonly ProgrammeDay[], chosenMinutes: 
   const avg = averageSessionMinutes(days.filter((d) => !isCardioDay(d)));
   if (avg === null || avg > chosenMinutes - SHORT_BY_MINUTES) return null;
   const why = deload
-    ? "This is a lighter week, so there are fewer sets."
-    : "That is enough for the sets each muscle needs this week. More would add tiredness, not growth.";
-  return `Your plan needs about ${avg} min a session, not the ${chosenMinutes} you chose. ${why}`;
+    ? t("plan:sessionLength.thisIsALighterWeek")
+    : t("plan:sessionLength.thatIsEnoughForThe");
+  return t("plan:sessionLength.yourPlanNeedsAboutMin", { avg, chosenMinutes, why });
 }
 
 /** The average strength session a week's plan holds, for “About 45 min (up to 60)”. Runs and rides are left out. */

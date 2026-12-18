@@ -1,6 +1,7 @@
 // “Know your best lifts?”: a weight and reps for each of the main lifts, or for an alternative the member does
 // instead (the swap buttons). Used in onboarding and in Progress. Rules, conversions and checks are in packages/core
 // (LIFT_SWAPS, swapEstimateLine, knownLiftsFromForm).
+import { t as tx } from "@/lib/i18n";
 import { KNOWN_LIFT_HINT, LIFT_SWAPS, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type OnboardingLift } from "@4core/core/muscle-map";
 import { LIFT_LABELS, type StandardLift } from "@4core/core/strength-standards";
 import { ScrollView, View } from "react-native";
@@ -51,19 +52,19 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0 }
         return (
           <View key={lift} style={{ gap: space.xs }}>
             <Text variant="subheading">{LIFT_LABELS[lift]}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={`Do you do ${LIFT_LABELS[lift].toLowerCase()} or something else?`}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={tx("screens:progress.bestLiftsForm.doYouDoOrSomething", { value: LIFT_LABELS[lift].toLowerCase() })}>
               {swaps.map((s) => <Chip key={s.exerciseId} label={s.label} selected={s === chosen} onPress={() => swapTo(lift, s.exerciseId)} />)}
             </ScrollView>
             {hint ? <Text variant="caption" tone="muted">{hint}</Text> : null}
             <View style={{ flexDirection: "row", gap: space.sm }}>
               <View style={{ flex: 3 }}>
-                <TextField label={`Weight (${unit})`} accessibilityLabel={`${chosen.label}, weight in ${unit === "lb" ? "pounds" : "kilograms"}`} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={errors[lift]} {...field(i * 2)} />
+                <TextField label={tx("screens:progress.bestLiftsForm.weight", { unit })} accessibilityLabel={(unit === "lb" ? tx("screens:progress.bestLiftsForm.weightInPounds", { label: chosen.label }) : tx("screens:progress.bestLiftsForm.weightInKilograms", { label: chosen.label }))} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={errors[lift]} {...field(i * 2)} />
               </View>
               <View style={{ flex: 2 }}>
-                <TextField label="Reps" accessibilityLabel={`${chosen.label}, reps`} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder="1 to 10" maxLength={2} {...field(i * 2 + 1)} />
+                <TextField label={tx("screens:progress.bestLiftsForm.reps")} accessibilityLabel={tx("screens:progress.bestLiftsForm.reps2", { label: chosen.label })} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder={tx("screens:progress.bestLiftsForm.n1To10")} maxLength={2} {...field(i * 2 + 1)} />
               </View>
             </View>
-            {chosen.estimate ? <Text variant="caption" tone="muted">{line ?? chosen.estimate} A rough guide, not a test.</Text> : null}
+            {chosen.estimate ? <Text variant="caption" tone="muted">{tx("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: line ?? chosen.estimate })}</Text> : null}
           </View>
         );
       })}

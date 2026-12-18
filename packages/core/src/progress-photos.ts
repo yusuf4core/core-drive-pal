@@ -1,17 +1,18 @@
 // Progress photos: front, side and back poses, grouped by day, compared with bodyweight and key lifts underneath,
 // and a monthly reminder. Copy talks about consistency and numbers, never appearance.
+import { t, translatedLabels } from "./i18n.ts";
 import { bestLifts, type MapSet } from "./muscle-map.ts";
 import type { Sex } from "./goals.ts";
 import type { StandardLift } from "./strength-standards.ts";
 
 export const POSES = ["front", "side", "back"] as const;
 export type Pose = (typeof POSES)[number];
-export const POSE_LABELS: Record<Pose, string> = { front: "Front", side: "Side", back: "Back" };
+export const POSE_LABELS: Record<Pose, string> = translatedLabels(POSES, "train:progressPhotos.poses");
 /** How to line the photo up with the outline. About position only. */
 export const POSE_HINTS: Record<Pose, string> = {
-  front: "Face the camera. Feet hip width, arms a little away from your sides.",
-  side: "Turn to your right. Arms by your sides, look straight ahead.",
-  back: "Face away. Feet hip width, arms a little away from your sides.",
+  get front() { return t("train:progressPhotos.faceTheCameraFeetHip"); },
+  get side() { return t("train:progressPhotos.turnToYourRightArms"); },
+  get back() { return t("train:progressPhotos.faceAwayFeetHipWidth"); },
 };
 
 export type ProgressPhoto = { id: string; takenOn: string; pose: Pose; storagePath: string | null; localOnly: boolean; bodyweightKg: number | null };
@@ -54,16 +55,16 @@ export type CompareRow = { label: string; before: string; after: string; change:
 
 /** One line for a row: both values, or the one there is and which side has none. */
 function compareLine(before: number | null, after: number | null): string {
-  if (before !== null && after !== null) return `${kg(before)} to ${kg(after)}`;
-  if (after !== null) return `${kg(after)}. No earlier entry`;
-  return before !== null ? `${kg(before)}. No later entry` : "Not logged";
+  if (before !== null && after !== null) return t("train:progressPhotos.to", { kg: kg(before), kg2: kg(after) });
+  if (after !== null) return t("train:progressPhotos.noEarlierEntry", { kg: kg(after) });
+  return before !== null ? t("train:progressPhotos.noLaterEntry", { kg: kg(before) }) : t("train:progressPhotos.notLogged");
 }
 
-const kg = (n: number) => `${Math.round(n * 10) / 10} kg`;
+const kg = (n: number) => t("train:progressPhotos.kg", { value: Math.round(n * 10) / 10 });
 const change = (a: number | null, b: number | null) => {
   if (a === null || b === null) return "";
   const d = Math.round((b - a) * 10) / 10;
-  return d === 0 ? "No change" : `${d > 0 ? "+" : "−"}${Math.abs(d)} kg`;
+  return d === 0 ? t("train:progressPhotos.noChange") : t("train:progressPhotos.kg2", { value: d > 0 ? "+" : "−", d: Math.abs(d) });
 };
 
 /** Numbers under a comparison: bodyweight, then estimated 1RM for squat, bench and deadlift as of each date. */
@@ -71,9 +72,9 @@ export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], w
   const rows: CompareRow[] = [];
   if (before.bodyweightKg !== null || after.bodyweightKg !== null) {
     rows.push({
-      label: "Bodyweight",
-      before: before.bodyweightKg === null ? "Not logged" : kg(before.bodyweightKg),
-      after: after.bodyweightKg === null ? "Not logged" : kg(after.bodyweightKg),
+      label: t("train:progressPhotos.bodyweight"),
+      before: before.bodyweightKg === null ? t("train:progressPhotos.notLogged") : kg(before.bodyweightKg),
+      after: after.bodyweightKg === null ? t("train:progressPhotos.notLogged") : kg(after.bodyweightKg),
       change: change(before.bodyweightKg, after.bodyweightKg),
       line: compareLine(before.bodyweightKg, after.bodyweightKg),
     });
@@ -85,7 +86,7 @@ export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], w
     const x = a.get(lift);
     const y = b.get(lift);
     if (!x && !y) continue;
-    rows.push({ label: `${(x ?? y)!.label}, est. 1RM`, before: x ? kg(x.e1rmKg) : "Not logged", after: y ? kg(y.e1rmKg) : "Not logged", change: change(x?.e1rmKg ?? null, y?.e1rmKg ?? null), line: compareLine(x?.e1rmKg ?? null, y?.e1rmKg ?? null) });
+    rows.push({ label: t("train:progressPhotos.est1rm", { label: (x ?? y)!.label }), before: x ? kg(x.e1rmKg) : t("train:progressPhotos.notLogged"), after: y ? kg(y.e1rmKg) : t("train:progressPhotos.notLogged"), change: change(x?.e1rmKg ?? null, y?.e1rmKg ?? null), line: compareLine(x?.e1rmKg ?? null, y?.e1rmKg ?? null) });
   }
   return rows;
 }
@@ -105,19 +106,19 @@ export function nextReminderDate(lastPhotoDay: string | null, today: string): st
   return next;
 }
 
-export const REMINDER_TITLE = "Progress photos";
-export const REMINDER_BODY = "A month since your last photos. Same poses, same light.";
+export const REMINDER_TITLE = () => t("notifications:progressPhotos.title");
+export const REMINDER_BODY = () => t("notifications:progressPhotos.body");
 
 /** A line about consistency for the photos screen. Never about how someone looks. */
 export function photoStreakText(days: readonly PhotoDay[]): string {
-  if (days.length === 0) return "Take your first set. Front, side and back.";
-  if (days.length === 1) return "1 set so far. Next one in a month.";
-  return `${days.length} sets over ${monthsBetween(days[days.length - 1]!.date, days[0]!.date)}.`;
+  if (days.length === 0) return t("train:progressPhotos.takeYourFirstSetFront");
+  if (days.length === 1) return t("train:progressPhotos.n1SetSoFarNext");
+  return t("train:progressPhotos.setsOver", { days: days.length, monthsBetween: monthsBetween(days[days.length - 1]!.date, days[0]!.date) });
 }
 
 function monthsBetween(a: string, b: string): string {
   const [ya = 0, ma = 0] = a.split("-").map(Number);
   const [yb = 0, mb = 0] = b.split("-").map(Number);
   const n = Math.max(1, (yb - ya) * 12 + (mb - ma));
-  return `${n} ${n === 1 ? "month" : "months"}`;
+  return t("train:progressPhotos.month", { count: n });
 }

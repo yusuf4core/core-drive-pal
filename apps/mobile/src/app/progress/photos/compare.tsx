@@ -1,4 +1,5 @@
 // Compare two days of progress photos, side by side or with a slider, with bodyweight and key lifts underneath.
+import { t } from "@/lib/i18n";
 import { compareRows, defaultComparison, photoDays, POSES, POSE_LABELS, sharedPose, type Pose } from "@4core/core/progress-photos";
 import { Image } from "expo-image";
 import { Stack } from "expo-router";
@@ -8,8 +9,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useMuscleMap, usePhotos, usePhotoSources } from "@/data/progress";
 import { Chip, fixed, radius, SegmentedControl, space, useColours, Text } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
-const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 export default function ComparePhotos() {
   const c = useColours();
@@ -32,12 +34,12 @@ export default function ComparePhotos() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: "Compare" }} />
-      {days.length < 2 ? <Text tone="muted">Take photos on two different days to compare them.</Text> : null}
-      <DayPicker title="Before" days={days.map((d) => d.date)} value={a?.date ?? null} onChange={setBefore} />
-      <DayPicker title="After" days={days.map((d) => d.date)} value={b?.date ?? null} onChange={setAfter} />
+      <Stack.Screen options={{ title: t("screens:progress.photosCompare.compare") }} />
+      {days.length < 2 ? <Text tone="muted">{t("screens:progress.photosCompare.takePhotosOnTwoDifferent")}</Text> : null}
+      <DayPicker title={t("screens:progress.photosCompare.before")} days={days.map((d) => d.date)} value={a?.date ?? null} onChange={setBefore} />
+      <DayPicker title={t("screens:progress.photosCompare.after")} days={days.map((d) => d.date)} value={b?.date ?? null} onChange={setAfter} />
       <SegmentedControl options={POSES.map((p) => ({ value: p, label: POSE_LABELS[p] }))} value={pose ?? wanted} onChange={setWanted} />
-      <SegmentedControl options={[{ value: "side", label: "Side by side" }, { value: "slider", label: "Slider" }]} value={mode} onChange={setMode} />
+      <SegmentedControl options={[{ value: "side", label: t("screens:progress.photosCompare.sideBySide") }, { value: "slider", label: t("screens:progress.photosCompare.slider") }]} value={mode} onChange={setMode} />
       {a && b && pose ? (
         mode === "side" ? (
           <View style={{ flexDirection: "row", gap: space.sm }}>
@@ -52,11 +54,11 @@ export default function ComparePhotos() {
           <Slider before={uriA} after={uriB} labels={[label(a.date), label(b.date)]} />
         )
       ) : a && b ? (
-        <Text tone="muted">These two days have no pose in common.</Text>
+        <Text tone="muted">{t("screens:progress.photosCompare.theseTwoDaysHaveNo")}</Text>
       ) : null}
       {rows.length ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>Underneath</SectionLabel>
+          <SectionLabel>{t("screens:progress.photosCompare.underneath")}</SectionLabel>
           <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
             {rows.map((r) => (
               // Label over values, each free to wrap, so nothing is cut off at any text size.
@@ -90,7 +92,7 @@ function Photo({ uri, label: text }: { uri: string | undefined; label: string })
   const c = useColours();
   return (
     <View style={{ aspectRatio: 3 / 4, borderRadius: radius.inner, overflow: "hidden", backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }}>
-      {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={text} /> : <Text variant="caption" tone="muted">Loading</Text>}
+      {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityLabel={text} /> : <Text variant="caption" tone="muted">{t("screens:progress.photosCompare.loading")}</Text>}
     </View>
   );
 }
@@ -111,7 +113,7 @@ function Slider({ before, after, labels }: { before: string | undefined; after: 
       onResponderMove={(e) => move(e.nativeEvent.locationX)}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel={`Slider between ${labels[0]} and ${labels[1]}`}
+      accessibilityLabel={t("screens:progress.photosCompare.sliderBetweenAnd", { value: labels[0], value2: labels[1] })}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(at * 100) }}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={(e) => setAt((v) => Math.max(0, Math.min(1, v + (e.nativeEvent.actionName === "increment" ? 0.1 : -0.1))))}

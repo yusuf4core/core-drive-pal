@@ -1,4 +1,5 @@
 // The Train tab, as pure rules: this week's sessions, the plan's reasoning and the workout history.
+import { t, locale, translatedLabels, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { isCardioDay } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
@@ -31,7 +32,7 @@ const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "
 /** “Your plan starts tomorrow”, or on a weekday, for a first session on `weekday` (1 Monday to 7 Sunday) next week. */
 export function planStartsLine(now: Date, weekday: number, week: WeekSetting = MONDAY_WEEK): string {
   const gap = 7 - weekPosition(weekdayNumber(now), week.weekStart) + weekPosition(weekday, week.weekStart);
-  return gap === 1 ? "Your plan starts tomorrow" : `Your plan starts on ${WEEKDAY_NAMES[weekday - 1]}`;
+  return t("train:train.yourPlanStartsTomorrow", { count: gap, value: weekdayName(weekday) });
 }
 
 /**
@@ -44,7 +45,7 @@ export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<
   const items = weekSchedule(prog, workouts, now, startedAt, week).filter((i) => i.status !== "before");
   const done = items.filter((i) => i.status === "done").length;
   const total = items.length;
-  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? `${done} of ${total} done` : null, starts: null };
+  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? t("train:train.ofDone", { done, total }) : null, starts: null };
   const at = (label: string) => weekPosition(dayLabelToWeekday(label), week.weekStart);
   const first = [...prog.days].sort((a, b) => at(a.dayLabel) - at(b.dayLabel))[0]!;
   return { items, done, total, label: null, starts: { line: planStartsLine(now, dayLabelToWeekday(first.dayLabel), week), day: first } };
@@ -52,10 +53,10 @@ export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<
 
 /** One line under a session in the week: "8 exercises · 58 min", or "Outdoor · 35 min" for cardio. */
 export function weekItemDetail(day: ProgrammeDay): string {
-  if (isOwnDay(day)) return `Your session · ${day.estMinutes} min`;
-  if (isCardioDay(day)) return `Outdoor · ${day.estMinutes} min`;
+  if (isOwnDay(day)) return t("train:train.yourSessionMin", { estMinutes: day.estMinutes });
+  if (isCardioDay(day)) return t("train:train.outdoorMin", { estMinutes: day.estMinutes });
   const n = day.exercises.length;
-  return [n ? `${n} ${n === 1 ? "exercise" : "exercises"}` : null, day.estMinutes > 0 ? `${day.estMinutes} min` : null].filter(Boolean).join(" · ");
+  return [n ? t("train:train.exercise", { count: n }) : null, day.estMinutes > 0 ? t("train:train.min", { estMinutes: day.estMinutes }) : null].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- Why this plan
@@ -78,10 +79,10 @@ export type PlanReasoning = {
   disclaimer: string;
 };
 
-export const MUSCLE_LABEL: Record<PlanMuscle, string> = {
-  chest: "Chest", back: "Back", shoulders: "Shoulders", biceps: "Biceps", triceps: "Triceps",
-  quads: "Quads", hamstrings: "Hamstrings", glutes: "Glutes", calves: "Calves", core: "Abs",
-};
+export const MUSCLE_LABEL: Record<PlanMuscle, string> = translatedLabels(
+  ["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "glutes", "calves", "core"],
+  "train:train.muscles",
+);
 
 /** "Why this plan": the split and why, weekly sets per muscle, the training rules and the research behind them. */
 export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "deloadEvery" | "days" | "summary">, opts: { split?: Split | null; details?: PlanDetails | null; age: number; chosenMinutes?: number | null; band?: [number, number] | null }): PlanReasoning {
@@ -92,26 +93,26 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
   const avgMinutes = averageSessionMinutes(strength);
   const chosen = opts.chosenMinutes ? (opts.age > 0 && opts.age < 18 ? Math.min(60, opts.chosenMinutes) : opts.chosenMinutes) : null;
   const band = opts.band ?? opts.details?.targetBand ?? [opts.age < 18 ? 10 : 12, 24];
-  const deload = plan.deloadEvery > 0 ? `Every ${ordinal(plan.deloadEvery)} week is a deload: lighter weights, same reps.` : null;
+  const deload = plan.deloadEvery > 0 ? t("train:train.everyWeekIsADeload", { ordinal: ordinal(plan.deloadEvery) }) : null;
   return {
     splitName: split && split.id !== "auto" ? split.label : plan.name,
-    splitWhy: split?.explanation ?? "Balances your available days and recovery.",
-    days: `${plan.daysPerWeek} ${plan.daysPerWeek === 1 ? "day" : "days"} a week${avgMinutes ? `, about ${avgMinutes} min a session` : ""}.`,
+    splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
+    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: plan.daysPerWeek, avgMinutes }) : t("train:train.dayAWeekNone", { count: plan.daysPerWeek })),
     lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights"),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
     rules: [
-      "Two or more different exercises a week for chest, back, shoulders, quads, hamstrings and glutes. One a session for biceps, triceps, calves and abs.",
-      "20 to 24 working sets a session, 8 exercises at most, heavy compounds first. Mostly 5 to 12 reps.",
-      "Leave 2 reps in reserve on compounds and 1 on isolation work.",
-      "Add reps until every set reaches the top of its range, then add the smallest load and go back to the bottom.",
-      "Rest 2 to 3 minutes on compounds and 1 to 2 on isolation.",
+      t("train:train.twoOrMoreDifferentExercises"),
+      t("train:train.n20To24WorkingSets"),
+      t("train:train.leave2RepsInReserve"),
+      t("train:train.addRepsUntilEverySet"),
+      t("train:train.rest2To3Minutes"),
       ...(deload ? [deload] : []),
     ],
-    youth: opts.age > 0 && opts.age < 18 ? "Under 18: 2 to 3 reps left in reserve, supervised technique, no max-out records, and 60 minutes at most." : null,
+    youth: opts.age > 0 && opts.age < 18 ? t("train:train.under182To3") : null,
     issues: opts.details?.issues ?? [],
     evidence: PLAN_EVIDENCE.map((e) => ({ ...e })),
-    disclaimer: "Research guides the plan. It does not guarantee an individual result. Guidance, not medical advice.",
+    disclaimer: t("train:train.researchGuidesThePlanIt"),
   };
 }
 
@@ -131,7 +132,7 @@ export function workoutDateLabel(date: string, now = new Date()): string {
   if (date === today) return "Today";
   if (date === localKey(y)) return "Yesterday";
   const [yr = 1970, m = 1, d = 1] = date.split("-").map(Number);
-  return new Date(Date.UTC(yr, m - 1, d)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return new Date(Date.UTC(yr, m - 1, d)).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 export type HistoryRow = { id: string; title: string; date: string; detail: string; volume: string | null; prs: string | null; autoFinished: boolean };
@@ -144,16 +145,16 @@ export function historyRows(workouts: WorkoutEntry[], now = new Date()): History
       id: w.id,
       title: w.title,
       date: workoutDateLabel(w.date, now),
-      detail: [workoutDateLabel(w.date, now), `${w.durationMin} min`, setsCountText(w)].filter(Boolean).join(" · "),
-      volume: w.volumeKg > 0 ? `${fmtInt(w.volumeKg)} kg` : null,
-      prs: w.prs.length === 1 ? "1 PR" : w.prs.length > 1 ? `${w.prs.length} PRs` : null,
+      detail: [workoutDateLabel(w.date, now), t("train:train.min2", { durationMin: w.durationMin }), setsCountText(w)].filter(Boolean).join(" · "),
+      volume: w.volumeKg > 0 ? t("train:train.kg", { volumeKg: fmtInt(w.volumeKg) }) : null,
+      prs: w.prs.length === 1 ? t("train:train.n1Pr") : w.prs.length > 1 ? t("train:train.prs", { prs: w.prs.length }) : null,
       autoFinished: w.autoFinished === true,
     }));
 }
 
 function setsCountText(w: WorkoutEntry): string | null {
   const n = w.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done && s.setType !== "warmup").length, 0);
-  return n > 0 ? `${n} ${n === 1 ? "set" : "sets"}` : null;
+  return n > 0 ? t("train:train.set", { count: n }) : null;
 }
 
 // ---------------------------------------------------------------- Plan facts

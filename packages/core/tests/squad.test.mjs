@@ -139,11 +139,11 @@ describe("the words filter", () => {
   });
   test("stars mild words and stops strong ones", () => {
     expect(ok("That was bloody hard, crap sleep")).toMatchObject({ ok: true, text: "That was b***** hard, c*** sleep", masked: true });
-    for (const t of ["fuck this", "what a CUNT", "fuuuuck", "f u c k off", "f.u.c.k", "fu​ck", "sl4g", "kill yourself", "just go die", "I’ll batter you", "you're so ugly", "send me nudes"]) expect([t, ok(t)]).toEqual([t, { ok: false, reason: KEEP_FRIENDLY }]);
+    for (const t of ["fuck this", "what a CUNT", "fuuuuck", "f u c k off", "f.u.c.k", "fu​ck", "sl4g", "kill yourself", "just go die", "I’ll batter you", "you're so ugly", "send me nudes"]) expect([t, ok(t)]).toEqual([t, { ok: false, reason: KEEP_FRIENDLY() }]);
   });
   test("keeps contact details out of under 18s’ posts", () => {
     for (const t of ["text me 07700 900123", "I’m on www.example.com", "find me @sam_lifts", "me@example.com", "snap me: sam"]) {
-      expect([t, ok(t, 17)]).toEqual([t, { ok: false, reason: NO_CONTACT_DETAILS }]);
+      expect([t, ok(t, 17)]).toEqual([t, { ok: false, reason: NO_CONTACT_DETAILS() }]);
       expect(ok(t, 18).ok).toBe(true);
     }
     expect(ok("5 x 5 at 100 kg, 1.5 km row, 12.5 kg", 16).ok).toBe(true);

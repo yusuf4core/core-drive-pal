@@ -1,16 +1,16 @@
 // Training: Advanced mode, rest and warm-ups, plate maths, the music app, and the plan with its answers.
+import { t } from "@/lib/i18n";
 import { ADVANCED_TERMS, type TermId } from "@4core/core/advanced-training";
 import { AUDIO_APPS } from "@4core/core/music-player";
 import { BAR_CHOICES, REST_CHOICES, restLengthText } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { useActivePlan } from "@/data/queries";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { chooseApp, useMusic } from "@/lib/music";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 
 const SHOWN: TermId[] = ["rir", "rpe", "pct1rm", "e1rm", "weekly-sets", "deload", "failure"];
 
@@ -22,7 +22,7 @@ export function pickFrom<T extends string | number>(title: string, options: read
     });
     return;
   }
-  Alert.alert(title, undefined, [...options.map((o) => ({ text: label(o), onPress: () => onPick(o) })), { text: "Cancel", style: "cancel" as const }]);
+  Alert.alert(title, undefined, [...options.map((o) => ({ text: label(o), onPress: () => onPick(o) })), { text: t("screens:settings.training.cancel"), style: "cancel" as const }]);
 }
 
 export default function TrainingSettingsScreen() {
@@ -33,39 +33,39 @@ export default function TrainingSettingsScreen() {
   const plan = useActivePlan().data;
   const unit = prefs.units.weight;
   return (
-    <Screen header={<Header title="Training" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
-      <ListGroup title="Your plan">
-        <ListRow label="Your plans" {...(plan ? { detail: plan.plan.name } : {})} onPress={() => router.push("/plan")} />
-        <ListRow label="Plan answers" detail="Goal, days, session length, equipment, injuries" onPress={() => router.push("/settings/plan-answers")} />
-        <ListRow label="Fine-tune your plan" detail="Session length, best lifts, injuries and skipped questions" onPress={() => router.push("/plan/fine-tune")} />
+    <Screen header={<Header title={t("screens:settings.training.training")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.training.back")} onPress={() => router.back()} />} />}>
+      <ListGroup title={t("screens:settings.training.yourPlan")}>
+        <ListRow label={t("screens:settings.training.yourPlans")} {...(plan ? { detail: plan.plan.name } : {})} onPress={() => router.push("/plan")} />
+        <ListRow label={t("screens:settings.training.planAnswers")} detail={t("screens:settings.training.goalDaysSessionLengthEquipment")} onPress={() => router.push("/settings/plan-answers")} />
+        <ListRow label={t("screens:settings.training.fineTuneYourPlan")} detail={t("screens:settings.training.sessionLengthBestLiftsInjuries")} onPress={() => router.push("/plan/fine-tune")} />
       </ListGroup>
 
-      <ListGroup title="Rest">
-        <ListRow label="Start rest timer after each set" toggle={{ value: prefs.autoStartRest, onChange: (v) => setPrefs({ autoStartRest: v }) }} />
-        <ListRow label="Big lifts" detail="Squats, presses, rows" value={restLengthText(prefs.restCompoundSec)} onPress={() => pickFrom("Rest after big lifts", REST_CHOICES, restLengthText, (v) => setPrefs({ restCompoundSec: v }))} />
-        <ListRow label="Smaller lifts" detail="Curls, raises, extensions" value={restLengthText(prefs.restIsolationSec)} onPress={() => pickFrom("Rest after smaller lifts", REST_CHOICES, restLengthText, (v) => setPrefs({ restIsolationSec: v }))} />
+      <ListGroup title={t("screens:settings.training.rest")}>
+        <ListRow label={t("screens:settings.training.startRestTimerAfterEach")} toggle={{ value: prefs.autoStartRest, onChange: (v) => setPrefs({ autoStartRest: v }) }} />
+        <ListRow label={t("screens:settings.training.bigLifts")} detail={t("screens:settings.training.squatsPressesRows")} value={restLengthText(prefs.restCompoundSec)} onPress={() => pickFrom(t("screens:settings.training.restAfterBigLifts"), REST_CHOICES, restLengthText, (v) => setPrefs({ restCompoundSec: v }))} />
+        <ListRow label={t("screens:settings.training.smallerLifts")} detail={t("screens:settings.training.curlsRaisesExtensions")} value={restLengthText(prefs.restIsolationSec)} onPress={() => pickFrom(t("screens:settings.training.restAfterSmallerLifts"), REST_CHOICES, restLengthText, (v) => setPrefs({ restIsolationSec: v }))} />
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>For exercises you add in a workout. Your plan sets its own rest for each exercise.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.training.forExercisesYouAddIn")}</Text>
 
-      <ListGroup title="Sets">
-        <ListRow label="Warm-up sets" detail="One lighter set before heavy lifts" toggle={{ value: prefs.warmupSets, onChange: (v) => setPrefs({ warmupSets: v }) }} />
-        <ListRow label="Barbell" detail="For the plates on each side" value={`${prefs.barWeight} ${unit}`} onPress={() => pickFrom("Barbell weight", BAR_CHOICES[unit], (b) => `${b} ${unit}`, (b) => setPrefs({ barWeight: b }))} />
+      <ListGroup title={t("screens:settings.training.sets")}>
+        <ListRow label={t("screens:settings.training.warmUpSets")} detail={t("screens:settings.training.oneLighterSetBeforeHeavy")} toggle={{ value: prefs.warmupSets, onChange: (v) => setPrefs({ warmupSets: v }) }} />
+        <ListRow label={t("screens:settings.training.barbell")} detail={t("screens:settings.training.forThePlatesOnEach")} value={`${prefs.barWeight} ${unit}`} onPress={() => pickFrom(t("screens:settings.training.barbellWeight"), BAR_CHOICES[unit], (b) => `${b} ${unit}`, (b) => setPrefs({ barWeight: b }))} />
       </ListGroup>
 
-      <ListGroup title="Music app">
+      <ListGroup title={t("screens:settings.training.musicApp")}>
         {AUDIO_APPS.map((a) => (
           <ListRow key={a.id} label={a.label} selected={music.active === a.id} onPress={() => { haptic.selection(); void chooseApp(a.id); }} />
         ))}
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Opens from the music button in a workout. Spotify and Apple Music can be controlled from 4Core.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.training.opensFromTheMusicButton")}</Text>
       <ListGroup>
-        <ListRow label="Advanced mode" detail="The numbers behind your plan" toggle={{ value: advanced, onChange: (v) => { haptic.selection(); setAdvancedMode(v); } }} />
+        <ListRow label={t("screens:settings.training.advancedMode")} detail={t("screens:settings.training.theNumbersBehindYourPlan")} toggle={{ value: advanced, onChange: (v) => { haptic.selection(); setAdvancedMode(v); } }} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-        {advanced ? "Sessions show these. Tap one to see what it means." : "Off, sessions say how hard to go in plain words, such as “Stop with 2 reps left”."}
+        {advanced ? t("screens:settings.training.sessionsShowTheseTapOne") : t("screens:settings.training.offSessionsSayHowHard")}
       </Text>
       {advanced ? (
-        <ListGroup title="What it shows">
+        <ListGroup title={t("screens:settings.training.whatItShows")}>
           {SHOWN.map((id) => (
             <ListRow key={id} label={ADVANCED_TERMS[id].title} onPress={() => Alert.alert(ADVANCED_TERMS[id].title, ADVANCED_TERMS[id].body)} />
           ))}

@@ -1,4 +1,5 @@
 // The member's units as small formatters for screens. Values are always stored in metric.
+import { t } from "@/lib/i18n";
 import { formatLitres } from "@4core/core/cores";
 import { energyLabel, formatEnergy, formatLiquid, formatWeight, mlToFlOz } from "@4core/core/units";
 import { useMemo } from "react";
@@ -19,7 +20,7 @@ export function useFormat() {
       /** "500 ml", "2.5 L" or "17 fl oz". */
       liquid: (ml: number) => formatLiquid(ml, u.liquid),
       /** Day totals and targets: "2.5 L" or "85 fl oz". */
-      liquidTotal: (ml: number) => (u.liquid === "fl-oz" ? `${Math.round(mlToFlOz(ml))} fl oz` : `${formatLitres(ml)} L`),
+      liquidTotal: (ml: number) => (u.liquid === "fl-oz" ? t("screens:lib.units.flOz", { mlToFlOz: Math.round(mlToFlOz(ml)) }) : `${formatLitres(ml)} L`),
       weight: (kg: number, dp = 1) => formatWeight(kg, u.weight, dp),
     }),
     [u, hidden],

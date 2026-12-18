@@ -1,9 +1,9 @@
 // Account: email, password, how they sign in, their data, and deleting the account.
+import { t } from "@/lib/i18n";
 import { deleteMyAccount } from "@4core/api";
 import type { UserIdentity } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Linking } from "react-native";
 import { deleteLocalPhotos } from "@/data/progress";
@@ -13,10 +13,16 @@ import { spotify } from "@/lib/music/spotify";
 import { haptic } from "@/lib/haptics";
 import { appleAvailable, googleAvailable } from "@/lib/social-sign-in";
 import { db } from "@/lib/supabase";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const DELETE_URL = "https://app.4corefuel.com/delete-account";
-const PROVIDER_LABEL: Record<string, string> = { email: "Email and password", google: "Google", apple: "Apple" };
+const PROVIDER_LABEL: Record<string, string> = {
+  get email() {
+    return t("screens:settings.account.providerEmail");
+  },
+  google: "Google",
+  apple: "Apple",
+};
 
 export default function AccountScreen() {
   const c = useColours();
@@ -32,17 +38,17 @@ export default function AccountScreen() {
   const has = (p: string) => linked.find((i) => i.provider === p);
 
   const unlink = (identity: UserIdentity) => {
-    if (linked.length < 2) return Alert.alert("Can’t unlink", "You need at least one way to sign in.");
-    Alert.alert(`Unlink ${PROVIDER_LABEL[identity.provider] ?? identity.provider}?`, "You can link it again by signing in with it using the same email.", [
-      { text: "Cancel", style: "cancel" },
+    if (linked.length < 2) return Alert.alert(t("screens:settings.account.canTUnlink"), t("screens:settings.account.youNeedAtLeastOne"));
+    Alert.alert(t("screens:settings.account.unlink", { value: PROVIDER_LABEL[identity.provider] ?? identity.provider }), t("screens:settings.account.youCanLinkItAgain"), [
+      { text: t("screens:settings.account.cancel"), style: "cancel" },
       {
-        text: "Unlink",
+        text: t("screens:settings.account.unlink2"),
         style: "destructive",
         onPress: async () => {
           const { error } = await db.auth.unlinkIdentity(identity);
-          if (error) return toast("Could not unlink. Try again.", "error");
+          if (error) return toast(t("errors:settings.account.couldNotUnlinkTryAgain"), "error");
           void client.invalidateQueries({ queryKey: ["identities", uid] });
-          toast("Unlinked.");
+          toast(t("screens:settings.account.unlinked"));
         },
       },
     ]);
@@ -50,7 +56,7 @@ export default function AccountScreen() {
   const provider = (p: "google" | "apple") => {
     const found = has(p);
     if (found) return unlink(found);
-    Alert.alert(`Link ${PROVIDER_LABEL[p]}`, `Sign out, then sign in with ${PROVIDER_LABEL[p]} using ${session?.user.email ?? "this email"}. It links to this account.`);
+    Alert.alert(t("screens:settings.account.link", { value: PROVIDER_LABEL[p] }), t("screens:settings.account.signOutThenSignIn", { value: PROVIDER_LABEL[p], value2: session?.user.email ?? t("screens:settings.account.signOutThenSignInFallback") }));
   };
 
   const exportData = async () => {
@@ -59,7 +65,7 @@ export default function AccountScreen() {
       setLastExport(await shareExport());
       haptic.success();
     } catch (error) {
-      toast(error instanceof Error ? error.message : "That didn’t work. Try again.", "error");
+      toast(error instanceof Error ? error.message : t("errors:settings.account.thatDidnTWorkTry"), "error");
     } finally {
       setExporting(false);
     }
@@ -75,50 +81,49 @@ export default function AccountScreen() {
       haptic.success();
       // The account is gone on the server; this clears the session and cached data on this phone.
       await db.auth.signOut({ scope: "local" });
-      toast("Your account is deleted.");
+      toast(t("screens:settings.account.yourAccountIsDeleted"));
     } catch (error) {
       setBusy(false);
-      toast(error instanceof Error ? error.message : "That didn’t work. Try again.", "error");
+      toast(error instanceof Error ? error.message : t("errors:settings.account.thatDidnTWorkTry"), "error");
     }
   };
 
   const confirm = () => {
     haptic.warning();
     Alert.alert(
-      "Delete your account?",
-      "This deletes your workouts, food logs, body data, progress photos, posts and plans for good. It can’t be undone.\n\nIt doesn’t cancel a subscription. Cancel that in your App Store or Google Play settings.",
+      t("screens:settings.account.deleteYourAccount"),
+      t("screens:settings.account.thisDeletesYourWorkoutsFood"),
       [
-        { text: "Export my data first", onPress: () => void exportData() },
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => void remove() },
+        { text: t("screens:settings.account.exportMyDataFirst"), onPress: () => void exportData() },
+        { text: t("screens:settings.account.cancel"), style: "cancel" },
+        { text: t("screens:settings.account.delete"), style: "destructive", onPress: () => void remove() },
       ],
     );
   };
 
   return (
-    <Screen header={<Header title="Account" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
+    <Screen header={<Header title={t("screens:settings.account.account")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.account.back")} onPress={() => router.back()} />} />}>
       <ListGroup>
-        <ListRow label="Email" value={session?.user.email ?? ""} onPress={() => router.push("/settings/email")} accessibilityHint="Change your email" />
-        <ListRow label={has("email") ? "Change password" : "Set a password"} onPress={() => router.push("/settings/password")} />
+        <ListRow label={t("screens:settings.account.email")} value={session?.user.email ?? ""} onPress={() => router.push("/settings/email")} accessibilityHint={t("screens:settings.account.changeYourEmail")} />
+        <ListRow label={has("email") ? t("screens:settings.account.changePassword") : t("screens:settings.account.setAPassword")} onPress={() => router.push("/settings/password")} />
       </ListGroup>
 
-      <ListGroup title="Sign in with">
-        <ListRow label="Email and password" value={has("email") ? "On" : "Off"} />
-        {googleAvailable || has("google") ? <ListRow label="Google" value={has("google") ? "Linked" : "Not linked"} onPress={() => provider("google")} accessibilityHint={has("google") ? "Unlinks Google" : "How to link Google"} /> : null}
-        {appleAvailable || has("apple") ? <ListRow label="Apple" value={has("apple") ? "Linked" : "Not linked"} onPress={() => provider("apple")} /> : null}
+      <ListGroup title={t("screens:settings.account.signInWith")}>
+        <ListRow label={t("screens:settings.account.emailAndPassword")} value={has("email") ? t("screens:settings.account.on") : t("screens:settings.account.off")} />
+        {googleAvailable || has("google") ? <ListRow label={t("screens:settings.account.google")} value={has("google") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("google")} accessibilityHint={has("google") ? t("screens:settings.account.unlinksGoogle") : t("screens:settings.account.howToLinkGoogle")} /> : null}
+        {appleAvailable || has("apple") ? <ListRow label={t("screens:settings.account.apple")} value={has("apple") ? t("screens:settings.account.linked") : t("screens:settings.account.notLinked")} onPress={() => provider("apple")} /> : null}
       </ListGroup>
 
-      <ListGroup title="Your data">
-        <ListRow label="Export my data" detail={exporting ? "Getting your data" : lastExport ? `Last export: ${lastExport}` : "A file with everything in your account"} onPress={exporting ? undefined : () => void exportData()} />
-        <ListRow label="What happens to your data" onPress={() => void Linking.openURL(DELETE_URL)} />
+      <ListGroup title={t("screens:settings.account.yourData")}>
+        <ListRow label={t("screens:settings.account.exportMyData")} detail={exporting ? t("screens:settings.account.gettingYourData") : lastExport ? t("screens:settings.account.lastExport", { lastExport }) : t("screens:settings.account.aFileWithEverythingIn")} onPress={exporting ? undefined : () => void exportData()} />
+        <ListRow label={t("screens:settings.account.whatHappensToYourData")} onPress={() => void Linking.openURL(DELETE_URL)} />
       </ListGroup>
 
       <ListGroup>
-        <ListRow label={busy ? "Deleting your account" : "Delete account"} destructive onPress={busy ? undefined : confirm} />
+        <ListRow label={busy ? t("screens:settings.account.deletingYourAccount") : t("screens:settings.account.deleteAccount")} destructive onPress={busy ? undefined : confirm} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-        Your account closes straight away and you’re signed out on every device.
-      </Text>
+        {t("screens:settings.account.yourAccountClosesStraightAway")}</Text>
     </Screen>
   );
 }

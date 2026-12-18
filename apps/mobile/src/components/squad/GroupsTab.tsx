@@ -1,3 +1,4 @@
+import { listParts, t } from "@/lib/i18n";
 import type { GroupSummary } from "@4core/api";
 import { groupSize } from "@4core/core/groups";
 import { router } from "expo-router";
@@ -25,20 +26,20 @@ export function GroupsTab() {
   return (
     <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Button label="New group" icon={<Plus size={18} color={c.onAccent} />} style={{ flexGrow: 1 }} onPress={() => router.push("/squad/group/new")} />
-        <Button label="Join with a code" variant="secondary" icon={<Ticket size={18} color={c.text} />} style={{ flexGrow: 1 }} onPress={() => router.push("/squad/group/join")} />
+        <Button label={t("screens:squad.groupsTab.newGroup")} icon={<Plus size={18} color={c.onAccent} />} style={{ flexGrow: 1 }} onPress={() => router.push("/squad/group/new")} />
+        <Button label={t("screens:squad.groupsTab.joinWithACode")} variant="secondary" icon={<Ticket size={18} color={c.text} />} style={{ flexGrow: 1 }} onPress={() => router.push("/squad/group/join")} />
       </View>
       {invites.length ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>Invites</SectionLabel>
+          <SectionLabel>{t("screens:squad.groupsTab.invites")}</SectionLabel>
           {invites.map((g) => <Invite key={g.id} group={g} />)}
         </View>
       ) : null}
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
-          <SectionLabel>Challenges</SectionLabel>
+          <SectionLabel>{t("screens:squad.groupsTab.challenges")}</SectionLabel>
           <Pressable onPress={() => router.push("/squad/challenge/new")} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-            <Text variant="label" tone="accent">Start one</Text>
+            <Text variant="label" tone="accent">{t("screens:squad.groupsTab.startOne")}</Text>
           </Pressable>
         </View>
         {duels.map((x) => <OneOnOneCard key={x.id} item={x} />)}
@@ -46,18 +47,18 @@ export function GroupsTab() {
           <Card style={{ padding: space.lg, gap: space.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <Flag size={18} color={c.accentText} />
-              <Text variant="bodyStrong">A week, a goal, together</Text>
+              <Text variant="bodyStrong">{t("screens:squad.groupsTab.aWeekAGoalTogether")}</Text>
             </View>
-            <Text tone="muted">Start a challenge with a group or a few friends, or take on one friend in a 1v1. Finish it for 20 XP.</Text>
+            <Text tone="muted">{t("screens:squad.groupsTab.startAChallengeWithA")}</Text>
           </Card>
         )}
       </View>
       <View style={{ gap: space.sm }}>
-        <SectionLabel>Your groups</SectionLabel>
+        <SectionLabel>{t("screens:squad.groupsTab.yourGroups")}</SectionLabel>
         {mine.length ? mine.map((g) => <GroupRow key={g.id} group={g} />) : groups.isPending ? null : groups.isError ? (
-          <EmptyState title="Could not load your groups" body="Check your connection." action={{ label: "Try again", onPress: () => void groups.refetch() }} />
+          <EmptyState title={t("screens:squad.groupsTab.couldNotLoadYourGroups")} body={t("screens:squad.groupsTab.checkYourConnection")} action={{ label: t("screens:squad.groupsTab.tryAgain"), onPress: () => void groups.refetch() }} />
         ) : (
-          <EmptyState icon={<Users size={40} color={c.accentText} />} title="No groups yet" body="Make one for your gym, club or friends. Up to 20 people." />
+          <EmptyState icon={<Users size={40} color={c.accentText} />} title={t("screens:squad.groupsTab.noGroupsYet")} body={t("screens:squad.groupsTab.makeOneForYourGym")} />
         )}
       </View>
     </>
@@ -75,15 +76,15 @@ export function GroupDot({ colour, size = 44, name }: { colour: string; size?: n
 function GroupRow({ group: g }: { group: GroupSummary }) {
   const c = useColours();
   return (
-    <Card onPress={() => router.push({ pathname: "/squad/group/[id]", params: { id: g.id } })} accessibilityLabel={`${g.name}, ${groupSize(g.members)} members${g.leaderName ? `, led by ${g.leaderName}` : ""}`} style={{ padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.md }}>
+    <Card onPress={() => router.push({ pathname: "/squad/group/[id]", params: { id: g.id } })} accessibilityLabel={(g.leaderName ? t("screens:squad.groupsTab.membersLedBy", { name: g.name, groupSize: groupSize(g.members), leaderName: g.leaderName }) : t("screens:squad.groupsTab.membersNone", { name: g.name, groupSize: groupSize(g.members) }))} style={{ padding: space.lg, flexDirection: "row", alignItems: "center", gap: space.md }}>
       <GroupDot colour={g.colour} name={g.name} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{g.name}</Text>
-        <Text variant="caption" tone="muted">{groupSize(g.members)}{g.role === "owner" ? " · You run it" : ""}</Text>
+        <Text variant="caption" tone="muted">{listParts([groupSize(g.members), g.role === "owner" && t("screens:squad.groupsTab.youRunIt")])}</Text>
         {g.leaderName ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
             <Crown size={13} color={c.accentText} />
-            <Text variant="caption" tone="accent" style={{ flexShrink: 1 }}>Group leader: {g.leaderName}</Text>
+            <Text variant="caption" tone="accent" style={{ flexShrink: 1 }}>{t("screens:squad.groupsTab.groupLeader", { leaderName: g.leaderName })}</Text>
           </View>
         ) : null}
       </View>
@@ -96,20 +97,20 @@ function Invite({ group: g }: { group: GroupSummary }) {
   const { accept, decline } = useGroupActions();
   const playFairFirst = usePlayFairFirst();
   const busy = accept.isPending || decline.isPending;
-  const failed = () => toast("That didn’t work. Check your connection.", "error");
+  const failed = () => toast(t("errors:squad.groupsTab.thatDidnTWorkCheck"), "error");
   return (
     <Card style={{ padding: space.lg, gap: space.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <GroupDot colour={g.colour} name={g.name} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodyStrong">{g.name}</Text>
-          <Text variant="caption" tone="muted">{g.invitedBy ? `${g.invitedBy} asked you in` : "You’re invited"} · {groupSize(g.members)}</Text>
+          <Text variant="caption" tone="muted">{listParts([g.invitedBy ? t("screens:squad.groupsTab.askedYouIn", { invitedBy: g.invitedBy }) : t("screens:squad.groupsTab.youReInvited"), groupSize(g.members)])}</Text>
         </View>
       </View>
       {g.description ? <Text tone="muted">{g.description}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-        <Button label="Join" style={{ flexGrow: 1 }} disabled={busy} onPress={() => playFairFirst("squad", () => accept.mutate(g.id, { onSuccess: (r) => (r.ok ? toast(`You’re in ${g.name}.`) : toast(r.reason, "error")), onError: failed }))} />
-        <Button label="Decline" variant="secondary" style={{ flexGrow: 1 }} disabled={busy} onPress={() => decline.mutate(g.id, { onError: failed })} />
+        <Button label={t("screens:squad.groupsTab.join")} style={{ flexGrow: 1 }} disabled={busy} onPress={() => playFairFirst("squad", () => accept.mutate(g.id, { onSuccess: (r) => (r.ok ? toast(t("screens:squad.groupsTab.youReIn", { name: g.name })) : toast(r.reason, "error")), onError: failed }))} />
+        <Button label={t("screens:squad.groupsTab.decline")} variant="secondary" style={{ flexGrow: 1 }} disabled={busy} onPress={() => decline.mutate(g.id, { onError: failed })} />
       </View>
     </Card>
   );

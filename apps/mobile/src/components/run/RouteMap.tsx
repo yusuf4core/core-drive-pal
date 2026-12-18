@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { routeOutline } from "@4core/core/gps-run";
 import { useState } from "react";
 import { Platform, View, type LayoutChangeEvent } from "react-native";
@@ -16,7 +17,7 @@ export function RouteMap({ route, height = 260, dark = true }: { route: Readonly
   const useMap = Platform.OS === "ios" || services.androidMapsKey !== "";
   if (route.length < 2) return null;
   return (
-    <View style={{ height, borderRadius: radius.inner, overflow: "hidden", backgroundColor: mapColours.ground[dark ? "dark" : "light"] }} accessible accessibilityLabel="Map of your route">
+    <View style={{ height, borderRadius: radius.inner, overflow: "hidden", backgroundColor: mapColours.ground[dark ? "dark" : "light"] }} accessible accessibilityLabel={t("screens:run.routeMap.mapOfYourRoute")}>
       {useMap ? <NativeMap route={route} dark={dark} /> : <RouteOutline route={route} />}
     </View>
   );
@@ -44,8 +45,8 @@ function NativeMap({ route, dark }: { route: ReadonlyArray<[number, number]>; da
       toolbarEnabled={false}
     >
       <Polyline coordinates={coords} strokeColor={LINE} strokeWidth={5} lineCap="round" lineJoin="round" />
-      <Marker coordinate={coords[0]!} pinColor={mapColours.start} title="Start" tracksViewChanges={false} />
-      <Marker coordinate={coords[coords.length - 1]!} pinColor={mapColours.finish} title="Finish" tracksViewChanges={false} />
+      <Marker coordinate={coords[0]!} pinColor={mapColours.start} title={t("screens:run.routeMap.start")} tracksViewChanges={false} />
+      <Marker coordinate={coords[coords.length - 1]!} pinColor={mapColours.finish} title={t("screens:run.routeMap.finish")} tracksViewChanges={false} />
     </MapView>
   );
 }

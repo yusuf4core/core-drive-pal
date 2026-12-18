@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { spaceUnits } from "@4core/core/portion";
 import { draftErrors, draftFoodChanged, draftNutrients, draftTotal, foodSourceLabel, setAmount, setMacro, setName, setUnit, unitsFor, type FoodDraft, type MacroKey } from "@4core/core/fuel";
 import type { PortionUnit } from "@4core/core/log";
@@ -6,13 +7,13 @@ import { TextInput, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { Chip, fonts, radius, SegmentedControl, space, Text, TextField, useColours } from "@/ui";
 
-const UNIT_LABEL: Record<PortionUnit, string> = { serving: "Servings", g: "Grams", ml: "Millilitres" };
+const UNIT_LABEL: Record<PortionUnit, string> = { get serving() { return tx("screens:fuel.draftEditor.servings"); }, get g() { return tx("screens:fuel.draftEditor.grams"); }, get ml() { return tx("screens:fuel.draftEditor.millilitres"); } };
 const PRESETS: Record<PortionUnit, number[]> = { serving: [0.5, 1, 1.5, 2], g: [50, 100, 150, 200], ml: [100, 250, 330, 500] };
 const MACROS: Array<{ key: MacroKey; label: string; unit: string }> = [
-  { key: "kcal", label: "Kcal", unit: "" },
-  { key: "protein", label: "Protein", unit: "g" },
-  { key: "carbs", label: "Carbs", unit: "g" },
-  { key: "fat", label: "Fat", unit: "g" },
+  { key: "kcal", get label() { return tx("screens:fuel.draftEditor.kcal"); }, unit: "" },
+  { key: "protein", get label() { return tx("screens:fuel.draftEditor.protein"); }, unit: "g" },
+  { key: "carbs", get label() { return tx("screens:fuel.draftEditor.carbs"); }, unit: "g" },
+  { key: "fat", get label() { return tx("screens:fuel.draftEditor.fat"); }, unit: "g" },
 ];
 
 /** Portion, unit, name and macros of one food, all editable, with live calories and macros. */
@@ -22,44 +23,43 @@ export function DraftEditor({ draft, onChange }: { draft: FoodDraft; onChange: (
   const errors = draftErrors(draft);
   const totals = draftNutrients(draft);
   const source = foodSourceLabel(draft.foodId, draft.kind);
-  const unitWord = draft.unit === "serving" ? (draft.amount === 1 ? "serving" : "servings") : draft.unit;
   const total = draftTotal(draft);
   return (
     <View style={{ gap: space.lg }}>
       <View style={{ gap: space.xs }}>
-        <TextField label="Name" value={draft.name} onChangeText={(t) => onChange(setName(draft, t))} error={errors.name} autoCapitalize="sentences" returnKeyType="done" />
-        {source ? <Text variant="caption" tone="muted">From {source}</Text> : null}
+        <TextField label={tx("screens:fuel.draftEditor.name")} value={draft.name} onChangeText={(t) => onChange(setName(draft, t))} error={errors.name} autoCapitalize="sentences" returnKeyType="done" />
+        {source ? <Text variant="caption" tone="muted">{tx("screens:fuel.draftEditor.from", { source })}</Text> : null}
       </View>
 
       <View style={{ gap: space.sm }}>
-        <Text variant="label">Portion</Text>
+        <Text variant="label">{tx("screens:fuel.draftEditor.portion")}</Text>
         {units.length > 1 ? (
           <SegmentedControl options={units.map((u) => ({ value: u, label: UNIT_LABEL[u] }))} value={draft.unit} onChange={(u) => { haptic.selection(); onChange(setUnit(draft, u)); }} />
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <NumberInput label={draft.unit === "serving" ? "Servings" : draft.unit === "g" ? "Grams" : "Millilitres"} value={draft.amount} onCommit={(n) => onChange(setAmount(draft, n))} width={96} invalid={!!errors.amount} />
-          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{unitWord}{draft.unit === "serving" ? ` of ${spaceUnits(draft.servingLabel)}` : ""}</Text>
+          <NumberInput label={draft.unit === "serving" ? tx("screens:fuel.draftEditor.servings") : draft.unit === "g" ? tx("screens:fuel.draftEditor.grams") : tx("screens:fuel.draftEditor.millilitres")} value={draft.amount} onCommit={(n) => onChange(setAmount(draft, n))} width={96} invalid={!!errors.amount} />
+          <Text variant="body" tone="muted" style={{ flexShrink: 1 }}>{draft.unit === "serving" ? tx("screens:fuel.draftEditor.servingsOf", { count: draft.amount, size: spaceUnits(draft.servingLabel) }) : draft.unit}</Text>
         </View>
         {total && !errors.amount ? <Text variant="label" tone="muted" accessibilityLiveRegion="polite">{total}</Text> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {PRESETS[draft.unit].map((v) => (
-            <Chip key={v} label={draft.unit === "serving" ? `${v}x` : `${v} ${draft.unit}`} selected={draft.amount === v} onPress={() => { haptic.selection(); onChange(setAmount(draft, v)); }} />
+            <Chip key={v} label={draft.unit === "serving" ? tx("screens:fuel.draftEditor.presetServings", { value: v }) : tx("screens:fuel.draftEditor.presetAmount", { value: v, unit: draft.unit })} selected={draft.amount === v} onPress={() => { haptic.selection(); onChange(setAmount(draft, v)); }} />
           ))}
         </View>
         {errors.amount ? <Text variant="caption" tone="danger">{errors.amount}</Text> : null}
       </View>
 
       <View style={{ gap: space.sm }}>
-        <Text variant="label">Calories and macros</Text>
+        <Text variant="label">{tx("screens:fuel.draftEditor.caloriesAndMacros")}</Text>
         <View style={{ flexDirection: "row", gap: space.sm, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
           {MACROS.map((m) => (
             <View key={m.key} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: space.xs }}>
               <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit>{m.label}</Text>
-              <NumberInput label={`${m.label}${m.unit ? " in grams" : ""}`} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
+              <NumberInput label={m.unit ? tx("screens:fuel.draftEditor.inGrams", { label: m.label }) : m.label} value={totals[m.key]} onCommit={(n) => onChange(setMacro(draft, m.key, n))} suffix={m.unit} />
             </View>
           ))}
         </View>
-        <Text variant="caption" tone="muted">{draft.shared && draftFoodChanged(draft) ? "Saved as your own version. The original stays as it is." : "Tap a number to change it for this portion."}</Text>
+        <Text variant="caption" tone="muted">{draft.shared && draftFoodChanged(draft) ? tx("screens:fuel.draftEditor.savedAsYourOwnVersion") : tx("screens:fuel.draftEditor.tapANumberToChange")}</Text>
       </View>
     </View>
   );

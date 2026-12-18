@@ -1,5 +1,6 @@
 // The onboarding steps, ported screen by screen from the retired web demo (apps/web, in git
 // history). All maths comes from packages/core.
+import { t as tx } from "@/lib/i18n";
 import type { SocialProvider } from "@4core/core/social-sign-in";
 import { SocialSignIn } from "@/components/SocialSignIn";
 import { TRAINING_TIME_SLOTS, type InviteProfile } from "@4core/core/onboarding";
@@ -29,6 +30,7 @@ import { DateOfBirthField } from "@/components/DateOfBirthField";
 import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
 import { MailCheck } from "lucide-react-native";
+import { LanguageList, languagePickerShown, useLanguageName } from "@/components/LanguageList";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
@@ -47,11 +49,21 @@ type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => 
 
 export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame; invite: InviteProfile | null; onStart: () => void; onSignIn: () => void }) {
   const c = useColours();
+  const [languages, setLanguages] = useState(false);
+  const languageName = useLanguageName();
   return (
     <StepFrame {...frame} footer={(
       <>
-        <Button label="Get started" onPress={onStart} />
-        <LinkButton label="I already have an account" onPress={onSignIn} />
+        <Button label={tx("screens:onboarding.steps.getStarted")} onPress={onStart} />
+        <LinkButton label={tx("screens:onboarding.steps.iAlreadyHaveAnAccount")} onPress={onSignIn} />
+        {languagePickerShown() ? (
+          <>
+            <LinkButton label={tx("screens:onboarding.steps.languageLink", { language: languageName })} onPress={() => setLanguages(true)} />
+            <Sheet visible={languages} onClose={() => setLanguages(false)} title={tx("screens:language.choose")}>
+              <LanguageList onChosen={() => setLanguages(false)} />
+            </Sheet>
+          </>
+        ) : null}
       </>
     )}>
       <View style={{ flex: 1, minHeight: 360, alignItems: "center", justifyContent: "center", gap: space.xl }}>
@@ -63,12 +75,12 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
           <FourMark size={88} color={c.text} />
         )}
         <Text variant="display" align="center" accessibilityRole="header" maxFontSizeMultiplier={1.5} style={{ fontSize: 36, lineHeight: 49 }}>
-          {invite ? `${invite.inviterName} invited you to train together` : "Fuel, train and recover."}
+          {invite ? tx("screens:onboarding.steps.invitedYouToTrainTogether", { inviterName: invite.inviterName }) : tx("screens:onboarding.steps.fuelTrainAndRecover")}
         </Text>
         <Text tone="muted" align="center" style={{ maxWidth: 300 }}>
-          {invite ? `Set up in a minute, then join ${invite.inviterName}’s group.` : "Every angle, one app."}
+          {invite ? tx("screens:onboarding.steps.setUpInAMinute", { inviterName: invite.inviterName }) : tx("screens:onboarding.steps.everyAngleOneApp")}
         </Text>
-        <Text variant="bodyStrong" tone="accent" align="center">{FREE_LINE}</Text>
+        <Text variant="bodyStrong" tone="accent" align="center">{FREE_LINE()}</Text>
       </View>
     </StepFrame>
   );
@@ -76,17 +88,17 @@ export function WelcomeStep({ frame, invite, onStart, onSignIn }: { frame: Frame
 
 export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; error: string; onNext: () => void; canGo: boolean }) {
   const parts = [
-    { key: "d", label: "Day", placeholder: "DD", max: 2, flex: 1 },
-    { key: "m", label: "Month", placeholder: "MM", max: 2, flex: 1 },
-    { key: "y", label: "Year", placeholder: "YYYY", max: 4, flex: 1.5 },
+    { key: "d", label: tx("screens:onboarding.steps.day"), placeholder: "DD", max: 2, flex: 1 },
+    { key: "m", label: tx("screens:onboarding.steps.month"), placeholder: "MM", max: 2, flex: 1 },
+    { key: "y", label: tx("screens:onboarding.steps.year"), placeholder: "YYYY", max: 4, flex: 1.5 },
   ] as const;
   const field = useFieldChain(parts.length, () => canGo && onNext(), "next");
   return (
-    <StepFrame {...frame} numberPad footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} numberPad footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
-          <Title>When’s your birthday?</Title>
-          <Sub>So we keep your plan and offers right for your age.</Sub>
+          <Title>{tx("screens:onboarding.steps.whenSYourBirthday")}</Title>
+          <Sub>{tx("screens:onboarding.steps.soWeKeepYourPlan")}</Sub>
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
           {parts.map((p, i) => (
@@ -94,7 +106,7 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
               <BigField
                 {...field(i)}
                 label={p.label}
-                accessibilityLabel={`Birthday, ${p.label.toLowerCase()}`}
+                accessibilityLabel={tx("screens:onboarding.steps.birthday", { label: p.label.toLowerCase() })}
                 value={a.dob[p.key]}
                 onChangeText={(t) => update((cur) => ({ dob: { ...cur.dob, [p.key]: t.replace(/\D/g, "") } }))}
                 placeholder={p.placeholder}
@@ -106,7 +118,7 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
           ))}
         </View>
         {error ? <ErrorStrip>{error}</ErrorStrip> : null}
-        <InfoNote>Under 18? Social and offers stay off until you choose to turn them on.</InfoNote>
+        <InfoNote>{tx("screens:onboarding.steps.under18SocialAndOffers")}</InfoNote>
       </>
     </StepFrame>
   );
@@ -114,11 +126,11 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
 
 export function UnderAgeStep({ frame, onRestart }: { frame: Frame; onRestart: () => void }) {
   return (
-    <StepFrame {...frame} footer={<Button label="Back to start" variant="secondary" onPress={onRestart} />}>
+    <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.backToStart")} variant="secondary" onPress={onRestart} />}>
       <View style={{ gap: space.md }}>
-        <Title>Not just yet</Title>
-        <Text>4Core is for ages 16 and up.</Text>
-        <Sub>We would love to have you when you turn 16. We have not saved anything you entered.</Sub>
+        <Title>{tx("screens:onboarding.steps.notJustYet")}</Title>
+        <Text>{tx("screens:onboarding.steps.n4coreIsForAges16")}</Text>
+        <Sub>{tx("screens:onboarding.steps.weWouldLoveToHave")}</Sub>
       </View>
     </StepFrame>
   );
@@ -126,9 +138,9 @@ export function UnderAgeStep({ frame, onRestart }: { frame: Frame; onRestart: ()
 
 export function GoalStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
-        <Title>What’s your main goal?</Title>
+        <Title>{tx("screens:onboarding.steps.whatSYourMainGoal")}</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
           {goalOptionsFor(a.dob).map((g) => (
             <OptionCard key={g.id} label={g.label} desc={g.desc} selected={a.goal === g.id} onPress={() => update({ goal: g.id })} />
@@ -143,28 +155,28 @@ export function TrainingStep({ frame, a, update, onNext, canGo }: { frame: Frame
   const splits = availableSplits(a.trainingDays);
   const split = a.split ?? "auto";
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 10 }}>
-          <Title>How often do you train?</Title>
-          <Text variant="label" tone="muted">Choose your split</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Choose your split" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          <Title>{tx("screens:onboarding.steps.howOftenDoYouTrain")}</Title>
+          <Text variant="label" tone="muted">{tx("screens:onboarding.steps.chooseYourSplit")}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.chooseYourSplit")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {splits.map((s) => (
               <Chip key={s.id} label={s.label} selected={s.id === split} onPress={() => update({ split: s.id })} />
             ))}
           </View>
           <Text variant="caption" tone="muted">{splits.find((s) => s.id === split)?.explanation}</Text>
           <NumberPills
-            label="Days a week"
+            label={tx("screens:onboarding.steps.daysAWeek")}
             options={[2, 3, 4, 5, 6]}
             value={a.trainingDays}
             onChange={(n) => update({ trainingDays: n, ...(availableSplits(n).some((s) => s.id === split) ? {} : { split: "auto" }) })}
           />
-          <Text variant="label" tone="muted">days a week</Text>
+          <Text variant="label" tone="muted">{tx("screens:onboarding.steps.daysAWeek2")}</Text>
         </View>
         <View style={{ gap: 10 }}>
-          <SectionLabel>Usually train</SectionLabel>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Usually train" style={{ gap: 10 }}>
+          <SectionLabel>{tx("screens:onboarding.steps.usuallyTrain")}</SectionLabel>
+          <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.usuallyTrain")} style={{ gap: 10 }}>
             {TRAINING_TIME_SLOTS.map((slot) => (
               <PillRow key={slot.id} label={slot.label} value={slot.time} selected={a.timeSlot === slot.id} onPress={() => update({ timeSlot: slot.id })} />
             ))}
@@ -177,16 +189,16 @@ export function TrainingStep({ frame, a, update, onNext, canGo }: { frame: Frame
 
 export function ExperienceStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
-        <Title>How long have you trained?</Title>
+        <Title>{tx("screens:onboarding.steps.howLongHaveYouTrained")}</Title>
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
           {EXPERIENCE_OPTIONS.map((o) => (
             <OptionCard key={o.id} label={o.label} desc={o.desc} selected={a.experience === o.id} onPress={() => update({ experience: o.id })} />
           ))}
         </View>
-        <SectionLabel>What can you train with?</SectionLabel>
-        <View accessibilityRole="radiogroup" accessibilityLabel="What can you train with?" style={{ gap: 10 }}>
+        <SectionLabel>{tx("screens:onboarding.steps.whatCanYouTrainWith")}</SectionLabel>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.whatCanYouTrainWith")} style={{ gap: 10 }}>
           {EQUIPMENT_OPTIONS.map((o) => (
             <PillRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => update({ equipment: o.id })} />
           ))}
@@ -207,15 +219,15 @@ export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: F
   if (!event) {
     const found = searchEvents(query);
     return (
-      <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled />}>
+      <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled />}>
         <>
-          <Title>Which event?</Title>
-          <TextField label="Search events" value={query} onChangeText={setQuery} placeholder="Marathon, triathlon, boxing" autoCorrect={false} returnKeyType="search" />
+          <Title>{tx("screens:onboarding.steps.whichEvent")}</Title>
+          <TextField label={tx("screens:onboarding.steps.searchEvents")} value={query} onChangeText={setQuery} placeholder={tx("screens:onboarding.steps.marathonTriathlonBoxing")} autoCorrect={false} returnKeyType="search" />
           <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
             {found.map((id) => (
               <PillRow key={id} label={EVENTS[id].name} selected={false} onPress={() => update({ event: { id, date: { d: "", m: "", y: "" }, level: {} } })} />
             ))}
-            {found.length === 0 ? <Text tone="muted">No event by that name. Try a shorter word.</Text> : null}
+            {found.length === 0 ? <Text tone="muted">{tx("screens:onboarding.steps.noEventByThatName")}</Text> : null}
           </View>
         </>
       </StepFrame>
@@ -227,15 +239,15 @@ export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: F
     setLevel({ raceTime: km !== null && seconds ? { km, seconds } : null });
   };
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
           <Title>{EVENTS[event.id].name}</Title>
-          <LinkButton label="Choose another event" onPress={() => update({ event: null })} />
+          <LinkButton label={tx("screens:onboarding.steps.chooseAnotherEvent")} onPress={() => update({ event: null })} />
         </View>
         <DateOfBirthField
-          label="Event date"
-          hint="Between 2 weeks and a year away."
+          label={tx("screens:onboarding.steps.eventDate")}
+          hint={tx("screens:onboarding.steps.between2WeeksAndA")}
           value={{ day: event.date.d, month: event.date.m, year: event.date.y }}
           onChange={(next) =>
             update((x) => {
@@ -251,8 +263,8 @@ export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: F
             <SectionLabel>{LEVEL_TITLES[q]}</SectionLabel>
             {q === "race-time" ? (
               <>
-                <Text variant="caption" tone="muted">Optional. It sets your paces.</Text>
-                <View accessibilityRole="radiogroup" accessibilityLabel="Race distance" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalItSetsYourPaces")}</Text>
+                <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.raceDistance")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {RACE_DISTANCES.map((d) => (
                     <Chip
                       key={d.km}
@@ -268,7 +280,7 @@ export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: F
                 </View>
                 {raceKm !== null ? (
                   <TextField
-                    label="Time"
+                    label={tx("screens:onboarding.steps.time")}
                     value={time}
                     onChangeText={(t) => {
                       const typed = t.replace(/[^\d:]/g, "").slice(0, 8);
@@ -277,7 +289,7 @@ export function EventStep({ frame, a, update, error, onNext, canGo }: { frame: F
                     }}
                     placeholder="25:30"
                     keyboardType="numbers-and-punctuation"
-                    hint="Minutes and seconds, or hours too: 1:52:10."
+                    hint={tx("screens:onboarding.steps.minutesAndSecondsOrHours")}
                   />
                 ) : null}
               </>
@@ -300,16 +312,16 @@ function InjuryQuestion({ a, update }: { a: OnboardingAnswers; update: Update })
   const toggle = (i: (typeof INJURIES)[number]) => update((x) => ({ injuries: x.injuries.includes(i) ? x.injuries.filter((y) => y !== i) : [...x.injuries, i] }));
   return (
     <View style={{ gap: 10 }}>
-      <SectionLabel>Any injuries or pain?</SectionLabel>
+      <SectionLabel>{tx("screens:onboarding.steps.anyInjuriesOrPain")}</SectionLabel>
       <SegmentedControl
-        options={[{ value: "no", label: "No" }, { value: "yes", label: "Yes" }]}
+        options={[{ value: "no", label: tx("screens:onboarding.steps.no") }, { value: "yes", label: tx("screens:onboarding.steps.yes") }]}
         value={a.injuryAnswer}
         onChange={(injuryAnswer) => update({ injuryAnswer, ...(injuryAnswer === "no" ? { injuries: [] } : {}) })}
       />
       {a.injuryAnswer === "yes" ? (
         <>
-          <Text variant="caption" tone="muted">Pick any that hurt when you train. We swap the moves that load them. You can add these later too. See a professional for pain that lasts.</Text>
-          <View accessibilityLabel="Where does it hurt?" style={{ gap: 10 }}>
+          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.pickAnyThatHurtWhen")}</Text>
+          <View accessibilityLabel={tx("screens:onboarding.steps.whereDoesItHurt")} style={{ gap: 10 }}>
             {INJURIES.map((i) => (
               <CheckRow key={i} label={INJURY_LABELS[i]} checked={a.injuries.includes(i)} onChange={() => toggle(i)} />
             ))}
@@ -323,17 +335,17 @@ function InjuryQuestion({ a, update }: { a: OnboardingAnswers; update: Update })
 /** Favourite cardio, and how much they run now. */
 export function CardioStep({ frame, a, update, onNext, canGo }: { frame: Frame; a: OnboardingAnswers; update: Update; onNext: () => void; canGo: boolean }) {
   return (
-    <StepFrame {...frame} footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
-        <Title>Favourite cardio?</Title>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Favourite cardio" style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <Title>{tx("screens:onboarding.steps.favouriteCardio")}</Title>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.favouriteCardio2")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {CARDIO_CHOICES.map((o) => (
             <Chip key={o} label={CARDIO_LABELS[o]} selected={a.cardio === o} onPress={() => update({ cardio: o })} />
           ))}
         </View>
         <View style={{ gap: 10 }}>
-          <SectionLabel>How much do you run now?</SectionLabel>
-          <View accessibilityRole="radiogroup" accessibilityLabel="How much do you run now?" style={{ gap: 10 }}>
+          <SectionLabel>{tx("screens:onboarding.steps.howMuchDoYouRun")}</SectionLabel>
+          <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.howMuchDoYouRun")} style={{ gap: 10 }}>
             {RUNNING_LEVELS.map((o) => (
               <PillRow key={o} label={RUNNING_LEVEL_LABELS[o]} selected={a.runningLevel === o} onPress={() => update({ runningLevel: o })} />
             ))}
@@ -363,14 +375,14 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
   const field = useFieldChain(imperial ? 3 : 2, () => undefined, "done");
   const w = imperial ? 2 : 1;
   return (
-    <StepFrame {...frame} numberPad footer={<Button label="Continue" onPress={onNext} disabled={!canGo} />}>
+    <StepFrame {...frame} numberPad footer={<Button label={tx("screens:onboarding.steps.continue")} onPress={onNext} disabled={!canGo} />}>
       <>
         <View style={{ gap: 6 }}>
-          <Title>About you</Title>
-          <Sub>Sets your energy, protein and water targets.</Sub>
+          <Title>{tx("screens:onboarding.steps.aboutYou")}</Title>
+          <Sub>{tx("screens:onboarding.steps.setsYourEnergyProteinAnd")}</Sub>
         </View>
         <View style={{ gap: space.sm }}>
-          <Text variant="label" tone="muted">Sex</Text>
+          <Text variant="label" tone="muted">{tx("screens:onboarding.steps.sex")}</Text>
           <SegmentedControl
             options={SEX_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
             value={a.sex}
@@ -381,26 +393,26 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
           {imperial ? (
             <>
-              <BigField label="Height (ft)" value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
-              <BigField label="(in)" value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel="Height, inches" />
+              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
+              <BigField label="(in)" value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
             </>
           ) : (
-            <BigField label="Height (cm)" value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
+            <BigField label={tx("screens:onboarding.steps.heightCm")} value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
           )}
           {units.weight === "lb" ? (
-            <BigField label="Weight (lb)" value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} placeholder="155" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
+            <BigField label={tx("screens:onboarding.steps.weightLb")} value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} placeholder="155" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
           ) : (
-            <BigField label="Weight (kg)" value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
+            <BigField label={tx("screens:onboarding.steps.weightKg")} value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
           )}
         </View>
         {errors.heightCm || errors.weightKg ? (
           <Text variant="caption" tone="danger">{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</Text>
         ) : (
-          <Text variant="caption" tone="muted">Optional. Add them now or later in Profile.</Text>
+          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalAddThemNowOr")}</Text>
         )}
         <View style={{ gap: 10 }}>
-          <SectionLabel>Day to day</SectionLabel>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Day to day" style={{ gap: 10 }}>
+          <SectionLabel>{tx("screens:onboarding.steps.dayToDay")}</SectionLabel>
+          <View accessibilityRole="radiogroup" accessibilityLabel={tx("screens:onboarding.steps.dayToDay")} style={{ gap: 10 }}>
             {ACTIVITY_OPTIONS.map((o) => (
               <PillRow key={o.id} label={o.label} selected={(a.activity ?? "moderate") === o.id} onPress={() => update({ activity: o.id })} />
             ))}
@@ -408,8 +420,8 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
         </View>
         <View style={{ gap: 10 }}>
           <BodyResponseHeading />
-          <Text variant="caption" tone="muted">Optional. Skip it if you like, and change it later in Profile.</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel={BODY_RESPONSE_QUESTION} style={{ gap: 10 }}>
+          <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalSkipItIfYou")}</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel={BODY_RESPONSE_QUESTION()} style={{ gap: 10 }}>
             {BODY_RESPONSES.map((o) => (
               <PillRow key={o.id} label={o.label} selected={a.bodyResponse === o.id} onPress={() => update({ bodyResponse: a.bodyResponse === o.id ? null : o.id })} />
             ))}
@@ -437,17 +449,17 @@ export function LiftsStep({ frame, a, update, onNext }: { frame: Frame; a: Onboa
       footer={
         <View style={{ gap: space.sm }}>
           {filled ? (
-            <Button label="Continue" onPress={() => { update({ liftsSkipped: false }); next(); }} />
+            <Button label={tx("screens:onboarding.steps.continue")} onPress={() => { update({ liftsSkipped: false }); next(); }} />
           ) : (
-            <Button label="Skip, work it out from my first sessions" variant="secondary" onPress={frame.onSkip ?? (() => { update({ liftsSkipped: true }); onNext(); })} />
+            <Button label={tx("screens:onboarding.steps.skipWorkItOutFrom")} variant="secondary" onPress={frame.onSkip ?? (() => { update({ liftsSkipped: true }); onNext(); })} />
           )}
         </View>
       }
     >
       <>
         <View style={{ gap: 6 }}>
-          <Title>Know your best lifts?</Title>
-          <Sub>Optional. A recent best fills your muscle map from day one. Skip any you don’t know.</Sub>
+          <Title>{tx("screens:onboarding.steps.knowYourBestLifts")}</Title>
+          <Sub>{tx("screens:onboarding.steps.optionalARecentBestFills")}</Sub>
         </View>
         <BestLiftsForm value={a.bestLifts} onChange={(bestLifts) => { setErrors({}); update({ bestLifts }); }} errors={errors} bodyweightKg={Number(a.weightKg) || 0} />
       </>
@@ -469,17 +481,17 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
   return (
     <StepFrame {...frame} footer={(
       <>
-        <Button label="Looks good" onPress={onConfirm} />
-        <LinkButton label="Change" onPress={onChange} />
+        <Button label={tx("screens:onboarding.steps.looksGood")} onPress={onConfirm} />
+        <LinkButton label={tx("screens:onboarding.steps.change")} onPress={onChange} />
       </>
     )}>
       <>
         <View style={{ gap: 6 }}>
-          <Title>Your plan</Title>
+          <Title>{tx("screens:onboarding.steps.yourPlan")}</Title>
           <Sub>{result.starter ? result.intro : `${result.plan.name}. ${result.intro}`}</Sub>
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: 10 }}>
-          <Text variant="subheading">Your week</Text>
+          <Text variant="subheading">{tx("screens:onboarding.steps.yourWeek")}</Text>
           {result.engine.lengthNote ? <Text variant="caption" tone="muted">{result.engine.lengthNote}</Text> : null}
           {/* Measures the widest short name at the current text size, out of sight. Too wide for the column: letters. */}
           <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: "absolute", opacity: 0, flexDirection: "row" }}>
@@ -499,7 +511,7 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
           ))}
         </View>
         <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.md }}>
-          <Text variant="subheading">Your 4 Cores targets</Text>
+          <Text variant="subheading">{tx("screens:onboarding.steps.your4CoresTargets")}</Text>
           {result.cores.map((core) => (
             <View key={core.id} accessible accessibilityLabel={`${core.name}: ${core.target}. ${core.detail}`} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
               <HexRing colour={c.core[core.id]} value={0} size={44} stroke={6} />
@@ -550,32 +562,31 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
   return (
     <StepFrame {...frame} footer={(
       <>
-        <Button label="Continue with email" onPress={submit} loading={busy} disabled={disabled} />
-        {disabled ? <Text variant="caption" tone="muted" align="center">Tick the first box to continue.</Text> : null}
-        <LinkButton label="Privacy and terms" onPress={() => setPrivacyOpen(true)} />
+        <Button label={tx("screens:onboarding.steps.continueWithEmail")} onPress={submit} loading={busy} disabled={disabled} />
+        {disabled ? <Text variant="caption" tone="muted" align="center">{tx("screens:onboarding.steps.tickTheFirstBoxTo")}</Text> : null}
+        <LinkButton label={tx("screens:onboarding.steps.privacyAndTerms")} onPress={() => setPrivacyOpen(true)} />
       </>
     )}>
       <>
         <View style={{ gap: 6 }}>
-          <Title>Save your progress</Title>
-          <Sub>Keep your plan, streak and points.</Sub>
+          <Title>{tx("screens:onboarding.steps.saveYourProgress")}</Title>
+          <Sub>{tx("screens:onboarding.steps.keepYourPlanStreakAnd")}</Sub>
         </View>
         <View style={{ gap: 14 }}>
-          <CheckRow label="I agree 4Core uses my health and training data to build my plan." checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
-          {showMarketingConsent(age) ? <CheckRow label="Send me offers and news" checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
+          <CheckRow label={tx("screens:onboarding.steps.iAgree4coreUsesMy")} checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
+          {showMarketingConsent(age) ? <CheckRow label={tx("screens:onboarding.steps.sendMeOffersAndNews")} checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
         </View>
         {/* Google first: it needs no typing. */}
         <SocialSignIn onPress={onSocial} disabled={disabled} divider="after" />
         <View style={{ gap: space.md }}>
-          <TextField label="First name" value={firstName} onChangeText={setFirstName} error={errors.firstName} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
-          <TextField label="Email" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
-          <TextField label="Password" value={password} onChangeText={setPassword} error={errors.password} hint="At least 8 characters." secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" {...field(2)} />
+          <TextField label={tx("screens:onboarding.steps.firstName")} value={firstName} onChangeText={setFirstName} error={errors.firstName} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
+          <TextField label={tx("screens:onboarding.steps.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
+          <TextField label={tx("screens:onboarding.steps.password")} value={password} onChangeText={setPassword} error={errors.password} hint={tx("screens:onboarding.steps.atLeast8Characters")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" {...field(2)} />
           {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
         </View>
-        <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy and terms">
+        <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title={tx("screens:onboarding.steps.privacyAndTerms")}>
           <Text>
-            4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or groups. You can export or delete your data any time in Profile.
-          </Text>
+            {tx("screens:onboarding.steps.n4coreUsesYourTrainingAnd")}</Text>
         </Sheet>
       </>
     </StepFrame>
@@ -601,26 +612,25 @@ export function FinishProfileStep({ a, age, update, busy, serverError, onFinish,
   return (
     <StepFrame {...frame} footer={(
       <>
-        <Button label="Finish" onPress={onFinish} loading={busy} disabled={disabled} />
-        {disabled ? <Text variant="caption" tone="muted" align="center">Tick the first box to continue.</Text> : null}
-        <LinkButton label="Privacy and terms" onPress={() => setPrivacyOpen(true)} />
-        <LinkButton label="Cancel and delete this account" onPress={onCancel} />
+        <Button label={tx("screens:onboarding.steps.finish")} onPress={onFinish} loading={busy} disabled={disabled} />
+        {disabled ? <Text variant="caption" tone="muted" align="center">{tx("screens:onboarding.steps.tickTheFirstBoxTo")}</Text> : null}
+        <LinkButton label={tx("screens:onboarding.steps.privacyAndTerms")} onPress={() => setPrivacyOpen(true)} />
+        <LinkButton label={tx("screens:onboarding.steps.cancelAndDeleteThisAccount")} onPress={onCancel} />
       </>
     )}>
       <>
         <View style={{ gap: 6 }}>
-          <Title>Finish your account</Title>
-          <Sub>Keep your plan, streak and points.</Sub>
+          <Title>{tx("screens:onboarding.steps.finishYourAccount")}</Title>
+          <Sub>{tx("screens:onboarding.steps.keepYourPlanStreakAnd")}</Sub>
         </View>
         <View style={{ gap: 14 }}>
-          <CheckRow label="I agree 4Core uses my health and training data to build my plan." checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
-          {showMarketingConsent(age) ? <CheckRow label="Send me offers and news" checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
+          <CheckRow label={tx("screens:onboarding.steps.iAgree4coreUsesMy")} checked={a.healthConsent} onChange={(v) => update({ healthConsent: v })} />
+          {showMarketingConsent(age) ? <CheckRow label={tx("screens:onboarding.steps.sendMeOffersAndNews")} checked={a.marketingConsent} onChange={(v) => update({ marketingConsent: v })} muted /> : null}
         </View>
         {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
-        <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy and terms">
+        <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title={tx("screens:onboarding.steps.privacyAndTerms")}>
           <Text>
-            4Core uses your training and nutrition logs to calculate daily targets and coaching. Food and body data stay private and are never shared with friends or groups. You can export or delete your data any time in Profile.
-          </Text>
+            {tx("screens:onboarding.steps.n4coreUsesYourTrainingAnd")}</Text>
         </Sheet>
       </>
     </StepFrame>
@@ -640,17 +650,17 @@ export function CheckEmailStep({ frame, email, sentAt, onVerify, onResend, onCha
   return (
     <StepFrame {...frame} footer={(
       <>
-        <LinkButton label="Use a different email" onPress={onChangeEmail} />
-        <LinkButton label="I already have an account" onPress={onSignIn} />
+        <LinkButton label={tx("screens:onboarding.steps.useADifferentEmail")} onPress={onChangeEmail} />
+        <LinkButton label={tx("screens:onboarding.steps.iAlreadyHaveAnAccount")} onPress={onSignIn} />
       </>
     )}>
       <View style={{ gap: space.xl }}>
         <View style={{ gap: space.md }}>
           <MailCheck size={40} color={c.accentText} />
-          <Title>Check your email</Title>
+          <Title>{tx("screens:onboarding.steps.checkYourEmail")}</Title>
         </View>
         <EmailCodeForm email={email} sentAt={sentAt} onVerify={onVerify} onResend={onResend} />
-        <Text variant="caption" tone="muted">Your plan is saved on this phone until then.</Text>
+        <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.yourPlanIsSavedOn")}</Text>
       </View>
     </StepFrame>
   );

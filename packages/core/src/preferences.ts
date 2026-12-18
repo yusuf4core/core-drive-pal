@@ -1,22 +1,23 @@
 // The member's app preferences from Settings: theme, units, motion, training defaults, notifications and help. Each
 // is kept on the phone so it applies at once, and on the account (settings and notification_settings) so it follows
 // the member to a new phone. Pure: reading, defaults and the columns each one is saved in.
+import { t as tx } from "./i18n.ts";
 import { readUnits, unitsForRegion, type Units } from "./units.ts";
 
 export type ThemeChoice = "system" | "light" | "dark";
-export const THEME_LABEL: Record<ThemeChoice, string> = { system: "Match system", light: "Light", dark: "Dark" };
+export const THEME_LABEL: Record<ThemeChoice, string> = { get system() { return tx("plan:preferences.matchSystem"); }, get light() { return tx("plan:preferences.light"); }, get dark() { return tx("plan:preferences.dark"); } };
 
 
 export const NOTIFICATION_TYPES = [
-  { id: "workoutReminders", label: "Workout reminders", detail: "On your training days" },
-  { id: "water", label: "Water", detail: "A nudge when you’re behind" },
-  { id: "streakAtRisk", label: "Streak at risk", detail: "Before your streak ends" },
-  { id: "squadMessages", label: "Squad messages", detail: "Chats with friends and groups" },
-  { id: "likesComments", label: "Likes and comments", detail: "On your posts" },
-  { id: "friendRequests", label: "Friend requests", detail: "When someone adds you" },
-  { id: "leagueResults", label: "League results", detail: "Every Monday" },
-  { id: "challenges", label: "Challenges", detail: "Invites and results" },
-  { id: "newsOffers", label: "News and offers", detail: "From 4Core, now and then" },
+  { id: "workoutReminders", get label() { return tx("plan:preferences.workoutReminders"); }, get detail() { return tx("plan:preferences.onYourTrainingDays"); } },
+  { id: "water", get label() { return tx("plan:preferences.water"); }, get detail() { return tx("plan:preferences.aNudgeWhenYouRe"); } },
+  { id: "streakAtRisk", get label() { return tx("plan:preferences.streakAtRisk"); }, get detail() { return tx("plan:preferences.beforeYourStreakEnds"); } },
+  { id: "squadMessages", get label() { return tx("plan:preferences.squadMessages"); }, get detail() { return tx("plan:preferences.chatsWithFriendsAndGroups"); } },
+  { id: "likesComments", get label() { return tx("plan:preferences.likesAndComments"); }, get detail() { return tx("plan:preferences.onYourPosts"); } },
+  { id: "friendRequests", get label() { return tx("plan:preferences.friendRequests"); }, get detail() { return tx("plan:preferences.whenSomeoneAddsYou"); } },
+  { id: "leagueResults", get label() { return tx("plan:preferences.leagueResults"); }, get detail() { return tx("plan:preferences.everyMonday"); } },
+  { id: "challenges", get label() { return tx("plan:preferences.challenges"); }, get detail() { return tx("plan:preferences.invitesAndResults"); } },
+  { id: "newsOffers", get label() { return tx("plan:preferences.newsAndOffers"); }, get detail() { return tx("plan:preferences.from4coreNowAndThen"); } },
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]["id"];
 export type NotificationPrefs = Record<NotificationType, boolean> & { quietHours: boolean; quietStart: string; quietEnd: string };
@@ -40,6 +41,8 @@ export type Prefs = {
   /** Bar weight for plate maths, in the member's weight unit. */
   barWeight: number;
   notifications: NotificationPrefs;
+  /** The language the member chose, or null to follow the phone’s (i18n.ts resolveLanguage). */
+  language: string | null;
 };
 
 /** How often water reminders may come, in hours. */
@@ -78,11 +81,13 @@ export function defaultPrefs(region: string | null | undefined): Prefs {
     warmupSets: true,
     barWeight: units.weight === "lb" ? 45 : 20,
     notifications: DEFAULT_NOTIFICATIONS,
+    language: null,
   };
 }
 
 const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
 const oneOf = <T extends string | number>(v: unknown, options: readonly T[], d: T): T => (options.includes(v as T) ? (v as T) : d);
+const languageCode = (v: unknown, d: string | null) => (v === null || (typeof v === "string" && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(v)) ? v : d);
 const time = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
 
 /** Saved preferences read back; anything missing or malformed keeps its default. */
@@ -112,6 +117,7 @@ export function readPrefs(raw: unknown, defaults: Prefs): Prefs {
       quietStart: time(n["quietStart"], defaults.notifications.quietStart),
       quietEnd: time(n["quietEnd"], defaults.notifications.quietEnd),
     },
+    language: languageCode(r["language"], defaults.language),
   };
 }
 
@@ -144,6 +150,7 @@ export function prefsToSettings(p: Prefs) {
     auto_start_rest: p.autoStartRest,
     warmup_sets: p.warmupSets,
     bar_weight: p.barWeight,
+    language: p.language,
   };
 }
 /** The notification_settings columns. Existing ones keep their names: water is fuel, news and offers is offers. */
@@ -181,6 +188,7 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
       restIsolationSec: s["rest_isolation_sec"],
       autoStartRest: s["auto_start_rest"],
       warmupSets: s["warmup_sets"],
+      language: s["language"],
       barWeight: typeof s["bar_weight"] === "string" ? Number(s["bar_weight"]) : s["bar_weight"],
       notifications: {
         workoutReminders: n["session_reminders"],
@@ -205,5 +213,5 @@ export function prefsFromAccount(settings: Record<string, unknown> | null, notif
 export function restLengthText(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
-  return m === 0 ? `${s} s` : s === 0 ? `${m} min` : `${m} min ${s} s`;
+  return m === 0 ? `${s} s` : s === 0 ? tx("plan:preferences.min", { m }) : tx("plan:preferences.minS", { m, s });
 }

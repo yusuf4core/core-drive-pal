@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { Split } from "./training-plan";
 import { seedDemoGroups, groupFromInviteToken, type Crew } from "./social";
 import type { Dob } from "./data";
@@ -44,16 +45,16 @@ export type InviteProfile = {
 };
 
 export const ONBOARDING_GOALS: ReadonlyArray<{ id: GoalType; label: string; desc: string }> = [
-  { id: "build", label: "Build muscle", desc: "Progressive strength and steady surplus fuel." },
-  { id: "perform", label: "Get fitter for sport", desc: "Hybrid conditioning, power and session fuelling." },
-  { id: "maintain", label: "More energy", desc: "Balanced daily fuel, hydration and consistent habits." },
-  { id: "lean", label: "Recover better", desc: "Smart training load, sleep habits and lean fuel." },
+  { id: "build", get label() { return t("plan:onboarding.buildMuscle"); }, get desc() { return t("plan:onboarding.progressiveStrengthAndSteadySurplus"); } },
+  { id: "perform", get label() { return t("plan:onboarding.getFitterForSport"); }, get desc() { return t("plan:onboarding.hybridConditioningPowerAndSession"); } },
+  { id: "maintain", get label() { return t("plan:onboarding.moreEnergy"); }, get desc() { return t("plan:onboarding.balancedDailyFuelHydrationAnd"); } },
+  { id: "lean", get label() { return t("plan:onboarding.recoverBetter"); }, get desc() { return t("plan:onboarding.smartTrainingLoadSleepHabits"); } },
 ];
 
 export const TRAINING_TIME_SLOTS: ReadonlyArray<{ id: TrainingTimeSlot; label: string; time: string }> = [
-  { id: "morning", label: "Morning", time: "07:30" },
-  { id: "after-work", label: "After school or work", time: "17:00" },
-  { id: "evening", label: "Evening", time: "18:30" },
+  { id: "morning", get label() { return t("plan:onboarding.morning"); }, time: "07:30" },
+  { id: "after-work", get label() { return t("plan:onboarding.afterSchoolOrWork"); }, time: "17:00" },
+  { id: "evening", get label() { return t("plan:onboarding.evening"); }, time: "18:30" },
 ];
 
 export const INVITE_PROFILES: Record<string, InviteProfile> = {
@@ -64,12 +65,12 @@ export const INVITE_PROFILES: Record<string, InviteProfile> = {
     inviterInitials: "S",
     inviterStreak: 12,
     squadId: "crew-leg-day-legends",
-    squadName: "Leg Day Legends",
+    get squadName() { return t("plan:onboarding.legDayLegends"); },
     sessionTime: "18:00",
     members: [
-      { id: "fr-sam", name: "Sam", initials: "S", streak: 12, weeklyXp: 820, activeToday: true },
-      { id: "fr-jas", name: "Jas", initials: "J", streak: 4, weeklyXp: 540, activeToday: true },
-      { id: "fr-maya", name: "Maya", initials: "M", streak: 9, weeklyXp: 710, activeToday: true },
+      { id: "fr-sam", get name() { return t("plan:onboarding.sam"); }, initials: "S", streak: 12, weeklyXp: 820, activeToday: true },
+      { id: "fr-jas", get name() { return t("plan:onboarding.jas"); }, initials: "J", streak: 4, weeklyXp: 540, activeToday: true },
+      { id: "fr-maya", get name() { return t("plan:onboarding.maya"); }, initials: "M", streak: 9, weeklyXp: 710, activeToday: true },
     ],
   },
   jake: {
@@ -79,12 +80,12 @@ export const INVITE_PROFILES: Record<string, InviteProfile> = {
     inviterInitials: "J",
     inviterStreak: 23,
     squadId: "crew-leg-day-legends",
-    squadName: "Leg Day Legends",
+    get squadName() { return t("plan:onboarding.legDayLegends"); },
     sessionTime: "18:00",
     members: [
-      { id: "fr-jake", name: "Jake", initials: "J", streak: 23, weeklyXp: 940, activeToday: true },
-      { id: "fr-callum", name: "Callum", initials: "C", streak: 18, weeklyXp: 790, activeToday: true },
-      { id: "fr-priya", name: "Priya", initials: "P", streak: 14, weeklyXp: 680, activeToday: true },
+      { id: "fr-jake", get name() { return t("plan:onboarding.jake"); }, initials: "J", streak: 23, weeklyXp: 940, activeToday: true },
+      { id: "fr-callum", get name() { return t("plan:onboarding.callum"); }, initials: "C", streak: 18, weeklyXp: 790, activeToday: true },
+      { id: "fr-priya", get name() { return t("plan:onboarding.priya"); }, initials: "P", streak: 14, weeklyXp: 680, activeToday: true },
     ],
   },
 };
@@ -96,7 +97,7 @@ export function inviteByCode(code: string | null | undefined, groups: Crew[] = [
   const base = INVITE_PROFILES[key];
   if (!group) return base ?? null;
   const owner = group.members.find((m) => m.id === group.ownerId);
-  return { code: groupFromInviteToken(code) ? code : key, inviterId: base?.inviterId ?? owner?.id ?? "owner", inviterName: base?.inviterName ?? owner?.name ?? "A friend", inviterInitials: base?.inviterInitials ?? owner?.initials ?? "G", inviterStreak: base?.inviterStreak ?? group.streakDays, squadId: group.id, squadName: group.name, memberCount: group.members.length, sessionTime: "18:00", members: group.members.filter((m) => m.id !== "self").map((m) => ({ ...m, streak: group.streakDays })) };
+  return { code: groupFromInviteToken(code) ? code : key, inviterId: base?.inviterId ?? owner?.id ?? "owner", inviterName: base?.inviterName ?? owner?.name ?? t("plan:onboarding.aFriend"), inviterInitials: base?.inviterInitials ?? owner?.initials ?? "G", inviterStreak: base?.inviterStreak ?? group.streakDays, squadId: group.id, squadName: group.name, memberCount: group.members.length, sessionTime: "18:00", members: group.members.filter((m) => m.id !== "self").map((m) => ({ ...m, streak: group.streakDays })) };
 }
 
 export function defaultPendingOnboarding(): PendingOnboarding {
@@ -117,7 +118,7 @@ export const ONBOARDING_QUESTION_COUNT = 3;
 
 export function formatQuestionProgress(index: number): string {
   const safe = Math.max(1, Math.min(ONBOARDING_QUESTION_COUNT, Math.round(index)));
-  return `${safe} of ${ONBOARDING_QUESTION_COUNT} quick questions`;
+  return t("plan:onboarding.ofQuickQuestions", { safe, ONBOARDING_QUESTION_COUNT });
 }
 
 export function ageBand(age: number): AgeBand {
@@ -174,14 +175,14 @@ export function timeForTrainingSlot(slot: TrainingTimeSlot): string {
 }
 
 export function onboardingGoalLabel(goal: GoalType): string {
-  return ONBOARDING_GOALS.find((g) => g.id === goal)?.label ?? "Build muscle";
+  return ONBOARDING_GOALS.find((g) => g.id === goal)?.label ?? t("plan:onboarding.buildMuscle");
 }
 
 export function onboardingGoalPhrase(goal: GoalType | null | undefined): string {
-  if (goal === "perform") return "getting fitter for sport";
-  if (goal === "maintain") return "more energy";
-  if (goal === "lean") return "better recovery";
-  return "building muscle";
+  if (goal === "perform") return t("plan:onboarding.gettingFitterForSport");
+  if (goal === "maintain") return t("plan:onboarding.moreEnergy2");
+  if (goal === "lean") return t("plan:onboarding.betterRecovery");
+  return t("plan:onboarding.buildingMuscle");
 }
 
 export function firstLogDrinksRemaining(waterMl: number, targetMl: number, glassMl = 250): number {
@@ -227,7 +228,7 @@ export function buildOnboardingWeekPlan(
 
 export function formatStreakLabel(days: number): string {
   const safe = Math.max(0, Math.round(Number.isFinite(days) ? days : 0));
-  return `${safe}-day streak`;
+  return t("plan:onboarding.dayStreak", { safe });
 }
 
 export type GettingStartedItemId =
@@ -258,45 +259,45 @@ export function buildGettingStartedItems(args: {
   const all: GettingStartedItem[] = [
     {
       id: "first-drink",
-      label: "Log your first drink",
+      label: t("plan:onboarding.logYourFirstDrink"),
       done: args.waterMlToday > 0,
-      why: "Tracking water keeps your Hydration core moving all day.",
-      cta: "Add 250 ml water",
+      why: t("plan:onboarding.trackingWaterKeepsYourHydration"),
+      cta: t("plan:onboarding.add250MlWater"),
     },
     {
       id: "connect-health",
-      label: "Connect Apple Health or Garmin",
+      label: t("plan:onboarding.connectAppleHealthOrGarmin"),
       done: args.hasConnectedApp,
-      why: "Sync sleep and workouts automatically so your Recovery and Performance cores stay up to date.",
-      cta: "Connect now",
+      why: t("plan:onboarding.syncSleepAndWorkoutsAutomatically"),
+      cta: t("plan:onboarding.connectNow"),
     },
     {
       id: "reminders",
-      label: "Turn on session reminders",
+      label: t("plan:onboarding.turnOnSessionReminders"),
       done: args.remindersEnabled,
-      why: "Get one calm nudge before your planned session so you never miss a fuel window.",
-      cta: "Turn on reminders",
+      why: t("plan:onboarding.getOneCalmNudgeBefore"),
+      cta: t("plan:onboarding.turnOnReminders"),
     },
     {
       id: "find-friends",
-      label: "Find friends",
+      label: t("plan:onboarding.findFriends"),
       done: args.hasFriendsOrCrew,
-      why: "Train alongside friends, share streaks and join weekly challenges.",
-      cta: "Open Squad",
+      why: t("plan:onboarding.trainAlongsideFriendsShareStreaks"),
+      cta: t("plan:onboarding.openSquad"),
     },
     {
       id: "body-stats",
-      label: "Add your height and weight",
+      label: t("plan:onboarding.addYourHeightAndWeight"),
       done: args.profilePersonalised,
-      why: "Personalises your daily calories, protein and hydration targets.",
-      cta: "Add stats",
+      why: t("plan:onboarding.personalisesYourDailyCaloriesProtein"),
+      cta: t("plan:onboarding.addStats"),
     },
     {
       id: "ask-coach",
-      label: "Ask the coach a question",
+      label: t("plan:onboarding.askTheCoachAQuestion"),
       done: args.hasAskedCoach,
-      why: "Get meal ideas, session tweaks and recovery tips built around your day.",
-      cta: "Ask coach",
+      why: t("plan:onboarding.getMealIdeasSessionTweaks"),
+      cta: t("plan:onboarding.askCoach"),
     },
   ];
   return args.age < 16 ? all.filter((item) => item.id !== "find-friends") : all;

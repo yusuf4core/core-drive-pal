@@ -1,13 +1,14 @@
 // Benchmark workouts: the same test each time, so a member can see progress. More is always better. Pure.
+import { t } from "./i18n.ts";
 import { exerciseById } from "./exercises.ts";
 import type { ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import { unitAmount } from "./tracking.ts";
 
 export const BENCHMARKS = [
-  { id: "bench-rounds-12", name: "Twelve-minute rounds", how: "5 pull-ups or rows, 10 push-ups, 15 squats. As many rounds as you can in 12 minutes.", minutes: 12 },
-  { id: "bench-thruster-8", name: "Eight-minute thrusters", how: "6 dumbbell thrusters, 6 burpees. As many rounds as you can in 8 minutes.", minutes: 8 },
-  { id: "bench-row-10", name: "Ten-minute row", how: "As far as you can in 10 minutes.", minutes: 10 },
-  { id: "bench-bike-5", name: "Five-minute bike", how: "As many calories as you can in 5 minutes.", minutes: 5 },
+  { id: "bench-rounds-12", get name() { return t("plan:benchmarks.twelveMinuteRounds"); }, get how() { return t("plan:benchmarks.n5PullUpsOrRows"); }, minutes: 12 },
+  { id: "bench-thruster-8", get name() { return t("plan:benchmarks.eightMinuteThrusters"); }, get how() { return t("plan:benchmarks.n6DumbbellThrusters6Burpees"); }, minutes: 8 },
+  { id: "bench-row-10", get name() { return t("plan:benchmarks.tenMinuteRow"); }, get how() { return t("plan:benchmarks.asFarAsYouCan"); }, minutes: 10 },
+  { id: "bench-bike-5", get name() { return t("plan:benchmarks.fiveMinuteBike"); }, get how() { return t("plan:benchmarks.asManyCaloriesAsYou"); }, minutes: 5 },
 ] as const;
 export type BenchmarkId = (typeof BENCHMARKS)[number]["id"];
 
@@ -34,7 +35,7 @@ export function benchmarkCards(history: readonly WorkoutEntry[]): BenchmarkCard[
       results,
       latest: last ? unitAmount(last.score, unit) : null,
       best: last ? unitAmount(Math.max(...results.map((r) => r.score)), unit) : null,
-      change: results.length < 2 ? null : diff === 0 ? "Same as your first" : `${diff > 0 ? "Up" : "Down"} ${unitAmount(Math.abs(diff), unit)} since your first`,
+      change: results.length < 2 ? null : diff === 0 ? t("plan:benchmarks.sameAsYourFirst") : (diff > 0 ? t("plan:benchmarks.sinceYourFirstUp", { unitAmount: unitAmount(Math.abs(diff), unit) }) : t("plan:benchmarks.sinceYourFirstDown", { unitAmount: unitAmount(Math.abs(diff), unit) })),
     };
   });
 }

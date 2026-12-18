@@ -1,11 +1,12 @@
 // POST with the user's access token. Returns all of the user's data as JSON. Reads run as the user, so RLS applies.
 import { adminClient, caller, corsHeaders, json, USER_BUCKETS, USER_TABLES, userClient } from "../_shared/http.ts";
+import { t, speaks } from "../_shared/i18n.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(speaks(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   const me = await caller(req);
-  if (!me) return json({ error: "Sign in to export your data." }, 401);
+  if (!me) return json({ error: t("errors:server.signInExport") }, 401);
   const db = userClient(me.token);
 
   const tables: Record<string, unknown[]> = {};
@@ -13,7 +14,7 @@ Deno.serve(async (req) => {
     const rows: unknown[] = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db.from(table).select("*").eq(owner, me.id).order(order).order(tiebreak).range(from, from + 999);
-      if (error) return json({ error: `Could not export ${table}. Try again.` }, 500);
+      if (error) return json({ error: t("errors:server.exportFailed") }, 500);
       rows.push(...data);
       if (data.length < 1000) break;
     }
@@ -39,4 +40,4 @@ Deno.serve(async (req) => {
     tables,
     files,
   });
-});
+}));

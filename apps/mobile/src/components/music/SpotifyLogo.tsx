@@ -1,6 +1,7 @@
 // Spotify's full logo (icon and wordmark), from the official 2024 asset at developer.spotify.com/documentation/design.
 // The white version: the card is dark but not black, and the green logo is only for black or white. Never under 70 points
 // wide, with clear space of half the icon's height around it. Do not recolour, stretch or put it on artwork.
+import { t } from "@/lib/i18n";
 import Svg, { Path } from "react-native-svg";
 import { fixed } from "@/ui/tokens";
 
@@ -17,7 +18,7 @@ export const SPOTIFY_LOGO_MIN = 70;
 export function SpotifyLogo({ width = 88 }: { width?: number }) {
   const w = Math.max(width, SPOTIFY_LOGO_MIN);
   return (
-    <Svg width={w} height={(w * 225.25) / 823.46} viewBox="0 0 823.46 225.25" accessibilityRole="image" accessibilityLabel="Spotify">
+    <Svg width={w} height={(w * 225.25) / 823.46} viewBox="0 0 823.46 225.25" accessibilityRole="image" accessibilityLabel={t("screens:music.spotifyLogo.spotify")}>
       {PATHS.map((d) => (
         <Path key={d.slice(0, 12)} d={d} fill={fixed.white} />
       ))}

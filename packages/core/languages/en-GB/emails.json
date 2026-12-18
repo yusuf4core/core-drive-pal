@@ -1,0 +1,20 @@
+{
+  "auth": {
+    "signup": {
+      "subject": "Your 4Core code: {{token}}",
+      "preheader": "Enter this code in 4Core to confirm your email.",
+      "heading": "Confirm your email",
+      "intro": "Enter this code in 4Core to finish setting up your account.",
+      "ignore": "Didn’t sign up for 4Core? You can ignore this email."
+    },
+    "recovery": {
+      "subject": "Your 4Core reset code: {{token}}",
+      "preheader": "Enter this code in 4Core to choose a new password.",
+      "heading": "Reset your password",
+      "intro": "Enter this code in 4Core to choose a new password.",
+      "ignore": "Didn’t ask to reset your password? You can ignore this email. Your password stays the same."
+    },
+    "codeWorks": "The code works for one hour.",
+    "sentTo": "Sent to {{email}}."
+  }
+}

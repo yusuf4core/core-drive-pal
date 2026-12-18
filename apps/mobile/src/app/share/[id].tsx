@@ -1,4 +1,5 @@
 // Share a workout: swipe between cards, pick a size and a style, then save or send the one on screen.
+import { t } from "@/lib/i18n";
 import { sharedWithOthers } from "@4core/core/activity-sources";
 import { ageOn } from "@4core/core/game-replay";
 import { POSE_LABELS } from "@4core/core/progress-photos";
@@ -98,16 +99,16 @@ export default function ShareScreen() {
   // Strava's terms: its activities are shown only to the member, so never on a card.
   if (workout && !sharedWithOthers(workout.cardio?.source)) {
     return (
-      <SheetScreen title="Share workout">
-        <EmptyState title="Private to you" body="Activities from Strava can’t be shared." />
+      <SheetScreen title={t("screens:share.id.shareWorkout")}>
+        <EmptyState title={t("screens:share.id.privateToYou")} body={t("screens:share.id.activitiesFromStravaCanT")} />
       </SheetScreen>
     );
   }
 
   if (!workout || !cards) {
     return (
-      <SheetScreen title="Share workout">
-        {history.isPending ? null : <EmptyState title="Workout not found" body="It may still be saving. Try again in a moment." />}
+      <SheetScreen title={t("screens:share.id.shareWorkout")}>
+        {history.isPending ? null : <EmptyState title={t("screens:share.id.workoutNotFound")} body={t("screens:share.id.itMayStillBeSaving")} />}
       </SheetScreen>
     );
   }
@@ -124,13 +125,13 @@ export default function ShareScreen() {
     try {
       setPhoto(await preparePhoto(uri));
     } catch {
-      toast("Could not use that photo. Try another.", "error");
+      toast(t("errors:share.id.couldNotUseThatPhoto"), "error");
     }
   };
 
   return (
     <SheetScreen
-      title="Share workout"
+      title={t("screens:share.id.shareWorkout")}
       subtitle={`${workout.title}, ${workoutDateLabel(workout.date)}`}
       footer={
         <View style={{ gap: space.md }}>
@@ -145,7 +146,7 @@ export default function ShareScreen() {
           <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={(to) => { setStartAt(index); setSize(to); }} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} value={style} onChange={setStyle} />
+          <SegmentedControl options={[{ value: "dark", label: t("screens:share.id.dark") }, { value: "light", label: t("screens:share.id.light") }]} value={style} onChange={setStyle} />
         </View>
       </View>
 
@@ -170,7 +171,7 @@ export default function ShareScreen() {
           return (
             <View key={card} style={{ width: cardW, height: cardH, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border, justifyContent: "center", backgroundColor: card === "sticker" ? STICKER_GROUND[style] : "transparent" }}>
               {/* Only the card on screen and its neighbours are drawn. */}
-              {Math.abs(i - index) <= 1 ? <ShareCardView scene={s} width={cardW} photo={photo} body={body} name={`view-${card}`} label={`${SHARE_CARD_LABELS[card]} card, ${i + 1} of ${cards.ids.length}`} /> : null}
+              {Math.abs(i - index) <= 1 ? <ShareCardView scene={s} width={cardW} photo={photo} body={body} name={t("screens:share.id.view", { card })} label={t("screens:share.id.cardOf", { value: SHARE_CARD_LABELS[card], value2: i + 1, ids: cards.ids.length })} /> : null}
             </View>
           );
         })}
@@ -179,7 +180,7 @@ export default function ShareScreen() {
       <View style={{ gap: space.sm, alignItems: "center" }}>
         <Text variant="label">{SHARE_CARD_LABELS[current]}</Text>
         {/* Right under the card, so it is never below the buttons at the foot. */}
-        {current === "photo" && photo ? <Chip label="Remove photo" onPress={() => setPhoto(null)} /> : null}
+        {current === "photo" && photo ? <Chip label={t("screens:share.id.removePhoto")} onPress={() => setPhoto(null)} /> : null}
         <View style={{ flexDirection: "row", gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {cards.ids.map((card, i) => <View key={card} style={{ width: i === index ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === index ? c.accentText : c.borderStrong }} />)}
         </View>
@@ -187,7 +188,7 @@ export default function ShareScreen() {
 
       {current === "photo" || current === "sticker" ? (
         <View style={{ gap: space.sm }}>
-          <Text variant="caption" tone="muted">Choose up to {MAX_PICKED_STATS} stats</Text>
+          <Text variant="caption" tone="muted">{t("screens:share.id.chooseUpToStats", { MAX_PICKED_STATS })}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
             {cards.stats.map((s) => <Chip key={s.id} label={s.label} selected={stats.includes(s.id)} onPress={() => { haptic.tap(); setPicked(toggleStat(stats, s.id)); }} />)}
           </View>
@@ -207,12 +208,12 @@ function PhotoPicker({ onPick }: { onPick: (uri: string) => Promise<void> }) {
 
   const take = async () => {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-    if (!granted) return toast("4Core needs the camera to take a photo.", "error", { action: { label: "Settings", onPress: () => void Linking.openSettings() } });
+    if (!granted) return toast(t("errors:share.id.n4coreNeedsTheCameraTo"), "error", { action: { label: t("screens:share.id.settings"), onPress: () => void Linking.openSettings() } });
     try {
       const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9 });
       if (!shot.canceled && shot.assets[0]) await onPick(shot.assets[0].uri);
     } catch {
-      toast("The camera is not available.", "error");
+      toast(t("errors:share.id.theCameraIsNotAvailable"), "error");
     }
   };
   const choose = async () => {
@@ -231,9 +232,9 @@ function PhotoPicker({ onPick }: { onPick: (uri: string) => Promise<void> }) {
     <View style={{ gap: space.md }}>
       {showProgress ? <ProgressPhotos onPick={onPick} /> : null}
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        {option("Take photo", <Camera size={20} color={c.text} />, () => void take())}
-        {option("Choose photo", <Images size={20} color={c.text} />, () => void choose())}
-        {option("Progress photos", <UserRound size={20} color={c.text} />, () => setShowProgress((x) => !x))}
+        {option(t("screens:share.id.takePhoto"), <Camera size={20} color={c.text} />, () => void take())}
+        {option(t("screens:share.id.choosePhoto"), <Images size={20} color={c.text} />, () => void choose())}
+        {option(t("screens:share.id.progressPhotos"), <UserRound size={20} color={c.text} />, () => setShowProgress((x) => !x))}
       </View>
     </View>
   );
@@ -246,13 +247,13 @@ function ProgressPhotos({ onPick }: { onPick: (uri: string) => Promise<void> }) 
   const sources = usePhotoSources(photos.data ?? []);
   const list = (photos.data ?? []).filter((p) => sources[p.id]);
   if (photos.isPending) return null;
-  if (!list.length) return <Text variant="caption" tone="muted">No progress photos yet.</Text>;
+  if (!list.length) return <Text variant="caption" tone="muted">{t("screens:share.id.noProgressPhotosYet")}</Text>;
   return (
     <View style={{ gap: space.sm }}>
-      <Text variant="caption" tone="muted">Only the one you pick goes on the card.</Text>
+      <Text variant="caption" tone="muted">{t("screens:share.id.onlyTheOneYouPick")}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {list.map((p) => (
-          <Pressable key={p.id} onPress={() => void onPick(sources[p.id]!)} accessibilityRole="button" accessibilityLabel={`${POSE_LABELS[p.pose]} progress photo, ${workoutDateLabel(p.takenOn)}`} style={{ width: 72, height: 96, borderRadius: 12, overflow: "hidden", backgroundColor: c.surface2 }}>
+          <Pressable key={p.id} onPress={() => void onPick(sources[p.id]!)} accessibilityRole="button" accessibilityLabel={t("screens:share.id.progressPhoto", { value: POSE_LABELS[p.pose], workoutDateLabel: workoutDateLabel(p.takenOn) })} style={{ width: 72, height: 96, borderRadius: 12, overflow: "hidden", backgroundColor: c.surface2 }}>
             <Image source={{ uri: sources[p.id]! }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
           </Pressable>
         ))}

@@ -90,7 +90,7 @@ describe("progress photos", () => {
   });
 
   it("talks about consistency and position, never appearance", () => {
-    const copy = [REMINDER_BODY, ...Object.values(POSE_HINTS), photoStreakText([]), photoStreakText(photoDays(photos))].join(" ").toLowerCase();
+    const copy = [REMINDER_BODY(), ...Object.values(POSE_HINTS), photoStreakText([]), photoStreakText(photoDays(photos))].join(" ").toLowerCase();
     for (const word of ["look", "lean", "fat", "slim", "toned", "body goals", "transform", "weak", "ripped", "shred"]) expect(copy.includes(word) && !copy.includes("look straight")).toBe(false);
     expect(photoStreakText(photoDays(photos))).toBe("2 sets over 3 months.");
   });

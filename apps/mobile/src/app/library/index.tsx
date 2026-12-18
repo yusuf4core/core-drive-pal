@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
@@ -13,8 +14,8 @@ export default function LibraryScreen() {
   const [more, setMore] = useState(0);
   return (
     <ScrollView onScroll={onNearEnd(() => setMore((n) => n + 1))} scrollEventThrottle={200} style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: "Exercises" }} />
-      <Button label="Create an exercise" variant="secondary" onPress={() => router.push("/library/new")} />
+      <Stack.Screen options={{ title: t("screens:library.index.exercises") }} />
+      <Button label={t("screens:library.index.createAnExercise")} variant="secondary" onPress={() => router.push("/library/new")} />
       <LibraryList more={more} onPick={(ex) => router.push({ pathname: "/library/[id]", params: { id: ex.id } })} />
     </ScrollView>
   );

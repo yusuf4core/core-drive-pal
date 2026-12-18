@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { searchCatalogue, searchOff } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import { isBodyResponse } from "@4core/core/body-response";
@@ -32,8 +33,8 @@ export default function FoodSheet() {
   const [meal, setMeal] = useState<MealType>(params.meal ?? "snacks");
   const label = slotLabel(slotOf(meal));
   return (
-    <SheetScreen title={`Add to ${label}`}>
-      <SegmentedControl options={[{ value: "search", label: "Search" }, { value: "quick", label: "Quick add" }, { value: "saved", label: "Saved" }]} value={tab} onChange={setTab} />
+    <SheetScreen title={tx("screens:log.food.addTo", { label })}>
+      <SegmentedControl options={[{ value: "search", label: tx("screens:log.food.search") }, { value: "quick", label: tx("screens:log.food.quickAdd") }, { value: "saved", label: tx("screens:log.food.saved") }]} value={tab} onChange={setTab} />
       <MealChips value={meal} onChange={setMeal} />
       {tab === "search" ? <SearchTab meal={meal} initial={params.q ?? ""} /> : tab === "quick" ? <QuickAddTab meal={meal} /> : <SavedTab meal={meal} />}
     </SheetScreen>
@@ -114,11 +115,11 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderRadius: radius.inner, backgroundColor: c.surface2, paddingHorizontal: space.md }}>
         <Search size={18} color={c.textMuted} />
-        <TextInput ref={input} accessibilityLabel="Search food" placeholder="Search chicken, Pret, Tesco, oats" placeholderTextColor={c.textMuted} value={query} onChangeText={setQuery} clearButtonMode="while-editing" autoCorrect={false} returnKeyType="search" style={{ flex: 1, color: c.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: space.md }} />
+        <TextInput ref={input} accessibilityLabel={tx("screens:log.food.searchFood")} placeholder={tx("screens:log.food.searchChickenPretTescoOats")} placeholderTextColor={c.textMuted} value={query} onChangeText={setQuery} clearButtonMode="while-editing" autoCorrect={false} returnKeyType="search" style={{ flex: 1, color: c.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: space.md }} />
       </View>
       {local.length ? (
         <View style={{ gap: space.sm }}>
-          <SectionLabel>{q ? "Your foods" : "Recent and saved"}</SectionLabel>
+          <SectionLabel>{q ? tx("screens:log.food.yourFoods") : tx("screens:log.food.recentAndSaved")}</SectionLabel>
           {local.map((h) => <FoodHit key={`l-${h.food.id}-${h.entry?.id ?? ""}`} hit={h} onPress={() => open(h)} />)}
         </View>
       ) : null}
@@ -129,11 +130,11 @@ function SearchTab({ meal, initial }: { meal: MealType; initial: string }) {
         </View>
       ) : null}
       <View style={{ gap: space.sm }}>
-        <SectionLabel right={q ? <Chip label={remote.state === "offline" ? "Our foods only" : "Open Food Facts UK"} /> : undefined}>{q ? "Results" : "UK staples"}</SectionLabel>
+        <SectionLabel right={q ? <Chip label={remote.state === "offline" ? tx("screens:log.food.ourFoodsOnly") : tx("screens:log.food.openFoodFactsUk")} /> : undefined}>{q ? tx("screens:log.food.results") : tx("screens:log.food.ukStaples")}</SectionLabel>
         {results.map((h) => <FoodHit key={`r-${h.food.id}`} hit={h} onPress={() => open(h)} />)}
         {q && remote.state === "loading" ? <ActivityIndicator color={c.accentText} style={{ paddingVertical: space.md }} /> : null}
-        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? <Text tone="muted">No matches. Try a broader term or use Quick add.</Text> : null}
-        {remote.state === "offline" ? <Text variant="caption" tone="muted">Open Food Facts did not answer. Showing our foods.</Text> : null}
+        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text> : null}
+        {remote.state === "offline" ? <Text variant="caption" tone="muted">{tx("screens:log.food.openFoodFactsDidNot")}</Text> : null}
       </View>
     </View>
   );
@@ -145,7 +146,7 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
   const n = hit.entry ? hit.entry.nutrients : nutrientsForItem(hit.food, "serving", 1);
   const portion = hit.entry ? entryPortion(hit.entry) : spaceUnits(hit.food.servingLabel);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${hit.food.name}, ${portion}, ${fmt.energy(n.kcal)}, ${n.protein} grams protein`} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.gramsProtein", { name: hit.food.name, portion, energy: fmt.energy(n.kcal), protein: n.protein })} style={({ pressed }) => [{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={2}>{hit.food.name}</Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>{hit.food.brand ? `${hit.food.brand} · ` : ""}{portion}</Text>
@@ -176,21 +177,21 @@ function QuickAddTab({ meal }: { meal: MealType }) {
     const draft = quickAddDraft(inKcal);
     if (!draft) return;
     actions.logFood([draftToEntry(draft, { id: randomUUID(), date: localDateKey(), time: clockTime(new Date()), meal })]);
-    toast(`Logged to ${label}`);
+    toast(tx("screens:log.food.loggedTo", { label }));
     router.dismissAll();
   };
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
   return (
     <View style={{ gap: space.md }}>
-      <TextField label={`Energy (${fmt.energyUnit})`} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
+      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
-        <View style={{ flex: 1 }}><TextField label="Protein (g)" value={form.protein} onChangeText={set("protein")} {...numeric} placeholder="Optional" /></View>
-        <View style={{ flex: 1 }}><TextField label="Carbs (g)" value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder="Optional" /></View>
-        <View style={{ flex: 1 }}><TextField label="Fat (g)" value={form.fat} onChangeText={set("fat")} {...numeric} placeholder="Optional" /></View>
+        <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.proteinG")} value={form.protein} onChangeText={set("protein")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
+        <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.carbsG")} value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
+        <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.fatG")} value={form.fat} onChangeText={set("fat")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
       </View>
       {tried && errors.macros ? <Text variant="caption" tone="danger">{errors.macros}</Text> : null}
-      <TextField label="Name (optional)" value={form.name} onChangeText={set("name")} placeholder="Post-run shake" returnKeyType="done" onSubmitEditing={add} />
-      <Button label={`Add to ${label}`} onPress={add} disabled={!form.kcal.trim()} />
+      <TextField label={tx("screens:log.food.nameOptional")} value={form.name} onChangeText={set("name")} placeholder={tx("screens:log.food.postRunShake")} returnKeyType="done" onSubmitEditing={add} />
+      <Button label={tx("screens:log.food.addTo", { label })} onPress={add} disabled={!form.kcal.trim()} />
     </View>
   );
 }
@@ -205,25 +206,25 @@ function SavedTab({ meal }: { meal: MealType }) {
   const today = localDateKey();
   const meals = saved.data ?? [];
   const open = (m: SavedMeal) => openConfirm({ drafts: draftsFromEntries(m.items, "saved-meal"), meal, date: today });
-  if (!meals.length) return <Text tone="muted">No saved meals yet. In Fuel, open a meal’s menu and choose Save as a meal.</Text>;
+  if (!meals.length) return <Text tone="muted">{tx("screens:log.food.noSavedMealsYetIn")}</Text>;
   return (
     <View style={{ gap: space.sm }}>
-      <Text variant="caption" tone="muted">Swipe left to delete.</Text>
+      <Text variant="caption" tone="muted">{tx("screens:log.food.swipeLeftToDelete")}</Text>
       {meals.map((m) => {
         const t = mealTotals(m.items);
         return (
           <ReanimatedSwipeable key={m.id} overshootRight={false} rightThreshold={40} renderRightActions={() => (
-            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={`Delete ${m.name}`} style={{ width: 80, marginLeft: space.sm, borderRadius: radius.inner, backgroundColor: c.danger, alignItems: "center", justifyContent: "center", gap: 2 }}>
+            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.delete", { name: m.name })} style={{ width: 80, marginStart: space.sm, borderRadius: radius.inner, backgroundColor: c.danger, alignItems: "center", justifyContent: "center", gap: 2 }}>
               <Trash2 size={18} color={fixed.white} />
-              <Text variant="caption" style={{ color: fixed.white }}>Delete</Text>
+              <Text variant="caption" style={{ color: fixed.white }}>{tx("screens:log.food.delete2")}</Text>
             </Pressable>
           )}>
-            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={`${m.name}, ${m.items.length} items, ${fmt.energy(t.kcal)}`} accessibilityActions={[{ name: "delete", label: "Delete" }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+            <Pressable onPress={() => open(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.items", { name: m.name, items: m.items.length, energy: fmt.energy(t.kcal) })} accessibilityActions={[{ name: "delete", label: tx("screens:log.food.delete2") }]} onAccessibilityAction={() => actions.deleteMeal(m)} style={({ pressed }) => [{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong">{m.name}</Text>
-                <Text variant="caption" tone="muted">{m.items.length} {m.items.length === 1 ? "item" : "items"} · {fmt.energy(t.kcal)} · {t.protein} g P</Text>
+                <Text variant="caption" tone="muted">{tx("screens:log.food.mealSummary", { count: m.items.length, energy: fmt.energy(t.kcal), protein: t.protein })}</Text>
               </View>
-              <Text variant="label" tone="accent">Log</Text>
+              <Text variant="label" tone="accent">{tx("screens:log.food.log")}</Text>
             </Pressable>
           </ReanimatedSwipeable>
         );

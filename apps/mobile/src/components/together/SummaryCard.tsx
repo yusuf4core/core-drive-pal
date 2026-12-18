@@ -1,5 +1,6 @@
 // The combined card after a session: everyone's time, distance and their activity's own measure (pace, speed, per
 // 100 m or split per 500 m). Strava data is never shown, and no one's route is.
+import { t } from "@/lib/i18n";
 import { sessionTitle, summaryLines, type SummaryRow } from "@4core/core/together";
 import { View } from "react-native";
 import { useUnits } from "@/lib/prefs";
@@ -12,7 +13,7 @@ export function SummaryCard({ rows, label }: { rows: SummaryRow[]; label: string
   return (
     <Card style={{ padding: space.lg, gap: space.md }}>
       <View style={{ gap: space.xxs }}>
-        <Text variant="caption" tone="muted">{label ?? "Training together"}</Text>
+        <Text variant="caption" tone="muted">{label ?? t("screens:together.summaryCard.trainingTogether")}</Text>
         <Text variant="title">{sessionTitle(rows.map((r) => r.activity))}</Text>
       </View>
       {lines.map((l, i) => (
@@ -25,8 +26,8 @@ export function SummaryCard({ rows, label }: { rows: SummaryRow[]; label: string
             <Text variant="caption" tone="muted">{l.note}</Text>
           ) : (
             <View style={{ flexDirection: "row", gap: space.lg, flexWrap: "wrap" }}>
-              <Stat label="Time" value={l.time} />
-              {l.distance && <Stat label="Distance" value={l.distance} />}
+              <Stat label={t("screens:together.summaryCard.time")} value={l.time} />
+              {l.distance && <Stat label={t("screens:together.summaryCard.distance")} value={l.distance} />}
               {l.measure && <Stat label={l.measure.label} value={l.measure.value} />}
             </View>
           )}

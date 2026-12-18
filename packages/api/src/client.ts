@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type SupabaseClientOptions } from "@supabase/supabase-js";
+import { currentLanguage, LANGUAGE_HEADER } from "@4core/core/i18n";
 import type { Database } from "./database.types";
 
 export type { Database } from "./database.types";
@@ -13,7 +14,17 @@ export type Enums<T extends keyof Database["public"]["Enums"]> = Database["publi
  * Only scripts and edge functions may pass the secret key.
  */
 export function createFourCoreClient(url: string, key: string, options?: SupabaseClientOptions<"public">): Db {
-  return createClient<Database>(url, key, options);
+  const base = options?.global?.fetch ?? fetch;
+  // Edge functions answer in the language the app is in (supabase/functions/_shared/i18n.ts).
+  const withLanguage = (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+    const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (!target.includes("/functions/v1/")) return base(input, init);
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    headers.set(LANGUAGE_HEADER, currentLanguage());
+    return base(input, { ...init, headers });
+  };
+  const withFetch: SupabaseClientOptions<"public"> = { ...options, global: { ...options?.global, fetch: withLanguage as typeof fetch } };
+  return createClient<Database>(url, key, withFetch);
 }
 
 /** Throws the Supabase error, or returns the data. Use with queries that always return data. */

@@ -1,5 +1,6 @@
 // Report a bug or send an idea: what happened, an optional screenshot, and the app version, phone and screen attached
 // automatically. Saved to the member's account, then emailed to support.
+import { t } from "@/lib/i18n";
 import { sendReport } from "@4core/api";
 import { contextLine, REPORT_BODY_MAX, REPORT_COPY, reportBodyError, type ReportKind } from "@4core/core/bug-report";
 import { randomUUID } from "expo-crypto";
@@ -58,33 +59,33 @@ export default function ReportSheet() {
       toast(copy.sent);
       router.back();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That didn’t send. Try again.", "error");
+      toast(e instanceof Error ? e.message : t("errors:settings.report.thatDidnTSendTry"), "error");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <SheetScreen title={copy.title} footer={<Button label={busy ? "Sending" : copy.button} loading={busy} onPress={() => void send()} />}>
-      <SegmentedControl options={[{ value: "bug", label: "A bug" }, { value: "idea", label: "An idea" }]} value={kind} onChange={(k) => setKind(k as ReportKind)} />
+    <SheetScreen title={copy.title} footer={<Button label={busy ? t("screens:settings.report.sending") : copy.button} loading={busy} onPress={() => void send()} />}>
+      <SegmentedControl options={[{ value: "bug", label: t("screens:settings.report.aBug") }, { value: "idea", label: t("screens:settings.report.anIdea") }]} value={kind} onChange={(k) => setKind(k as ReportKind)} />
       <TextField label={copy.label} value={body} onChangeText={setBody} placeholder={copy.placeholder} multiline maxLength={REPORT_BODY_MAX} error={error} autoFocus />
       <View style={{ gap: space.sm }}>
-        <Text variant="label" tone="muted">Screenshot (optional)</Text>
+        <Text variant="label" tone="muted">{t("screens:settings.report.screenshotOptional")}</Text>
         {shot ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-            <Image source={{ uri: shot }} style={{ width: 72, height: 128, borderRadius: radius.inner, backgroundColor: c.surface2 }} contentFit="cover" accessibilityLabel="The screenshot to send" />
-            <Pressable onPress={() => setShot(null)} accessibilityRole="button" accessibilityLabel="Remove the screenshot" hitSlop={8}>
-              <Text tone="accent">Remove</Text>
+            <Image source={{ uri: shot }} style={{ width: 72, height: 128, borderRadius: radius.inner, backgroundColor: c.surface2 }} contentFit="cover" accessibilityLabel={t("screens:settings.report.theScreenshotToSend")} />
+            <Pressable onPress={() => setShot(null)} accessibilityRole="button" accessibilityLabel={t("screens:settings.report.removeTheScreenshot")} hitSlop={8}>
+              <Text tone="accent">{t("screens:settings.report.remove")}</Text>
             </Pressable>
           </View>
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-            <Chip label="Choose a photo" onPress={() => void choose()} />
+            <Chip label={t("screens:settings.report.chooseAPhoto")} onPress={() => void choose()} />
           </View>
         )}
       </View>
-      <View accessible accessibilityLabel={`Sent with it: ${contextLine(context)}`} style={{ gap: 2 }}>
-        <Text variant="caption" tone="muted">Sent with it</Text>
+      <View accessible accessibilityLabel={t("screens:settings.report.sentWithIt", { contextLine: contextLine(context) })} style={{ gap: 2 }}>
+        <Text variant="caption" tone="muted">{t("screens:settings.report.sentWithIt2")}</Text>
         <Text variant="caption" tone="muted">{contextLine(context)}</Text>
       </View>
     </SheetScreen>

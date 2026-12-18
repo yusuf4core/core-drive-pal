@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { UNIT_LABELS, unitStep } from "@4core/core/tracking";
 // Pieces shared by the plan editor and the template editor: a session's exercises, reordered by dragging the handle,
 // each opening to steppers for sets, rep range, rest and RIR. The rules live in packages/core/src/plan-editor.ts.
@@ -10,6 +11,7 @@ import { useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";
 import { haptic } from "@/lib/haptics";
 import { Chip, fixed, radius, space, useColours, Text } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
 type ListProps = {
   exercises: ExerciseTemplate[];
@@ -122,12 +124,12 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
   const effort = targetEffortOf(e);
   const unit = exerciseById(e.id)?.unit;
   const metres = unit === "metres";
-  const amount = unit ? UNIT_LABELS[unit] : "Reps";
+  const amount = unit ? UNIT_LABELS[unit] : t("train:workoutSession.inputs.reps");
   const repStep = unit ? unitStep(unit) : 1;
   const repMax = metres ? 10000 : LIMITS.reps[1];
   const actions = [
-    ...(index > 0 ? [{ name: "moveUp", label: "Move up" }] : []),
-    ...(index < count - 1 ? [{ name: "moveDown", label: "Move down" }] : []),
+    ...(index > 0 ? [{ name: "moveUp", label: t("screens:train.planEditing.moveUp") }] : []),
+    ...(index < count - 1 ? [{ name: "moveDown", label: t("screens:train.planEditing.moveDown") }] : []),
   ];
   return (
     <Animated.View
@@ -150,8 +152,8 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
           {...handle}
           accessible
           accessibilityRole="adjustable"
-          accessibilityLabel={`Reorder ${e.name}`}
-          accessibilityHint="Drag up or down"
+          accessibilityLabel={t("screens:train.planEditing.reorder", { name: e.name })}
+          accessibilityHint={t("screens:train.planEditing.dragUpOrDown")}
           accessibilityActions={actions}
           onAccessibilityAction={(ev) => onMove(index, ev.nativeEvent.actionName === "moveUp" ? index - 1 : index + 1)}
           style={{ width: 44, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}
@@ -163,8 +165,8 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${e.name}, ${exerciseTargetText(e)}`}
-          accessibilityHint={open ? "Hides the targets" : "Edits the targets"}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingVertical: space.md, paddingRight: space.md, gap: 2, opacity: pressed ? 0.7 : 1 })}
+          accessibilityHint={open ? t("screens:train.planEditing.hidesTheTargets") : t("screens:train.planEditing.editsTheTargets")}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingVertical: space.md, paddingEnd: space.md, gap: 2, opacity: pressed ? 0.7 : 1 })}
         >
           <Text variant="bodyStrong">{e.name}</Text>
           <Text variant="caption" tone="muted">{exerciseTargetText(e)}</Text>
@@ -172,15 +174,15 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
       </View>
       {open ? (
         <View style={{ paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm }}>
-          <MiniStepper label="Sets" value={e.sets} step={1} min={LIMITS.sets[0]} max={LIMITS.sets[1]} onChange={(v) => onPatch({ sets: v })} />
-          <MiniStepper label={`${amount}, from`} value={lo} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
-          <MiniStepper label={`${amount}, to`} value={hi} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
-          <MiniStepper label="Rest" value={e.restSec} step={15} min={LIMITS.restSec[0]} max={LIMITS.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
+          <MiniStepper label={t("screens:train.planEditing.sets")} value={e.sets} step={1} min={LIMITS.sets[0]} max={LIMITS.sets[1]} onChange={(v) => onPatch({ sets: v })} />
+          <MiniStepper label={t("screens:train.planEditing.from", { amount })} value={lo} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsLow: v })} />
+          <MiniStepper label={t("screens:train.planEditing.to", { amount })} value={hi} step={repStep} min={1} max={repMax} onChange={(v) => onPatch({ repsHigh: v })} />
+          <MiniStepper label={t("screens:train.planEditing.rest")} value={e.restSec} step={15} min={LIMITS.restSec[0]} max={LIMITS.restSec[1]} unit="s" onChange={(v) => onPatch({ restSec: v })} />
           {effort === null ? (
-            <MiniStepper label="Reps in reserve" value={rir} step={1} min={LIMITS.rir[0]} max={LIMITS.rir[1]} onChange={(v) => onPatch({ rir: v })} />
+            <MiniStepper label={t("screens:train.planEditing.repsInReserve")} value={rir} step={1} min={LIMITS.rir[0]} max={LIMITS.rir[1]} onChange={(v) => onPatch({ rir: v })} />
           ) : (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="Effort">
-              <Text>Effort</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel={t("screens:train.planEditing.effort")}>
+              <Text>{t("screens:train.planEditing.effort")}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 {TARGET_EFFORTS.map((x) => <Chip key={x.label} label={x.label} selected={x.label === effort} onPress={() => { haptic.selection(); onPatch({ rir: rirFor(x.rpe)! }); }} />)}
               </View>
@@ -189,11 +191,11 @@ function ExerciseRow({ e, index, count, open, onToggle, dragging, dropHere, tran
           <Pressable
             onPress={onRemove}
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${e.name}`}
+            accessibilityLabel={t("screens:train.planEditing.remove", { name: e.name })}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", paddingVertical: space.sm, opacity: pressed ? 0.6 : 1 })}
           >
             <Trash2 size={16} color={c.danger} />
-            <Text variant="bodyStrong" style={{ color: c.danger }}>Remove</Text>
+            <Text variant="bodyStrong" style={{ color: c.danger }}>{t("screens:train.planEditing.remove2")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -216,7 +218,7 @@ export function MiniStepper({ label, value, step, min, max, unit, onChange }: { 
       onPress={() => set(value + dir * step)}
       disabled={dir < 0 ? value <= min : value >= max}
       accessibilityRole="button"
-      accessibilityLabel={`${dir < 0 ? "Less" : "More"} ${label.toLowerCase()}`}
+      accessibilityLabel={t(dir < 0 ? "screens:train.planEditing.less" : "screens:train.planEditing.more", { what: label.toLowerCase() })}
       hitSlop={4}
       style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : (dir < 0 ? value <= min : value >= max) ? 0.4 : 1 })}
     >
@@ -231,8 +233,8 @@ export function MiniStepper({ label, value, step, min, max, unit, onChange }: { 
       <Text style={{ flexShrink: 1 }}>{label}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
         {btn(-1)}
-        <Text variant="data" style={{ minWidth: 64, textAlign: "center" }} accessibilityLabel={`${label}: ${value}${unit ? " seconds" : ""}`}>
-          {value.toLocaleString("en-GB")}
+        <Text variant="data" style={{ minWidth: 64, textAlign: "center" }} accessibilityLabel={t(unit ? "screens:train.planEditing.secondsSpoken" : "screens:train.planEditing.valueSpoken", { label, value })}>
+          {value.toLocaleString(locale())}
           {unit ? ` ${unit}` : ""}
         </Text>
         {btn(1)}

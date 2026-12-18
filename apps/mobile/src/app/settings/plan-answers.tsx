@@ -1,5 +1,6 @@
 // Plan answers: the goal, days, session length, equipment and injuries the plan is made from. Change any, then
 // Rebuild my plan makes it again. Nothing changes until then.
+import { t } from "@/lib/i18n";
 import { currentPlanAnswers, rebuildPlanWithAnswers } from "@4core/api";
 import { ageOn } from "@4core/core/game-replay";
 import { effectiveSessionMinutes, EQUIPMENT_OPTIONS, fineTuneSessionLengths, GOAL_OPTIONS, type OnboardingAnswers } from "@4core/core/onboarding-flow";
@@ -8,7 +9,6 @@ import { sessionLengthLabel } from "@4core/core/getting-started";
 import { plannedStrengthMinutes } from "@4core/core/session-length";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { useState } from "react";
 import { Alert } from "react-native";
 import { queryKeys, useActivePlan } from "@/data/queries";
@@ -16,7 +16,7 @@ import { libraryKeys } from "@/data/library";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { db } from "@/lib/supabase";
-import { Button, Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { Button, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { pickFrom } from "./training";
 
 type Editable = Pick<OnboardingAnswers, "goal" | "trainingDays" | "sessionMinutes" | "sessionMinutesChosen" | "equipment" | "injuryAnswer" | "injuries">;
@@ -55,9 +55,9 @@ export default function PlanAnswersScreen() {
     try {
       const r = await rebuildPlanWithAnswers(db, edit, { replaceOwn });
       if (r.kind === "ask") {
-        Alert.alert("Replace your own plan?", "A new plan is made from your answers. Your own plan stays in Your plans to switch back to, and your workouts, XP and levels stay.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Replace", onPress: () => void rebuild(true) },
+        Alert.alert(t("screens:settings.planAnswers.replaceYourOwnPlan"), t("screens:settings.planAnswers.aNewPlanIsMade"), [
+          { text: t("screens:settings.planAnswers.cancel"), style: "cancel" },
+          { text: t("screens:settings.planAnswers.replace"), onPress: () => void rebuild(true) },
         ]);
         return;
       }
@@ -67,35 +67,35 @@ export default function PlanAnswersScreen() {
       void client.invalidateQueries({ queryKey: ["plan-answers", uid] });
       setEdit({});
       haptic.success();
-      toast("Your plan is rebuilt from your answers.");
+      toast(t("screens:settings.planAnswers.yourPlanIsRebuiltFrom"));
     } catch {
-      toast("Could not rebuild your plan. Check your connection.", "error");
+      toast(t("errors:settings.planAnswers.couldNotRebuildYourPlan"), "error");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen header={<Header title="Plan answers" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
-      {saved.isError ? <Text tone="muted">Could not load your answers. Check your connection.</Text> : null}
+    <Screen header={<Header title={t("screens:settings.planAnswers.planAnswers")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.planAnswers.back")} onPress={() => router.back()} />} />}>
+      {saved.isError ? <Text tone="muted">{t("screens:settings.planAnswers.couldNotLoadYourAnswers")}</Text> : null}
       {a ? (
         <>
-          <ListGroup title="Goal">
+          <ListGroup title={t("screens:settings.planAnswers.goal")}>
             {GOAL_OPTIONS.filter((g) => g.id !== "event").map((g) => <ListRow key={g.id} label={g.label} selected={a.goal === g.id} onPress={() => set({ goal: g.id })} />)}
           </ListGroup>
-          <ListGroup title="Your week">
-            <ListRow label="Days a week" value={`${a.trainingDays}`} onPress={() => pickFrom("Days a week", DAYS, (d) => `${d} days`, (d) => set({ trainingDays: d }))} />
-            <ListRow label="Session length" value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom("Session length", lengths, (m) => `${m} min`, (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
+          <ListGroup title={t("screens:settings.planAnswers.yourWeek")}>
+            <ListRow label={t("screens:settings.planAnswers.daysAWeek")} value={`${a.trainingDays}`} onPress={() => pickFrom(t("screens:settings.planAnswers.daysAWeek"), DAYS, (d) => t("screens:settings.planAnswers.days", { d }), (d) => set({ trainingDays: d }))} />
+            <ListRow label={t("screens:settings.planAnswers.sessionLength")} value={sessionLengthLabel(planned, minutes)} onPress={() => pickFrom(t("screens:settings.planAnswers.sessionLength"), lengths, (m) => t("screens:settings.planAnswers.min", { m }), (m) => set({ sessionMinutes: m, sessionMinutesChosen: true }))} />
           </ListGroup>
-          <ListGroup title="Equipment">
+          <ListGroup title={t("screens:settings.planAnswers.equipment")}>
             {EQUIPMENT_OPTIONS.map((o) => <ListRow key={o.id} label={o.label} selected={a.equipment === o.id} onPress={() => set({ equipment: o.id })} />)}
           </ListGroup>
-          <ListGroup title="Injuries to work around">
+          <ListGroup title={t("screens:settings.planAnswers.injuriesToWorkAround")}>
             {INJURIES.map((i) => <ListRow key={i} label={INJURY_LABELS[i]} toggle={{ value: a.injuries.includes(i), onChange: () => toggleInjury(i) }} />)}
           </ListGroup>
-          <Button label={busy ? "Rebuilding your plan" : "Rebuild my plan"} disabled={!changed || busy} loading={busy} onPress={() => void rebuild()} />
+          <Button label={busy ? t("screens:settings.planAnswers.rebuildingYourPlan") : t("screens:settings.planAnswers.rebuildMyPlan")} disabled={!changed || busy} loading={busy} onPress={() => void rebuild()} />
           <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>
-            {changed ? "Your workouts, XP and levels stay. The new plan starts this week." : "Change an answer, then rebuild."}
+            {changed ? t("screens:settings.planAnswers.yourWorkoutsXpAndLevels") : t("screens:settings.planAnswers.changeAnAnswerThenRebuild")}
           </Text>
         </>
       ) : null}

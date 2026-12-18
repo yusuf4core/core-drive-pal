@@ -27,34 +27,35 @@
 // 6. Pull-ups count bodyweight plus added load, so Intermediate needs at least one unassisted pull-up at any age or weight.
 //
 // Estimated 1RM uses the Epley formula (est1RM in programmes.ts), from sets of 10 reps or fewer.
+import { t as tx, translatedLabels } from "./i18n.ts";
 import type { Sex } from "./goals.ts";
 
 /** The research cited above, for the app to show. */
 export const STANDARD_SOURCES: ReadonlyArray<{ used: string; cite: string; url: string }> = [
-  { used: "Squat, bench press and deadlift", cite: "van den Hoek and others, 2024. 809,986 competition lifts.", url: "https://doi.org/10.1016/j.jsams.2024.07.005" },
-  { used: "Bodyweight", cite: "Jaric, 2002. Strength and body size.", url: "https://doi.org/10.2165/00007256-200232100-00002" },
-  { used: "Age", cite: "Latella and others, 2024. Strength through the years.", url: "https://doi.org/10.1007/s40279-023-01962-6" },
-  { used: "Under 18s", cite: "Lloyd and others, 2014. Youth resistance training.", url: "https://doi.org/10.1136/bjsports-2013-092952" },
+  { get used() { return tx("train:strengthStandards.squatBenchPressAndDeadlift"); }, get cite() { return tx("train:strengthStandards.vanDenHoekAndOthers"); }, url: "https://doi.org/10.1016/j.jsams.2024.07.005" },
+  { get used() { return tx("train:strengthStandards.sourcesBodyweight"); }, get cite() { return tx("train:strengthStandards.jaric2002StrengthAndBody"); }, url: "https://doi.org/10.2165/00007256-200232100-00002" },
+  { get used() { return tx("train:strengthStandards.sourcesAge"); }, get cite() { return tx("train:strengthStandards.latellaAndOthers2024Strength"); }, url: "https://doi.org/10.1007/s40279-023-01962-6" },
+  { get used() { return tx("train:strengthStandards.under18s"); }, get cite() { return tx("train:strengthStandards.lloydAndOthers2014Youth"); }, url: "https://doi.org/10.1136/bjsports-2013-092952" },
 ];
 
 export const STANDARD_LIFTS = ["squat", "bench", "deadlift", "overhead-press", "pull-up", "row", "hip-thrust", "curl", "close-grip-bench"] as const;
 export type StandardLift = (typeof STANDARD_LIFTS)[number];
 
 export const LIFT_LABELS: Record<StandardLift, string> = {
-  squat: "Squat",
-  bench: "Bench press",
-  deadlift: "Deadlift",
-  "overhead-press": "Overhead press",
-  "pull-up": "Pull-up",
-  row: "Barbell row",
-  "hip-thrust": "Hip thrust",
-  curl: "Barbell curl",
-  "close-grip-bench": "Close-grip bench",
+  get squat() { return tx("train:strengthStandards.squat"); },
+  get bench() { return tx("train:strengthStandards.benchPress"); },
+  get deadlift() { return tx("train:strengthStandards.deadlift"); },
+  get "overhead-press"() { return tx("train:strengthStandards.overheadPress"); },
+  get "pull-up"() { return tx("train:strengthStandards.pullUp"); },
+  get row() { return tx("train:strengthStandards.barbellRow"); },
+  get "hip-thrust"() { return tx("train:strengthStandards.hipThrust"); },
+  get curl() { return tx("train:strengthStandards.barbellCurl"); },
+  get "close-grip-bench"() { return tx("train:strengthStandards.closeGripBench"); },
 };
 
 export const STRENGTH_LEVELS = ["beginner", "intermediate", "advanced", "elite"] as const;
 export type StrengthLevel = (typeof STRENGTH_LEVELS)[number];
-export const LEVEL_LABELS: Record<StrengthLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", elite: "Elite" };
+export const LEVEL_LABELS: Record<StrengthLevel, string> = translatedLabels(STRENGTH_LEVELS, "train:strengthStandards.levels");
 
 /** The ratio each level starts at. Beginner starts at zero. */
 export type Thresholds = { intermediate: number; advanced: number; elite: number };

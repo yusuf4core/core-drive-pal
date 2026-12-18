@@ -5,6 +5,7 @@
 // The rule: one person cannot do two activities at once, so two activities whose times overlap by at least half of
 // the shorter one are the same activity. The one kept comes from the best source: 4Core's own GPS recording first,
 // then anything logged by hand in 4Core, then Strava, Google Health and Health Connect.
+import { t as tx } from "./i18n.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import type { CardioSummary } from "./tracking.ts";
 
@@ -18,9 +19,9 @@ export const SOURCE_RANK: ReadonlyArray<ActivitySource> = ["GPS", "Manual", "Str
 export const PROVIDER_SOURCE: Record<Provider, ActivitySource> = { strava: "Strava", google_health: "Google Health", health_connect: "Health Connect" };
 
 export const PROVIDERS: ReadonlyArray<{ id: Provider; name: string; what: string; platform: "all" | "android" }> = [
-  { id: "google_health", name: "Google Health", what: "Fitbit and Pixel Watch: workouts, steps, heart rate and sleep.", platform: "all" },
-  { id: "health_connect", name: "Health Connect", what: "Workouts, steps, heart rate and sleep saved on this phone.", platform: "android" },
-  { id: "strava", name: "Strava", what: "Runs, rides and walks.", platform: "all" },
+  { id: "google_health", get name() { return tx("train:activitySources.googleHealth"); }, get what() { return tx("train:activitySources.fitbitAndPixelWatchWorkouts"); }, platform: "all" },
+  { id: "health_connect", get name() { return tx("train:activitySources.healthConnect"); }, get what() { return tx("train:activitySources.workoutsStepsHeartRateAnd"); }, platform: "android" },
+  { id: "strava", get name() { return tx("train:activitySources.strava"); }, get what() { return tx("train:activitySources.runsRidesAndWalks"); }, platform: "all" },
 ];
 
 export const isImported = (source: ActivitySource | string) => source === "Strava" || source === "Google Health" || source === "Health Connect";
@@ -154,10 +155,10 @@ export function readinessFromVitals(today: { restingHr: number | null; hrvMs: nu
 // ---------------------------------------------------------------- Activities into 4Core
 
 export const IMPORT_KINDS: Record<ImportKind, { label: string; exerciseId: string; gpsKind: "run" | "walk" | "ride" }> = {
-  run: { label: "Run", exerciseId: "run-minutes", gpsKind: "run" },
-  walk: { label: "Walk", exerciseId: "sport-walk", gpsKind: "walk" },
-  hike: { label: "Hike", exerciseId: "sport-walk", gpsKind: "walk" },
-  ride: { label: "Ride", exerciseId: "sport-ride", gpsKind: "ride" },
+  run: { get label() { return tx("train:activitySources.run"); }, exerciseId: "run-minutes", gpsKind: "run" },
+  walk: { get label() { return tx("train:activitySources.walk"); }, exerciseId: "sport-walk", gpsKind: "walk" },
+  hike: { get label() { return tx("train:activitySources.hike"); }, exerciseId: "sport-walk", gpsKind: "walk" },
+  ride: { get label() { return tx("train:activitySources.ride"); }, exerciseId: "sport-ride", gpsKind: "ride" },
 };
 
 /** Strava's sport_type. Only runs, rides and walks come in. */
@@ -291,7 +292,7 @@ export function importedEntry(a: ImportedActivity, input: { id: string; date: st
     durationMin: minutes,
     volumeKg: 0,
     prs: [],
-    exercises: [{ exerciseId: kind.exerciseId, name: kind.label, isLower: true, note: `${km.toFixed(2)} km`, sets: [{ weightKg: 0, reps: minutes, rpe: 6, done: true, setType: "working", completedAt: finishedAt }] }],
+    exercises: [{ exerciseId: kind.exerciseId, name: kind.label, isLower: true, note: tx("train:activitySources.km", { km: km.toFixed(2) }), sets: [{ weightKg: 0, reps: minutes, rpe: 6, done: true, setType: "working", completedAt: finishedAt }] }],
     startedAt: a.startedAt,
     finishedAt,
     plannedSets: 1,
@@ -356,15 +357,15 @@ export type ConnectionStatus = "connected" | "not_linked" | "needs_reconnect" | 
 
 /** The words on Connected apps for each state. Short. */
 export function connectionLine(provider: Provider, status: ConnectionStatus | null, lastSyncedAt: number | null, now: number): string {
-  if (status === "not_linked") return provider === "google_health" ? "Set up the Google Health app first, then connect." : "Not linked yet.";
-  if (status === "needs_reconnect") return "Connection lost. Connect again.";
-  if (status !== "connected") return "Not connected";
-  if (lastSyncedAt === null) return "Connected. First sync soon.";
+  if (status === "not_linked") return provider === "google_health" ? tx("train:activitySources.setUpTheGoogleHealth") : tx("train:activitySources.notLinkedYet");
+  if (status === "needs_reconnect") return tx("train:activitySources.connectionLostConnectAgain");
+  if (status !== "connected") return tx("train:activitySources.notConnected");
+  if (lastSyncedAt === null) return tx("train:activitySources.connectedFirstSyncSoon");
   const mins = Math.max(0, Math.round((now - lastSyncedAt) / 60_000));
-  if (mins < 2) return "Synced just now";
-  if (mins < 60) return `Synced ${mins} min ago`;
+  if (mins < 2) return tx("train:activitySources.syncedJustNow");
+  if (mins < 60) return tx("train:activitySources.syncedMinAgo", { mins });
   const hours = Math.round(mins / 60);
-  return hours < 24 ? `Synced ${hours} h ago` : `Synced ${Math.round(hours / 24)} d ago`;
+  return hours < 24 ? tx("train:activitySources.syncedHAgo", { hours }) : tx("train:activitySources.syncedDAgo", { value: Math.round(hours / 24) });
 }
 
 // ---------------------------------------------------------------- Health Connect records

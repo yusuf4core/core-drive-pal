@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { addPlanExercise } from "@4core/core/plan-editor";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
@@ -14,8 +15,8 @@ export default function PickExerciseSheet() {
   const picked = useRef(false);
   const [more, setMore] = useState(0);
   return (
-    <SheetScreen title="Add exercise" onScrollNearEnd={() => setMore((n) => n + 1)}>
-      <Button label="Create an exercise" variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { addTo: dayId } })} />
+    <SheetScreen title={t("screens:library.pick.addExercise")} onScrollNearEnd={() => setMore((n) => n + 1)}>
+      <Button label={t("screens:library.pick.createAnExercise")} variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { addTo: dayId } })} />
       <LibraryList
         picking
         more={more}

@@ -1,3 +1,4 @@
+import { listParts, t } from "@/lib/i18n";
 import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
 import { describeComparison } from "@4core/core/share";
 import { workoutDateLabel } from "@4core/core/train";
@@ -12,8 +13,9 @@ import { useWorkoutHistory } from "@/data/train";
 import { useUnits } from "@/lib/prefs";
 import { formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
+import { locale } from "@4core/core/i18n";
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(locale());
 
 /** A past workout in full: every set, with timing where it was measured. */
 export default function WorkoutScreen() {
@@ -27,8 +29,8 @@ export default function WorkoutScreen() {
   if (!w) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, padding: space.lg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Workout" }} />
-        {history.isPending ? null : <EmptyState title="Workout not found" body="Pull to refresh on Train and try again." />}
+        <Stack.Screen options={{ title: t("screens:workout.id.workout") }} />
+        {history.isPending ? null : <EmptyState title={t("screens:workout.id.workoutNotFound")} body={t("screens:workout.id.pullToRefreshOnTrain")} />}
       </View>
     );
   }
@@ -45,21 +47,21 @@ export default function WorkoutScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: w.title }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
-        <Text tone="muted">{workoutDateLabel(w.date)}{w.autoFinished ? " · Finished for you after 30 minutes idle" : ""}{imported ? ` · From ${source}` : ""}</Text>
+        <Text tone="muted">{listParts([workoutDateLabel(w.date), w.autoFinished && t("screens:workout.id.finishedForYouAfter30"), imported && t("screens:workout.id.from", { source })])}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
-          <Stat label="Duration" value={`${w.durationMin} min`} />
-          {w.cardio && w.cardio.distanceKm > 0 ? <Stat label="Distance" value={`${w.cardio.distanceKm.toFixed(2)} km`} /> : null}
-          {w.cardio && w.cardio.avgHr > 0 ? <Stat label="Average heart rate" value={`${Math.round(w.cardio.avgHr)} bpm`} /> : null}
-          {imported ? null : <Stat label="Sets" value={String(sets)} />}
-          {w.volumeKg > 0 ? <Stat label="Volume" value={formatTonnage(w.volumeKg, unit)} /> : null}
-          {timing ? <Stat label="Rest taken" value={formatClock(timing.restSec)} /> : null}
+          <Stat label={t("screens:workout.id.duration")} value={t("screens:workout.id.min", { durationMin: w.durationMin })} />
+          {w.cardio && w.cardio.distanceKm > 0 ? <Stat label={t("screens:workout.id.distance")} value={t("screens:workout.id.km", { distanceKm: w.cardio.distanceKm.toFixed(2) })} /> : null}
+          {w.cardio && w.cardio.avgHr > 0 ? <Stat label={t("screens:workout.id.averageHeartRate")} value={t("screens:workout.id.bpm", { avgHr: Math.round(w.cardio.avgHr) })} /> : null}
+          {imported ? null : <Stat label={t("screens:workout.id.sets")} value={String(sets)} />}
+          {w.volumeKg > 0 ? <Stat label={t("screens:workout.id.volume")} value={formatTonnage(w.volumeKg, unit)} /> : null}
+          {timing ? <Stat label={t("screens:workout.id.restTaken")} value={formatClock(timing.restSec)} /> : null}
         </View>
 
         {w.prs.length > 0 ? (
           <Card style={{ backgroundColor: c.accentSoft, gap: space.xs }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <Trophy size={18} color={c.accentText} />
-              <Text variant="label" tone="accent">New personal best</Text>
+              <Text variant="label" tone="accent">{t("screens:workout.id.newPersonalBest")}</Text>
             </View>
             {w.prs.map((p) => <Text key={p} variant="bodyStrong">{p}</Text>)}
           </Card>
@@ -75,7 +77,7 @@ export default function WorkoutScreen() {
                 const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
                 return (
                   <View key={n} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{s.setType === "warmup" ? "Warm-up" : `Set ${n + 1}`}</Text>
+                    <Text variant="caption" tone="muted" style={{ width: 44 }}>{s.setType === "warmup" ? t("screens:workout.id.warmUp") : t("screens:workout.id.set", { value: n + 1 })}</Text>
                     <Text variant="data" style={{ fontSize: 14, flex: 1 }}>{setText(s, e.exerciseId, e.name, unit)}</Text>
                     {secs !== null ? <Text variant="caption" tone="muted">{formatClock(secs)}</Text> : null}
                   </View>
@@ -87,16 +89,16 @@ export default function WorkoutScreen() {
 
         {shareable ? (
           <>
-            <SectionLabel>Share</SectionLabel>
+            <SectionLabel>{t("screens:workout.id.share")}</SectionLabel>
             {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
-            <Button label="Share workout" variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
-            <Button label="Post to Squad" variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
+            <Button label={t("screens:workout.id.shareWorkout")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
+            <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} />
           </>
         ) : (
-          <Text variant="caption" tone="muted">Activities from Strava are private to you. They can’t be shared or posted.</Text>
+          <Text variant="caption" tone="muted">{t("screens:workout.id.activitiesFromStravaArePrivate")}</Text>
         )}
         {source === "Strava" ? <PoweredByStrava /> : null}
-        {imported ? null : <Button label="Save as template" variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />}
+        {imported ? null : <Button label={t("screens:workout.id.saveAsTemplate")} variant="secondary" onPress={() => router.push({ pathname: "/templates/save", params: { workoutId: w.id } })} />}
       </ScrollView>
     </View>
   );

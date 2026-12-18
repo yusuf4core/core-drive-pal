@@ -1,4 +1,5 @@
 import { currentUserId, unwrap, unwrapMaybe, type Db, type Tables, type TablesUpdate } from "./client";
+import { t } from "@4core/core/i18n";
 
 export type Profile = Tables<"profiles">;
 export type PublicProfile = { id: string; firstName: string; username: string | null; avatarPath: string | null; level: number; streak: number };
@@ -8,7 +9,7 @@ export type ProfileUpdate = Omit<TablesUpdate<"profiles">, "id" | "age_band" | "
 /** A signed-in account with no profile row: a new Google or Apple account that has not finished onboarding. */
 export class NoProfileError extends Error {
   constructor() {
-    super("This account has no profile yet.");
+    super(t("errors:api.noProfile"));
     this.name = "NoProfileError";
   }
 }
@@ -74,9 +75,9 @@ export async function setProfilePhoto(db: Db, id: string, jpeg: ArrayBuffer): Pr
   if (!auth.user) throw new Error("Not signed in.");
   const path = `${auth.user.id}/in-${id}.jpg`;
   const up = await db.storage.from("avatars").upload(path, jpeg, { contentType: "image/jpeg", upsert: true });
-  if (up.error) throw new Error("The photo didn’t upload. Check your connection and try again.");
+  if (up.error) throw new Error(t("errors:api.photoNotUploaded"));
   const { data, error } = await db.functions.invoke<{ ok: true; path: string } | { ok: false; reason: string; support?: unknown }>("squad", { body: { action: "avatar", path } });
-  if (error || !data) throw new Error("That didn’t work. Check your connection and try again.");
+  if (error || !data) throw new Error(t("errors:api.tryAgain"));
   return data;
 }
 

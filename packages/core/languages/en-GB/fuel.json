@@ -1,0 +1,127 @@
+{
+  "bandShortfall": {
+    "sets": "{{value}} sets",
+    "aWeekResearchSuggestsOr": "{{label}} {{verb}} {{setsText}} a week. Research suggests {{floor}} or more for your goal.",
+    "makeSessionsMin": "Make sessions {{longer}} min",
+    "trainDaysAWeek": "Train {{moreDays}} days a week",
+    "minDaysAWeek": "{{longer}} min, {{moreDays}} days a week",
+    "addingMinutesASessionOr": "Adding {{value}} minutes a session or one more day gets you there.",
+    "addingMinutesASessionGets": "Adding {{value}} minutes a session gets you there.",
+    "oneMoreDayAWeek": "One more day a week gets you there.",
+    "moreMinutesASessionAnd": "{{value}} more minutes a session and one more day gets you there.",
+    "thisIsAsMuchAs": "This is as much as fits without kit.",
+    "sessionsStopAt60Minutes": "Sessions stop at 60 minutes under 18, so this is as much as fits. It is still plenty to make progress.",
+    "yourWeekIsAsFull": "Your week is as full as it can be. You still make progress, a little slower."
+  },
+  "log": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snacks": "Snacks",
+    "beforeTraining": "Before training",
+    "afterTraining": "After training"
+  },
+  "cores": {
+    "sessionDone": "Session done",
+    "ofASession": "{{performance}}% of a session",
+    "sessionAt": "Session at {{sessionTime}}",
+    "sessionTimeNotSet": "Session time not set",
+    "restDayLogged": "Rest day logged",
+    "logYourRestDay": "Log your rest day",
+    "recoveryGood": "Recovery: good",
+    "closedSleep": "Closed · {{sleep}} sleep",
+    "recovery": "Recovery: {{recWord}}",
+    "readiness": "{{sleep}} · {{readinessScore}} readiness",
+    "energy": "Energy",
+    "caloriesAndProteinClosed": "Calories and protein closed",
+    "ofKcal": "{{kcal}} of {{kcalTarget}} kcal",
+    "performance": "Performance",
+    "hydration": "Hydration",
+    "waterTargetClosed": "Water target closed",
+    "ofL": "{{litres}} of {{litres2}} L",
+    "recovery2": "Recovery",
+    "overByKj": "Over by {{energyValue}} kJ",
+    "overByKcal": "Over by {{energyValue}} kcal",
+    "energyFills": "Calories and protein fill your Energy core.",
+    "sleep": "{{hours}}h {{minutes}}m",
+    "status": {
+      "done": "Done",
+      "planned": "Planned",
+      "rest": "Rest",
+      "good": "Good"
+    }
+  },
+  "portion": {
+    "serving_one": "{{portion}} serving",
+    "serving_other": "{{portion}} servings"
+  },
+  "fuel": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snacks": "Snacks",
+    "quickAdd": "Quick add",
+    "addAName": "Add a name",
+    "enter01To50": "Enter 0.1 to 50 servings",
+    "enter1To5000": "Enter 1 to 5000 {{unit}}",
+    "kcal": "{{entryPortion}} · {{kcal}} kcal",
+    "itemKcalGProtein_one": "{{count}} item · {{kcal}} kcal · {{protein}} g protein",
+    "itemKcalGProtein_other": "{{count}} items · {{kcal}} kcal · {{protein}} g protein",
+    "yourFood": "Your food",
+    "openFoodFacts": "Open Food Facts",
+    "kcal2": "{{value}}{{spaceUnits}} · {{kcal}} kcal · {{value2}}",
+    "exercise": "Exercise · {{equipment}}",
+    "enterCalories": "Enter calories",
+    "enter1To5000Kcal": "Enter 1 to 5000 kcal",
+    "macrosMustBe0To": "Macros must be 0 to 500 g",
+    "enter50To2000Ml": "Enter 50 to 2000 ml",
+    "sessionDone": "Session done",
+    "trainingDayLogYourWorkout": "Training day. Log your workout",
+    "restDay": "Rest day",
+    "logLastNightSSleep": "Log last night’s sleep"
+  },
+  "mealIdeas": {
+    "ideasHigherInCalories": "Ideas, higher in calories",
+    "ideasHighInProteinAnd": "Ideas, high in protein and filling",
+    "ideas": "Ideas"
+  },
+  "data": {
+    "rewards": {
+      "canTitle": "One can, your choice",
+      "canDesc": "Gifted. Pick any launched SKU.",
+      "sixpackTitle": "6-pack, your mix",
+      "sixpackDesc": "Founders slots are gone. Mix any 6 from the launched range.",
+      "foundersTitle": "Founders Package",
+      "foundersDesc": "All 9 SKUs. First 300 members only. {{left}} slots left.",
+      "raffleTitle": "Quarterly raffle entry",
+      "raffleDesc": "A month’s supply of 4Core. One entry per draw, extras roll over. Next draw 31 December.",
+      "everyTwoHundred": "Then another at every 200 points."
+    },
+    "next": {
+      "founders_one": "{{count}} scan to the Founders Package.",
+      "founders_other": "{{count}} scans to the Founders Package.",
+      "foundersFounders_one": "{{count}} scan to the Founders Package. {{left}} of 300 founders slots left.",
+      "foundersFounders_other": "{{count}} scans to the Founders Package. {{left}} of 300 founders slots left.",
+      "raffle_one": "{{count}} scan to a raffle entry.",
+      "raffle_other": "{{count}} scans to a raffle entry.",
+      "raffleFounders_one": "{{count}} scan to a raffle entry. {{left}} of 300 founders slots left.",
+      "raffleFounders_other": "{{count}} scans to a raffle entry. {{left}} of 300 founders slots left.",
+      "sixpack_one": "{{count}} scan to a 6-pack.",
+      "sixpack_other": "{{count}} scans to a 6-pack.",
+      "sixpackFounders_one": "{{count}} scan to a 6-pack. {{left}} of 300 founders slots left.",
+      "sixpackFounders_other": "{{count}} scans to a 6-pack. {{left}} of 300 founders slots left.",
+      "can_one": "{{count}} scan to a free can.",
+      "can_other": "{{count}} scans to a free can.",
+      "canFounders_one": "{{count}} scan to a free can. {{left}} of 300 founders slots left.",
+      "canFounders_other": "{{count}} scans to a free can. {{left}} of 300 founders slots left."
+    },
+    "caffeine": {
+      "over": "{{mg}} mg over the 400 mg daily guideline for adults. No more caffeine today.",
+      "caution": "{{mg}} mg left before the 400 mg daily guideline for adults. Skip caffeine for the rest of today.",
+      "inRange": "{{mg}} mg left before the 400 mg daily guideline for adults.",
+      "chipOver": "over guideline",
+      "chipCaution": "caution",
+      "chipInRange": "in range"
+    }
+  }
+}

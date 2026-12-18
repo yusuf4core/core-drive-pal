@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { logButtonClearance, toastDuration, type LogButtonSide } from "@4core/core/display";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, View } from "react-native";
@@ -51,7 +52,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, ...(options.durationMs ? { requested: options.durationMs } : {}) });
     timer.current = ms === null ? null : setTimeout(() => setToast(null), ms);
     // iOS does not read a live region out, so say it. Android's live region on the toast does.
-    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? `${message}. ${options.action.label} is available.` : message);
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message, label: options.action.label }) : message);
   }, []);
 
   const dismiss = () => {
@@ -79,7 +80,7 @@ export function ToastProvider({ children, logButtonSide = "right" }: { children:
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}
-              style={{ flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingLeft: space.xl, paddingRight: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }}
+              style={{ flexDirection: "row", alignItems: "center", gap: space.lg, backgroundColor: toast.tone === "error" ? c.danger : c.text, borderRadius: radius.pill, paddingStart: space.xl, paddingEnd: toast.action ? space.sm : space.xl, paddingVertical: toast.action ? space.xs : space.md, maxWidth: "100%" }}
             >
               <Text variant="label" style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
               {toast.action ? (

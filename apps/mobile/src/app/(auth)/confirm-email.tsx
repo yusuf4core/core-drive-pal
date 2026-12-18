@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { AuthLayout } from "@/components/AuthLayout";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
@@ -9,7 +10,7 @@ import { Button } from "@/ui";
 export default function ConfirmEmailScreen() {
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
   return (
-    <AuthLayout title="Confirm your email">
+    <AuthLayout title={t("screens:auth.confirmEmail.confirmYourEmail")}>
       <EmailCodeForm
         email={email}
         sentAt={Date.now()}
@@ -22,7 +23,7 @@ export default function ConfirmEmailScreen() {
           return error ? authMessage(error) : null;
         }}
       />
-      <Button label="Back to sign in" variant="ghost" onPress={() => router.back()} />
+      <Button label={t("screens:auth.confirmEmail.backToSignIn")} variant="ghost" onPress={() => router.back()} />
     </AuthLayout>
   );
 }

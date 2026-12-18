@@ -1,6 +1,7 @@
 // The “How this is worked out” sheets: a few plain sentences and a small table for each rule. Every number is read
 // from the rule itself, so a sheet can never say something the app does not do. tests/how-worked-out.test.mjs checks
 // the claims that are words rather than numbers.
+import { t as tx } from "./i18n.ts";
 import { CAN_FLUID_ML, ENERGY_FILLS, formatLitres, RECOVERY_READY, SLEEP_GOAL_HOURS } from "./cores.ts";
 import { READINESS_PER_QUALITY, READINESS_UNRATED } from "./fuel.ts";
 import { FREEZE_EVERY_DAYS, LEAGUE_PROMOTED, LEAGUE_RELEGATED, LEAGUE_TIERS, LEVEL_TITLES, levelFromXp, MAX_FREEZES, xpForLevel } from "./game.ts";
@@ -15,7 +16,7 @@ import { CLOSE_SHARE } from "./workout-credit.ts";
 export const HOW_TOPICS = ["energy", "performance", "hydration", "recovery", "xp", "streak", "leagues", "muscles", "week"] as const;
 export type HowTopic = (typeof HOW_TOPICS)[number];
 
-export const HOW_TITLE = "How this is worked out";
+export const HOW_TITLE = () => tx("train:howWorkedOut.title");
 
 export type HowTable = { title?: string; head?: string[]; rows: string[][] };
 export type HowSheet = {
@@ -36,20 +37,20 @@ export type HowMember = {
 };
 
 const pct = (share: number) => (share === 0.5 ? "half" : `${Math.round(share * 100)}%`);
-const sets = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
-const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : (xs[0] ?? ""));
+const sets = (n: number) => tx("train:howWorkedOut.set", { count: n });
+const list = (xs: string[]) => (xs.length > 1 ? tx("train:howWorkedOut.and", { xs: xs.slice(0, -1).join(", "), value: xs[xs.length - 1] }) : (xs[0] ?? ""));
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const ABOUT: Record<HowTopic, string> = {
-  energy: "Energy",
-  performance: "Performance",
-  hydration: "Hydration",
-  recovery: "Recovery",
-  xp: "XP and levels",
-  streak: "Streak",
-  leagues: "Leagues",
-  muscles: "Muscle levels",
-  week: "This week",
+  get energy() { return tx("train:howWorkedOut.energy"); },
+  get performance() { return tx("train:howWorkedOut.performance"); },
+  get hydration() { return tx("train:howWorkedOut.hydration"); },
+  get recovery() { return tx("train:howWorkedOut.recovery"); },
+  get xp() { return tx("train:howWorkedOut.xpAndLevels"); },
+  get streak() { return tx("train:howWorkedOut.streak"); },
+  get leagues() { return tx("train:howWorkedOut.leagues"); },
+  get muscles() { return tx("train:howWorkedOut.muscleLevels"); },
+  get week() { return tx("train:howWorkedOut.thisWeek"); },
 };
 
 export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
@@ -60,35 +61,35 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
   switch (topic) {
     case "energy":
       return sheet({
-        lines: [ENERGY_FILLS, "The ring is the two averaged. Each counts only up to its target, so one cannot make up for the other.", "It closes when you reach both."],
-        tables: t ? [{ title: "Your targets today", rows: [["Calories", `${fmtInt(t.kcal)} kcal`], ["Protein", `${fmtInt(t.protein)} g`]] }] : [],
-        notes: ["Your targets come from your body, goal and activity, and whether you train today."],
+        lines: [ENERGY_FILLS(), tx("train:howWorkedOut.theRingIsTheTwo"), tx("train:howWorkedOut.itClosesWhenYouReach")],
+        tables: t ? [{ title: tx("train:howWorkedOut.yourTargetsToday"), rows: [["Calories", tx("train:howWorkedOut.kcal", { kcal: fmtInt(t.kcal) })], ["Protein", `${fmtInt(t.protein)} g`]] }] : [],
+        notes: [tx("train:howWorkedOut.yourTargetsComeFromYour")],
       });
 
     case "performance":
       return sheet({
-        lines: [`It closes when you finish a workout with at least ${pct(CLOSE_SHARE)} of its planned sets done.`, "A workout with no plan closes it with one set."],
-        tables: [{ title: "For example", head: ["Planned", "Closes at"], rows: [12, 18, 24].map((n) => [sets(n), sets(Math.ceil(n * CLOSE_SHARE))]) }],
-        notes: ["Warm-up sets do not count."],
+        lines: [tx("train:howWorkedOut.itClosesWhenYouFinish", { pct: pct(CLOSE_SHARE) }), tx("train:howWorkedOut.aWorkoutWithNoPlan")],
+        tables: [{ title: tx("train:howWorkedOut.forExample"), head: ["Planned", tx("train:howWorkedOut.closesAt")], rows: [12, 18, 24].map((n) => [sets(n), sets(Math.ceil(n * CLOSE_SHARE))]) }],
+        notes: [tx("train:howWorkedOut.warmUpSetsDoNot")],
       });
 
     case "hydration":
       return sheet({
-        lines: ["The water you log, plus the fluid in your 4Core cans, against your target.", "It closes when you reach it."],
-        tables: [{ rows: [...(t ? [["Your target today", `${formatLitres(t.waterMl)} L`]] : []), ["Each 4Core can", `${CAN_FLUID_ML} ml`]] }],
-        notes: ["Your target comes from your bodyweight, with more on training days."],
+        lines: [tx("train:howWorkedOut.theWaterYouLogPlus"), tx("train:howWorkedOut.itClosesWhenYouReach2")],
+        tables: [{ rows: [...(t ? [[tx("train:howWorkedOut.yourTargetToday"), `${formatLitres(t.waterMl)} L`]] : []), [tx("train:howWorkedOut.each4coreCan"), tx("train:howWorkedOut.ml", { CAN_FLUID_ML })]] }],
+        notes: [tx("train:howWorkedOut.yourTargetComesFromYour")],
       });
 
     case "recovery":
       return sheet({
         lines: [
-          `It closes with ${SLEEP_GOAL_HOURS} hours of sleep and a readiness of ${RECOVERY_READY} or more.`,
-          "Readiness comes from how well you say you slept.",
+          tx("train:howWorkedOut.itClosesWithHoursOf", { SLEEP_GOAL_HOURS, RECOVERY_READY }),
+          tx("train:howWorkedOut.readinessComesFromHowWell"),
         ],
         tables: [
           {
-            head: ["How you slept", "Readiness"],
-            rows: [...[1, 2, 3, 4, 5].map((q) => [`${q} of 5`, String(q * READINESS_PER_QUALITY)]), ["Not rated", String(READINESS_UNRATED)]],
+            head: [tx("train:howWorkedOut.howYouSlept"), "Readiness"],
+            rows: [...[1, 2, 3, 4, 5].map((q) => [tx("train:howWorkedOut.of5", { q }), String(q * READINESS_PER_QUALITY)]), [tx("train:howWorkedOut.notRated"), String(READINESS_UNRATED)]],
           },
         ],
       });
@@ -98,65 +99,65 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       const limit = (n: number, scope: string) => (n > 1 ? `, up to ${n} a ${scope}` : ` a ${scope}`);
       const row = (label: string, key: "meal_logged" | "protein_target_hit" | "food_log_complete" | "water_target_hit" | "workout_finished" | "new_pr" | "core_closed" | "perfect_day") => [
         label,
-        `${key === "workout_finished" ? "Up to " : ""}${xp[key].xp}${limit(xp[key].limit, xp[key].scope)}`,
+        `${key === "workout_finished" ? tx("train:howWorkedOut.upTo") : ""}${xp[key].xp}${limit(xp[key].limit, xp[key].scope)}`,
       ];
       const l = me.xp === undefined ? null : levelFromXp(me.xp);
       return sheet({
         lines: [
-          `You earn XP for logging, training and personal bests, up to ${rules.dailyCap} a day. Streaks, muscle levels and closing all 4 Cores are on top.`,
-          "Each level needs a little more XP than the last.",
-          ...(l ? [`You have ${fmtInt(me.xp!)} XP. Level ${l.level + 1} starts at ${fmtInt(l.nextLevelXp)}.`] : []),
+          tx("train:howWorkedOut.youEarnXpForLogging", { dailyCap: rules.dailyCap }),
+          tx("train:howWorkedOut.eachLevelNeedsALittle"),
+          ...(l ? [tx("train:howWorkedOut.youHaveXpLevelStarts", { xp: fmtInt(me.xp!), value: l.level + 1, nextLevelXp: fmtInt(l.nextLevelXp) })] : []),
         ],
         tables: [
           {
-            title: "What earns XP",
+            title: tx("train:howWorkedOut.whatEarnsXp"),
             rows: [
-              row("Meal logged", "meal_logged"),
-              row("Three meals in a day", "food_log_complete"),
-              row("Protein target hit", "protein_target_hit"),
-              row("Water target hit", "water_target_hit"),
-              row("Workout finished", "workout_finished"),
-              row("Personal best", "new_pr"),
-              row("A core closed", "core_closed"),
-              row("All 4 Cores closed", "perfect_day"),
-              ...rules.milestones.filter((m) => m.xp > 0).map((m) => [`${m.days}-day streak`, String(m.xp)]),
-              ...(["intermediate", "advanced", "elite"] as const).map((lv) => [`A muscle reaches ${LEVEL_LABELS[lv]}`, String(rules.levelUpXp[lv])]),
+              row(tx("train:howWorkedOut.mealLogged"), "meal_logged"),
+              row(tx("train:howWorkedOut.threeMealsInADay"), "food_log_complete"),
+              row(tx("train:howWorkedOut.proteinTargetHit"), "protein_target_hit"),
+              row(tx("train:howWorkedOut.waterTargetHit"), "water_target_hit"),
+              row(tx("train:howWorkedOut.workoutFinished"), "workout_finished"),
+              row(tx("train:howWorkedOut.personalBest"), "new_pr"),
+              row(tx("train:howWorkedOut.aCoreClosed"), "core_closed"),
+              row(tx("train:howWorkedOut.all4CoresClosed"), "perfect_day"),
+              ...rules.milestones.filter((m) => m.xp > 0).map((m) => [tx("train:howWorkedOut.dayStreak", { days: m.days }), String(m.xp)]),
+              ...(["intermediate", "advanced", "elite"] as const).map((lv) => [tx("train:howWorkedOut.aMuscleReaches", { value: LEVEL_LABELS[lv] }), String(rules.levelUpXp[lv])]),
             ],
           },
-          { title: "Levels", head: ["Level", "XP"], rows: [2, ...LEVEL_TITLES.slice(1).map((x) => x.from)].map((n) => [`${n}${LEVEL_TITLES.some((x) => x.from === n) ? `, ${levelFromXp(xpForLevel(n)).title}` : ""}`, fmtInt(xpForLevel(n))]) },
+          { title: tx("train:howWorkedOut.levels"), head: ["Level", "XP"], rows: [2, ...LEVEL_TITLES.slice(1).map((x) => x.from)].map((n) => [`${n}${LEVEL_TITLES.some((x) => x.from === n) ? `, ${levelFromXp(xpForLevel(n)).title}` : ""}`, fmtInt(xpForLevel(n))]) },
         ],
-        notes: ["A workout earns the share of its planned sets you finish.", "Logs for more than a day ago earn none, and neither do 4Core cans.", "XP you have earned stays, even if these rules change."],
+        notes: [tx("train:howWorkedOut.aWorkoutEarnsTheShare"), tx("train:howWorkedOut.logsForMoreThanA"), tx("train:howWorkedOut.xpYouHaveEarnedStays")],
       });
     }
 
     case "streak":
       return sheet({
         lines: [
-          "Your streak counts the days in a row you log. A log before 3am can count for the day before.",
-          `Miss a day and a freeze covers it. With no freeze left, your streak goes back to 0.`,
-          `You earn a freeze every ${FREEZE_EVERY_DAYS} streak days and can hold ${MAX_FREEZES}.`,
+          tx("train:howWorkedOut.yourStreakCountsTheDays"),
+          tx("train:howWorkedOut.missADayAndA"),
+          tx("train:howWorkedOut.youEarnAFreezeEvery", { FREEZE_EVERY_DAYS, MAX_FREEZES }),
         ],
         tables: [
-          { title: "Keeps it going", rows: [["Logging a meal today"], ["Hitting your water target today"], ["Finishing a workout today"]] },
-          { title: "Does not count", rows: [["Logging for an earlier day"], ["A 4Core can on its own"], ["Water below your target"], ["Logging sleep"]] },
-          { title: "Milestones", rows: rules.milestones.filter((m) => m.xp > 0).map((m) => [`${m.days} days`, `${m.xp} XP`]) },
+          { title: tx("train:howWorkedOut.keepsItGoing"), rows: [[tx("train:howWorkedOut.loggingAMealToday")], [tx("train:howWorkedOut.hittingYourWaterTargetToday")], [tx("train:howWorkedOut.finishingAWorkoutToday")]] },
+          { title: tx("train:howWorkedOut.doesNotCount"), rows: [[tx("train:howWorkedOut.loggingForAnEarlierDay")], [tx("train:howWorkedOut.a4coreCanOnIts")], [tx("train:howWorkedOut.waterBelowYourTarget")], [tx("train:howWorkedOut.loggingSleep")]] },
+          { title: tx("train:howWorkedOut.milestones"), rows: rules.milestones.filter((m) => m.xp > 0).map((m) => [tx("train:howWorkedOut.days", { days: m.days }), tx("train:howWorkedOut.xp", { xp: m.xp })]) },
         ],
       });
 
     case "leagues": {
-      const counts = (type: (typeof rules.notInLeague)[number]) => (rules.notInLeague.includes(type) ? "No" : "Yes");
+      const counts = (type: (typeof rules.notInLeague)[number]) => (rules.notInLeague.includes(type) ? tx("train:howWorkedOut.no") : tx("train:howWorkedOut.yes"));
       return sheet({
         lines: [
-          "You’re with up to 30 members at your level, placed by the XP you earn from Monday to Sunday.",
-          `The top ${LEAGUE_PROMOTED} move up a league and the bottom ${LEAGUE_RELEGATED} move down.`,
-          "Turning up and beating your own bests count. How much you lift never does.",
+          tx("train:howWorkedOut.youReWithUpTo"),
+          tx("train:howWorkedOut.theTopMoveUpA", { LEAGUE_PROMOTED, LEAGUE_RELEGATED }),
+          tx("train:howWorkedOut.turningUpAndBeatingYour"),
         ],
         tables: [
           {
-            head: ["XP from", "Counts"],
-            rows: [["Meals and targets", counts("meal_logged")], ["Cores closed", counts("core_closed")], ["Workouts finished", counts("workout_finished")], ["Your personal bests", counts("new_pr")], ["Streak milestones", counts("streak_milestone")], ["Muscle levels", counts("muscle_level_up")]],
+            head: [tx("train:howWorkedOut.xpFrom"), "Counts"],
+            rows: [[tx("train:howWorkedOut.mealsAndTargets"), counts("meal_logged")], [tx("train:howWorkedOut.coresClosed"), counts("core_closed")], [tx("train:howWorkedOut.workoutsFinished"), counts("workout_finished")], [tx("train:howWorkedOut.yourPersonalBests"), counts("new_pr")], [tx("train:howWorkedOut.streakMilestones"), counts("streak_milestone")], [tx("train:howWorkedOut.muscleLevels"), counts("muscle_level_up")]],
           },
-          { title: "Leagues, lowest first", rows: LEAGUE_TIERS.map((x) => [x]) },
+          { title: tx("train:howWorkedOut.leaguesLowestFirst"), rows: LEAGUE_TIERS.map((x) => [x]) },
         ],
       });
     }
@@ -171,26 +172,26 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
       const names = VOLUME_REGIONS.map((r) => REGION_LABELS[r]);
       return sheet({
         lines: [
-          `A muscle’s level is your best lift for it in the last ${STRENGTH_WINDOW_DAYS} days, next to your bodyweight, set against your sex and age.`,
-          "It can go up or down as your lifts do. XP and badges you have earned stay.",
-          `It starts after ${MIN_TRAINING_DAYS / 7} weeks of logged training, or straight away with lifts you add.`,
+          tx("train:howWorkedOut.aMuscleSLevelIs", { STRENGTH_WINDOW_DAYS }),
+          tx("train:howWorkedOut.itCanGoUpOr"),
+          tx("train:howWorkedOut.itStartsAfterWeeksOf", { value: MIN_TRAINING_DAYS / 7 }),
         ],
         tables: [
-          ...(rows.length ? [{ title: "Your strength table, times bodyweight", head: ["Lift", ...STRENGTH_LEVELS.slice(1).map((x) => LEVEL_LABELS[x])], rows }] : []),
+          ...(rows.length ? [{ title: tx("train:howWorkedOut.yourStrengthTableTimesBodyweight"), head: ["Lift", ...STRENGTH_LEVELS.slice(1).map((x) => LEVEL_LABELS[x])], rows }] : []),
           {
             title: list(names.map((n, i) => (i ? lower(n) : n))),
-            head: ["Level", "Sets a week"],
+            head: ["Level", tx("train:howWorkedOut.setsAWeek")],
             rows: [
               [LEVEL_LABELS.intermediate, String(VOLUME_STEPS.intermediate)],
-              [LEVEL_LABELS.advanced, `${VOLUME_STEPS.advanced}, and progressing`],
-              [LEVEL_LABELS.elite, `${VOLUME_STEPS.elite}, progressing for 8 weeks`],
+              [LEVEL_LABELS.advanced, tx("train:howWorkedOut.andProgressing", { advanced: VOLUME_STEPS.advanced })],
+              [LEVEL_LABELS.elite, tx("train:howWorkedOut.progressingFor8Weeks", { elite: VOLUME_STEPS.elite })],
             ],
           },
         ],
         notes: [
-          ...(rows.length ? ["* Our own estimate. No large study covers these lifts yet. Pull-ups count your bodyweight too."] : []),
-          `Your best is an estimated one-rep max, from sets of ${MAX_REPS_FOR_1RM} reps or fewer.`,
-          "The levels are our own steps, built on the studies below.",
+          ...(rows.length ? [tx("train:howWorkedOut.ourOwnEstimateNoLarge")] : []),
+          tx("train:howWorkedOut.yourBestIsAnEstimated", { MAX_REPS_FOR_1RM }),
+          tx("train:howWorkedOut.theLevelsAreOurOwn"),
         ],
         sources: STANDARD_SOURCES.map((x) => ({ label: x.used, text: x.cite, url: x.url })),
       });
@@ -198,9 +199,9 @@ export function howWorkedOut(topic: HowTopic, me: HowMember = {}): HowSheet {
 
     case "week":
       return sheet({
-        lines: ["The working sets you have ticked since Monday, against your plan for the week.", "Behind means a planned session was missed. Sessions still ahead show as “Still to come”."],
-        tables: [{ title: "One set counts as", rows: [["The main muscle", sets(1)], ["A helping muscle", SECONDARY_WEIGHT === 0.5 ? "Half a set" : `${SECONDARY_WEIGHT} sets`], ["A warm-up", "Not counted"]] }],
-        notes: ["Half sets are rounded, so you may see “about”."],
+        lines: [tx("train:howWorkedOut.theWorkingSetsYouHave"), tx("train:howWorkedOut.behindMeansAPlannedSession")],
+        tables: [{ title: tx("train:howWorkedOut.oneSetCountsAs"), rows: [[tx("train:howWorkedOut.theMainMuscle"), sets(1)], [tx("train:howWorkedOut.aHelpingMuscle"), SECONDARY_WEIGHT === 0.5 ? tx("train:howWorkedOut.halfASet") : tx("train:howWorkedOut.sets", { SECONDARY_WEIGHT })], [tx("train:howWorkedOut.aWarmUp"), tx("train:howWorkedOut.notCounted")]] }],
+        notes: [tx("train:howWorkedOut.halfSetsAreRoundedSo")],
       });
   }
 }

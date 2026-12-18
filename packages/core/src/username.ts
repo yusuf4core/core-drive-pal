@@ -1,4 +1,5 @@
 // Username rules, shared by the app and the username-check edge function. Pure: no imports.
+import { t } from "./i18n.ts";
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
 
@@ -23,13 +24,13 @@ export function normaliseUsername(name: string): string {
 
 export function checkUsernameRules(raw: string): UsernameVerdict {
   const name = raw.trim();
-  if (name.length < 3) return { ok: false, reason: "Use at least 3 characters." };
-  if (name.length > 20) return { ok: false, reason: "Use 20 characters or fewer." };
-  if (!USERNAME_PATTERN.test(name)) return { ok: false, reason: "Use letters, numbers and underscores only." };
+  if (name.length < 3) return { ok: false, reason: t("squad:username.useAtLeast3Characters") };
+  if (name.length > 20) return { ok: false, reason: t("squad:username.use20CharactersOrFewer") };
+  if (!USERNAME_PATTERN.test(name)) return { ok: false, reason: t("squad:username.useLettersNumbersAndUnderscores") };
   const plain = normaliseUsername(name);
   const lower = name.toLowerCase().replace(/_/g, "");
-  if (BLOCKED_PARTS.some((word) => plain.includes(word) || lower.includes(word))) return { ok: false, reason: "That username isn’t allowed. Try another." };
+  if (BLOCKED_PARTS.some((word) => plain.includes(word) || lower.includes(word))) return { ok: false, reason: t("squad:username.thatUsernameIsnTAllowed") };
   const base = lower.replace(/[0-9]+$/, "");
-  if (RESERVED.includes(lower) || RESERVED.includes(base)) return { ok: false, reason: "That username is reserved. Try another." };
+  if (RESERVED.includes(lower) || RESERVED.includes(base)) return { ok: false, reason: t("squad:username.thatUsernameIsReservedTry") };
   return { ok: true };
 }

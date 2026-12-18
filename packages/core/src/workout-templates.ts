@@ -1,5 +1,6 @@
 // Workout templates: a named list of exercises with sets, rep range, rest and target effort, saved from any workout
 // and started like a planned session. Also the empty workout. Pure.
+import { t as tx } from "./i18n.ts";
 import { canonicalExerciseId, exerciseById } from "./exercises.ts";
 import type { ExerciseTemplate, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import { estimateSessionMinutes } from "./training-plan.ts";
@@ -63,20 +64,20 @@ export function templateDay(t: WorkoutTemplate): ProgrammeDay {
 }
 
 /** Start an empty workout: add exercises as you go. */
-export const EMPTY_DAY: ProgrammeDay = { id: EMPTY_DAY_ID, dayLabel: "", title: "Workout", estMinutes: 0, load: "moderate", exercises: [] };
+export const EMPTY_DAY: ProgrammeDay = { id: EMPTY_DAY_ID, dayLabel: "", get title() { return tx("plan:workoutTemplates.workout"); }, estMinutes: 0, load: "moderate", exercises: [] };
 
 /** Checks a template name. Null when it is fine. */
 export function templateNameError(name: string, others: Array<Pick<WorkoutTemplate, "id" | "name">>, editingId?: string): string | null {
   const n = name.trim();
-  if (!n) return "Give it a name.";
-  if (n.length > 60) return "Keep the name under 60 characters.";
-  if (others.some((t) => t.id !== editingId && t.name.trim().toLowerCase() === n.toLowerCase())) return "You have a template with that name.";
+  if (!n) return tx("plan:workoutTemplates.giveItAName");
+  if (n.length > 60) return tx("plan:workoutTemplates.keepTheNameUnder60");
+  if (others.some((t) => t.id !== editingId && t.name.trim().toLowerCase() === n.toLowerCase())) return tx("plan:workoutTemplates.youHaveATemplateWith");
   return null;
 }
 
 /** A suggested name for a template saved from a workout: its title, or "Title 2" when taken. */
 export function suggestTemplateName(title: string, others: Array<Pick<WorkoutTemplate, "name">>): string {
-  const base = title.trim() || "My workout";
+  const base = title.trim() || tx("plan:workoutTemplates.myWorkout");
   const taken = new Set(others.map((t) => t.name.trim().toLowerCase()));
   if (!taken.has(base.toLowerCase())) return base;
   for (let i = 2; i < 100; i++) if (!taken.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
@@ -87,8 +88,8 @@ export function suggestTemplateName(title: string, others: Array<Pick<WorkoutTem
 export function templateSummary(t: Pick<WorkoutTemplate, "exercises">): string {
   const n = t.exercises.length;
   const sets = t.exercises.reduce((sum, e) => sum + e.sets, 0);
-  if (!n) return "No exercises yet";
-  return `${n} ${n === 1 ? "exercise" : "exercises"} · ${sets} ${sets === 1 ? "set" : "sets"} · about ${estimateSessionMinutes(t.exercises)} min`;
+  if (!n) return tx("plan:workoutTemplates.noExercisesYet");
+  return (sets === 1 ? tx("plan:workoutTemplates.exerciseAboutMinSet", { count: n, sets, estimateSessionMinutes: estimateSessionMinutes(t.exercises) }) : tx("plan:workoutTemplates.exerciseAboutMinSets", { count: n, sets, estimateSessionMinutes: estimateSessionMinutes(t.exercises) }));
 }
 
 /** Keeps a stored template safe to use: known shape, sensible numbers. */

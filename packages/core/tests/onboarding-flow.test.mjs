@@ -160,8 +160,8 @@ describe("small rules", () => {
     expect(ONBOARDING_STEPS[previousStep(ONBOARDING_STEPS.indexOf("cardio"), { goal: "build" })]).toBe("experience");
   });
   it("says it is free to use, and never that it stays free", () => {
-    expect(FREE_LINE).toBe("Free to use. No card needed.");
-    expect(FREE_LINE).not.toMatch(/forever|always/i);
+    expect(FREE_LINE()).toBe("Free to use. No card needed.");
+    expect(FREE_LINE()).not.toMatch(/forever|always/i);
   });
   it("shows the marketing box from 16", () => {
     expect(showMarketingConsent(16)).toBe(true);

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { fitSheetDetents } from "@4core/core/display";
 import { router, useNavigation } from "expo-router";
 import { X } from "lucide-react-native";
@@ -70,7 +71,7 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
           <Text variant="title" accessibilityRole="header" numberOfLines={2}>{title}</Text>
           {subtitle ? <Text variant="caption" tone="muted">{subtitle}</Text> : null}
         </View>
-        <IconButton icon={<X size={20} color={c.text} />} label="Close" size={36} onPress={() => router.back()} />
+        <IconButton icon={<X size={20} color={c.text} />} label={t("screens:fuel.sheetScreen.close")} size={36} onPress={() => router.back()} />
       </View>
       {scroll ? (
         // react-native-screens stretches a form sheet's scroll view over the whole sheet when it finds one in

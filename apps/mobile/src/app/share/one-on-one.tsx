@@ -1,4 +1,5 @@
 // Share a 1v1 result: how it ended and the two counts. Never the friend's name.
+import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { oneOnOneShare, SHARE_SIZES, shareFileName, type ShareSize, type ShareStyle } from "@4core/core/share-cards";
 import { useLocalSearchParams } from "expo-router";
@@ -26,22 +27,22 @@ export default function ShareOneOnOne() {
   const { buttons, picture } = useCardExport(
     words && { id: `one-on-one-${id}-${style}`, sceneAt: (at) => oneOnOneScene(words, { style, size: at }), size, style, fileName: shareFileName(words.title, "summary"), body: "male" },
   );
-  if (!words) return <SheetScreen title="Share 1v1">{list.isPending ? null : <EmptyState title="No result to share" body="Results show here for a week." />}</SheetScreen>;
+  if (!words) return <SheetScreen title={t("screens:share.oneOnOne.share1v1")}>{list.isPending ? null : <EmptyState title={t("screens:share.oneOnOne.noResultToShare")} body={t("screens:share.oneOnOne.resultsShowHereForA")} />}</SheetScreen>;
   const frame = SHARE_SIZES[size];
   const height = Math.min(window.height * 0.52, (window.width - space.xl * 4) * (frame.height / frame.width));
   const width = height * (frame.width / frame.height);
   return (
-    <SheetScreen title="Share 1v1" footer={buttons}>
+    <SheetScreen title={t("screens:share.oneOnOne.share1v1")} footer={buttons}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
           <SegmentedControl options={[{ value: "story", label: SHARE_SIZES.story.label }, { value: "post", label: SHARE_SIZES.post.label }]} value={size} onChange={setSize} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 150 }}>
-          <SegmentedControl options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} value={style} onChange={setStyle} />
+          <SegmentedControl options={[{ value: "dark", label: t("screens:share.oneOnOne.dark") }, { value: "light", label: t("screens:share.oneOnOne.light") }]} value={style} onChange={setStyle} />
         </View>
       </View>
       <View style={{ alignSelf: "center", width, height, borderRadius: radius.inner, overflow: "hidden", borderWidth: 1, borderColor: c.border }}>
-        <ShareCardView scene={oneOnOneScene(words, { style, size })} width={width} body="male" name="view-one-on-one" label={`${words.title}. Me ${words.mine}, them ${words.theirs}. ${words.body}`} />
+        <ShareCardView scene={oneOnOneScene(words, { style, size })} width={width} body="male" name="view-one-on-one" label={t("screens:share.oneOnOne.meThem", { title: words.title, mine: words.mine, theirs: words.theirs, body: words.body })} />
       </View>
       {picture}
     </SheetScreen>

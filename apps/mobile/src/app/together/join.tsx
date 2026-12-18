@@ -1,5 +1,6 @@
 // Join a training-together session: scan the host's QR code with the camera (expo-camera, as the can scanner), or type
 // the 6-character code. Then pick your own activity.
+import { t as tx } from "@/lib/i18n";
 import { CODE_LENGTH, codeFromScan, normaliseCode } from "@4core/core/together";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { router, useLocalSearchParams } from "expo-router";
@@ -38,24 +39,24 @@ export default function JoinTogether() {
         haptic.success();
         router.replace("/together");
       },
-      onError: () => toast("Couldn’t join. Check your connection.", "error"),
+      onError: () => toast(tx("errors:together.join.couldnTJoinCheckYour"), "error"),
     });
 
   return (
-    <SheetScreen title="Join a session" footer={<Button label="Join" onPress={go} disabled={!ready} loading={join.isPending} />}>
+    <SheetScreen title={tx("screens:together.join.joinASession")} footer={<Button label={tx("screens:together.join.join")} onPress={go} disabled={!ready} loading={join.isPending} />}>
       {scanning ? (
         permission?.granted ? (
           <View style={{ height: 260, borderRadius: radius.inner, overflow: "hidden" }}>
-            <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={onScanned} accessibilityLabel="Camera. Point it at your friend’s QR code." />
+            <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={onScanned} accessibilityLabel={tx("screens:together.join.cameraPointItAtYour")} />
           </View>
         ) : (
           <View style={{ gap: space.sm }}>
-            <Text tone="muted">Scan your friend’s QR code with the camera, or type their code below.</Text>
-            <Button label="Scan QR code" variant="secondary" onPress={() => void requestPermission()} />
+            <Text tone="muted">{tx("screens:together.join.scanYourFriendSQr")}</Text>
+            <Button label={tx("screens:together.join.scanQrCode")} variant="secondary" onPress={() => void requestPermission()} />
           </View>
         )
       ) : null}
-      <TextField label="Code" value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH))} autoCapitalize="characters" autoCorrect={false} placeholder="ABC234" />
+      <TextField label={tx("screens:together.join.code")} value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH))} autoCapitalize="characters" autoCorrect={false} placeholder="ABC234" />
       <ActivityPicker value={activity} onChange={setActivity} />
     </SheetScreen>
   );

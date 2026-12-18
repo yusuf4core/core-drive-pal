@@ -1,5 +1,6 @@
 // Lays a share card out as plain shapes on a 1080 wide canvas. Pure, so tests can check every card at both sizes
 // without a screen. ShareCardView draws a scene; the picture on screen and the saved image are the same scene.
+import { t as tx } from "@/lib/i18n";
 import { routeOutline } from "@4core/core/gps-run";
 import { hexDashOffset, hexPath, hexPerimeter } from "@4core/core/hex";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
@@ -149,7 +150,7 @@ function statGrid(stats: ReadonlyArray<{ label: string; value: string }>, t: The
 function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
   if (!prs.length) return [];
   const shown = prs.slice(0, prs.length > max ? max - 1 : max);
-  const lines = shown.length < prs.length ? [...shown, `and ${prs.length - shown.length} more`] : [...shown];
+  const lines = shown.length < prs.length ? [...shown, tx("screens:share.scene.andMore", { value: prs.length - shown.length })] : [...shown];
   const h = 108 + lines.length * 58 + 12;
   return [
     gap(24),
@@ -158,7 +159,7 @@ function prBlock(prs: readonly string[], t: Theme, max: number): Block[] {
       draw: (y) => [
         { kind: "rect", x: MARGIN, y, w: INNER, h, r: 44, fill: t.panel },
         { kind: "group", x: MARGIN + 40, y: y + 34, scale: 1.9, nodes: [{ kind: "path", d: TROPHY, stroke: t.accent, strokeWidth: 2.2, round: true }] },
-        { kind: "text", x: MARGIN + 104, y: y + 70, text: prs.length === 1 ? "New personal best" : "New personal bests", font: "Geist_600SemiBold", size: 36, fill: t.accent },
+        { kind: "text", x: MARGIN + 104, y: y + 70, text: tx("screens:share.scene.newPersonalBest", { count: prs.length }), font: "Geist_600SemiBold", size: 36, fill: t.accent },
         ...lines.map((l, i): Node => ({ kind: "text", x: MARGIN + 40, y: y + 138 + i * 58, text: clip(l, "Geist_600SemiBold", 40, INNER - 80), font: "Geist_600SemiBold", size: 40, fill: t.text })),
       ],
     },
@@ -217,20 +218,20 @@ function exercises(c: ShareCards, t: Theme, room: number): Block[] {
         { kind: "text", x: MARGIN, y: y + 56 * k, text: clip(e.name, "Geist_600SemiBold", big, nameMax), font: "Geist_600SemiBold", size: big, fill: t.text },
         { kind: "text", x: MARGIN, y: y + 98 * k, text: e.sets, font: "Geist_500Medium", size: small, fill: t.muted },
         { kind: "text", x: W - MARGIN, y: y + 56 * k, text: best, font: "Geist_600SemiBold", size: big, fill: t.accent, anchor: "end" },
-        { kind: "text", x: W - MARGIN, y: y + 98 * k, text: "Best set", font: "Geist_500Medium", size: small, fill: t.muted, anchor: "end" },
+        { kind: "text", x: W - MARGIN, y: y + 98 * k, text: tx("screens:share.scene.bestSet"), font: "Geist_500Medium", size: small, fill: t.muted, anchor: "end" },
       ],
     };
   });
   const more = c.exercises.length - shown.length;
-  return [...head, ...rows, ...(more > 0 ? [gap(20), textBlock(`and ${more} more`, { font: "Geist_500Medium", size: 36, fill: t.muted })] : [])];
+  return [...head, ...rows, ...(more > 0 ? [gap(20), textBlock(tx("screens:share.scene.andMore2", { more }), { font: "Geist_500Medium", size: 36, fill: t.muted })] : [])];
 }
 
 function muscles(c: ShareCards, t: Theme, room: number): Block[] {
-  const head = [...header("Muscles trained", c.muscles.line, t, { size: 76 }), gap(40)];
+  const head = [...header(tx("screens:share.scene.musclesTrained"), c.muscles.line, t, { size: 76 }), gap(40)];
   const legend: Block = {
     h: 44,
     draw: (y) => {
-      const items = [...(c.muscles.primary.length ? [{ label: "Main", fill: t.accent }] : []), ...(c.muscles.secondary.length ? [{ label: "Helping", fill: t.soft }] : [])];
+      const items = [...(c.muscles.primary.length ? [{ label: tx("screens:share.scene.main"), fill: t.accent }] : []), ...(c.muscles.secondary.length ? [{ label: tx("screens:share.scene.helping"), fill: t.soft }] : [])];
       const widths = items.map((i) => 46 + textWidth(i.label, "Geist_500Medium", 34));
       let x = (W - widths.reduce((a, b) => a + b, 0) - (items.length - 1) * 56) / 2;
       return items.flatMap((it, i): Node[] => {
@@ -560,8 +561,8 @@ export function togetherScene(r: TogetherShare, o: { style: ShareStyle; size: Sh
   const centred = { x: W / 2, anchor: "middle" as const };
   const rowH = o.size === "story" ? 156 : 120;
   const rowGap = o.size === "story" ? 20 : 14;
-  const row = (y: number, x: { who: string; activity: string; value: string }): Node[] => {
-    const me = x.who === "Me";
+  const row = (y: number, x: { me: boolean; who: string; activity: string; value: string }): Node[] => {
+    const me = x.me;
     const value = fit(x.value, "Saira_700Bold", { max: INNER - 120, size: o.size === "story" ? 64 : 52, min: 36, maxLines: 1 });
     return [
       { kind: "rect", x: MARGIN, y, w: INNER, h: rowH, r: 36, fill: t.panel, ...(me ? { stroke: t.accent, strokeWidth: 6 } : {}) },
@@ -579,7 +580,7 @@ export function togetherScene(r: TogetherShare, o: { style: ShareStyle; size: Sh
     textBlock(r.title, { font: "Saira_700Bold", size: o.size === "story" ? 120 : 96, min: 64, lines: 2, fill: t.text, ...centred }),
     gap(o.size === "story" ? 64 : 40),
     people,
-    ...(r.more ? [gap(24), textBlock(`and ${r.more} more`, { font: "Geist_500Medium", size: 40, min: 32, fill: t.muted, ...centred })] : []),
+    ...(r.more ? [gap(24), textBlock(tx("screens:share.scene.andMore2", { more: r.more }), { font: "Geist_500Medium", size: 40, min: 32, fill: t.muted, ...centred })] : []),
     gap(o.size === "story" ? 56 : 36),
     textBlock(r.body, { font: "Geist_500Medium", size: 44, min: 34, lines: 2, fill: t.muted, leading: 1.3, ...centred }),
   ];

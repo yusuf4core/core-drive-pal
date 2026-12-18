@@ -1,3 +1,4 @@
+import { t as tx } from "@/lib/i18n";
 import { movePlanExercise, removePlanExercise, updatePlanExercise } from "@4core/core/plan-editor";
 import type { Programme } from "@4core/core/programmes";
 import { TEMPLATE_PROGRAMME, templateDay, templateNameError, templateSummary } from "@4core/core/workout-templates";
@@ -52,8 +53,8 @@ export default function TemplateScreen() {
   if (!isNew && !saved) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center" }}>
-        <Stack.Screen options={{ title: "Template" }} />
-        {templates.isPending ? null : <EmptyState title="Template not found" body="It may have been deleted." action={{ label: "Back", onPress: () => router.back() }} />}
+        <Stack.Screen options={{ title: tx("screens:templates.id.template") }} />
+        {templates.isPending ? null : <EmptyState title={tx("screens:templates.id.templateNotFound")} body={tx("screens:templates.id.itMayHaveBeenDeleted")} action={{ label: tx("screens:templates.id.back"), onPress: () => router.back() }} />}
       </View>
     );
   }
@@ -63,7 +64,7 @@ export default function TemplateScreen() {
     const err = templateNameError(name, templates.data ?? [], saved?.id);
     setNameError(err);
     if (err) return haptic.warning();
-    if (!exercises.length) return toast("Add an exercise first.", "error");
+    if (!exercises.length) return toast(tx("errors:templates.id.addAnExerciseFirst"), "error");
     save.mutate(
       { ...(saved ? { id: saved.id } : {}), name, exercises },
       {
@@ -71,34 +72,34 @@ export default function TemplateScreen() {
           haptic.success();
           if (then) then(t);
           else {
-            toast("Template saved.");
+            toast(tx("screens:templates.id.templateSaved"));
             router.back();
           }
         },
-        onError: () => toast("Could not save. Check your connection.", "error"),
+        onError: () => toast(tx("errors:templates.id.couldNotSaveCheckYour"), "error"),
       },
     );
   };
 
   const startNow = () => {
-    if (!exercises.length) return toast("Add an exercise first.", "error");
+    if (!exercises.length) return toast(tx("errors:templates.id.addAnExerciseFirst"), "error");
     if (saved && !draft?.dirty && name.trim() === saved.name) return begin(templateDay(saved), TEMPLATE_PROGRAMME);
     persist((t) => begin(templateDay(t), TEMPLATE_PROGRAMME));
   };
 
   const confirmDelete = () =>
     saved &&
-    Alert.alert(`Delete ${saved.name}?`, "Workouts you did from it stay in your history.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => remove.mutate(saved.id, { onSuccess: () => { toast("Template deleted."); router.back(); }, onError: () => toast("Could not delete. Check your connection.", "error") }) },
+    Alert.alert(tx("screens:templates.id.delete", { name: saved.name }), tx("screens:templates.id.workoutsYouDidFromIt"), [
+      { text: tx("screens:templates.id.cancel"), style: "cancel" },
+      { text: tx("screens:templates.id.delete2"), style: "destructive", onPress: () => remove.mutate(saved.id, { onSuccess: () => { toast(tx("screens:templates.id.templateDeleted")); router.back(); }, onError: () => toast(tx("errors:templates.id.couldNotDeleteCheckYour"), "error") }) },
     ]);
 
   return (
     <KeyboardScroll scrollEnabled={scroll} style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
-      <Stack.Screen options={{ title: isNew ? "New template" : saved?.name ?? "Template" }} />
-      <TextField label="Name" value={name} onChangeText={setName} placeholder="For example, Push day" maxLength={60} error={nameError} />
-      <SectionLabel right={<Text variant="caption" tone="muted">{exercises.length ? templateSummary({ exercises }) : ""}</Text>}>Exercises</SectionLabel>
-      {exercises.length === 0 ? <Text tone="muted">No exercises yet. Add the first one.</Text> : null}
+      <Stack.Screen options={{ title: isNew ? tx("screens:templates.id.newTemplate") : saved?.name ?? tx("screens:templates.id.template") }} />
+      <TextField label={tx("screens:templates.id.name")} value={name} onChangeText={setName} placeholder={tx("screens:templates.id.forExamplePushDay")} maxLength={60} error={nameError} />
+      <SectionLabel right={<Text variant="caption" tone="muted">{exercises.length ? templateSummary({ exercises }) : ""}</Text>}>{tx("screens:templates.id.exercises")}</SectionLabel>
+      {exercises.length === 0 ? <Text tone="muted">{tx("screens:templates.id.noExercisesYetAddThe")}</Text> : null}
       <ExerciseList
         exercises={exercises}
         onDragging={(d) => setScroll(!d)}
@@ -106,11 +107,11 @@ export default function TemplateScreen() {
         onPatch={(i, patch) => updateDraft((p) => updatePlanExercise(p, DAY_ID, i, patch))}
         onRemove={(i) => updateDraft((p) => removePlanExercise(p, DAY_ID, i))}
       />
-      <Button label="Add exercise" variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: DAY_ID } })} />
+      <Button label={tx("screens:templates.id.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: DAY_ID } })} />
       <View style={{ gap: space.sm, marginTop: space.md }}>
-        <Button label="Start workout" icon={<Play size={18} color={c.onAccent} />} loading={save.isPending} onPress={startNow} />
-        <Button label="Save template" variant="secondary" disabled={save.isPending} onPress={() => persist()} />
-        {saved ? <Button label="Delete template" variant="ghost" loading={remove.isPending} onPress={confirmDelete} /> : null}
+        <Button label={tx("screens:templates.id.startWorkout")} icon={<Play size={18} color={c.onAccent} />} loading={save.isPending} onPress={startNow} />
+        <Button label={tx("screens:templates.id.saveTemplate")} variant="secondary" disabled={save.isPending} onPress={() => persist()} />
+        {saved ? <Button label={tx("screens:templates.id.deleteTemplate")} variant="ghost" loading={remove.isPending} onPress={confirmDelete} /> : null}
       </View>
     </KeyboardScroll>
   );

@@ -1,9 +1,10 @@
-import { Check, ChevronRight } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, Switch, useWindowDimensions, View } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space } from "./tokens";
+import { ChevronRight } from "./icons";
 
 /** Grouped rows on one surface with hairline dividers, like the web app's grouped lists. */
 export function ListGroup({ title, children }: { title?: string; children: ReactNode }) {
@@ -59,11 +60,12 @@ export function ListRow({ label, detail, value, icon, onPress: press, destructiv
     >
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={stacked ? undefined : 1}>{label}</Text>
+        <Text variant="bodyStrong" tone={destructive ? "danger" : "default"} numberOfLines={stacked ? undefined : 2}>{label}</Text>
         {detail ? <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 2}>{detail}</Text> : null}
         {value && stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
       </View>
-      {value && !stacked ? <Text variant="body" tone="muted">{value}</Text> : null}
+      {/* Long languages: the label and value wrap to two lines rather than cutting each other short. */}
+      {value && !stacked ? <Text variant="body" tone="muted" numberOfLines={2} style={{ maxWidth: "45%", flexShrink: 1 }}>{value}</Text> : null}
       {choice ? (selected ? <Check size={20} color={c.accentText} /> : <View style={{ width: 20 }} />) : null}
       {toggle ? <Switch value={toggle.value} onValueChange={toggle.onChange} trackColor={{ true: c.accent }} importantForAccessibility="no" accessibilityElementsHidden /> : null}
       {onPress && !destructive && !choice && !toggle ? <ChevronRight size={18} color={c.textMuted} /> : null}

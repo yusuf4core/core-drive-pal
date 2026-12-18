@@ -1,3 +1,6 @@
+// First: the language files, and the member’s language, before any screen draws.
+import { t, useLanguage } from "@/lib/i18n";
+import { LanguageSync } from "@/lib/language";
 import { parseFriendCode } from "@4core/core/squad";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -93,6 +96,7 @@ function RootStack() {
   // Hold a loading cover until we know where the member belongs, so the wrong screen never flashes.
   const prefsReady = usePrefsReady();
   const reduceAnimations = usePrefs().reduceAnimations;
+  const language = usePrefs().language;
   // A member with no username may have skipped it: wait for that answer from the account before choosing a screen.
   const setup = useGettingStartedState();
   const waitingForSetup = signedIn && profile.isSuccess && !profile.data?.username && setup.isPending;
@@ -175,12 +179,12 @@ function RootStack() {
   if (lookupFailed) {
     cover = <ErrorScreen error={profile.error ?? plan.error} onRetry={() => void Promise.all([profile.refetch(), plan.refetch()])} />;
   } else if (save.failed) {
-    cover = <ErrorScreen title="Could not save your plan" message="Check your connection. Your answers are still on this phone." onRetry={save.retry} />;
+    cover = <ErrorScreen title={t("screens:app.layout.couldNotSaveYourPlan")} message={t("screens:app.layout.checkYourConnectionYourAnswers")} onRetry={save.retry} />;
   } else if (!booting && (save.saving || step === "plan")) {
     cover = (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space.lg, backgroundColor: c.bg }}>
         <ActivityIndicator color={c.accentText} />
-        {save.saving ? <Text tone="muted">Saving your plan</Text> : null}
+        {save.saving ? <Text tone="muted">{t("screens:app.layout.savingYourPlan")}</Text> : null}
       </View>
     );
   }
@@ -203,6 +207,7 @@ function RootStack() {
           <Stack.Screen name="settings/index" />
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/units" />
+          <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/nutrition" />
           <Stack.Screen name="settings/notifications" />
           <Stack.Screen name="settings/help" />
@@ -300,6 +305,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
+        {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />
         <Stack.Screen name="post/[id]" />
@@ -313,6 +319,7 @@ function RootStack() {
       {step === "home" && uid && !cover ? <Celebrations uid={uid} /> : null}
       {step === "home" && uid && !cover ? <PlayFair /> : null}
       <PrefsSync />
+      <LanguageSync chosen={language} />
       <ScreenTracker />
       <ShakeToReport enabled={step === "home" && !!uid} />
       {reduceAnimations ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
@@ -342,6 +349,8 @@ export default function RootLayout() {
   const c = useColours();
   // Follows the app's theme (Settings > Appearance), not only the phone's: light text on dark, dark on light.
   const scheme = useScheme();
+  // A new language redraws every screen in it.
+  const language = useLanguage();
   if (!fontsReady) return null;
 
   return (
@@ -354,7 +363,7 @@ export default function RootLayout() {
               <AdvancedModeSync />
               <SideAwareToasts>
                 <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-                <NavigationTheme>
+                <NavigationTheme key={language}>
                   <RootStack />
                 </NavigationTheme>
               </SideAwareToasts>

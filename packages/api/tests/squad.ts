@@ -67,7 +67,7 @@ async function main() {
   });
   const photo = async () => uploadPostPhoto(a.db, crypto.randomUUID(), jpegWithPlace().buffer as ArrayBuffer);
   const rude = await createPost(a.db, { workoutId: workout.id, title: "Upper A", caption: "fuck this", visibility: "friends", photos: [await photo()] });
-  check("strong language stops a post", !rude.ok && rude.reason === KEEP_FRIENDLY, rude);
+  check("strong language stops a post", !rude.ok && rude.reason === KEEP_FRIENDLY(), rude);
   check("and its photos are deleted", ((await admin.storage.from("post-photos").list(a.id)).data ?? []).length === 0);
   const notMine = await createPost(b.db, { workoutId: workout.id, title: "x", caption: "", visibility: "friends", photos: [] });
   check("nobody posts another member's workout", !notMine.ok, notMine);
@@ -96,7 +96,7 @@ async function main() {
   check("and taken back", (await getPost(a.db, posted.id))?.likes === 0);
   check("a comment", (await addComment(b.db, posted.id, "Strong work")).ok && (await listComments(a.db, posted.id))[0]?.body === "Strong work");
   const bad = await addComment(b.db, posted.id, "you're so ugly");
-  check("bullying is stopped", !bad.ok && bad.reason === KEEP_FRIENDLY, bad);
+  check("bullying is stopped", !bad.ok && bad.reason === KEEP_FRIENDLY(), bad);
   const worried = await addComment(b.db, posted.id, "I want to die");
   const { data: raised } = await admin.from("reports").select("reason, user_id").eq("reported_id", b.id);
   const { data: heldHelp } = await admin.from("held_items").select("support").eq("user_id", b.id).eq("kind", "comment").eq("support", true);
@@ -209,7 +209,7 @@ async function partTwo(a: Member, b: Member, postId: string) {
   const hello = await sendMessage(a.db, chat.id, "Morning all, 6am tomorrow?");
   check("a message is sent and read by the group", hello.ok && (await getMessages(b.db, chat.id))[0]?.body === "Morning all, 6am tomorrow?", hello);
   const rude = await sendMessage(b.db, chat.id, "you're so ugly");
-  check("a message that should be blocked is not sent", !rude.ok && rude.reason === KEEP_FRIENDLY && (await getMessages(a.db, chat.id)).length === 1, rude);
+  check("a message that should be blocked is not sent", !rude.ok && rude.reason === KEEP_FRIENDLY() && (await getMessages(a.db, chat.id)).length === 1, rude);
   // The same held words sent again soon after are one queue item with a count.
   for (const words of ["Selling tren e, DM for prices", "selling tren e,  DM for prices!"]) await sendMessage(b.db, chat.id, words);
   const { data: repeated } = await admin.from("held_items").select("repeats").eq("user_id", b.id).eq("kind", "message").eq("target_id", chat.id);

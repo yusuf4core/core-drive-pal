@@ -1,8 +1,9 @@
+import { t, locale } from "./i18n.ts";
 import type { ProgrammeDay } from "./programmes.ts";
 
 export function fmtInt(n: number): string {
   const safe = Number.isFinite(n) ? Math.round(n) : 0;
-  return safe.toLocaleString("en-GB");
+  return safe.toLocaleString(locale());
 }
 
 export function fmtGrams(n: number): string {
@@ -10,24 +11,24 @@ export function fmtGrams(n: number): string {
 }
 
 export function fmtKcal(n: number, unit: "kcal" | "kj" = "kcal"): string {
-  return unit === "kj" ? `${fmtInt(n * 4.184)} kJ` : `${fmtInt(n)} kcal`;
+  return unit === "kj" ? t("common:simple.kj", { value: fmtInt(n * 4.184) }) : t("common:simple.kcal", { n: fmtInt(n) });
 }
 
 const PLAIN_DAY_TITLES: Record<string, string> = {
-  "bul-upper-a": "Chest & shoulders",
-  "bul-lower-a": "Legs",
-  "bul-upper-b": "Back & arms",
-  "bul-lower-b": "Legs & glutes",
-  "lfb-a": "Full body",
-  "lfb-b": "Full body",
-  "lfb-c": "Full body",
-  "ph-lower": "Legs",
-  "ph-run-1": "Fast run · 8 km",
-  "ph-upper": "Upper body",
-  "ph-run-2": "Easy run · 12 km",
-  "mm-1": "Legs & chest",
-  "mm-2": "Back & glutes",
-  "mm-3": "Full body",
+  get "bul-upper-a"() { return t("common:simple.chestShoulders"); },
+  get "bul-lower-a"() { return t("common:simple.legs"); },
+  get "bul-upper-b"() { return t("common:simple.backArms"); },
+  get "bul-lower-b"() { return t("common:simple.legsGlutes"); },
+  get "lfb-a"() { return t("common:simple.fullBody"); },
+  get "lfb-b"() { return t("common:simple.fullBody"); },
+  get "lfb-c"() { return t("common:simple.fullBody"); },
+  get "ph-lower"() { return t("common:simple.legs"); },
+  get "ph-run-1"() { return t("common:simple.fastRun8Km"); },
+  get "ph-upper"() { return t("common:simple.upperBody"); },
+  get "ph-run-2"() { return t("common:simple.easyRun12Km"); },
+  get "mm-1"() { return t("common:simple.legsChest"); },
+  get "mm-2"() { return t("common:simple.backGlutes"); },
+  get "mm-3"() { return t("common:simple.fullBody"); },
 };
 
 export function sessionDisplayName(dayId: string, technicalTitle: string, simpleMode: boolean): string {
@@ -37,13 +38,13 @@ export function sessionDisplayName(dayId: string, technicalTitle: string, simple
 
 export function loadLabel(load: ProgrammeDay["load"], simpleMode: boolean): string {
   if (simpleMode) {
-    if (load === "high") return "Hard session";
-    if (load === "moderate") return "Medium session";
-    return "Easy session";
+    if (load === "high") return t("common:simple.hardSession");
+    if (load === "moderate") return t("common:simple.mediumSession");
+    return t("common:simple.easySession");
   }
-  if (load === "high") return "High load";
-  if (load === "moderate") return "Moderate load";
-  return "Low load";
+  if (load === "high") return t("common:simple.highLoad");
+  if (load === "moderate") return t("common:simple.moderateLoad");
+  return t("common:simple.lowLoad");
 }
 
 export function recoveryStatus(score: number): "good" | "okay" | "low" {
@@ -53,9 +54,9 @@ export function recoveryStatus(score: number): "good" | "okay" | "low" {
 }
 
 export function effortLabel(simpleMode: boolean): string {
-  return simpleMode ? "Effort 1-10" : "RPE";
+  return simpleMode ? t("common:simple.effort110") : "RPE";
 }
 
 export function bestLiftLabel(simpleMode: boolean): string {
-  return simpleMode ? "Best lift" : "Estimated 1RM";
+  return simpleMode ? t("common:simple.bestLift") : t("common:simple.estimated1rm");
 }

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { codeSentLine, isCompleteEmailCode, resendLabel, resendSecondsLeft } from "@4core/core/email-code";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -52,7 +53,7 @@ export function EmailCodeForm({ email, onVerify, onResend, sentAt: initialSentAt
     setSentAt(Date.now());
     setNow(Date.now());
     setCode("");
-    setNote("New code sent. Check your inbox.");
+    setNote(t("screens:components.emailCodeForm.newCodeSentCheckYour"));
   };
 
   return (

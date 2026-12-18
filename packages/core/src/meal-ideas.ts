@@ -1,4 +1,5 @@
 // Meal ideas from our own UK foods, leaning the way the member says their body responds. Pure.
+import { t } from "./i18n.ts";
 import type { BodyResponse } from "./body-response.ts";
 import { nutrientsForItem, ukFoodById, type FoodItem } from "./foods.ts";
 import type { DietType } from "./goals.ts";
@@ -32,7 +33,7 @@ export function mealIdeas(response: BodyResponse | null | undefined, diet: DietT
     const f = diets.includes(diet) ? ukFoodById(id) : undefined;
     return f ? [f] : [];
   });
-  if (response === "hard-gain") return { title: "Ideas, higher in calories", foods: foods.sort((a, b) => per(b).kcal - per(a).kcal).slice(0, count) };
-  if (response === "easy-gain") return { title: "Ideas, high in protein and filling", foods: foods.sort((a, b) => filling(b) - filling(a)).slice(0, count) };
-  return { title: "Ideas", foods: foods.slice(0, count) };
+  if (response === "hard-gain") return { title: t("fuel:mealIdeas.ideasHigherInCalories"), foods: foods.sort((a, b) => per(b).kcal - per(a).kcal).slice(0, count) };
+  if (response === "easy-gain") return { title: t("fuel:mealIdeas.ideasHighInProteinAnd"), foods: foods.sort((a, b) => filling(b) - filling(a)).slice(0, count) };
+  return { title: t("fuel:mealIdeas.ideas"), foods: foods.slice(0, count) };
 }

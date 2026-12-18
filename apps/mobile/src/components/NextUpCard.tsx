@@ -1,11 +1,12 @@
+import { t } from "@/lib/i18n";
 import { logButtonRowInset } from "@4core/core/display";
-import { nextUpLine, type NextUp, sessionSummary } from "@4core/core/next-up";
+import { nextUpLine, nextUpWhenLabel, type NextUp, sessionSummary } from "@4core/core/next-up";
 import { isOwnDay } from "@4core/core/own-sessions";
 import { router } from "expo-router";
-import { ChevronRight, Dumbbell, Footprints, Timer } from "lucide-react-native";
+import { Dumbbell, Footprints, Timer } from "lucide-react-native";
 import { View } from "react-native";
 import { useDisplay } from "@/lib/display";
-import { Card, Chip, space, Text, useColours } from "@/ui";
+import { Card, ChevronRight, Chip, space, Text, useColours } from "@/ui";
 
 export function NextUpCard({ next, planName }: { next: NextUp | null; planName: string | null }) {
   const c = useColours();
@@ -13,10 +14,10 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
 
   if (!planName || !next) {
     return (
-      <Card onPress={() => router.push("/train")} accessibilityLabel="Build your plan">
-        <Text variant="label" tone="muted">Next up</Text>
-        <Text variant="heading">No plan yet</Text>
-        <Text tone="muted">Build your plan in Train.</Text>
+      <Card onPress={() => router.push("/train")} accessibilityLabel={t("screens:components.nextUpCard.buildYourPlan")}>
+        <Text variant="label" tone="muted">{t("screens:components.nextUpCard.nextUp")}</Text>
+        <Text variant="heading">{t("screens:components.nextUpCard.noPlanYet")}</Text>
+        <Text tone="muted">{t("screens:components.nextUpCard.buildYourPlanInTrain")}</Text>
       </Card>
     );
   }
@@ -26,13 +27,13 @@ export function NextUpCard({ next, planName }: { next: NextUp | null; planName: 
   const rowInset = logButtonRowInset(logButtonSide, space.lg + space.xl);
   const Icon = isOwnDay(next.day) ? Timer : summary.kind === "cardio" ? Footprints : Dumbbell;
   return (
-    <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={`Next up, ${next.when}: ${next.day.title}`}>
+    <Card onPress={() => router.push({ pathname: "/session/[dayId]", params: { dayId: next.day.id } })} accessibilityLabel={t("screens:components.nextUpCard.nextUp2", { when: nextUpWhenLabel(next.when), title: next.day.title })}>
       {/* The + button floats over the card's corner, so this row keeps clear of it on the button's side. */}
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: rowInset.left, paddingRight: rowInset.right }}>
-        <Text variant="label" tone="muted">Next up</Text>
-        <Chip label={next.when} selected={next.isToday} />
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingStart: rowInset.left, paddingEnd: rowInset.right }}>
+        <Text variant="label" tone="muted">{t("screens:components.nextUpCard.nextUp")}</Text>
+        <Chip label={nextUpWhenLabel(next.when)} selected={next.isToday} />
       </View>
-      {next.todayDone && !next.isToday ? <Text tone="muted">Today’s session is done.</Text> : null}
+      {next.todayDone && !next.isToday ? <Text tone="muted">{t("screens:components.nextUpCard.todaySSessionIsDone")}</Text> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
           <Icon size={24} color={c.accentText} />

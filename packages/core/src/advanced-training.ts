@@ -1,9 +1,10 @@
 // Advanced mode (Settings, off by default): the numbers behind a plan, each with an explanation. Off, the app says
 // the same things in plain words (plainRir in workout-session.ts). PLAN_ENGINE.md, Advanced mode. Pure.
+import { t as tx } from "./i18n.ts";
 import { canonicalExerciseId } from "./exercises.ts";
 import { MUSCLE_LABEL } from "./train.ts";
 import { PLAN_MUSCLES, weightedSets, type PlanMuscle } from "./training-plan.ts";
-import { DELOAD_SUMMARY } from "./plan-engine.ts";
+import { DELOAD_SUMMARIES } from "./plan-engine.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type Programme, type WorkoutEntry } from "./programmes.ts";
 import { countsReps, rirFor } from "./workout-session.ts";
 
@@ -12,32 +13,32 @@ export type TermId = "rir" | "rpe" | "pct1rm" | "e1rm" | "weekly-sets" | "deload
 /** What each number means, for the (i) beside it. */
 export const ADVANCED_TERMS: Record<TermId, { title: string; body: string }> = {
   rir: {
-    title: "Reps in reserve (RIR)",
-    body: "How many more good reps you could have done when you stopped. 2 RIR means you stop with 2 reps left. Most of your sets sit at 1 to 3 RIR: hard enough to grow, with fewer bad reps.",
+    get title() { return tx("plan:advancedTraining.repsInReserveRir"); },
+    get body() { return tx("plan:advancedTraining.howManyMoreGoodReps"); },
   },
   rpe: {
-    title: "Rate of perceived exertion (RPE)",
-    body: "How hard a set felt, out of 10. RPE 10 is nothing left, RPE 8 is 2 reps left, RPE 6 is 4 left. It is RIR counted the other way: RPE = 10 - RIR.",
+    get title() { return tx("plan:advancedTraining.rateOfPerceivedExertionRpe"); },
+    get body() { return tx("plan:advancedTraining.howHardASetFelt"); },
   },
   pct1rm: {
-    title: "Percentage of 1RM",
-    body: "The weight as a share of the most you could lift once. It comes from the reps and RIR, so it is a guide: pick the weight that gives the target RIR on the day.",
+    get title() { return tx("plan:advancedTraining.percentageOf1rm"); },
+    get body() { return tx("plan:advancedTraining.theWeightAsAShare"); },
   },
   e1rm: {
-    title: "Estimated 1RM (e1RM)",
-    body: "The most you could lift once, worked out from your best set of 10 reps or fewer (the Epley formula). The trend compares your best in the last 4 weeks with the 4 weeks before. It is an estimate, not a test.",
+    get title() { return tx("plan:advancedTraining.estimated1rmE1rm"); },
+    get body() { return tx("plan:advancedTraining.theMostYouCouldLift"); },
   },
   "weekly-sets": {
-    title: "Weekly sets per muscle",
-    body: "Hard sets (about 3 reps from failure) a muscle gets in a week. A set counts 1 for the muscle a lift mainly trains, half for muscles that help, like front shoulders in a press. Around 10 to 20 suits most people.",
+    get title() { return tx("plan:advancedTraining.weeklySetsPerMuscle"); },
+    get body() { return tx("plan:advancedTraining.hardSetsAbout3Reps"); },
   },
   deload: {
-    title: "Deload week",
-    body: "A planned lighter week: fewer sets, same weights, every few weeks. It lets tiredness fade so you come back stronger. It is part of the plan, not a step back.",
+    get title() { return tx("plan:advancedTraining.deloadWeek"); },
+    get body() { return tx("plan:advancedTraining.aPlannedLighterWeekFewer"); },
   },
   failure: {
-    title: "Training to failure",
-    body: "Going until you cannot do another good rep. Only on the last set of smaller exercises, never on big barbell lifts, and not under 18. Stop the moment your form breaks.",
+    get title() { return tx("plan:advancedTraining.trainingToFailure"); },
+    get body() { return tx("plan:advancedTraining.goingUntilYouCannotDo"); },
   },
 };
 
@@ -84,7 +85,7 @@ export function e1rmTrend(history: readonly WorkoutEntry[], exerciseId: string, 
 export function e1rmLine(trend: { kg: number; changeKg: number | null }): string {
   const c = trend.changeKg;
   const change = c === null ? "" : c === 0 ? ", the same as the 4 weeks before" : `, ${c > 0 ? "up" : "down"} ${Math.abs(c)} kg on the 4 weeks before`;
-  return `e1RM ${trend.kg} kg${change}`;
+  return tx("plan:advancedTraining.e1rmKg", { kg: trend.kg, change });
 }
 
 /**
@@ -99,13 +100,13 @@ export function weeklySetsByMuscle(programme: Pick<Programme, "days">): Array<{ 
 }
 
 /** "12 sets", "about 7 sets" for half sets. */
-export const weeklySetsText = (sets: number): string => `${Number.isInteger(sets) ? "" : "about "}${Math.round(sets)} ${Math.round(sets) === 1 ? "set" : "sets"}`;
+export const weeklySetsText = (sets: number): string => (Number.isInteger(sets) ? tx("plan:advancedTraining.setNone", { count: Math.round(sets) }) : tx("plan:advancedTraining.setAbout", { count: Math.round(sets) }));
 
 /** Whether this week's plan is a deload week. */
-export const isDeloadWeek = (programme: Pick<Programme, "summary">): boolean => programme.summary === DELOAD_SUMMARY;
+export const isDeloadWeek = (programme: Pick<Programme, "summary">): boolean => DELOAD_SUMMARIES().includes(programme.summary);
 
 /** Guidance for a set planned to failure (0 RIR), in either mode. Null for any other set. */
 export function failureGuidance(t: { id: string; name: string; targetRpe: number }, view: "plain" | "advanced"): string | null {
   if (!countsReps(t.id, t.name) || rirFor(t.targetRpe) !== 0) return null;
-  return view === "advanced" ? "Last set to failure. Stop when form breaks." : "Last set: as many good reps as you can. Stop when your form slips.";
+  return view === "advanced" ? tx("plan:advancedTraining.lastSetToFailureStop") : tx("plan:advancedTraining.lastSetAsManyGood");
 }

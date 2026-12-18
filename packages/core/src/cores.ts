@@ -1,3 +1,4 @@
+import { t, locale } from "./i18n.ts";
 import type { LogEntry } from "./log.ts";
 import { recoveryStatus } from "./simple.ts";
 import { energyValue, type EnergyUnit } from "./units.ts";
@@ -10,7 +11,7 @@ export const RECOVERY_READY = 60;
 export const RECOVERY_SHARE = { sleep: 0.65, readiness: 0.35 } as const;
 
 /** What fills the Energy core, as the Fuel card and the Energy sheet both say it. */
-export const ENERGY_FILLS = "Calories and protein fill your Energy core.";
+export const ENERGY_FILLS = () => t("fuel:cores.energyFills");
 
 export type CoreId = "energy" | "performance" | "hydration" | "recovery";
 
@@ -57,7 +58,7 @@ export function canFluidMl(log: Pick<LogEntry, "kind" | "qty">[]): number {
 
 export function formatSleep(hours: number): string {
   const mins = Math.max(0, Math.round(hours * 60));
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  return t("fuel:cores.sleep", { hours: Math.floor(mins / 60), minutes: mins % 60 });
 }
 
 export function formatLitres(ml: number): string {
@@ -103,7 +104,7 @@ export function energyParts(input: Pick<CoreInputs, "kcal" | "kcalTarget" | "pro
 /** “Over by 450 kcal”, in the member’s energy unit. Null when not far enough over to say. */
 export function energyOverNote(overKcal: number, unit: EnergyUnit): string | null {
   if (!(overKcal > 0)) return null;
-  return `Over by ${energyValue(overKcal, unit).toLocaleString("en-GB")} ${unit === "kj" ? "kJ" : "kcal"}`;
+  return (unit === "kj" ? t("fuel:cores.overByKj", { energyValue: energyValue(overKcal, unit).toLocaleString(locale()) }) : t("fuel:cores.overByKcal", { energyValue: energyValue(overKcal, unit).toLocaleString(locale()) }));
 }
 
 export function buildCores(input: CoreInputs): CoreDatum[] {
@@ -122,60 +123,60 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
   const recovery = recoveryClosed ? 100 : Math.min(92, clampCorePct(sleepPct * RECOVERY_SHARE.sleep + cap(input.readinessScore) * RECOVERY_SHARE.readiness));
 
   const performanceDetail = input.forceClosed
-    ? "Session done"
+    ? t("fuel:cores.sessionDone")
     : input.workoutLoggedToday
-      ? "Session done"
+      ? t("fuel:cores.sessionDone")
       : performance > 0
-        ? `${performance}% of a session`
+        ? t("fuel:cores.ofASession", { performance })
         : input.trainingDay
         ? input.sessionTime
-          ? `Session at ${input.sessionTime}`
-          : "Session time not set"
+          ? t("fuel:cores.sessionAt", { sessionTime: input.sessionTime })
+          : t("fuel:cores.sessionTimeNotSet")
         : input.restDayLogged
-          ? "Rest day logged"
-          : "Log your rest day";
+          ? t("fuel:cores.restDayLogged")
+          : t("fuel:cores.logYourRestDay");
 
   const recWord = recoveryStatus(input.readinessScore);
   const recoveryDetail = recoveryClosed
     ? input.simpleMode
-      ? "Recovery: good"
-      : `Closed · ${formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours)} sleep`
+      ? t("fuel:cores.recoveryGood")
+      : t("fuel:cores.closedSleep", { sleep: formatSleep(input.forceClosed ? SLEEP_GOAL_HOURS : input.sleepHours) })
     : input.simpleMode
-      ? `Recovery: ${recWord}`
-      : `${formatSleep(input.sleepHours)} · ${input.readinessScore} readiness`;
+      ? t("fuel:cores.recovery", { recWord })
+      : t("fuel:cores.readiness", { sleep: formatSleep(input.sleepHours), readinessScore: input.readinessScore });
 
   return [
     {
       id: "energy",
-      name: "Energy",
+      name: t("fuel:cores.energy"),
       value: energy,
       closed: energyClosed,
-      detail: input.forceClosed ? "Calories and protein closed" : `${Math.round(input.kcal).toLocaleString("en-GB")} of ${input.kcalTarget.toLocaleString("en-GB")} kcal`,
-      shortStatus: energyClosed ? "Done" : `${energy}%`,
+      detail: input.forceClosed ? t("fuel:cores.caloriesAndProteinClosed") : t("fuel:cores.ofKcal", { kcal: Math.round(input.kcal).toLocaleString(locale()), kcalTarget: input.kcalTarget.toLocaleString(locale()) }),
+      shortStatus: energyClosed ? t("fuel:cores.status.done") : `${energy}%`,
     },
     {
       id: "performance",
-      name: "Performance",
+      name: t("fuel:cores.performance"),
       value: performance,
       closed: performanceClosed,
       detail: performanceDetail,
-      shortStatus: performanceClosed ? "Done" : performance > 0 ? `${performance}%` : input.trainingDay ? (input.sessionTime ?? "Planned") : "Rest",
+      shortStatus: performanceClosed ? t("fuel:cores.status.done") : performance > 0 ? `${performance}%` : input.trainingDay ? (input.sessionTime ?? t("fuel:cores.status.planned")) : t("fuel:cores.status.rest"),
     },
     {
       id: "hydration",
-      name: "Hydration",
+      name: t("fuel:cores.hydration"),
       value: hydration,
       closed: hydrationClosed,
-      detail: input.forceClosed ? "Water target closed" : `${formatLitres(hydrationMl)} of ${formatLitres(input.waterTargetMl)} L`,
-      shortStatus: hydrationClosed ? "Done" : `${formatLitres(hydrationMl)} L`,
+      detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : t("fuel:cores.ofL", { litres: formatLitres(hydrationMl), litres2: formatLitres(input.waterTargetMl) }),
+      shortStatus: hydrationClosed ? t("fuel:cores.status.done") : `${formatLitres(hydrationMl)} L`,
     },
     {
       id: "recovery",
-      name: "Recovery",
+      name: t("fuel:cores.recovery2"),
       value: recovery,
       closed: recoveryClosed,
       detail: recoveryDetail,
-      shortStatus: recoveryClosed ? "Good" : input.simpleMode ? recWord.charAt(0).toUpperCase() + recWord.slice(1) : `${recovery}%`,
+      shortStatus: recoveryClosed ? t("fuel:cores.status.good") : input.simpleMode ? recWord.charAt(0).toUpperCase() + recWord.slice(1) : `${recovery}%`,
     },
   ];
 }

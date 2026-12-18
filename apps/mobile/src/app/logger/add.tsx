@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, filterExercises, MUSCLE_LABELS, type Exercise } from "@4core/core/exercises";
 import { addExercise } from "@4core/core/workout-session";
 import { router } from "expo-router";
@@ -10,7 +11,7 @@ import { haptic } from "@/lib/haptics";
 import { updateLive, useLive } from "@/lib/live-workout";
 import { Button, radius, space, Text, TextField, useColours } from "@/ui";
 
-const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? "Other";
+const equipmentLabel = (id: string) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label ?? t("exercises:equipment.other");
 
 /** Add an exercise to the live workout, from the library, with equipment the member has. */
 export default function AddExerciseSheet() {
@@ -25,12 +26,12 @@ export default function AddExerciseSheet() {
     router.back();
   };
   return (
-    <SheetScreen title="Add exercise">
-      <Button label="Create an exercise" variant="secondary" onPress={() => router.push("/library/new")} />
-      <TextField label="Search" value={query} onChangeText={setQuery} placeholder="Name, muscle or equipment" autoCorrect={false} />
-      {results.length === 0 ? <Text tone="muted">Nothing matches. Try another word.</Text> : null}
+    <SheetScreen title={t("screens:logger.add.addExercise")}>
+      <Button label={t("screens:logger.add.createAnExercise")} variant="secondary" onPress={() => router.push("/library/new")} />
+      <TextField label={t("screens:logger.add.search")} value={query} onChangeText={setQuery} placeholder={t("screens:logger.add.nameMuscleOrEquipment")} autoCorrect={false} />
+      {results.length === 0 ? <Text tone="muted">{t("screens:logger.add.nothingMatchesTryAnotherWord")}</Text> : null}
       {results.map((ex) => (
-        <Pressable key={ex.id} onPress={() => pick(ex)} accessibilityRole="button" accessibilityLabel={`Add ${ex.name}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}>
+        <Pressable key={ex.id} onPress={() => pick(ex)} accessibilityRole="button" accessibilityLabel={t("screens:logger.add.add", { name: ex.name })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="bodyStrong">{ex.name}</Text>
             <Text variant="caption" tone="muted">{[ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>

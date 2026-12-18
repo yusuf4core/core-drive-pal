@@ -1,13 +1,13 @@
 // Appearance: theme, the + Log button's side, haptics, animations and sounds. Every change applies at once.
+import { t as tx } from "@/lib/i18n";
 import { LOG_BUTTON_SIDE_LABEL, LOG_BUTTON_SIDES } from "@4core/core/display";
 import { THEME_LABEL, type ThemeChoice } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import { setCelebrationSound, useCelebrationSound } from "@/lib/celebration-sound";
 import { useDisplay } from "@/lib/display";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs } from "@/lib/prefs";
-import { Header, IconButton, ListGroup, ListRow, Screen, Text, space, useColours, useToast } from "@/ui";
+import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 
 const THEMES: ThemeChoice[] = ["system", "light", "dark"];
 
@@ -19,13 +19,13 @@ export default function AppearanceScreen() {
   const { logButtonSide, setLogButtonSide } = useDisplay();
 
   return (
-    <Screen header={<Header title="Appearance" left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => router.back()} />} />}>
-      <ListGroup title="Theme">
+    <Screen header={<Header title={tx("screens:settings.appearance.appearance")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={tx("screens:settings.appearance.back")} onPress={() => router.back()} />} />}>
+      <ListGroup title={tx("screens:settings.appearance.theme")}>
         {THEMES.map((t) => (
           <ListRow
             key={t}
             label={THEME_LABEL[t]}
-            {...(t === "system" ? { detail: "Light or dark with your phone" } : {})}
+            {...(t === "system" ? { detail: tx("screens:settings.appearance.lightOrDarkWithYour") } : {})}
             selected={prefs.theme === t}
             onPress={() => {
               if (prefs.theme === t) return;
@@ -35,7 +35,7 @@ export default function AppearanceScreen() {
           />
         ))}
       </ListGroup>
-      <ListGroup title="+ Log button">
+      <ListGroup title={tx("screens:settings.appearance.logButton")}>
         {LOG_BUTTON_SIDES.map((side) => (
           <ListRow
             key={side}
@@ -44,18 +44,18 @@ export default function AppearanceScreen() {
             onPress={async () => {
               if (side === logButtonSide) return;
               haptic.selection();
-              if (!(await setLogButtonSide(side))) toast("Saved on this phone. It will sync when you’re back online.");
+              if (!(await setLogButtonSide(side))) toast(tx("screens:settings.appearance.savedOnThisPhoneIt"));
             }}
           />
         ))}
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>The + Log button floats on this side of every tab.</Text>
-      <ListGroup title="Feel">
-        <ListRow label="Haptics" detail="Small taps when you log and save" toggle={{ value: prefs.haptics, onChange: (v) => { setPrefs({ haptics: v }); if (v) haptic.selection(); } }} />
-        <ListRow label="Reduce animations" detail="Fades instead of movement" toggle={{ value: prefs.reduceAnimations, onChange: (v) => setPrefs({ reduceAnimations: v }) }} />
-        <ListRow label="Celebration sounds" detail="For levels, streaks, badges and promotions" toggle={{ value: sound, onChange: setCelebrationSound }} />
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{tx("screens:settings.appearance.theLogButtonFloatsOn")}</Text>
+      <ListGroup title={tx("screens:settings.appearance.feel")}>
+        <ListRow label={tx("screens:settings.appearance.haptics")} detail={tx("screens:settings.appearance.smallTapsWhenYouLog")} toggle={{ value: prefs.haptics, onChange: (v) => { setPrefs({ haptics: v }); if (v) haptic.selection(); } }} />
+        <ListRow label={tx("screens:settings.appearance.reduceAnimations")} detail={tx("screens:settings.appearance.fadesInsteadOfMovement")} toggle={{ value: prefs.reduceAnimations, onChange: (v) => setPrefs({ reduceAnimations: v }) }} />
+        <ListRow label={tx("screens:settings.appearance.celebrationSounds")} detail={tx("screens:settings.appearance.forLevelsStreaksBadgesAnd")} toggle={{ value: sound, onChange: setCelebrationSound }} />
       </ListGroup>
-      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>Reduce animations works on top of Reduce Motion in your phone’s settings. Either one turns animation down.</Text>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{tx("screens:settings.appearance.reduceAnimationsWorksOnTop")}</Text>
     </Screen>
   );
 }

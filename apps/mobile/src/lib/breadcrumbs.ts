@@ -1,6 +1,7 @@
 // A short trail of saves, route changes, guard redirects and auth events, to catch the rare jump to Today after
 // saving a food. Development builds print each crumb to the Metro log, and warn (with the trail) when a save is
 // followed by a move to another tab that no tab press asked for.
+import { t } from "@/lib/i18n";
 
 type Crumb = { at: number; event: string; data?: Record<string, unknown> };
 
@@ -18,7 +19,7 @@ function push(event: string, data?: Record<string, unknown>) {
   trail.push(c);
   if (trail.length > MAX) trail.shift();
   if (__DEV__) {
-    const since = lastSave && c.at - lastSave.at < AFTER_SAVE_MS ? ` (+${c.at - lastSave.at} ms after save)` : "";
+    const since = lastSave && c.at - lastSave.at < AFTER_SAVE_MS ? t("screens:lib.breadcrumbs.msAfterSave", { value: c.at - lastSave.at }) : "";
     console.log(`[crumb] ${event}${since}`, data ? JSON.stringify(data) : "");
   }
 }

@@ -1,6 +1,7 @@
 // When a main muscle gets fewer weekly sets than research suggests for the member's goal, say so in plain words, with
 // the simplest change that gets there: 15 more minutes a session, one more day, or both. Each fix is checked by
 // building the plan again with it, so the app only offers a change that works. Pure.
+import { t } from "./i18n.ts";
 import { buildEnginePlan, SESSION_LENGTHS, YOUTH_MAX_MINUTES, type EnginePlan, type PlanAnswers, type SessionLength } from "./plan-engine.ts";
 import { MUSCLE_LABEL } from "./train.ts";
 import { PRIMARY_GROUPS, type PlanMuscle } from "./training-plan.ts";
@@ -10,9 +11,9 @@ export type ShortMuscle = { muscle: PlanMuscle; label: string; sets: number; flo
 export type PlanFix = { sessionMinutes?: SessionLength; days?: number; label: string };
 /** upgrade: for bodyweight plans, the cheapest kit that adds more. */
 export type BandShortfall = { muscles: ShortMuscle[]; fixes: PlanFix[]; fixText: string; upgrade?: string };
-export const BAND_UPGRADE = "A resistance band is the cheapest upgrade. It costs a few pounds and gives you real rows and curls.";
+export const BAND_UPGRADE = () => t("plan:bandShortfall.upgrade");
 
-const setsText = (n: number) => `${Math.round(n * 2) / 2} sets`;
+const setsText = (n: number) => t("fuel:bandShortfall.sets", { value: Math.round(n * 2) / 2 });
 /** Shoulders get, back gets. */
 const verb = (label: string) => (/s$/.test(label) ? "get" : "gets");
 
@@ -23,7 +24,7 @@ export function shortMuscles(plan: Pick<EnginePlan, "volume">): ShortMuscle[] {
     const sets = plan.volume.sets[muscle] ?? 0;
     if (sets <= 0 || sets >= floor) return [];
     const label = MUSCLE_LABEL[muscle];
-    return [{ muscle, label, sets, floor, text: `${label} ${verb(label)} ${setsText(sets)} a week. Research suggests ${floor} or more for your goal.` }];
+    return [{ muscle, label, sets, floor, text: t("fuel:bandShortfall.aWeekResearchSuggestsOr", { label, verb: verb(label), setsText: setsText(sets), floor }) }];
   }).sort((a, b) => a.sets - a.floor - (b.sets - b.floor));
 }
 
@@ -44,22 +45,22 @@ export function bandShortfall(a: PlanAnswers, opts: { today: string; startDate?:
   const longer = SESSION_LENGTHS.find((m) => m >= now.sessionMinutes + 15 && m <= cap);
   const moreDays = a.days < 6 ? a.days + 1 : null;
   const tries: PlanFix[] = [
-    ...(longer ? [{ sessionMinutes: longer, label: `Make sessions ${longer} min` }] : []),
-    ...(moreDays ? [{ days: moreDays, label: `Train ${moreDays} days a week` }] : []),
+    ...(longer ? [{ sessionMinutes: longer, label: t("fuel:bandShortfall.makeSessionsMin", { longer }) }] : []),
+    ...(moreDays ? [{ days: moreDays, label: t("fuel:bandShortfall.trainDaysAWeek", { moreDays }) }] : []),
   ];
   const fixes = tries.filter((f) => allReach(build({ ...a, ...f }), muscles));
   if (!fixes.length && longer && moreDays && allReach(build({ ...a, sessionMinutes: longer, days: moreDays }), muscles)) {
-    fixes.push({ sessionMinutes: longer, days: moreDays, label: `${longer} min, ${moreDays} days a week` });
+    fixes.push({ sessionMinutes: longer, days: moreDays, label: t("fuel:bandShortfall.minDaysAWeek", { longer, moreDays }) });
   }
   const minutes = fixes.some((f) => f.sessionMinutes && !f.days);
   const day = fixes.some((f) => f.days && !f.sessionMinutes);
   const fixText =
-    minutes && day ? `Adding ${longer! - now.sessionMinutes} minutes a session or one more day gets you there.`
-    : minutes ? `Adding ${longer! - now.sessionMinutes} minutes a session gets you there.`
-    : day ? "One more day a week gets you there."
-    : fixes.length ? `${longer! - now.sessionMinutes} more minutes a session and one more day gets you there.`
-    : a.equipment === "bodyweight" ? "This is as much as fits without kit."
-    : a.age < 18 ? "Sessions stop at 60 minutes under 18, so this is as much as fits. It is still plenty to make progress."
-    : "Your week is as full as it can be. You still make progress, a little slower.";
-  return { muscles, fixes, fixText, ...(a.equipment === "bodyweight" ? { upgrade: BAND_UPGRADE } : {}) };
+    minutes && day ? t("fuel:bandShortfall.addingMinutesASessionOr", { value: longer! - now.sessionMinutes })
+    : minutes ? t("fuel:bandShortfall.addingMinutesASessionGets", { value: longer! - now.sessionMinutes })
+    : day ? t("fuel:bandShortfall.oneMoreDayAWeek")
+    : fixes.length ? t("fuel:bandShortfall.moreMinutesASessionAnd", { value: longer! - now.sessionMinutes })
+    : a.equipment === "bodyweight" ? t("fuel:bandShortfall.thisIsAsMuchAs")
+    : a.age < 18 ? t("fuel:bandShortfall.sessionsStopAt60Minutes")
+    : t("fuel:bandShortfall.yourWeekIsAsFull");
+  return { muscles, fixes, fixText, ...(a.equipment === "bodyweight" ? { upgrade: BAND_UPGRADE() } : {}) };
 }

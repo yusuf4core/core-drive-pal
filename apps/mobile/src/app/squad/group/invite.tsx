@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { groupInviteMessage, groupLink } from "@4core/core/groups";
 import { useLocalSearchParams } from "expo-router";
 import { Share2 } from "lucide-react-native";
@@ -19,35 +20,35 @@ export default function InviteToGroup() {
   const friends = (useSquadPeople().data ?? []).filter((p) => p.relation === "friend" && !members.some((m) => m.userId === p.id));
   const { invite } = useGroupActions();
   const [asked, setAsked] = useState<string[]>([]);
-  if (!g) return <SheetScreen title="Invite"><EmptyState title="You’re not in this group" /></SheetScreen>;
+  if (!g) return <SheetScreen title={t("screens:squad.groupInvite.invite")}><EmptyState title={t("screens:squad.groupInvite.youReNotInThis")} /></SheetScreen>;
   const code = g.inviteCode ?? "";
   return (
-    <SheetScreen title={`Invite to ${g.name}`}>
+    <SheetScreen title={t("screens:squad.groupInvite.inviteTo", { name: g.name })}>
       <Card style={{ padding: space.lg, gap: space.md }}>
-        <Text variant="caption" tone="muted">Invite code</Text>
-        <Text variant="title" accessibilityLabel={`Code ${code.split("").join(" ")}`} style={{ letterSpacing: 2 }}>{code.slice(0, 4)}-{code.slice(4)}</Text>
+        <Text variant="caption" tone="muted">{t("screens:squad.groupInvite.inviteCode")}</Text>
+        <Text variant="title" accessibilityLabel={t("screens:squad.groupInvite.code", { split: code.split("").join(" ") })} style={{ letterSpacing: 2 }}>{code.slice(0, 4)}-{code.slice(4)}</Text>
         <Text variant="caption" tone="muted" selectable>{groupLink(code)}</Text>
-        <Button label="Share link" icon={<Share2 size={18} color={c.onAccent} />} onPress={() => void Share.share({ message: groupInviteMessage(g.name, code) }).catch(() => undefined)} />
+        <Button label={t("screens:squad.groupInvite.shareLink")} icon={<Share2 size={18} color={c.onAccent} />} onPress={() => void Share.share({ message: groupInviteMessage(g.name, code) }).catch(() => undefined)} />
       </Card>
       <View style={{ gap: space.sm }}>
-        <SectionLabel>Friends</SectionLabel>
+        <SectionLabel>{t("screens:squad.groupInvite.friends")}</SectionLabel>
         {friends.length ? friends.map((p) => {
           const done = asked.includes(p.id);
           return (
             <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
               <View style={{ flex: 1, minWidth: 0 }}><Person p={p} /></View>
               <Button
-                label={done ? "Asked" : "Invite"}
+                label={done ? t("screens:squad.groupInvite.asked") : t("screens:squad.groupInvite.invite")}
                 variant={done ? "secondary" : "primary"}
                 disabled={done || invite.isPending}
                 onPress={() => invite.mutate({ groupId: g.id, friendId: p.id }, {
-                  onSuccess: (r) => (r.ok ? (setAsked((a) => [...a, p.id]), toast(`Invite sent to ${p.firstName}.`)) : toast(r.reason, "error")),
-                  onError: () => toast("That didn’t work. Check your connection.", "error"),
+                  onSuccess: (r) => (r.ok ? (setAsked((a) => [...a, p.id]), toast(t("screens:squad.groupInvite.inviteSentTo", { firstName: p.firstName }))) : toast(r.reason, "error")),
+                  onError: () => toast(t("errors:squad.groupInvite.thatDidnTWorkCheck"), "error"),
                 })}
               />
             </View>
           );
-        }) : <Text tone="muted">All your friends are in, or you haven’t added any yet. Share the link instead.</Text>}
+        }) : <Text tone="muted">{t("screens:squad.groupInvite.allYourFriendsAreIn")}</Text>}
       </View>
     </SheetScreen>
   );

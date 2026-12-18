@@ -11,6 +11,7 @@
 // (scoring.ts). A settled event goes only when the member deletes the log behind it. Badges are never taken back.
 //
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t as tx, translatedLabels } from "./i18n.ts";
 import { oneOnOneAwards, type OneOnOneOutcome } from "./one-on-one.ts";
 import { togetherAwards, type TogetherWorkout } from "./together.ts";
 import { earnsXp } from "./activity-sources.ts";
@@ -198,7 +199,7 @@ type Step =
   | { kind: "award"; at: number; order: 4; item: SocialAward };
 
 /** What the 4 Cores for a day are worked out from. */
-const CORE_NAMES: Record<CoreId, string> = { energy: "Energy", performance: "Performance", hydration: "Hydration", recovery: "Recovery" };
+const CORE_NAMES: Record<CoreId, string> = translatedLabels(["energy", "performance", "hydration", "recovery"], "game:game.cores");
 
 export function replayGame(input: ReplayInput): GameSnapshot {
   const steps: Step[] = [
@@ -311,8 +312,8 @@ export function replayGame(input: ReplayInput): GameSnapshot {
     for (const core of cores) if (core.closed) closed.add(core.id);
     closedOn.set(date, closed);
     if (rules.xp.core_closed.xp <= 0) return;
-    for (const core of cores) if (core.closed) award({ id: `core-${core.id}-${date}`, type: "core_closed", label: `${CORE_NAMES[core.id]} closed`, date }, at);
-    if (cores.every((core) => core.closed)) award({ id: `cores-all-${date}`, type: "perfect_day", label: "All 4 Cores closed", date }, at);
+    for (const core of cores) if (core.closed) award({ id: `core-${core.id}-${date}`, type: "core_closed", label: tx("common:gameReplay.closed", { value: CORE_NAMES[core.id] }), date }, at);
+    if (cores.every((core) => core.closed)) award({ id: `cores-all-${date}`, type: "perfect_day", label: tx("common:gameReplay.all4CoresClosed"), date }, at);
   };
   const isTrainingDay = (date: string) => workoutsSoFar.some((w) => w.date === date);
 
@@ -333,15 +334,15 @@ export function replayGame(input: ReplayInput): GameSnapshot {
         closeCores(f.date, step.at);
         continue;
       }
-      award({ id: `meal-${f.id}`, type: "meal_logged", label: "Meal logged", date: f.date }, step.at);
+      award({ id: `meal-${f.id}`, type: "meal_logged", label: tx("common:gameReplay.mealLogged"), date: f.date }, step.at);
       const today = foodsSoFar.filter((l) => l.date === f.date);
       const protein = today.reduce((sum, l) => sum + l.protein, 0);
       const targets = targetsBy(scoringRulesAt(step.at, versions), input.profile, input.age, isTrainingDay(f.date));
-      if (protein >= targets.protein && award({ id: `protein-${f.date}`, type: "protein_target_hit", label: "Protein target hit", date: f.date }, step.at)) {
+      if (protein >= targets.protein && award({ id: `protein-${f.date}`, type: "protein_target_hit", label: tx("common:gameReplay.proteinTargetHit"), date: f.date }, step.at)) {
         proteinDays.add(f.date);
       }
       const mealSlots = new Set(today.filter((l) => l.kind === "food").map((l) => l.meal));
-      if (mealSlots.size >= 3) award({ id: `foodlog-${f.date}`, type: "food_log_complete", label: "Full day logged", date: f.date }, step.at);
+      if (mealSlots.size >= 3) award({ id: `foodlog-${f.date}`, type: "food_log_complete", label: tx("common:gameReplay.fullDayLogged"), date: f.date }, step.at);
       closeCores(f.date, step.at);
       secure(f.date, step.at);
     } else if (step.kind === "water") {
@@ -351,7 +352,7 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       const canFluid = foodsSoFar.filter((l) => l.date === w.date && l.kind === "4core").reduce((sum, l) => sum + l.qty * CAN_FLUID_ML, 0);
       const targets = targetsBy(scoringRulesAt(step.at, versions), input.profile, input.age, isTrainingDay(w.date));
       if (water + canFluid >= targets.waterMl) {
-        if (award({ id: `water-${w.date}`, type: "water_target_hit", label: "Water target hit", date: w.date }, step.at)) waterDays.add(w.date);
+        if (award({ id: `water-${w.date}`, type: "water_target_hit", label: tx("common:gameReplay.waterTargetHit"), date: w.date }, step.at)) waterDays.add(w.date);
         secure(w.date, step.at);
       }
       closeCores(w.date, step.at);
@@ -359,9 +360,9 @@ export function replayGame(input: ReplayInput): GameSnapshot {
       const wk = step.item;
       workoutsSoFar.push(wk);
       const credit = wk.workingSets === null || wk.workingSets === undefined ? null : workoutCredit(wk.plannedSets, wk.workingSets, wk.targetShare);
-      award({ id: `workout-${wk.id}`, type: "workout_finished", label: "Workout finished", date: wk.date, workoutId: wk.id, ...(credit ? { amount: credit.xp } : {}) }, step.at);
+      award({ id: `workout-${wk.id}`, type: "workout_finished", label: tx("common:gameReplay.workoutFinished"), date: wk.date, workoutId: wk.id, ...(credit ? { amount: credit.xp } : {}) }, step.at);
       for (let i = 0; i < Math.min(3, wk.prs); i += 1) {
-        award({ id: `pr-${wk.id}-${i}`, type: "new_pr", workoutId: wk.id, label: "New personal record", date: wk.date }, step.at);
+        award({ id: `pr-${wk.id}-${i}`, type: "new_pr", workoutId: wk.id, label: tx("common:gameReplay.newPersonalRecord"), date: wk.date }, step.at);
       }
       // A new muscle level from logged sets earns XP once per region and level, and a badge.
       if (wk.sets?.length) {
@@ -684,23 +685,23 @@ export function socialAwardsFromRows(rows: Pick<ReplayRows, "challengeFinishes" 
       // start of that UK day. Noon UTC was used before, and a replay drops anything still to come, so a morning
       // session's bonus waited until the afternoon.
       const at = t.at ?? dayStart(t.date, DEFAULT_TIME_ZONE);
-      return { id: t.key, type: "train_together", label: "Trained together", date: t.date, at };
+      return { id: t.key, type: "train_together", label: tx("common:gameReplay.trainedTogether"), date: t.date, at };
     }),
     ...(rows.oneOnOneResults ?? []).flatMap((r): SocialAward[] => {
       const at = Date.parse(r.settled_at);
       const won = oneOnOneAwards(r.outcome, r.score);
       return [
-        ...(won.finish ? [{ id: `one-on-one-${r.id}`, type: "challenge_finish" as const, label: "1v1 finished", date: ukDate(at), at }] : []),
-        ...(won.win ? [{ id: `one-on-one-win-${r.id}`, type: "challenge_win" as const, label: "1v1 win", date: ukDate(at), at }] : []),
+        ...(won.finish ? [{ id: `one-on-one-${r.id}`, type: "challenge_finish" as const, label: tx("common:gameReplay.n1v1Finished"), date: ukDate(at), at }] : []),
+        ...(won.win ? [{ id: `one-on-one-win-${r.id}`, type: "challenge_win" as const, label: tx("common:gameReplay.n1v1Win"), date: ukDate(at), at }] : []),
       ];
     }),
     ...(rows.challengeFinishes ?? []).map((c): SocialAward => {
       const at = Date.parse(c.finished_at);
-      return { id: `challenge-${c.id}`, type: "challenge_finish", label: c.title ? `Challenge finished: ${c.title}` : "Challenge finished", date: ukDate(at), at };
+      return { id: `challenge-${c.id}`, type: "challenge_finish", label: c.title ? tx("common:gameReplay.challengeFinished", { title: c.title }) : tx("common:gameReplay.challengeFinished2"), date: ukDate(at), at };
     }),
     ...(rows.leaderAwards ?? []).map((l): SocialAward => {
       const at = Date.parse(l.window_end);
-      return { id: `leader-${l.id}`, type: "group_leader", label: l.group_name ? `Group leader: ${l.group_name}` : "Group leader", date: ukDate(at), at };
+      return { id: `leader-${l.id}`, type: "group_leader", label: l.group_name ? tx("common:gameReplay.groupLeader", { group_name: l.group_name }) : tx("common:gameReplay.groupLeader2"), date: ukDate(at), at };
     }),
   ];
 }

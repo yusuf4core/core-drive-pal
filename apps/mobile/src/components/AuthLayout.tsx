@@ -1,8 +1,8 @@
+import { t } from "@/lib/i18n";
 import { router } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { IconButton, Screen, space, Text, useColours } from "@/ui";
+import { ChevronLeft, IconButton, Screen, space, Text, useColours } from "@/ui";
 
 type Props = { title: string; intro?: string; back?: boolean; children: ReactNode };
 
@@ -14,7 +14,7 @@ export function AuthLayout({ title, intro, back = true, children }: Props) {
       header={
         back ? (
           <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm }}>
-            <IconButton icon={<ChevronLeft size={24} color={c.text} />} label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+            <IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:components.authLayout.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
           </View>
         ) : null
       }
