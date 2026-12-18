@@ -5661,6 +5661,162 @@ def make_pec_deck(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Seated leg extension and seated leg curl (one machine)
+
+LEG_EXT_STEPS = [("bottom", 0.3, "hold", 0.0), ("lift", 1.2, "concentric", 1.0), ("top", 0.5, "hold", 1.0),
+                 ("lower", 1.8, "eccentric", 0.0)]
+SEATED_CURL_STEPS = [("straight", 0.3, "hold", 0.0), ("curl", 1.2, "concentric", 1.0), ("curled", 0.4, "hold", 1.0),
+                     ("return", 1.8, "eccentric", 0.0)]
+
+
+def make_leg_extension(c):
+    """Seated leg extension (StrengthLog, BarBend): the knees in line with the machine's pivot (StrengthLog), the back
+    pressed against the back pad (both), the pad on the fronts of the lower shins with the knees bent at a right angle
+    (BarBend), hands on the handles at the sides (BarBend). Straighten the knees (StrengthLog: completely; BarBend: do
+    not lock or snap them), then lower slowly (both). The back does not arch (both)."""
+    return seated_leg_machine(c, curl=False)
+
+
+def make_seated_leg_curl(c):
+    """Seated leg curl (StrengthLog, NASM, REP Fitness): the knees in line with the machine's pivot (StrengthLog, REP),
+    the back pressed against the back pad (all), the lower pad on the backs of the legs just above the ankles (NASM,
+    REP), the thigh pad pressed down on the thighs (REP), hands on the handles (NASM, REP). From the legs almost
+    straight (NASM: stop just short of full extension), curl the heels down and back to about a right angle (REP;
+    StrengthLog: as far as possible), then return with control (all). The hips stay put (NASM, REP)."""
+    return seated_leg_machine(c, curl=True)
+
+
+def seated_leg_machine(c, curl):
+    P, B = c.P, c.B
+    K0, K1 = (15.0, 95.0) if curl else (90.0, 5.0)     # knee bend at the start and at the end of the lift
+    ROLL_R, ROLL_L, R_H = 0.045, 0.40, 0.015
+    held = held_fingers(c, R_H)
+    l1, l2 = B.thigh, B.shank
+    hip_z = c.ank_z + l2 + 0.12     # the feet hang clear of the floor with the knees at a right angle
+    sgn = -1.0 if curl else 1.0     # the roller in front of the shins, or behind them
+    st = {"out": 0.1}
+
+    def shin(k):
+        f = D(k)
+        return Vector((0, -math.cos(f), -math.sin(f))), Vector((0, -math.sin(f), math.cos(f)))
+
+    def body(k):
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), 0.0, neck=0.0)
+        for side in "lr":
+            hip = P.head(f"thigh_{side}")
+            knee = hip + Vector((0, -l1, 0))
+            d, _ = shin(k)
+            p.leg_ik(P, side, knee + d * l2, Vector((0, -0.5, 1)))
+
+    body(90.0)
+    knee_y = (P.head("calf_l").y + P.head("calf_r").y) / 2
+    knee_z = (P.head("calf_l").z + P.head("calf_r").z) / 2
+    kp = Vector((0, knee_y, knee_z))
+    hipy = P.head("thigh_l").y
+    # Seat and back pad from the seated body, as the seated press: the back pad stops at the shoulders.
+    pts, cats, kinds = points(c)
+    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+    seat = float(pts[under, 2].min()) + 0.006
+    sh = shoulders(P)
+    behind = (np.abs(pts[:, 0]) < 0.15) & (pts[:, 2] > seat + 0.05) & (pts[:, 2] < sh.z + 0.02) & (cats == "trunk") \
+        & np.isin(kinds, ["body", "top", "shorts"])
+    back_y = float(pts[behind, 1].max()) - 0.004
+    front = knee_y + (0.16 if curl else 0.09)      # the seat stops short of the knees: more room for a curled calf
+    box("seat_pad", (0.36, back_y - front, 0.07), (0, (back_y + front) / 2, seat - 0.035), "pad")
+    back_top = sh.z + 0.02
+    box("back_pad", (0.32, 0.07, back_top - seat - 0.02), (0, back_y + 0.035, (back_top + seat + 0.02) / 2), "pad")
+    box("lx_backpost", (0.07, 0.06, back_top - 0.10), (0, back_y + 0.10, (back_top - 0.10) / 2 + 0.03), "frame")
+    box("lx_seatpost", (0.07, 0.07, seat - 0.10), (0, (front + back_y) / 2, (seat - 0.10) / 2 + 0.03), "frame")
+    box("lx_beam", (0.07, back_y + 0.10 - knee_y + 0.04, 0.05), (0, (back_y + 0.10 + knee_y - 0.04) / 2, 0.055), "frame")
+    box("lx_foot", (0.60, 0.08, 0.03), (0, back_y + 0.10, 0.015), "frame")
+    box("lx_stack", (0.26, 0.14, 0.75), (0, back_y + 0.24, 0.43), "plate")
+    PIV_X = 0.36 / 2 + 0.07
+    CY = knee_y + (0.32 if curl else 0.16)  # the cross bar under the seat, behind the hanging (or curled) calves
+    box("lx_cross", (2 * PIV_X + 0.06, 0.06, 0.06), (0, CY, seat - 0.12), "frame")
+    for k, sx in enumerate((1, -1)):
+        box(f"lx_side{k}", (0.05, CY - knee_y, 0.05), (sx * PIV_X, (CY + knee_y) / 2, seat - 0.12), "frame")
+        box(f"lx_upright{k}", (0.05, 0.06, knee_z - seat + 0.14), (sx * PIV_X, knee_y + 0.03, (knee_z + seat - 0.14) / 2),
+            "frame")
+        cyl(f"lx_pivot{k}", 0.035, 0.03, (sx * PIV_X, knee_y, knee_z), "X", "steel")
+    # Handles at the sides of the seat, along it, by the hips.
+    hand_at = {}
+    for side, sx in (("l", 1), ("r", -1)):
+        c.props[f"handle_{side}"] = cyl(f"handle_{side}", R_H, 0.13, (0, 0, 0), "Y", "steel", verts=16)
+        hand_at[side] = Vector((sx * (0.36 / 2 + 0.05), hipy - 0.02, seat + 0.02))
+        box(f"lx_handpost{side}", (0.03, 0.03, 0.10), (sx * (0.36 / 2 + 0.05), hipy + 0.07, seat - 0.03), "frame")
+    if curl:
+        # The thigh pad: across the tops of the thighs just behind the knees, on a bar from the uprights.
+        tz = float(pts[(cats == "leg") & (np.abs(pts[:, 1] - (knee_y + 0.12)) < 0.04) & (np.abs(pts[:, 0]) < 0.2), 2].max())
+        box("thigh_pad", (0.40, 0.10, 0.06), (0, knee_y + 0.12, tz + 0.03 - 0.004), "pad")
+        for k, sx in enumerate((1, -1)):
+            box(f"thigh_bar{k}", (0.04, 0.04, tz + 0.03 - knee_z + 0.02), (sx * PIV_X, knee_y + 0.12, (tz + knee_z) / 2 + 0.005),
+                "frame")
+            box(f"thigh_arm{k}", (PIV_X - 0.20 + 0.02, 0.04, 0.04), (sx * (PIV_X + 0.20) / 2, knee_y + 0.12, tz + 0.03),
+                "frame")
+        st["thigh_top"] = tz
+    c.props["roller"] = cyl("roller", ROLL_R, ROLL_L, (0, 0, 0), "X", "pad", verts=32)
+    for k in (0, 1):
+        c.props[f"lever{k}"] = tag(p.cylinder(f"lever{k}", 0.018, 1.0, (0, 0, 0), axis="Z", verts=12), "frame")
+    ALONG = l2 * 0.82
+
+    def roller_at(k):
+        d, n = shin(k)
+        return kp + d * ALONG + n * (sgn * st["out"])
+
+    def roller_gap(k):
+        body(k)
+        q, qc, _ = points(c)
+        rc = roller_at(k)
+        leg = q[(qc == "leg") & (np.abs(q[:, 0]) < ROLL_L / 2)]
+        return float((np.hypot(leg[:, 1] - rc.y, leg[:, 2] - rc.z) - ROLL_R).min())
+
+    for _ in range(3):  # centre the gap to the shins over the lift on 2 mm
+        gaps = [roller_gap(lerp(K0, K1, t)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+        st["out"] -= (min(gaps) + max(gaps)) / 2 - 0.002
+    print("LEGMACHINE %s knee %.0f to %.0f, seat %.3f, knees %.3f past its front, roller %.3f along the shin, %.3f off "
+          "its line, gaps %.1f to %.1f cm" % ("curl" if curl else "extension", K0, K1, seat, front - knee_y, ALONG,
+                                              st["out"], min(gaps) * 100, max(gaps) * 100))
+
+    def arms():
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            hold_handle(c, side, sx, hand_at[side], (0, 1, 0), Vector((sx * 0.8, 0.5, 0.1)), R_H, held[side])
+            M[side] = handle_matrix(hand_at[side], (0, 1, 0))
+        return M
+
+    def pose(u, f=None):
+        k = lerp(K0, K1, u)
+        body(k)
+        M = arms()
+        rc = roller_at(k)
+        props = {"handle_l": M["l"] @ Z_TO_X, "handle_r": M["r"] @ Z_TO_X, "roller": Matrix.Translation(rc) @ Z_TO_X}
+        for i, sx in enumerate((1, -1)):
+            props[f"lever{i}"] = cable_matrix(Vector((sx * PIV_X, knee_y, knee_z)), Vector((sx * (ROLL_L / 2 + 0.02), rc.y, rc.z)))
+        return {"props": props, "M": M, "roller": rc}
+
+    def extra(info, pts, cats, kinds):
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        rc = info["roller"]
+        leg = pts[(cats == "leg") & (np.abs(pts[:, 0]) < ROLL_L / 2)]
+        d = np.hypot(leg[:, 1] - rc.y, leg[:, 2] - rc.z) - ROLL_R
+        kn = [(mw @ pb[f"calf_{s}"].head) for s in "lr"]
+        piv = max(math.hypot(q.y - knee_y, q.z - knee_z) for q in kn)
+        both = [dumbbell_gaps(info["M"][s], pts, cats, R_H, 0.0, 0.0, 0.065)[0] for s in "lr"]
+        back = (np.abs(pts[:, 0]) < 0.15) & (cats == "trunk") & (pts[:, 2] > seat + 0.05) & (pts[:, 2] < sh.z + 0.02)
+        out = {"roller_leg_cm": float(d.min()) * 100, "knee_pivot_cm": piv * 100,
+               "hand_handle_cm": max(abs(h) for h in both) * 100,
+               "back_pad_cm": (back_y - float(pts[back, 1].max())) * 100,
+               "feet_floor_cm": float(pts[cats == "foot", 2].min()) * 100}
+        if curl:
+            th = (cats == "leg") & (np.abs(pts[:, 1] - (knee_y + 0.12)) < 0.04) & (np.abs(pts[:, 0]) < 0.2)
+            out["thigh_pad_cm"] = (st["thigh_top"] - 0.004 - float(pts[th, 2].max())) * 100
+        return out
+
+    return pose, extra, R_H
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -7441,6 +7597,16 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "leg-extension": {
+        "make": make_leg_extension,
+        "steps": LEG_EXT_STEPS,
+        "camera": (75, 8, 4.4, 50), "target": (0, 0, 0.7), "poster": 0.7,
+    },
+    "leg-curl": {
+        "make": make_seated_leg_curl,
+        "steps": SEATED_CURL_STEPS,
+        "camera": (75, 8, 4.4, 50), "target": (0, 0, 0.7), "poster": 0.7,
     },
     "pec-deck-fly": {
         "make": make_pec_deck,

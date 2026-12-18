@@ -76,6 +76,8 @@ const LIBRARY: Record<string, string> = {
   "lying-leg-curl": "lying-leg-curl",
   "chair-split-squat": "chair-split-squat",
   "pec-deck-fly": "pec-deck-fly",
+  "leg-extension": "leg-extension",
+  "leg-curl": "leg-curl",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

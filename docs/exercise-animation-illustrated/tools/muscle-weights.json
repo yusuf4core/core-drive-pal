@@ -84,7 +84,9 @@
   "sliding-leg-curl": "sliding-leg-curl",
   "lying-leg-curl": "lying-leg-curl",
   "chair-split-squat": "chair-split-squat",
-  "pec-deck-fly": "pec-deck-fly"
+  "pec-deck-fly": "pec-deck-fly",
+  "leg-extension": "leg-extension",
+  "leg-curl": "leg-curl"
  },
  "back-squat": {
   "gluteal": 1,
@@ -412,5 +414,12 @@
  "pec-deck-fly": {
   "chest": 1,
   "front-deltoids": 0.5
+ },
+ "leg-extension": {
+  "quadriceps": 1
+ },
+ "leg-curl": {
+  "hamstring": 1,
+  "calves": 0.5
  }
 }

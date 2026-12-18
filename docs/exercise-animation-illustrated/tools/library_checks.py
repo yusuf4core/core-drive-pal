@@ -960,6 +960,34 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from StrengthLog, NASM and REP Fitness: knees in line with the pivot, back against the
+    # pad, the lower pad just above the ankles, the thigh pad on the thighs; from almost straight to about a right
+    # angle, hips still, slow return.
+    R["leg-curl"] = [
+        key("Legs almost straight at the start, not fully (knee)", "straight", sides(lambda x, s: A(x, f"knee_{s}")), 5, 25),
+        key("Curled to about a right angle (knee)", "curled", sides(lambda x, s: A(x, f"knee_{s}")), 85, 110),
+        every("Knees in line with the machine's pivot (cm)", lambda x: X(x, "knee_pivot_cm"), 0, 3),
+        every("Back against the pad (cm gap)", lambda x: X(x, "back_pad_cm"), -1.0, 1.0),
+        every("Thigh pad pressed on the thighs (cm gap)", lambda x: X(x, "thigh_pad_cm"), -1.0, 1.0),
+        moved("Hips stay put (cm)", ["hip_l", "hip_r"], 0.5),
+        every("Pad on the backs of the legs above the ankles (cm gap)", lambda x: X(x, "roller_leg_cm"), -0.6, 1.0),
+        every("Feet clear of the floor (cm)", lambda x: X(x, "feet_floor_cm"), 1.0, 999),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
+    # Written 18 December 2026 from StrengthLog and BarBend: knees in line with the pivot, back against the pad, the pad
+    # on the lower shins, knees at a right angle to start; straighten without locking, lower slowly, no arch.
+    R["leg-extension"] = [
+        key("Knees at a right angle at the bottom", "bottom", sides(lambda x, s: A(x, f"knee_{s}")), 80, 100),
+        key("Knees straight at the top, not locked hard (knee)", "top", sides(lambda x, s: A(x, f"knee_{s}")), 0, 12),
+        every("Knees in line with the machine's pivot (cm)", lambda x: X(x, "knee_pivot_cm"), 0, 3),
+        every("Back against the pad (cm gap)", lambda x: X(x, "back_pad_cm"), -1.0, 1.0),
+        moved("Hips stay down on the seat (cm)", ["hip_l", "hip_r"], 0.5),
+        every("Pad on the fronts of the shins (cm gap)", lambda x: X(x, "roller_leg_cm"), -0.6, 1.0),
+        every("Feet clear of the floor (cm)", lambda x: X(x, "feet_floor_cm"), 1.0, 999),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     # Written 18 December 2026 from StrengthLog, PureGym, BarBend and Legion: seated, back (and head) against the pad,
     # handles at chest height, palms facing, a slight fixed elbow bend; handles meet in front of the chest; open only
     # until the upper arms are just behind the body; slow return.
