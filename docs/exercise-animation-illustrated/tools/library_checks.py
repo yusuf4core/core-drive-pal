@@ -960,6 +960,21 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from StrengthLog and BarBend: cable at chest height, side-on, feet hip width, knees
+    # soft, handle at the chest in both hands; press straight out to straight arms without drifting towards the
+    # machine, hold briefly, return under control; no turning of the torso or hips.
+    R["pallof-press"] = [
+        key("Arms straight at the press (elbow)", "hold", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        every("Pressed straight out, not towards the machine (cm, handle off the middle)",
+              lambda x: abs(X(x, "handle_x_cm")), 0, 2),
+        every("Knees slightly bent", sides(lambda x, s: A(x, f"knee_{s}")), 4, 25),
+        every("Feet about hip width (ankle width / shoulder joint width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / 2 / META["shoulder_x"], 0.4, 0.9),
+        moved("Torso and hips do not turn: shoulders and hips stay put (cm)", ["hip_l", "hip_r", "shoulder_l", "shoulder_r"], 1.0),
+        every("Hands closed on the handle (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        every("Hands clear the chest (cm)", lambda x: X(x, "hands_body_cm"), 0.5, 999),
+        slower_down,
+    ]
     # Written 18 December 2026 from StrengthLog and BarBend: incline bench 45 to 65 degrees, back against it, arms
     # hanging straight down behind the body, elbows pinned back; curl as high as possible without the elbows
     # drifting forward; lower with control.

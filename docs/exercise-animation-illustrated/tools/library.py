@@ -5896,6 +5896,115 @@ def bench_fly(c, trunk, H, padw):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Cable Pallof press
+
+PALLOF_STEPS = [("chest", 0.4, "hold", 0.0), ("press", 1.0, "concentric", 1.0), ("hold", 1.2, "hold", 1.0),
+                ("return", 1.4, "eccentric", 0.0)]
+
+
+def make_pallof_press(c):
+    """Cable Pallof press (StrengthLog, BarBend): a handle on a cable at chest height (both), standing side-on to the
+    machine (both), feet hip width (StrengthLog), knees slightly bent (both), chest up (BarBend), the handle in both
+    hands at the chest (both). Press it straight out in front until the arms are straight (both), not letting it
+    drift towards the machine (BarBend), hold briefly (StrengthLog), and bring it back to the chest under control
+    (both). The torso and hips do not turn (both)."""
+    P, B = c.P, c.B
+    X0, KNEE = 1.0, 10.0          # the tower's pulley this far to the left; knees this far bent
+    R_H, LEN_H, STACK = 0.015, 0.22, 0.055
+    held = held_fingers(c, R_H)
+    half, toe = B.hip.x * 1.05, 6.0
+    al, ar = Vector((half, 0, c.ankle_z["l"])), Vector((-half, 0, c.ankle_z["r"]))
+    hz = min(c.ankle_z[s] + math.sqrt(leg_len(P, s, 180.0 - KNEE) ** 2 - (half - B.hip.x) ** 2) for s in "lr")
+    st = {"g0": Vector((0, -0.3, 1.2)), "g1": Vector((0, -0.6, 1.2)), "T": 0.0}
+
+    def axis(u):
+        """The handle's line: upright at the chest, its top leaning forward by the forearms' mean slope once pressed
+        out, so it lies square across both palms (upright, it ran 1.3 cm into the lower palm's edge)."""
+        t = D(st["T"]) * smoothstep(u, 0.0, 1.0)
+        return Vector((0, -math.sin(t), math.cos(t)))
+
+    def body():
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hz)), 0.0, neck=0.0)
+        depress_shoulders(P, 0.0)   # shoulder blades held back (BarBend): no rhythm carrying them forward
+        legs_standing(c, al, ar, toe)
+
+    def arms(u):
+        g = st["g0"].lerp(st["g1"], smoothstep(u, 0.0, 1.0))
+        a = axis(u)
+        for side, sx, dz in (("l", 1, -STACK), ("r", -1, STACK)):   # left hand below, right hand above it
+            hold_handle(c, side, sx, g + a * dz, tuple(a), Vector((sx * 0.6, 0.2, -1.0)), R_H, held[side])
+        return g
+
+    body()
+    sh = shoulders(P)
+    zc = sh.z - 0.12                      # the handle at mid-chest
+    pts, cats, kinds = points(c)
+    chest = (cats == "trunk") & (np.abs(pts[:, 0]) < 0.08) & (np.abs(pts[:, 2] - zc) < 0.08)
+    front = float(pts[chest, 1].min())
+    # Pressed: as far out as leaves the elbows 6 degrees short of straight.
+    def bend_at(y):
+        st["g1"] = Vector((0, y, zc + 0.02))
+        body()
+        arms(1.0)
+        return (elbow_flex(P, "l") + elbow_flex(P, "r")) / 2 - 6.0
+    st["g1"].y = p.bisect(bend_at, front - 0.9, front - 0.2, iters=18)
+    sh1 = shoulders(P)
+    st["T"] = math.degrees(math.atan2(sh1.z - st["g1"].z, sh1.y - st["g1"].y))
+    st["g1"].y = p.bisect(bend_at, front - 0.9, front - 0.2, iters=18)
+    # At the chest: as close as leaves the hands 1.5 cm off it.
+    y0 = front - 0.06
+    for _ in range(20):
+        st["g0"] = Vector((0, y0, zc))
+        body()
+        arms(0.0)
+        q, qc, _ = points(c)
+        if hand_body_gap(q, qc) >= 0.015:
+            break
+        y0 -= 0.01
+    pulley = Vector((X0, (st["g0"].y + st["g1"].y) / 2, zc))
+    before = set(bpy.data.objects)
+    make_cable_station(Vector((0, 0.0, zc)))
+    T = Matrix.Translation((X0, pulley.y, 0)) @ Matrix.Rotation(D(90), 4, "Z")
+    for o in [o for o in bpy.data.objects if o not in before]:
+        o.matrix_world = T @ o.matrix_world
+    exit_pt = Vector((X0 - 0.045, pulley.y, zc))
+    c.props["handle"] = tag(p.cylinder("handle", R_H, LEN_H, (0, 0, 0), axis="Z", verts=16), "steel")
+    c.props["cable"] = tag(p.cylinder("cable", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
+    print("PALLOF handle %.3f to %.3f in front, at %.3f, elbows %.0f at the press, pulley %.2f m to the side" % (
+        st["g0"].y, st["g1"].y, zc, 6.0, X0))
+
+    def pose(u, f=None):
+        body()
+        g = arms(u)
+        side_pt = g + Vector((R_H, 0, 0))
+        a = axis(u)
+        rot = Vector((0, 0, 1)).rotation_difference(a).to_matrix().to_4x4()
+        return {"props": {"handle": Matrix.Translation(g) @ rot, "cable": cable_matrix(exit_pt, side_pt)}, "g": g, "a": a}
+
+    def extra(info, pts, cats, kinds):
+        g = info["g"]
+        h = pts[cats == "hand"]
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        wl, wr = np.array(mw @ pb["hand_l"].head), np.array(mw @ pb["hand_r"].head)
+        mine = {"l": np.linalg.norm(h - wl, axis=1) < np.linalg.norm(h - wr, axis=1)}
+        mine["r"] = ~mine["l"]
+        gaps = {}
+        a = np.array(info["a"])
+        rel = h - np.array(g)
+        along = rel @ a
+        radial = np.linalg.norm(rel - np.outer(along, a), axis=1)
+        for s_ in "lr":
+            q = mine[s_] & (np.abs(along) < LEN_H / 2)
+            gaps[s_] = float((radial[q] - R_H).min()) if q.any() else 0.99
+        return {"hand_handle_cm": min(gaps.values()) * 100, "hand_handle_l_cm": gaps["l"] * 100,
+                "hand_handle_r_cm": gaps["r"] * 100, "handle_x_cm": g.x * 100,
+                "hands_body_cm": hand_body_gap(pts, cats) * 100}
+
+    return pose, extra, R_H
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -7768,6 +7877,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "pallof-press": {
+        "make": make_pallof_press,
+        "steps": PALLOF_STEPS,
+        "camera": (-55, 10, 5.0, 50), "target": (0.4, 0, 1.0), "poster": 0.6,
     },
     "incline-db-curl": {
         "make": make_incline_db_curl,
