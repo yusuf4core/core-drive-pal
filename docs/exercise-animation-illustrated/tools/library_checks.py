@@ -960,6 +960,19 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from StrengthLog and PureGym: flat bench, feet flat, shoulder blades back, palms facing,
+    # a slight fixed elbow bend; open in an arc until the arms are almost level, no lower than the chest; back together
+    # over the chest short of touching; lower slowly.
+    R["db-chest-fly"] = [
+        every("Slight elbow bend that does not change (°)", sides(lambda x, s: A(x, f"elbow_{s}")), 5, 35),
+        key("Down until the upper arms are about level, not below (cm, elbow below the shoulder joint)", "bottom",
+            lambda x: X(x, "elbow_below_shoulder_cm"), -4, 2),
+        key("Back together over the chest, not touching (cm apart)", "top", lambda x: X(x, "db_apart_cm"), 0.5, 8),
+        moved("Body still on the bench: hips and shoulders (cm)", ["hip_l", "hip_r"], 0.5),
+        every("Hands closed on the dumbbells (cm gap)", lambda x: X(x, "hand_db_cm"), 0, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        slower_down,
+    ]
     # Written 18 December 2026 from StrengthLog, NASM and REP Fitness: knees in line with the pivot, back against the
     # pad, the lower pad just above the ankles, the thigh pad on the thighs; from almost straight to about a right
     # angle, hips still, slow return.

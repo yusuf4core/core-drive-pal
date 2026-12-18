@@ -317,7 +317,7 @@ def kit_materials():
 # Bench press
 
 def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None, skull=False, lock=5.0,
-                     pullover=False):
+                     pullover=False, fly=False):
     """dumbbells: (grip at the top, grip at the bottom) as multiples of the shoulder joints' width, for a dumbbell in
     each hand instead of the bar. The hands come together a little as they rise.
     skull: the lying triceps extension. From the same lockout the elbows bend and the bar comes down towards the
@@ -413,13 +413,15 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
     if dumbbells:
         for sd in "lr":
             c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", bar.r, c.female)
-    elif not pullover:
+    elif not (pullover or fly):
         c.props["barbell"] = p.make_barbell(bar)
     print("BENCH lean %.1f arch %.2f neck %.1f back %.1f hips %.1f cm over the pad, hair flattened at %d points" % (
         st["lean"], st["arch"], st["neck"], (zu - H) * 100, (zg - H) * 100, flat))
 
     if pullover:
         return bench_pullover(c, trunk, H, padw)
+    if fly:
+        return bench_fly(c, trunk, H, padw)
 
     # The palms face the feet under a bar held over the chest. In the triceps extension they stay square to the
     # forearms, so they turn to face the ceiling as the forearms come down (st["k"]: how far down, 0 to 1).
@@ -5817,6 +5819,83 @@ def seated_leg_machine(c, curl):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell chest fly (flat bench)
+
+DB_FLY_STEPS = [("top", 0.4, "hold", 0.0), ("lower", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0),
+                ("raise", 1.3, "concentric", 0.0)]
+
+
+def make_db_chest_fly(c):
+    """Dumbbell chest fly (StrengthLog, PureGym): lying on a flat bench, feet flat on the floor (both), shoulder blades
+    squeezed back against the bench (both), a dumbbell in each hand over the chest, palms facing (PureGym). With a
+    slight bend in the elbows that does not change (both) the arms open in an arc out to the sides (both) until they
+    are almost level with the floor, no lower than the chest (PureGym), then come back together over the chest,
+    stopping short of the dumbbells touching (PureGym). Lower slowly (PureGym)."""
+    return make_bench_press(c, fly=True)
+
+
+def bench_fly(c, trunk, H, padw):
+    P, B = c.P, c.B
+    BEND, FEET = 18.0, 8.0          # elbow bend; the upper arms angled this far towards the feet
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for sd in "lr":
+        c.props[f"db_{sd}"], reach_in = make_dumbbell(f"db_{sd}", r, c.female)
+    held = held_fingers(c, r)
+    l1, l2 = B.upper, B.fore
+    st = {"f0": 10.0, "f1": 85.0}
+
+    def hand_at(side, sx, f):
+        S = P.head(f"upperarm_{side}")
+        a, e = D(f), D(FEET)
+        dU = Vector((sx * math.sin(a) * math.cos(e), -math.sin(e), math.cos(a) * math.cos(e)))
+        dF = Matrix.Rotation(D(sx * BEND), 3, "Y") @ dU     # the forearm bent in towards the middle, up
+        return S + dU * l1 + dF * (l2 + p.GRIP_ALONG), dU, S
+
+    def arms(u):
+        f = lerp(st["f0"], st["f1"], u)
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            g, _, _ = hand_at(side, sx, f)
+            hold_handle(c, side, sx, g, (0, 1, 0), Vector((sx * 1.0, 0, -0.4)), r, held[side])
+            M[side] = handle_matrix(g, (0, 1, 0))
+        return M
+
+    trunk()
+    # Check the bend points the right way: the forearm should turn in from the upper arm, over the chest.
+    g, dU, S = hand_at("l", 1, 60.0)
+    if (g - S).x > dU.x * (l1 + l2):
+        BEND = -BEND
+    # Top: the dumbbells' heads 3 cm apart over the chest. Bottom: the elbows level with the shoulder joints.
+    st["f0"] = p.bisect(lambda f: hand_at("l", 1, f)[0].x - (head_r + 0.015), -30.0, 40.0, iters=20)
+
+    def elbow_level(f):
+        _, dU, S = hand_at("l", 1, f)
+        return dU.z
+    st["f1"] = p.bisect(elbow_level, 40.0, 120.0, iters=20)
+    for _ in range(2):
+        settle(c, lambda: arms(0.0))
+    print("DBFLY arms %.0f to %.0f degrees out from straight up, elbows %.0f bent" % (st["f0"], st["f1"], abs(BEND)))
+
+    def pose(u, f=None):
+        trunk()
+        M = arms(u)
+        return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        sel = kinds != "eyes"
+        both = [dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in) for s in "lr"]
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        el = [(mw @ pb[f"lowerarm_{s}"].head).z - (mw @ pb[f"upperarm_{s}"].head).z for s in "lr"]
+        a, b = M["l"].translation, M["r"].translation
+        return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(g for _, g in both) * 100,
+                "elbow_below_shoulder_cm": -min(el) * 100, "db_apart_cm": ((a - b).length - 2 * head_r) * 100}  # side by side, handles parallel
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -7597,6 +7676,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "db-chest-fly": {
+        "make": make_db_chest_fly,
+        "steps": DB_FLY_STEPS,
+        "camera": (55, 16, 3.8, 50), "target": (0, 0.30, 0.62), "poster": 0.6,
     },
     "leg-extension": {
         "make": make_leg_extension,

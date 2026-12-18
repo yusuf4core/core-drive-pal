@@ -78,6 +78,7 @@ const LIBRARY: Record<string, string> = {
   "pec-deck-fly": "pec-deck-fly",
   "leg-extension": "leg-extension",
   "leg-curl": "leg-curl",
+  "db-chest-fly": "db-chest-fly",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };
