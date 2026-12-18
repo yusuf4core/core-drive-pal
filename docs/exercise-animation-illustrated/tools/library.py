@@ -4392,6 +4392,165 @@ def make_sissy_squat(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell curtsy lunge
+
+CURTSY_STEPS = [("step", 1.1, "step", 0.3), ("descent", 1.3, "eccentric", 1.0), ("bottom", 0.4, "hold", 1.0),
+                ("ascent", 1.0, "concentric", 0.3), ("return", 1.1, "step", 0.0), ("stand", 0.5, "hold", 0.0)]
+
+
+def make_curtsy_lunge(c):
+    """Dumbbell curtsy lunge (StrengthLog, BarBend, Sweat): one dumbbell held upright against the chest (BarBend's
+    goblet hold). The right foot steps back and across, landing single file behind the left (BarBend), on its ball;
+    both knees bend until the front knee is about a right angle (BarBend, Sweat) and the back knee is just off the
+    floor (StrengthLog, Sweat), the trunk upright (StrengthLog) and the front knee over the toes. Push up through
+    the front foot and step back to the start. u: 0 to 0.3 the step, 0.3 to 1 the depth."""
+    P, B = c.P, c.B
+    fx = B.hip.x * 1.1
+    KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.15
+    a0 = Vector((fx, 0, c.ankle_z["l"]))
+    r0 = Vector((-fx, 0, c.ankle_z["r"]))
+    L = {s: leg_len(P, s, 178.5) for s in "lr"}
+    H0 = p.sagittal_hip(B, Vector((0, 0, c.ank_z)), 3.0, 1.5, 0.0)
+    H0.z = min(c.ankle_z[s] + math.sqrt(leg_len(P, s, 177.0) ** 2 - (fx - abs(P.rest[f"thigh_{s}"].translation.x)) ** 2 - H0.y ** 2)
+               for s in "lr")
+    st = {"yb": 0.55, "land": 0.5, "H1": None}
+
+    def set_knee(k):
+        rel = p.sagittal_hip(B, Vector((0, 0, 0)), k, ANKLE, 0.0)
+        st["H1"] = Vector((0, a0.y + rel.y, a0.z + rel.z))
+
+    def rb():
+        return Vector((fx * ACROSS, st["yb"], c.ball_z["r"]))
+
+    def hips(d):
+        return H0.lerp(st["H1"], smoothstep(d, 0.0, 1.0))
+
+    def back_leg(hip_r, ball, pitch0):
+        """The back foot on its ball, the heel as high as the leg needs to reach it."""
+        g = lambda q: ((ball - foot_offset(c, "r", q)) - hip_r).length - L["r"]
+        pitch = pitch0
+        if g(pitch) > 0:
+            hi = next((x for x in range(int(pitch) + 1, 86) if g(x) <= 0), 85)
+            pitch = p.bisect(g, pitch, float(hi), iters=10) if g(float(hi)) <= 0 else float(hi)
+        ra = toe_stance(c, "r", ball, pitch)
+        p.leg_ik(P, "r", ra, Vector((0, -1, -0.4)))
+        toe_stance(c, "r", ball, pitch)
+        return pitch
+
+    def body(u):
+        """Returns the back foot's pitch."""
+        P.reset()
+        s = smoothstep(u, 0.0, 0.3)
+        d = st["land"] * s if u <= 0.3 else lerp(st["land"], 1.0, (u - 0.3) / 0.7)
+        hc = hips(d)
+        p.trunk_pose(P, B, hc, lerp(1.0, LEAN, d), neck=-0.4 * LEAN * d, head=-0.2 * LEAN * d)
+        p.leg_ik(P, "l", a0, Vector((0, -1, 0.1)))
+        rz = p.rot_z(-ms.rest_yaw(P, "l")) @ P.rest["foot_l"].to_3x3()
+        P.set("foot_l", rz, head=a0)
+        if s >= 0.999:
+            return back_leg(P.head("thigh_r"), rb(), lerp(30.0, PITCH1, smoothstep(d, st["land"], 1.0)))
+        # In the air: the ball from beside the left foot to its place behind, lifted on the way, the heel rising.
+        ball0 = r0 + foot_offset(c, "r", 0.0)
+        ball = ball0.lerp(rb(), s) + Vector((0, 0, 0.06 * math.sin(math.pi * s) ** 2))
+        return back_leg(P.head("thigh_r"), ball, 30.0 * smoothstep(s, 0.0, 0.6))
+
+    # How far back the ball lands: where the back knee comes lowest at the bottom. The front knee bends past the
+    # right angle only as far as it takes to bring the back knee down to KNEE_Z.
+    def knee_height(yb):
+        st["yb"] = yb
+        body(1.0)
+        return P.head("calf_r").z
+    for k in np.arange(KNEE, 130.1, 2.0):
+        set_knee(float(k))
+        best = min((knee_height(float(y)), float(y)) for y in np.arange(0.20, 0.85, 0.025))
+        print("CURTSY try knee %.0f: back knee %.3f at %.3f, hip z %.3f, H0 z %.3f" % (k, best[0], best[1], st["H1"].z, H0.z))
+        if best[0] <= KNEE_Z:
+            break
+    st["yb"] = best[1]
+    KNEE = float(k)
+    # How far down the hips are when it lands: as little as lets the leg reach.
+    def reach(dl):
+        P.reset()
+        p.trunk_pose(P, B, hips(dl), 1.0)
+        return (rb() - foot_offset(c, "r", 30.0) - P.head("thigh_r")).length - L["r"]
+    st["land"] = p.bisect(reach, 0.0, 1.0, iters=14) if reach(0.0) > 0 else 0.0
+
+    # The goblet hold, set on the chest standing tall.
+    r = 0.015
+    hand_frames(c)
+    c.props["db"], reach_in = make_dumbbell("db", r, c.female)
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    body(0.0)
+    pts, cats, kinds = points(c)
+    cz = shoulders(P).z - reach_in + 0.01
+    strip = (np.abs(pts[:, 0]) < head_r) & (np.abs(pts[:, 2] - cz) < reach_in) & (cats == "trunk")
+    centre = Vector((0, float(pts[strip, 1].min()) - head_r - 0.012, cz))
+    for _ in range(30):
+        m = Matrix.Translation(centre - Vector((0, -0.003, 0))) @ Matrix.Rotation(D(-90), 4, "Y")
+        q = (pts - np.array(m.translation)) @ np.array(m.to_3x3())
+        mid = (np.abs(q[:, 0]) < reach_in - head_l) & (cats == "trunk")
+        handle = float(np.hypot(q[mid, 1], q[mid, 2]).min() - r) if mid.any() else 0.99
+        if dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] < 0.012 or handle < 0.010:
+            break
+        centre.y += 0.003
+    local = P.matrix("spine_03").inverted() @ Matrix.Translation(centre) @ Matrix.Rotation(D(-90), 4, "Y")
+    top_off = Vector((reach_in - head_l / 2, 0, 0))
+    WRIST_DOWN = 0.065
+    grip = {"out": 0.0, "curl": (22, 42, 30), "thumb": 8}
+
+    def hold():
+        m = P.matrix("spine_03") @ local
+        top = m @ top_off
+        axis = (top - m.translation).normalized()
+        for side, sx in (("l", 1), ("r", -1)):
+            n, along, depth = c.palm[side]
+            nw = Vector((-sx, 0, 0))
+            nw = (nw - axis * nw.dot(axis)).normalized()
+            wrist = top - nw * (head_r + depth + grip["out"]) - axis * WRIST_DOWN
+            p.arm_ik(P, side, wrist, Vector((sx * 0.35, 0.25, -1)))
+            lf = Matrix((along.cross(n), along, n)).transposed()
+            wf = Matrix((axis.cross(nw), axis, nw)).transposed()
+            P.set(f"hand_{side}", wf @ lf.transposed())
+            curl_fingers(P, side, degs=grip["curl"], thumb=grip["thumb"])
+        return m
+
+    def pose(u, f=None):
+        pitch = body(u)
+        return {"props": {"db": hold()}, "rear_pitch": pitch}
+
+    def extra(info, pts, cats, kinds):
+        m = info["props"]["db"]
+        q = (pts - np.array(m.translation)) @ np.array(m.to_3x3())
+        hq = q[cats == "hand"]
+        da = np.abs(hq[:, 0] - top_off.x) - head_l / 2
+        dr = np.hypot(hq[:, 1], hq[:, 2]) - head_r
+        dist = np.where((da < 0) & (dr < 0), np.maximum(da, dr), np.hypot(np.maximum(da, 0), np.maximum(dr, 0)))
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        k = mw @ pb["calf_r"].head
+        near = (cats == "leg") & (np.linalg.norm(pts - np.array(k), axis=1) < 0.09) & (pts[:, 2] < k.z + 0.02)
+        hl, hr = mw @ pb["thigh_l"].head, mw @ pb["thigh_r"].head
+        return {"hand_db_cm": float(dist.min()) * 100 if len(hq) else 99.0,
+                "db_body_cm": dumbbell_gaps(m, pts, cats, r, head_r, head_l, reach_in)[1] * 100,
+                "rear_knee_cm": float(pts[near, 2].min()) * 100 if near.any() else 99.0,
+                "hips_turn_deg": abs(math.degrees(math.atan2(hl.y - hr.y, hl.x - hr.x)))}
+
+    def bite():
+        info = pose(0.0)
+        pts, cats, kinds = points(c)
+        return extra(info, pts, cats, kinds)["hand_db_cm"]
+    for thumb, first, out in [(8, 22, 0.0), (0, 22, 0.0), (-8, 22, 0.0), (-16, 22, 0.0), (-16, 14, 0.0),
+                              (-16, 14, 0.004), (-24, 8, 0.004), (-24, 8, 0.008)]:
+        grip["thumb"], grip["curl"], grip["out"] = thumb, (first, 42, 30), out
+        if bite() >= -0.4:
+            break
+    body(1.0)
+    print("CURTSY back ball %.2f m behind, %.2f m across; lands with the hips %.0f%% down; front knee %.0f, back knee "
+          "%.3f m up" % (st["yb"], fx * ACROSS + fx, st["land"] * 100,
+                         180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")), P.head("calf_r").z))
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -6096,6 +6255,11 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "curtsy-lunge": {
+        "make": make_curtsy_lunge,
+        "steps": CURTSY_STEPS,
+        "camera": (14, 8, 4.3, 50), "target": (0, 0.2, 0.75), "poster": 0.6,
     },
     "hamstring-walkout": {
         "make": make_hamstring_walkout,

@@ -73,7 +73,8 @@
   "single-leg-rdl": "single-leg-rdl",
   "rear-delt-fly": "rear-delt-fly",
   "sissy-squat": "sissy-squat",
-  "hamstring-walkout": "hamstring-walkout"
+  "hamstring-walkout": "hamstring-walkout",
+  "curtsy-lunge": "curtsy-lunge"
  },
  "back-squat": {
   "gluteal": 1,
@@ -341,5 +342,12 @@
   "hamstring": 1,
   "abs": 0.5,
   "gluteal": 0.5
+ },
+ "curtsy-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "adductor": 1,
+  "hamstring": 0.5,
+  "abductors": 0.5
  }
 }

@@ -792,6 +792,27 @@ def rules(ck):
     # Written 18 December 2026 from Sweat, Catalyst Athletics and Runna: from the top of a glute bridge, the heels
     # walk out one at a time while the hips stay as high as possible, until the legs are nearly straight, then walk
     # back; shoulders and head stay on the floor, arms by the sides, slow and controlled.
+    # Written 18 December 2026 from StrengthLog, BarBend and Sweat: the back foot steps behind and across the front leg,
+    # single file or slightly further; both knees bend until the back knee is just off the floor, the trunk upright,
+    # the front knee in line with the toes; push back up and step the feet together. BarBend's goblet hold.
+    R["curtsy-lunge"] = [
+        peak("Front knee well bent at the bottom", lambda x: A(x, "knee_l"), 100, 130),
+        key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 12),
+        key("Back foot behind the front foot at the bottom (cm, ball to front ankle)", "bottom",
+            lambda x: (J(x, "ball_r")[1] - J(x, "ankle_l")[1]) * 100, 40, 999),
+        key("Back foot crosses behind: single file or slightly past (cm past the front ankle)", "bottom",
+            lambda x: (J(x, "ball_r")[0] - J(x, "ankle_l")[0]) * 100, -3, 15),
+        every("Trunk upright", lambda x: A(x, "trunk"), -2, 15),
+        key("Front knee over the foot at the bottom (° from the foot line, seen from above)", "bottom",
+            lambda x: A(x, "knee_track_l"), 0, 15),
+        moved("Front foot stays planted: ankle, ball and heel drift (cm)", ["ankle_l", "ball_l", "heel_l"], 0.3),
+        every("Hands closed on the dumbbell (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbell clears the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        key("Standing tall between reps: knee", "stand", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        key("Feet together again between reps (cm between the ankles, front to back)", "stand",
+            lambda x: abs(J(x, "ankle_l")[1] - J(x, "ankle_r")[1]) * 100, 0, 2),
+        slower_down,
+    ]
     R["hamstring-walkout"] = [
         key("In: shoulders, hips and knees in one line (hip angle)", "in", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
         every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
