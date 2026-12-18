@@ -2198,6 +2198,363 @@ def make_lat_pulldown(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Cable kit: an adjustable cable station, rope attachment, and a hand closed on a rope at any angle
+
+def make_cable_station(pulley, height=2.25):
+    """A single cable tower facing the body (+y), in the flat kit style: base, two uprights with the weight stack
+    between them, and a track in front carrying the pulley at any height. `pulley` is the pulley's axle (it turns
+    about x); the cable leaves its front edge towards the body."""
+    y = pulley.y - 0.06          # the track's centre line
+    back = y - 0.16              # the uprights and stack, behind the track
+    box("cable_base", (0.62, 0.50, 0.04), (0, (y + back) / 2 - 0.02, 0.02), "frame")
+    for sx in (1, -1):
+        box(f"cable_upright{sx}", (0.07, 0.07, height), (sx * 0.19, back, height / 2), "frame")
+        cyl(f"cable_guide{sx}", 0.008, 0.66, (sx * 0.07, back, 0.04 + 0.33), "Z", "steel", verts=12)
+    box("cable_top", (0.45, 0.09, 0.07), (0, back, height - 0.035), "frame")
+    box("cable_stack", (0.26, 0.12, 0.40), (0, back, 0.04 + 0.21), "plate")
+    box("cable_track", (0.06, 0.06, height - 0.04), (0, y, height / 2), "frame")
+    for i, z in enumerate((0.07, height - 0.06)):
+        box(f"cable_bracket{i}", (0.06, 0.16, 0.05), (0, (y + back) / 2, z), "frame")
+    box("cable_carriage", (0.11, 0.09, 0.17), (0, y + 0.02, pulley.z), "frame")
+    cyl("cable_pulley", 0.045, 0.03, tuple(pulley), "X", "steel")
+
+
+def cable_matrix(a, b):
+    """The cable prop (a unit cylinder along z) stretched from a to b."""
+    v = b - a
+    rot = Vector((0, 0, 1)).rotation_difference(v.normalized()).to_matrix().to_4x4()
+    return Matrix.Translation((a + b) / 2) @ rot @ Matrix.Diagonal((1, 1, v.length, 1))
+
+
+def held_fingers(c, rope_r):
+    """The fingers closed on a bar of this radius, in the hand's own frame: the grip of p.hand_on_bar, to be laid on
+    a hand at any angle (rope_hand)."""
+    P = c.P
+    out = {}
+    for side, sx in (("l", 1), ("r", -1)):
+        sh = P.head(f"upperarm_{side}")
+        p.hand_on_bar(P, side, sh + Vector((sx * 0.05, -0.40, -0.10)), palm_hint=(0, -1, 0.2),
+                      elbow_pole=(sx * 0.5, 0.3, -1), bar_r=rope_r)
+        inv = P.matrix(f"hand_{side}").inverted()
+        out[side] = {n: inv @ m for n, m in P.pose.items() if n.endswith(f"_{side}") and
+                     n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))}
+    return out
+
+
+def rope_hand(P, side, g, axis, palm_hint, pole, rope_r, held, turn=None):
+    """A hand closed on a rope (or any handle) through g along `axis`: the hand lies square across it, the palm
+    turned as near `palm_hint` as that allows. The fingers take the grip in `held` (held_fingers). turn (+1 or -1)
+    fixes which way round the hand closes, so it cannot flip over between frames when the palm comes square to the
+    hint; rope_hand returns the turn it used."""
+    a = Vector(axis).normalized()
+    go = p.grip_out(rope_r)
+
+    def square(v):
+        v = v - a * v.dot(a)
+        return v.normalized()
+
+    hdir = square(g - P.head(f"upperarm_{side}"))
+    if turn is None:
+        turn = 1 if a.cross(hdir).dot(Vector(palm_hint)) >= 0 else -1
+    for _ in range(5):
+        pn = turn * a.cross(hdir)
+        wrist = g - hdir * p.GRIP_ALONG - pn * go
+        elbow = p.arm_ik(P, side, wrist, pole)
+        hdir = square(wrist - elbow)
+    pn = turn * a.cross(hdir)
+    wrist = g - hdir * p.GRIP_ALONG - pn * go
+    p.arm_ik(P, side, wrist, pole)
+    x = hdir.cross(pn)
+    P.set(f"hand_{side}", Matrix((x, hdir, pn)).transposed())
+    m = P.matrix(f"hand_{side}")
+    for n, loc in held.items():
+        P.pose[n] = m @ loc
+    return turn
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Kneeling cable crunch
+
+def make_cable_crunch(c):
+    """Kneeling cable crunch, facing a high pulley with the rope. Kneeling tall on a mat, thighs upright, hips over
+    the knees, the tops of the feet flat behind. The rope ends are held by the temples, palms facing in. The spine
+    curls down, ribs towards the pelvis, the hips staying where they are and the hands staying by the head, then
+    uncurls under control. The trunk starts a little forward of upright (Breaking Muscle)."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    TOP, SPINE, NECK, HEAD = 8.0, 70.0, -20.0, -12.0
+    SHARE = (0.30, 0.35, 0.35)
+    ROPE_R, GAP = 0.012, 0.6
+    st = {"hz": B.thigh + 0.06, "beta": 2.0, "pitch": {"l": 160.0, "r": 160.0}, "gx": 0.05}
+    l1 = {s: (P.rest[f"calf_{s}"].translation - P.rest[f"thigh_{s}"].translation).length for s in "lr"}
+    l2 = {s: (P.rest[f"foot_{s}"].translation - P.rest[f"calf_{s}"].translation).length for s in "lr"}
+
+    def legs():
+        for s in "lr":
+            hip = P.head(f"thigh_{s}")
+            b = D(st["beta"])
+            ank = hip + Vector((0, 0, -l1[s])) + l2[s] * Vector((0, math.cos(b), -math.sin(b)))
+            p.leg_ik(P, s, ank, Vector((0, -1, 0)))
+            sx = 1 if s == "l" else -1
+            rz = p.rot_z(sx * -ms.rest_yaw(P, s))
+            r = p.rot_x(st["pitch"][s]) @ rz
+            P.pose[f"foot_{s}"] = Matrix.Translation(ank) @ (r @ P.rest[f"foot_{s}"].to_3x3()).to_4x4()
+            P.pose[f"ball_{s}"] = Matrix.Translation(ank + foot_offset(c, s, st["pitch"][s])) @ \
+                (r @ P.rest[f"ball_{s}"].to_3x3()).to_4x4()
+
+    rest_lean = R2D(math.atan2(-(B.shoulder_centre.y - B.hip_centre.y), B.shoulder_centre.z - B.hip_centre.z))
+
+    def body(u):
+        # The pelvis keeps the start's lean (the hips do not move); the curl is all in the spine, neck and head. It
+        # goes through trunk_pose so the clavicles (set there, from the arms' elevation) ride on the curled spine.
+        P.reset()
+        total = TOP - rest_lean + SPINE * u
+        share = tuple(SPINE * u * f / total for f in SHARE) if abs(total) > 1e-6 else (0.0, 0.0, 0.0)
+        p.trunk_pose(P, B, Vector((0, 0, st["hz"])), TOP + SPINE * u, neck=NECK * u, head=HEAD * u, spine_share=share)
+        legs()
+
+    # Kneeling: the hips as low as leaves the knees 3 mm into the mat, the shins lying back along it with their
+    # fronts just touching it, the feet pointed flat behind.
+    def low(cat, near_y, half=0.07, side=None):
+        pts, cats, kinds = points(c)
+        sel = (cats == cat) & (np.abs(pts[:, 1] - near_y) < half)
+        if side:
+            sel &= pts[:, 0] * (1 if side == "l" else -1) > 0
+        return float(pts[sel, 2].min())
+
+    for _ in range(3):
+        def knees(hz):
+            st["hz"] = hz
+            body(0.0)
+            return min(low("leg", P.head(f"calf_{s}").y, 0.06) for s in "lr") + 0.003
+        st["hz"] = p.bisect(knees, B.thigh - 0.05, B.thigh + 0.15, iters=14)
+
+        def shins(beta):
+            st["beta"] = beta
+            body(0.0)
+            return min(low("leg", P.head(f"foot_{s}").y - 0.07, 0.05) for s in "lr") - 0.001
+        st["beta"] = p.bisect(shins, -10.0, 25.0, iters=12) if shins(-10.0) * shins(25.0) < 0 else st["beta"]
+        for s in "lr":
+            def foot(pitch):
+                st["pitch"][s] = pitch
+                body(0.0)
+                return low("foot", P.head(f"foot_{s}").y + 0.12, 0.12, side=s) + 0.002
+            st["pitch"][s] = p.bisect(foot, 120.0, 200.0, iters=14) if foot(120.0) * foot(200.0) < 0 else st["pitch"][s]
+
+    # Where the hands hold the rope: together in front of the forehead, knuckles almost touching (Breaking Muscle),
+    # in the head's own frame, so they go where the head goes.
+    body(0.0)
+    RH = ROPE_R + 0.003   # the hands close on a slightly thicker rope: a rope gives under the fingers
+    held = held_fingers(c, RH)   # a little room: a rope gives under the fingers less than a bar
+    body(0.0)
+    pts, cats, kinds = points(c)
+    face = pts[(cats == "head") & (kinds == "body")]
+    zc = float(np.median(face[:, 2]))
+    brow = face[np.abs(face[:, 2] - (zc + 0.03)) < 0.015]
+    front = float(brow[:, 1].min())
+    H0inv = P.matrix("head").inverted()
+    st["g_local"] = {}
+    HANDS_X = 0.045 * k            # each hand's rope from the middle: the fists side by side
+
+    def set_grip():
+        for s, sx in (("l", 1), ("r", -1)):
+            st["g_local"][s] = H0inv @ Vector((sx * HANDS_X, front - st["gy"], zc + st["gz"]))
+        # The grip is taken square to the rope at the start and then held, in the head's frame: the rope bends where
+        # it leaves the fist. (A hand that kept turning square to the rope rolled 155 degrees against the forearm.)
+        st["hand_local"] = None
+        settle(c, lambda: at(0.0))
+        H = P.matrix("head").inverted()
+        st["hand_local"] = {s: H @ P.matrix(f"hand_{s}") for s in "lr"}
+        K, g = rope(0.0)
+        st["axis_sign"] = {s: 1 if P.matrix(f"hand_{s}").to_3x3().col[0].dot(K - g[s]) >= 0 else -1 for s in "lr"}
+
+    STRAND = 0.11 * k            # knot to each hand: the hands just under the knot, the ends hanging below
+    st["pulley"] = Vector((0, -1.10 * k, 2.05 * k))
+    st["gy"], st["gz"] = 0.06, 0.03
+
+    def rope(u):
+        """The hands stay in front of the forehead (in the head's frame); the cable pulls the knot of the rope
+        straight towards the pulley, so the strands make a short V from the hands up to it."""
+        H = P.matrix("head")
+        g = {s: H @ st["g_local"][s] for s in "lr"}
+        m = (g["l"] + g["r"]) / 2
+        w = (g["l"] - g["r"]).length / 2
+        K = m + (st["pulley"] + Vector((0, -0.045, 0)) - m).normalized() * math.sqrt(STRAND ** 2 - w * w)
+        return K, g
+
+    turns = {}
+
+    def arms(u):
+        K, g = rope(u)
+        for s, sx in (("l", 1), ("r", -1)):
+            if st.get("hand_local") is None:
+                turns[s] = rope_hand(P, s, g[s], K - g[s], (sx, 0, 0), (sx * 0.3, -0.6, -1), RH, held[s], turns.get(s))
+                continue
+            m = P.matrix("head") @ st["hand_local"][s]
+            p.arm_ik(P, s, m.translation, (sx * 0.3, -0.6, -1))
+            P.set(f"hand_{s}", m.to_3x3())
+            hm = P.matrix(f"hand_{s}")
+            for n, loc in held[s].items():
+                P.pose[n] = hm @ loc
+
+    def axis(s):
+        """The rope's line through the fist, pointing out of it towards the knot."""
+        m = P.matrix("head") @ st["hand_local"][s]
+        return m.to_3x3().col[0].normalized() * st["axis_sign"][s]
+
+    def at(u):
+        body(u)
+        arms(u)
+
+    # The machine: the pulley high and 0.70 m (him) in front of the hips, or further if the head would come within
+    # 12 cm of the tower's front at the bottom of the crunch.
+    set_grip()
+    settle(c, lambda: at(0.0))   # fixes each hand's turn on the rope from the start position
+    reach = 9.0
+    for u in (0.5, 0.75, 1.0):
+        settle(c, lambda: at(u))
+        pts, cats, kinds = points(c)
+        reach = min(reach, float(pts[cats == "head", 1].min()))
+    st["pulley"].y = min(st["pulley"].y, reach - 0.12 - 0.11)
+    pulley_y = st["pulley"].y
+
+    # The hands as close to the face as leaves the fists GAP mm clear of it, and the rope's ends clear too.
+    def clear(gy):
+        st["gy"] = gy
+        set_grip()
+        worst = 9.0
+        from mathutils.kdtree import KDTree
+        for u in (0.0, 0.25, 0.5, 0.75, 1.0):
+            settle(c, lambda: at(u))
+            pts, cats, kinds = points(c)
+            head = pts[(cats == "head") & np.isin(kinds, ["body", "hair"])]
+            t = KDTree(len(head))
+            for i, q in enumerate(head):
+                t.insert(q, i)
+            t.balance()
+            hand = pts[cats == "hand"]
+            worst = min(worst, min(t.find(Vector(q))[2] for q in hand[::3]))
+            K, g = rope(u)
+            for side in "lr":
+                a = (g[side] - K).normalized()
+                for f in (0.02, 0.04, 0.06, 0.08):
+                    worst = min(worst, t.find(g[side] + a * f)[2] - 0.021)
+        return worst - GAP / 100
+
+    def knot_clear():
+        """How near the knot and the strands come to the head and hair over the rep (m)."""
+        worst = 9.0
+        for u in np.linspace(0.0, 1.0, 9):
+            settle(c, lambda: at(u))
+            K, g = rope(u)
+            pts, cats, kinds = points(c)
+            hd = pts[(cats == "head") & np.isin(kinds, ["body", "hair"])]
+            worst = min(worst, float(np.linalg.norm(hd - np.array(K), axis=1).min()) - 0.024)
+            top = st["pulley"] + Vector((0, -0.045, 0))
+            ab = np.array(top - K)
+            t = np.clip(((hd - np.array(K)) @ ab) / (ab @ ab), 0, 1)
+            worst = min(worst, float(np.linalg.norm(hd - (np.array(K) + np.outer(t, ab)), axis=1).min()) - 0.004)
+            for side in "lr":
+                ab = np.array((g[side] - K) * 0.6)
+                t = np.clip(((hd - np.array(K)) @ ab) / (ab @ ab), 0, 1)
+                worst = min(worst, float(np.linalg.norm(hd - (np.array(K) + np.outer(t, ab)), axis=1).min()) - ROPE_R)
+        return worst
+
+    # The hands as low on the forehead as lets the cable run clear of the head at the bottom: low hands put the knot
+    # into the bowed head.
+    # If the hands would have to go higher than 8 cm above the brow line, the stack goes 10 cm further away instead.
+    done = False
+    for far in (0.0, 0.10, 0.20, 0.30):
+        st["pulley"].y = pulley_y - far
+        for gz in np.arange(0.0, 0.11, 0.01):
+            st["gz"] = float(gz)
+            st["gy"] = p.bisect(clear, 0.0, 0.15, iters=10) if clear(0.0) < 0 < clear(0.15) else 0.06
+            set_grip()
+            if knot_clear() >= 0.008:
+                done = True
+                break
+        if done:
+            break
+    pulley = st["pulley"]
+    settle(c, lambda: at(0.0))
+    K0, _ = rope(0.0)
+    make_cable_station(pulley)
+    feet_y = max(P.head("ball_l").y, P.head("ball_r").y) + 0.15
+    make_mat(-0.30 * k, feet_y, 0.70)
+
+    # The rope: a strand from the knot to each hand and a little past it, a stopper on each end, a clip at the knot.
+    for s in "lr":
+        c.props[f"rope_{s}"] = tag(p.cylinder(f"rope_{s}", ROPE_R, 1.0, (0, 0, 0), axis="Z", verts=16), "pad")
+        c.props[f"tail_{s}"] = tag(p.cylinder(f"rope_tail_{s}", ROPE_R, 1.0, (0, 0, 0), axis="Z", verts=16), "pad")
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.021, location=(0, 0, 0), segments=16, ring_count=8)
+        c.props[f"stop_{s}"] = tag(bpy.context.object, "plate")
+        bpy.context.object.name = f"rope_stop_{s}"
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.024, location=(0, 0, 0), segments=16, ring_count=8)
+    c.props["clip"] = tag(bpy.context.object, "steel")
+    bpy.context.object.name = "rope_clip"
+    c.props["cable"] = tag(p.cylinder("cable", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
+    print("CRUNCH hips %.3f, shins %.1f degrees, feet %.0f %.0f, hands %.1f cm in front of the brow and %.1f up, "
+          "pulley %.2f m up, %.2f m in front of the hips, cable %.0f degrees from upright at the start" % (
+              st["hz"], st["beta"], st["pitch"]["l"], st["pitch"]["r"], st["gy"] * 100, st["gz"] * 100 - 3.0, pulley.z,
+              -pulley.y,
+              math.degrees(math.atan2(K0.y - pulley.y, pulley.z - K0.z))))
+
+    def pose(u, f=None):
+        at(u)
+        K, g = rope(u)
+        props = {"cable": cable_matrix(K, pulley + Vector((0, -0.045, 0))), "clip": Matrix.Translation(K)}
+        for side in "lr":
+            # The loose end leaves the bottom of the fist and hangs straight down.
+            start = g[side] - axis(side) * 0.03
+            end = start + Vector((0, 0, -0.065))
+            props[f"rope_{side}"] = cable_matrix(K, g[side])
+            props[f"tail_{side}"] = cable_matrix(g[side], end)
+            props[f"stop_{side}"] = Matrix.Translation(end + Vector((0, 0, -0.012)))
+        return {"props": props, "knot": K, "g_l": g["l"], "g_r": g["r"], "axis_l": axis("l"), "axis_r": axis("r")}
+
+    def extra(info, pts, cats, kinds):
+        K = info["knot"]
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        out = {}
+        hands = []
+        for s, sx in (("l", 1), ("r", -1)):
+            g = info[f"g_{s}"]
+            a = info[f"axis_{s}"]
+            hs = (cats == "hand") & (pts[:, 0] * sx > 0)
+            q = pts[hs] - np.array(g)
+            along = q @ np.array(a)
+            near = np.abs(along) < 0.05
+            perp = np.linalg.norm(q[near] - np.outer(along[near], np.array(a)), axis=1)
+            hands.append(float(perp.min() - ROPE_R) * 100)
+            out[f"hand_head_{s}_cm"] = (mw @ pb[f"hand_{s}"].head - mw @ pb["head"].head).length * 100
+        out["hand_rope_cm"] = min(hands)
+        # Cable and rope against the head and face: distance from the head's points to each segment.
+        hd = pts[(cats == "head") & np.isin(kinds, ["body", "hair"])]
+
+        def seg_gap(a, b, r):
+            ab = np.array(b - a)
+            t = np.clip(((hd - np.array(a)) @ ab) / (ab @ ab), 0, 1)
+            return float(np.linalg.norm(hd - (np.array(a) + np.outer(t, ab)), axis=1).min() - r)
+
+        top = pulley + Vector((0, -0.045, 0))
+        gaps = [seg_gap(K, top, 0.004)]
+        for s in "lr":
+            g = info[f"g_{s}"]
+            gaps.append(seg_gap(K, K + (g - K) * 0.6, ROPE_R))   # the strand, short of the hand
+        out["rope_head_cm"] = min(gaps) * 100
+        legs_ = cats == "leg"
+        out["knee_mat_cm"] = float(pts[legs_ & (np.abs(pts[:, 1] - (mw @ pb["calf_l"].head).y) < 0.08), 2].min()) * 100
+        out["foot_mat_cm"] = float(pts[cats == "foot", 2].min()) * 100
+        out["elbow_hip_cm"] = (min((mw @ pb[f"lowerarm_{s}"].head).z for s in "lr") -
+                               (mw @ pb["thigh_l"].head).z) * 100
+        pel = (mw.to_3x3() @ pb["pelvis"].matrix.to_3x3()).col[1]
+        out["pelvis_tilt_deg"] = math.degrees(math.atan2(pel.y, pel.z))
+        return out
+
+    return pose, extra, ROPE_R
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -3829,6 +4186,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "cable-crunch": {
+        "make": make_cable_crunch,
+        "steps": [("crunch", 1.5, "concentric", 1.0), ("bottom", 0.5, "hold", 1.0), ("return", 2.0, "eccentric", 0.0),
+                  ("top", 0.4, "hold", 0.0)],
+        "camera": (62, 8, 3.6, 50), "target": (0, -0.15, 0.70), "poster": 0.4,
     },
     "deadlift": {
         "make": make_deadlift,

@@ -119,6 +119,9 @@ def main():
     if "webp" in steps:  # one at a time: the encoder's working files are shared
         names = [f"{e}.{b}" for e, b in clips if os.path.isdir(os.path.join(frames(e, b), "light"))]
         if names:
+            # The app clips first: opaque on the card colours (out/webp/opaque/). Then the transparent by-product,
+            # with the review copies and posters (out/webp/).
+            subprocess.run([sys.executable, os.path.join(HERE, "make_webp.py")] + names, cwd=ROOT, env=dict(env, OPAQUE="1"))
             subprocess.run([sys.executable, os.path.join(HERE, "make_webp.py")] + names, cwd=ROOT, env=dict(env, REVIEW="1"))
     print("DONE", a.set or "(the Meshy bodies)", len(clips), "clips under", os.path.relpath(root, ROOT) or ".")
 

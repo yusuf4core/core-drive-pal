@@ -57,7 +57,8 @@
   "glute-bridge": "glute-bridge",
   "seated-dumbbell-press": "seated-db-press",
   "front-raise": "front-raise-db",
-  "dumbbell-bench-press": "db-bench-press"
+  "dumbbell-bench-press": "db-bench-press",
+  "cable-crunch": "cable-crunch"
  },
  "back-squat": {
   "gluteal": 1,
@@ -256,5 +257,9 @@
   "chest": 1,
   "front-deltoids": 0.5,
   "triceps": 0.5
+ },
+ "cable-crunch": {
+  "abs": 1,
+  "obliques": 0.5
  }
 }

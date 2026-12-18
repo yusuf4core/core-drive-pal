@@ -531,6 +531,23 @@ def rules(ck):
             key(f"Reach, {name}: the other knee stays over the hip (cm)", ph, lambda x, s=still_leg: over_hip(x, s), -6, 6),
             key(f"Reach, {name}: the other arm stays over the shoulder (cm)", ph, lambda x, s=still_arm: over_shoulder(x, s), -6, 6),
         ]
+    R["cable-crunch"] = [
+        every("Kneeling tall: thighs upright (° from vertical)",
+              sides(lambda x, s: from_vertical(sub(J(x, f"hip_{s}"), J(x, f"knee_{s}")))), 0, 10),
+        moved("Hips stay put (cm): hips and pelvis", ["hip_l", "hip_r", "pelvis"], 1.0),
+        spread("Hips locked: pelvis tilt change (°)", lambda x: X(x, "pelvis_tilt_deg"), 3),
+        key("Tall at the start, a little forward: trunk lean", "top", lambda x: A(x, "trunk"), 0, 15),
+        peak("The spine curls down: trunk lean at the bottom", lambda x: A(x, "trunk"), 45, 75),
+        key("Elbows come down towards the thighs (cm above the hip joints)", "bottom", lambda x: X(x, "elbow_hip_cm"), -10, 15),
+        every("Hands stay by the head: knuckles to the head joint (cm)",
+              sides(lambda x, s: math.dist(J(x, f"hand_{s}"), J(x, "head")) * 100), 0, 25),
+        every("Hands closed on the rope (cm gap, palm and fingers)", lambda x: X(x, "hand_rope_cm"), -0.8, 1.0),
+        every("Rope and cable clear of the head and face (cm)", lambda x: X(x, "rope_head_cm"), 0.5, 999),
+        every("Knees on the mat (cm)", lambda x: X(x, "knee_mat_cm"), -0.8, 1.0),
+        every("Feet rest on the mat (cm)", lambda x: X(x, "foot_mat_cm"), -0.8, 1.0),
+        planted("Knees stay put: knee drift (cm)", "knee", 0.2),
+        slower_down,
+    ]
     R["dead-bug"] = [
         key("Table-top: knees at right angles", "table-top", sides(knee), 80, 100),
         key("Table-top: knees over the hips (cm)", "table-top", sides(over_hip), -6, 6),

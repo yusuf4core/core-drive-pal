@@ -29,9 +29,9 @@ const NOTES: Record<string, string> = {
 const BASE: Record<string, string> = {
   bench: "bench-press", press: "overhead-press", pushup: "push-up", row: "barbell-row", pulldown: "lat-pulldown",
   pullup: "pull-up", curl: "dumbbell-curl", squat: "back-squat", hinge: "romanian-deadlift", lunge: "forward-lunge",
-  plank: "plank",
+  plank: "plank", crunch: "cable-crunch",
 };
-const MODELLED = new Set(["barbell", "dumbbell", "bodyweight"]);
+const MODELLED = new Set(["barbell", "dumbbell", "bodyweight", "cable"]);
 
 function results(clip: string, body: string): Check[] | null {
   return checks[`${clip}.${body}`]?.rules ?? null;

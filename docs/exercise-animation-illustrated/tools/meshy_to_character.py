@@ -5,6 +5,10 @@
 #
 #   blender -b --factory-startup -P tools/meshy_to_character.py -- <body> <model .glb> <template .blend> <out .blend> [triangles]
 #
+# RODIN_WEIGHTS=<Hyper3D rigged .glb of the same generation>: for a model with no rig, take the first set of skin
+# weights from Hyper3D's own rig (rodin_generate_rigging) instead of bone heat. Each vertex gets the weights of the
+# nearest point on the rigged model's surface, its bones renamed to ours; finger weights go to the hand, as with bone
+# heat (the hand swap brings its own). The rigged model is lined up with this one by its bounding box first.
 # triangles: reduce the mesh to about this many triangles first (a model with no rig only). Such a model also has
 # the lighting baked into its skin texture taken out (delight); "keeplight" as a last argument leaves it in.
 #
@@ -272,6 +276,65 @@ for _pre in ("Left", "Right"):
                     (_pre + "Foot", _pre + "Leg", _pre + "ToeBase"), (_pre + "ToeBase", _pre + "Foot", _pre + "_toe")]
 
 
+# Hyper3D's human skeleton (Mixamo-style) to the names heat_weights uses.
+RODIN_RIG_NAMES = {"Hips": "Hips", "Spine": "Spine02", "Spine1": "Spine01", "Spine2": "Spine", "Neck": "neck", "Head": "Head"}
+for _pre in ("Left", "Right"):
+    for _n in ("Shoulder", "Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot", "ToeBase"):
+        RODIN_RIG_NAMES[_pre + _n] = _pre + _n
+    for _f in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
+        for _k in "123":
+            RODIN_RIG_NAMES[f"{_pre}Hand{_f}{_k}"] = _pre + "Hand"
+
+
+def rodin_weights(mesh, rigged_path):
+    """Skin weights from Hyper3D's rig of the same model, under heat_weights' names (see RODIN_WEIGHTS above)."""
+    from mathutils.bvhtree import BVHTree
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=rigged_path)
+    new = [o for o in bpy.data.objects if o not in before]
+    src = max((o for o in new if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+    for m in list(src.modifiers):
+        src.modifiers.remove(m)
+    sco = np.array([(src.matrix_world @ v.co)[:] for v in src.data.vertices])
+    dco = world_co(mesh)
+    # Line the rigged model up with this one: same height, feet on the same floor, same middle.
+    k = np.ptp(dco[:, 2]) / np.ptp(sco[:, 2])
+    sco = (sco - [sco[:, 0].mean(), sco[:, 1].mean(), sco[:, 2].min()]) * k + [dco[:, 0].mean(), dco[:, 1].mean(), dco[:, 2].min()]
+    names = {g.index: g.name for g in src.vertex_groups}
+    order = sorted(set(RODIN_RIG_NAMES.values()))
+    col = {n: i for i, n in enumerate(order)}
+    SW = np.zeros((len(sco), len(order)))
+    for v in src.data.vertices:
+        for g in v.groups:
+            n = RODIN_RIG_NAMES.get(names[g.group])
+            if n:
+                SW[v.index, col[n]] += g.weight
+    tris = [t.vertices[:] for t in _triangles(src)]
+    bvh = BVHTree.FromPolygons([Vector(c) for c in sco], tris)
+    W = np.zeros((len(dco), len(order)))
+    gap = np.zeros(len(dco))
+    for i, c in enumerate(dco):
+        loc, _, fi, d = bvh.find_nearest(Vector(c))
+        a, b, cc = (Vector(sco[j]) for j in tris[fi])
+        from mathutils.geometry import barycentric_transform
+        bt = barycentric_transform(loc, a, b, cc, Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        bw = np.clip(np.array(bt[:]), 0, None)
+        bw = bw / max(bw.sum(), 1e-9)
+        W[i] = bw @ SW[list(tris[fi])]
+        gap[i] = d
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    for o in new:
+        bpy.data.objects.remove(o)
+    print("RODIN WEIGHTS from", os.path.basename(rigged_path), len(dco), "vertices; surface gap mean %.2f mm, 99th %.1f mm, max %.1f mm"
+          % (gap.mean() * 1000, np.percentile(gap, 99) * 1000, gap.max() * 1000))
+    return {name: W[:, col[name]] if name in col else np.zeros(len(dco)) for name, _, _ in RODIN_CHAIN}
+
+
+def _triangles(o):
+    o.data.calc_loop_triangles()
+    return o.data.loop_triangles
+
+
 def heat_weights(mesh, J):
     """Skin weights by bone heat on a throwaway armature through the joints, under Meshy's group names."""
     arm = bpy.data.objects.new("proxy", bpy.data.armatures.new("proxy"))
@@ -363,6 +426,10 @@ def load_rodin(path, body, triangles=None):
         bpy.ops.object.modifier_apply(modifier=mod.name)
         print("FEWER", tris, "->", sum(len(p.vertices) - 2 for p in mesh.data.polygons), "triangles")
     weights = heat_weights(mesh, J)
+    if os.environ.get("RODIN_WEIGHTS"):
+        # Bone heat still places the arm's centre line (fit_arm), so the skeleton is the one the heat version gets;
+        # only the skin weights (weigh) come from Hyper3D's rig.
+        weights["_skin"] = rodin_weights(mesh, os.environ["RODIN_WEIGHTS"])
     joints = {n: v for n, v in J.items() if not n.startswith("_")}
     img = None
     for m in mesh.data.materials:
@@ -847,7 +914,7 @@ def main():
     else:
         mesh, mj, mw, img = load_rodin(meshy_path, name, int(args[4]) if len(args) > 4 and args[4].isdigit() else None)
     co = world_co(mesh)
-    J, shift = fit_joints(co, mj, mw, T)
+    J, shift = fit_joints(co, mj, {n: w for n, w in mw.items() if n != "_skin"}, T)
     mesh.data.transform(Matrix.Translation(shift))
     co = world_co(mesh)
     hand_maps = {}
@@ -884,7 +951,7 @@ def main():
     mesh.select_set(True)
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
-    weigh(mesh, rig, mw)
+    weigh(mesh, rig, mw.pop("_skin") if "_skin" in mw else mw)
     fill_unweighted(mesh, rig)
     hair_on_head(mesh, cls)
     limit_and_normalise(mesh, rig)

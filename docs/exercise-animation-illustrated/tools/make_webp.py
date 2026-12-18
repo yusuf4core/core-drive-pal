@@ -1,4 +1,6 @@
 # python3 tools/make_webp.py [clip ...]
+# The app clips are the opaque files (OPAQUE=1, below): the standard output since 18 December 2026. The transparent
+# files this writes without OPAQUE are kept as a by-product, with the posters.
 # Animated WebP with alpha for every clip and theme, under 200 KB each, plus a poster PNG.
 # Tries settings from best to smallest and keeps the first that fits; writes out/webp/sizes.json. If even the
 # smallest setting is over the limit, that one is kept and the clip is marked as not fitting (the painted Meshy
@@ -31,8 +33,10 @@ LADDER = [(540, 30, 80), (540, 30, 70), (480, 30, 70), (480, 15, 75), (480, 15, 
 REVIEW = (480, 30, 70)
 OPAQUE = bool(os.environ.get("OPAQUE"))
 if OPAQUE:
-    # One more step for the opaque files, which have the room for it: 320 px at 15 frames a second.
+    # One more step for the opaque files, which have the room for it: 320 px at 15 frames a second. And nothing
+    # below 10 frames a second: an app clip that does not fit at 320 px and 10 is marked as not fitting.
     LADDER.insert(LADDER.index((320, 10, 50)), (320, 15, 50))
+    LADDER = LADDER[:LADDER.index((320, 10, 50)) + 1]
 # `surface` in apps/mobile/src/ui/tokens.ts, light and dark: the card a clip sits on.
 CARD = {"light": "0xffffff", "dark": "0x151515"}
 POSTER = {"back-squat": 66, "romanian-deadlift": 80, "pull-up": 40}
