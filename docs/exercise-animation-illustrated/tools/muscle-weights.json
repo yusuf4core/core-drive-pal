@@ -75,7 +75,8 @@
   "sissy-squat": "sissy-squat",
   "hamstring-walkout": "hamstring-walkout",
   "curtsy-lunge": "curtsy-lunge",
-  "thruster-db": "thruster-db"
+  "thruster-db": "thruster-db",
+  "split-squat": "split-squat"
  },
  "back-squat": {
   "gluteal": 1,
@@ -357,5 +358,12 @@
   "quadriceps": 1,
   "triceps": 0.5,
   "abs": 0.5
+ },
+ "split-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "abs": 0.5,
+  "hamstring": 0.5,
+  "adductor": 0.5
  }
 }

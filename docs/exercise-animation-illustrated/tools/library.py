@@ -4550,6 +4550,42 @@ def make_curtsy_lunge(c):
     return pose, extra, r
 
 
+def hold_handle(c, side, sx, g, ax, pole, r, held):
+    """A hand closed on a handle of radius r through g along ax, the palm facing in towards the body's middle (a
+    neutral grip): rope_hand's grip, iterated until the wrist settles. Near straight arms rope_hand's five passes
+    leave the elbow a few millimetres off from frame to frame."""
+    P = c.P
+    go = p.grip_out(r)
+    a_ = Vector(ax).normalized()
+    sq = lambda v: (v - a_ * v.dot(a_)).normalized()
+    hdir = sq(g - P.head(f"upperarm_{side}"))
+    pn = a_.cross(hdir)
+    t = 1 if pn.dot(Vector((-sx, 0, 0))) >= 0 else -1
+    for _ in range(30):
+        pn = t * a_.cross(hdir)
+        wrist = g - hdir * p.GRIP_ALONG - pn * go
+        elbow = p.arm_ik(P, side, wrist, pole)
+        new = sq(wrist - elbow)
+        done = (new - hdir).length < 1e-6
+        hdir = sq(hdir + new)  # halfway: a full step can swing back and forth near straight arms
+        if done:
+            break
+    pn = t * a_.cross(hdir)
+    wrist = g - hdir * p.GRIP_ALONG - pn * go
+    p.arm_ik(P, side, wrist, pole)
+    P.set(f"hand_{side}", Matrix((hdir.cross(pn), hdir, pn)).transposed())
+    m = P.matrix(f"hand_{side}")
+    for n, loc in held.items():
+        P.pose[n] = m @ loc
+
+
+def handle_matrix(g, ax):
+    """A dumbbell's frame: its handle (local x) along ax through g."""
+    xa = Vector(ax).normalized()
+    ya = Vector((0, 0, 1)).cross(xa).normalized()
+    return Matrix.Translation(g) @ Matrix((xa, ya, xa.cross(ya))).transposed().to_4x4()
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Dumbbell thruster
 
@@ -4613,41 +4649,12 @@ def make_thruster(c):
         ax = (R @ Vector((0, -1, 0))).lerp(Vector((0, -1, 0)), a).normalized()
         return S + rk.lerp(tp, a), ax
 
-    go = p.grip_out(r)
-
-    def hand_on(side, sx, g, ax, pole):
-        """rope_hand's grip, iterated until the wrist settles: near straight arms its five passes leave the elbow
-        a few millimetres off from frame to frame."""
-        a_ = ax.normalized()
-        sq = lambda v: (v - a_ * v.dot(a_)).normalized()
-        hdir = sq(g - P.head(f"upperarm_{side}"))
-        pn = a_.cross(hdir)
-        if pn.dot(Vector((-sx, 0, 0))) < 0:
-            pn = -pn
-        t = 1 if a_.cross(hdir).dot(pn) > 0 else -1
-        for _ in range(30):
-            pn = t * a_.cross(hdir)
-            wrist = g - hdir * p.GRIP_ALONG - pn * go
-            elbow = p.arm_ik(P, side, wrist, pole)
-            new = sq(wrist - elbow)
-            done = (new - hdir).length < 1e-6
-            hdir = sq(hdir + new)  # halfway: a full step can swing back and forth near straight arms
-            if done:
-                break
-        pn = t * a_.cross(hdir)
-        wrist = g - hdir * p.GRIP_ALONG - pn * go
-        p.arm_ik(P, side, wrist, pole)
-        P.set(f"hand_{side}", Matrix((hdir.cross(pn), hdir, pn)).transposed())
-        m = P.matrix(f"hand_{side}")
-        for n, loc in held[side].items():
-            P.pose[n] = m @ loc
-
     def arms(a):
         M = {}
         for side, sx in (("l", 1), ("r", -1)):
             g, ax = g_at(side, sx, a)
             pole = Vector((sx * 0.25, -0.35, -1.0)).lerp(Vector((sx * 1.0, 0.2, -0.1)), a)
-            hand_on(side, sx, g, ax, pole)
+            hold_handle(c, side, sx, g, ax, pole, r, held[side])
             z = Vector((0, 0, 1))
             xa = ax
             ya = z.cross(xa).normalized()
@@ -4703,6 +4710,134 @@ def make_thruster(c):
         return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
                 "db_db_cm": (min((x - y).length for x in ends["l"] for y in ends["r"]) - 2 * math.hypot(head_r, head_l / 2)) * 100,
                 "balance_cm": info["balance_cm"], "press": info["press"]}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell Bulgarian split squat
+
+SPLIT_STEPS = [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("ascent", 1.2, "concentric", 0.0),
+               ("top", 0.5, "hold", 0.0)]
+
+
+def make_split_squat(c):
+    """Dumbbell Bulgarian split squat (StrengthLog, BarBend): a dumbbell in each hand by the sides. The back foot rests
+    on a bench about knee height, top of the foot down (StrengthLog); the front foot about one long step ahead of it,
+    the feet about hip width (StrengthLog). Lower straight down until the back knee is just off the floor
+    (StrengthLog), the body upright with a slight forward lean (StrengthLog; BarBend allows more), the front knee in
+    line with the toes, then push back up through the front leg."""
+    P, B = c.P, c.B
+    fx = B.hip.x * 1.1
+    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 3.0, 14.0, 160.0, 0.135, 10.0, 0.29
+    a0 = Vector((fx, 0, c.ankle_z["l"]))
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for s in "lr":
+        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+    held = held_fingers(c, r)
+    L = leg_len(P, "r", 178.0)
+    rz = p.rot_z(ms.rest_yaw(P, "r"))  # the right foot's own yaw, as -(-1) * rest_yaw in toe_stance
+    st = {"A": Vector((-fx, 0.7, 0.55)), "H1": Vector((0, 0.1, 0.5)), "H0": Vector((0, 0.1, 0.9)), "out": 0.06}
+
+    def set_knee(k):
+        rel = p.sagittal_hip(B, Vector((0, 0, 0)), k, ANKLE, 0.0)
+        st["H1"] = Vector((0, a0.y + rel.y, a0.z + rel.z))
+
+    def rear_foot():
+        A = st["A"]
+        rot = p.rot_x(PITCH) @ rz @ P.rest["foot_r"].to_3x3()
+        P.pose["foot_r"] = Matrix.Translation(A) @ rot.to_4x4()
+        ball = A + p.rot_x(PITCH) @ rz @ (P.rest["ball_r"].translation - P.rest["foot_r"].translation)
+        P.pose["ball_r"] = Matrix.Translation(ball) @ (p.rot_x(PITCH) @ rz @ P.rest["ball_r"].to_3x3()).to_4x4()
+
+    def legs(u):
+        hc = st["H0"].lerp(st["H1"], u)
+        P.reset()
+        p.trunk_pose(P, B, hc, lerp(LEAN0, LEAN1, u), neck=-0.4 * lerp(LEAN0, LEAN1, u), head=0.0)
+        p.leg_ik(P, "l", a0, Vector((0, -1, 0.1)))
+        P.set("foot_l", p.rot_z(-ms.rest_yaw(P, "l")) @ P.rest["foot_l"].to_3x3(), head=a0)
+        p.leg_ik(P, "r", st["A"], Vector((0, -1, -0.6)))
+        rear_foot()
+
+    def arms():
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            S = P.head(f"upperarm_{side}")
+            g = S + Vector((sx * st["out"], -0.02, -(straight_reach(c, 172.0) + p.GRIP_ALONG)))
+            hold_handle(c, side, sx, g, (0, -1, 0), Vector((sx * 0.3, 1, 0)), r, held[side])
+            M[side] = handle_matrix(g, (0, -1, 0))
+        return M
+
+    # The back ankle one long step behind the front one (StrengthLog: about one long step in front of the bench), a
+    # little below knee height plus the foot's depth (the bench is fitted under the foot). The front knee bends until the back
+    # knee is KNEE_Z off the floor.
+    st["A"] = Vector((-fx, STEP * B.height, c.ankle_z["r"] + B.shank * 0.82))
+
+    def rear_knee(k):
+        set_knee(k)
+        legs(1.0)
+        return P.head("calf_r").z
+    KB = p.bisect(lambda k: rear_knee(k) - KNEE_Z, 80.0, 140.0, iters=20) if rear_knee(140.0) < KNEE_Z else 140.0
+    set_knee(KB)
+    # The top: the hips back over the back knee, the back shin running nearly level to the bench (its knee bent about
+    # a right angle), and as high as leaves the front knee TOP_KNEE degrees bent.
+    l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
+    ytop = st["A"].y - 0.85 * l2
+
+    def front_knee(z):
+        st["H0"] = Vector((0, ytop, z))
+        legs(0.0)
+        return 180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")) - TOP_KNEE
+    st["H0"] = Vector((0, ytop, p.bisect(front_knee, st["H1"].z, st["H1"].z + 0.6, iters=16)))
+
+    def gap(u):
+        legs(u)
+        M = settle(c, arms)
+        pts, cats, kinds = points(c)
+        return min(dumbbell_gaps(M[s], pts, cats, r, head_r, head_l, reach_in)[1] for s in "lr")
+    for _ in range(12):
+        if min(gap(0.0), gap(0.5), gap(1.0)) >= 0.015:
+            break
+        st["out"] += 0.01
+
+    # The bench: under the back foot, its pad top just below the lowest point of the foot.
+    legs(1.0)
+    pts, cats, kinds = points(c)
+    foot = pts[(cats == "foot") & (pts[:, 0] < 0) & (pts[:, 1] > st["A"].y - 0.15)]
+    top = float(foot[:, 2].min()) - 0.003
+    fy = float(foot[:, 1].min())
+    # Its front edge just behind the back shin, wherever the shin passes through the pad's depth on the way.
+    edge = fy - 0.08
+    for u in np.linspace(0.0, 1.0, 11):
+        legs(float(u))
+        q, qc, _ = points(c)
+        band = q[(qc == "leg") & (q[:, 0] < 0) & (q[:, 2] > top - 0.08) & (q[:, 2] < top + 0.005)]
+        if len(band):
+            edge = max(edge, float(band[:, 1].max()) + 0.012)
+    make_bench(edge, fy + 0.75, top)
+    print("SPLIT front knee %.0f at the bottom, back ankle %.2f m behind, bench top %.3f (front foot %.2f m from it), "
+          "hips %.3f to %.3f, dumbbells %.3f out" % (KB, st["A"].y, top, fy - 0.08 - (a0.y + 0.15), st["H0"].z,
+                                                     st["H1"].z, st["out"]))
+
+    def pose(u, f=None):
+        legs(u)
+        M = arms()
+        return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        sel = kinds != "eyes"
+        both = [dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in) for s in "lr"]
+        k = B.rig.matrix_world @ B.rig.pose.bones["calf_r"].head
+        near = (cats == "leg") & (np.linalg.norm(pts - np.array(k), axis=1) < 0.09) & (pts[:, 2] < k.z + 0.02)
+        foot = pts[(cats == "foot") & (pts[:, 0] < 0) & (pts[:, 1] > fy - 0.02)]
+        dbz = min(float(np.array([(M[s] @ Vector((sx * (reach_in - head_l / 2), 0, 0))).z for sx in (1, -1)]).min())
+                  for s in "lr")
+        return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "rear_knee_cm": float(pts[near, 2].min()) * 100 if near.any() else 99.0,
+                "rear_foot_bench_cm": (float(foot[:, 2].min()) - top) * 100 if len(foot) else 99.0,
+                "db_floor_cm": (dbz - head_r) * 100, "bench_top": top}
 
     return pose, extra, r
 
@@ -6412,6 +6547,11 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "split-squat": {
+        "make": make_split_squat,
+        "steps": SPLIT_STEPS,
+        "camera": (60, 8, 4.4, 50), "target": (0, 0.3, 0.7), "poster": 0.55,
     },
     "thruster-db": {
         "make": make_thruster,
