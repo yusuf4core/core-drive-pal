@@ -61,7 +61,8 @@
   "cable-crunch": "cable-crunch",
   "overhead-cable-ext": "overhead-cable-ext",
   "face-pull": "face-pull",
-  "hack-squat": "hack-squat"
+  "hack-squat": "hack-squat",
+  "hip-abduction": "hip-abduction"
  },
  "back-squat": {
   "gluteal": 1,
@@ -277,5 +278,9 @@
  "hack-squat": {
   "quadriceps": 1,
   "gluteal": 0.5
+ },
+ "hip-abduction": {
+  "gluteal": 1,
+  "abductors": 1
  }
 }

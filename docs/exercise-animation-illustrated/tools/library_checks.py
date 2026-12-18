@@ -548,6 +548,21 @@ def rules(ck):
         planted("Knees stay put: knee drift (cm)", "knee", 0.2),
         slower_down,
     ]
+    R["hip-abduction"] = [
+        every("Sitting upright, no rocking: trunk", lambda x: A(x, "trunk"), -3, 3),
+        moved("Upper body still (cm): pelvis, neck, head", ["pelvis", "neck", "head"], 0.5),
+        key("Knees together to start (cm between the knee joints)", "start", lambda x: X(x, "knee_apart_cm"), 0, 25),
+        key("Knees pushed apart at the widest (° each thigh turned out from straight ahead)", "hold",
+            lambda x: min(X(x, "thigh_out_l_deg"), X(x, "thigh_out_r_deg")), 30, 50),
+        every("Both legs move together (° between them)", lambda x: abs(X(x, "thigh_out_l_deg") - X(x, "thigh_out_r_deg")), 0, 3),
+        every("Knees bent near a right angle: knee", sides(knee), 70, 110),
+        every("Sitting on the seat (cm gap)", lambda x: X(x, "seat_cm"), -0.8, 1.0),
+        every("Back on the back pad (cm gap)", lambda x: X(x, "back_pad_cm"), -0.8, 2.5),
+        every("Knees against the pads (cm gap)", lambda x: X(x, "knee_pad_cm"), -0.8, 1.5),
+        every("Feet on the foot rests (cm gap)", lambda x: X(x, "foot_rest_cm"), -0.8, 1.0),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     R["hack-squat"] = [
         every("Sled runs on its rails: hips stay on the rail line (cm off it)", lambda x: abs(X(x, "hip_line_cm")), 0, 1.0),
         every("Back stays on the pad (cm gap, mid and upper back)", lambda x: X(x, "back_pad_cm"), -0.8, 2.5),

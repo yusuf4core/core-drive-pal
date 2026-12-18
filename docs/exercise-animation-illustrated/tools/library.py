@@ -3142,6 +3142,168 @@ def make_hack_squat(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Seated hip abduction machine
+
+def make_hip_abduction(c):
+    """Seated hip abduction machine (PureGym, Gravitus, StrengthLog). Sitting upright, all the way back, back on the
+    pad, hands on the handles. Pads on the outside of the knees, feet on the foot rests, the knees together to start.
+    The knees are pushed apart as far as is comfortable, held a second, and brought back together slowly. The upper
+    body stays still. Each leg turns as one piece about an upright axis through its hip joint, as the machine's arm it
+    rests on does."""
+    P, B = c.P, c.B
+    REST = 0.04                    # the foot rests' tops above the floor
+    ank_z = c.ank_z + REST
+    hip_z = ank_z + B.shank + 0.01
+    toe_out, half = 4.0, B.hip.x * 1.05
+    OUT = 40.0                     # each leg turned out at the widest, from pointing straight ahead
+    HANDLE_R = 0.016
+    GRIP_R = HANDLE_R + 0.002
+    held = held_fingers(c, GRIP_R)
+    st = {"a0": 0.0}
+
+    P.reset()
+    p.trunk_pose(P, B, Vector((0, 0, hip_z)), 0.0, neck=0.0)
+    hips = {s: P.head(f"thigh_{s}") for s in "lr"}
+    ay = hips["l"].y - math.sqrt(max(B.thigh ** 2 - (hips["l"].z - ank_z - B.shank) ** 2 - (half - hips["l"].x) ** 2, 0.01))
+    ank0 = {s: Vector((sx * half, ay, ank_z)) for s, sx in (("l", 1), ("r", -1))}
+
+    def turn(s, deg):
+        """Turn about the upright axis through this hip joint, outwards for + degrees."""
+        sx = 1 if s == "l" else -1
+        h = hips[s]
+        return Matrix.Translation((h.x, h.y, 0)) @ Matrix.Rotation(D(sx * deg), 4, "Z") @ Matrix.Translation((-h.x, -h.y, 0))
+
+    def handles():
+        return {s: Vector((sx * (abs(hips[s].x) + 0.24), hips[s].y - 0.06, hip_z + 0.02)) for s, sx in (("l", 1), ("r", -1))}
+
+    turns = {}
+
+    def angle(u):
+        return lerp(st["a0"], OUT, u)
+
+    def at(u):
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), 0.0, neck=0.0)
+        a = angle(u)
+        for s in "lr":
+            ank = turn(s, a) @ ank0[s]
+            p.leg_ik(P, s, ank, None, track=toe_out + a)
+            p.place_foot(P, B, s, ank, toe_out + a)
+        g = handles()
+        for s, sx in (("l", 1), ("r", -1)):
+            turns[s] = rope_hand(P, s, g[s], (0, -1, 0), (-sx, 0, 0), (sx * 0.6, 0.5, -0.4), GRIP_R, held[s], turns.get(s))
+        return a
+
+    def knee_gap(a0):
+        st["a0"] = a0
+        settle(c, lambda: at(0.0))
+        pts, cats, kinds = points(c)
+        lg = (cats == "leg") & (kinds != "eyes") & (pts[:, 2] > hip_z - 0.25)
+        lp, rp = pts[lg & (pts[:, 0] > 0)], pts[lg & (pts[:, 0] < 0)]
+        from mathutils.kdtree import KDTree
+        t = KDTree(len(rp))
+        for i, q in enumerate(rp):
+            t.insert(q, i)
+        t.balance()
+        return min(t.find(Vector(q))[2] for q in lp[::2])
+
+    # Knees together to start: turned in until the knees are 2 cm apart, or straight ahead if they already are.
+    st["a0"] = p.bisect(lambda a: knee_gap(a) - 0.02, -15.0, 10.0, iters=10) if knee_gap(-15.0) < 0.02 < knee_gap(10.0) else 0.0
+
+    # The machine, from the body at the start.
+    seat_top = 9.0
+    for u in (1.0, 0.0):
+        settle(c, lambda: at(u))
+        pts, cats, kinds = points(c)
+        under = np.isin(cats, ["trunk", "leg"]) & (kinds != "eyes") & (np.abs(pts[:, 1] - hips["l"].y) < 0.10)
+        seat_top = min(seat_top, float(pts[under, 2].min()) + 0.004)
+    # The back pad stops below the hair hanging down the back.
+    hair = pts[(cats == "head") & (pts[:, 1] > hips["l"].y)]
+    back_top = min(hip_z + 0.57, float(hair[:, 2].min()) - 0.03 if len(hair) else 9.0)
+    tr = (cats == "trunk") & (kinds != "eyes") & (pts[:, 2] > hip_z + 0.10) & (pts[:, 2] < hip_z + 0.40)
+    pad_y = float(pts[tr, 1].max()) + 0.004
+    knee_pad = {}
+    for s, sx in (("l", 1), ("r", -1)):
+        kn = P.head(f"calf_{s}")
+        band = (cats == "leg") & (np.abs(pts[:, 2] - kn.z) < 0.06) & (np.abs(pts[:, 1] - kn.y) < 0.08) & (pts[:, 0] * sx > 0)
+        q = np.c_[pts[band], np.ones(band.sum())] @ np.array(turn(s, st["a0"]).inverted()).T
+        knee_pad[s] = (float(np.abs(q[:, 0]).max()) + 0.004, kn.copy())
+    print("ABDUCTION knees start %.1f degrees %s, out %.0f degrees, seat %.2f m, hips %.2f m up" % (
+        abs(st["a0"]), "in" if st["a0"] < 0 else "out", OUT, seat_top, hip_z))
+
+    box("abd_seat", (0.46, 0.42, 0.08), (0, hips["l"].y + 0.03, seat_top - 0.04), "pad")
+    box("abd_seat_post", (0.08, 0.08, seat_top - 0.08), (0, hips["l"].y + 0.05, (seat_top - 0.08) / 2), "frame")
+    box("abd_back", (0.34, 0.07, back_top - hip_z - 0.07), (0, pad_y + 0.035, (back_top + hip_z + 0.07) / 2), "pad")
+    box("abd_back_post", (0.06, 0.06, hip_z + 0.50), (0, pad_y + 0.10, (hip_z + 0.50) / 2), "frame")
+    box("abd_base", (0.80, 1.10, 0.04), (0, hips["l"].y - 0.20, 0.02), "frame")
+    g0 = handles()
+    for s, sx in (("l", 1), ("r", -1)):
+        cyl(f"abd_handle_{s}", HANDLE_R, 0.20, (g0[s].x, g0[s].y, g0[s].z), "Y", "steel")
+        box(f"abd_handle_post_{s}", (0.04, 0.04, g0[s].z - seat_top + 0.06), (g0[s].x, g0[s].y + 0.10, (g0[s].z + seat_top - 0.06) / 2), "frame")
+    # Each leg's arm: the knee pad outside the knee, the foot rest under the foot, the post between them, turned about
+    # the hip's upright axis.
+    arm_rest = {}
+    for s, sx in (("l", 1), ("r", -1)):
+        px, kn = knee_pad[s]
+        a = ank0[s]
+        a_rot = turn(s, st["a0"]).inverted()
+        k_local = a_rot @ kn
+        made = [box(f"abd_knee_pad_{s}", (0.06, 0.14, 0.16), (sx * (px + 0.03), k_local.y, k_local.z), "pad"),
+                box(f"abd_foot_rest_{s}", (0.14, 0.26, 0.03), (a.x, a.y - 0.03, REST - 0.015), "pad"),
+                box(f"abd_arm_{s}", (0.04, 0.04, k_local.z), (sx * (px + 0.08), k_local.y, k_local.z / 2), "frame")]
+        for o in made:
+            c.props[o.name] = o
+    bpy.context.view_layer.update()
+    for s in "lr":
+        for n in (f"abd_knee_pad_{s}", f"abd_foot_rest_{s}", f"abd_arm_{s}"):
+            arm_rest[n] = (s, bpy.data.objects[n].matrix_world.copy())
+
+    def pose(u, f=None):
+        a = at(u)
+        return {"props": {n: turn(s, a) @ m for n, (s, m) in arm_rest.items()}, "a": a}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        a = info["a"]
+        out = {}
+        ang = []
+        for s, sx in (("l", 1), ("r", -1)):
+            th = (mw @ pb[f"calf_{s}"].head) - (mw @ pb[f"thigh_{s}"].head)
+            ang.append(math.degrees(math.atan2(sx * th.x, -th.y)))
+        out["thigh_out_l_deg"], out["thigh_out_r_deg"] = ang
+        kl, kr = (mw @ pb["calf_l"].head), (mw @ pb["calf_r"].head)
+        out["knee_apart_cm"] = (kl - kr).length * 100
+        body = kinds != "eyes"
+        under = np.isin(cats, ["trunk", "leg"]) & body & (np.abs(pts[:, 1] - hips["l"].y) < 0.10)
+        out["seat_cm"] = (float(pts[under, 2].min()) - seat_top) * 100
+        tr = (cats == "trunk") & body & (pts[:, 2] > hip_z + 0.10) & (pts[:, 2] < hip_z + 0.40)
+        out["back_pad_cm"] = (pad_y - float(pts[tr, 1].max())) * 100
+        pads, feet = [], []
+        for s, sx in (("l", 1), ("r", -1)):
+            px, kn = knee_pad[s]
+            inv = np.array(turn(s, a).inverted())
+            lg = (cats == "leg") & body & (pts[:, 0] * sx > 0)
+            q = np.c_[pts[lg], np.ones(lg.sum())] @ inv.T
+            kl_ = turn(s, st["a0"]).inverted() @ kn
+            band = (np.abs(q[:, 2] - kl_.z) < 0.06) & (np.abs(q[:, 1] - kl_.y) < 0.08)
+            pads.append((px - float(np.abs(q[band, 0]).max())) * 100)
+            ft = (cats == "foot") & body & (pts[:, 0] * sx > 0)
+            feet.append((float(pts[ft, 2].min()) - REST) * 100)
+        out["knee_pad_cm"] = max(pads)
+        out["foot_rest_cm"] = max(feet)
+        gaps = []
+        for s, sx in (("l", 1), ("r", -1)):
+            h = np.array(g0[s])
+            hq = pts[(cats == "hand") & (pts[:, 0] * sx > 0)] - h
+            near = np.abs(hq[:, 1]) < 0.05
+            gaps.append(float(np.linalg.norm(hq[near][:, [0, 2]], axis=1).min() - HANDLE_R) * 100)
+        out["hand_handle_cm"] = min(gaps)
+        return out
+
+    return pose, extra, HANDLE_R
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -4773,6 +4935,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "hip-abduction": {
+        "make": make_hip_abduction,
+        "steps": [("out", 1.2, "concentric", 1.0), ("hold", 1.0, "hold", 1.0), ("return", 2.5, "eccentric", 0.0),
+                  ("start", 0.3, "hold", 0.0)],
+        "camera": (25, 14, 4.0, 50), "target": (0, -0.2, 0.75), "poster": 0.35,
     },
     "hack-squat": {
         "make": make_hack_squat,

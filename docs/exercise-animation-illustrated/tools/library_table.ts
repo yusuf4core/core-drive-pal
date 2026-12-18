@@ -29,7 +29,7 @@ const NOTES: Record<string, string> = {
 const BASE: Record<string, string> = {
   bench: "bench-press", press: "overhead-press", pushup: "push-up", row: "barbell-row", pulldown: "lat-pulldown",
   pullup: "pull-up", curl: "dumbbell-curl", squat: "back-squat", hinge: "romanian-deadlift", lunge: "forward-lunge",
-  plank: "plank", crunch: "cable-crunch", tricep: "overhead-cable-ext",
+  plank: "plank", crunch: "cable-crunch", tricep: "overhead-cable-ext", leg_ext: "hip-abduction",
 };
 // Clips stopped on a rule I think is wrong: the rule stays as it is until Yusuf decides (see the clip's spec).
 const BLOCKED: Record<string, string> = {
