@@ -1,9 +1,14 @@
-// Notifications: a switch for each kind and quiet hours. Saved now; sending comes with push in an update.
+// Notifications: a switch for each kind and quiet hours, saved on the account. The push-send function checks them at
+// send time. Turning one on is the moment to ask the phone for permission (askForPush, after a one-line primer).
+// Under 18s see social and messaging switches off until they turn one on themselves, and never see news and offers.
 import { t as tx } from "@/lib/i18n";
-import { NOTIFICATION_TYPES } from "@4core/core/preferences";
+import { NOTIFICATION_TYPES, type NotificationType } from "@4core/core/preferences";
+import { chooseSwitch, switchOn } from "@4core/core/push";
 import { router } from "expo-router";
+import { useProfile } from "@/data/queries";
 import { haptic } from "@/lib/haptics";
 import { setPrefs, usePrefs } from "@/lib/prefs";
+import { askForPush } from "@/lib/push";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
 import { pickFrom } from "./training";
 
@@ -14,15 +19,21 @@ const ENDS = hours(5, 6);
 export default function NotificationsScreen() {
   const c = useColours();
   const n = usePrefs().notifications;
+  const minor = (useProfile().data?.age_band ?? null) === "16-17";
   const set = (patch: Partial<typeof n>) => {
     haptic.selection();
     setPrefs({ notifications: patch });
   };
+  const toggle = (type: NotificationType, on: boolean) => {
+    set(chooseSwitch(n, type, on, minor));
+    if (on) void askForPush();
+  };
+  const types = NOTIFICATION_TYPES.filter((type) => !(minor && type.id === "newsOffers"));
   return (
     <Screen header={<Header title={tx("screens:settings.notifications.notifications")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={tx("screens:settings.notifications.back")} onPress={() => router.back()} />} />}>
       <ListGroup title={tx("screens:settings.notifications.sendMe")}>
-        {NOTIFICATION_TYPES.map((t) => (
-          <ListRow key={t.id} label={t.label} detail={t.detail} toggle={{ value: n[t.id], onChange: (v) => set({ [t.id]: v }) }} />
+        {types.map((type) => (
+          <ListRow key={type.id} label={type.label} detail={type.detail} toggle={{ value: switchOn(type.id, n, minor), onChange: (v) => toggle(type.id, v) }} />
         ))}
       </ListGroup>
       <ListGroup title={tx("screens:settings.notifications.quietHours")}>

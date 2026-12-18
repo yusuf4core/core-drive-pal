@@ -88,6 +88,14 @@ bunx expo install <package>
 - Usage analytics: PostHog, only from `src/lib/analytics.ts` (`tests/analytics-gate.test.ts`), off without
   `EXPO_PUBLIC_POSTHOG_KEY`. Sends only for adults with Usage analytics on (`analyticsSends` in core), only the events in
   `ANALYTICS_EVENTS`, by name, never values.
+- Push notifications: rules in `packages/core/src/push.ts` (switches, under 18s, blocks, quiet hours, daily cap of 10,
+  where a tap goes), words in `push-text.ts`, sending in the `push-send` edge function, which pg_cron runs every minute
+  to drain `notification_queue` through Expo (`bun run push:cron` connects it). The phone side is `src/lib/push.ts`:
+  permission is asked only when a member turns a notification on or accepts a friend request, after a one-line
+  primer; the token is saved in `devices` and removed on sign-out. Message and photo pushes name only the sender.
+  Under 18s get no social or messaging pushes until they turn one on, and never offers. Test: Profile > Developer >
+  Send me a test push, or `bun run push:test -- --email <account>`. Android needs `GOOGLE_SERVICES_JSON` and the FCM V1
+  key on EAS; iOS needs the APNs key.
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - Google sign-in is native (`@react-native-google-signin/google-signin`), ID token to `signInWithIdToken`
   (`src/lib/social-sign-in.ts`, rules in `packages/core/src/social-sign-in.ts`). A new Google account has no profile
@@ -155,7 +163,7 @@ bunx expo install <package>
   (Supabase Realtime) shows exercise and sets, or time and distance; weights only with Show my weights on, never
   stored otherwise. Swims and rows always show metres. A linked workout of 20 minutes or more earns `train_together`
   (20 XP, once a day, scoring version 6, not in leagues). The share card names only the member. Pushes are queued as
-  `nudge` with a `together_invite` or `together_joined` type until push is live. The strip uses theme colours (the GPS
+  `nudge` with a `together_invite` or `together_joined` type. The strip uses theme colours (the GPS
   screen excepted); your row comes first and is never cut. A Strava workout shows as "Logged" to others, and only you
   see "Tracked on Strava" (Strava's API Agreement). "Add from watch or app" on your row links a Google Health or Health
   Connect workout, never a Strava one (`importChoices`).
@@ -283,6 +291,12 @@ deletes its own users):
 bun run test:social-sign-in
 ```
 
+Check the push sender against a fake Expo on this machine (also part of `test:functions`; its own members only):
+
+```bash
+bun run test:push
+```
+
 Make a throwaway seeded member for a simulator run (sign-in details go to `apps/mobile/.env.sim-user`, git-ignored;
 `-- --two` makes two, Jake and Sam, for Squad; `-- --three` adds Alex, all friends; `-- --delete` removes them):
 
@@ -345,7 +359,6 @@ bun run auth:smtp -- --domain-verified
 - Share: add Copy link once public share links exist.
 - Split recap, notifications and group-share into pure core logic and app code. (Workout-session rules now
   live in `packages/core/src/workout-session.ts`.)
-- Mobile: push notifications (`notification_queue` is filled but nothing sends it).
 - Moderation: hash-matching for known child abuse images (IWF or PhotoDNA) before any photo is stored. Rated low risk
   in the Online Safety Act risk assessment (photos go only to friends and groups). Revisit before public posts, or at
   10,000 members, whichever comes first.
