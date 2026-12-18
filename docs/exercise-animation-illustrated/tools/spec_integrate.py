@@ -18,6 +18,7 @@ CHANGES = {
     "forward-lunge": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
     "reverse-lunge": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
     "split-squat": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
+    "chair-split-squat": ({"sides": {"leg": "l"}}, "The left leg is the front leg: leg ranges are for the left."),
     "dead-bug": ({"sides": {"leg": "l", "arm": "r"}},
                  "The clip reaches the left leg and the right arm: ranges are for those limbs."),
     "single-arm-db-row": ({"sides": {"leg": "r", "arm": "l"}},
@@ -41,6 +42,11 @@ CHANGES = {
                                              "show past the plate; hip and trunk angles still read."}},
                           "Camera turned to a front three-quarter after the independent review (FAIL: legs hidden "
                           "behind the plate)."),
+    "curtsy-lunge": ({"camera": {"view": "front three-quarter, raised", "azimuth": -35, "elevation": 25,
+                                 "why": "From the working leg's side and raised, the rear leg reads as crossing behind "
+                                        "the front one. From azimuth 30 the independent review read it as a plain "
+                                        "lunge out to the side (FAIL)."}},
+                     "Camera moved after the independent review (FAIL: rear leg not seen crossing behind)."),
     "sissy-squat": ({"symmetric": "legs"}, "One hand holds the support, so only the legs are checked as a pair."),
 }
 

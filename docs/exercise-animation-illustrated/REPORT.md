@@ -88,3 +88,7 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
 - db-pullover: arms start straight up (A0 -6 to 0). Start shoulder was 77 to 79 against 80 to 100. Passes.
 - reverse-lunge: trunk lean 6 to 3, so the working hip opens from 74 to 75 or more. Passes.
 - close-grip-bench: 3 attempts. In the end the grip is 1.2 shoulder-joint widths and the bar touches 30 cm below the shoulder joints (lower sternum, as the review asked), with the elbows a little more out to the side. End elbow was 41 to 50, now 55 or more. Passes.
+- sissy-squat: blocked, rule query on the ankle measure (see table). Review FAIL disputed: it misread the facing.
+- curtsy-lunge (review FAIL: rear leg not seen crossing): camera moved to the working leg's side, raised 25 degrees; rear knee stops 24 cm off the floor (was 15), so the front knee is no longer too deep (56 to 62 against 70 to 105). Passes; crossing behind now reads.
+- forward-lunge (the app's bodyweight reverse lunge): front knee bend 122 to 108 and shin 29 to 18 degrees. Front knee 58 was against 60 to 105 and shin 29 against 0 to 25. Passes.
+- split-squat and chair-split-squat: at the top the hips were back over the rear knee, so the front hip measured 157 to 159 against the standing rule's 170. Now the hips sit 4.5 cm behind the front foot, the trunk starts at 1 degree, and the rear knee stops 21.5 cm off the floor (was 13.5), so the front knee is no longer too deep. The chair version now names its working leg (left), as the split squat already did. Both pass for both bodies.

@@ -40,10 +40,10 @@ Medium. Cues agree across sources; joint numbers come from the reverse lunge stu
 ```pose-rules
 {
   "camera": {
-    "view": "three-quarter front",
-    "azimuth": 30,
-    "elevation": 10,
-    "why": "The crossover of the rear leg and front-knee tracking read from the front; the 30 degree turn keeps the knee bend and trunk lean visible."
+    "view": "front three-quarter, raised",
+    "azimuth": -35,
+    "elevation": 25,
+    "why": "From the working leg's side and raised, the rear leg reads as crossing behind the front one. From azimuth 30 the independent review read it as a plain lunge out to the side (FAIL)."
   },
   "symmetric": false,
   "middle": false,
@@ -104,6 +104,7 @@ Medium. Cues agree across sources; joint numbers come from the reverse lunge stu
 
 ## Integration notes
 
+- Camera moved after the independent review (FAIL: rear leg not seen crossing behind).
 - The left leg is the front leg: leg ranges are for the left.
 
 ## Independent review

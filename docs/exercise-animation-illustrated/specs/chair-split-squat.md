@@ -49,16 +49,68 @@ High for the end front hip, trunk and shank (measured in PMC12408075) and for se
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Depth, front knee and hip, shin and trunk angles and the rear foot on the chair read from the side."},
+  "camera": {
+    "view": "side",
+    "azimuth": 90,
+    "elevation": 5,
+    "why": "Depth, front knee and hip, shin and trunk angles and the rear foot on the chair read from the side."
+  },
   "symmetric": false,
   "middle": false,
-  "muscles": ["quadriceps", "glutes"],
-  "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [-5, 5], "spine": "neutral"},
-  "end": {"knee": [60, 100], "hip": [75, 110], "trunk": [0, 25], "ankle": [15, 40], "spine": "neutral"},
+  "muscles": [
+    "quadriceps",
+    "glutes"
+  ],
+  "start": {
+    "knee": [
+      165,
+      180
+    ],
+    "hip": [
+      165,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral"
+  },
+  "end": {
+    "knee": [
+      60,
+      100
+    ],
+    "hip": [
+      75,
+      110
+    ],
+    "trunk": [
+      0,
+      25
+    ],
+    "ankle": [
+      15,
+      40
+    ],
+    "spine": "neutral"
+  },
   "confidence": "high",
-  "coach_to_check": ["knee, hip and ankle are the front leg", "end front knee 60 to 100 (derived)", "rear knee about 60 to 100 just above the floor", "start front hip 165 to 180 with the rear foot raised"]
+  "coach_to_check": [
+    "knee, hip and ankle are the front leg",
+    "end front knee 60 to 100 (derived)",
+    "rear knee about 60 to 100 just above the floor",
+    "start front hip 165 to 180 with the rear foot raised"
+  ],
+  "sides": {
+    "leg": "l"
+  }
 }
 ```
+
+## Integration notes
+
+- The left leg is the front leg: leg ranges are for the left.
 
 ## Independent review
 

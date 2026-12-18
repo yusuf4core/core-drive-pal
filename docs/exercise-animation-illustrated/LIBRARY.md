@@ -9,7 +9,7 @@ Every clip is still marked needs coach review.
 <!-- STILLS -->
 ## Flat-figure stills (December 2026)
 
-Written by `python3 tools/stills_status.py`. In plan order. 17 blocked, 31 done, 25 failing, 1 review.
+Written by `python3 tools/stills_status.py`. In plan order. 18 blocked, 34 done, 20 failing, 2 review.
 
 | # | Exercise | Clip | Status | Review | Confidence | Coach to check | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Written by `python3 tools/stills_status.py`. In plan order. 17 blocked, 31 done,
 | 24 | Door frame row | `door-frame-row` | failing | PASS | medium | 2 | end: Elbow (inside angle); end: Left and right alike (largest difference, deg); start: Elbow (inside angle); start: Left and right alike (largest difference, deg); start: Shoulder (upper arm to trunk) |
 | 25 | Pike push-up | `pike-push-up` | done | MINOR | medium | 3 |  |
 | 26 | Goblet squat | `goblet-squat` | done | MINOR | high | 2 |  |
-| 27 | Bodyweight reverse lunge | `forward-lunge` | failing | PASS | medium | 3 | end: Ankle (shin from vertical); end: Knee (inside angle) |
+| 27 | Bodyweight reverse lunge | `forward-lunge` | done | PASS | medium | 3 |  |
 | 28 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | failing | MINOR | medium | 5 | end: Ankle (shin from vertical); end: Hip (inside angle, trunk to thigh) |
 | 29 | Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | done | MINOR | medium | 2 |  |
 | 30 | Bodyweight squat | `bodyweight-squat` | done | MINOR | high | 0 |  |
@@ -49,12 +49,12 @@ Written by `python3 tools/stills_status.py`. In plan order. 17 blocked, 31 done,
 | 34 | Single-leg dumbbell RDL | `single-leg-rdl` | failing | PASS | medium | 3 | end: Hip (inside angle, trunk to thigh); end: Shoulder (upper arm to trunk) |
 | 35 | Dumbbell bent-over row | `dumbbell-row` | failing | PASS | medium | 5 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Shoulder (upper arm to trunk); start: Hip (inside angle, trunk to thigh) |
 | 36 | Dumbbell rear delt fly | `rear-delt-fly` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); start: Elbow (inside angle); start: Hip (inside angle, trunk to thigh) |
-| 37 | Assisted sissy squat | `sissy-squat` | failing | FAIL | low | 4 | end: Ankle (shin from vertical) |
+| 37 | Assisted sissy squat | `sissy-squat` | blocked | FAIL | low | 4 | rule query: the ankle check. Its label is shin from vertical, but the measure is the ankle joint's own flexion, which matches only with the heel down. Up on the balls of the feet (as the sissy squat must be), shins that lean well forward read -55 (male) and -72 (female) against 35 to 70. Proposal: measure the shin against vertical directly. Every other check passes. The independent review (FAIL) misread the facing: the upright is in front of the body, the heels are raised, and the line from knee to shoulder is straight. Coach to check. |
 | 38 | Hamstring walkout | `hamstring-walkout` | done | MINOR | medium | 3 |  |
 | 39 | Single-leg glute bridge | `single-leg-bridge` | done | MINOR | medium | 3 |  |
-| 40 | Dumbbell curtsy lunge | `curtsy-lunge` | failing | FAIL | medium | 2 | end: Knee (inside angle) |
+| 40 | Dumbbell curtsy lunge | `curtsy-lunge` | review | FAIL | medium | 2 | review FAIL |
 | 41 | Dumbbell thruster | `thruster-db` | failing | MINOR | medium | 2 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); end: Shoulder (upper arm to trunk); end: Trunk from vertical |
-| 42 | Bulgarian split squat | `split-squat` | failing | PASS | high | 3 | end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
+| 42 | Bulgarian split squat | `split-squat` | done | PASS | high | 3 |  |
 | 43 | Seated dumbbell press | `seated-dumbbell-press` | failing | PASS | medium | 3 | start: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
 | 44 | Lat pulldown | `lat-pulldown` | failing | MINOR | medium | 3 | end: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
 | 45 | Chest-supported DB row | `chest-supported-row` | done | PASS | medium | 3 |  |
@@ -64,7 +64,7 @@ Written by `python3 tools/stills_status.py`. In plan order. 17 blocked, 31 done,
 | 49 | Sliding leg curl | `sliding-leg-curl` | failing | MINOR | medium | 3 | end: Knee (inside angle); start: Trunk from vertical |
 | 50 | Lying leg curl | `lying-leg-curl` | done | PASS | high | 2 |  |
 | 51 | Conventional deadlift | `deadlift` | failing | MINOR | medium | 4 | end: Load over the midfoot (cm, + forward); start: Ankle (shin from vertical); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
-| 52 | Rear-foot-elevated split squat | `chair-split-squat` | failing | PASS | high | 4 | end: Ankle (shin from vertical); end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
+| 52 | Rear-foot-elevated split squat | `chair-split-squat` | done | PASS | high | 4 |  |
 | 53 | Pec deck machine fly | `pec-deck-fly` | done | PASS | low | 4 |  |
 | 54 | Seated leg extension | `leg-extension` | done | PASS | low | 4 |  |
 | 55 | Seated leg curl | `leg-curl` | done | PASS | medium | 3 |  |

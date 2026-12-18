@@ -1192,7 +1192,7 @@ def make_forward_lunge(c):
     fx = B.hip.x * 1.2
     # The bottom, from the form spec: front shin 29 degrees forward, front knee bent 122, trunk 6 degrees forward,
     # back heel raised 60 degrees, back thigh 10 degrees behind upright. The step length follows from the body.
-    KNEE, ANKLE, LEAN, PITCH, REAR_THIGH = 122.0, 29.0, 6.0, 60.0, 10.0
+    KNEE, ANKLE, LEAN, PITCH, REAR_THIGH = 108.0, 18.0, 6.0, 60.0, 10.0
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r0 = Vector((-fx, 0, c.ankle_z["r"]))
     rear_ball = r0 + foot_offset(c, "r")
@@ -4452,7 +4452,7 @@ def make_curtsy_lunge(c, reverse=False):
     Coach)."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
-    KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.15
+    KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.24
     if reverse:
         KNEE, ACROSS, ANKLE, LEAN = 88.0, -1.0, 8.0, 3.0  # the back foot in its own lane; the front shin near upright (Sweat); trunk near upright
     a0 = Vector((fx, 0, c.ankle_z["l"]))
@@ -4865,6 +4865,9 @@ def make_chair_split_squat(c):
     return make_split_squat(c, chair=True)
 
 
+SPLIT_TOP_BEHIND = 0.025
+
+
 def make_split_squat(c, chair=False):
     """Dumbbell Bulgarian split squat (StrengthLog, BarBend): a dumbbell in each hand by the sides. The back foot rests
     on a bench about knee height, top of the foot down (StrengthLog); the front foot about one long step ahead of it,
@@ -4873,7 +4876,7 @@ def make_split_squat(c, chair=False):
     line with the toes, then push back up through the front leg."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
-    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 3.0, 14.0, 160.0, 0.135, 10.0, 0.29
+    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, 160.0, 0.215, 8.0, 0.29
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
@@ -4931,7 +4934,7 @@ def make_split_squat(c, chair=False):
     # The top: the hips back over the back knee, the back shin running nearly level to the bench (its knee bent about
     # a right angle), and as high as leaves the front knee TOP_KNEE degrees bent.
     l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
-    ytop = st["A"].y - 0.85 * l2
+    ytop = SPLIT_TOP_BEHIND * B.height   # hips just behind the front foot: standing tall on the front leg (spec hip 170+)
 
     def front_knee(z):
         st["H0"] = Vector((0, ytop, z))
