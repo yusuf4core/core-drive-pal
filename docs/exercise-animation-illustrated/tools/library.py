@@ -3588,6 +3588,128 @@ def make_door_frame_row(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Pike push-up
+
+def make_pike_push_up(c):
+    """Pike push-up (NASM, Coach, PureGym, Hinge Health): an inverted V on the hands and toes, legs straight, back
+    straight, head in line, hands a little wider than the shoulders. The elbows bend, tucked back at about 45 degrees,
+    and the head comes down towards the floor between the hands until it is just above it; a pause, then the arms
+    press back to straight without locking. The trunk keeps its angle: the hips travel forward and down with it."""
+    P, B = c.P, c.B
+    hand_frames(c)
+    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 60.0, 70.0, 5.0, 0.03
+    hand_x = B.shoulder.x * 1.25
+    hx = {"l": hand_x, "r": hand_x}
+    balls, pitch = even_toes(c, B.hip.x * 1.1, PITCH, theta=45.0)
+    wz = {s: c.palm[s][2] - 0.001 for s in "lr"}
+    d = straight_reach(c, 180.0 - TOP_ELBOW)
+    st = {"theta": 50.0, "wy": -0.8}
+    pole = (0.3, 1.0, 0.4)
+
+    def lean_for(theta):
+        # The trunk's angle from upright for a hip angle of HIP between the legs and the trunk.
+        return 90.0 + (180.0 - HIP - theta)
+
+    LEAN = {"v": lean_for(50.0)}
+
+    def body(theta):
+        prone(c, theta, balls, pitch, neck=0.0, lean=LEAN["v"])
+
+    def arms():
+        for side, sx in (("l", 1), ("r", -1)):
+            p.arm_ik(P, side, Vector((sx * hx[side], st["wy"], wz[side])), Vector((sx * pole[0], pole[1], pole[2])))
+            flat_hand(c, side, yaw_out=8.0, floor=0.0)
+
+    def hip_angle():
+        hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
+        ank = (P.head("foot_l") + P.head("foot_r")) / 2
+        return math.degrees((shoulders(P) - hc).angle(ank - hc))
+
+    def set_lean(theta):
+        def f(lean):
+            LEAN["v"] = lean
+            body(theta)
+            return hip_angle() - HIP
+        LEAN["v"] = p.bisect(f, 90.0, 179.0, iters=14) if f(90.0) * f(179.0) < 0 else LEAN["v"]
+
+    # The top: the legs at theta from the floor, the trunk HIP degrees from them, the arms straight along the line of
+    # the trunk to the floor. theta is the one that puts the hands on the floor. The arms are placed before the
+    # shoulders are read: the shoulder blades follow the arms overhead.
+    def reach_floor(theta):
+        set_lean(theta)
+        z = 0.0
+        for _ in range(4):
+            settle(c, lambda: (body(theta), arms()))
+            sh = P.head("upperarm_l")
+            hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
+            down = (shoulders(P) - hc).normalized()
+            along = math.sqrt(max(d * d - (hand_x - abs(sh.x)) ** 2, 0.01))
+            w = sh + down * along
+            st["wy"], z = w.y, w.z
+        return z - wz["l"]
+    theta0 = p.bisect(reach_floor, 25.0, 85.0, iters=16)
+    reach_floor(theta0)
+    # The palms flat on the floor, not into it: the steep forearms carry the heel of the hand lower than on a push-up.
+    settle(c, lambda: (body(theta0), arms()))
+    pts, cats, kinds = points(c)
+    for side, sx in (("l", 1), ("r", -1)):
+        hs = (cats == "hand") & (kinds != "eyes") & (pts[:, 0] * sx > 0)
+        wz[side] -= float(pts[hs, 2].min()) - 0.001
+    theta0 = p.bisect(reach_floor, 25.0, 85.0, iters=16)
+    reach_floor(theta0)
+
+    # The right arm is not the left's mirror: its hand goes a little wider or narrower until its elbow matches.
+    def right(x):
+        hx["r"] = x
+        settle(c, lambda: (body(theta0), arms()))
+        return elbow_flex(P, "r") - TOP_ELBOW
+    if right(hand_x - 0.06) * right(hand_x + 0.08) < 0:
+        hx["r"] = p.bisect(right, hand_x - 0.06, hand_x + 0.08, iters=14)
+    else:
+        hx["r"] = hand_x
+
+    def at(theta):
+        body(theta)
+        arms()
+
+    def head_gap(theta):
+        settle(c, lambda: at(theta))
+        pts, cats, kinds = points(c)
+        return float(pts[(cats == "head") & (kinds != "eyes"), 2].min()) - HEAD_GAP
+    theta1 = p.bisect(head_gap, theta0 - 35.0, theta0, iters=16)
+    settle(c, lambda: at(theta0))
+    e0 = elbow_flex(P, "l")
+    settle(c, lambda: at(theta1))
+    print("PIKE legs %.1f to %.1f from the floor, trunk %.1f from upright, hands y %.3f, elbows %.0f to %.0f" % (
+        theta0, theta1, LEAN["v"], st["wy"], e0, elbow_flex(P, "l")))
+    make_mat(st["wy"] - 0.25, balls["l"].y + 0.25, 0.9)
+
+    def pose(u, f=None):
+        at(lerp(theta0, theta1, u))
+        return {}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_l", "foot_r")}
+        hip = (J["thigh_l"] + J["thigh_r"]) / 2
+        sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
+        ank = (J["foot_l"] + J["foot_r"]) / 2
+        body_ = kinds != "eyes"
+        head = (cats == "head") & body_
+        hq = pts[head]
+        lo = hq[hq[:, 2] < hq[:, 2].min() + 0.02]
+        return {"hip_angle_deg": math.degrees((sho - hip).angle(ank - hip)),
+                "head_floor_cm": float(hq[:, 2].min()) * 100,
+                "head_x_cm": float(np.abs(lo[:, 0].mean())) * 100,
+                "head_hands_cm": float(lo[:, 1].mean() - st["wy"]) * 100,
+                "hand_floor_cm": float(pts[(cats == "hand") & body_, 2].min()) * 100,
+                "foot_floor_cm": float(pts[(cats == "foot") & body_, 2].min()) * 100,
+                "low_trunk_cm": float(pts[(cats == "trunk") & body_, 2].min()) * 100}
+
+    return pose, extra, 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5219,6 +5341,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "pike-push-up": {
+        "make": make_pike_push_up,
+        "steps": [("descent", 3.0, "eccentric", 1.0), ("bottom", 1.0, "hold", 1.0), ("press", 1.2, "concentric", 0.0),
+                  ("top", 0.4, "hold", 0.0)],
+        "camera": (70, 8, 4.0, 50), "target": (0, -0.4, 0.5), "poster": 0.5,
     },
     "door-frame-row": {
         "make": make_door_frame_row,

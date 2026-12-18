@@ -64,7 +64,8 @@
   "hack-squat": "hack-squat",
   "hip-abduction": "hip-abduction",
   "single-arm-db-row": "single-arm-db-row",
-  "door-frame-row": "door-frame-row"
+  "door-frame-row": "door-frame-row",
+  "pike-push-up": "pike-push-up"
  },
  "back-squat": {
   "gluteal": 1,
@@ -292,5 +293,10 @@
  "door-frame-row": {
   "upper-back": 1,
   "biceps": 0.5
+ },
+ "pike-push-up": {
+  "front-deltoids": 1,
+  "triceps": 1,
+  "upper-back": 0.5
  }
 }

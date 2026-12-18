@@ -554,6 +554,32 @@ def rules(ck):
     # Written 18 December 2026 from BodBot and LoadMuscle: one hand on the frame at about shoulder height, feet
     # shoulder-width, leaning back with the arm straight and the body straight, pulled into the frame, a pause, a slow
     # lowering, no momentum, no shrugging.
+    # Written 18 December 2026 from NASM, Coach, PureGym and Hinge Health: an inverted V, legs straight, hands a
+    # little wider than the shoulders, elbows tucked at about 45 degrees, the head down between the hands until it is
+    # just above the floor, a pause, arms not locked at the top.
+    def turned_out(x, s):
+        v = sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}"))
+        return math.degrees(math.asin(min(1.0, abs(v[0]) / math.sqrt(sum(q * q for q in v)))))
+
+    R["pike-push-up"] = [
+        every("Inverted V: hips high (° between trunk and legs at the hips)", lambda x: X(x, "hip_angle_deg"), 45, 100),
+        every("Legs straight: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 10),
+        key("Arms straight but not locked at the top: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 3, 15),
+        key("Elbows bend to a right angle or so at the bottom", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 75, 130),
+        key("Head just above the floor at the bottom (cm)", "bottom", lambda x: X(x, "head_floor_cm"), 1, 6),
+        every("Head never touches the floor (cm)", lambda x: X(x, "head_floor_cm"), 1, 999),
+        key("Head comes down between the hands (cm from the middle)", "bottom", lambda x: X(x, "head_x_cm"), 0, 8),
+        key("Head level with the hands at the bottom (cm, + towards the feet)", "bottom", lambda x: X(x, "head_hands_cm"), -12, 12),
+        key("Elbows tucked, not flared (° the upper arm turns out from straight back)", "bottom", sides(turned_out), 0, 50),
+        every("Hands a little wider than the shoulders (hand width / shoulder width)", hand_ratio, 1.05, 1.5),
+        moved("Hands stay put: wrist and knuckle drift (cm)", ["wrist_l", "wrist_r", "hand_l", "hand_r"], 0.3),
+        every("Palms flat on the floor (cm, lowest point of the hands)", lambda x: X(x, "hand_floor_cm"), -0.6, 0.5),
+        planted("Toes stay put: ball drift (cm)", "ball", 0.2),
+        every("Toes on the floor (cm, lowest point of the feet)", lambda x: X(x, "foot_floor_cm"), -0.6, 0.5),
+        every("Trunk clear of the floor (cm)", lambda x: X(x, "low_trunk_cm"), 5, 999),
+        every("Head in line with the trunk (° between head and trunk)", neck, 0, 25),
+        slower_down,
+    ]
     R["door-frame-row"] = [
         key("Leaning back with the arm straight at the start (° the body leans back)", "bottom",
             lambda x: X(x, "body_back_deg"), 20, 40),
