@@ -4,7 +4,7 @@ Written by `bun tools/library_table.ts` from the app’s library (`packages/core
 `tools/muscle-weights.json`, the frame checks in `out/checks.json` and the plan engine (`tools/library_usage.ts`).
 Every clip is still marked needs coach review.
 
-215 exercises: 42 done, 0 failed, 173 not started.
+215 exercises: 42 done, 1 failed, 172 not started.
 
 ## The order
 
@@ -38,7 +38,7 @@ no lift to animate and are not numbered. 130 lifts are left; 58 of them are in a
 |  | Neutral-grip pull-up | `neutral-pullup` | bodyweight | gym | 136 | done | Clip `neutral-grip-pull-up`. |
 |  | Overhead press | `ohp` | barbell | gym | 126 | done | Clip `overhead-press`. |
 |  | Cable face pull | `face-pull` | cable | gym | 126 | done | Clip `face-pull`. |
-| 1 | Machine hack squat | `hack-squat` | machine | gym | 122 | not started | Could start from `back-squat`. Needs a machine kit modelled. |
+| 1 | Machine hack squat | `hack-squat` | machine | gym | 122 | failed | blocked: rule query. The knee tracking rule cannot pass at a shoulder-width stance with the legs nearly straight; see specs/hack-squat.md. Failing: male: Knees track over the feet, not caving in (cm outside the ankles) (-2.2 to 1.2, must be -2 to 99, every frame); female: Knees track over the feet, not caving in (cm outside the ankles) (-2.0 to 1.1, must be -2 to 99, every frame) |
 | 2 | Seated hip abduction machine | `hip-abduction` | machine | gym | 122 | not started | No finished clip in this family (leg_ext) to start from. Needs a machine kit modelled. |
 |  | Bodyweight glute bridge | `glute-bridge` | bodyweight | home | 300 | done | Clip `glute-bridge`. |
 |  | Dead bug | `dead-bug` | bodyweight | home | 276 | done | Clip `dead-bug`. |

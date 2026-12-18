@@ -31,6 +31,10 @@ const BASE: Record<string, string> = {
   pullup: "pull-up", curl: "dumbbell-curl", squat: "back-squat", hinge: "romanian-deadlift", lunge: "forward-lunge",
   plank: "plank", crunch: "cable-crunch", tricep: "overhead-cable-ext",
 };
+// Clips stopped on a rule I think is wrong: the rule stays as it is until Yusuf decides (see the clip's spec).
+const BLOCKED: Record<string, string> = {
+  "hack-squat": "The knee tracking rule cannot pass at a shoulder-width stance with the legs nearly straight; see specs/hack-squat.md.",
+};
 const MODELLED = new Set(["barbell", "dumbbell", "bodyweight", "cable"]);
 
 function results(clip: string, body: string): Check[] | null {
@@ -49,6 +53,7 @@ function status(ex: Exercise): [string, string] {
       for (const c of r) if (!c.pass) failed.push(`${body}: ${c.rule} (${c.got}, must be ${c.want})`);
     }
     if (seen < 2) return ["not started", `Clip \`${clip}\` is mapped but has not been built for both bodies.`];
+    if (failed.length && BLOCKED[ex.id]) return ["failed", `blocked: rule query. ${BLOCKED[ex.id]} Failing: ${failed.join("; ")}`];
     if (failed.length) return ["failed", failed.join("; ")];
     return ["done", `Clip \`${clip}\`. ${NOTES[ex.id] ?? ""}`.trim()];
   }

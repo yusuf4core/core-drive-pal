@@ -2947,6 +2947,201 @@ def make_face_pull(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Machine hack squat
+
+def make_hack_squat(c):
+    """Machine hack squat on a sled running on rails at 45 degrees (REP Fitness). Back and head against the back pad,
+    shoulders under the shoulder pads, hands on the handles. Feet shoulder width on the foot plate, toes a little out
+    (ATHLEAN-X). The sled runs down the rails until the thighs are parallel to the plate (REP Fitness), the knees at
+    about a right angle (Healthline), then back up, short of locking the knees (ATHLEAN-X).
+    Solved as a squat with the trunk square to the plate, in the sled's own frame, then laid back onto the rails: the
+    whole pose turned 45 degrees about the plate."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    RAIL = 45.0
+    toe_out, half = 10.0, 0.16 * k
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    TOP_KNEE = 10.0
+    HANDLE_R = 0.016
+    GRIP_R = HANDLE_R + 0.005   # the fists close on a slightly thicker handle: the padded grip gives a little
+    held = held_fingers(c, GRIP_R)
+    # The machine: the plate's heel edge 25 cm off the floor.
+    W = Matrix.Translation((0, 0, 0.25)) @ Matrix.Rotation(D(-RAIL), 4, "X")
+    Wi = W.inverted()
+    st = {"f": 0.25 * k, "zh": B.hip_centre.z, "top": B.hip_centre.z, "bot": B.hip_centre.z - 0.3, "lean": 0.0}
+
+    def lay_back():
+        P.fill()
+        for n in list(P.pose):
+            P.pose[n] = W @ P.pose[n]
+
+    def handles():
+        out = {}
+        for s, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{s}")
+            out[s] = Vector((sx * (abs(sh.x) + 0.02), sh.y - 0.15, sh.z + 0.03))
+        return out
+
+    turns = {}
+
+    def flat(zh):
+        """The pose in the sled's frame (the plate level, the rails upright), hips at height zh."""
+        P.reset()
+        hc = Vector((0, st["f"], zh))
+        p.trunk_pose(P, B, hc, st["lean"], neck=-st["lean"])
+        legs_standing(c, al, ar, toe_out)
+        g = handles()
+        for s, sx in (("l", 1), ("r", -1)):
+            turns[s] = rope_hand(P, s, g[s], (0, -1, 0), (-sx, 0, 0), (sx * 0.4, 0.3, -1), GRIP_R, held[s], turns.get(s))
+        return g
+
+    def thigh_level(zh):
+        flat(zh)
+        return min(P.head(f"thigh_{s}").z - P.head(f"calf_{s}").z for s in "lr")
+
+    def knee_bend(zh):
+        flat(zh)
+        return min(180.0 - math.degrees((P.head(f"thigh_{s}") - P.head(f"calf_{s}")).angle(P.head(f"foot_{s}") - P.head(f"calf_{s}")))
+                   for s in "lr")
+
+    # The trunk tilted back on the hips as far as brings the upper back onto the pad: the pad touches the most
+    # rearward point of the hips and of the back (the glutes stand proud of the back, more on her).
+    def back_gap(lean):
+        st["lean"] = lean
+        flat(B.hip_centre.z)
+        pts, cats, kinds = points(c)
+        hz = B.hip_centre.z
+        tr = (cats == "trunk") & (kinds != "eyes")
+        upper = float(pts[tr & (pts[:, 2] > hz + 0.10) & (pts[:, 2] < hz + 0.45), 1].max())
+        low = float(pts[np.isin(cats, ["trunk", "leg"]) & (kinds != "eyes") & (pts[:, 2] > hz - 0.15) & (pts[:, 2] < hz + 0.10), 1].max())
+        return (low - upper) - 0.01
+    st["lean"] = p.bisect(back_gap, -15.0, 0.0, iters=10) if back_gap(-15.0) < 0 < back_gap(0.0) else (
+        0.0 if back_gap(0.0) <= 0 else -15.0)
+    # Feet in front of the hips: as far as puts the knees at about 100 degrees when the thighs are level.
+    hz0 = B.hip_centre.z
+
+    def bend_at_level(f):
+        st["f"] = f
+        st["bot"] = p.bisect(thigh_level, hz0 - 0.70, hz0 - 0.05, iters=14)
+        return knee_bend(st["bot"]) - 100.0
+    st["f"] = p.bisect(bend_at_level, 0.45 * k, 0.10 * k, iters=12) if bend_at_level(0.45 * k) < 0 < bend_at_level(0.10 * k) else 0.30 * k
+    bend_at_level(st["f"])
+    bot = st["bot"]
+    st["top"] = p.bisect(lambda z: knee_bend(z) - TOP_KNEE, bot, hz0 + 0.05, iters=14)
+
+    def at(u):
+        zh = lerp(st["top"], st["bot"], u)
+        g = flat(zh)
+        lay_back()
+        return zh, g
+
+    # The pads, in the sled's frame at the top, from the body's own surface.
+    flat(st["top"])
+    pts, cats, kinds = points(c)
+    trunk = pts[np.isin(cats, ["trunk", "pelvis", "hips"]) | (cats == "head")]
+    tr = np.isin(cats, ["trunk"]) & (kinds != "eyes")
+    back = float(pts[tr & (pts[:, 2] > st["top"] + 0.10) & (pts[:, 2] < st["top"] + 0.45), 1].max())
+    hips_y = float(pts[np.isin(cats, ["trunk", "leg"]) & (kinds != "eyes") & (pts[:, 2] < st["top"] + 0.10) &
+                       (pts[:, 2] > st["top"] - 0.15), 1].max())
+    pad_y = max(back, hips_y) + 0.004
+    sh_top = {}
+    for s, sx in (("l", 1), ("r", -1)):
+        near = (np.abs(pts[:, 0] - sx * 0.12 * k) < 0.04) & (np.abs(pts[:, 1] - P.head(f"upperarm_{s}").y) < 0.06) & \
+            ~np.isin(cats, ["head", "hand", "forearm", "upperarm"])
+        sh_top[s] = float(pts[near, 2].max())
+    g0 = handles()
+    sled_z0 = st["top"]
+    plate_y0, plate_y1 = min(P.head(f"ball_{s}").y for s in "lr") - 0.16, max(P.head(f"foot_{s}").y for s in "lr") + 0.10
+    print("HACK feet %.1f cm in front of the hips, hips drop %.1f cm along the rails, back pad %.1f cm behind the hips' centre, "
+          "trunk %.1f degrees back on the sled" % (st["f"] * 100, (st["top"] - st["bot"]) * 100, (pad_y - st["f"]) * 100, -st["lean"]))
+
+    # Machine pieces, built in the sled's frame and then laid back: the plate and the rails stay, the sled moves.
+    before = set(bpy.data.objects.keys())
+    box("hack_plate", (0.62, plate_y1 - plate_y0, 0.04), (0, (plate_y0 + plate_y1) / 2, -0.02), "plate")
+    rail_y = pad_y + 0.07 + 0.05
+    top_z = sh_top["l"] + 0.30
+    for sx in (1, -1):
+        box(f"hack_rail{sx}", (0.05, 0.05, top_z + 0.30), (sx * 0.16, rail_y, (top_z + 0.30) / 2 - 0.25), "frame")
+    box("hack_spine", (0.36, 0.05, 0.05), (0, rail_y, top_z), "frame")
+    box("hack_plate_arm", (0.08, rail_y - plate_y1 + 0.04, 0.05), (0, (rail_y + plate_y1) / 2, -0.065), "frame")
+    fixed = [bpy.data.objects[n] for n in bpy.data.objects.keys() if n not in before]
+    bpy.context.view_layer.update()   # the boxes' scale into their matrices
+    for o in fixed:
+        o.matrix_world = W @ o.matrix_world
+    # Floor frame: from under the plate's front edge to under the top of the rails, and a post up to the rails.
+    lo = W @ Vector((0, plate_y0, -0.04))
+    hi = W @ Vector((0, rail_y, top_z))
+    box("hack_base", (0.70, hi.y - lo.y + 0.30, 0.05), (0, (hi.y + lo.y) / 2, 0.025), "frame")
+    box("hack_post", (0.08, 0.08, hi.z), (0, hi.y + 0.02, hi.z / 2), "frame")
+    foot_post = W @ Vector((0, rail_y, -0.25))
+    box("hack_foot_post", (0.08, 0.08, max(foot_post.z, 0.05)), (0, foot_post.y, max(foot_post.z, 0.05) / 2), "frame")
+    # The sled: back pad, shoulder pads and handles, made at the top and moved along the rails.
+    sled = []
+    # Up towards the shoulders, but only as far as the back stays behind the pad's face (within 6 mm): no head rest.
+    pad_z1 = st["top"] + 0.45
+    while pad_z1 < sh_top["l"] - 0.05:
+        sl = tr & (pts[:, 2] > pad_z1) & (pts[:, 2] < pad_z1 + 0.02)
+        if sl.any() and float(pts[sl, 1].max()) > pad_y + 0.006:
+            break
+        pad_z1 += 0.02
+    pad_z0 = st["top"] - 0.18
+    sled.append(box("hack_back_pad", (0.42, 0.07, pad_z1 - pad_z0), (0, pad_y + 0.035, (pad_z0 + pad_z1) / 2), "pad"))
+    sled.append(box("hack_sled", (0.40, 0.05, pad_z1 - pad_z0 + 0.10), (0, pad_y + 0.095, (pad_z0 + pad_z1) / 2), "frame"))
+    for s, sx in (("l", 1), ("r", -1)):
+        y_sh = P.head(f"upperarm_{s}").y
+        sled.append(box(f"hack_shoulder_pad_{s}", (0.10, 0.18, 0.07), (sx * 0.12 * k, (y_sh + pad_y) / 2 - 0.02, sh_top[s] + 0.004 + 0.035), "pad"))
+        sled.append(box(f"hack_pad_arm_{s}", (0.04, pad_y - y_sh + 0.10, 0.04), (sx * 0.12 * k, (y_sh + pad_y) / 2 + 0.05, sh_top[s] + 0.09), "frame"))
+        h = g0[s]
+        sled.append(cyl(f"hack_handle_{s}", HANDLE_R, 0.20, (h.x, h.y + 0.04, h.z), "Y", "steel"))
+    for o in sled:
+        c.props[o.name] = o
+    bpy.context.view_layer.update()
+    rest = {o.name: o.matrix_world.copy() for o in sled}
+
+    def pose(u, f=None):
+        zh, g = at(u)
+        move = W @ Matrix.Translation((0, 0, zh - sled_z0))
+        return {"props": {n: move @ m for n, m in rest.items()}, "zh": zh}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+
+        def jf(name, tail=False):
+            b = pb[name]
+            return Wi @ (mw @ (b.tail if tail else b.head))
+
+        out = {}
+        hl, hr = jf("thigh_l"), jf("thigh_r")
+        mid = (hl + hr) / 2
+        out["hip_line_cm"] = (mid.y - st["f"]) * 100
+        out["thigh_level_deg"] = max(math.degrees(math.atan2(jf(f"thigh_{s}").z - jf(f"calf_{s}").z,
+                                                             (jf(f"thigh_{s}") - jf(f"calf_{s}")).xy.length)) for s in "lr")
+        out["knee_past_toe_cm"] = max((min(jf(f"ball_{s}").y, jf(f"ball_{s}", True).y) - jf(f"calf_{s}").y) for s in "lr") * 100
+        out["knee_track_cm"] = min(abs(jf(f"calf_{s}").x) - abs(jf(f"foot_{s}").x) for s in "lr") * 100
+        q = np.array([Wi @ Vector(v) for v in pts]) if len(pts) < 0 else (np.c_[pts, np.ones(len(pts))] @ np.array(Wi).T)[:, :3]
+        shift = info["zh"] - sled_z0
+        body = kinds != "eyes"
+        tr = body & np.isin(cats, ["trunk"])
+        band = tr & (q[:, 2] > info["zh"] + 0.10) & (q[:, 2] < info["zh"] + 0.45)
+        out["back_pad_cm"] = (pad_y - float(q[band, 1].max())) * 100 if band.any() else 99.0
+        ft = body & (cats == "foot")
+        out["foot_plate_cm"] = float(q[ft, 2].min()) * 100
+        heel = ft & (q[:, 1] > np.percentile(q[ft, 1], 85))
+        out["heel_plate_cm"] = float(q[heel, 2].min()) * 100
+        gaps = []
+        for s, sx in (("l", 1), ("r", -1)):
+            h = np.array(g0[s] + Vector((0, 0, shift)))
+            hq = q[(cats == "hand") & (pts[:, 0] * sx > 0)] - h
+            near = np.abs(hq[:, 1]) < 0.05
+            gaps.append(float(np.linalg.norm(hq[near][:, [0, 2]], axis=1).min() - HANDLE_R) * 100)
+        out["hand_handle_cm"] = min(gaps)
+        return out
+
+    return pose, extra, HANDLE_R
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -4578,6 +4773,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "hack-squat": {
+        "make": make_hack_squat,
+        "steps": [("lower", 2.5, "eccentric", 1.0), ("bottom", 0.4, "hold", 1.0), ("drive", 1.2, "concentric", 0.0),
+                  ("top", 0.3, "hold", 0.0)],
+        "camera": (88, 4, 4.6, 50), "target": (0, 0.3, 1.0), "poster": 0.4,
     },
     "face-pull": {
         "make": make_face_pull,

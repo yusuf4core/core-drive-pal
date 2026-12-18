@@ -60,7 +60,8 @@
   "dumbbell-bench-press": "db-bench-press",
   "cable-crunch": "cable-crunch",
   "overhead-cable-ext": "overhead-cable-ext",
-  "face-pull": "face-pull"
+  "face-pull": "face-pull",
+  "hack-squat": "hack-squat"
  },
  "back-squat": {
   "gluteal": 1,
@@ -272,5 +273,9 @@
   "upper-back": 1,
   "trapezius": 0.5,
   "biceps": 0.5
+ },
+ "hack-squat": {
+  "quadriceps": 1,
+  "gluteal": 0.5
  }
 }

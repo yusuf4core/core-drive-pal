@@ -548,6 +548,19 @@ def rules(ck):
         planted("Knees stay put: knee drift (cm)", "knee", 0.2),
         slower_down,
     ]
+    R["hack-squat"] = [
+        every("Sled runs on its rails: hips stay on the rail line (cm off it)", lambda x: abs(X(x, "hip_line_cm")), 0, 1.0),
+        every("Back stays on the pad (cm gap, mid and upper back)", lambda x: X(x, "back_pad_cm"), -0.8, 2.5),
+        key("Thighs parallel to the plate at the bottom (° past level, + is above)", "bottom", lambda x: X(x, "thigh_level_deg"), -3, 8),
+        key("Knees near a right angle at the bottom: knee", "bottom", sides(knee), 80, 115),
+        key("Knees not locked at the top: knee", "top", sides(knee), 5, 20),
+        key("Knees no more than a little past the toes at the bottom (cm)", "bottom", lambda x: X(x, "knee_past_toe_cm"), -99, 5),
+        every("Knees track over the feet, not caving in (cm outside the ankles)", lambda x: X(x, "knee_track_cm"), -2, 99),
+        every("Heels stay on the plate (cm gap)", lambda x: X(x, "heel_plate_cm"), -0.8, 1.0),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        *feet,
+        slower_down,
+    ]
     R["face-pull"] = [
         every("Standing tall, no leaning back: trunk", lambda x: A(x, "trunk"), -3, 3),
         key("Arms nearly straight at the start: elbow", "reach", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 25),
