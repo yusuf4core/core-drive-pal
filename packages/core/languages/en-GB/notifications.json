@@ -26,7 +26,7 @@
         "body": "You finished in the top places. See your new league."
       },
       "stayed": {
-        "title": "Held in {{tier}}",
+        "title": "Staying in {{tier}}",
         "body": "Your league week is over. See where you finished."
       },
       "relegated": {
@@ -44,7 +44,7 @@
     },
     "groupLeader": {
       "title": "{{group}}",
-      "body": "You lead the group this week."
+      "body": "You’re the group leader."
     },
     "message": {
       "title": "{{name}}",
