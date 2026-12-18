@@ -33,6 +33,7 @@ MOTION = ("No joint jumps", "Smooth:", "Loop closes", "Lowering is slower")
 NAMES = {"knee": "Knee (inside angle)", "hip": "Hip (inside angle, trunk to thigh)", "trunk": "Trunk from vertical",
          "elbow": "Elbow (inside angle)", "shoulder": "Shoulder (upper arm to trunk)", "ankle": "Ankle (shin from vertical)",
          "load_fwd_cm": "Load over the midfoot (cm, + forward)"}
+COM_NAME = "Lifter and load together over the midfoot (cm, + forward; the load is held against the body)"
 
 
 def neutral(body):
@@ -77,6 +78,11 @@ def check_position(m, r, ref, sides=None):
         if k == "load_fwd_cm":
             v = m.get(k)
             if v is None or abs(v) > 100:  # no load measured (bodyweight clips carry a placeholder bar far away)
+                continue
+            if m.get("load_held"):
+                # Load held against the body (decided December 2026): the lifter and load together over the midfoot.
+                c = m["com_fwd_cm"]
+                out.append((COM_NAME, lo <= c <= hi, f"{c:.1f} (load alone {v:.1f})", f"{lo} to {hi}"))
                 continue
             out.append((NAMES[k], lo <= v <= hi, f"{v:.1f}", f"{lo} to {hi}"))
             continue
@@ -138,7 +144,7 @@ def run(only=None):
             for pos, fr in frames.items():
                 m = c.metrics(fr)
                 rows = []
-                if rules and pos in rules:
+                if rules and isinstance(rules.get(pos), dict):
                     rows += check_position(m, position_rules(rules[pos]), refs[body], rules.get("sides"))
                 elif "lumbar" in m:
                     rows += check_position(m, {"spine": "neutral"}, refs[body])

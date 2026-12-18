@@ -40,16 +40,85 @@ Medium. Trunk at liftoff, lockout and bar position are sourced. Start knee, hip 
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Bar over the mid-foot, shin and trunk angles, flat back and lockout are all sagittal."},
+  "camera": {
+    "view": "front three-quarter",
+    "azimuth": 50,
+    "elevation": 10,
+    "why": "From the pure side the near plates covered about a quarter of the figure (the visibility check allows 15). Turned 40 degrees, as for the trap bar."
+  },
   "symmetric": true,
   "middle": false,
-  "muscles": ["glutes", "hamstrings", "quadriceps", "upper back", "forearms"],
-  "start": {"knee": [95, 135], "hip": [45, 85], "trunk": [50, 75], "ankle": [5, 25], "elbow": [170, 180], "spine": "neutral", "load_fwd_cm": [-3, 6]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [170, 180], "spine": "neutral", "load_fwd_cm": [-5, 5]},
+  "muscles": [
+    "glutes",
+    "hamstrings",
+    "quadriceps",
+    "upper back",
+    "forearms"
+  ],
+  "start": {
+    "knee": [
+      95,
+      135
+    ],
+    "hip": [
+      45,
+      85
+    ],
+    "trunk": [
+      50,
+      75
+    ],
+    "ankle": [
+      5,
+      25
+    ],
+    "elbow": [
+      170,
+      180
+    ],
+    "spine": "neutral",
+    "load_fwd_cm": [
+      -3,
+      6
+    ]
+  },
+  "end": {
+    "standing": true,
+    "knee": [
+      170,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "elbow": [
+      170,
+      180
+    ],
+    "spine": "neutral",
+    "load_fwd_cm": [
+      -5,
+      5
+    ]
+  },
   "confidence": "medium",
-  "coach_to_check": ["start knee range 95 to 135", "start hip range 45 to 85", "start ankle (shin) range", "start load_fwd_cm (bar over mid-foot, shins near the bar)"]
+  "coach_to_check": [
+    "start knee range 95 to 135",
+    "start hip range 45 to 85",
+    "start ankle (shin) range",
+    "start load_fwd_cm (bar over mid-foot, shins near the bar)"
+  ]
 }
 ```
+
+## Integration notes
+
+- Camera turned to a front three-quarter (visibility check: plates covered 24% of the figure).
 
 ## Independent review
 

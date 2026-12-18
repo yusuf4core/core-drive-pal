@@ -8111,9 +8111,11 @@ def make_deadlift(c):
          for sd in "lr"}
     OFF = 0.012  # the bar rides this far off the legs
     K_TOP, A_TOP = 7.0, -2.0  # lockout: knees just off straight (the legs never reach full length, so they do not snap)
-    A_LO = 3.0  # shins on the floor: nearly upright (on these bodies the bar over the midfoot is already at the shin)
+    A_LO = 15.0  # shins forward at the floor (sources: 5 to 25), which lets the hips sit lower and opens the hip
     SH_FWD = 0.07  # shoulder joints in front of the bar on the floor
-    PROTRACT = 8.0  # the loaded arms hang long: the shoulder blades slide forward round the ribs
+    TRUNK_LO = 72.0  # trunk from upright on the floor (sources: 50 to 75)
+    PROTRACT = 14.0  # the loaded arms hang long: the shoulder blades slide forward round the ribs
+    DEPRESS = 10.0  # and down (the bar pulls them; the arms hang their full length)
     st = {"grip_x": 0.275 * k, "cloth": 0.0}
 
     def legs(kn, an, lean=0.0):
@@ -8124,6 +8126,7 @@ def make_deadlift(c):
         for sd, sx in (("l", 1), ("r", -1)):
             fwd = Matrix.Rotation(math.radians(sx * PROTRACT * smoothstep(lean, 10.0, 50.0)), 3, rot @ Vector((0, 0, 1)))
             P.set(f"clavicle_{sd}", fwd @ P.follow(f"clavicle_{sd}").to_3x3())
+        depress_shoulders(P, DEPRESS * smoothstep(lean, 10.0, 50.0), back=0.0)
         legs_tracked(c, al, ar, toe_out)
 
     def hand(side, b, dz=0.0):
@@ -8188,13 +8191,18 @@ def make_deadlift(c):
     # Knee bend on the floor: as little as leaves the shoulder joints no more than SH_FWD in front of the bar (the
     # hips as high as that allows).
     def sh_fwd(kn):
+        """Hip angle (trunk to thigh) less HIP_LO: the knee bend that opens the hip to HIP_LO with the arms straight."""
         solve(kn, A_LO, b_floor)
-        return (b_floor.y - shoulders(P).y) - SH_FWD
+        hip, knee, sh = P.head("thigh_l"), P.head("calf_l"), shoulders(P)
+        # On these bodies the arms are about 8 cm short of a real lifter's (shoulder to grip 0.585 m against about
+        # 0.67), so with straight arms the hip cannot open to 45 without the trunk passing horizontal: the knee bend
+        # is the one that leaves the trunk at TRUNK_LO, inside the sources' range, with the hip as open as that allows.
+        return st["lean"] - TRUNK_LO
 
     K_LO = 75.0
     for _ in range(2):
         settle(c, lambda: solve(K_LO, A_LO, b_floor))
-        K_LO = p.bisect(sh_fwd, 40.0, 100.0, iters=12) if sh_fwd(40.0) * sh_fwd(100.0) < 0 else 80.0
+        K_LO = p.bisect(sh_fwd, 40.0, 140.0, iters=12) if sh_fwd(40.0) * sh_fwd(140.0) < 0 else 80.0
     lean_lo = settle(c, lambda: solve(K_LO, A_LO, b_floor))
 
     def path(h):

@@ -14,6 +14,22 @@ LINE_PX = 2.0            # outline width at 1024 px
 SIZE = 1024
 WEBP_SIZE = 512
 MARGIN = 1.08            # the frame is this much wider than the poses together
+FIGURE_SPAN = 1.16       # at least this many body heights across, so the figure is about the same size in every still
+FOCUS_SPAN = 0.62        # the same, framing the upper body for a small movement
+HELD_M = 0.30            # equipment this close to a hand is framed (what the hands hold); the rest may be cropped
+HOLD_M = 0.08            # a hand this close to equipment is holding the load (the visibility check)
+HAIR_VOXEL_M = 0.02     # the hair remeshed this fine, then smoothed: one clean shape, no strands
+HAIR_SMOOTH_ITERS = 16
+HAIR_MIN_ISLAND = 400     # loose hair pieces smaller than this (vertices) are dropped
+LONG_HAIR_M = 0.30        # hair taller than this (a ponytail) is remeshed coarser into one shape
+SHORT_HAIR_VOXEL_M = 0.005
+GARMENT_SMOOTH_ITERS = 6
+GARMENT_OFFSET_M = {"shorts": 0.003, "top": 0.006}   # the top over the shorts, both just off the skin
+VIS_SIZE = 256           # the visibility pass's render size
+VIS_MAX_COVER = 0.15     # equipment may cover at most this much of the figure
+ARROW = HIGHLIGHT       # the direction arrow for a small movement, brand purple
+ARROW_LEN, ARROW_W, ARROW_HEAD, ARROW_GAP = 0.11, 0.008, 0.028, 0.03   # of the image's width
+SMALL_CHANGE = 0.12      # start and end outlines differ by less than this (of the figure): a small movement
 
 # Spec muscle names -> the body's muscle groups (the app's muscle map regions).
 MUSCLES = {
@@ -61,3 +77,9 @@ def highlighted(hexstr, amount=None):
     c = [int(hexstr.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
     h = [int(HIGHLIGHT.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
     return "#" + "".join("%02X" % round(x * (1 - a) + y * a) for x, y in zip(c, h))
+
+
+def rgb_255(h):
+    """#RRGGBB as 0 to 255 (for drawing on the stills)."""
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))

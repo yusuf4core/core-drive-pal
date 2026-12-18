@@ -45,18 +45,111 @@ Medium-high: positions and depth are well sourced; squat bottom angles are stand
 
 ```pose-rules
 {
-  "camera": {"view": "side-oblique", "azimuth": 60, "elevation": 5, "why": "Depth, trunk angle and vertical dumbbell path are sagittal; a 30 degree turn separates the two arms for the lockout."},
+  "camera": {
+    "view": "side-oblique",
+    "azimuth": 60,
+    "elevation": 5,
+    "why": "Depth, trunk angle and vertical dumbbell path are sagittal; a 30 degree turn separates the two arms for the lockout."
+  },
   "symmetric": true,
-  "middle": "Bottom of the front squat, dumbbells on the shoulders: knee 50 to 95, hip 40 to 85, trunk 15 to 45, ankle 20 to 45, neutral spine, heels down",
-  "muscles": ["quadriceps", "glutes", "anterior deltoid", "triceps"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "elbow": [20, 60], "shoulder": [10, 70], "load_fwd_cm": [-5, 10]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "elbow": [165, 180], "shoulder": [160, 180], "load_fwd_cm": [-8, 8]},
+  "middle": {
+    "knee": [
+      50,
+      95
+    ],
+    "hip": [
+      40,
+      85
+    ],
+    "trunk": [
+      15,
+      45
+    ],
+    "ankle": [
+      20,
+      45
+    ],
+    "spine": "neutral"
+  },
+  "muscles": [
+    "quadriceps",
+    "glutes",
+    "anterior deltoid",
+    "triceps"
+  ],
+  "start": {
+    "standing": true,
+    "knee": [
+      170,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "elbow": [
+      20,
+      60
+    ],
+    "shoulder": [
+      10,
+      70
+    ],
+    "load_fwd_cm": [
+      -5,
+      10
+    ]
+  },
+  "end": {
+    "standing": true,
+    "knee": [
+      170,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "elbow": [
+      165,
+      180
+    ],
+    "shoulder": [
+      160,
+      180
+    ],
+    "load_fwd_cm": [
+      -8,
+      8
+    ]
+  },
   "confidence": "medium",
-  "coach_to_check": ["squat bottom angle ranges (sources give depth only as hip crease below knee)", "rack elbow 20 to 60 and shoulder 10 to 70"]
+  "coach_to_check": [
+    "squat bottom angle ranges (sources give depth only as hip crease below knee)",
+    "rack elbow 20 to 60 and shoulder 10 to 70"
+  ],
+  "frames": {
+    "start": 0,
+    "middle": 44,
+    "end": 90
+  }
 }
 ```
+
+## Integration notes
+
+- Three stills (Yusuf, December 2026): standing with the dumbbells at the shoulders, the bottom of the squat, and the dumbbells overhead at lockout. The middle rules are the spec's own bottom-position words as ranges.
+- Three stills (Yusuf, December 2026): standing with the dumbbells at the shoulders, the bottom of the squat, and the dumbbells overhead at lockout.
 
 ## Independent review
 

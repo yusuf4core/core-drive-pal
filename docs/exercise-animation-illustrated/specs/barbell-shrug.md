@@ -44,18 +44,86 @@ Medium. Position and cues are consistent across sources. The load_fwd_cm range i
 
 ```pose-rules
 {
-  "camera": {"view": "front three-quarter", "azimuth": 30, "elevation": 5, "why": "Shows the shoulders rising towards the ears, with straight arms and upright trunk still visible."},
+  "camera": {
+    "view": "back three-quarter, upper body",
+    "azimuth": 150,
+    "elevation": 5,
+    "focus": "upper",
+    "arrow": "up",
+    "why": "A small movement: from the whole figure the shoulders rise too little to see. Framed from the hips up, with a direction arrow on the end still. From behind, as the trapezius (the only muscle) is on the back: from the front only the shirt's shoulder seam covers it."
+  },
   "symmetric": true,
   "middle": false,
-  "muscles": ["trapezius"],
-  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "elbow": [170, 180], "shoulder": [0, 15], "load_fwd_cm": [-3, 10]},
-  "end": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "elbow": [170, 180], "shoulder": [0, 15], "load_fwd_cm": [-3, 10]},
+  "muscles": [
+    "trapezius"
+  ],
+  "start": {
+    "standing": true,
+    "knee": [
+      165,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "elbow": [
+      170,
+      180
+    ],
+    "shoulder": [
+      0,
+      15
+    ],
+    "load_fwd_cm": [
+      -3,
+      10
+    ]
+  },
+  "end": {
+    "standing": true,
+    "knee": [
+      165,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "elbow": [
+      170,
+      180
+    ],
+    "shoulder": [
+      0,
+      15
+    ],
+    "load_fwd_cm": [
+      -3,
+      10
+    ]
+  },
   "confidence": "medium",
-  "coach_to_check": ["knee lower limit 165 (ACE soft knees versus house rule 170)", "load_fwd_cm -3 to 10 (bar against the front of the thighs)"]
+  "coach_to_check": [
+    "knee lower limit 165 (ACE soft knees versus house rule 170)",
+    "load_fwd_cm -3 to 10 (bar against the front of the thighs)"
+  ]
 }
 ```
+
+## Integration notes
+
+- Closer camera and a direction arrow (Yusuf, December 2026: small movements).
 
 ## Independent review
 

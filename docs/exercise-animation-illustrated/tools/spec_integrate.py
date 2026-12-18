@@ -48,6 +48,23 @@ CHANGES = {
                                         "lunge out to the side (FAIL)."}},
                      "Camera moved after the independent review (FAIL: rear leg not seen crossing behind)."),
     "sissy-squat": ({"symmetric": "legs"}, "One hand holds the support, so only the legs are checked as a pair."),
+    "thruster-db": ({"frames": {"start": 0, "middle": 44, "end": 90},
+                     "middle": {"knee": [50, 95], "hip": [40, 85], "trunk": [15, 45], "ankle": [20, 45],
+                                "spine": "neutral"}},
+                    "Three stills (Yusuf, December 2026): standing with the dumbbells at the shoulders, the bottom of "
+                    "the squat, and the dumbbells overhead at lockout. The middle rules are the spec's own bottom-position words as "
+                    "ranges."),
+    "barbell-shrug": ({"camera": {"view": "back three-quarter, upper body", "azimuth": 150, "elevation": 5, "focus": "upper",
+                                  "arrow": "up",
+                                  "why": "A small movement: from the whole figure the shoulders rise too little to see. "
+                                         "Framed from the hips up, with a direction arrow on the end still. From behind, "
+                                         "as the trapezius (the only muscle) is on the back: from the front only the "
+                                         "shirt's shoulder seam covers it."}},
+                      "Closer camera and a direction arrow (Yusuf, December 2026: small movements)."),
+    "deadlift": ({"camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 10,
+                             "why": "From the pure side the near plates covered about a quarter of the figure (the "
+                                    "visibility check allows 15). Turned 40 degrees, as for the trap bar."}},
+                 "Camera turned to a front three-quarter (visibility check: plates covered 24% of the figure)."),
 }
 
 
