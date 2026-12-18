@@ -37,6 +37,9 @@ const BLOCKED: Record<string, string> = {
 };
 // Exercises not animated yet because what to show is Yusuf's call, not a rule's.
 const HELD: Record<string, string> = {
+  "conditioning-round":
+    "held: cardio entry. The app’s cue says to use a bike, rower, rope or shuttles, so there is no single movement to " +
+    "draw. Needs the same decision as the other cardio entries: what, if anything, to show.",
   "towel-door-row":
     "held: safety query. Guides disagree on the anchor: StrengthLog says any secure object, including a door; " +
     "others warn the door or handle can break and say never to anchor to a door, handle or hinge. Needs a decision " +
