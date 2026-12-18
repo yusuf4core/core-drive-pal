@@ -960,6 +960,26 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from Peloton and Sweat: top of the back foot on a chair seat at knee height or lower,
+    # the front foot out far enough to keep its heel down, back knee to just off the floor, front thigh about level,
+    # chest up with a small lean, front knee over the toes, slow lowering.
+    R["chair-split-squat"] = [
+        key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 12),
+        peak("Front knee well bent at the bottom", lambda x: A(x, "knee_l"), 100, 135),
+        key("Front leg nearly straight at the top: knee", "top", lambda x: A(x, "knee_l"), 0, 15),
+        every("Chest up, a small forward lean at most", lambda x: A(x, "trunk"), -2, 20),
+        key("Front knee in line with the toes at the bottom (° from the foot line, seen from above)", "bottom",
+            lambda x: A(x, "knee_track_l"), 0, 12),
+        moved("Front foot flat and planted: ankle, ball and heel drift (cm)", ["ankle_l", "ball_l", "heel_l"], 0.3),
+        moved("Back foot stays on the chair: ankle and ball drift (cm)", ["ankle_r", "ball_r"], 0.3),
+        every("Top of the back foot rests on the seat (cm gap)", lambda x: X(x, "rear_foot_bench_cm"), -0.6, 1.0),
+        key("Seat at knee height or lower (seat top / standing knee height)", "top",
+            lambda x: X(x, "bench_top") / X(x, "knee_stand"), 0.6, 1.05),
+        every("Feet about hip width (ankle width / shoulder joint width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / 2 / META["shoulder_x"], 0.4, 0.9),
+        every("Hands hang clear of the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        slower_down,
+    ]
     # Written 18 December 2026 from StrengthLog and BarBend: face down, knees in line with the machine's pivot, the
     # roller on the backs of the shins above the Achilles with the legs straight against it, hands on the handles;
     # curl until the shins are at least at a right angle to the thighs, hips pressed into the pad, lower slowly.

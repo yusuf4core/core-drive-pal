@@ -82,7 +82,8 @@
   "db-pullover": "db-pullover",
   "reverse-lunge": "reverse-lunge",
   "sliding-leg-curl": "sliding-leg-curl",
-  "lying-leg-curl": "lying-leg-curl"
+  "lying-leg-curl": "lying-leg-curl",
+  "chair-split-squat": "chair-split-squat"
  },
  "back-squat": {
   "gluteal": 1,
@@ -401,5 +402,10 @@
  "lying-leg-curl": {
   "hamstring": 1,
   "calves": 0.5
+ },
+ "chair-split-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5
  }
 }

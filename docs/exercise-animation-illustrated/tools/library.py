@@ -1273,6 +1273,21 @@ def make_forward_lunge(c):
     return pose, extra, 0.014
 
 
+def hand_body_gap(pts, cats):
+    """The least distance in metres from either hand to the legs or trunk (hands hanging by the sides)."""
+    out = 9.0
+    for sgn in (1, -1):
+        h = pts[(cats == "hand") & (pts[:, 0] * sgn > 0)]
+        if not len(h):
+            continue
+        lo, hi = h.min(0) - 0.05, h.max(0) + 0.05
+        b = pts[np.isin(cats, ["leg", "trunk"]) & np.all((pts >= lo) & (pts <= hi), axis=1)]
+        if len(b):
+            d = np.sqrt(((h[::2, None, :] - b[None, ::2, :]) ** 2).sum(-1)).min()
+            out = min(out, float(d))
+    return out
+
+
 def hang_arms(c, out=0.055, bend=0.975):
     """Arms hanging by the sides under gravity, hands relaxed."""
     P, B = c.P, c.B
@@ -4807,7 +4822,36 @@ SPLIT_STEPS = [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0),
                ("top", 0.5, "hold", 0.0)]
 
 
-def make_split_squat(c):
+CHAIR_SPLIT_STEPS = [("descent", 2.2, "eccentric", 1.0), ("bottom", 0.8, "hold", 1.0), ("ascent", 1.0, "concentric", 0.0),
+                     ("top", 0.4, "hold", 0.0)]
+
+
+def make_chair(y0, top, depth=0.44, width=0.42, thick=0.04, back=0.42):
+    """A plain kitchen chair: the seat from y0 back to y0 + depth with its top at `top`, four legs, and its back rising
+    from the far edge, so the seat faces the person in front of it."""
+    yc = y0 + depth / 2
+    box("chair_seat", (width, depth, thick), (0, yc, top - thick / 2), "pad")
+    lz = top - thick
+    for k, sx in enumerate((1, -1)):
+        for i, y in enumerate((y0 + 0.03, y0 + depth - 0.03)):
+            box(f"chair_leg{k}{i}", (0.035, 0.035, lz), (sx * (width / 2 - 0.03), y, lz / 2), "frame")
+        box(f"chair_upright{k}", (0.035, 0.035, back), (sx * (width / 2 - 0.03), y0 + depth - 0.03, top + back / 2),
+            "frame")
+    box("chair_back", (width - 0.02, 0.03, 0.16), (0, y0 + depth - 0.03, top + back - 0.10), "pad")
+    box("chair_rail", (width - 0.06, 0.025, 0.04), (0, y0 + depth - 0.03, top + 0.12), "frame")
+
+
+def make_chair_split_squat(c):
+    """Bodyweight rear-foot-elevated split squat on a chair (Peloton, Sweat): the top of the back foot on a sturdy
+    chair seat about knee height or lower (both), standing facing away from it (Sweat), the front foot far enough out
+    to lower with its heel down (Sweat) and the back shin near level (Peloton). Lower until the back knee hovers just
+    off the floor (Peloton), the front thigh about level (Sweat), chest up (both) with a small forward lean (Sweat),
+    the front knee in line with the toes (both), then push up through the front foot. Slow down (Peloton: three
+    counts down, a pause, one count up)."""
+    return make_split_squat(c, chair=True)
+
+
+def make_split_squat(c, chair=False):
     """Dumbbell Bulgarian split squat (StrengthLog, BarBend): a dumbbell in each hand by the sides. The back foot rests
     on a bench about knee height, top of the foot down (StrengthLog); the front foot about one long step ahead of it,
     the feet about hip width (StrengthLog). Lower straight down until the back knee is just off the floor
@@ -4819,9 +4863,10 @@ def make_split_squat(c):
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
-    for s in "lr":
-        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
-    held = held_fingers(c, r)
+    if not chair:
+        for s in "lr":
+            c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+        held = held_fingers(c, r)
     L = leg_len(P, "r", 178.0)
     rz = p.rot_z(ms.rest_yaw(P, "r"))  # the right foot's own yaw, as -(-1) * rest_yaw in toe_stance
     st = {"A": Vector((-fx, 0.7, 0.55)), "H1": Vector((0, 0.1, 0.5)), "H0": Vector((0, 0.1, 0.9)), "out": 0.06}
@@ -4847,6 +4892,9 @@ def make_split_squat(c):
         rear_foot()
 
     def arms():
+        if chair:  # no weights: the arms hang by the sides
+            hang_arms(c, out=st["out"])
+            return None
         M = {}
         for side, sx in (("l", 1), ("r", -1)):
             S = P.head(f"upperarm_{side}")
@@ -4881,6 +4929,8 @@ def make_split_squat(c):
         legs(u)
         M = settle(c, arms)
         pts, cats, kinds = points(c)
+        if chair:
+            return hand_body_gap(pts, cats)
         return min(dumbbell_gaps(M[s], pts, cats, r, head_r, head_l, reach_in)[1] for s in "lr")
     for _ in range(12):
         if min(gap(0.0), gap(0.5), gap(1.0)) >= 0.015:
@@ -4901,7 +4951,10 @@ def make_split_squat(c):
         band = q[(qc == "leg") & (q[:, 0] < 0) & (q[:, 2] > top - 0.08) & (q[:, 2] < top + 0.005)]
         if len(band):
             edge = max(edge, float(band[:, 1].max()) + 0.012)
-    make_bench(edge, fy + 0.75, top)
+    if chair:
+        make_chair(edge, top)
+    else:
+        make_bench(edge, fy + 0.75, top)
     print("SPLIT front knee %.0f at the bottom, back ankle %.2f m behind, bench top %.3f (front foot %.2f m from it), "
           "hips %.3f to %.3f, dumbbells %.3f out" % (KB, st["A"].y, top, fy - 0.08 - (a0.y + 0.15), st["H0"].z,
                                                      st["H1"].z, st["out"]))
@@ -4909,21 +4962,24 @@ def make_split_squat(c):
     def pose(u, f=None):
         legs(u)
         M = arms()
+        if chair:
+            return {"props": {}, "M": None}
         return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M}
 
     def extra(info, pts, cats, kinds):
         M = info["M"]
         sel = kinds != "eyes"
-        both = [dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in) for s in "lr"]
+        both = ([dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in) for s in "lr"] if M
+                else [(0.0, hand_body_gap(pts, cats))])
         k = B.rig.matrix_world @ B.rig.pose.bones["calf_r"].head
         near = (cats == "leg") & (np.linalg.norm(pts - np.array(k), axis=1) < 0.09) & (pts[:, 2] < k.z + 0.02)
         foot = pts[(cats == "foot") & (pts[:, 0] < 0) & (pts[:, 1] > fy - 0.02)]
         dbz = min(float(np.array([(M[s] @ Vector((sx * (reach_in - head_l / 2), 0, 0))).z for sx in (1, -1)]).min())
-                  for s in "lr")
+                  for s in "lr") if M else 9.0
         return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
                 "rear_knee_cm": float(pts[near, 2].min()) * 100 if near.any() else 99.0,
                 "rear_foot_bench_cm": (float(foot[:, 2].min()) - top) * 100 if len(foot) else 99.0,
-                "db_floor_cm": (dbz - head_r) * 100, "bench_top": top}
+                "db_floor_cm": (dbz - head_r) * 100, "bench_top": top, "knee_stand": c.ankle_z["l"] + B.shank}
 
     return pose, extra, r
 
@@ -7244,6 +7300,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "chair-split-squat": {
+        "make": make_chair_split_squat,
+        "steps": CHAIR_SPLIT_STEPS,
+        "camera": (60, 8, 4.4, 50), "target": (0, 0.3, 0.7), "poster": 0.55,
     },
     "split-squat": {
         "make": make_split_squat,
