@@ -177,6 +177,16 @@ bunx expo install <package>
 - Week starts on (Units and formats): `packages/core/src/week-start.ts`. A Sunday start runs the Train week, plan days and
   weekly totals Sunday to Saturday; sessions keep their weekdays, and `planWeek` and leagues stay Monday-based. The day
   it last changed is kept with the units (`weekStartSince`), so a switch mid-week counts the boundary Sunday once.
+- AI coach and AI logging: rules in `packages/core/src/coach.ts` (cap, consent, safety, plan changes) and `ai-logging.ts`
+  (matching to the food database), the model's instructions in `coach-prompt.ts`, calls in `packages/api/src/coach.ts`,
+  screens `src/app/coach` and `src/app/log/describe.tsx`. Only the `coach` edge function talks to OpenAI (secret
+  `OPENAI_API_KEY`, model `OPENAI_COACH_MODEL`, default gpt-4.1-mini). 10 uses a day per member across coach, describe
+  and photo (UK date, `claim_ai_use`), 4 a minute, never an upgrade prompt. Off until the member agrees (`consents`
+  kind `ai_coach`, Profile > Privacy and safety). Sends only what the question needs: never Strava, other members, names
+  or photos of them. Every reply passes `replyBreaks` and moderation before it shows; under 18s get no cutting advice,
+  max lifts or sessions over 60 minutes. Calories and macros always come from the database. Plan changes only on Apply.
+  Test accounts get a fake OpenAI (`supabase/functions/coach/openai.ts`). Speak is `src/lib/speech.ts`
+  (expo-speech-recognition, a native module). Wording for legal review: `docs/legal-review.md`.
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings

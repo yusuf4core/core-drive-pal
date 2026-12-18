@@ -371,5 +371,19 @@
     "noSuchReport": "No such report.",
     "keepItUnder": "Keep it under {{max}} characters.",
     "exportFailed": "Could not export your data. Try again."
+  },
+  "coach": {
+    "unavailable": "The coach can’t answer right now. Try again in a minute. This one didn’t count.",
+    "writeSomething": "Write something first.",
+    "tooLong": "Keep it under {{max}} characters.",
+    "noConsent": "Turn on AI in Privacy and safety first.",
+    "photoTooBig": "That photo is too big. Try again.",
+    "photoUnreadable": "That photo couldn’t be read. Try another.",
+    "photoNotFood": "That photo can’t be used. Try one of just your food.",
+    "offline": "You’re offline. The coach needs a connection.",
+    "notSaved": "That didn’t save. Check your connection and try again.",
+    "speechUnavailable": "Talking isn’t available on this phone. Type it instead.",
+    "speechDenied": "4Core can’t use the microphone. You can allow it in your phone’s settings, or type instead.",
+    "speechFailed": "That didn’t come through. Try again, or type it."
   }
 }

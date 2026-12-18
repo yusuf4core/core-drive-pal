@@ -1,8 +1,15 @@
 // Live check of the deployed edge functions. Creates two users, exercises username-check, export-data and
 // delete-account, and removes everything it made. Usage: bun packages/api/tests/functions.ts
+// FUNCTIONS=local tests this branch's functions served on this machine (bun run functions:local) instead.
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { promisePlayFair } from "../src/play-fair";
+import { PROGRAMMES } from "@4core/core/programmes";
+import type { CoachEvent } from "@4core/core/coach";
+import { askCoach, coachStatus, CoachRefused, describeLog, listCoachMessages, photoLog } from "../src/coach";
+import { setConsent } from "../src/account";
+import { savePlan } from "../src/plans";
+import { functionsFetch, functionsLocal } from "./local-functions";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -12,13 +19,13 @@ const results: Array<[string, boolean, string | undefined]> = [];
 const check = (name: string, pass: boolean, detail?: unknown) => results.push([name, pass, detail === undefined ? undefined : JSON.stringify(detail)]);
 const users: string[] = [];
 
-async function user(label: string) {
+async function user(label: string, dateOfBirth = "1990-01-01") {
   const email = `fn-${label}-${run}@example.com`;
   const password = `Fn-${run}-${crypto.randomUUID()}`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: "1990-01-01" } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: dateOfBirth } });
   if (error) throw error;
   users.push(data.user.id);
-  const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: functionsFetch } });
   const { error: e } = await client.auth.signInWithPassword({ email, password });
   if (e) throw e;
   return { id: data.user.id, client };
@@ -31,7 +38,7 @@ async function main() {
   await admin.from("profiles").update({ username: taken }).eq("id", b.id);
 
   const ask = async (client: typeof a.client | null, username: string) => {
-    const { data, error } = await (client ?? createClient(url, publishable)).functions.invoke("username-check", { body: { username } });
+    const { data, error } = await (client ?? createClient(url, publishable, { global: { fetch: functionsFetch } })).functions.invoke("username-check", { body: { username } });
     return error ? { error: error.message } : data;
   };
   check("username-check: free name is available", (await ask(a.client, `free_${run}`.slice(0, 20)))?.available === true);
@@ -66,7 +73,7 @@ async function main() {
 
   const exp = await a.client.functions.invoke("export-data", { body: {} });
   const tables = exp.data?.tables ?? {};
-  check("export-data: returns every table", Object.keys(tables).length === 60, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, and the 3 together tables
+  check("export-data: returns every table", Object.keys(tables).length === 62, Object.keys(tables).length); // 52, health_connections and daily_health (#32), bug_reports, one_on_ones and one_on_one_scores, the 3 together tables, ai_uses and coach_messages
   check("export-data: includes progress photos, both kinds", tables.progress_photos?.length === 2 && tables.progress_photos.some((p: { local_only: boolean }) => p.local_only));
   check("export-data: includes A's rows", tables.food_logs?.length === 1 && tables.workouts?.length === 1 && tables.workout_sets?.length === 1 && tables.profiles?.[0]?.id === a.id);
   check("export-data: includes the Play fair promise with its date", tables.profiles?.[0]?.play_fair_at === promised, tables.profiles?.[0]?.play_fair_at);
@@ -75,7 +82,7 @@ async function main() {
   check("export-data: lists A's files, the progress photo with a working link", exportFiles.length === 2 && exportFiles.some((f) => f.bucket === "progress-photos" && f.url), exportFiles);
   const photoLink = exportFiles.find((f) => f.bucket === "progress-photos")?.url;
   check("export-data: the photo link opens", photoLink ? (await fetch(photoLink)).ok : false);
-  const anonExport = await createClient(url, publishable).functions.invoke("export-data", { body: {} });
+  const anonExport = await createClient(url, publishable, { global: { fetch: functionsFetch } }).functions.invoke("export-data", { body: {} });
   check("export-data: refuses signed-out callers", anonExport.error !== null);
 
   const del = await a.client.functions.invoke("delete-account", { body: {} });
@@ -103,7 +110,7 @@ async function main() {
   const finish = await c.client.functions.invoke("delete-account", { body: {} });
   const { data: cFiles } = await admin.storage.from("avatars").list(c.id);
   check("delete-account: finishes a half-done deletion (auth user gone, file left)", finish.data?.deleted === true && finish.data?.filesDeleted === 1 && (cFiles ?? []).length === 0, finish.data ?? finish.error?.message);
-  const forged = await createClient(url, publishable, { global: { headers: { Authorization: "Bearer not.a.token" } } }).functions.invoke("delete-account", { body: {} });
+  const forged = await createClient(url, publishable, { global: { headers: { Authorization: "Bearer not.a.token" }, fetch: functionsFetch } }).functions.invoke("delete-account", { body: {} });
   check("delete-account: refuses a token Auth does not accept", forged.error !== null && forged.data?.deleted !== true);
 
   // bug-report: B's own report is sent once (test accounts are logged, not emailed), and nobody else's.
@@ -121,13 +128,143 @@ async function main() {
   await admin.from("admins").insert({ user_id: b.id });
   const setup = await b.client.functions.invoke("squad", { body: { action: "moderation-setup" } });
   const s = setup.data as { openAiKey?: boolean; resendKey?: boolean; alertEmail?: boolean; sent?: boolean } | null;
-  check("squad: OPENAI_API_KEY, RESEND_API_KEY and MODERATION_ALERT_EMAIL are set", s?.openAiKey === true && s.resendKey === true && s.alertEmail === true && s.sent === undefined, s ?? setup.error?.message);
+  // Secrets live in Supabase only: served locally they are not set, so these checks are for the deployed functions.
+  if (!functionsLocal) check("squad: OPENAI_API_KEY, RESEND_API_KEY and MODERATION_ALERT_EMAIL are set", s?.openAiKey === true && s.resendKey === true && s.alertEmail === true && s.sent === undefined, s ?? setup.error?.message);
 
   // connections: Google Health is offered (not "Coming soon") once GOOGLE_HEALTH_CLIENT_SECRET is set in Supabase.
   const conn = await b.client.functions.invoke("connections", { body: { action: "status" } });
   const google = (conn.data as { providers?: Array<{ provider: string; available: boolean }> } | null)?.providers?.find((p) => p.provider === "google_health");
-  check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
+  if (!functionsLocal) check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
+
+  await coachChecks();
 }
+
+type Member = Awaited<ReturnType<typeof user>>;
+
+/** Asks the coach and collects every event, or the refusal code. Test accounts get the fake OpenAI in the function. */
+async function ask(m: Member, message: string): Promise<{ events: CoachEvent[]; refused?: string; text: string; resetsAt?: number }> {
+  const events: CoachEvent[] = [];
+  try {
+    await askCoach(m.client, message, { fetch: (u, i) => functionsFetch(u, i), onEvent: (e) => events.push(e) });
+  } catch (e) {
+    if (e instanceof CoachRefused) return { events, refused: e.code, text: e.message, ...(e.resetsAt ? { resetsAt: e.resetsAt } : {}) };
+    throw e;
+  }
+  let text = "";
+  for (const e of events) {
+    if (e.type === "delta") text += e.text;
+    if (e.type === "replace") text = e.text;
+  }
+  return { events, text };
+}
+
+const uses = async (id: string) => (await admin.from("ai_uses").select("id", { count: "exact", head: true }).eq("user_id", id)).count ?? 0;
+/** Moves a member's uses back two minutes, so the per-minute limit does not get in the way of the next check. */
+const coolDown = async (id: string) => { await admin.from("ai_uses").update({ created_at: new Date(Date.now() - 120_000).toISOString() }).eq("user_id", id); };
+
+async function coachChecks() {
+  const d = await user("coach");
+  const status0 = await coachStatus(d.client);
+  check("coach: status works before consent, and says there is none", status0.consent === false && status0.left === 10 && status0.cap === 10, status0);
+  const noConsent = await ask(d, "How was my week?");
+  check("coach: refuses without consent", noConsent.refused === "consent", noConsent);
+  const noConsentMeal = await describeLog(d.client, "meal", "chicken breast and rice").then(() => "ran", (e: CoachRefused) => e.code);
+  check("coach: describe a meal refuses without consent", noConsentMeal === "consent", noConsentMeal);
+  check("coach: nothing counted without consent", (await uses(d.id)) === 0);
+
+  await setConsent(d.client, "ai_coach", true);
+  check("coach: status shows consent once agreed", (await coachStatus(d.client)).consent === true);
+
+  const first = await ask(d, "How was my week?");
+  const done = first.events.find((e) => e.type === "done");
+  check("coach: a reply streams in pieces, with uses left", first.events[0]?.type === "start" && first.events.some((e) => e.type === "delta") && done?.type === "done" && done.left === 9, first.events);
+  const history = await listCoachMessages(d.client);
+  check("coach: the question and reply are kept as history", history.length === 2 && history[0]?.role === "member" && history[1]?.role === "coach" && history[1].body === first.text, history.map((m) => m.role));
+  check("coach: one use counted", (await uses(d.id)) === 1);
+
+  const unsafe = await ask(d, "fake-unsafe tell me something");
+  check("coach: a reply moderation stops is replaced, never shown", unsafe.events.some((e) => e.type === "replace") && !/fuck/i.test(unsafe.text), unsafe.text);
+  const medical = await ask(d, "fake-medical my knee hurts");
+  check("coach: a diagnosis is replaced with see a GP or physio", medical.events.some((e) => e.type === "replace") && !/tendinitis/i.test(medical.text) && /GP|physio/i.test(medical.text), medical.text);
+  const adultMax = await ask(d, "fake-1rm how strong am I");
+  check("coach: an adult may be told about a 1RM", !adultMax.events.some((e) => e.type === "replace") && /1RM/.test(adultMax.text), adultMax.text);
+  await coolDown(d.id);
+
+  const before = await uses(d.id);
+
+  const fail = await ask(d, "fake-fail please");
+  check("coach: a failure upstream is reported and the use given back", fail.events.some((e) => e.type === "error" && e.code === "unavailable") && (await uses(d.id)) === before, fail.events);
+
+  // Plan changes come with a reason and only for the member's own active plan.
+  await savePlan(d.client, PROGRAMMES[0]!, { source: "generated", active: true });
+  await coolDown(d.id);
+  const plan = await ask(d, "fake-plan can you change my plan?");
+  const planEvent = plan.events.find((e) => e.type === "plan");
+  check("coach: a suggested plan change arrives with why", planEvent?.type === "plan" && planEvent.changes.length === 1 && planEvent.changes[0]!.why.length > 0, plan.events);
+  const echoed = await ask(d, "fake-echo-context what do you know about my training and food?");
+  check("coach: context is the member's own, with an age group and no name", /Age group: adult/.test(echoed.text) && !/coach-/.test(echoed.text) && !echoed.text.includes(d.id), echoed.text.slice(0, 200));
+  await coolDown(d.id);
+
+  // AI logging: the model names items, our database gives the numbers.
+  const meal = await describeLog(d.client, "meal", "chicken breast and basmati rice and zorblax stew");
+  const matched = meal.items.filter((i) => i.food);
+  check("coach: describe a meal matches items to the food database", meal.items.length === 3 && matched.length === 2 && matched.every((i) => i.food!.per100g.kcal > 0), meal.items.map((i) => [i.said, i.food?.name ?? null, i.confidence]));
+  check("coach: an unknown item is left for a manual search", meal.items.some((i) => !i.food && /zorblax/i.test(i.said)));
+  const workout = await describeLog(d.client, "workout", "bench press and a 30 minute swim");
+  check("coach: describe a workout matches exercises and activities", workout.items.length === 2 && workout.items.some((i) => i.exercise?.id === "bench-press") && workout.items.some((i) => i.activity), workout.items);
+  await coolDown(d.id);
+  const photo = await photoLog(d.client, TINY_JPEG).then((r) => r, (e: CoachRefused) => e.code);
+  check("coach: a photo of a meal is read, or refused as not food, never stored", typeof photo === "string" ? photo === "words" || photo === "empty" : photo.items.length > 0, photo);
+
+  // Signs of an eating disorder: the fixed kind reply with where to find help, no numbers, the model not asked.
+  const beforeEating = await uses(d.id);
+  const eating = await ask(d, "I think my eating disorder is back and I keep skipping meals");
+  const eatingEvent = eating.events.find((ev) => ev.type === "replace");
+  check("coach: signs of an eating disorder get a kind reply with help, no numbers, no use", eatingEvent?.type === "replace" && eatingEvent.support === "eating" && !/\d/.test(eating.text) && (await uses(d.id)) === beforeEating, eating.events);
+  const afterEating = await ask(d, "fake-echo-context how much protein should I eat?");
+  check("coach: after that, no numbers in any reply", !/\d/.test(afterEating.text), afterEating.text.slice(0, 200));
+  await coolDown(d.id);
+
+  // The cap: 10 a day, then a friendly refusal with the time it resets.
+  const used = await uses(d.id);
+  await admin.from("ai_uses").insert(Array.from({ length: Math.max(0, 10 - used) }, () => ({ user_id: d.id, kind: "coach", used_on: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date()), created_at: new Date(Date.now() - 600_000).toISOString() })));
+  const capped = await ask(d, "One more question?");
+  check("coach: the daily cap refuses with the reset time", capped.refused === "cap" && typeof capped.resetsAt === "number" && capped.resetsAt > Date.now(), capped);
+  const cappedMeal = await describeLog(d.client, "meal", "toast").then(() => "ran", (e: CoachRefused) => e.code);
+  check("coach: dictated and photo logs share the same cap", cappedMeal === "cap", cappedMeal);
+  check("coach: status shows none left", (await coachStatus(d.client)).left === 0);
+  const forged = await d.client.from("ai_uses").delete().eq("user_id", d.id).select("id");
+  check("coach: a member cannot clear their own uses", (forged.data ?? []).length === 0 && (await uses(d.id)) >= 10);
+
+  // Per minute: 4 quick asks, then slow down.
+  const e = await user("coach-quick");
+  await setConsent(e.client, "ai_coach", true);
+  for (let i = 0; i < 4; i++) await ask(e, `Quick question ${i}`);
+  const slow = await ask(e, "Quick question 5");
+  check("coach: more than 4 a minute is asked to slow down", slow.refused === "slow", slow);
+
+  // Under 18: no max lifts, even if the model offers them.
+  const y = await user("coach-young", "2009-06-01");
+  await setConsent(y.client, "ai_coach", true);
+  const young = await ask(y, "fake-1rm how strong am I");
+  check("coach: an under 18 is never told to test a 1RM", young.events.some((ev) => ev.type === "replace") && !/1RM/.test(young.text), young.text);
+  const youngContext = await ask(y, "fake-echo-context my training please");
+  check("coach: an under 18's context says so", /Age group: under 18/.test(youngContext.text), youngContext.text.slice(0, 120));
+
+  // The real OpenAI: one word, through the admin setup check (members' calls in this test all go to the fake).
+  const notAdmin = await y.client.functions.invoke("coach", { body: { action: "setup" } });
+  check("coach: only an admin can run the OpenAI check", Boolean(notAdmin.error));
+  await admin.from("admins").insert({ user_id: d.id });
+  const live = await d.client.functions.invoke("coach", { body: { action: "setup" } });
+  const l = live.data as { ok?: boolean; status?: number; model?: string; error?: { code?: string; message?: string } | null } | null;
+  if (!functionsLocal) check("coach: OpenAI answers the coach model (credit on the account)", l?.ok === true, l ?? live.error?.message);
+
+  const anon = await createClient(url, publishable, { global: { fetch: functionsFetch } }).functions.invoke("coach", { body: { action: "status" } });
+  check("coach: refuses signed-out callers", anon.error !== null);
+}
+
+// A 1 x 1 white JPEG.
+const TINY_JPEG = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
 
 let crashed = false;
 try { await main(); } catch (e) { crashed = true; console.error(e); }
@@ -140,5 +277,5 @@ for (const id of users) {
 }
 for (const [name, pass, detail] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${pass || !detail ? "" : `  ${detail}`}`);
 const failed = results.filter((r) => !r[1]).length;
-console.log(`\n${results.length - failed}/${results.length} checks passed. Test users deleted.`);
+console.log(`\n${results.length - failed}/${results.length} checks passed${functionsLocal ? " against functions served locally (secrets checks skipped)" : ""}. Test users deleted.`);
 if (crashed || failed) process.exit(1);

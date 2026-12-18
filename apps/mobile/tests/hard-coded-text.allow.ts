@@ -9,6 +9,7 @@ export const ALLOWED_FILES: Record<string, string> = {
   "packages/core/src/social.ts": "Demo friends and posts for the design previews, never shown to members.",
   "packages/core/src/music-playlists.ts": "Names of real playlists on Spotify and Apple Music, which stay as their owners named them.",
   "packages/api/src/database.types.ts": "Generated from the database: enum values are codes.",
+  "packages/core/src/coach-prompt.ts": "Instructions to the AI model, never shown to members.",
   "packages/api/src/email-templates.ts": "Font stacks in the email’s CSS. The words are in emails.json.",
   "apps/mobile/src/components/music/AppIcon.tsx": "SVG paths.",
 };
@@ -25,6 +26,8 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   { file: "packages/core/src/cardio-entry.ts", text: "Run, Walk, Cycle, Row, Intervals, Other", why: "Activity codes, used in ids." },
   { file: "packages/core/src/exercise-names.ts", text: "Arnold, Bulgarian, Copenhagen", why: "Proper nouns kept in capitals when exercise names are put in sentence case." },
   { file: "apps/mobile/src/lib/health-connect.ts", text: "ExerciseSession, Distance, TotalCaloriesBurned", why: "Health Connect record types." },
+  { file: "packages/core/src/coach.ts", text: "(?:boost|boosts|improve", why: "Words the coach's health-claims check looks for in a reply, never shown." },
+  { file: "packages/api/src/coach.ts", text: "Bearer", why: "The HTTP Authorization scheme." },
   { file: "packages/core/src/data.ts", text: "The Citrus One", why: "Product names, the same in every country." },
   { file: "packages/core/src/data.ts", text: "The Berry One", why: "Product names, the same in every country." },
   { file: "packages/core/src/data.ts", text: "The Tropical One", why: "Product names, the same in every country." },

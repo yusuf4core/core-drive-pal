@@ -4,6 +4,9 @@ import { ANALYTICS_CONSENT, analyticsAllowed, analyticsOffered, type AgeBand } f
 import { FIND_ME_OPTIONS } from "@4core/core/squad";
 import { router } from "expo-router";
 import { Alert, Linking } from "react-native";
+import { AI_CONSENT_COPY } from "@4core/core/coach";
+import { formatDate } from "@4core/core/i18n";
+import { useAiConsent, useSetAiConsent } from "@/data/coach";
 import { useConsents, useSetConsent } from "@/data/consents";
 import { useIsAdmin } from "@/data/moderation";
 import { useProfile } from "@/data/queries";
@@ -30,6 +33,16 @@ export default function PrivacyScreen() {
   const notSaved = () => toast(t("errors:settings.privacy.thatDidnTSaveCheck"), "error");
   const marketing = useSetConsent("marketing");
   const analytics = useSetConsent("analytics");
+  const ai = useAiConsent().data;
+  const setAi = useSetAiConsent();
+  // Turning AI on goes through the screen that says what is sent; turning it off asks first, then stops at once.
+  const toggleAi = (on: boolean) => {
+    if (on) return router.push("/coach/consent");
+    Alert.alert(t("coach:consent.turnOffTitle"), t("coach:consent.turnOffBody"), [
+      { text: t("coach:consent.notNow"), style: "cancel" },
+      { text: t("coach:consent.turnOff"), style: "destructive", onPress: () => setAi.mutate(false, { onError: notSaved }) },
+    ]);
+  };
   // Usage analytics is for adults only: under 18s never see the switch.
   const showAnalytics = analyticsOffered((useProfile().data?.age_band ?? null) as AgeBand | null);
 
@@ -114,6 +127,11 @@ export default function PrivacyScreen() {
               toggle={{ value: analytics.isPending ? (analytics.variables ?? false) : analyticsAllowed(consents), onChange: (v: boolean) => analytics.mutate(v, { onError: notSaved }) }}
             />
           ) : null}
+          <ListRow
+            label={AI_CONSENT_COPY.switchLabel}
+            detail={ai?.granted && ai.at ? `${AI_CONSENT_COPY.switchDetail} ${t("coach:consent.agreedOn", { date: formatDate(new Date(ai.at), { day: "numeric", month: "long", year: "numeric" }) })}` : AI_CONSENT_COPY.switchDetail}
+            toggle={{ value: setAi.isPending ? (setAi.variables ?? false) : (ai?.granted ?? false), onChange: toggleAi }}
+          />
         </ListGroup>
       ) : null}
       <ListGroup>

@@ -30,6 +30,31 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_uses: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          used_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          used_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          used_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           code: string
@@ -390,6 +415,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      coach_messages: {
+        Row: {
+          applied: NonNullable<Json>
+          body: string
+          created_at: string
+          id: string
+          plan_changes: NonNullable<Json>
+          role: string
+          support: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied?: NonNullable<Json>
+          body: string
+          created_at?: string
+          id?: string
+          plan_changes?: NonNullable<Json>
+          role: string
+          support?: string | null
+          user_id: string
+        }
+        Update: {
+          applied?: NonNullable<Json>
+          body?: string
+          created_at?: string
+          id?: string
+          plan_changes?: NonNullable<Json>
+          role?: string
+          support?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       consents: {
         Row: {
@@ -1542,24 +1601,39 @@ export type Database = {
       notification_queue: {
         Row: {
           created_at: string
+          decided_at: string | null
           id: string
           kind: string
+          leased_until: string | null
           payload: NonNullable<Json>
+          reason: string | null
+          send_after: string | null
+          state: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          decided_at?: string | null
           id?: string
           kind: string
+          leased_until?: string | null
           payload?: NonNullable<Json>
+          reason?: string | null
+          send_after?: string | null
+          state?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          decided_at?: string | null
           id?: string
           kind?: string
+          leased_until?: string | null
           payload?: NonNullable<Json>
+          reason?: string | null
+          send_after?: string | null
+          state?: string
           user_id?: string
         }
         Relationships: []
@@ -1583,6 +1657,7 @@ export type Database = {
           rewards: boolean
           session_reminders: boolean
           social: boolean
+          social_chosen: boolean
           squad_activity: boolean
           squad_messages: boolean
           streak_at_risk: boolean
@@ -1610,6 +1685,7 @@ export type Database = {
           rewards?: boolean
           session_reminders?: boolean
           social?: boolean
+          social_chosen?: boolean
           squad_activity?: boolean
           squad_messages?: boolean
           streak_at_risk?: boolean
@@ -1636,6 +1712,7 @@ export type Database = {
           rewards?: boolean
           session_reminders?: boolean
           social?: boolean
+          social_chosen?: boolean
           squad_activity?: boolean
           squad_messages?: boolean
           streak_at_risk?: boolean
@@ -2287,6 +2364,76 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      push_messages: {
+        Row: {
+          attempts: number
+          body: string
+          created_at: string
+          device_id: string
+          error: string | null
+          id: string
+          link: string
+          next_attempt_at: string
+          queue_id: string
+          receipt_checked_at: string | null
+          sent_at: string | null
+          state: string
+          ticket_id: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body: string
+          created_at?: string
+          device_id: string
+          error?: string | null
+          id?: string
+          link: string
+          next_attempt_at?: string
+          queue_id: string
+          receipt_checked_at?: string | null
+          sent_at?: string | null
+          state?: string
+          ticket_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          created_at?: string
+          device_id?: string
+          error?: string | null
+          id?: string
+          link?: string
+          next_attempt_at?: string
+          queue_id?: string
+          receipt_checked_at?: string | null
+          sent_at?: string | null
+          state?: string
+          ticket_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_messages_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_messages_queue_id_fkey"
+            columns: ["queue_id"]
+            isOneToOne: false
+            referencedRelation: "notification_queue"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reports: {
         Row: {
@@ -3272,6 +3419,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      claim_ai_use: {
+        Args: {
+          p_cap: number
+          p_kind: string
+          p_per_minute: number
+          p_user: string
+        }
+        Returns: Json
+      }
       group_by_code: {
         Args: { code: string }
         Returns: {
@@ -3498,8 +3654,77 @@ export type Database = {
       }
       nudge: { Args: { target: string }; Returns: boolean }
       open_direct_chat: { Args: { friend: string }; Returns: string }
+      push_apply: { Args: { decisions: Json }; Returns: number }
+      push_lease: {
+        Args: { n: number; only_users?: string[] }
+        Returns: {
+          created_at: string
+          decided_at: string | null
+          id: string
+          kind: string
+          leased_until: string | null
+          payload: NonNullable<Json>
+          reason: string | null
+          send_after: string | null
+          state: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notification_queue"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      push_receipts_due: {
+        Args: { n: number; older_than?: string; only_users?: string[] }
+        Returns: {
+          attempts: number
+          id: string
+          sent_at: string
+          ticket_id: string
+        }[]
+      }
+      push_recipients: {
+        Args: { ids: string[] }
+        Returns: {
+          blocked: string[]
+          devices: Json
+          language: string
+          minor: boolean
+          notifications: Json
+          sent_today: number
+          time_zone: string
+          user_id: string
+        }[]
+      }
+      push_record: {
+        Args: { remove_devices?: string[]; results: Json }
+        Returns: undefined
+      }
+      push_take: {
+        Args: { n: number; only_users?: string[] }
+        Returns: {
+          attempts: number
+          body: string
+          id: string
+          kind: string
+          link: string
+          title: string
+          token: string
+        }[]
+      }
       react_to_message: {
         Args: { give?: boolean; message: string; reaction: string }
+        Returns: undefined
+      }
+      register_device: {
+        Args: {
+          device_platform: Database["public"]["Enums"]["device_platform"]
+          replaces?: string
+          token: string
+          version?: string
+        }
         Returns: undefined
       }
       remove_group_member: {
@@ -3523,6 +3748,7 @@ export type Database = {
         }[]
       }
       send_friend_request: { Args: { target: string }; Returns: string }
+      send_test_push: { Args: Record<PropertyKey, never>; Returns: undefined }
       settle_group_leaders: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3646,6 +3872,8 @@ export type Database = {
           workout_sec: number
         }[]
       }
+      together_session_open: { Args: { s: string }; Returns: boolean }
+      unregister_device: { Args: { token: string }; Returns: undefined }
       username_available: {
         Args: { candidate: string; for_user?: string }
         Returns: boolean
@@ -3670,6 +3898,7 @@ export type Database = {
         | "health_data"
         | "marketing"
         | "analytics"
+        | "ai_coach"
       custom_exercise_kind:
         | "weight_reps"
         | "bodyweight"
@@ -3917,6 +4146,7 @@ export const Constants = {
         "health_data",
         "marketing",
         "analytics",
+        "ai_coach",
       ],
       custom_exercise_kind: [
         "weight_reps",

@@ -23,6 +23,7 @@
     "test:delete-account": "bun packages/api/tests/delete-account.ts",
     "test:sim-user": "bun packages/api/scripts/sim-user.ts",
     "functions:deploy": "sh -c 'set -a; . ./.env; supabase functions deploy --use-api --no-verify-jwt --remote=$SUPABASE_PROJECT_REF \"$@\"' --",
+    "functions:local": "sh -c 'set -a; . ./.env; SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SECRET_KEY SUPABASE_ANON_KEY=$SUPABASE_PUBLISHABLE_KEY deno run --allow-net --allow-env --allow-read --config supabase/functions-local/deno.json supabase/functions-local/serve.ts \"$@\"' --",
     "auth:config": "bun packages/api/scripts/auth-config.ts",
     "auth:smtp": "bun packages/api/scripts/smtp-config.ts",
     "db:seed": "bun packages/api/scripts/seed.ts",

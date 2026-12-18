@@ -1,0 +1,24 @@
+import { Sparkles } from "lucide-react-native";
+import { Pressable } from "react-native";
+import { useAiGate } from "@/data/coach";
+import { t } from "@/lib/i18n";
+import { radius, useColours } from "@/ui";
+
+/** The round coach button at the start of the Today, Fuel, Train and Squad headers. Asks for consent the first time. */
+export function CoachButton() {
+  const c = useColours();
+  const open = useAiGate();
+  return (
+    <Pressable
+      testID="coach-button"
+      onPress={() => open("/coach")}
+      accessibilityRole="button"
+      accessibilityLabel={t("coach:screen.open")}
+      accessibilityHint={t("coach:screen.openHint")}
+      hitSlop={2}
+      style={({ pressed }) => [{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: c.surface2, alignItems: "center", justifyContent: "center" }, pressed && { opacity: 0.7 }]}
+    >
+      <Sparkles size={20} color={c.accentText} />
+    </Pressable>
+  );
+}
