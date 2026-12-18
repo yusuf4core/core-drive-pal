@@ -64,6 +64,7 @@ const LIBRARY: Record<string, string> = {
   "single-leg-rdl": "single-leg-rdl",
   "rear-delt-fly": "rear-delt-fly",
   "sissy-squat": "sissy-squat",
+  "hamstring-walkout": "hamstring-walkout",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

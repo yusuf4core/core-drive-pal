@@ -1,0 +1,66 @@
+# Hamstring walkout
+
+Status: **needs coach review**. Clip id: `hamstring-walkout`. Bodies: male and female.
+Evidence: three written guides (Sweat, Catalyst Athletics and Runna, read on 18 December 2026). Coach, BarBend and PureGym returned 404, and Men’s Health could not be fetched.
+
+## Positions
+
+- **In (start and end):** the top of a glute bridge: lying on the back, arms by the sides (Sweat, Runna), feet hip width (Sweat), knees bent, hips pressed up until the body is in a line from the chin to the knees (Sweat).
+- **Walking out:** the heels step away one at a time, alternating (Sweat; Catalyst: walk the heels), the hips kept as high as possible (Runna, Catalyst) and as still as possible (Sweat).
+- **Out:** as far as just before the hips start to drop (Runna), the legs nearly straight (Catalyst: a hamstring bridge). The clip stops with the knees about 19 degrees bent and the hips about halfway down.
+- **Walking in:** the same steps back to the bridge.
+
+## Bar or hand path
+
+The hands stay flat on the mat. Each heel lifts about 3.5 cm as it steps, three steps out and three back. The feet pivot on the heels, toes coming up, as the shins tip towards the floor.
+
+## Tempo
+
+3.6 s walking out, 0.6 s out, 3.0 s walking in, 0.6 s in. Loop 7.8 s. The sources say slowly and with control, with no numbers.
+
+## Breathing cue points
+
+In while stepping out, out while stepping in (Sweat).
+
+## Common faults the clip avoids
+
+- Hips dropping early: they stay at bridge height until the legs cannot reach further, then lower only as far as they must.
+- Arching the back: the hips never go above the shoulders-to-knees line.
+
+## On these characters
+
+- **Six steps.** None of the sources gives a number of steps. Three each way keeps each step short.
+- **Built from the glute bridge.** The bridge’s lying-down solver, unchanged; the glute bridge and single-leg bridge clips still pass.
+- **Knee at the far point.** The build aims for 28 degrees, which measures about 19 on the finished clip: a few millimetres of reach make a large change in the angle when the leg is that straight.
+
+## Checks and what the clips measure
+
+<!-- checks:start -->
+Written by `tools/spec_checks.py`. male: 17 of 17 pass, female: 17 of 17 pass.
+
+| Rule | Male | Female | Must be |
+| --- | --- | --- | --- |
+| In: shoulders, hips and knees in one line (hip angle) | 2.8 to 2.8 | 2.4 to 2.5 | -5 to 8 at in |
+| Hips no higher than that line, no arching: hip angle | 0.5 to 26 | 0.0 to 22 | -8 to 999, every frame |
+| Hips stay up off the floor (cm) | 11 to 25 | 12 to 23 | 4 to 999, every frame |
+| Out: legs nearly straight (knee) | 19 to 19 | 21 to 21 | 8 to 25 at out |
+| In: knees well bent (knee) | 116 to 116 | 114 to 114 | 60 to 120 at in |
+| Upper back stays on the floor (cm gap) | -0.5 to -0.4 | -0.5 to -0.5 | -0.8 to 1.5, every frame |
+| Head stays on the floor (cm gap, hair included) | 0.2 to 0.2 | 0.2 to 0.2 | -1.0 to 1.0, every frame |
+| One heel at a time: at least one heel on the floor (cm) | 0.1 to 0.1 | 0.1 to 0.1 | -0.6 to 1.0, every frame |
+| Feet never pass into the floor (cm) | 0.4 to 1.7 | 0.2 to 1.2 | -0.6 to 999, every frame |
+| Hands stay put on the floor: wrist and knuckle drift (cm) | 0.0 | 0.0 | at most 0.3 |
+| Lowering is slower than lifting | 3.6 s down, 3.0 s up | 3.6 s down, 3.0 s up | down at least as long as up |
+| No joint jumps (over 8 mm in a frame and more than twice its neighbours) | none | none | none |
+| Nothing goes through the floor (cm) | -0.5 | -0.5 | lowest point at or above -0.6 |
+| Smooth: no bone turns faster than 400°/s | 210°/s (foot_l, frame 69) | 229°/s (foot_l, frame 159) | at most 400°/s |
+| Loop closes (last frame meets the first, cm) | 0.0 | 0.0 | at most 0.2 |
+| Hands and arms never pass into the trunk, head or legs (cm inside) | 0 | 0 | at most 1.0 |
+| Equipment never passes into the body, nor the body into it (cm inside) | 0.4 (head in mat, frame 158) | 0.4 (trunk in mat, frame 73) | at most 1.0 |
+<!-- checks:end -->
+
+## Sources
+
+- Sweat. Glute bridge walkout. [sweat.com/exercises/glute-bridge-walkout](https://sweat.com/exercises/glute-bridge-walkout). Read 18 December 2026.
+- Catalyst Athletics. Glute-ham bridge walkout. [catalystathletics.com/exercise/731/Glute-Ham-Bridge-Walkout](https://catalystathletics.com/exercise/731/Glute-Ham-Bridge-Walkout). Read 18 December 2026.
+- Runna. Glute bridge hamstring walkout tutorial. [support.runna.com/en/articles/8001396](https://support.runna.com/en/articles/8001396-glute-bridge-hamstring-walkout-exercise-tutorial). Read 18 December 2026.

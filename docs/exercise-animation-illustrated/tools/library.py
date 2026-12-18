@@ -5120,7 +5120,7 @@ def make_incline_dumbbell_press(c, incline=45.0):
     return pose, extra, r
 
 
-def make_glute_bridge(c, single=False):
+def make_glute_bridge(c, single=False, walk=False):
     """Glute bridge (ACE): lying on the back, knees bent, feet flat and hip width apart, arms by the sides. The hips
     are pressed up until shoulders, hips and knees are in one line, and no higher. Single: the right foot slides in
     towards the middle and does the work; the left leg is held straight, its thigh alongside the right one."""
@@ -5264,7 +5264,7 @@ def make_glute_bridge(c, single=False):
     flat += flatten_onto(c, 0.002)
     lying(FLAT)
     allp, allc, _ = eval_points(c)
-    make_mat(st["ay"] - 0.30, float(allp[allc == "head", 1].max()) + 0.12, 0.66)
+    make_mat(st["ay"] - (0.85 if walk else 0.30), float(allp[allc == "head", 1].max()) + 0.12, 0.66)
 
     def body(u):
         lying(lerp(FLAT, TOP, u))
@@ -5288,6 +5288,9 @@ def make_glute_bridge(c, single=False):
                                       float(np.interp(-FLAT, xs, tab_n)), float(np.interp(-TOP, xs, tab_n)), k0,
                                       180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")), flat))
 
+    if walk:
+        return walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out)
+
     def pose(u, f=None):
         body(u)
         return {"hands": 1.0}
@@ -5301,6 +5304,130 @@ def make_glute_bridge(c, single=False):
                 "head_floor_cm": float(pts[hd, 2].min()) * 100}
 
     return pose, extra, 0.014
+
+
+def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out):
+    """Hamstring walkout (Sweat, Catalyst Athletics, Runna), from the glute bridge at its top: the heels walk away
+    one at a time, three steps each, while the hips stay as high as the legs allow, until the knees are nearly
+    straight; then they walk back in. The feet pivot on their heels, toes coming up, as the shins tip towards the
+    floor."""
+    P, B = c.P, c.B
+    KOUT, STEPS, LIFT = 28.0, 3, 0.035
+    HZ = 0.001                        # the heel corner on the mat
+    rest_foot = {s: P.rest[f"foot_{s}"].to_3x3() for s in "lr"}
+
+    def foot_r(s, pitch):
+        sx = 1 if s == "l" else -1
+        return p.rot_z(sx * toe_out) @ p.rot_x(pitch) @ rest_foot[s]
+
+    def heel_of(s):
+        return P.matrix(f"foot_{s}") @ Vector(c.heel_local[s])
+
+    def shin_elev(s):
+        kn, an = P.head(f"calf_{s}"), P.head(f"foot_{s}")
+        return math.degrees(math.atan2(kn.z - an.z, kn.y - an.y))
+
+    # Where the heels are in the bridge, and how steep the shins are.
+    lying(TOP)
+    legs()
+    heel_in = {s: heel_of(s) for s in "lr"}
+    elev_in = {s: shin_elev(s) for s in "lr"}
+
+    def feet(hy, lift):
+        for s in "lr":
+            heel = Vector((heel_in[s].x, hy[s], HZ + lift[s]))
+            pitch = 0.0
+            for _ in range(4):
+                R = foot_r(s, pitch)
+                an = heel - R @ Vector(c.heel_local[s])
+                p.leg_ik(P, s, an, Vector((0, 0, 1)))
+                P.set(f"foot_{s}", R, head=an)
+                pitch = -max(0.0, elev_in[s] - shin_elev(s))
+
+    L1 = {s: (P.rest[f"calf_{s}"].translation - P.rest[f"thigh_{s}"].translation).length for s in "lr"}
+    L2 = {s: (P.rest[f"foot_{s}"].translation - P.rest[f"calf_{s}"].translation).length for s in "lr"}
+
+    def knee_bend(s):
+        """From the hip to the ankle it was asked to reach: negative where the leg cannot reach it."""
+        d = (P.head(f"foot_{s}") - P.head(f"thigh_{s}")).length
+        a, b = L1[s], L2[s]
+        if d >= a + b:
+            return -100.0 * (d - a - b)
+        return 180.0 - math.degrees(math.acos(max(-1.0, min(1.0, (a * a + b * b - d * d) / (2 * a * b)))))
+
+    def pose_at(lean, hy, lift):
+        lying(lean)
+        feet(hy, lift)
+        arms()
+
+    # The hips as high as leaves both knees bent at least KOUT, never above the bridge.
+    def lean_for(h):
+        def ok(lean):
+            pose_at(lean, {"l": h, "r": h}, {"l": 0.0, "r": 0.0})
+            return min(knee_bend("l"), knee_bend("r")) - KOUT
+        if ok(TOP) >= 0:
+            return TOP
+        return p.bisect(ok, TOP, FLAT, iters=14) if ok(FLAT) > 0 else FLAT
+
+    # The far point: the hips halfway back down, the knees at KOUT.
+    LEAN_OUT = lerp(TOP, FLAT, 0.5)
+
+    def reach(h):
+        pose_at(LEAN_OUT, {"l": h, "r": h}, {"l": 0.0, "r": 0.0})
+        return knee_bend("l") - KOUT
+    y_in = (heel_in["l"].y + heel_in["r"].y) / 2
+    h_out = p.bisect(reach, y_in, y_in - 1.2, iters=16)
+    grid = list(np.linspace(y_in, h_out, 9))
+    leans = [lean_for(h) for h in grid]
+
+    def lean_at(h):
+        return float(np.interp(-h, [-g for g in grid], leans))
+
+    # Six moves on the way out, left heel first; the walk back plays them in reverse.
+    def place(u):
+        n = 2 * STEPS
+        x = min(max(u, 0.0), 1.0) * n
+        i = min(int(x), n - 1)
+        f = x - i
+        hy, lift = {}, {"l": 0.0, "r": 0.0}
+        for s, k in (("l", 0), ("r", 1)):
+            before = sum(1 for j in range(i) if j % 2 == k)
+            moving = (i % 2 == k)
+            pos = before + (smoothstep(f, 0.0, 1.0) if moving else 0.0)
+            hy[s] = lerp(heel_in[s].y, h_out, pos / STEPS)
+            if moving:
+                lift[s] = LIFT * math.sin(math.pi * f) ** 2
+        return hy, lift
+
+    def body(u):
+        hy, lift = place(u)
+        pose_at(lean_at(min(hy.values())), hy, lift)
+
+    body(1.0)
+    print("WALKOUT heels %.2f m out, hips %.1f to %.1f degrees (flat %.1f), knees %.0f, %.0f at the far point" % (
+        y_in - h_out, TOP, lean_at(h_out), FLAT, knee_bend("l"), knee_bend("r")))
+
+    def pose(u, f=None):
+        body(u)
+        return {"hands": 1.0}
+
+    def extra(info, pts, cats, kinds):
+        on = (cats == "trunk") & np.isin(kinds, ["body", "top", "shorts"])
+        hy = P.head("thigh_l").y
+        hd = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        heels = [float((mw @ (pb[f"foot_{s}"].matrix @ c.heel_local[s])).z) * 100 for s in "lr"]
+        return {"back_floor_cm": float(pts[on & (pts[:, 1] > hy + 0.28), 2].min()) * 100,
+                "hips_floor_cm": float(pts[on & (pts[:, 1] < hy + 0.10), 2].min()) * 100,
+                "head_floor_cm": float(pts[hd, 2].min()) * 100,
+                "heel_low_cm": min(heels), "heel_high_cm": max(heels),
+                "feet_floor_cm": float(pts[(cats == "foot") & (kinds != "eyes"), 2].min()) * 100}
+
+    return pose, extra, 0.014
+
+
+def make_hamstring_walkout(c):
+    return make_glute_bridge(c, walk=True)
 
 
 def make_dead_bug(c):
@@ -5969,6 +6096,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "hamstring-walkout": {
+        "make": make_hamstring_walkout,
+        "steps": [("walk out", 3.6, "eccentric", 1.0), ("out", 0.6, "hold", 1.0), ("walk in", 3.0, "concentric", 0.0),
+                  ("in", 0.6, "hold", 0.0)],
+        "camera": (58, 14, 3.9, 50), "target": (0, -0.5, 0.25), "poster": 0.5,
     },
     "glute-bridge": {
         "make": make_glute_bridge,

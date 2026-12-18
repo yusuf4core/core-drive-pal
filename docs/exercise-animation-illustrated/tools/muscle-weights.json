@@ -72,7 +72,8 @@
   "db-overhead-tricep": "db-overhead-tricep",
   "single-leg-rdl": "single-leg-rdl",
   "rear-delt-fly": "rear-delt-fly",
-  "sissy-squat": "sissy-squat"
+  "sissy-squat": "sissy-squat",
+  "hamstring-walkout": "hamstring-walkout"
  },
  "back-squat": {
   "gluteal": 1,
@@ -335,5 +336,10 @@
  "sissy-squat": {
   "quadriceps": 1,
   "abs": 0.5
+ },
+ "hamstring-walkout": {
+  "hamstring": 1,
+  "abs": 0.5,
+  "gluteal": 0.5
  }
 }

@@ -789,6 +789,22 @@ def rules(ck):
         moved("Trunk and head do not move (cm): pelvis, hips, neck, head", ["pelvis", "hip_l", "hip_r", "neck", "head"], 0.5),
         slower_down,
     ]
+    # Written 18 December 2026 from Sweat, Catalyst Athletics and Runna: from the top of a glute bridge, the heels
+    # walk out one at a time while the hips stay as high as possible, until the legs are nearly straight, then walk
+    # back; shoulders and head stay on the floor, arms by the sides, slow and controlled.
+    R["hamstring-walkout"] = [
+        key("In: shoulders, hips and knees in one line (hip angle)", "in", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
+        every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
+        every("Hips stay up off the floor (cm)", lambda x: X(x, "hips_floor_cm"), 4, 999),
+        key("Out: legs nearly straight (knee)", "out", sides(lambda x, s: A(x, f"knee_{s}")), 8, 25),
+        key("In: knees well bent (knee)", "in", sides(lambda x, s: A(x, f"knee_{s}")), 60, 120),
+        every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
+        every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
+        every("One heel at a time: at least one heel on the floor (cm)", lambda x: X(x, "heel_low_cm"), -0.6, 1.0),
+        every("Feet never pass into the floor (cm)", lambda x: X(x, "feet_floor_cm"), -0.6, 999),
+        moved("Hands stay put on the floor: wrist and knuckle drift (cm)", ["wrist_l", "wrist_r", "hand_l", "hand_r"], 0.3),
+        slower_down,
+    ]
     R["glute-bridge"] = [
         key("Shoulders, hips and knees in one line at the top: hip angle", "top", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
         every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
