@@ -26,6 +26,7 @@ import { useLiveState } from "@/lib/live-workout";
 import { preparePhoto } from "@/lib/share-image";
 import { useUnits } from "@/lib/prefs";
 import { Chip, EmptyState, SegmentedControl, radius, shareColours, space, Text, useColours, useScheme, useToast } from "@/ui";
+import { trackPrompt } from "@/lib/analytics";
 
 /** Behind a sticker, so white or black ink can be seen. It is not part of the picture. */
 const STICKER_GROUND: Record<ShareStyle, string> = shareColours.stickerGround;
@@ -208,6 +209,7 @@ function PhotoPicker({ onPick }: { onPick: (uri: string) => Promise<void> }) {
 
   const take = async () => {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+    trackPrompt("camera", granted);
     if (!granted) return toast(t("errors:share.id.n4coreNeedsTheCameraTo"), "error", { action: { label: t("screens:share.id.settings"), onPress: () => void Linking.openSettings() } });
     try {
       const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9 });

@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { trackPrompt } from "./analytics";
 
 const REST_KIND = "rest-end";
 let scheduledId: string | null = null;
@@ -32,6 +33,7 @@ export async function shouldAskForRestAlerts(): Promise<boolean> {
 export async function askForRestAlerts(): Promise<boolean> {
   await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
   const next = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  trackPrompt("notifications", next.granted);
   return next.granted;
 }
 

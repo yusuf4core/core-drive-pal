@@ -14,6 +14,7 @@ import Svg, { Circle, Line, Path } from "react-native-svg";
 import Body from "react-native-body-highlighter";
 import { useBodyMap, useSavePhotos, useSettings } from "@/data/progress";
 import { Button, fixed, IconButton, immersive, radius, space, useToast, Text } from "@/ui";
+import { trackPrompt } from "@/lib/analytics";
 
 const WHITE = immersive.text;
 const GUIDE = "rgba(255,255,255,0.8)";
@@ -128,7 +129,7 @@ export default function AddPhotos() {
       {!permission?.granted && !current ? (
         <View style={{ marginHorizontal: space.lg, marginBottom: space.md, padding: space.md, gap: space.sm, borderRadius: radius.card, backgroundColor: SCRIM }}>
           <Text style={{ color: WHITE }} align="center">{t("screens:progress.photosAdd.allowTheCameraToTake")}</Text>
-          <Button label={t("screens:progress.photosAdd.allowCamera")} onPress={() => void requestPermission()} disabled={!permission} />
+          <Button label={t("screens:progress.photosAdd.allowCamera")} onPress={() => void requestPermission().then((p) => trackPrompt("camera", p.granted))} disabled={!permission} />
         </View>
       ) : null}
       <View style={{ paddingTop: space.md, paddingBottom: insets.bottom + space.lg, paddingHorizontal: space.lg, gap: space.md, backgroundColor: SCRIM }}>

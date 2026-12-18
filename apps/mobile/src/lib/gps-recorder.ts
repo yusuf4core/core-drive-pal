@@ -11,6 +11,7 @@ import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { useSyncExternalStore } from "react";
 import { crumb } from "./breadcrumbs";
+import { trackPrompt } from "./analytics";
 
 export const GPS_TASK = "fourcore-gps-session";
 const KEY = "fourcore-gps-session";
@@ -116,6 +117,7 @@ export async function locationAccess(): Promise<LocationAccess> {
 /** Asks for "while using the app". Only called when the first session starts, after the app's own reason. */
 export async function askLocation(): Promise<boolean> {
   const p = await Location.requestForegroundPermissionsAsync();
+  trackPrompt("location", p.granted);
   return p.granted;
 }
 

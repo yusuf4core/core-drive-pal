@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { useSettings } from "./progress";
 import { queryKeys } from "./queries";
+import { track } from "@/lib/analytics";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 const PAGE = 20;
@@ -68,7 +69,7 @@ export function useFriendActions() {
   const refresh = () => client.invalidateQueries({ queryKey: keys.all(uid) });
   return {
     ask: useMutation({ mutationFn: (id: string) => sendFriendRequest(db, id), onSettled: refresh }),
-    accept: useMutation({ mutationFn: (id: string) => acceptFriendRequest(db, id), onSettled: refresh }),
+    accept: useMutation({ mutationFn: (id: string) => acceptFriendRequest(db, id), onSuccess: () => void track("invite_accepted"), onSettled: refresh }),
     remove: useMutation({ mutationFn: (id: string) => removeFriend(db, id), onSettled: refresh }),
     nudge: useMutation({ mutationFn: (id: string) => nudgeFriend(db, id), onSettled: refresh }),
     block: useMutation({ mutationFn: (id: string) => blockMember(db, id), onSettled: refresh }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { accountDeleted, analyticsAllowed, ANALYTICS_CONSENT, currentConsents, DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, exportFileName, exportSummary } from "../src/account.ts";
+import { accountDeleted, analyticsAllowed, ANALYTICS_CONSENT, ANALYTICS_EVENTS, analyticsOffered, analyticsProperties, analyticsSends, currentConsents, DELETE_ATTEMPTS, deleteRetryDelayMs, deletionAlertText, deletionCaller, deletionIncompleteMessage, exportFileName, exportSummary } from "../src/account.ts";
 
 describe("export my data", () => {
   it("names the file by the member's day", () => {
@@ -84,6 +84,28 @@ describe("usage analytics consent", () => {
       { kind: "analytics", granted: false, created_at: "2026-12-10T10:00:00Z" },
     ];
     expect(analyticsAllowed(currentConsents(records))).toBe(false);
+  });
+  it("is for adults only: under 18s and an unknown age never send", () => {
+    expect(analyticsOffered("18+")).toBe(true);
+    expect(analyticsOffered("16-17")).toBe(false);
+    expect(analyticsOffered(null)).toBe(false);
+    expect(analyticsOffered(undefined)).toBe(false);
+    expect(analyticsSends({ analytics: true }, "18+")).toBe(true);
+    expect(analyticsSends({ analytics: true }, "16-17")).toBe(false);
+    expect(analyticsSends({ analytics: true }, null)).toBe(false);
+    expect(analyticsSends({ analytics: false }, "18+")).toBe(false);
+    expect(analyticsSends(undefined, "18+")).toBe(false);
+  });
+  it("sends the spec's key events by name, with no values except a permission prompt's answer", () => {
+    expect(ANALYTICS_EVENTS).toContain("log_food");
+    expect(ANALYTICS_EVENTS).toContain("workout_finished");
+    expect(ANALYTICS_EVENTS).toContain("permission_prompt");
+    expect(new Set(ANALYTICS_EVENTS).size).toBe(ANALYTICS_EVENTS.length);
+    expect(ANALYTICS_EVENTS.every((e) => /^[a-z_]+$/.test(e))).toBe(true);
+    expect(analyticsProperties("log_food")).toEqual({});
+    expect(analyticsProperties("log_food", { permission: "camera", result: "granted" })).toEqual({});
+    expect(analyticsProperties("permission_prompt", { permission: "location", result: "denied" })).toEqual({ permission: "location", result: "denied" });
+    expect(analyticsProperties("permission_prompt")).toEqual({});
   });
   it("says what is collected and that health data never is", () => {
     expect(ANALYTICS_CONSENT.label).toBe("Usage analytics");

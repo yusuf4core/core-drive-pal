@@ -3,6 +3,7 @@
 import { NEW_MARK, queueUp, type Celebration, type CelebrationMark, type CorePop } from "@4core/core/celebrations";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
+import { track } from "./analytics";
 
 type Summary = "none" | "playing" | "done";
 type State = { uid: string | null; ready: boolean; mark: CelebrationMark; queue: Celebration[]; pops: CorePop[]; summary: Summary; /** A full screen is up. */ up: boolean };
@@ -35,6 +36,8 @@ export async function loadCelebrations(uid: string): Promise<void> {
 export function notice(look: (mark: CelebrationMark) => { mark: CelebrationMark; celebrations?: Celebration[]; pops?: CorePop[] }): void {
   if (!state.ready) return;
   const found = look(state.mark);
+  for (const p of found.pops ?? []) void track(p.core === "all" ? "all_cores_closed" : "core_closed");
+  if (found.celebrations?.some((x) => x.kind === "streak")) void track("streak_milestone");
   const queue = found.celebrations?.length ? queueUp(state.queue, found.celebrations) : state.queue;
   const pops = found.pops?.length ? [...state.pops, ...found.pops] : state.pops;
   if (queue === state.queue && pops === state.pops && JSON.stringify(found.mark) === JSON.stringify(state.mark)) return;

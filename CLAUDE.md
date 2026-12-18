@@ -82,6 +82,12 @@ bunx expo install <package>
 - Updates over the air: EAS Update (`docs/updates.md`). Channels `development`, `preview`, `production`, one per build
   profile; runtime version is the native `fingerprint`. Text, language files and JavaScript ship as an update (preview
   first); native changes need a build. Never publish to production without the go-ahead.
+- Crash reports: Sentry, only from `src/lib/monitoring.ts`, off without `EXPO_PUBLIC_SENTRY_DSN`. No personal data,
+  screenshots, or network and console breadcrumbs. Source maps upload from EAS only with `SENTRY_AUTH_TOKEN` (secret),
+  `SENTRY_ORG` and `SENTRY_PROJECT`. Test crash: Profile > Developer in development builds.
+- Usage analytics: PostHog, only from `src/lib/analytics.ts` (`tests/analytics-gate.test.ts`), off without
+  `EXPO_PUBLIC_POSTHOG_KEY`. Sends only for adults with Usage analytics on (`analyticsSends` in core), only the events in
+  `ANALYTICS_EVENTS`, by name, never values.
 - Licences of code the app ships under its own terms (the body diagram) are in `apps/mobile/THIRD_PARTY_NOTICES.md`.
 - Google sign-in is native (`@react-native-google-signin/google-signin`), ID token to `signInWithIdToken`
   (`src/lib/social-sign-in.ts`, rules in `packages/core/src/social-sign-in.ts`). A new Google account has no profile

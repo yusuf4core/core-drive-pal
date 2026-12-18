@@ -11,6 +11,7 @@ import { canShareToInstagram, openShareSheet, pointsFor, renderPng, saveToPhotos
 import { Button, space, useColours, useToast } from "@/ui";
 import { ShareCardView, imagesIn } from "./ShareCardView";
 import type { Scene } from "./scene";
+import { track } from "@/lib/analytics";
 
 const PREPARING = "Preparing...";
 
@@ -38,6 +39,9 @@ export function useCardExport(card: Card | null): { buttons: ReactNode; picture:
   const svg = useRef<Svg>(null);
   /** The name of the picture that svg holds. */
   const drawn = useRef("");
+  useEffect(() => {
+    void track("share_opened");
+  }, []);
   const loaded = useRef(new Set<string>());
   /** The pictures (logo, photo) of each drawing that have loaded, to know when a card can be saved. */
   const [ready, setReady] = useState("");

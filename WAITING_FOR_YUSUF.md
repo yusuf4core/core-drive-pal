@@ -14,15 +14,30 @@ Things only you can do. Everything else is built around them, behind a flag or p
 2. Done 15 December: `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` is on EAS for development, preview and production
    (sensitive).
 
-3. **The rest of the app’s public settings on EAS.** EAS builds don’t see `apps/mobile/.env`, so each setting a build
-   needs must be on EAS too. Missing ones change what a build can do:
-   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` is read when an iOS build is made: without it the Google sign-in plugin is
-     left out, so the iOS simulator build started today has no Google sign-in.
-   - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (never the secret key): preview and
-     production builds can’t reach the back end without them. Development builds get them from Metro on the Mac.
-   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, `EXPO_PUBLIC_META_APP_ID`: Google sign-in,
-     Spotify and Instagram stay hidden in preview and production builds without them.
-   Say the word and I add them from `.env` the same way, to all three environments.
+3. Done (checked 18 December): the app’s public settings are on EAS for development, preview and production, and each
+   matches `apps/mobile/.env`: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (publishable, never
+   the secret key), `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`,
+   `EXPO_PUBLIC_SPOTIFY_CLIENT_ID`, `EXPO_PUBLIC_META_APP_ID` and `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY`.
+
+## Crash reports and usage analytics (branch `claude/monitoring-eas-env`)
+
+Both are built and off until their keys are set. The app runs normally without them.
+
+1. **Sentry.** Make a React Native project in Sentry, in the **EU** data region (the privacy policy says EU). Then on
+   EAS, for preview and production (and development if you want the test crash to report):
+   - `EXPO_PUBLIC_SENTRY_DSN`: the project’s DSN (public, plain text).
+   - `SENTRY_ORG` and `SENTRY_PROJECT`: the organisation and project slugs (plain text).
+   - `SENTRY_AUTH_TOKEN`: an organisation auth token, visibility **secret**. Never `EXPO_PUBLIC_`.
+   Until all three of the last ones are set, builds succeed and upload no source maps. Check: in a development build,
+   Profile > Developer > Test crash, then the error appears in Sentry (with a readable stack once a preview build
+   uploads source maps).
+
+2. **PostHog.** Make a project in PostHog’s **EU** cloud and put its project API key on EAS as
+   `EXPO_PUBLIC_POSTHOG_KEY` (public). Nothing is sent until an adult member turns on Privacy and safety > Usage
+   analytics; under 18s never send and don’t see the switch.
+
+3. **A new native build** for both (`@sentry/react-native` is a native module; PostHog needs the new JavaScript only,
+   but ships with it).
 
 4. **Development builds started 15 December** (both read the development environment):
    - Android: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/7e8dd70a-23e9-4e2d-87ea-9c2f2176c2f9

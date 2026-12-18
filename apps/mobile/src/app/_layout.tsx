@@ -26,7 +26,8 @@ import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { useGettingStartedState } from "@/data/getting-started";
 import { useActivePlan, useProfile } from "@/data/queries";
 import { loadMusic } from "@/lib/music";
-import { useAnalyticsConsentSync } from "@/lib/analytics";
+import { useAnalyticsConsentSync } from "@/lib/analytics-sync";
+import { withMonitoring } from "@/lib/monitoring";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { AdvancedModeSync } from "@/lib/advanced-mode";
 import { DisplayProvider, useDisplay } from "@/lib/display";
@@ -344,7 +345,9 @@ function NavigationTheme({ children }: { children: ReactNode }) {
   return <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: c.accentText, background: c.bg, card: c.bg, text: c.text, border: c.border } }}>{children}</ThemeProvider>;
 }
 
-export default function RootLayout() {
+export default withMonitoring(RootLayout);
+
+function RootLayout() {
   const fontsReady = useAppFonts();
   const c = useColours();
   // Follows the app's theme (Settings > Appearance), not only the phone's: light text on dark, dark on light.

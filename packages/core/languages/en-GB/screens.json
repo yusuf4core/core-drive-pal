@@ -2585,6 +2585,9 @@
   "dev": {
     "developer": "Developer",
     "languageTools": "Language tools",
-    "languageToolsDetail": "Pseudo-language and right to left. Development builds only."
+    "languageToolsDetail": "Pseudo-language and right to left. Development builds only.",
+    "testCrash": "Test crash",
+    "testCrashDetail": "Throws an error for Sentry. Development builds only.",
+    "testCrashNoDsn": "Throws an error. Sentry is off: no DSN set."
   }
 }

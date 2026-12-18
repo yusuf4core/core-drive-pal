@@ -9,6 +9,7 @@ import { endGpsSession } from "@/lib/gps-recorder";
 import { useActivePlan, useWeekWorkouts } from "./queries";
 import { useTrainActions } from "./train";
 import { currentWeekSetting } from "@/lib/prefs";
+import { track } from "@/lib/analytics";
 
 export function useFinishRun() {
   const plan = useActivePlan();
@@ -31,6 +32,7 @@ export function useFinishRun() {
       const entry = runEntry(run, { now, date: localDateKey(date), programme, day, week: plan.data ? planWeek(plan.data.plan.created_at) : 1, targetShare });
       await endGpsSession({ entry, elevation: run.elevation ? { gainM: Math.round(run.elevation.gainM) } : null });
       finish(entry, { planId: programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
+      void track("cardio_finished");
       return "finished";
     },
     [plan.data, week.data, finish],

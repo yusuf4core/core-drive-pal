@@ -21,6 +21,7 @@ import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
 import { Button, ChevronRight, Chip, IconButton, space, Text, TextField, useColours, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
+import { track } from "@/lib/analytics";
 
 export default function LogActivitySheet() {
   const fmt = useFormat();
@@ -84,6 +85,7 @@ export default function LogActivitySheet() {
       week: plan.data ? planWeek(plan.data.plan.created_at) : 1,
     });
     finish(entry, { planId: match.day && programme ? (plan.data?.plan.id ?? null) : null, planSessionId: null });
+    void track("cardio_finished");
     haptic.success();
     toast(tx("screens:log.activity.logged", { label: act.label }));
     router.back();

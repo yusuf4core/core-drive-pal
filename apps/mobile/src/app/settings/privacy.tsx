@@ -1,11 +1,12 @@
 // Privacy and safety: who can find and message you, leagues, blocked members, connected apps, consent and the policy.
 import { t } from "@/lib/i18n";
-import { ANALYTICS_CONSENT, analyticsAllowed } from "@4core/core/account";
+import { ANALYTICS_CONSENT, analyticsAllowed, analyticsOffered, type AgeBand } from "@4core/core/account";
 import { FIND_ME_OPTIONS } from "@4core/core/squad";
 import { router } from "expo-router";
 import { Alert, Linking } from "react-native";
 import { useConsents, useSetConsent } from "@/data/consents";
 import { useIsAdmin } from "@/data/moderation";
+import { useProfile } from "@/data/queries";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { useBlocked, useFriendActions } from "@/data/squad";
 import { haptic } from "@/lib/haptics";
@@ -29,6 +30,8 @@ export default function PrivacyScreen() {
   const notSaved = () => toast(t("errors:settings.privacy.thatDidnTSaveCheck"), "error");
   const marketing = useSetConsent("marketing");
   const analytics = useSetConsent("analytics");
+  // Usage analytics is for adults only: under 18s never see the switch.
+  const showAnalytics = analyticsOffered((useProfile().data?.age_band ?? null) as AgeBand | null);
 
   const withdrawHealth = () =>
     Alert.alert(
@@ -104,11 +107,13 @@ export default function PrivacyScreen() {
           {consents.marketing !== undefined ? (
             <ListRow label={t("screens:settings.privacy.newsAndOffers")} detail={t("screens:settings.privacy.byEmailNowAndThen")} toggle={{ value: marketing.isPending ? (marketing.variables ?? false) : consents.marketing, onChange: (v: boolean) => marketing.mutate(v, { onError: notSaved }) }} />
           ) : null}
-          <ListRow
-            label={ANALYTICS_CONSENT.label}
-            detail={ANALYTICS_CONSENT.detail}
-            toggle={{ value: analytics.isPending ? (analytics.variables ?? false) : analyticsAllowed(consents), onChange: (v: boolean) => analytics.mutate(v, { onError: notSaved }) }}
-          />
+          {showAnalytics ? (
+            <ListRow
+              label={ANALYTICS_CONSENT.label}
+              detail={ANALYTICS_CONSENT.detail}
+              toggle={{ value: analytics.isPending ? (analytics.variables ?? false) : analyticsAllowed(consents), onChange: (v: boolean) => analytics.mutate(v, { onError: notSaved }) }}
+            />
+          ) : null}
         </ListGroup>
       ) : null}
       <ListGroup>
