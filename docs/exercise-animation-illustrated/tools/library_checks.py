@@ -809,6 +809,26 @@ def rules(ck):
     # Written 18 December 2026 from StrengthLog and BarBend: chest and stomach on a 45 degree bench, toes on the floor,
     # head neutral, palms facing, arms hanging straight; elbows up and back, upper arms tucked, to the lower ribs;
     # pause, lower slowly; the chest stays on the pad.
+    # Written 18 December 2026 from PureGym and WebMD: pulleys at shoulder height, staggered stance, a very slight
+    # forward hinge, a soft unchanging elbow bend; the arms sweep in an arc until the handles meet in front of the
+    # chest, then open slowly only as far as the hands in line with the chest.
+    R["cable-chest-fly"] = [
+        every("Elbows softly bent", sides(lambda x, s: A(x, f"elbow_{s}")), 8, 35),
+        spread("Elbow bend stays the same", sides(lambda x, s: A(x, f"elbow_{s}")), 8),
+        key("Handles meet in front of the chest (cm apart)", "together", lambda x: X(x, "handles_apart_cm"), 0, 12),
+        key("Handles in front of the chest, not above the shoulders or below the ribs (cm below the shoulder joints)",
+            "together", sides(lambda x, s: (J(x, f"shoulder_{s}")[2] - J(x, f"wrist_{s}")[2]) * 100), -3, 25),
+        key("Opened only as far as the hands in line with the chest (cm, + behind the shoulder joints)", "open",
+            sides(lambda x, s: (J(x, f"wrist_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100), -10, 3),
+        every("Trunk upright or hinged very slightly forward", lambda x: A(x, "trunk"), -2, 12),
+        spread("Trunk does not move", lambda x: A(x, "trunk"), 3),
+        key("Staggered stance (cm, front ankle ahead of the back one)", "open",
+            lambda x: (J(x, "ankle_r")[1] - J(x, "ankle_l")[1]) * 100, 25, 80),
+        moved("Feet stay put: ankle and ball drift (cm)", ["ankle_l", "ankle_r", "ball_l", "ball_r"], 0.3),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        slower_down,
+    ]
     R["chest-supported-row"] = [
         every("Chest stays on the pad (cm gap)", lambda x: X(x, "chest_pad_cm"), -0.8, 1.5),
         spread("Trunk does not move", lambda x: A(x, "trunk"), 3),

@@ -4550,9 +4550,9 @@ def make_curtsy_lunge(c):
     return pose, extra, r
 
 
-def hold_handle(c, side, sx, g, ax, pole, r, held):
+def hold_handle(c, side, sx, g, ax, pole, r, held, hint=None):
     """A hand closed on a handle of radius r through g along ax, the palm facing in towards the body's middle (a
-    neutral grip): rope_hand's grip, iterated until the wrist settles. Near straight arms rope_hand's five passes
+    neutral grip; `hint` turns the palm towards another direction): rope_hand's grip, iterated until the wrist settles. Near straight arms rope_hand's five passes
     leave the elbow a few millimetres off from frame to frame."""
     P = c.P
     go = p.grip_out(r)
@@ -4560,7 +4560,7 @@ def hold_handle(c, side, sx, g, ax, pole, r, held):
     sq = lambda v: (v - a_ * v.dot(a_)).normalized()
     hdir = sq(g - P.head(f"upperarm_{side}"))
     pn = a_.cross(hdir)
-    t = 1 if pn.dot(Vector((-sx, 0, 0))) >= 0 else -1
+    t = 1 if pn.dot(Vector((-sx, 0, 0)) if hint is None else Vector(hint)) >= 0 else -1
     for _ in range(30):
         pn = t * a_.cross(hdir)
         wrist = g - hdir * p.GRIP_ALONG - pn * go
@@ -4582,7 +4582,8 @@ def hold_handle(c, side, sx, g, ax, pole, r, held):
 def handle_matrix(g, ax):
     """A dumbbell's frame: its handle (local x) along ax through g."""
     xa = Vector(ax).normalized()
-    ya = Vector((0, 0, 1)).cross(xa).normalized()
+    up = Vector((0, 0, 1)) if abs(xa.z) < 0.9 else Vector((0, -1, 0))   # an upright handle: square to the front
+    ya = up.cross(xa).normalized()
     return Matrix.Translation(g) @ Matrix((xa, ya, xa.cross(ya))).transposed().to_4x4()
 
 
@@ -4975,6 +4976,105 @@ def make_chest_supported_row(c):
                 "elbow_above_back_cm": min(up)}
 
     return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Standing cable chest fly
+
+FLY_STEPS = [("open", 0.4, "hold", 0.0), ("squeeze", 1.2, "concentric", 1.0), ("together", 0.4, "hold", 1.0),
+             ("return", 1.8, "eccentric", 0.0)]
+
+
+def make_crossover(pulley_z, x0, y0):
+    """Two cable towers facing each other across the body (a crossover), each the single tower of make_cable_station
+    turned to face the middle, their pulleys at (+-x0, y0, pulley_z). Returns the points where the cables leave the
+    pulleys, left then right."""
+    out = []
+    for sx in (1, -1):
+        before = set(bpy.data.objects)
+        make_cable_station(Vector((0, 0.0, pulley_z)))
+        made = [o for o in bpy.data.objects if o not in before]
+        T = Matrix.Translation((sx * x0, y0, 0)) @ Matrix.Rotation(D(90 * sx), 4, "Z")
+        for o in made:
+            o.matrix_world = T @ o.matrix_world
+            o.name = o.name.split(".")[0] + ("_l" if sx > 0 else "_r")
+        out.append(Vector((sx * (x0 - 0.045), y0, pulley_z)))
+    return out
+
+
+def make_cable_fly(c):
+    """Standing cable chest fly (PureGym, WebMD): pulleys at shoulder height (PureGym), a handle in each hand, a wide
+    staggered stance a step out from the machine (PureGym; WebMD: one leg forward), hinged very slightly forward at
+    the hips (PureGym; WebMD: trunk upright, no arch). With a soft, unchanging bend in the elbows the arms sweep in an
+    arc until the handles meet in front of the chest (both), then open slowly only as far as the hands in line with
+    the chest (PureGym)."""
+    P, B = c.P, c.B
+    LEAN, BEND, DROP, TOE = 6.0, 20.0, 8.0, 8.0
+    half, split = B.hip.x * 1.2, 0.24 * B.height / 1.8
+    al = Vector((half, -split, c.ankle_z["l"]))
+    ar = Vector((-half, split, c.ankle_z["r"]))
+    hz = min(c.ankle_z[s] + math.sqrt(leg_len(P, s, 172.0) ** 2 - (half - B.hip.x) ** 2 - split ** 2) for s in "lr")
+    l1, l2 = B.upper, B.fore
+    R_H, LEN_H = 0.015, 0.13
+    held = held_fingers(c, R_H)
+    st = {"phi0": 0.0, "phi1": 80.0}
+
+    def body():
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hz)), LEAN, neck=-0.6 * LEAN, head=0.0)
+        legs_standing(c, al, ar, TOE)
+
+    def hand_at(side, sx, phi):
+        S = P.head(f"upperarm_{side}")
+        f, e = D(phi), D(DROP)
+        dU = Vector((sx * math.sin(f) * math.cos(e), -math.cos(f) * math.cos(e), -math.sin(e)))
+        dF = Matrix.Rotation(D(-sx * BEND), 3, "Z") @ dU
+        return S + dU * l1 + dF * (l2 + p.GRIP_ALONG), dU
+
+    def arms(u):
+        phi = lerp(st["phi1"], st["phi0"], u)
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            g, dU = hand_at(side, sx, phi)
+            pole = Vector((sx * 0.3, 0.6, 1.0))   # elbows up and back, out to the sides
+            hold_handle(c, side, sx, g, (0, 0, 1), pole, R_H, held[side], hint=Vector((-sx * 0.5, -1, 0)))
+            M[side] = handle_matrix(g, (0, 0, 1))
+        return M
+
+    body()
+    # Together: the handles a hand's width apart in front of the chest. Open: the hands in line with the chest.
+    st["phi0"] = p.bisect(lambda f: hand_at("l", 1, f)[0].x - 0.045, -40.0, 40.0, iters=20)
+    S = P.head("upperarm_l")
+    st["phi1"] = p.bisect(lambda f: hand_at("l", 1, f)[0].y - (S.y - 0.02), 30.0, 120.0, iters=20)
+    for _ in range(2):
+        settle(c, lambda: arms(1.0))
+    sh_z = shoulders(P).z
+    ends = make_crossover(sh_z, 1.25, shoulders(P).y + 0.10)
+    for s in "lr":
+        c.props[f"handle_{s}"] = tag(p.cylinder(f"handle_{s}", R_H, LEN_H, (0, 0, 0), axis="X", verts=16), "steel")
+        c.props[f"cable_{s}"] = tag(p.cylinder(f"cable_{s}", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
+    print("FLY arms %.0f to %.0f degrees from straight ahead, elbows %.0f bent, pulleys at %.2f m, %.2f m apart" % (
+        st["phi1"], st["phi0"], BEND, sh_z, 2 * 1.25))
+
+    def pose(u, f=None):
+        body()
+        M = arms(u)
+        props = {"handle_l": M["l"], "handle_r": M["r"]}
+        for (side, end) in zip("lr", ends):
+            props[f"cable_{side}"] = cable_matrix(end, M[side].translation)
+        return {"props": props, "M": M}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        out = []
+        for s in "lr":
+            q = (pts[cats == "hand"] - np.array(M[s].translation)) @ np.array(M[s].to_3x3())
+            near = np.abs(q[:, 0]) < 0.05   # as dumbbell_gaps measures a hand on a handle
+            out.append(float((np.hypot(q[near, 1], q[near, 2]) - R_H).min()) if near.any() else 0.99)
+        a, b = M["l"].translation, M["r"].translation
+        return {"hand_handle_cm": max(out) * 100, "handles_apart_cm": ((a - b).length - 2 * R_H) * 100}
+
+    return pose, extra, R_H
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -6682,6 +6782,11 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "cable-chest-fly": {
+        "make": make_cable_fly,
+        "steps": FLY_STEPS,
+        "camera": (32, 14, 5.5, 50), "target": (0, 0.0, 1.1), "poster": 0.7,
     },
     "chest-supported-row": {
         "make": make_chest_supported_row,

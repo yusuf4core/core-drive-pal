@@ -77,7 +77,8 @@
   "curtsy-lunge": "curtsy-lunge",
   "thruster-db": "thruster-db",
   "split-squat": "split-squat",
-  "chest-supported-row": "chest-supported-row"
+  "chest-supported-row": "chest-supported-row",
+  "cable-chest-fly": "cable-chest-fly"
  },
  "back-squat": {
   "gluteal": 1,
@@ -372,5 +373,9 @@
   "back-deltoids": 0.5,
   "trapezius": 0.5,
   "biceps": 0.5
+ },
+ "cable-chest-fly": {
+  "chest": 1,
+  "front-deltoids": 0.5
  }
 }
