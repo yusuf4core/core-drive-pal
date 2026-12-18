@@ -3941,6 +3941,140 @@ def make_single_leg_db_calf_raise(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Table inverted row
+
+def make_table_row(c):
+    """Table inverted row (Coach, StrengthLog): lying under a sturdy table, the chest under its edge, hands on the
+    edge slightly wider than the shoulders, overhand. Heels on the floor, the body straight from head to heels. Pulled
+    up until the chest nearly touches the table, then lowered slowly to straight arms. No chin jab, no hip sag."""
+    P, B = c.P, c.B
+    TH, THICK, EDGE_R = 0.76, 0.03, 0.016
+    KNEE, TOP_GAP, ELBOW0 = 3.0, 0.01, 10.0
+    half = B.hip.x * 1.1
+    grip_x = B.shoulder.x * 1.2
+    gx = {"l": grip_x, "r": grip_x}
+    bar = Vector((0, 0.0, TH - EDGE_R))
+    L = leg_len(P, "l", 180.0 - KNEE)
+    dx = half - B.hip.x
+    Ls = math.sqrt(L * L - dx * dx)
+    st = {"H": Vector((0, -1.2, 0.0)), "hz": 0.0, "roll": 0.0}
+
+    def body(phi):
+        P.reset()
+        ph = D(phi)
+        H = st["H"]
+        pitch = -(90.0 - phi)
+        ank = {}
+        for s, sx in (("l", 1), ("r", -1)):
+            rz = p.rot_z(sx * -ms.rest_yaw(P, s))
+            ank[s] = (p.rot_x(pitch) @ rz @ P.rest[f"foot_{s}"].to_3x3(), None)
+        # The heel corner, in the foot bone's frame, put on the floor: the ankle sits above and behind it.
+        for s, sx in (("l", 1), ("r", -1)):
+            r3, _ = ank[s]
+            heel = Vector((sx * half, H.y, st["hz"]))
+            a = heel - r3 @ Vector(c.heel_local[s])
+            ank[s] = (r3, a)
+        a = (ank["l"][1] + ank["r"][1]) / 2
+        hc = a + Ls * Vector((0, math.cos(ph), math.sin(ph)))
+        p.trunk_pose(P, B, hc, -(90.0 - phi), neck=0.0)
+        for s in "lr":
+            r3, an = ank[s]
+            p.leg_ik(P, s, an, Vector((0, 0, 1)))
+            P.pose[f"foot_{s}"] = Matrix.Translation(an) @ r3.to_4x4()
+            sx = 1 if s == "l" else -1
+            rz = p.rot_z(sx * -ms.rest_yaw(P, s))
+            P.pose[f"ball_{s}"] = Matrix.Translation(an + foot_offset(c, s, pitch)) @ \
+                (p.rot_x(pitch) @ rz @ P.rest[f"ball_{s}"].to_3x3()).to_4x4()
+        if st["roll"]:
+            # The body turned a little about its own length, through the heels.
+            axis = (hc - a).normalized()
+            R = Matrix.Translation(a) @ Matrix.Rotation(D(st["roll"]), 4, axis) @ Matrix.Translation(-a)
+            for n in list(P.pose):
+                P.pose[n] = R @ P.pose[n]
+
+    def arms():
+        for side, sx in (("l", 1), ("r", -1)):
+            p.hand_on_bar(P, side, Vector((sx * gx[side], bar.y, bar.z)), palm_hint=(0, 1, 0.0),
+                          elbow_pole=(sx * 0.6, 0.2, -1.0), bar_r=EDGE_R)
+
+    def at(phi):
+        body(phi)
+        arms()
+
+    # The heels on the floor: the lowest point of the shoes at the floor.
+    settle(c, lambda: at(15.0))
+    pts, cats, kinds = points(c)
+    st["hz"] -= float(pts[cats == "foot", 2].min()) - 0.001
+
+    # The top: the chest 1 cm under the table. Then the heels go where they put the hands over the lower chest.
+    def chest_gap(phi):
+        body(phi)
+        pts, cats, kinds = points(c)
+        return (TH - THICK) - float(pts[(cats == "trunk") & (kinds != "eyes"), 2].max()) - TOP_GAP
+    for _ in range(3):
+        phi1 = p.bisect(chest_gap, 2.0, 60.0, iters=14)
+        body(phi1)
+        pts, cats, kinds = points(c)
+        tr = pts[(cats == "trunk") & (kinds != "eyes")]
+        top = tr[tr[:, 2] > tr[:, 2].max() - 0.01]
+        st["H"].y += bar.y - float(top[:, 1].mean())
+    phi1 = p.bisect(chest_gap, 2.0, 60.0, iters=14)
+
+    def straight(phi):
+        settle(c, lambda: at(phi))
+        return elbow_flex(P, "l") - ELBOW0
+
+    def back_clear(phi):
+        body(phi)
+        pts, cats, kinds = points(c)
+        return float(pts[np.isin(cats, ["trunk", "head"]) & (kinds != "eyes"), 2].min()) - 0.02
+    phi_floor = p.bisect(back_clear, -10.0, phi1, iters=14) if back_clear(-10.0) < 0 else -10.0
+    phi0 = p.bisect(straight, phi_floor, phi1, iters=14) if straight(phi_floor) < 0 < straight(phi1) else phi_floor
+
+    # The arms are not a mirror pair: the body hangs turned a degree or two towards the one that cannot reach as
+    # far, until both elbows bend alike at the bottom.
+    def even(roll):
+        st["roll"] = roll
+        settle(c, lambda: at(phi0))
+        return elbow_flex(P, "r") - elbow_flex(P, "l")
+    if even(-4.0) * even(4.0) < 0:
+        st["roll"] = p.bisect(even, -4.0, 4.0, iters=16)
+    else:
+        st["roll"] = 0.0
+    settle(c, lambda: at(phi0))
+    e0 = elbow_flex(P, "l")
+    settle(c, lambda: at(phi1))
+    print("TABLEROW heels y %.2f, body %.1f to %.1f degrees, roll %.1f, elbows %.0f to %.0f" % (
+        st["H"].y, phi0, phi1, st["roll"], e0, elbow_flex(P, "l")))
+
+    # The table reaches back over the legs from the edge in the hands; the head is out past the edge.
+    box("table_top", (1.2, 0.8, THICK), (0, bar.y - 0.4 - 0.012, TH - THICK / 2), "pad")
+    cyl("table_edge", EDGE_R, 1.2, (0, bar.y, bar.z), "X", "pad")
+    for x in (-0.55, 0.55):
+        box(f"table_leg_{'l' if x > 0 else 'r'}0", (0.05, 0.05, TH - THICK), (x, bar.y - 0.32, (TH - THICK) / 2), "frame")
+        box(f"table_leg_{'l' if x > 0 else 'r'}1", (0.05, 0.05, TH - THICK), (x, bar.y - 0.74, (TH - THICK) / 2), "frame")
+
+    def pose(u, f=None):
+        at(lerp(phi0, phi1, u))
+        return {"bar": Vector((0, bar.y, bar.z)), "grip": [Vector((gx["l"], bar.y, bar.z)), Vector((-gx["r"], bar.y, bar.z))]}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_l", "foot_r")}
+        hip = (J["thigh_l"] + J["thigh_r"]) / 2
+        sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
+        ank = (J["foot_l"] + J["foot_r"]) / 2
+        body_ = kinds != "eyes"
+        tr = (cats == "trunk") & body_
+        return {"body_line_deg": math.degrees((sho - hip).angle(hip - ank)),
+                "chest_table_cm": ((TH - THICK) - float(pts[tr, 2].max())) * 100,
+                "back_floor_cm": float(pts[np.isin(cats, ["trunk", "head"]) & body_, 2].min()) * 100,
+                "heel_floor_cm": float(pts[(cats == "foot") & body_, 2].min()) * 100}
+
+    return pose, extra, EDGE_R
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5572,6 +5706,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "table-row": {
+        "make": make_table_row,
+        "steps": [("pull", 1.2, "concentric", 1.0), ("top", 0.5, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.4, "hold", 0.0)],
+        "camera": (75, 10, 4.0, 50), "target": (0, -0.4, 0.4), "poster": 0.4,
     },
     "single-leg-db-calf-raise": {
         "make": make_single_leg_db_calf_raise,

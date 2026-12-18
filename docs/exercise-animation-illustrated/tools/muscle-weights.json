@@ -67,7 +67,8 @@
   "door-frame-row": "door-frame-row",
   "pike-push-up": "pike-push-up",
   "bw-single-leg-rdl": "bw-single-leg-rdl",
-  "single-leg-db-calf-raise": "single-leg-db-calf-raise"
+  "single-leg-db-calf-raise": "single-leg-db-calf-raise",
+  "table-row": "table-row"
  },
  "back-squat": {
   "gluteal": 1,
@@ -308,5 +309,10 @@
  },
  "single-leg-db-calf-raise": {
   "calves": 1
+ },
+ "table-row": {
+  "upper-back": 1,
+  "biceps": 0.5,
+  "abs": 0.5
  }
 }

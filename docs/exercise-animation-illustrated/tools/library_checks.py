@@ -566,6 +566,22 @@ def rules(ck):
     # Written 18 December 2026 from PureGym, REP Fitness, Life Time and ACE: the ball of the foot on a step, the heel
     # below it at the bottom, as high as it goes at the top, a pause there, a slow lowering, no bouncing; the dumbbell
     # on the working side, the other hand holding on, the free knee bent.
+    # Written 18 December 2026 from Coach and StrengthLog: hands slightly wider than the shoulders, overhand, heels on
+    # the floor, straight from head to heels, pulled up until the chest nearly touches, lowered slowly; no chin jab,
+    # no hip sag, no hip thrust.
+    R["table-row"] = [
+        every("Straight from head to heels: no hip sag or thrust (° bend at the hips)", lambda x: X(x, "body_line_deg"), 0, 10),
+        key("Arms straight at the bottom: elbow", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 12),
+        key("Chest pulled up to the table at the top (cm gap)", "top", lambda x: X(x, "chest_table_cm"), 0, 3),
+        every("Back clear of the floor (cm)", lambda x: X(x, "back_floor_cm"), 1, 999),
+        every("Heels on the floor (cm, lowest point of the feet)", lambda x: X(x, "heel_floor_cm"), -0.6, 0.6),
+        every("Hands slightly wider than the shoulders (grip width / shoulder width)", grip_ratio, 1.05, 1.5),
+        every("Hands closed on the table edge (cm gap, palm and fingers)", lambda x: x["hand_bar_cm"], -0.8, 1.0),
+        every("Both hands move together: elbows (° apart)", lambda x: abs(A(x, "elbow_l") - A(x, "elbow_r")), 0, 5),
+        every("Head in line with the trunk, no chin jab (° between them)", neck, 0, 20),
+        every("Legs straight: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 10),
+        slower_down,
+    ]
     R["single-leg-db-calf-raise"] = [
         key("Heel below the ball of the foot at the bottom (ankle, ° past a right angle: - is the stretch)", "bottom",
             lambda x: X(x, "ankle_deg"), -25, -15),
