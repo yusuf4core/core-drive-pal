@@ -6201,7 +6201,7 @@ def make_glute_bridge(c, single=False, walk=False):
                                       180.0 - p.angle3(P.head("thigh_l"), P.head("calf_l"), P.head("foot_l")), flat))
 
     if walk:
-        return walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out)
+        return walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=(walk == "slide"))
 
     def pose(u, f=None):
         body(u)
@@ -6218,14 +6218,22 @@ def make_glute_bridge(c, single=False, walk=False):
     return pose, extra, 0.014
 
 
-def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out):
+def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
     """Hamstring walkout (Sweat, Catalyst Athletics, Runna), from the glute bridge at its top: the heels walk away
     one at a time, three steps each, while the hips stay as high as the legs allow, until the knees are nearly
     straight; then they walk back in. The feet pivot on their heels, toes coming up, as the shins tip towards the
-    floor."""
+    floor.
+    slide: the sliding leg curl (NISMAT, Stylist). The heels rest on sliders; from the bridge both slide away
+    together, smoothly, until the legs are almost straight (Stylist), and curl back in, the hips held up (NISMAT)."""
     P, B = c.P, c.B
     KOUT, STEPS, LIFT = 28.0, 3, 0.035
     HZ = 0.001                        # the heel corner on the mat
+    SLIDER_R, SLIDER_T = 0.09, 0.012
+    if slide:
+        # Almost straight: knee_bend is measured to where the ankle was asked to go, and the leg falls about 12
+        # degrees straighter than that as it reaches. The heel corner a little into the slider's top: the foot's
+        # skin under it is lower than the corner.
+        KOUT, LIFT, HZ = 26.0, 0.0, SLIDER_T - 0.008
     rest_foot = {s: P.rest[f"foot_{s}"].to_3x3() for s in "lr"}
 
     def foot_r(s, pitch):
@@ -6247,7 +6255,7 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out):
 
     def feet(hy, lift):
         for s in "lr":
-            heel = Vector((heel_in[s].x, hy[s], HZ + lift[s]))
+            heel = Vector((heel_in[s].x, hy[s], HZ + st.get("hz_fix", 0.0) + lift[s]))
             pitch = 0.0
             for _ in range(4):
                 R = foot_r(s, pitch)
@@ -6297,6 +6305,9 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out):
 
     # Six moves on the way out, left heel first; the walk back plays them in reverse.
     def place(u):
+        if slide:
+            k = smoothstep(u, 0.0, 1.0)
+            return {s: lerp(heel_in[s].y, h_out, k) for s in "lr"}, {"l": 0.0, "r": 0.0}
         n = 2 * STEPS
         x = min(max(u, 0.0), 1.0) * n
         i = min(int(x), n - 1)
@@ -6315,31 +6326,76 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out):
         hy, lift = place(u)
         pose_at(lean_at(min(hy.values())), hy, lift)
 
+    if slide:
+        # A slider disc under each heel, centred a little in front of the heel's back edge.
+        for s in "lr":
+            c.props[f"slider_{s}"] = cyl(f"slider_{s}", SLIDER_R, SLIDER_T, (0, 0, 0), "Z", "plate", verts=40)
+
+    def sliders():
+        return {f"slider_{s}": Matrix.Translation((heel_of(s).x, heel_of(s).y + SLIDER_R * 0.55, SLIDER_T / 2)) for s in "lr"}
+
+    if slide:
+        # The foot's skin under the heel corner rises and falls a few millimetres as the foot tips: centre that on
+        # the slider's top, for this body.
+        lows = []
+        for u in (0.0, 0.25, 0.5, 0.75, 1.0):
+            body(u)
+            pts, cats, kinds = points(c)
+            for s, sx in (("l", 1), ("r", -1)):
+                m = sliders()[f"slider_{s}"]
+                ft = pts[(cats == "foot") & (kinds != "eyes") & (pts[:, 0] * sx > 0)]
+                over = ft[np.hypot(ft[:, 0] - m.translation.x, ft[:, 1] - m.translation.y) < SLIDER_R]
+                if len(over):
+                    lows.append(float(over[:, 2].min()) - SLIDER_T)
+        st["hz_fix"] = 0.002 - (min(lows) + max(lows)) / 2
+        print("SLIDE heel over the slider %.1f to %.1f cm, moved %.1f cm" % (min(lows) * 100, max(lows) * 100, st["hz_fix"] * 100))
+
     body(1.0)
     print("WALKOUT heels %.2f m out, hips %.1f to %.1f degrees (flat %.1f), knees %.0f, %.0f at the far point" % (
         y_in - h_out, TOP, lean_at(h_out), FLAT, knee_bend("l"), knee_bend("r")))
 
     def pose(u, f=None):
         body(u)
-        return {"hands": 1.0}
+        return {"hands": 1.0, "props": sliders()} if slide else {"hands": 1.0}
 
     def extra(info, pts, cats, kinds):
         on = (cats == "trunk") & np.isin(kinds, ["body", "top", "shorts"])
         hy = P.head("thigh_l").y
         hd = (cats == "head") & (pts[:, 1] > (B.rig.matrix_world @ B.rig.pose.bones["head"].head).y)
         pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        if slide:
+            # Each heel's lowest point to its slider's top, and its distance in from the slider's edge.
+            out = {}
+            gaps, edge = [], []
+            for s, sx in (("l", 1), ("r", -1)):
+                m = info["props"][f"slider_{s}"]
+                ft = pts[(cats == "foot") & (kinds != "eyes") & (pts[:, 0] * sx > 0)]
+                d = np.hypot(ft[:, 0] - m.translation.x, ft[:, 1] - m.translation.y)
+                over = ft[d < SLIDER_R]
+                gaps.append(float(over[:, 2].min()) - SLIDER_T if len(over) else 0.99)
+                hl = mw @ (pb[f"foot_{s}"].matrix @ c.heel_local[s])
+                edge.append(SLIDER_R - math.hypot(hl.x - m.translation.x, hl.y - m.translation.y))
+            out.update({"heel_slider_cm": min(gaps) * 100, "heel_slider_max_cm": max(gaps) * 100,
+                        "heel_in_slider_cm": min(edge) * 100})
         heels = [float((mw @ (pb[f"foot_{s}"].matrix @ c.heel_local[s])).z) * 100 for s in "lr"]
-        return {"back_floor_cm": float(pts[on & (pts[:, 1] > hy + 0.28), 2].min()) * 100,
-                "hips_floor_cm": float(pts[on & (pts[:, 1] < hy + 0.10), 2].min()) * 100,
-                "head_floor_cm": float(pts[hd, 2].min()) * 100,
-                "heel_low_cm": min(heels), "heel_high_cm": max(heels),
-                "feet_floor_cm": float(pts[(cats == "foot") & (kinds != "eyes"), 2].min()) * 100}
+        res = {"back_floor_cm": float(pts[on & (pts[:, 1] > hy + 0.28), 2].min()) * 100,
+               "hips_floor_cm": float(pts[on & (pts[:, 1] < hy + 0.10), 2].min()) * 100,
+               "head_floor_cm": float(pts[hd, 2].min()) * 100,
+               "heel_low_cm": min(heels), "heel_high_cm": max(heels),
+               "feet_floor_cm": float(pts[(cats == "foot") & (kinds != "eyes"), 2].min()) * 100}
+        if slide:
+            res.update(out)
+        return res
 
     return pose, extra, 0.014
 
 
 def make_hamstring_walkout(c):
     return make_glute_bridge(c, walk=True)
+
+
+def make_sliding_leg_curl(c):
+    return make_glute_bridge(c, walk="slide")
 
 
 def make_dead_bug(c):
@@ -7043,6 +7099,12 @@ EXERCISES.update({
         "make": make_curtsy_lunge,
         "steps": CURTSY_STEPS,
         "camera": (14, 8, 4.3, 50), "target": (0, 0.2, 0.75), "poster": 0.6,
+    },
+    "sliding-leg-curl": {
+        "make": make_sliding_leg_curl,
+        "steps": [("slide out", 2.0, "eccentric", 1.0), ("out", 0.3, "hold", 1.0), ("curl in", 1.6, "concentric", 0.0),
+                  ("in", 0.5, "hold", 0.0)],
+        "camera": (58, 14, 3.9, 50), "target": (0, -0.5, 0.25), "poster": 0.5,
     },
     "hamstring-walkout": {
         "make": make_hamstring_walkout,

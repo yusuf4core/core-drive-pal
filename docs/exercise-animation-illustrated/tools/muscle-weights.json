@@ -80,7 +80,8 @@
   "chest-supported-row": "chest-supported-row",
   "cable-chest-fly": "cable-chest-fly",
   "db-pullover": "db-pullover",
-  "reverse-lunge": "reverse-lunge"
+  "reverse-lunge": "reverse-lunge",
+  "sliding-leg-curl": "sliding-leg-curl"
  },
  "back-squat": {
   "gluteal": 1,
@@ -390,5 +391,10 @@
   "quadriceps": 1,
   "hamstring": 0.5,
   "adductor": 0.5
+ },
+ "sliding-leg-curl": {
+  "hamstring": 1,
+  "abs": 0.5,
+  "gluteal": 0.5
  }
 }

@@ -957,6 +957,26 @@ def rules(ck):
             lambda x: abs(J(x, "ankle_l")[1] - J(x, "ankle_r")[1]) * 100, 0, 2),
         slower_down,
     ]
+    # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
+    # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
+    # hips dropping.
+    R["sliding-leg-curl"] = [
+        key("In: shoulders, hips and knees in one line (hip angle)", "in", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
+        every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
+        every("Hips stay up off the floor (cm)", lambda x: X(x, "hips_floor_cm"), 4, 999),
+        key("Out: legs almost straight (knee)", "out", sides(lambda x, s: A(x, f"knee_{s}")), 5, 20),
+        key("In: knees well bent (knee)", "in", sides(lambda x, s: A(x, f"knee_{s}")), 60, 120),
+        every("Both heels slide together (cm apart, front to back)",
+              lambda x: abs(J(x, "ankle_l")[1] - J(x, "ankle_r")[1]) * 100, 0, 2),
+        every("Heels on the sliders (cm, lowest point of the foot over the slider to its top)",
+              lambda x: X(x, "heel_slider_cm"), -0.6, 1.0),
+        every("Heels on the sliders, not off their edges (cm in from the edge)", lambda x: X(x, "heel_in_slider_cm"), 1.0, 99),
+        every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
+        every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
+        every("Feet never pass into the floor (cm)", lambda x: X(x, "feet_floor_cm"), -0.6, 999),
+        moved("Hands stay put on the floor: wrist and knuckle drift (cm)", ["wrist_l", "wrist_r", "hand_l", "hand_r"], 0.3),
+        slower_down,
+    ]
     R["hamstring-walkout"] = [
         key("In: shoulders, hips and knees in one line (hip angle)", "in", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
         every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),
