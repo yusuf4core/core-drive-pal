@@ -89,7 +89,8 @@
   "leg-curl": "leg-curl",
   "db-chest-fly": "db-chest-fly",
   "incline-db-curl": "incline-db-curl",
-  "pallof-press": "pallof-press"
+  "pallof-press": "pallof-press",
+  "trap-bar-deadlift": "trap-bar-deadlift"
  },
  "back-squat": {
   "gluteal": 1,
@@ -436,5 +437,13 @@
  "pallof-press": {
   "abs": 1,
   "obliques": 1
+ },
+ "trap-bar-deadlift": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 1,
+  "trapezius": 0.5,
+  "upper-back": 0.5,
+  "lower-back": 0.5
  }
 }

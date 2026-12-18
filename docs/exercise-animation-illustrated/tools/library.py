@@ -6005,6 +6005,158 @@ def make_pallof_press(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Trap bar deadlift
+
+def make_trap_bar(HX, plate_r, hl):
+    """A hexagonal trap bar centred on the origin, its tubes at z = 0 (the plates' centre height): two vertices
+    pointing out to the sides, where the sleeves leave; handles fore and aft inside it at x = +-HX, `hl` long. Returns
+    the root (an empty: move it to move the bar)."""
+    root = bpy.data.objects.new("trapbar", None)
+    bpy.context.scene.collection.objects.link(root)
+    R = HX + 0.08
+    V = [Vector((R * math.cos(D(a)), R * math.sin(D(a)), 0)) for a in (0, 60, 120, 180, 240, 300)]
+    parts = []
+    for i in range(6):
+        a, b = V[i], V[(i + 1) % 6]
+        o = tag(p.cylinder(f"trap_tube{i}", 0.016, 1.0, (0, 0, 0), axis="Z", verts=12), "steel")
+        o.matrix_world = cable_matrix(a, b)
+        parts.append(o)
+    for k, sx in enumerate((1, -1)):
+        h = tag(p.cylinder(f"trap_handle{k}", 0.015, hl, (0, 0, 0), axis="Z", verts=16), "steel")
+        h.matrix_world = cable_matrix(Vector((sx * HX, -hl / 2, 0)), Vector((sx * HX, hl / 2, 0)))
+        parts.append(h)
+        # The angled tubes either side of the handle's ends join it: short struts from the handle's ends to them.
+        y_side = (R - HX) * math.tan(D(60))
+        for j, sy in enumerate((1, -1)):
+            st_ = tag(p.cylinder(f"trap_strut{k}{j}", 0.014, 1.0, (0, 0, 0), axis="Z", verts=10), "steel")
+            st_.matrix_world = cable_matrix(Vector((sx * HX, sy * hl / 2, 0)), Vector((sx * HX, sy * y_side, 0)))
+            parts.append(st_)
+        parts.append(cyl(f"trap_sleeve{k}", 0.025, 0.40, (sx * (R + 0.20), 0, 0), "X", "steel"))
+        parts.append(cyl(f"trap_collar{k}", 0.04, 0.03, (sx * (R + 0.03), 0, 0), "X", "steel"))
+        parts.append(cyl(f"trap_plate{k}", plate_r, 0.06, (sx * (R + 0.08), 0, 0), "X", "plate"))
+    for o in parts:
+        o.parent = root
+    return root, R
+
+
+TRAP_STEPS = [("lift", 1.5, "concentric", 0.0), ("top", 0.5, "hold", 0.0), ("lower", 2.0, "eccentric", 1.0),
+              ("floor", 0.5, "hold", 1.0)]
+
+
+def make_trap_bar_deadlift(c):
+    """Trap bar deadlift, low handles (StrengthLog, BarBend): standing inside the bar, feet hip width, toes forward
+    (BarBend), the handles in line with the middle of the feet (StrengthLog, BarBend). Hinge down and grip the
+    handles, palms facing in, shoulders directly over the handles (BarBend), shoulder blades down and back, back
+    straight (both). Push the floor away, hips and shoulders rising together (BarBend), the bar straight up, to
+    standing straight, no lean back (both). Lower with control (both) to the floor."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    bar = p.Barbell(c.female)
+    toe_out, half = 5.0, max(B.hip.x, 0.55 * B.shoulder.x)
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    R_H, HL = 0.015, 0.20
+    held = held_fingers(c, R_H)
+    z_floor = bar.plate_r
+    go = p.grip_out(R_H)
+    rest = lambda n: P.rest[n].translation
+    L = {sd: (rest(f"lowerarm_{sd}") - rest(f"upperarm_{sd}")).length + (rest(f"hand_{sd}") - rest(f"lowerarm_{sd}")).length
+         for sd in "lr"}
+    Lg = {sd: math.hypot(L[sd] * 0.997 + p.GRIP_ALONG, go) for sd in "lr"}   # shoulder to handle, arm all but straight
+    K_TOP, A_TOP = 6.0, -2.0
+    st = {"HX": 0.27 * k, "lean": 0.0, "dz": 0.0}
+
+    def legs(kn, an, lean):
+        hc = p.sagittal_hip(B, al, kn, an, toe_out)
+        P.reset()
+        p.trunk_pose(P, B, hc, lean, neck=-0.3 * lean, head=-0.1 * lean)
+        depress_shoulders(P, 4.0 * smoothstep(lean, 10.0, 50.0))   # shoulder blades down and back (BarBend)
+        legs_tracked(c, al, ar, toe_out)
+
+    def handle(side, z):
+        sx = 1 if side == "l" else -1
+        return Vector((sx * st["HX"], mid_y, z + (st["dz"] if side == "r" else 0.0)))
+
+    def short(kn, an, lean, z, side="l"):
+        legs(kn, an, lean)
+        return (handle(side, z) - P.head(f"upperarm_{side}")).length - Lg[side]
+
+    def arms(z):
+        for side, sx in (("l", 1), ("r", -1)):
+            hold_handle(c, side, sx, handle(side, z), (0, 1, 0), Vector((sx * 1.0, 0.3, 0.0)), R_H, held[side])
+
+    def solve(kn, an, z):
+        """The trunk lean that leaves the arms straight down to the handles."""
+        lean = p.bisect(lambda l: short(kn, an, l, z), -8.0, 88.0, iters=22)
+        # The arms differ in length by a few millimetres: the bar rolls that much so both are straight (as the
+        # deadlift's bar tilts).
+        legs(kn, an, lean)
+        gap = lambda d: (Vector((-st["HX"], mid_y, z + d)) - P.head("upperarm_r")).length - Lg["r"]
+        st["dz"] = p.bisect(gap, -0.012, 0.012, iters=14) if gap(-0.012) * gap(0.012) < 0 else 0.0
+        arms(z)
+        st["lean"] = lean
+        return lean
+
+    # Lockout: standing tall, arms straight to the handles at the sides.
+    legs(K_TOP, A_TOP, 1.0)
+    z_top = p.bisect(lambda z: short(K_TOP, A_TOP, 1.0, z), 0.4, 1.2, iters=20)
+
+    def widest(z):
+        pts, cats, kinds = points(c)
+        near = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - z) < 0.04)
+        return float(np.abs(pts[near, 0]).max())
+
+    # Handles: wide enough that the fingers (between handle and thigh) clear the legs at every height.
+    A_LO = 8.0
+
+    def sh_over(kn):
+        """Hips 1 cm above the knees. On these bodies, arms straight to low handles at the plates' centre height, the
+        shoulders then sit a few cm in front of the handles: directly over them (BarBend) would put the hips 7 cm
+        below the knees, hips 4 cm above them puts the shoulders 7 cm in front."""
+        solve(kn, A_LO, z_floor)
+        return (P.head("calf_l").z - P.head("thigh_l").z) + 0.01
+
+    for _ in range(3):
+        K_LO = p.bisect(sh_over, 40.0, 120.0, iters=14) if sh_over(40.0) * sh_over(120.0) < 0 else 90.0
+        for h in (0.0, 0.3, 0.6, 1.0):
+            kn, an = lerp(K_LO, K_TOP, h), lerp(A_LO, A_TOP, h)
+            z = lerp(z_floor, z_top, h)
+            settle(c, lambda: solve(kn, an, z))
+            st["HX"] = max(st["HX"], widest(z) + go + 0.05)
+    K_LO = p.bisect(sh_over, 40.0, 120.0, iters=14) if sh_over(40.0) * sh_over(120.0) < 0 else 90.0
+    lean_lo = settle(c, lambda: solve(K_LO, A_LO, z_floor))
+    hip_lo = P.head("thigh_l").z
+    c.props["trapbar"], Rh = make_trap_bar(st["HX"], bar.plate_r, HL)
+    print("TRAPBAR floor: knee %.0f, trunk %.0f from upright, hips %.3f; handles %.3f out (%.0f cm apart), lockout handles "
+          "at %.3f; hexagon %.2f across" % (K_LO, lean_lo, hip_lo, st["HX"], st["HX"] * 200, z_top, 2 * Rh))
+
+    def path(h):
+        kn, an = lerp(K_LO, K_TOP, h), lerp(A_LO, A_TOP, h)
+        z = lerp(z_floor, z_top, h)
+        solve(kn, an, z)
+        return z
+
+    def pose(u, f=None):
+        z = path(1.0 - u)   # u 0 at lockout, 1 on the floor
+        dz = st["dz"]
+        roll = Matrix.Rotation(math.asin(dz / (2 * st["HX"])), 4, "Y")
+        return {"props": {"trapbar": Matrix.Translation((0, mid_y, z + dz / 2)) @ roll}, "z": z, "tilt": dz / 2, "bar": Vector((0, mid_y, z)),
+                "grip": [handle("l", z), handle("r", z)]}
+
+    def extra(info, pts, cats, kinds):
+        z = info["z"]
+        st["dz"] = info["tilt"] * 2
+        both = [dumbbell_gaps(handle_matrix(handle(s, z), (0, 1, 0)), pts, cats, R_H, 0.0, 0.0, HL / 2)[0] for s in "lr"]
+        sh = (np.array(B.rig.matrix_world @ B.rig.pose.bones["upperarm_l"].head)
+              + np.array(B.rig.matrix_world @ B.rig.pose.bones["upperarm_r"].head)) / 2
+        return {"hand_handle_cm": max(abs(h) for h in both) * 100, "plates_floor_cm": (z - bar.plate_r) * 100,
+                "sh_over_handles_cm": (mid_y - sh[1]) * 100, "handles_y_cm": 0.0}
+
+    return pose, extra, R_H
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -7877,6 +8029,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "trap-bar-deadlift": {
+        "make": make_trap_bar_deadlift,
+        "steps": TRAP_STEPS,
+        "camera": (44, 10, 4.2, 50), "target": (0, 0, 0.75), "poster": 0.3,
     },
     "pallof-press": {
         "make": make_pallof_press,

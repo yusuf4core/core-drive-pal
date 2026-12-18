@@ -1348,6 +1348,30 @@ def rules(ck):
             return rule, d <= hi, ck.fmt(d), f"at most {hi}"
         return r
 
+    # Written 18 December 2026 from StrengthLog (low handles) and BarBend: feet hip width, toes forward, handles in line
+    # with the middle of the feet; shoulders over the handles on the floor, back straight; push the floor away with
+    # hips and shoulders rising together; stand straight, no lean back; lower with control.
+    R["trap-bar-deadlift"] = [
+        key("Plates on the floor at the bottom (cm)", "floor", lambda x: X(x, "plates_floor_cm"), -0.2, 0.5),
+        key("Shoulders over or just in front of the handles on the floor (cm in front)", "floor",
+            lambda x: X(x, "sh_over_handles_cm"), 0, 7),
+        key("Hips no lower than the knees on the floor (cm above)", "floor",
+            sides(lambda x, s: (J(x, f"hip_{s}")[2] - J(x, f"knee_{s}")[2]) * 100), -1, 40),
+        key("Hips below the shoulders on the floor (cm)", "floor",
+            sides(lambda x, s: (J(x, f"shoulder_{s}")[2] - J(x, f"hip_{s}")[2]) * 100), 10, 70),
+        # The conventional deadlift's trunk on the floor is 63 to 66 degrees on these bodies.
+        key("More upright than the conventional deadlift on the floor: trunk", "floor", lambda x: A(x, "trunk"), 25, 59),
+        rise_together("Hips and shoulders rise together until the handles pass the knees (° the trunk angle changes)", 15),
+        every("Arms straight: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 8),
+        key("Standing straight at the top: knee", "top", sides(lambda x, s: A(x, f"knee_{s}")), -5, 8),
+        key("Standing straight at the top, no lean back: trunk", "top", lambda x: A(x, "trunk"), -3, 5),
+        every("Feet about hip width (ankle width / shoulder joint width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / 2 / META["shoulder_x"], 0.4, 0.9),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        *feet,
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     R["deadlift"] = [
         every("Bar stays over the midfoot (cm, + is forward)", lambda x: x["bar_fwd_cm"], -4, 8),
         key("Bar over the midfoot on the floor (cm)", "floor", lambda x: x["bar_fwd_cm"], -2, 2),
