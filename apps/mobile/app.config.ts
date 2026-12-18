@@ -6,6 +6,12 @@ const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? "";
 const googleIosUrlScheme = googleIosClientId ? `com.googleusercontent.apps.${googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, "")}` : "";
 // Run maps on Android need a Google Maps key. iOS uses Apple Maps, which needs none.
 const androidMapsKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? "";
+// Crash reports (src/lib/monitoring.ts). EAS builds upload source maps and debug files to Sentry only when
+// SENTRY_AUTH_TOKEN (a secret EAS variable, never EXPO_PUBLIC_), SENTRY_ORG and SENTRY_PROJECT are all set. Without them
+// the build still succeeds and uploads nothing, and the app runs without Sentry until EXPO_PUBLIC_SENTRY_DSN is set.
+const sentryOrg = process.env.SENTRY_ORG ?? "";
+const sentryProject = process.env.SENTRY_PROJECT ?? "";
+const sentryUpload = Boolean(process.env.SENTRY_AUTH_TOKEN && sentryOrg && sentryProject);
 // The same reason everywhere it is asked. Location is used only while a run, walk or ride records.
 const LOCATION_REASON = "4Core uses your location only while you record a run, walk or ride, to measure distance, pace and your route. Routes stay private.";
 
@@ -112,6 +118,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ...(googleIosUrlScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
+    ["@sentry/react-native", { ...(sentryUpload ? { organization: sentryOrg, project: sentryProject } : {}), disableAutoUpload: !sentryUpload }],
     // Plays the celebration sound. It never records.
     ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
     [

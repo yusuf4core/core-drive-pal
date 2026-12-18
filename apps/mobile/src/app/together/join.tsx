@@ -11,6 +11,7 @@ import { ActivityPicker } from "@/components/together/Pieces";
 import { useTogetherActions } from "@/data/together";
 import { haptic } from "@/lib/haptics";
 import { Button, radius, space, Text, TextField, useToast } from "@/ui";
+import { trackPrompt } from "@/lib/analytics";
 
 export default function JoinTogether() {
   const params = useLocalSearchParams<{ code?: string }>();
@@ -52,7 +53,7 @@ export default function JoinTogether() {
         ) : (
           <View style={{ gap: space.sm }}>
             <Text tone="muted">{tx("screens:together.join.scanYourFriendSQr")}</Text>
-            <Button label={tx("screens:together.join.scanQrCode")} variant="secondary" onPress={() => void requestPermission()} />
+            <Button label={tx("screens:together.join.scanQrCode")} variant="secondary" onPress={() => void requestPermission().then((p) => trackPrompt("camera", p.granted))} />
           </View>
         )
       ) : null}

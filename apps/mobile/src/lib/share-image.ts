@@ -9,6 +9,7 @@ import type Svg from "react-native-svg";
 import { services } from "@/lib/env";
 import { shareColours } from "@/ui/tokens";
 import { InstagramStories } from "../../modules/instagram-stories";
+import { track, trackPrompt } from "./analytics";
 
 /** The width in points that gives exactly `px` pixels on this screen. The SVG renders at the screen's scale. */
 export const pointsFor = (px: number) => px / PixelRatio.get();
@@ -37,6 +38,7 @@ export async function renderPng(svg: Svg, size: { width: number; height: number 
 /** Saves to Photos, asking only to add pictures. False when the member says no. */
 export async function saveToPhotos(uri: string): Promise<boolean> {
   const { granted } = await requestPermissionsAsync(true, ["photo"]);
+  trackPrompt("photos", granted);
   if (!granted) return false;
   await Asset.create(uri);
   return true;
@@ -44,6 +46,7 @@ export async function saveToPhotos(uri: string): Promise<boolean> {
 
 export async function openShareSheet(uri: string): Promise<void> {
   await Sharing.shareAsync(uri, { mimeType: "image/png", UTI: "public.png" });
+  void track("share_sent");
 }
 
 /** Instagram shows only with a Meta App ID set, on a phone that has Instagram. */
@@ -58,6 +61,7 @@ export async function shareToInstagram(uri: string, opts: { sticker: boolean; st
   if (!url || !InstagramStories) throw new Error("Instagram is not set up");
   const [top, bottom] = shareColours.storyGround[opts.style];
   if (!(await InstagramStories.share(url, uri, opts.sticker, top, bottom))) throw new Error("Instagram did not open");
+  void track("share_sent");
 }
 
 /**

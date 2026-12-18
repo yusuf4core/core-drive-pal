@@ -43,6 +43,7 @@ import { useToast } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
 import { currentWeekSetting } from "@/lib/prefs";
+import { track } from "@/lib/analytics";
 
 /** Recents and copy menus look back this far. */
 export const FOOD_DAYS = 15;
@@ -303,6 +304,7 @@ export function useFuelActions() {
     logFood: (entries: LogEntry[], ownFoods: OwnFood[] = []) => {
       crumbSave(t("screens:data.fuel.foodX", { entries: entries.length }));
       addFood.mutate({ uid, entries, ownFoods }, failed(t("screens:data.fuel.saveThat")));
+      if (entries.length > 0) void track("log_food");
       haptic.success();
     },
     updateFood: (entry: LogEntry) => {
@@ -320,6 +322,7 @@ export function useFuelActions() {
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
       addWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.addWater")));
+      void track("log_water");
       haptic.tap();
       toast(t("screens:data.fuel.addedMlWater", { amount_ml: row.amount_ml }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => deleteWaterM.mutate({ uid, row }, failed(t("screens:data.fuel.undoThat"))) } });
     },

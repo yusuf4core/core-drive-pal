@@ -8,7 +8,7 @@ import { THEME_LABEL } from "@4core/core/preferences";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Bell, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
+import { Bell, Bug, CircleHelp, CreditCard, Dumbbell, Info, Palette, Ruler, ShieldCheck, User, Utensils, Languages } from "lucide-react-native";
 import { LeagueBadge } from "@/components/league/LeagueBadge";
 import { SettingsIcon } from "@/components/settings/SettingsIcon";
 import { ProfileSkeleton } from "@/components/Skeletons";
@@ -17,6 +17,7 @@ import { useGameState, useProfile } from "@/data/queries";
 import { useLastLeague } from "@/data/squad";
 import { useAdvancedMode } from "@/lib/advanced-mode";
 import { useAuth } from "@/lib/auth";
+import { monitoringOn, testCrash } from "@/lib/monitoring";
 import { usePrefs } from "@/lib/prefs";
 import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
@@ -104,6 +105,7 @@ export default function ProfileScreen() {
       {__DEV__ ? (
         <ListGroup title={t("screens:dev.developer")}>
           <ListRow icon={<SettingsIcon icon={Languages} />} label={t("screens:dev.languageTools")} detail={t("screens:dev.languageToolsDetail")} onPress={() => router.push("/dev/language")} />
+          <ListRow icon={<SettingsIcon icon={Bug} />} label={t("screens:dev.testCrash")} detail={monitoringOn ? t("screens:dev.testCrashDetail") : t("screens:dev.testCrashNoDsn")} destructive onPress={testCrash} />
         </ListGroup>
       ) : null}
 

@@ -93,3 +93,51 @@ export const ANALYTICS_CONSENT = {
 export function analyticsAllowed(consents: Partial<Record<ConsentKind, boolean>> | null | undefined): boolean {
   return consents?.analytics === true;
 }
+
+/** The profile's age band, as the database keeps it. */
+export type AgeBand = "16-17" | "18+";
+
+/** Usage analytics is offered to adults only: under 18s never see the switch and never send anything. */
+export function analyticsOffered(ageBand: AgeBand | null | undefined): boolean {
+  return ageBand === "18+";
+}
+
+/** Whether analytics may send now: an adult who has turned Usage analytics on. Anything unknown is off. */
+export function analyticsSends(consents: Partial<Record<ConsentKind, boolean>> | null | undefined, ageBand: AgeBand | null | undefined): boolean {
+  return analyticsOffered(ageBand) && analyticsAllowed(consents);
+}
+
+/**
+ * The events analytics may send: the spec's key events, by name only. Nothing else goes with an event except a
+ * permission prompt's permission and answer, so no food, body, workout or health values can leave the phone.
+ */
+export const ANALYTICS_EVENTS = [
+  "onboarding_step",
+  "first_core_started",
+  "account_created",
+  "log_food",
+  "log_water",
+  "workout_started",
+  "workout_finished",
+  "cardio_finished",
+  "core_closed",
+  "all_cores_closed",
+  "streak_milestone",
+  "share_opened",
+  "share_sent",
+  "invite_accepted",
+  "group_joined",
+  "coach_asked",
+  "permission_prompt",
+] as const;
+export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
+
+/** The permissions a prompt can ask for, and how it went. */
+export type AnalyticsPermission = "notifications" | "camera" | "location" | "photos";
+export type AnalyticsProps = { permission: AnalyticsPermission; result: "granted" | "denied" };
+
+/** The properties sent with an event: only a permission prompt has any, and only its two fixed words. */
+export function analyticsProperties(event: AnalyticsEvent, props?: AnalyticsProps): Record<string, string> {
+  if (event !== "permission_prompt" || !props) return {};
+  return { permission: props.permission, result: props.result };
+}

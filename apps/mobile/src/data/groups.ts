@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
+import { track } from "@/lib/analytics";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 
@@ -58,8 +59,8 @@ export function useGroupActions() {
   return {
     create: useMutation({ mutationFn: (g: Fields) => createGroup(db, g), onSuccess: refresh }),
     update: useMutation({ mutationFn: (g: Fields & { id: string }) => updateGroup(db, g.id, g), onSuccess: refresh }),
-    joinByCode: useMutation({ mutationFn: (code: string) => joinGroupByCode(db, code), onSuccess: refresh }),
-    accept: useMutation({ mutationFn: (id: string) => acceptGroupInvite(db, id), onSuccess: refresh }),
+    joinByCode: useMutation({ mutationFn: (code: string) => joinGroupByCode(db, code), onSuccess: () => { void track("group_joined"); return refresh(); } }),
+    accept: useMutation({ mutationFn: (id: string) => acceptGroupInvite(db, id), onSuccess: () => { void track("group_joined"); return refresh(); } }),
     decline: useMutation({ mutationFn: (id: string) => declineGroupInvite(db, id), onSuccess: refresh }),
     invite: useMutation({ mutationFn: (x: { groupId: string; friendId: string }) => inviteToGroup(db, x.groupId, x.friendId), onSuccess: refresh }),
     leave: useMutation({ mutationFn: (id: string) => leaveGroup(db, id), onSuccess: refresh }),

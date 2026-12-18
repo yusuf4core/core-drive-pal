@@ -5,6 +5,7 @@ import * as Notifications from "expo-notifications";
 import { useProfile } from "@/data/queries";
 import { useSettings, useUpdateSettings } from "@/data/progress";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
+import { trackPrompt } from "@/lib/analytics";
 
 export default function ProgressSettings() {
   const c = useColours();
@@ -34,6 +35,7 @@ export default function ProgressSettings() {
             onChange: async (on) => {
               if (on) {
                 const asked = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+                trackPrompt("notifications", asked.granted);
                 if (!asked.granted) toast(t("screens:settings.progress.allowNotificationsInSettingsTo"));
               }
               change({ photo_reminders: on });

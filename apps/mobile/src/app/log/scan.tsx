@@ -17,6 +17,7 @@ import { db } from "@/lib/supabase";
 import { useFormat } from "@/lib/units";
 import { kjToKcal } from "@4core/core/units";
 import { Button, fonts, immersive, radius, space, useColours, Text, TextField } from "@/ui";
+import { trackPrompt } from "@/lib/analytics";
 
 type Found = { food: FoodItem; shared: boolean };
 type Phase = { k: "aim" } | { k: "looking"; code: string } | { k: "missing"; code: string; offline: boolean };
@@ -102,7 +103,7 @@ export default function ScanScreen() {
           <>
             <Camera size={32} color={immersive.text} />
             <Text align="center" style={{ color: immersive.text }}>{tx("screens:log.scan.n4coreUsesTheCameraOnly")}</Text>
-            <Button label={tx("screens:log.scan.allowCamera")} onPress={() => void requestPermission()} disabled={!permission} />
+            <Button label={tx("screens:log.scan.allowCamera")} onPress={() => void requestPermission().then((p) => trackPrompt("camera", p.granted))} disabled={!permission} />
           </>
         )}
       </View>

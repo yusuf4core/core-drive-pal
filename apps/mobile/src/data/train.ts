@@ -24,6 +24,7 @@ import { db } from "@/lib/supabase";
 import { refreshTodayProgress } from "./fuel";
 import { usePrefs } from "@/lib/prefs";
 import { queryKeys, useActivePlan, useProfile } from "./queries";
+import { track } from "@/lib/analytics";
 
 export const trainKeys = {
   history: (uid: string) => [uid, "train", "history"] as const,
@@ -189,6 +190,7 @@ export function useStartWorkout() {
       });
       beginLive(w);
       saveLive(liveEntry(w, input.ctx.history, input.ctx.age), { planId: w.planId, planSessionId: w.planSessionId });
+      void track("workout_started");
       return w;
     },
     [saveLive],
@@ -219,6 +221,7 @@ export function useFinishWorkout() {
       const { entry, summary } = finishLiveWorkout(w, { history: (history.data ?? []).filter((h) => h.id !== w.id), age, now: Date.now(), auto: opts.auto === true });
       endLive({ entry, summary, feeling: null, xpEarned: null, template: templateFromLive(w) });
       finish(entry, { planId: w.planId, planSessionId: w.planSessionId });
+      void track("workout_finished");
       return "finished";
     },
     [finish, discard, history.data, profile.data?.date_of_birth],
