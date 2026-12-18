@@ -51,7 +51,12 @@ Low to medium. Technique is simple and consistent, but only one detailed source 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against StrengthLog Leg Extensions; NASM Leg Press (set-up context)
+Issues: none
+Notes: Back on the pad, knee at the pivot, pad on the lower shin, knees bent at start and legs straight (not hyperextended) at end. Quads tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

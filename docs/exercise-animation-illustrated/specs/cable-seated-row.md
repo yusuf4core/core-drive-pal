@@ -54,7 +54,12 @@ Medium. High for the positions; elbow and shoulder end ranges are coaching stand
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against ACE Exercise Library Seated Row; NFPT Seated Cable Row
+Issues: none
+Notes: Feet on the plate, knees soft, arms extended at start, handle to the midsection with an upright chest at the end, lats and mid back tinted. Start trunk is a little more upright than the 45 degree hinge NFPT describes, which is acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

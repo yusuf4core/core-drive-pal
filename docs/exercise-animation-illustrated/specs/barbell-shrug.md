@@ -59,7 +59,14 @@ Medium. Position and cues are consistent across sources. The load_fwd_cm range i
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Exercise Library: Shrug; StrengthLog: Barbell Shrug
+Issues:
+- Both bodies, both stills: no working muscle is tinted. Upper trapezius should be highlighted (StrengthLog).
+- Both bodies, end: the shoulder lift is very small. It should read clearly as shoulders raised straight up towards the ears (ACE, StrengthLog).
+Notes: Set-up is right: bar in front of the thighs, straight arms, knees soft, tall trunk, feet about hip width. No rolling.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

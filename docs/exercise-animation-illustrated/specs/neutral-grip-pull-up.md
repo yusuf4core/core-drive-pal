@@ -54,7 +54,14 @@ Medium. Positions are clearly sourced. The top elbow and shoulder angles are not
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Pull-Ups With a Neutral Grip (StrengthLog), Pull-Up (NASM Exercise Library)
+Issues:
+- Both bodies, start: the near upright post of the rig hides most of the torso, so the dead hang and shoulder set cannot be checked. Move the camera or post so the body is clear (NASM).
+- Both bodies, end: legs swing well forward with bent knees and the trunk leans back. Keep legs nearer under the body for a strict rep (StrengthLog, NASM: avoid swinging).
+Notes: Parallel handles, full hang and chin above the handles are right. Lats and arms tinted correctly.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

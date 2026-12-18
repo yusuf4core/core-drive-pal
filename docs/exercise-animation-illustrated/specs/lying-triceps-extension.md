@@ -56,7 +56,14 @@ Medium for posture, low for the end elbow number (coach to check).
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Exercise Library Lying Barbell Triceps Extensions; StrengthLog Lying Triceps Extension
+Issues:
+- Both, start: the bar is over the shoulders and upper chest; ACE puts it directly above the face (ACE Lying Barbell Triceps Extensions)
+- Both, end: the bar sits behind the head with elbows bent and upper arms near vertical, which matches the sources. The bar is viewed end on so grip width cannot be judged (StrengthLog, ACE)
+Notes: Right exercise with triceps tinted. Feet flat on the floor, bench supports the back.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -54,7 +54,14 @@ Medium. Positions are well sourced. Bottom elbow and shoulder angle ranges are c
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Chest Press (Exercise Library), Human Kinetics how to perform a dumbbell bench press
+Issues:
+- Both bodies, end still: dumbbells sit high, near the collarbone and chin, and should be level with mid-chest, elbows about under the wrists (ACE Chest Press, Human Kinetics)
+- Both bodies, end still: the working arm hangs well below the bench with the elbow far from the ribs. Slightly tuck the elbows so the upper arm is nearer 45 to 60 degrees from the trunk (ACE Chest Press)
+Notes: Start (arms straight over the shoulders), feet planted, head and hips on the bench and the pec and front delt tint are all right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -52,7 +52,15 @@ High for the top position (90 degree knee, vertical shin, torso parallel to the 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Barbell hip thrust (Contreras, Cronin and Schoenfeld, NSCA S&C Journal 2011), Barbell glute hip thrust (Human Kinetics excerpt)
+Issues:
+- Man and woman, start and end: head tips back with the face up. Tuck the chin and keep the eyes forward over the knees (Human Kinetics excerpt)
+- Man, start and end: arms are folded on the chest and not holding the bar. Show both hands on the bar (Contreras et al.)
+- Woman, end: arms lie flat across the bench. Show both hands on the bar (Contreras et al.)
+Notes: Upper back on the bench, hips about 1 to 2 inches off the floor at the start, hips level with the shoulders and knees at about 90 degrees at the end. Glutes tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

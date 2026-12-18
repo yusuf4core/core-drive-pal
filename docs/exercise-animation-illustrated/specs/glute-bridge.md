@@ -56,7 +56,13 @@ High for the top alignment and foot placement; medium for the trunk angle number
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Floor Bridge (NASM Exercise Library), Why the glute bridge belongs in almost every client program (NASM blog)
+Issues:
+- Both bodies, end: hips sit as high as the knees with the thigh near flat, which suggests the pelvis is pushed past the straight line. NASM asks for knees, hips and shoulders in one line and no excess lower back arch; lower the top slightly.
+Notes: Feet flat and close to the hips, arms by the sides palms down, glutes tinted, start has the hips on the floor. All as the sources describe.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

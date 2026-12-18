@@ -104,7 +104,14 @@ Medium: positions agree across sources but no source gives measured angles, and 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Craftsbury Slider Hamstring Curls, Tony Gentilcore Eccentric slideboard leg curl
+Issues:
+- Both bodies, end: the hips are only slightly lifted, with the thigh rising above the hip line. Hold a full bridge with shoulders, hips and knees in line while the heels slide in (Craftsbury, Gentilcore)
+- Both bodies, start: hips barely clear the floor. Fine for a beginner version (Gentilcore), but show the bridge up to match the cue
+Notes: Heels on sliders, toes up, arms flat, legs straight at the start and knees flexed at the end, hamstrings and glutes tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

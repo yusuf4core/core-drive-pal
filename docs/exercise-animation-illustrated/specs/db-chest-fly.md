@@ -52,7 +52,15 @@ High for posture, elbow bend and depth (ACE, PMC, Sussex agree). Medium for the 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: FAIL
+Reviewed: 2026-12-18, against ACE Lying Chest Fly; Solstad et al. 2020 (PMC7675616)
+Issues:
+- Both, end: one dumbbell stays straight up over the shoulder while the other hangs below the bench; both arms must open together in the same wide arc (ACE Lying Chest Fly: keep the dumbbells parallel and move both)
+- Both, end: the lowered dumbbell is well below bench height; stop with the dumbbells about level with the chest or shoulders (ACE Lying Chest Fly)
+- Both, start: dumbbells are stacked and the arms look straight; show a slight elbow bend and the dumbbells shoulder-width apart (ACE Lying Chest Fly)
+Notes: Set-up (bench, knees bent, feet on floor) is fine. The end pose needs redoing.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

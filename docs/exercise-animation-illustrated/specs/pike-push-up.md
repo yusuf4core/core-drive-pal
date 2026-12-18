@@ -57,7 +57,14 @@ Medium: technique cues agree across sources, but no source gives measured joint 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against NASM Pike Push-Up (Exercise Library), Hinge Health how to do a pike push-up
+Issues:
+- Both bodies, start still: the upper back looks rounded and the head is tucked hard into the chest. Show a flat back with the head neutral between the arms, in a clean inverted V (NASM Pike Push-Up, Hinge Health)
+- Both bodies, end still: head and forearms overlap in a lump, so the elbow bend is hard to read. Head should lower between the hands, nearly touching the floor, elbows bent and visible (NASM Pike Push-Up)
+Notes: Hips high, legs straight and hands on the floor are correct, and the shoulder tint is right. The exercise is recognisable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

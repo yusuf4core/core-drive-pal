@@ -68,7 +68,12 @@ High for start position, depth definition, stance and faults. Medium for the bot
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Back Squat (ACE Exercise Library), Biomechanics of the Squat (NASM)
+Issues: none
+Notes: Bar on the upper back, tall start, end with hips below the knees, heels down and chest up. Quads and glutes tinted. Side view only, so stance width and knee tracking cannot be judged.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

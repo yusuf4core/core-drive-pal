@@ -55,7 +55,12 @@ High for the start and end shapes; the exact top elbow range is coach to check.
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against ACE Exercise Library: Hammer Curl; ACE Exercise Library: Bicep Curl
+Issues: none
+Notes: Neutral grip (palms facing the body), upright torso, elbows at the sides, dumbbells to the front of the shoulders. Biceps and forearm tinted, which fits brachioradialis and brachialis work.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

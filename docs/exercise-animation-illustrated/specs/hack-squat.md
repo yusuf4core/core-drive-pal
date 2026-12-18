@@ -50,7 +50,12 @@ Low to medium. Depth and stance are consistent across sources; the trunk angle d
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Healthline: Hack squat; Topend Sports: Hack squat exercise
+Issues: none
+Notes: Shoulders and back against the pads, feet shoulder width on the plate, near-straight legs at the start, knees about 90 degrees and thighs about parallel at the end. Quads and glutes tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

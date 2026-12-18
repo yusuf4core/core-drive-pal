@@ -109,7 +109,14 @@ High for cues and the 90/90 bottom. Medium for trunk and ankle ranges.
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Reverse Lunge, PMC Kinetic comparison of single-leg squat, forward lunge and reverse lunge
+Issues:
+- Both bodies, end: the rear shin lies almost flat along the floor, like a kneeling position. The rear foot should be on the ball of the foot with the heel up and the shin angled up from the knee (ACE)
+- Both bodies, end: the rear knee is very low and the stance very long. Shorten the step slightly so the front knee stays near 90 degrees over the ankle (PMC, about 115 degrees peak knee flexion)
+Notes: Upright trunk, front heel down, front thigh about level, dumbbells at the sides, glutes and quads tinted. The start is correct.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

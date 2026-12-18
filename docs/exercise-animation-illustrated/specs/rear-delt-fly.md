@@ -62,7 +62,15 @@ Medium. Arm path, elbow bend and end height are well sourced. The bent-over trun
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Incline Reverse Fly (ACE); Kneeling Reverse Fly (ACE)
+Issues:
+- Both, end: arms sit on a sloped line, so the shoulders look rolled or twisted; keep the torso square with both arms at the same height (ACE)
+- Man, start: head hangs below the spine line; keep the neck neutral (ACE Incline Reverse Fly)
+- Both, end: elbows look near straight; a slight bend is advised (ACE Incline Reverse Fly)
+Notes: Wide arc to shoulder height with the rear shoulder and upper back tinted is right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

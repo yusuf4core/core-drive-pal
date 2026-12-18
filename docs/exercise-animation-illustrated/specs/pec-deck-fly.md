@@ -55,7 +55,12 @@ Low. Shape is consistent but sources are weak and give few numbers. The checker 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against PureGym Machine Fly; Healthline Pec Deck
+Issues: none
+Notes: Seated, back on pad, handles at shoulder height, arms wide at start and brought together in front of the chest at end. Chest and front delts tinted. Elbows look nearly straight at the start, a touch more soft bend would match the cue.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

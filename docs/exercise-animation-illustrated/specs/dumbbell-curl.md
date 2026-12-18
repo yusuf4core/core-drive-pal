@@ -57,7 +57,14 @@ The end rule's elbow and shoulder apply to the working arm. The non-working arm 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Bicep curl (ACE Exercise Library), Seated biceps curl (dumbbell) (ACE Exercise Library)
+Issues:
+- Man and woman, end: the far arm's forearm points well forward of the chest, so the elbow looks to have drifted forward. Keep both elbows pinned beside the torso (ACE Bicep curl, ACE Seated biceps curl)
+- Both, end: both arms are curled together, but the clip is titled alternating. Show one arm curled and one lowered, or retitle (ACE Seated biceps curl shows a two-arm curl)
+Notes: Upright stance, arms hanging at the start, biceps tinted. Otherwise acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

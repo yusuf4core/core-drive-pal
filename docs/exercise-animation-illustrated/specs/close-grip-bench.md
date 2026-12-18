@@ -58,7 +58,14 @@ Medium: grip, touch point and muscles are well sourced; bottom elbow and shoulde
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against NASM Exercise Library Close Grip Bench Press; StrengthLog Close-Grip Bench Press
+Issues:
+- Both, end: the bar looks to sit near the upper chest or neck line; it should reach the lower sternum, where the ribs end (StrengthLog)
+- Both, start: hands are about shoulder width, which is right for a close grip (NASM)
+Notes: Feet flat, forearms vertical, elbows tucked at the end. Bar and plates drawn in perspective look uneven but acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -60,7 +60,13 @@ Medium. Start, trunk lean and grip are well sourced. End elbow and shoulder numb
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Seated Lat Pulldown, ACE Correct Cues for Scapular Motion
+Issues:
+- Both bodies, start and end: the lats are barely tinted (only a sliver at the side of the ribs). Make the lats clearly visible as the working muscle (ACE Lat Pulldown)
+Notes: Wide overhand grip, thigh pad on the thighs, upright trunk with at most a slight lean, bar to the upper chest with elbows down and under the wrists. Good teaching positions.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

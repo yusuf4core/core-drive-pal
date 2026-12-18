@@ -51,7 +51,14 @@ Medium. Elbow and shoulder numbers are estimates from the cues "slight bend" and
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Standing Chest Fly, StrengthLog Standing Cable Chest Fly
+Issues:
+- Both bodies, end: the arms look folded or crossed at the chest with a large elbow bend, which reads as a press or a hug. The sources want a small fixed elbow bend and hands meeting in front of the chest in an arc (ACE, StrengthLog). Straighten the arms and stop them overlapping
+- Both bodies: the front view hides the arc and the elbow bend. A three-quarter view would show it
+Notes: Pulleys at about shoulder height, staggered stance and tinted chest are right. Start (arms wide, slight bend) is fine.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

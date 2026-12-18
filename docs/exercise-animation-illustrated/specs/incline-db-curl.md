@@ -50,7 +50,12 @@ Medium. Elbow range is from one study; bench angle from coaching sources, which 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Healthline Incline dumbbell curl; StrengthLog Incline dumbbell curl
+Issues: none
+Notes: Bench about 55 degrees, back and head supported, arms hanging behind the trunk at start and curled to the shoulder with the upper arm still at end. Biceps tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -57,7 +57,13 @@ Medium. Start and end shapes are well sourced. Exact trunk and hip ranges are de
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Dumbbell Romanian Deadlift (NASM Exercise Library), ACE Technique Series: Romanian Deadlift
+Issues:
+- Woman, end: head and neck drop below the line of the spine. Keep the neck neutral, gaze at the floor ahead (ACE Technique Series, NASM)
+Notes: Soft knees, hips pushed back, flat back, weights close to the legs at about mid-shin. Man is fine. Glutes and hamstrings tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

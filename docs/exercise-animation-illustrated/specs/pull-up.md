@@ -50,7 +50,15 @@ Medium. Positions are well sourced; joint angles at the top were not reported nu
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against NASM Exercise Library Pull-up; BarBend Weighted pull-up
+Issues:
+- Both, all stills: the clip is a weighted pull-up but no belt, dumbbell or vest is drawn. Add the load or rename the clip (BarBend)
+- Man, end: chin is only about level with the bar; it should clear it (NASM, BarBend)
+- Grip looks overhand and slightly wider than shoulders, which is correct (NASM)
+Notes: Dead hang start with straight arms is good; lats tinted. Slight lean back at the top is acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

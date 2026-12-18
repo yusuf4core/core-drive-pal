@@ -54,7 +54,12 @@ Medium. Hinge, grip, flat back and pull path are well sourced. Trunk range refle
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Dumbbell Row (StrengthLog); Bent-Over Row (ACE, barbell page only)
+Issues: none
+Notes: Hinged with a flat back and neutral neck, dumbbells hang under the shoulders then pull to the hips with elbows back, lats and upper back tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

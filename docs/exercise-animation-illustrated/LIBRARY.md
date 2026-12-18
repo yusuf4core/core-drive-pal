@@ -6,6 +6,89 @@ Every clip is still marked needs coach review.
 
 215 exercises: 73 done, 1 failed, 141 not started.
 
+<!-- STILLS -->
+## Flat-figure stills (December 2026)
+
+Written by `python3 tools/stills_status.py`. In plan order. 16 blocked, 25 done, 33 failing.
+
+| # | Exercise | Clip | Status | Review | Confidence | Coach to check | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Lateral raise | `lateral-raise` | done | PASS | high | 1 |  |
+| 2 | Alternating dumbbell curl | `dumbbell-curl` | done | MINOR | high | 2 |  |
+| 3 | Barbell bench press | `bench-press` | blocked | PASS | medium | 3 | rule query: bottom elbow. The spec asks for forearms vertical with the bar on the chest and the elbow about 90 (the coaching cue, Lockie 2017). On these bodies those cannot both hold: the measured 3D inside angle is 41 to 48. |
+| 4 | Back squat | `back-squat` | blocked | PASS | high | 4 | rule query: knee tracking. The standing frames have straight legs, where the knee-over-toe angle seen from above means nothing (0 to 55). Proposal: measure from 30 degrees of knee bend, as curtsy-lunge does. |
+| 5 | Dumbbell Romanian deadlift | `dumbbell-rdl` | done | MINOR | medium | 4 |  |
+| 6 | Barbell row | `barbell-row` | blocked | MINOR | medium | 5 | blocked after 3 attempts. Knee, hip, trunk, shins and load now pass. Rule query: the shoulder measure is unsigned, so the hanging arm and the rowed elbow both read 41 to 50 (spec: 45 to 90 hanging, 0 to 35 at the top, both coach to check); the woman's hanging elbows are 8 degrees apart (rig asymmetry, see pull-up). |
+| 7 | Romanian deadlift | `romanian-deadlift` | done | MINOR | medium | 4 |  |
+| 8 | Barbell hip thrust | `hip-thrust` | done | MINOR | high | 2 |  |
+| 9 | Standing calf raise | `calf-raise` | done | PASS | high | 2 |  |
+| 10 | Incline dumbbell press | `incline-dumbbell-press` | blocked | PASS | medium | 3 | rule query: bottom elbow 51 to 53 against 65 to 105, as bench press. |
+| 11 | Kneeling cable crunch | `cable-crunch` | blocked | PASS | low | 3 | rule query after 1 attempt: rope ends moved to the temples; elbow 78 to 90 against 30 to 80, a range no source gives (all coach to check). The hands already sit as close to the head as clears it. |
+| 12 | Overhead cable tricep extension | `overhead-cable-ext` | done | PASS | medium | 4 |  |
+| 13 | Neutral-grip pull-up | `neutral-grip-pull-up` | blocked | MINOR | medium | 3 | rule query: the woman's dead hang, left and right elbows 7 degrees apart (rig asymmetry, see pull-up). The man passes. |
+| 14 | Overhead press | `overhead-press` | blocked | PASS | medium | 3 | blocked after 3 attempts (grip 1.22, 1.45, 1.65 and 1.55 times the shoulder joints). A wider grip opens the rack elbow but tilts the lockout. At 1.55 the rack elbow is 33 to 34 (man) and 28 (woman) against 35 to 75, the woman's upper arm 16 against 20 to 60 (coach to check). |
+| 15 | Cable face pull | `face-pull` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Shoulder (upper arm to trunk) |
+| 16 | Seated hip abduction machine | `hip-abduction` | done | MINOR | medium | 3 |  |
+| 17 | Bodyweight glute bridge | `glute-bridge` | done | MINOR | high | 2 |  |
+| 18 | Dead bug | `dead-bug` | done | PASS | high | 1 |  |
+| 19 | Decline push-up | `decline-push-up` | blocked | PASS | medium | 3 | rule query: bottom elbow 59 to 60 against 65 to 100, as bench press; trunk 102 to 116 against 82 to 112 (derived from geometry, coach to check). |
+| 20 | Single-arm dumbbell row | `single-arm-db-row` | done | MINOR | medium | 4 |  |
+| 21 | Dumbbell bench press | `dumbbell-bench-press` | blocked | MINOR | medium | 3 | rule query: bottom elbow 41 to 49 against 60 to 100, as bench press. |
+| 22 | Push-up | `push-up` | failing | PASS | high | 2 | end: Elbow (inside angle); end: Shoulder (upper arm to trunk) |
+| 23 | Incline push-up | `incline-push-up` | blocked | PASS | medium | 3 | rule query: bottom elbow 56 to 59 against 70 to 100, as bench press (chest to the bench edge, forearms vertical). |
+| 24 | Door frame row | `door-frame-row` | failing | PASS | medium | 2 | end: Elbow (inside angle); end: Left and right alike (largest difference, deg); start: Elbow (inside angle); start: Left and right alike (largest difference, deg); start: Shoulder (upper arm to trunk) |
+| 25 | Pike push-up | `pike-push-up` | failing | MINOR | medium | 3 | start: Hip (inside angle, trunk to thigh) |
+| 26 | Goblet squat | `goblet-squat` | done | MINOR | high | 2 |  |
+| 27 | Bodyweight reverse lunge | `forward-lunge` | failing | PASS | medium | 3 | end: Ankle (shin from vertical); end: Knee (inside angle) |
+| 28 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | failing | MINOR | medium | 5 | end: Ankle (shin from vertical); end: Hip (inside angle, trunk to thigh) |
+| 29 | Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | done | MINOR | medium | 2 |  |
+| 30 | Bodyweight squat | `bodyweight-squat` | done | MINOR | high | 0 |  |
+| 31 | Table inverted row | `table-row` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Shoulder (upper arm to trunk); start: Shoulder (upper arm to trunk) |
+| 32 | Dumbbell overhead tricep extension | `db-overhead-tricep` | done | PASS | high | 2 |  |
+| 33 | Diamond push-up | `diamond-push-up` | done | MINOR | medium | 3 |  |
+| 34 | Single-leg dumbbell RDL | `single-leg-rdl` | failing | PASS | medium | 3 | end: Hip (inside angle, trunk to thigh); end: Shoulder (upper arm to trunk) |
+| 35 | Dumbbell bent-over row | `dumbbell-row` | failing | PASS | medium | 5 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Shoulder (upper arm to trunk); start: Hip (inside angle, trunk to thigh) |
+| 36 | Dumbbell rear delt fly | `rear-delt-fly` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); start: Elbow (inside angle); start: Hip (inside angle, trunk to thigh) |
+| 37 | Assisted sissy squat | `sissy-squat` | failing | FAIL | low | 4 | end: Ankle (shin from vertical) |
+| 38 | Hamstring walkout | `hamstring-walkout` | done | MINOR | medium | 3 |  |
+| 39 | Single-leg glute bridge | `single-leg-bridge` | done | MINOR | medium | 3 |  |
+| 40 | Dumbbell curtsy lunge | `curtsy-lunge` | failing | FAIL | medium | 2 | end: Knee (inside angle) |
+| 41 | Dumbbell thruster | `thruster-db` | failing | MINOR | medium | 2 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); end: Shoulder (upper arm to trunk); end: Trunk from vertical |
+| 42 | Bulgarian split squat | `split-squat` | failing | PASS | high | 3 | end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
+| 43 | Seated dumbbell press | `seated-dumbbell-press` | failing | PASS | medium | 3 | start: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
+| 44 | Lat pulldown | `lat-pulldown` | failing | MINOR | medium | 3 | end: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
+| 45 | Chest-supported DB row | `chest-supported-row` | done | PASS | medium | 3 |  |
+| 46 | Cable chest fly | `cable-chest-fly` | failing | MINOR | medium | 4 | end: Hip (inside angle, trunk to thigh); end: Left and right alike (largest difference, deg); end: Shoulder (upper arm to trunk); start: Hip (inside angle, trunk to thigh); start: Left and right alike (largest difference |
+| 47 | Dumbbell pullover | `db-pullover` | failing | PASS | medium | 3 | start: Shoulder (upper arm to trunk) |
+| 48 | Reverse lunge | `reverse-lunge` | failing | MINOR | high | 2 | end: Hip (inside angle, trunk to thigh) |
+| 49 | Sliding leg curl | `sliding-leg-curl` | failing | MINOR | medium | 3 | end: Knee (inside angle); start: Trunk from vertical |
+| 50 | Lying leg curl | `lying-leg-curl` | done | PASS | high | 2 |  |
+| 51 | Conventional deadlift | `deadlift` | failing | MINOR | medium | 4 | end: Load over the midfoot (cm, + forward); start: Ankle (shin from vertical); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
+| 52 | Rear-foot-elevated split squat | `chair-split-squat` | failing | PASS | high | 4 | end: Ankle (shin from vertical); end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
+| 53 | Pec deck machine fly | `pec-deck-fly` | done | PASS | low | 4 |  |
+| 54 | Seated leg extension | `leg-extension` | failing | PASS | low | 4 | end: Hip (inside angle, trunk to thigh); end: Trunk from vertical; start: Hip (inside angle, trunk to thigh); start: Trunk from vertical |
+| 55 | Seated leg curl | `leg-curl` | failing | PASS | medium | 3 | end: Trunk from vertical; start: Trunk from vertical |
+| 56 | Dumbbell chest fly | `db-chest-fly` | failing | FAIL | high | 2 | end: Elbow (inside angle) |
+| 57 | Hanging knee raise | `hanging-knee-raise` | blocked | MINOR | medium | 2 | rule query: the woman's dead hang, elbows 7 degrees apart (rig asymmetry, see pull-up). |
+| 58 | Incline dumbbell curl | `incline-db-curl` | done | PASS | medium | 3 |  |
+| 59 | Cable Pallof press | `pallof-press` | failing | MINOR | medium | 3 | end: Knee (inside angle); end: Left and right alike (largest difference, deg); end: Shoulder (upper arm to trunk); start: Knee (inside angle); start: Left and right alike (largest difference, deg) |
+| 60 | Trap bar deadlift | `trap-bar-deadlift` | failing | FAIL | medium | 5 | end: Hip (inside angle, trunk to thigh); start: Ankle (shin from vertical); start: Hip (inside angle, trunk to thigh); start: Trunk from vertical |
+| 61 | Seated cable row | `cable-seated-row` | failing | PASS | medium | 4 | start: Left and right alike (largest difference, deg); start: Shoulder (upper arm to trunk) |
+| 62 | EZ-bar skullcrusher | `lying-triceps-extension` | done | MINOR | medium | 3 |  |
+| 63 | Bench tricep dip | `bench-dip` | failing | PASS | medium | 4 | end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); end: Shoulder (upper arm to trunk); start: Knee (inside angle); start: Shoulder (upper arm to trunk) |
+| 64 | Forearm plank | `plank` | done | MINOR | high | 2 |  |
+| 65 | Close-grip barbell bench press | `close-grip-bench` | failing | MINOR | medium | 3 | end: Elbow (inside angle) |
+| 66 | Weighted pull-up | `pull-up` | blocked | MINOR | medium | 3 | rule query: top elbow 20 to 24 against 40 to 90 (derived, coach to check): chin over a bar at this grip needs a deep elbow. The woman's dead hang fails left and right alike by 7 degrees (rig asymmetry: her right shoulder sits 1 to 2 mm higher, which near a straight elbow shows as 7 degrees). |
+| 67 | Chin-up | `chin-up` | blocked | MINOR | low | 3 | rule query: the woman's dead hang, left and right elbows 8 degrees apart (rig asymmetry, see pull-up). |
+| 68 | Barbell shrug | `barbell-shrug` | failing | MINOR | medium | 2 | end: Elbow (inside angle); end: Left and right alike (largest difference, deg); end: Load over the midfoot (cm, + forward); end: Shoulder (upper arm to trunk); start: Elbow (inside angle); start: Left and right alike (la |
+| 69 | Dumbbell front raise | `front-raise` | blocked | PASS | high | 1 | rule query, not attempted: ACE's start, dumbbells in front of the thighs, puts the upper arm 25 to 27 degrees from the trunk on these bodies; the spec's 0 to 20 would put the weights beside the thighs. |
+| 70 | Barbell bicep curl | `barbell-curl` | failing | PASS | high | 0 | end: Load over the midfoot (cm, + forward); start: Left and right alike (largest difference, deg); start: Load over the midfoot (cm, + forward) |
+| 71 | Dumbbell hammer curl | `hammer-curl` | done | PASS | high | 3 |  |
+| 72 | Barbell reverse curl | `reverse-curl` | failing | PASS | medium | 2 | start: Left and right alike (largest difference, deg); start: Load over the midfoot (cm, + forward) |
+| 73 | Hanging straight-leg raise | `hanging-leg-raise` | blocked | FAIL | medium | 2 | rule query: the woman's dead hang, elbows 7 degrees apart (rig asymmetry, see pull-up). |
+| 74 | Hack squat | `hack-squat` | blocked | PASS | low | 3 | rule query: knee tracking at the top, as back squat. |
+<!-- /STILLS -->
+
 ## The order
 
 Most used first, by what the plan engine prescribes. There is no record in the repository of what members really

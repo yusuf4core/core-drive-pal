@@ -111,7 +111,14 @@ Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle)
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Get Stronger Calves With These 5 Exercises, ACE Standing Calf Raises (Wall)
+Issues:
+- Both bodies, start still: the heel does not drop visibly below the step. Show the heel lowered under the step edge for the full stretch (ACE Get Stronger Calves)
+- Both bodies, end still: heel lift is small compared with the start, so the two stills barely differ. Raise the heel as high as possible (ACE Get Stronger Calves)
+Notes: Ball of the foot on the step, straight stance knee, free foot lifted behind, hand on the upright for balance and calf tint are right. The dumbbell hangs at the side.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

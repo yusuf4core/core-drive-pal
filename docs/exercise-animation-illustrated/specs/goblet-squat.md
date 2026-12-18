@@ -51,7 +51,13 @@ High for posture, stance and depth. Medium for the exact trunk and ankle ranges 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Goblet Squat, NASM goblet squat coaching guide
+Issues:
+- Both bodies, start and end: the hands and dumbbell sit near the chin or upper chest. Lower them to chest height with the elbows tucked to the ribs (ACE Goblet Squat, NASM goblet squat guide)
+Notes: Tall start, deep squat with hips below the knees, upright chest and heels flat all match the sources. Glutes and quads tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

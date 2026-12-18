@@ -55,7 +55,15 @@ Medium: the end height is well sourced; the trunk lean and spine flexion at the 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Healthline Hanging Knee Raises; StrengthLog Hanging Knee Raise
+Issues:
+- Both, start: feet look to touch the floor, so it reads as standing with arms up; show a dead hang with the legs straight and feet clear of the floor (StrengthLog)
+- Both, end: thighs only reach about parallel; knees should come up higher towards the chest with the pelvis tilted up (Healthline, StrengthLog: as high as you can)
+- Both: the upright post covers the torso and hands, so the grip and pelvic tilt cannot be read; draw the bar overhead in clear view (Healthline: overhand grip)
+Notes: Abs tint is small but in the right place.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

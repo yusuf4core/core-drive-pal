@@ -51,7 +51,12 @@ Medium. The knee range and hip angle are directly sourced (Maeo et al.); trunk r
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Seated Leg Curl; Wikipedia Leg curl
+Issues: none
+Notes: Seated, back on pad, thigh pad down, roller above the ankles, legs straight at start and knees bent past 90 degrees at end. Hamstring tint is right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

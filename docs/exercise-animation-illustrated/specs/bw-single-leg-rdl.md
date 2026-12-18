@@ -115,7 +115,15 @@ Medium. Trunk depth and standing knee are well sourced. The standing hip range a
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Single-leg Romanian Deadlift, Frontiers in Physiology 2023 trunk and hip activation in single-leg RDLs
+Issues:
+- Woman, end still: the stance leg slopes back from the foot to the hip, so the weight sits behind the foot. Stack the hip over the foot with a near vertical shin and a soft knee (ACE Single-leg RDL)
+- Woman, end still: head drops with the chin toward the chest. Keep the neck in line with the spine (ACE Single-leg RDL)
+- Man, end still: trunk finishes a little above parallel while the free leg sits slightly low. Fine, but level the trunk and free leg in one line (Frontiers 2023, trunk about parallel)
+Notes: Soft stance knee, flat back, arms hanging down and glutes and hamstrings tinted are right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

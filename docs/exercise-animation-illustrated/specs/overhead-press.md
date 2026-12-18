@@ -54,7 +54,12 @@ Medium to high. Lockout and bar path are well sourced; start elbow and shoulder 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Overhead Press: Muscles Worked and Proper Form (StrengthLog), Standing Shoulder Press (ACE Exercise Library)
+Issues: none
+Notes: End is arms straight with the bar over the head and mid-foot, torso tall, shoulders tinted. In the start the plates cover the elbows, so rack position is hard to read from this side view, but the bar sits at the front of the shoulders.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

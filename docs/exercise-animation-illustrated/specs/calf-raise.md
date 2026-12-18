@@ -57,7 +57,12 @@ High for posture and range; ankle convention note below.
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Calf Raise (ACE Exercise Library), Leg Press Calf Raise (NASM Exercise Library)
+Issues: none
+Notes: Forefoot on a step with the heels dropped at the start, tall on the toes with straight legs at the end, calves tinted. The sources cover seated and bodyweight versions, not a standing shoulder-pad machine, so the set-up was judged on general principles. The start stretch is fairly small.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

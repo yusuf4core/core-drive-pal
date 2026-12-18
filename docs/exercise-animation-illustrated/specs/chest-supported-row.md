@@ -54,7 +54,12 @@ Medium. Positions are consistent; trunk follows directly from the 30 to 45 degre
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Garage Gym Reviews Chest-Supported Row, Catalyst Athletics Dumbbell Incline Bench Row
+Issues: none
+Notes: Chest on a 45 degree incline pad, arms hang straight at the start, dumbbells rowed to the hips with elbows back at the end, upper back tinted. Keep an eye on the man's head, which sits slightly forward of the pad, but it stays in line with the spine.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

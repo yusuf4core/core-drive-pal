@@ -53,7 +53,14 @@ Medium for positions, low for angle numbers. Positions agree across sources; all
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against NASM Chin-Ups vs. Pull-Ups; StrengthLog Chin-Up
+Issues:
+- Man, end: chin is about level with the bar rather than clearly over it (StrengthLog, NASM)
+- Both: hands are shoulder width, but the underhand grip cannot be confirmed from the silhouettes; check the palms face the body (NASM)
+Notes: Full hang to chin-over-bar range, narrower than the pull-up clip, lats and biceps area tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

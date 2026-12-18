@@ -123,7 +123,13 @@ Medium. Body set-up and cues are well sourced and agree. The end elbow and shoul
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Single-arm Row (ACE Exercise Library), Proper Form for a One-Arm Dumbbell Row (NFPT)
+Issues:
+- Both bodies, end: the elbow finishes at or just below back height. NFPT says the elbow should finish higher than the torso with the dumbbell at the rib cage; pull a little higher.
+Notes: Knee and same-side hand on the bench, flat back, head in line, arm straight at the start. Lats and upper back tinted. Good teaching image otherwise.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

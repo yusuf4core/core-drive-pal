@@ -56,7 +56,14 @@ Medium. Positions are consistent across sources; joint angles are taken from the
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Face Pull (NASM Exercise Library), Face pull (Wikipedia)
+Issues:
+- Both bodies, end: the handle finishes at chin or neck height. NASM says pull toward the face at eye height; raise the finish a little so hands reach the face and elbows stay high.
+- Both bodies, both stills: the attachment is drawn as a rigid bar with ball ends. A rope that splits at the end would match the sources (NASM, Wikipedia).
+Notes: Elbows flared high and wide with shoulder blades pulled back is right. Start is arms straight at shoulder height with rear delt tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

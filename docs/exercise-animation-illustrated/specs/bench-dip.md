@@ -54,7 +54,12 @@ Medium. Elbow depth, trunk lean and shoulder extension are sourced; the hip and 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Exercise Library Bench Dips; ACE Follow-up Q and A: Dangerous Dips
+Issues: none
+Notes: Hands on the bench edge behind the body, legs extended with heels down, elbows about 90 degrees at the bottom, torso close to the bench, triceps tinted. Shoulders are not shrugged at the end.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

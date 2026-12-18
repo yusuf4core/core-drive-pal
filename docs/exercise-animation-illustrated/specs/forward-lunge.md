@@ -105,7 +105,12 @@ Medium to high. Depth, knee and hip numbers come from Comfort et al. and match c
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against ACE Reverse Lunge (Exercise Library), NASM Squat Alternatives blog
+Issues: none
+Notes: Tall start with feet together. End shows a rear step with the front shin near vertical, front knee about 90 degrees, rear knee close to the floor on the toes, upright trunk. The clip id says forward but the sources and the pose are a reverse lunge, so check the on-screen name.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

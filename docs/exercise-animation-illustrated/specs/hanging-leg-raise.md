@@ -54,7 +54,15 @@ Medium: end height and straight legs are sourced; trunk tilt and lumbar flexion 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: FAIL
+Reviewed: 2026-12-18, against StrengthLog: Hanging Leg Raise; PureGym: Hanging Knee Raises
+Issues:
+- Both bodies, start: feet are on the floor, so it is a stand under the bar, not a hang. Feet should be clear of the floor, arms straight, shoulders pulled slightly down (StrengthLog, PureGym).
+- Both bodies, both stills: the upright post cuts through the torso and head, and the grip cannot be seen. Show the bar clearly with an overhand grip about shoulder width (PureGym).
+- Both bodies, end: legs are straight and about horizontal, which is right, but the abdominal tint is tiny. Show the abs clearly (StrengthLog).
+Notes: Hip flexion at the top and the still torso are fine. The set-up needs redrawing so it reads as a hanging lift.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

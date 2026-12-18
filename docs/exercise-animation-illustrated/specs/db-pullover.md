@@ -54,7 +54,12 @@ Medium. Start and end shapes and the angle convention are directly sourced; elbo
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against ACE Lying Pullovers, PMC Pullover versus pulldown across shoulder angles
+Issues: none
+Notes: Lying on the bench, feet flat, arms straight over the chest then lowered overhead with elbows straight, lats and chest tinted. The bench looks short for a torso that long, but that is cosmetic.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

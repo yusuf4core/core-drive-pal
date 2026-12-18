@@ -122,7 +122,12 @@ Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo pro
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Triceps Extension (ACE Exercise Library), Overhead Cable Triceps Extension (StrengthLog)
+Issues: none
+Notes: Upper arms stay vertical by the ears, forearms fold back at the start and finish straight overhead. Triceps tinted. StrengthLog suggests a slight forward hinge; the upright torso is still acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

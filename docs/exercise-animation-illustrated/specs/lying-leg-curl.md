@@ -48,7 +48,12 @@ High for knee range and positions. Medium for the trunk value, which depends on 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Lying leg curl; ACE Lying hamstrings curl
+Issues: none
+Notes: Face down, hips on the bench, pad above the ankles, legs straight at start and curled past vertical at end. Hamstring tint is right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

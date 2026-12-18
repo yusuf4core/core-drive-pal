@@ -54,7 +54,12 @@ High for posture and depth; trunk and shoulder numbers are derived from body geo
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Push-Up (Exercise Library), ACE Perfecting the Push-up for All Levels
+Issues: none
+Notes: Straight head to heels line in both stills, hands under the shoulders, chest close to the floor at the end, chest and triceps tinted. Elbow flare cannot be judged from the side view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

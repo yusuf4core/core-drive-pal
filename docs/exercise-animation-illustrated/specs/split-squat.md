@@ -105,7 +105,12 @@ Knee, hip and ankle in the rules are the front leg.
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Bulgarian split squat, ACE Bulgarian split squat
+Issues: none
+Notes: Rear foot on a knee-height bench, upright torso, front thigh about level at the end, front shin near vertical, knee over the toes, dumbbell at the side. Glutes and quads tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

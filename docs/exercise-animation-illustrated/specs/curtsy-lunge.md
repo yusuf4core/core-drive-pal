@@ -108,7 +108,14 @@ Medium. Cues agree across sources; joint numbers come from the reverse lunge stu
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: FAIL
+Reviewed: 2026-12-18, against Curtsy Lunge (AMA); Break It Down: The Curtsy Lunge (Experience Life)
+Issues:
+- Both, end: the rear leg goes straight back to the side like a reverse lunge; it should step diagonally behind and across the standing leg (AMA, Experience Life)
+- Both, end: front knee is not clearly about 90 degrees over the middle toe; set it so (Experience Life)
+Notes: Upright torso and chest-held dumbbell are fine, but it is not clearly a curtsy lunge.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -62,7 +62,15 @@ Medium for lockout, stance, grip and faults (well sourced). Low for the start jo
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: FAIL
+Reviewed: 2026-12-18, against StrengthLog Trap bar vs. conventional deadlift; ACE Exercise Library Deadlift
+Issues:
+- Both, start: no legs are drawn below the hips (no thighs, shins or feet), so knee and hip angles cannot be seen. Render the legs (StrengthLog, ACE)
+- Both, start: hips are high and the torso is near horizontal, like a stiff-leg or Romanian lift. The trap bar start should have hips lower, knees bent, torso more upright than a conventional pull, chest up, arms straight (StrengthLog, ACE)
+- Both, end: stands tall with arms straight at the sides and bar level with the hips, which is correct (StrengthLog)
+Notes: End stills are fine. Start must be re-rendered with legs and a lower hip position.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

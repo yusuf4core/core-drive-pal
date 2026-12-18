@@ -60,7 +60,14 @@ Medium-high: positions and depth are well sourced; squat bottom angles are stand
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Squat to Overhead Press (dumbbells), CrossFit Essentials: The Thruster
+Issues:
+- Both bodies, end: the end still is the bottom of the squat with the dumbbells still racked on the shoulders. The overhead press finish is never shown, so the pair reads as a dumbbell front squat. Add the overhead lockout as the end or a middle still (ACE, CrossFit)
+- Both bodies, start: feet look close together. Set them about shoulder width, toes slightly out (CrossFit)
+Notes: Squat depth (hips at or below the knees), upright trunk, elbows in front and tinted quads, glutes and shoulders are all right. Becomes PASS once the press is shown.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

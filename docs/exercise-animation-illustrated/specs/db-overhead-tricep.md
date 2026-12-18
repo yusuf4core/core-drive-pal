@@ -52,7 +52,12 @@ High for posture and arm position (ACE plus two others). Medium for the end elbo
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Triceps Extension standing dumbbell overhead (ACE); Overhead dumbbell triceps extension (Coach)
+Issues: none
+Notes: Upper arm stays vertical, forearms lower behind the head to about 90 degrees, torso still, triceps tinted. ACE uses one dumbbell held in both hands, the stills show one in each hand (Coach), both acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

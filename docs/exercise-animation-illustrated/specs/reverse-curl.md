@@ -52,7 +52,12 @@ Medium to high. Posture and grip are well agreed; the end elbow range and bar po
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Weight Training Guide: Barbell reverse curl; StrengthLog: Reverse Barbell Curl
+Issues: none
+Notes: Overhand grip, elbows pinned at the sides, bar to shoulder height, torso still. Forearm tint is light, but acceptable.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

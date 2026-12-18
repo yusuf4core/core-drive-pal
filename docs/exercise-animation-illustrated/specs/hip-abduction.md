@@ -49,7 +49,14 @@ Medium for posture and range of motion cues. Low for the numeric abduction angle
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Hip Abduction Machine (StrengthLog), Machine seated hip abduction (Weight Training Guide)
+Issues:
+- Both bodies, both stills: the tint on the hip muscles is tiny, so it hardly reads as the abductors and glutes. Enlarge the glute medius and minimus area (StrengthLog: abductors primary).
+- Both bodies, start: the pads are not visible at the knees, so the set-up (legs inside the pads) is unclear (Weight Training Guide).
+Notes: Seated upright, hands on the handles, legs together at the start and pushed wide at the end. The movement is right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -52,7 +52,15 @@ Medium. Positions are consistent across sources. Arm angle ranges are geometry f
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Standing Anti-rotation Press; Performance Herts Exercise of the month: Pallof press
+Issues:
+- Both, start and end: feet look close together; should be hip-width with soft knees (ACE Standing Anti-rotation Press)
+- Both, end: arms are extended but torso looks slightly turned toward the press direction; it should stay square, resisting rotation (Performance Herts)
+- Both: obliques tint is small and low at the waist; fine but faint (ACE)
+Notes: Handle at chest then pressed straight out at chest height, cable side-on to the stack. Right exercise, acceptable as a teaching image.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -53,7 +53,15 @@ Medium. Trunk at liftoff, lockout and bar position are sourced. Start knee, hip 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Do It Better Series: The Deadlift; Schellenberg et al. 2013 (PMC3878967)
+Issues:
+- Both, start: hips look high and the trunk close to horizontal, so it reads closer to a stiff-leg start; lower the hips and raise the chest so the knees are clearly bent (about 100 degrees) (ACE Deadlift; Schellenberg 2013)
+- Both, start: the plates hide the feet and shins, so bar over mid-foot cannot be seen; show or offset the plate so the foot is visible (ACE Deadlift)
+- Both, start: head points at the floor; keep the neck in line with the spine, eyes slightly ahead (Schellenberg 2013: head horizontal view)
+Notes: End lockout is good: tall, shoulders back, bar at the thighs, glutes and back tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -113,7 +113,12 @@ End rule values for hip, knee and shoulder apply to the moving leg and the oppos
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Dead bug (NASM Exercise Library), Supine dead bug (ACE Exercise Library)
+Issues: none
+Notes: Start is arms up and knees and hips bent to 90 degrees. End is one arm overhead with the opposite leg reaching long, near the floor. The lower back cannot be judged from this angle, and the abdominal tint is small but present.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

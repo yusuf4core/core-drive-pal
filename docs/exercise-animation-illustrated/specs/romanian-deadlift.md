@@ -55,7 +55,13 @@ Medium. Knee bend and depth are well sourced; the trunk and hip angles at the bo
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Technique Series: Romanian Deadlift, Romanian Deadlift (Barbell) (NASM Exercise Library)
+Issues:
+- Woman, end: head and neck drop below the line of the spine. Keep the neck neutral (ACE Technique Series)
+Notes: Bar stays against the thighs and legs, slight knee bend, hips back, bar about knee to mid-shin. Man is fine.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

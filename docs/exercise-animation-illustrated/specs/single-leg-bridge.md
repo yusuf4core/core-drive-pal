@@ -101,7 +101,14 @@ Note: knee and hip values are for the working (planted) leg. The free leg stays 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Glute Bridge Single Leg Progression (ACE); single-leg bridge (Hinge Health)
+Issues:
+- Both: the free leg is near vertical at the start and straight at about 45 degrees at the end, so it changes between stills; hold it in one fixed position, knee drawn up in tabletop or leg straight in line with the working thigh (Hinge Health, ACE)
+- Both, start: hips rest on the floor with the leg already raised; start with the working foot flat, knee bent (ACE, Hinge Health)
+Notes: End bridge line from shoulder to knee and glute tint are right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

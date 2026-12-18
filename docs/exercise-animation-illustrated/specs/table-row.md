@@ -53,7 +53,14 @@ Medium. The body line and end point are well agreed; trunk ranges are derived fr
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Inverted row (Wikipedia); Table row (Physitrack)
+Issues:
+- Both, start: body lies along the floor with hips down, so it reads as lying flat rather than hanging from the table edge with straight arms; lift the hips slightly off the floor, heels only (Wikipedia, Physitrack)
+- Both, end: head tilts back past the table edge; keep the chin tucked and neck in line with the spine (Wikipedia)
+Notes: Body stays straight, chest reaches the table edge, back muscles tinted. Right exercise.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

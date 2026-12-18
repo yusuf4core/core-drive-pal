@@ -2811,7 +2811,9 @@ def make_face_pull(c):
     held = held_fingers(c, RH)
     STRAND = 0.26 * k
     START_BEND = 15.0
-    st = {"py": -1.20 * k, "pz": B.height + 0.10, "hx": 0.16 * k, "hy": 0.0, "hz": -0.03 * k}
+    # The re-researched spec: pulley at forehead height, and at the finish the hands apart by the ears, a little in
+    # front of the face, the elbows bent about 70 to 100 degrees (not folded tight beside the face).
+    st = {"py": -1.20 * k, "pz": B.height - 0.08 * k, "hx": 0.22 * k, "hy": -0.07 * k, "hz": -0.03 * k}
 
     def body(u=0.0):
         P.reset()

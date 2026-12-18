@@ -52,7 +52,13 @@ High.
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Bodyweight Squat (Exercise Library), NASM Prisoner Squat (Exercise Library)
+Issues:
+- Both bodies, end still: hands rest on the shins. Show arms reaching forward for balance or hands clasped at the chest, not pushing on the legs (ACE Bodyweight Squat, NASM Prisoner Squat)
+Notes: Thighs parallel or just below, heels flat, torso and shin roughly parallel, neutral head and glute and quad tint all match ACE. Foot turn-out cannot be judged from the side.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

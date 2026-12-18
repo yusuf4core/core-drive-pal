@@ -46,3 +46,35 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
 - Research from scratch in eight parallel batches (separate agents, web sources only, told not to read the old
   specs), then my integration into each spec, then an independent review agent that sees the sources and the images
   but not my spec.
+
+- Integration (`tools/spec_integrate.py`): one-sided exercises name their working limbs (`sides`), the assisted sissy squat checks only the legs as a pair, and two clips whose spec start is the clip's end hold have their stills swapped (overhead cable extension, sliding leg curl).
+- Disagreements between sources and what was chosen: listed in full under "Where sources disagree" in each spec; the summary is section 4 of the morning report.
+
+## Part 3 and 5: pose fixes, in plan order
+
+- overhead-cable-ext, db-overhead-tricep: deepest bend capped (115, 118 flexion); spec frames swapped for cable ext (clip starts at lockout). PASS.
+- hip-thrust: shins 1 degree short of upright (was 2 past) so bottom knee >= 60. PASS.
+- neutral-grip-pull-up: chin 1.5 cm over handles (was 3) so top elbow >= 35. Male PASS.
+- RULE QUERY (symmetry near straight elbows): female dead hang (pull-up, chin-up, neutral-grip, hanging knee and leg raise) elbows 7-8 apart; the female rig's right shoulder sits 1 to 2 mm higher, and at 178 degrees that 1 mm is 7 degrees. Tried a 6 degree hang bend (MESHY_HANG_ELBOW 174): no change, reverted. Proposal: compare elbows only below 165 degrees, or accept.
+- bench family (bench-press, dumbbell-bench-press, incline-dumbbell-press, incline-push-up, decline-push-up) end elbow 41-60 vs spec 60-105: RULE QUERY. Spec asks for both forearms vertical with bar/dumbbells at the chest AND elbow about 90; on these bodies (upper arm = forearm = 23.5-25.8 cm, chest 10-13 cm above the shoulder joint) the two cannot both hold: measured 3D inside angle is 41-60. The 90 comes from the coaching cue (Lockie 2017 "about 90"), not a 3D measurement.
+- pull-up end elbow 20-24 vs 40-90 (derived, coach to check): RULE QUERY; chin over a bar at 1.3x shoulder width gives a deep elbow.
+- dumbbell-rdl: top knee 7 (was 12), lean 2.5 (was 4). PASS.
+- romanian-deadlift: solver _StandTall in meshy_solver (top knee 4, trunk 0, shins 2.5 back). PASS (load 4.4-4.7 cm, close to the 5 limit).
+- barbell-row: BLOCKED after 3 attempts (shins now 4-7 forward, lean 60, bar to upper abdomen TOUCH 0.45; knee, hip, trunk, ankle, load now pass). RULE QUERY: the shoulder measure (upper arm against the trunk line) is unsigned, so the hanging arm and the rowed elbow both read 41-50; the spec wants 45-90 hanging and 0-35 at the top (both "coach to check"). Female hanging elbows 8 apart (same near-straight rig asymmetry as the hangs).
+- glute-bridge, single-leg-bridge: feet further out (SHIN -36, was -6): knee 77-79 lying, 93-94 at the top. PASS. (hamstring-walkout shares the maker: re-check.)
+- single-arm-db-row: hanging dumbbell 3 cm ahead of plumb. PASS.
+- front-raise: RULE QUERY (not attempted, low in the plan order): ACE's start, the dumbbells in front of the thighs (8 mm clear), puts the upper arm 25-27 degrees from the trunk line on these bodies; the spec wants 0-20, which would put the weights beside the thighs (a different start).
+- cable-crunch: rope ends moved to the temples (HANDS_X 0.075, was 0.045). Elbow 78-90 vs spec 30-80 (all numbers coach to check, no source gives angles). BLOCKED: rule query after 1 attempt; the hands already sit as close to the head as clears it.
+- overhead-press: BLOCKED after 3 attempts (grip 1.22 -> 1.45 -> 1.65 -> 1.55 times the shoulder joints). Wider grip opens the rack elbow but tilts the lockout arms (1.65: lockout shoulder 158-160). At 1.55: male rack elbow 33-34, female 28 and upper arm 16-17 vs spec 35-75 and 20-60 (coach to check). The rack would need the bar higher (on the fingers) or the elbows further forward.
+- face-pull: 1 attempt (pulley to forehead height, finish hands wider and in front of the face). The start now passes; the finish elbow did not move (38 / 32 against 70 to 100). Not finished.
+- glute-bridge change moved hamstring-walkout and sliding-leg-curl too (same maker): walkout passes; sliding leg curl still fails (trunk -101 to -102 against -100 to -85, end knee 101 against 60 to 100).
+
+## Independent review
+
+- Eight review agents (Sonnet), none of which saw a spec: each got only the source links and one image per exercise (both bodies, start and end, light). Verdicts are written into each spec under "Independent review" (`tools/review_merge.py`): 34 PASS, 35 MINOR, 5 FAIL (sissy squat, curtsy lunge, hanging leg raise, dumbbell chest fly, trap bar deadlift).
+- Reviewer mistakes I found: the hip thrust "hands not on the bar" (MINOR) is the near plate hiding them; the measured wrists sit on the bar at the grip width.
+- MINOR findings are recorded, not yet fixed. None of the 20 bundled exercises has a FAIL.
+
+## Rendering
+
+- All 74 clips rendered: male and female, light and dark, start and end, 592 stills. 1024 px PNG at most 33 KB (mean 20), 512 px WebP at most 29 KB (mean 14). Contact sheets `out/stills/sheets/library-1.png` to `library-8.png`, ten exercises each, start and end with the measured angles; I looked at every one.

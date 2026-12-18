@@ -57,7 +57,14 @@ Medium: hand placement and alignment are well sourced; elbow and shoulder angles
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Study Identifies Best Triceps Exercises (triangle push-up); Push-Up (NASM)
+Issues:
+- Both, start and end: hands sit close together but no thumb and index finger triangle is visible; show the hands touching in a diamond under the chest (ACE)
+- Both, end: chest lowers close to the floor and the body stays straight, but check the elbows stay tight rather than flaring (ACE, NASM)
+Notes: Plank line, depth and tinted chest and arms are right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

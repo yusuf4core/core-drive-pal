@@ -51,7 +51,12 @@ High.
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Exercise Library: Barbell Bicep Curl; StrengthLog: Barbell Curl
+Issues: none
+Notes: Elbows stay at the sides, torso still, bar from thighs to shoulders, biceps tinted. At the end the plate crowds the head and chest, which is cosmetic only.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

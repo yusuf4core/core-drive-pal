@@ -51,7 +51,12 @@ Medium. Start elbow (90) and lockout are sourced; shoulder start follows from Di
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against ACE Seated Overhead Press, StrengthLog Seated Dumbbell Shoulder Press
+Issues: none
+Notes: Back against the backrest, feet flat, dumbbells at shoulder height then pressed to full extension, deltoids tinted. Triceps are not tinted, which is a small omission. Front view cannot show the slightly forward elbows.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

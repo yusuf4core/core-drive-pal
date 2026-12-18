@@ -54,7 +54,14 @@ Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimate
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Hamstring walkout (Physitrack); Hamstring Walkouts guide (Fitness Volt)
+Issues:
+- Both, end: hips are only just off the floor; keep them high with legs nearly straight (Physitrack, Fitness Volt)
+- Both, start: hips look slightly over-lifted; do not arch the lower back (Fitness Volt)
+Notes: Start bridge with shoulders, hips and knees in line is right, hamstrings and glutes tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

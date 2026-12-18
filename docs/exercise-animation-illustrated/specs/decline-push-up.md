@@ -50,7 +50,12 @@ Medium. Body line, depth and 45 degree elbow are sourced (NASM, ACE). Trunk and 
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Decline Push-Up (NASM Exercise Library), Decline Push-Up (StrengthLog)
+Issues: none
+Notes: Feet on a box, straight line from head to heels, no sagging hips. End has the chest close to the floor. Chest, front delt and triceps tinted. Box height is fairly high but within a normal range.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -111,7 +111,12 @@ Knee and hip in the rules are the stance leg. The free leg should be straight (k
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Single-arm single-leg Romanian dead lift (ACE); Dumbbell Romanian deadlift (NASM)
+Issues: none
+Notes: Soft standing knee, flat back, back leg in line with the torso, dumbbell hangs straight down in front of the standing leg, glutes and hamstrings tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

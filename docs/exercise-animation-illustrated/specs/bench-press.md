@@ -54,7 +54,12 @@ Medium. Elbow and flare numbers are sourced (Lockie 90 degrees at the chest, NAS
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Chest Press (ACE Exercise Library), Barbell Bench Press (NASM Exercise Library)
+Issues: none
+Notes: Feet flat and wide, hips on the bench, bar over the shoulders at the start and lowered to the chest at the end. The plate hides the head and the bar angle is steep, but both positions read as a bench press.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

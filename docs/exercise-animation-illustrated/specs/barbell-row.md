@@ -55,7 +55,13 @@ Medium. Trunk and spine guidance is well sourced; knee, hip and shoulder numbers
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against Exercise Technique module 3.0 to 3.3 (NSCA TSAC), Bent-Over Row (ACE Exercise Library), Barbell row transcript (UNMC)
+Issues:
+- Woman, start and end: head hangs low with the neck flexed. Hold the head in line with the spine, gaze on the floor a short way ahead (UNMC transcript, NSCA)
+Notes: Torso hinged to roughly 55 to 60 degrees from upright, flat back, soft knees, bar pulled to the lower belly with elbows back. Man is fine. Back muscles tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

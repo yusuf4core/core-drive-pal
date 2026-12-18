@@ -52,7 +52,12 @@ Low to medium. The movement description agrees across sources, but no source giv
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against Cable Crunch (StrengthLog), Cable Crunch (BarBend)
+Issues: none
+Notes: Kneeling, rope held at the head, hips stay put and only the trunk curls. Abdominal tint sits at the waist as expected.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

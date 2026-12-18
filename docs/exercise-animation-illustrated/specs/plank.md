@@ -52,7 +52,14 @@ High for alignment. Medium for the exact trunk tilt, which depends on forearm le
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-18, against ACE Exercise Library Front Plank; Harvard Health Straight talk on planking
+Issues:
+- Both: the abdominal tint is very small, especially on the woman, so the working muscles are hard to read (ACE Front Plank)
+- Woman, both stills: hips look a touch higher than the shoulder to heel line; keep one straight line (Harvard Health)
+Notes: Forearms down, elbows under shoulders, neutral neck, gaze down. Start and end are identical, which suits a hold. Sussex PDF could not be read.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

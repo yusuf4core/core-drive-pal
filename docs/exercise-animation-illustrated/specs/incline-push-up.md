@@ -54,7 +54,12 @@ Medium. Elbow flare and depth are well sourced; trunk angle depends on bench hei
 
 ## Independent review
 
-Not reviewed yet.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: PASS
+Reviewed: 2026-12-18, against NASM Incline Push-Up (Exercise Library), ACE Perfecting the Push-up for All Levels
+Issues: none
+Notes: Hands on a stable raised box, straight rigid body line at a clear incline, chest lowers to the box edge, neutral head. Not locked out at the top is not visible but is not wrong.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
