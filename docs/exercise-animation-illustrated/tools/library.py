@@ -4551,6 +4551,163 @@ def make_curtsy_lunge(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Dumbbell thruster
+
+THRUSTER_STEPS = [("descent", 1.4, "eccentric", 1.0), ("bottom", 0.15, "hold", 1.0), ("drive", 0.8, "concentric", 0.0),
+                  ("press", 0.5, "concentric", 0.0), ("top", 0.3, "hold", 0.0), ("lower", 1.0, "eccentric", 0.0),
+                  ("rack", 0.1, "hold", 0.0)]
+
+
+def make_thruster(c):
+    """Dumbbell thruster (Coach, Experience Life, BarBend): a dumbbell in each hand at the shoulders, palms facing
+    (Coach), feet about hip to shoulder width, heels down (Experience Life). Squat until the hips are level with or
+    below the knees (Coach), chest up (Experience Life), then drive up and, as the legs straighten, press the
+    dumbbells straight overhead to straight arms in one movement (Coach, BarBend), over the shoulders and hips
+    (Coach). Lower them to the shoulders and flow into the next squat (Experience Life). The squat itself is the
+    goblet squat's: the same stance, depth and balance."""
+    P, B = c.P, c.B
+    toe_out, half = 15.0, B.shoulder.x * 0.85
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, 0.0)
+    KNEE, ANKLE, FWD, TOP_LEAN, A_TOP, BLEND, LEAN_EXP = 127.0, 33.0, 0.02, 3.0, 6.0, (3.0, 40.0), 1.6
+    st = {"k0": 6.0, "lean": 35.0}
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for s in "lr":
+        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+    held = held_fingers(c, r)
+    turns = {}
+
+    def body(u, lean):
+        hc = p.sagittal_hip(B, al, lerp(st["k0"], KNEE, u), lerp(A_TOP, ANKLE, u), toe_out)
+        P.reset()
+        p.trunk_pose(P, B, hc, lean, neck=-0.45 * lean, head=-0.1 * lean)
+        return shoulders(P).y
+
+    st["lean"] = p.bisect(lambda l: body(1.0, l) - (mid_y - FWD), -10, 70)
+
+    def stand_knee(k):
+        st["k0"] = k
+        body(0.0, TOP_LEAN)
+        legs_tracked(c, al, ar, toe_out, BLEND)
+        return max(180.0 - p.angle3(P.head(f"thigh_{sd}"), P.head(f"calf_{sd}"), P.head(f"foot_{sd}")) for sd in "lr") - 4.8
+    st["k0"] = p.bisect(stand_knee, 4.0, 30.0, iters=20)
+
+    def legs(u):
+        body(u, lerp(TOP_LEAN, st["lean"], 1 - (1 - u) ** LEAN_EXP))
+        legs_tracked(c, al, ar, toe_out, BLEND)
+
+    # The rack: each dumbbell's handle in front of its shoulder joint, set in the chest's frame so it rides with the
+    # trunk as it leans; moved forward and up until the dumbbells clear the body by 1.2 cm, standing and at the bottom.
+    rack = {"y": -0.06, "z": 0.06, "x": 1.0}
+    top = {"z": {"l": 0.6, "r": 0.6}, "out": 0.03}
+
+    def g_at(side, sx, a):
+        # From where the shoulder joint sits on the chest at rest, not where the shoulder rhythm has put it: a target
+        # that follows the rhythm's shoulder keeps moving between its passes, and near straight arms the elbows jump.
+        S = P.matrix("spine_03") @ (P.rest["spine_03"].inverted() @ P.rest[f"upperarm_{side}"].translation)
+        R = (P.matrix("spine_03").to_3x3() @ P.rest["spine_03"].to_3x3().inverted()).normalized()
+        rk = R @ Vector((sx * abs(S.x) * (rack["x"] - 1.0), rack["y"], rack["z"]))
+        tp = Vector((sx * top["out"], 0.0, top["z"][side]))
+        ax = (R @ Vector((0, -1, 0))).lerp(Vector((0, -1, 0)), a).normalized()
+        return S + rk.lerp(tp, a), ax
+
+    go = p.grip_out(r)
+
+    def hand_on(side, sx, g, ax, pole):
+        """rope_hand's grip, iterated until the wrist settles: near straight arms its five passes leave the elbow
+        a few millimetres off from frame to frame."""
+        a_ = ax.normalized()
+        sq = lambda v: (v - a_ * v.dot(a_)).normalized()
+        hdir = sq(g - P.head(f"upperarm_{side}"))
+        pn = a_.cross(hdir)
+        if pn.dot(Vector((-sx, 0, 0))) < 0:
+            pn = -pn
+        t = 1 if a_.cross(hdir).dot(pn) > 0 else -1
+        for _ in range(30):
+            pn = t * a_.cross(hdir)
+            wrist = g - hdir * p.GRIP_ALONG - pn * go
+            elbow = p.arm_ik(P, side, wrist, pole)
+            new = sq(wrist - elbow)
+            done = (new - hdir).length < 1e-6
+            hdir = sq(hdir + new)  # halfway: a full step can swing back and forth near straight arms
+            if done:
+                break
+        pn = t * a_.cross(hdir)
+        wrist = g - hdir * p.GRIP_ALONG - pn * go
+        p.arm_ik(P, side, wrist, pole)
+        P.set(f"hand_{side}", Matrix((hdir.cross(pn), hdir, pn)).transposed())
+        m = P.matrix(f"hand_{side}")
+        for n, loc in held[side].items():
+            P.pose[n] = m @ loc
+
+    def arms(a):
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            g, ax = g_at(side, sx, a)
+            pole = Vector((sx * 0.25, -0.35, -1.0)).lerp(Vector((sx * 1.0, 0.2, -0.1)), a)
+            hand_on(side, sx, g, ax, pole)
+            z = Vector((0, 0, 1))
+            xa = ax
+            ya = z.cross(xa).normalized()
+            M[side] = Matrix.Translation(g) @ Matrix((xa, ya, xa.cross(ya))).transposed().to_4x4()
+        return M
+
+    def at(u, a):
+        legs(u)
+        return arms(a)
+
+    def gap(u, a):
+        M = settle(c, lambda: at(u, a))
+        pts, cats, kinds = points(c)
+        sel = kinds != "eyes"
+        return min(dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in)[1] for s in "lr")
+
+    for _ in range(25):
+        if min(gap(0.0, 0.0), gap(1.0, 0.0)) >= 0.012:
+            break
+        rack["y"] -= 0.006
+        rack["z"] += 0.004
+
+    # The top: arms 7 degrees short of straight (any straighter and the elbows jump as they start to bend).
+    for sd in "lr":
+        def short(z):
+            top["z"][sd] = z
+            settle(c, lambda: at(0.0, 1.0))
+            return elbow_flex(P, sd) - 7.0
+        top["z"][sd] = p.bisect(short, 0.40, 0.80, iters=16) if short(0.40) * short(0.80) < 0 else 0.6
+    settle(c, lambda: at(0.0, 0.0))
+    e_rack = max(elbow_flex(P, "l"), elbow_flex(P, "r"))
+    print("THRUSTER bottom lean %.1f; rack %.3f in front, %.3f up, elbows %.0f; top %.3f, %.3f over the shoulder joints" % (
+        st["lean"], -rack["y"], rack["z"], e_rack, top["z"]["l"], top["z"]["r"]))
+
+    frames = Timeline(THRUSTER_STEPS).frames
+
+    def timing(f):
+        t = (f % frames) / FPS
+        u = window(t, 0.0, 1.4) - window(t, 1.55, 2.35)
+        a = window(t, 1.95, 2.85) - window(t, 3.15, 4.15)
+        return u, a
+
+    def pose(u, f=0):
+        uq, a = timing(f)
+        M = at(uq, a)
+        return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M, "press": a, "balance_cm": (mid_y - shoulders(P).y) * 100}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        sel = kinds != "eyes"
+        both = [dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in) for s in "lr"]
+        ends = {s: [M[s] @ Vector((sx * (reach_in - head_l / 2), 0, 0)) for sx in (1, -1)] for s in "lr"}
+        return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "db_db_cm": (min((x - y).length for x in ends["l"] for y in ends["r"]) - 2 * math.hypot(head_r, head_l / 2)) * 100,
+                "balance_cm": info["balance_cm"], "press": info["press"]}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -6255,6 +6412,11 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "thruster-db": {
+        "make": make_thruster,
+        "steps": THRUSTER_STEPS,
+        "camera": (35, 8, 4.4, 50), "target": (0, 0.0, 1.0), "poster": 0.62,
     },
     "curtsy-lunge": {
         "make": make_curtsy_lunge,

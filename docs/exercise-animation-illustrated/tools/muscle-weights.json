@@ -74,7 +74,8 @@
   "rear-delt-fly": "rear-delt-fly",
   "sissy-squat": "sissy-squat",
   "hamstring-walkout": "hamstring-walkout",
-  "curtsy-lunge": "curtsy-lunge"
+  "curtsy-lunge": "curtsy-lunge",
+  "thruster-db": "thruster-db"
  },
  "back-squat": {
   "gluteal": 1,
@@ -349,5 +350,12 @@
   "adductor": 1,
   "hamstring": 0.5,
   "abductors": 0.5
+ },
+ "thruster-db": {
+  "front-deltoids": 1,
+  "gluteal": 1,
+  "quadriceps": 1,
+  "triceps": 0.5,
+  "abs": 0.5
  }
 }

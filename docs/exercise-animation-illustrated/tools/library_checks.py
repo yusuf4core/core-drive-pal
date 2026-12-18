@@ -795,6 +795,36 @@ def rules(ck):
     # Written 18 December 2026 from StrengthLog, BarBend and Sweat: the back foot steps behind and across the front leg,
     # single file or slightly further; both knees bend until the back knee is just off the floor, the trunk upright,
     # the front knee in line with the toes; push back up and step the feet together. BarBend's goblet hold.
+    # Written 18 December 2026 from Coach, Experience Life and BarBend: dumbbells at the shoulders, palms facing; squat
+    # until the hips are level with or below the knees, heels down, chest up; drive up and press overhead in one
+    # movement to straight arms over the shoulders; lower to the shoulders and flow into the next squat.
+    def press_in_drive(fr, meta):
+        rule = "One movement: the press starts before the legs are straight (knee when the dumbbells start up)"
+        first = next((x for x in fr if X(x, "press") > 0.05), None)
+        k = min(A(first, "knee_l"), A(first, "knee_r")) if first else 0.0
+        return rule, 8 <= k <= 60, ck.fmt(k), "8 to 60"
+    R["thruster-db"] = [
+        key("Hips level with or below the knees at the bottom (° the thighs sit above level)", "bottom", thigh_level, -15, 2),
+        peak("Knee flexion at the bottom", sides(lambda x, s: A(x, f"knee_{s}")), 115, 140),
+        every("Chest up: trunk lean never past 45°", lambda x: A(x, "trunk"), -5, 45),
+        every("Weight over the feet: shoulders in front of the midfoot (cm)", lambda x: X(x, "balance_cm"), -6, 10),
+        *feet,
+        every("Knees track over the toes while they are bent 30° or more (° from the foot line, seen from above)",
+              sides(lambda x, s: A(x, f"knee_track_{s}") if A(x, f"knee_{s}") >= 30 else 0.0), 0, 12),
+        every("Feet hip to shoulder width apart (ankle width / shoulder joint width)",
+              lambda x: (abs(J(x, "ankle_l")[0]) + abs(J(x, "ankle_r")[0])) / 2 / META["shoulder_x"], 0.7, 1.3),
+        key("Dumbbells at the shoulders in the rack (cm, wrist above the shoulder joint)", "rack",
+            sides(lambda x, s: (J(x, f"wrist_{s}")[2] - J(x, f"shoulder_{s}")[2]) * 100), -5, 15),
+        key("Arms straight overhead at the top: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 10),
+        key("Dumbbells over the shoulders at the top (cm, wrist in front of the shoulder joint)", "top",
+            sides(lambda x, s: (J(x, f"shoulder_{s}")[1] - J(x, f"wrist_{s}")[1]) * 100), -6, 6),
+        key("Hips and knees fully extended at the top: knee", "top", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        press_in_drive,
+        every("Hands closed on the dumbbells (cm gap)", lambda x: X(x, "hand_db_cm"), 0, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Dumbbells clear each other (cm)", lambda x: X(x, "db_db_cm"), 0.5, 999),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+    ]
     R["curtsy-lunge"] = [
         peak("Front knee well bent at the bottom", lambda x: A(x, "knee_l"), 100, 130),
         key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 12),
