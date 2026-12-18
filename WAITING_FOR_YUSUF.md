@@ -2,6 +2,33 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## A separate Supabase test project (before the friends beta)
+
+The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own
+members in the live database, and the live cron can see what they queue. Before real members arrive, they should
+run against a project of their own.
+
+1. **Make the project.** supabase.com > New project, in the same organisation, named `4core-test`, region London
+   (as live). The free plan is enough. Keep its database password in your password manager.
+2. **Send me, privately in `.env.test` at the repo root (git-ignored, never in chat):**
+   - `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_PASSWORD`
+     for the test project (Project settings > API keys, and Database).
+   - `SUPABASE_ACCESS_TOKEN` can be the same personal token as live.
+   I then apply every migration to it (`bun run db:push`), deploy every function, run `bun run auth:config` and
+   `bun run push:cron`, and change the test scripts to read `.env.test`, refusing to run if `SUPABASE_URL` is the live
+   one.
+3. **Function secrets on the test project** (Edge Functions > Secrets), test values only:
+   - `OPENAI_API_KEY`: a separate OpenAI key with a low monthly limit, so moderation is really checked.
+   - `RESEND_API_KEY`, `MODERATION_ALERT_EMAIL`, `MODERATION_ALERT_FROM`, `SUPPORT_EMAIL`, `SUPPORT_FROM`: a Resend key
+     limited to sending, and an address of yours (never the team inbox, so test alerts don’t look real).
+   - Leave `STRAVA_*`, `GOOGLE_HEALTH_*` and `EXPO_ACCESS_TOKEN` unset: those suites use fakes.
+   - `PUSH_SEND_SECRET` is set by `push:cron`.
+4. **Auth:** nothing extra. `auth:config` sets the code emails; the tests make users with the secret key.
+5. **The `GOOGLE_ID_TOKEN` check** in `test:social-sign-in` stays optional: it needs the Google client IDs added to the
+   test project’s Google provider.
+
+After that, only `bun run db:push` and `bun run functions:deploy` from main touch live, and the tests never do.
+
 ## EAS builds (branch `eas-setup`)
 
 1. Done 15 December: the EAS project is `@fourcore-nutrition/fourcore` (owner and project ID in `app.config.ts`), and

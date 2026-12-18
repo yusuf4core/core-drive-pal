@@ -111,10 +111,15 @@ export async function pushSendChecks(url: string, publishable: string, admin: Su
     const test = await blocker.client.rpc("send_test_push");
     check("push: a member can queue a test push to themselves", test.error === null, test.error?.message);
     await queue(adult.id, "test", {});
+    // A phone row that isn't an Expo token (made by hand, as the RLS test does) is never sent to, so never removed.
+    const fake = await admin.from("devices").insert({ user_id: blocker.id, push_token: `token-${run}-fake`, platform: "android" }).select("id").single();
+    await queue(blocker.id, "test", {});
 
     const first = await drain(admin as unknown as Parameters<typeof drain>[0], { expoUrl, testRows: true, receiptsAfter: "0 seconds" });
     const toAda = sent.filter((m) => m.to === tokens("ada"));
     check("push: sends what is due, to every phone", sent.length === 7 && toAda.length === 3, { sent: sent.length, report: first });
+    const fakeKept = await admin.from("devices").select("id").eq("id", fake.data?.id ?? "");
+    check("push: a phone without an Expo token gets nothing and is kept", !sent.some((m) => m.to === `token-${run}-fake`) && fakeKept.data?.length === 1, fake.error?.message);
     const message = toAda.find((m) => m.data.kind === "message");
     check("push: a message push shows only who sent it", message?.title === "Sam" && message?.body === "Sent you a message.", message);
     check("push: a tap opens the chat", message?.data.url === `/squad/chat/${chat}`, message?.data);

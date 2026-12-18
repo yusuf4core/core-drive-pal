@@ -322,6 +322,12 @@ bun run auth:smtp -- --domain-verified
 
 ## Rules
 
+- While more than one session is running, migrations and edge function deploys go to the live back end only from
+  main, after a merge (`bun run db:push`, then `bun run functions:deploy`, from an up-to-date main). Never from a
+  branch: a deploy from one branch overwrites what another put live. Branches test against a local stack:
+  `bunx supabase start`, `bunx supabase db reset` (applies the branch's migrations), `bunx supabase functions serve`,
+  and the tests run with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` set to the local
+  values `supabase status` prints.
 - All calculations live in `packages/core`. That covers 4 Cores, nutrition targets, training plans
   and sessions, XP, streaks, social rules, tracking maths and share copy. UI code only renders
   results and dispatches events.
