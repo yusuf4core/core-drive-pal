@@ -548,6 +548,37 @@ def rules(ck):
         planted("Knees stay put: knee drift (cm)", "knee", 0.2),
         slower_down,
     ]
+    # Written 18 December 2026 from PureGym and Gravitus: knee and hand on the bench, trunk close to parallel, flat
+    # back, arm hanging straight, elbow back close to the side until just past the trunk, forearm upright, dumbbell to
+    # the waist or hip, palm in, shoulders and hips square, one second at the top, two seconds down.
+    R["single-arm-db-row"] = [
+        every("Trunk close to parallel to the floor", lambda x: A(x, "trunk"), 65, 90),
+        spread("Trunk does not move", lambda x: A(x, "trunk"), 3),
+        moved("Hips and head still (cm): pelvis, neck, head", ["pelvis", "neck", "head"], 1.0),
+        every("Hips square to the floor, no twisting (° the hip line tilts)", lambda x: X(x, "hips_roll_deg"), 0, 5),
+        key("Arm straight at the bottom: elbow", "bottom", lambda x: A(x, "elbow_l"), 0, 12),
+        key("Hand hangs under the shoulder at the bottom (cm, + is towards the feet)", "bottom",
+            lambda x: (J(x, "wrist_l")[1] - J(x, "shoulder_l")[1]) * 100, -5, 5),
+        peak("Elbow bends to about a right angle at the top", lambda x: A(x, "elbow_l"), 80, 120),
+        key("Elbow just past the trunk at the top (° between the upper arm and the line from shoulder to hip)", "top",
+            lambda x: arm_to_trunk(x, "l"), 10, 30),
+        key("Dumbbell to the waist (handle centre: 0 at the hip joints, 1 at the shoulder joints)", "top",
+            lambda x: X(x, "db_along"), 0.15, 0.60),
+        every("Elbow close to the side (cm outside the shoulder joint)",
+              lambda x: (abs(J(x, "elbow_l")[0]) - abs(J(x, "shoulder_l")[0])) * 100, -6, 10),
+        every("Palm faces in (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),
+        every("Wrist neutral, seen from the side (° of bend between hand and forearm)", lambda x: ang(side_view(yaxis(x["world_rot"]["hand_l"])), side_view(yaxis(x["world_rot"]["lowerarm_l"]))), 0, 15),
+        every("Dumbbell clears the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        every("Dumbbell clears the legs (cm)", lambda x: X(x, "db_leg_cm"), 1.5, 999),
+        every("Hand closed on the handle (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Knee on the bench (cm gap)", lambda x: X(x, "knee_bench_cm"), -0.8, 1.0),
+        every("Other hand flat on the bench (cm gap)", lambda x: X(x, "hand_bench_cm"), -0.8, 1.0),
+        every("Bench arm nearly straight: right elbow", lambda x: A(x, "elbow_r"), 0, 20),
+        every("Standing foot flat on the floor (cm gap)", lambda x: X(x, "foot_floor_cm"), -0.8, 1.0),
+        planted("Standing foot planted: ankle drift (cm)", "ankle", 0.2),
+        every("Head in line with the trunk (° between them)", neck, 0, 30),
+        slower_down,
+    ]
     R["hip-abduction"] = [
         every("Sitting upright, no rocking: trunk", lambda x: A(x, "trunk"), -3, 3),
         moved("Upper body still (cm): pelvis, neck, head", ["pelvis", "neck", "head"], 0.5),

@@ -231,14 +231,14 @@ def cyl(name, r, length, loc, axis, kind, verts=32):
     return tag(p.cylinder(name, r, length, loc, axis=axis, verts=verts), kind)
 
 
-def make_bench(y0, y1, top, width=0.30, thick=0.07):
-    """A flat bench along y: the pad from y0 to y1 with its top at `top`, on a beam and two feet."""
+def make_bench(y0, y1, top, width=0.30, thick=0.07, x=0.0):
+    """A flat bench along y: the pad from y0 to y1 with its top at `top`, on a beam and two feet, centred on x."""
     yc, ln = (y0 + y1) / 2, y1 - y0
-    box("bench_pad", (width, ln, thick), (0, yc, top - thick / 2), "pad")
-    box("bench_beam", (0.06, ln - 0.16, 0.05), (0, yc, top - thick - 0.025), "frame")
+    box("bench_pad", (width, ln, thick), (x, yc, top - thick / 2), "pad")
+    box("bench_beam", (0.06, ln - 0.16, 0.05), (x, yc, top - thick - 0.025), "frame")
     for i, y in enumerate((y0 + 0.14, y1 - 0.14)):
-        box(f"bench_post{i}", (0.06, 0.06, top - thick - 0.03), (0, y, (top - thick - 0.03) / 2 + 0.03), "frame")
-        box(f"bench_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
+        box(f"bench_post{i}", (0.06, 0.06, top - thick - 0.03), (x, y, (top - thick - 0.03) / 2 + 0.03), "frame")
+        box(f"bench_foot{i}", (0.46, 0.07, 0.03), (x, y, 0.015), "frame")
 
 
 def flatten_onto(c, plane_z, cat="head", bone="head", meshes=("hair", "body"), name="on_pad", within=None, rounds=1,
@@ -3304,6 +3304,192 @@ def make_hip_abduction(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Single-arm dumbbell row
+
+def make_single_arm_db_row(c):
+    """Single-arm dumbbell row (PureGym, Gravitus): the right knee and right hand on a flat bench, the left foot flat on
+    the floor, the trunk hinged close to parallel with a flat back. The dumbbell in the left hand, palm facing in,
+    hangs straight under the shoulder; the elbow is pulled back towards the hip, close to the side, forearm upright,
+    until it is just past the trunk. One second at the top, two seconds down. Shoulders and hips stay square."""
+    P, B = c.P, c.B
+    hand_frames(c)
+    r = 0.015
+    c.props["db_l"], reach_in = make_dumbbell("db_l", r, c.female)
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    go = p.grip_out(r)
+    ARM, OUT, TILT = 18.0, 8.0, 0.0     # the top: upper arm from the line down the trunk, turned out, forearm from plumb
+    KNEE_L, SUPPORT = 20.0, 10.0        # the standing knee's bend; the bench arm's elbow bend
+    toe_out = 10.0
+    d = straight_reach(c, 174.0)
+    upper = (P.rest["lowerarm_l"].translation - P.rest["upperarm_l"].translation).length
+    fore = (P.rest["hand_l"].translation - P.rest["lowerarm_l"].translation).length
+    l1 = (P.rest["calf_r"].translation - P.rest["thigh_r"].translation).length
+    l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
+    st = {"lean": 75.0, "hz": c.ank_z + B.thigh + B.shank - 0.05, "beta": 0.0, "bench": 0.40,
+          "x": B.shoulder.x - 0.01, "wide": 0.0, "arm": ARM, "drop": 0.0}
+    foot_x = B.hip.x * 2.6
+
+    def flex(a, b, cc):
+        return math.degrees((P.head(b) - P.head(a)).angle(P.head(cc) - P.head(b)))
+
+    def hand_r():
+        sh = P.head("upperarm_r")
+        return Vector((sh.x + 0.01, sh.y - 0.02, st["bench"] + c.palm["r"][2] - 0.001))
+
+    def body():
+        P.reset()
+        lean = st["lean"]
+        p.trunk_pose(P, B, Vector((0, 0, st["hz"])), lean, neck=-0.25 * lean, head=-0.08 * lean)
+        hl = P.head("thigh_l")
+        ank = Vector((foot_x, hl.y - 0.10, c.ank_z))
+        p.leg_ik(P, "l", ank, None, track=toe_out)
+        p.place_foot(P, B, "l", ank, toe_out)
+        hr = P.head("thigh_r")
+        b = D(st["beta"])
+        ank_r = hr + Vector((0, 0, -l1)) + l2 * Vector((0, math.cos(b), -math.sin(b)))
+        p.leg_ik(P, "r", ank_r, Vector((0, -1, 0)))
+        rz = p.rot_z(-1 * -ms.rest_yaw(P, "r"))
+        rr = p.rot_x(150.0) @ rz
+        P.pose["foot_r"] = Matrix.Translation(ank_r) @ (rr @ P.rest["foot_r"].to_3x3()).to_4x4()
+        P.pose["ball_r"] = Matrix.Translation(ank_r + foot_offset(c, "r", 150.0)) @ (rr @ P.rest["ball_r"].to_3x3()).to_4x4()
+        p.arm_ik(P, "r", hand_r(), Vector((-0.4, 1.0, 0.2)))
+        flat_hand(c, "r", yaw_out=6.0, floor=st["bench"])
+
+    def low(cat, near_y, half, side):
+        pts, cats, kinds = points(c)
+        sel = (cats == cat) & (np.abs(pts[:, 1] - near_y) < half) & (pts[:, 0] * (1 if side == "l" else -1) > 0)
+        return float(pts[sel, 2].min())
+
+    for _ in range(3):
+        def kl(hz):
+            st["hz"] = hz
+            body()
+            return flex("thigh_l", "calf_l", "foot_l") - KNEE_L
+        st["hz"] = p.bisect(kl, c.ank_z + 0.5, c.ank_z + B.thigh + B.shank, iters=14)
+        settle(c, body)
+        st["bench"] = low("leg", P.head("calf_r").y, 0.06, "r") + 0.003
+
+        def shin(beta):
+            st["beta"] = beta
+            body()
+            return low("leg", P.head("foot_r").y - 0.07, 0.05, "r") - st["bench"] - 0.001
+        st["beta"] = p.bisect(shin, -15.0, 25.0, iters=12) if shin(-15.0) * shin(25.0) < 0 else st["beta"]
+
+        def lean(a):
+            st["lean"] = a
+            body()
+            return elbow_flex(P, "r") - SUPPORT
+        if lean(50.0) * lean(88.0) < 0:
+            st["lean"] = p.bisect(lean, 50.0, 88.0, iters=14)
+        else:
+            st["lean"] = 88.0 if lean(88.0) < 0 else 50.0
+
+    def ends():
+        sh = P.head("upperarm_l")
+        dx = st["x"] - abs(sh.x)
+        low_ = sh + Vector((dx, go, -math.sqrt(max(d * d - dx * dx, 0.01)) - p.GRIP_ALONG - st["drop"]))
+        hc, sc = (P.head("thigh_l") + P.head("thigh_r")) / 2, shoulders(P)
+        down = (hc - sc).normalized()
+        dorsal = Vector((0, -down.z, down.y)).normalized()
+        a, o = D(st["arm"]), D(OUT)
+        elbow = sh + upper * (math.cos(a) * down + math.sin(a) * (math.cos(o) * dorsal + math.sin(o) * Vector((1, 0, 0))))
+        wrist = elbow + fore * Vector((0, -math.sin(D(TILT)), -math.cos(D(TILT))))
+        high = wrist + Vector((st["wide"], go, -p.GRIP_ALONG))
+        return low_, high, (elbow - sh).normalized()
+
+    def arm(u):
+        low_, high, pole = ends()
+        g = low_.lerp(high, u)
+        p.hand_on_bar(P, "l", g, palm_hint=(0, 1, 0.2), elbow_pole=tuple(pole), bar_r=r)
+        wr = P.head("hand_l")
+        axis = P.matrix("hand_l").to_3x3().col[1]
+        turn = Matrix.Translation(wr) @ Matrix.Rotation(-math.pi / 2, 4, axis) @ Matrix.Translation(-wr)
+        P.pose["hand_l"] = turn @ P.matrix("hand_l")
+        for n in list(P.pose):
+            if n.endswith("_l") and n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_")):
+                P.pose[n] = turn @ P.pose[n]
+        return turn @ Matrix.Translation(g)
+
+    def at(u):
+        body()
+        return arm(u)
+
+    def gap(u):
+        g = settle(c, lambda: at(u))
+        pts, cats, kinds = points(c)
+        return dumbbell_gaps(g, pts, cats, r, head_r, head_l, reach_in)[1]
+
+    def arm_to_trunk():
+        down = (P.head("thigh_l") + P.head("thigh_r")) / 2 - shoulders(P)
+        return math.degrees((P.head("lowerarm_l") - P.head("upperarm_l")).angle(down))
+
+    def fit_arm():
+        for _ in range(4):
+            settle(c, lambda: at(1.0))
+            st["arm"] += ARM - arm_to_trunk()
+
+    fit_arm()
+    for _ in range(40):
+        if min(gap(u) for u in (0.0, 0.3, 0.6, 0.8, 1.0)) >= 0.02:
+            break
+        st["x"] += 0.005
+        st["wide"] += 0.005
+    fit_arm()
+
+    def short(drop):
+        st["drop"] = drop
+        settle(c, lambda: at(0.0))
+        return 6.0 - elbow_flex(P, "l")
+    st["drop"] = p.bisect(short, -0.03, 0.03, iters=14)
+    settle(c, lambda: at(1.0))
+    print("SAROW lean %.1f, hips %.2f m, bench %.2f m, shin %.1f, standing knee %.0f, bench elbow %.0f; top: arm %.1f from "
+          "the trunk, elbow %.0f, wide %.3f, gap %.1f cm" % (
+              st["lean"], st["hz"], st["bench"], st["beta"], flex("thigh_l", "calf_l", "foot_l"), elbow_flex(P, "r"),
+              arm_to_trunk(), elbow_flex(P, "l"), st["wide"], gap(1.0) * 100))
+    at(0.0)
+    held = {n: P.matrix("hand_l").inverted() @ m for n, m in P.pose.items()
+            if n.endswith("_l") and n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))}
+
+    # The bench, under the right knee and hand.
+    settle(c, lambda: at(0.0))
+    kn, hr_, ft = P.head("calf_r"), hand_r(), P.head("foot_r")
+    x0, x1 = hr_.x - 0.07, max(kn.x + 0.08, -0.01)
+    y0, y1 = hr_.y - 0.12, ft.y - 0.02
+    make_bench(y0, y1, st["bench"], width=x1 - x0, x=(x0 + x1) / 2)
+
+    def pose(u, f=None):
+        g = at(u)
+        for n, m in held.items():
+            P.pose[n] = P.matrix("hand_l") @ m
+        return {"props": {"db_l": g}}
+
+    def extra(info, pts, cats, kinds):
+        hand, body_ = dumbbell_gaps(info["props"]["db_l"], pts, cats, r, head_r, head_l, reach_in)
+        leg = np.isin(cats, ["leg", "foot"])
+        legs = dumbbell_gaps(info["props"]["db_l"], pts[leg], cats[leg], r, head_r, head_l, reach_in)[1]
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        m3 = mw.to_3x3()
+        palm = math.degrees((m3 @ pb["hand_l"].matrix.to_3x3().col[2]).angle(Vector((-1, 0, 0))))
+        J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "calf_r")}
+        hip = (J["thigh_l"] + J["thigh_r"]) / 2
+        sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
+        mid = info["props"]["db_l"].translation
+        hl = J["thigh_l"] - J["thigh_r"]
+        body = kinds != "eyes"
+        kb = (cats == "leg") & body & (pts[:, 0] < 0) & (np.abs(pts[:, 1] - J["calf_r"].y) < 0.06)
+        hb = (cats == "hand") & body & (pts[:, 0] < 0)
+        fl = (cats == "foot") & body & (pts[:, 0] > 0)
+        return {"hand_db_cm": hand * 100, "db_body_cm": body_ * 100, "db_leg_cm": legs * 100,
+                "db_along": (mid - hip).dot(sho - hip) / (sho - hip).length_squared, "palm_in_deg": palm,
+                "hips_roll_deg": math.degrees(math.atan2(abs(hl.z), math.hypot(hl.x, hl.y))),
+                "knee_bench_cm": (float(pts[kb, 2].min()) - st["bench"]) * 100,
+                "hand_bench_cm": (float(pts[hb, 2].min()) - st["bench"]) * 100,
+                "foot_floor_cm": float(pts[fl, 2].min()) * 100}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -4935,6 +5121,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "single-arm-db-row": {
+        "make": make_single_arm_db_row,
+        "steps": [("pull", 1.0, "concentric", 1.0), ("top", 1.0, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.4, "hold", 0.0)],
+        "camera": (40, 10, 3.8, 50), "target": (0, -0.2, 0.60), "poster": 0.3,
     },
     "hip-abduction": {
         "make": make_hip_abduction,
