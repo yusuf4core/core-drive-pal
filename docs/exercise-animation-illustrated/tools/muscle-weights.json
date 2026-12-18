@@ -83,7 +83,8 @@
   "reverse-lunge": "reverse-lunge",
   "sliding-leg-curl": "sliding-leg-curl",
   "lying-leg-curl": "lying-leg-curl",
-  "chair-split-squat": "chair-split-squat"
+  "chair-split-squat": "chair-split-squat",
+  "pec-deck-fly": "pec-deck-fly"
  },
  "back-squat": {
   "gluteal": 1,
@@ -407,5 +408,9 @@
   "gluteal": 1,
   "quadriceps": 1,
   "hamstring": 0.5
+ },
+ "pec-deck-fly": {
+  "chest": 1,
+  "front-deltoids": 0.5
  }
 }

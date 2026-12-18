@@ -5520,6 +5520,147 @@ def make_lying_leg_curl(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Pec deck machine fly
+
+PEC_STEPS = [("open", 0.4, "hold", 0.0), ("close", 1.2, "concentric", 1.0), ("squeeze", 0.4, "hold", 1.0),
+             ("return", 1.8, "eccentric", 0.0)]
+
+
+def make_pec_deck(c):
+    """Pec deck machine fly (StrengthLog, PureGym, BarBend, Legion): seated, back against the pad (all), the head
+    against it too (PureGym), the handles at chest height (StrengthLog, PureGym, Legion; BarBend: about armpit height),
+    palms facing (PureGym), shoulder blades back and down (PureGym, Legion). With a slight bend in the elbows that does
+    not change (all) the arms sweep in until the handles meet in front of the chest (StrengthLog, PureGym, Legion),
+    squeeze briefly (Legion), then open slowly (all) until the upper arms are just behind the body (Legion; PureGym:
+    not further back than in line with the shoulders)."""
+    P, B = c.P, c.B
+    BEND, DROP = 16.0, 10.0
+    toe_out, half = 8.0, B.hip.x * 1.6
+    hip_z = c.ank_z + B.shank + 0.01
+    l1, l2 = B.upper, B.fore
+    R_H, LEN_H = 0.015, 0.13
+    held = held_fingers(c, R_H)
+    st = {"phi0": 0.0, "phi1": 80.0}
+
+    def body():
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), 0.0, neck=0.0)
+        hip = P.head("thigh_l")
+        ay = hip.y - math.sqrt(max(B.thigh ** 2 - (hip.z - c.ank_z - B.shank) ** 2 - (half - hip.x) ** 2, 0.01))
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * half, ay, c.ank_z))
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+
+    def hand_at(side, sx, phi):
+        S = P.head(f"upperarm_{side}")
+        f, e = D(phi), D(DROP)
+        dU = Vector((sx * math.sin(f) * math.cos(e), -math.cos(f) * math.cos(e), -math.sin(e)))
+        dF = Matrix.Rotation(D(-sx * BEND), 3, "Z") @ dU
+        return S + dU * l1 + dF * (l2 + p.GRIP_ALONG), dU, S
+
+    def arms(u):
+        phi = lerp(st["phi1"], st["phi0"], u)
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            g, dU, S = hand_at(side, sx, phi)
+            pole = Vector((sx * 0.3, 0.6, 1.0))
+            hold_handle(c, side, sx, g, (0, 0, 1), pole, R_H, held[side], hint=Vector((-sx * 0.5, -1, 0)))
+            M[side] = handle_matrix(g, (0, 0, 1))
+        return M
+
+    body()
+    # Closed: the handles a hand's width apart in front of the chest. Open: the elbows 3 cm behind the shoulder joints.
+    st["phi0"] = p.bisect(lambda f: hand_at("l", 1, f)[0].x - 0.045, -40.0, 40.0, iters=20)
+
+    def elbow_back(f):
+        _, dU, S = hand_at("l", 1, f)
+        return (S + dU * l1).y - S.y - 0.03
+    st["phi1"] = p.bisect(elbow_back, 60.0, 140.0, iters=20)
+    for _ in range(2):
+        settle(c, lambda: arms(1.0))
+    body()
+    piv = {s: P.head(f"upperarm_{s}").copy() for s in "lr"}  # the levers turn about upright axes through these
+
+    # Seat, back pad and headrest from the seated body.
+    pts, cats, kinds = points(c)
+    hipy = P.head("thigh_l").y
+    under = (np.abs(pts[:, 0]) < 0.17) & (pts[:, 1] > hipy - 0.22) & (pts[:, 1] < hipy + 0.14) & np.isin(kinds, ["body", "shorts"])
+    seat = float(pts[under, 2].min()) + 0.006
+    sh = shoulders(P)
+    behind = (np.abs(pts[:, 0]) < 0.15) & (pts[:, 2] > seat + 0.05) & (pts[:, 2] < sh.z + 0.02) & (cats == "trunk") \
+        & np.isin(kinds, ["body", "top", "shorts"])
+    back_y = float(pts[behind, 1].max()) - 0.004
+    hb = (cats == "head") & (np.abs(pts[:, 0]) < 0.08) & np.isin(kinds, ["body", "hair"])
+    head_back = float(pts[hb, 1].max())
+    head_top = float(pts[cats == "head", 2].max())
+    hz0 = float(pts[hb & (pts[:, 1] > head_back - 0.01), 2].mean())
+    front = min(0.26, B.thigh - 0.11)
+    box("seat_pad", (0.36, back_y - hipy + front, 0.06), (0, (back_y + hipy - front) / 2, seat - 0.03), "pad")
+    back_top = sh.z + 0.02
+    box("back_pad", (0.30, 0.06, back_top - seat - 0.02), (0, back_y + 0.03, (back_top + seat + 0.02) / 2), "pad")
+    # The headrest stands proud of the back pad to meet the back of the head.
+    hr_y = head_back - 0.003
+    y1 = max(hr_y + 0.05, back_y + 0.06)
+    # Its bottom clears the top of the back and neck behind the head's line, with room for the shoulders to rise.
+    tb = (cats == "trunk") & (pts[:, 1] > hr_y - 0.04) & (np.abs(pts[:, 0]) < 0.12)
+    hz_lo = max(hz0 - 0.06, (float(pts[tb, 2].max()) if tb.any() else 0.0) + 0.025)
+    box("head_pad", (0.20, y1 - hr_y, 0.12), (0, (hr_y + y1) / 2, hz_lo + 0.06), "pad")
+    TOP = head_top + 0.12
+    POST_Y = back_y + 0.12
+    box("pec_post", (0.08, 0.08, TOP + 0.04), (0, POST_Y, (TOP + 0.04) / 2), "frame")
+    box("pec_backbar", (0.06, POST_Y - back_y - 0.06, 0.06), (0, (POST_Y + back_y + 0.06) / 2, (back_top + seat) / 2), "frame")
+    box("pec_seatpost", (0.06, 0.06, seat - 0.09), (0, hipy - 0.12, (seat - 0.09) / 2 + 0.03), "frame")
+    box("pec_beam", (0.06, POST_Y - hipy + 0.12, 0.05), (0, (POST_Y + hipy - 0.12) / 2, 0.055), "frame")
+    box("pec_foot", (0.60, 0.08, 0.03), (0, POST_Y, 0.015), "frame")
+    box("pec_stack", (0.26, 0.14, 0.70), (0, POST_Y + 0.12, 0.40), "plate")
+    span = 2 * abs(piv["l"].x)
+    box("pec_cross", (span + 0.10, 0.06, 0.06), (0, (piv["l"].y + POST_Y) / 2, TOP + 0.07), "frame")
+    box("pec_arm", (0.06, POST_Y - piv["l"].y + 0.04, 0.06), (0, (piv["l"].y + POST_Y) / 2, TOP + 0.07), "frame")
+    for s in "lr":
+        cyl(f"pec_pivot_{s}", 0.04, 0.06, (piv[s].x, piv[s].y, TOP + 0.01), "Z", "steel")
+        c.props[f"handle_{s}"] = tag(p.cylinder(f"handle_{s}", R_H, LEN_H, (0, 0, 0), axis="X", verts=16), "steel")
+        c.props[f"lever_{s}"] = tag(p.cylinder(f"lever_{s}", 0.02, 1.0, (0, 0, 0), axis="Z", verts=12), "frame")
+        c.props[f"drop_{s}"] = tag(p.cylinder(f"drop_{s}", 0.02, 1.0, (0, 0, 0), axis="Z", verts=12), "frame")
+    print("PEC arms %.0f to %.0f degrees from straight ahead, elbows %.0f bent, seat %.3f, headrest %.3f proud of the "
+          "back pad" % (st["phi1"], st["phi0"], BEND, seat, back_y - hr_y))
+
+    def pose(u, f=None):
+        body()
+        M = arms(u)
+        props = {}
+        for s in "lr":
+            g = M[s].translation
+            props[f"handle_{s}"] = M[s] @ Z_TO_X
+            top_h = Vector((g.x, g.y, g.z + LEN_H / 2))
+            over = Vector((g.x, g.y, TOP))
+            props[f"drop_{s}"] = cable_matrix(top_h, over)
+            props[f"lever_{s}"] = cable_matrix(Vector((piv[s].x, piv[s].y, TOP)), over)
+        return {"props": props, "M": M}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        out = []
+        for s in "lr":
+            q = (pts[cats == "hand"] - np.array(M[s].translation)) @ np.array(M[s].to_3x3())
+            near = np.abs(q[:, 0]) < 0.05
+            out.append(float((np.hypot(q[near, 1], q[near, 2]) - R_H).min()) if near.any() else 0.99)
+        a, b = M["l"].translation, M["r"].translation
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        sl, el = mw @ pb["upperarm_l"].head, mw @ pb["lowerarm_l"].head
+        sr, er = mw @ pb["upperarm_r"].head, mw @ pb["lowerarm_r"].head
+        back = (np.abs(pts[:, 0]) < 0.15) & (cats == "trunk") & (pts[:, 2] > seat + 0.05) & (pts[:, 2] < sh.z + 0.02)
+        hd = (cats == "head") & (np.abs(pts[:, 0]) < 0.08)
+        return {"hand_handle_cm": max(out) * 100, "handles_apart_cm": ((a - b).length - 2 * R_H) * 100,
+                "elbow_behind_cm": max(el.y - sl.y, er.y - sr.y) * 100,
+                "hand_below_shoulder_cm": (sl.z - a.z) * 100,
+                "back_pad_cm": (back_y - float(pts[back, 1].max())) * 100,
+                "head_pad_cm": (hr_y - float(pts[hd, 1].max())) * 100}
+
+    return pose, extra, R_H
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -7300,6 +7441,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "pec-deck-fly": {
+        "make": make_pec_deck,
+        "steps": PEC_STEPS,
+        "camera": (25, 12, 4.4, 50), "target": (0, 0, 1.0), "poster": 0.6,
     },
     "chair-split-squat": {
         "make": make_chair_split_squat,

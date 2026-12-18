@@ -960,6 +960,21 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from StrengthLog, PureGym, BarBend and Legion: seated, back (and head) against the pad,
+    # handles at chest height, palms facing, a slight fixed elbow bend; handles meet in front of the chest; open only
+    # until the upper arms are just behind the body; slow return.
+    R["pec-deck-fly"] = [
+        every("Slight elbow bend that does not change (°)", sides(lambda x, s: A(x, f"elbow_{s}")), 5, 35),
+        key("Handles meet in front of the chest (cm apart)", "squeeze", lambda x: X(x, "handles_apart_cm"), 0, 12),
+        key("Open: upper arms just behind the body, no further (cm, elbow behind the shoulder joint)", "open",
+            lambda x: X(x, "elbow_behind_cm"), 0, 8),
+        every("Handles at chest height (cm below the shoulder joints)", lambda x: X(x, "hand_below_shoulder_cm"), 0, 20),
+        every("Back against the pad (cm gap)", lambda x: X(x, "back_pad_cm"), -1.0, 1.0),
+        every("Head against the pad (cm gap)", lambda x: X(x, "head_pad_cm"), -1.0, 1.0),
+        moved("Seated still: hips and shoulders stay put (cm)", ["hip_l", "hip_r"], 0.5),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     # Written 18 December 2026 from Peloton and Sweat: top of the back foot on a chair seat at knee height or lower,
     # the front foot out far enough to keep its heel down, back knee to just off the floor, front thigh about level,
     # chest up with a small lean, front knee over the toes, slow lowering.
