@@ -243,8 +243,36 @@ class _ShinsBack:
         return a
 
 
+# 6b. RDL top: stand tall. The keyframes stop 15 degrees short in the knee and 7 in the trunk; the house rule for a
+#     standing lockout is knees and hips at least 170 and the trunk within 5 of vertical. Near the top (the trunk
+#     under RDL_TOP_FADE degrees of lean) knee and trunk ease to RDL_TOP_KNEE and RDL_TOP_TRUNK.
+RDL_TOP_KNEE, RDL_TOP_TRUNK, RDL_TOP_ANKLE, RDL_TOP_FADE = 4.0, 0.0, -2.5, 30.0
+
+
+class _StandTall:
+    def __init__(self, kf):
+        self.kf = kf
+        self.t0 = kf.at(0)["trunk"]
+
+    def __getattr__(self, name):
+        return getattr(self.kf, name)
+
+    def at(self, frame):
+        a = dict(self.kf.at(frame))
+        x = max(0.0, min(1.0, (a["trunk"] - self.t0) / (RDL_TOP_FADE - self.t0)))
+        w = 1.0 - x * x * (3 - 2 * x)
+        a["knee"] = a["knee"] * (1 - w) + min(a["knee"], RDL_TOP_KNEE) * w
+        a["trunk"] = a["trunk"] * (1 - w) + min(a["trunk"], RDL_TOP_TRUNK) * w
+        # Shins a little back of upright at the top: the hips go back over the heels and the bar, on the front of the
+        # Meshy thighs, comes back over the midfoot.
+        a["ankle"] = a["ankle"] * (1 - w) + min(a["ankle"], RDL_TOP_ANKLE) * w
+        return a
+
+
 def solve_romanian_deadlift(P, B, kf, bar, female, front):
     deg = RDL_SHIN_BACK["female" if female else "male"]
+    kf = _StandTall(kf)
+    print("RDL top: knee %.1f trunk %.1f ankle %.1f" % tuple(kf.at(0)[k] for k in ("knee", "trunk", "ankle")))
     return _solve_rdl(P, B, _ShinsBack(kf, deg) if deg else kf, bar, female, front)
 
 

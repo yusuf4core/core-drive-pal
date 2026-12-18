@@ -45,18 +45,80 @@ Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo pro
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."},
+  "camera": {
+    "view": "side",
+    "azimuth": 90,
+    "elevation": 5,
+    "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."
+  },
   "symmetric": true,
   "middle": false,
-  "muscles": ["triceps"],
-  "start": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "spine": "neutral",
-            "elbow": [60, 100], "shoulder": [150, 180]},
-  "end": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "spine": "neutral",
-          "elbow": [165, 180], "shoulder": [150, 180]},
+  "muscles": [
+    "triceps"
+  ],
+  "start": {
+    "knee": [
+      160,
+      180
+    ],
+    "hip": [
+      155,
+      180
+    ],
+    "trunk": [
+      0,
+      20
+    ],
+    "spine": "neutral",
+    "elbow": [
+      60,
+      100
+    ],
+    "shoulder": [
+      150,
+      180
+    ]
+  },
+  "end": {
+    "knee": [
+      160,
+      180
+    ],
+    "hip": [
+      155,
+      180
+    ],
+    "trunk": [
+      0,
+      20
+    ],
+    "spine": "neutral",
+    "elbow": [
+      165,
+      180
+    ],
+    "shoulder": [
+      150,
+      180
+    ]
+  },
   "confidence": "medium",
-  "coach_to_check": ["trunk lean 0 to 20 (cable version, single source)", "start elbow lower limit 60", "hip 155 to 180 with the slight hinge", "shoulder 150 to 180"]
+  "coach_to_check": [
+    "trunk lean 0 to 20 (cable version, single source)",
+    "start elbow lower limit 60",
+    "hip 155 to 180 with the slight hinge",
+    "shoulder 150 to 180"
+  ],
+  "frames": {
+    "start": 66,
+    "end": 0
+  }
 }
 ```
+
+## Integration notes
+
+- The clip starts at the lockout; the spec's start (elbows bent) is the clip's end hold, so the two stills are swapped.
 
 ## Independent review
 

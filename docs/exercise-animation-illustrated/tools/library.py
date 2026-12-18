@@ -610,7 +610,9 @@ def make_overhead_press(c):
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
     mid_y = p.midfoot_y(B, 0.0)
-    grip_x = B.shoulder.x * 1.22
+    # Hands just outside the shoulders (ACE, NSCA): 1.55 times the shoulder joints' width. At 1.22 the rack folded
+    # the elbows to 18 degrees (the spec: 35 to 75); 1.55 times the joints is about 1.15 times shoulder width.
+    grip_x = B.shoulder.x * 1.55
     go = p.grip_out(bar.r)
     st = {"ankle": 3.0, "lean0": -5.5, "tilt": 0.0, "dz": 0.03}
     face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
@@ -736,12 +738,12 @@ def make_barbell_row(c):
     al.y = ar.y = 0.0
     mid_y = p.midfoot_y(B, 0.0)
     grip_x = B.shoulder.x * 1.3
-    # Hips well back (the shins a few degrees behind upright, like the bottom of a Romanian deadlift), so the
-    # shoulders and the hanging bar stay near the midfoot.
-    LEAN, KNEE, TOUCH = 63.0, 33.0, 0.56
+    # Knees bent with the shins a little forward (the re-researched spec: shins 3 to 20 degrees forward, hips 85 to
+    # 130), trunk about 60 degrees over, and the bar pulled to the upper abdomen.
+    LEAN, KNEE, TOUCH = 60.0, 33.0, 0.45
     BAR_FWD = 0.05  # the hanging bar, in front of the midfoot
     d = straight_reach(c, 174.0)
-    st = {"tilt": 0.0, "ankle": -3.0}
+    st = {"tilt": 0.0, "ankle": 7.0}
 
     def body():
         P.reset()
@@ -798,9 +800,9 @@ def make_barbell_row(c):
     high = find_top()
     for _ in range(4):
         over = mid_y - high.y - 0.045
-        if over <= 0.001 or st["ankle"] <= -8.0:
+        if over <= 0.001 or st["ankle"] <= 4.0:
             break
-        st["ankle"] = max(-8.0, st["ankle"] - R2D(over / B.shank))
+        st["ankle"] = max(4.0, st["ankle"] - R2D(over / B.shank))
         high = find_top()
     low = settle(c, at_hang)
     zl, st["tilt"] = lockout(c, at_hang, low.z + 0.05, low.z - 0.015, 6.0)
@@ -1608,7 +1610,8 @@ def make_dumbbell_rdl(c):
     # Standing: knees soft, trunk a few degrees short of upright. Bottom: the knees bend a little more as the hips go
     # back. The shins stay close to upright: tipping them back takes the hips further back, and the hip angle past the
     # 100 degrees the barbell spec allows.
-    K0, K1, A0, A1, L0, LEAN_MAX = 12.0, 23.0, 3.0, 3.0, 4.0, 78.0
+    # Standing tall at the top (the house rule: knees and hips at least 170, trunk within 5 of vertical).
+    K0, K1, A0, A1, L0, LEAN_MAX = 7.0, 23.0, 3.0, 3.0, 2.5, 78.0
     FWD = 0.055   # at the bottom the handles' middles are this far in front of the midfoot
     REACH = 0.72  # the handles come down to this share of the shin, up from the ankle joint, if the trunk allows
     FLEX = 6.0    # the arms hang this far short of straight (an arm asked to reach past its length snaps straight)
@@ -1867,7 +1870,7 @@ def make_hip_thrust(c):
     H = 0.40 * B.height / 1.8 + 0.02
     PAD_R = 0.042
     toe_out, half = 10.0, B.hip.x * 2.0
-    BOTTOM, SHIN, TUCK = -48.0, 2.0, 6.0  # head and neck stay in line with the spine (Contreras et al. 2011)
+    BOTTOM, SHIN, TUCK = -48.0, -1.0, 6.0  # shins 1 degree short of upright: knee inside angle at least 60 at the bottom (spec); head and neck stay in line with the spine (Contreras et al. 2011)
     EDGE_Y = 0.0
     grip_x = B.hip.x + 0.24
     # Where the back meets the bench: just under the shoulder blades, in the upper trunk's frame.
@@ -2389,7 +2392,9 @@ def make_cable_crunch(c):
     front = float(brow[:, 1].min())
     H0inv = P.matrix("head").inverted()
     st["g_local"] = {}
-    HANDS_X = 0.045 * k            # each hand's rope from the middle: the fists side by side
+    # Each hand's rope from the middle: the fists by the temples (the re-researched spec: rope ends by the head,
+    # elbows bent 30 to 80), not side by side in front of the forehead.
+    HANDS_X = 0.075 * k
 
     def set_grip():
         for s, sx in (("l", 1), ("r", -1)):
@@ -2503,7 +2508,7 @@ def make_cable_crunch(c):
         st["pulley"].y = pulley_y - far
         for gz in np.arange(0.0, 0.11, 0.01):
             st["gz"] = float(gz)
-            st["gy"] = p.bisect(clear, 0.0, 0.15, iters=10) if clear(0.0) < 0 < clear(0.15) else 0.06
+            st["gy"] = p.bisect(clear, -0.05, 0.15, iters=11) if clear(-0.05) < 0 < clear(0.15) else 0.06
             set_grip()
             if knot_clear() >= 0.008:
                 done = True
@@ -2604,7 +2609,8 @@ def make_overhead_cable_ext(c):
     al.y = ar.y = 0.0
     ROPE_R = 0.012
     RH = ROPE_R + 0.003
-    LEAN, TOP_E, MAX_E = 3.0, 8.0, 140.0
+    # The deepest bend about 115 degrees (elbow inside angle about 65): ACE and the Maeo protocol stop near 90.
+    LEAN, TOP_E, MAX_E = 3.0, 8.0, 115.0
     l1, l2 = B.upper, B.fore
     go = p.grip_out(RH)
     st = {"ex": 0.12 * k, "bot": 120.0, "py": 0.55 * k, "flex": 18.0, "pz": 0.20 * k}
@@ -3417,7 +3423,9 @@ def make_single_arm_db_row(c):
     def ends():
         sh = P.head("upperarm_l")
         dx = st["x"] - abs(sh.x)
-        low_ = sh + Vector((dx, go, -math.sqrt(max(d * d - dx * dx, 0.01)) - p.GRIP_ALONG - st["drop"]))
+        # The hanging dumbbell 3 cm ahead of plumb, towards the head: the arm hangs a few degrees forward of the
+        # trunk's perpendicular (the spec: upper arm 75 to 100 degrees from the trunk line).
+        low_ = sh + Vector((dx, go - 0.03, -math.sqrt(max(d * d - dx * dx - 0.03 ** 2, 0.01)) - p.GRIP_ALONG - st["drop"]))
         hc, sc = (P.head("thigh_l") + P.head("thigh_r")) / 2, shoulders(P)
         down = (hc - sc).normalized()
         dorsal = Vector((0, -down.z, down.y)).normalized()
@@ -4177,7 +4185,8 @@ def make_db_overhead_tricep(c):
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     for s in "lr":
         c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
-    LEAN, TOP_E, MAX_E = 2.0, 8.0, 135.0
+    # The deepest bend about 118 degrees (elbow inside angle about 62): ACE stops at about 90.
+    LEAN, TOP_E, MAX_E = 2.0, 8.0, 118.0
     l1, l2 = B.upper, B.fore
     go = p.grip_out(r)
     st = {"ex": 0.14 * k, "bot": 110.0, "flex": 10.0}
@@ -7336,7 +7345,8 @@ def make_glute_bridge(c, single=False, walk=False):
     hand_frames(c)
     toe_out, half = 4.0, B.hip.x * 1.3
     fx = {"l": half, "r": half * 0.35 if single else half}
-    SHIN, IN = -6.0, 0.005  # the knees this far behind the ankles at the top; the body sinks this far into the mat
+    # Feet far enough from the hips for the knees to be at about 90 to 100 degrees at the top (ACE, NASM: 85 to 110).
+    SHIN, IN = -36.0, 0.005  # the knees this far behind the ankles at the top; the body sinks this far into the mat
     kz = c.ank_z + B.shank * math.cos(D(SHIN))
     occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
     st = {"ay": 0.0}
@@ -7849,7 +7859,8 @@ def make_chin_up(c, neutral=False):
     st = {}
     hd = Vector((0, 0.05, 1)).normalized()  # the hand's line: up, tipped a little back over the bar
     pn = (Vector((0, 1, 0)) - hd * hd.y).normalized()  # the palm faces back, towards the lifter
-    chin_target = bar_z + r + 0.03
+    # Chin just over the bar; on the handles just above them (the neutral-grip spec: elbow inside angle at least 35).
+    chin_target = bar_z + r + (0.015 if neutral else 0.03)
     l1, l2 = B.upper, B.fore
 
     def body(rise, hc):

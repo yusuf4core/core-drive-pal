@@ -26,6 +26,10 @@ CHANGES = {
     "single-leg-db-calf-raise": ({"sides": {"leg": "l", "arm": "l"}},
                                  "The left leg works and the left hand holds the dumbbell; the right hand holds a "
                                  "support and the right foot is off the floor."),
+    "overhead-cable-ext": ("swap", "The clip starts at the lockout; the spec's start (elbows bent) is the clip's end hold, "
+                                   "so the two stills are swapped."),
+    "sliding-leg-curl": ("swap", "The clip starts curled in; the spec's start (legs straight) is the clip's end hold, so "
+                                 "the two stills are swapped."),
     "sissy-squat": ({"symmetric": "legs"}, "One hand holds the support, so only the legs are checked as a pair."),
 }
 
@@ -35,6 +39,13 @@ def apply(clip, change, note):
     s = open(path).read()
     m = re.search(r"```pose-rules\n(.*?)\n```", s, re.S)
     rules = json.loads(m.group(1))
+    if change == "swap":
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import pose_frames
+        meta = json.load(open(os.path.join(ROOT, "out", "measures", f"{clip}.male.json")))["meta"]
+        d = pose_frames.default_frames(meta)
+        change = {"frames": {"start": d["end"], "end": d["start"]}}
     rules.update(change)
     s = s[:m.start(1)] + json.dumps(rules, indent=2) + s[m.end(1):]
     head = "## Integration notes"
