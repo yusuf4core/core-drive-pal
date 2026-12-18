@@ -105,13 +105,14 @@ High for posture, elbow bend and depth (ACE, PMC, Sussex agree). Medium for the 
 
 Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
 
-Verdict: FAIL
-Reviewed: 2026-12-18, against ACE Lying Chest Fly; Solstad et al. 2020 (PMC7675616)
+Verdict: MINOR
+Reviewed: 2026-12-18, against Lying Chest Fly (ACE Exercise Library); Sussex coaching card PDF could not be read as text
 Issues:
-- Both, end: one dumbbell stays straight up over the shoulder while the other hangs below the bench; both arms must open together in the same wide arc (ACE Lying Chest Fly: keep the dumbbells parallel and move both)
-- Both, end: the lowered dumbbell is well below bench height; stop with the dumbbells about level with the chest or shoulders (ACE Lying Chest Fly)
-- Both, start: dumbbells are stacked and the arms look straight; show a slight elbow bend and the dumbbells shoulder-width apart (ACE Lying Chest Fly)
-Notes: Set-up (bench, knees bent, feet on floor) is fine. The end pose needs redoing.
+- Both bodies, end: arms look almost straight, with little visible elbow bend; keep a slight, fixed bend through the arc (ACE)
+- Both bodies, start: dumbbells touch and sit beyond the head line in the top view, so arms read as angled toward the head, not vertical over the chest, shoulder-width apart (ACE)
+- Both bodies, both stills: feet and knees are very wide and splayed; feet should sit firmly under the knees, hip-width or a little wider (ACE)
+- Both bodies, end: only the chest is tinted; front shoulders could be lightly tinted as assisting muscles (ACE)
+Notes: Bench lying, arc to bench level and palms-in grip read correctly. Overhead view makes depth hard to judge.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

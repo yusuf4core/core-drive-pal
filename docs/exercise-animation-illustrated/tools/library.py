@@ -6951,7 +6951,7 @@ def make_seated_dumbbell_press(c):
     toe_out, half = 8.0, B.hip.x * 1.6
     hip_z = c.ank_z + B.shank + 0.01
     go = p.grip_out(r)
-    TOP_X, LOW_X, FWD = 1.15, 1.5, 0.06  # hand width (of the shoulder joints') at the top and bottom; bottom, in front
+    TOP_X, LOW_X, FWD = 1.15, (2.7 if c.female else 2.45), 0.06  # hand width (of the shoulder joints') at the top and bottom; bottom, in front
     POLE = (0.8, -0.45, -1)  # elbows out to the sides and a little in front
     d = straight_reach(c, 173.0)
     st = {"tilt": 0.0}
@@ -6993,7 +6993,7 @@ def make_seated_dumbbell_press(c):
     # Bottom: the dumbbells beside the shoulders. The handles sit 14 cm above the shoulder joints, which puts the wrists
     # about 5 cm above them and the dumbbells' lower edges just over the shoulders (the hand is 10 cm long from wrist to
     # handle, and with the handles any lower the elbows fold past 150 degrees). Higher if a dumbbell would touch.
-    HANDLE_UP = 0.14
+    HANDLE_UP = 0.24   # elbows near shoulder height, bent about a right angle (spec)
     bot = Vector((0, 0, 0))
 
     def at_bot():

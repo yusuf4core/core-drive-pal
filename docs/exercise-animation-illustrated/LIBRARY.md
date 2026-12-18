@@ -9,7 +9,7 @@ Every clip is still marked needs coach review.
 <!-- STILLS -->
 ## Flat-figure stills (December 2026)
 
-Written by `python3 tools/stills_status.py`. In plan order. 18 blocked, 34 done, 20 failing, 2 review.
+Written by `python3 tools/stills_status.py`. In plan order. 22 blocked, 36 done, 16 failing.
 
 | # | Exercise | Clip | Status | Review | Confidence | Coach to check | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -52,10 +52,10 @@ Written by `python3 tools/stills_status.py`. In plan order. 18 blocked, 34 done,
 | 37 | Assisted sissy squat | `sissy-squat` | blocked | FAIL | low | 4 | rule query: the ankle check. Its label is shin from vertical, but the measure is the ankle joint's own flexion, which matches only with the heel down. Up on the balls of the feet (as the sissy squat must be), shins that lean well forward read -55 (male) and -72 (female) against 35 to 70. Proposal: measure the shin against vertical directly. Every other check passes. The independent review (FAIL) misread the facing: the upright is in front of the body, the heels are raised, and the line from knee to shoulder is straight. Coach to check. |
 | 38 | Hamstring walkout | `hamstring-walkout` | done | MINOR | medium | 3 |  |
 | 39 | Single-leg glute bridge | `single-leg-bridge` | done | MINOR | medium | 3 |  |
-| 40 | Dumbbell curtsy lunge | `curtsy-lunge` | review | FAIL | medium | 2 | review FAIL |
+| 40 | Dumbbell curtsy lunge | `curtsy-lunge` | blocked | FAIL | medium | 2 | blocked after 3 attempts on the independent review (two FAILs): as a flat silhouette the rear leg either reads as stepping straight back (from the front at azimuth 30, and raised from the working side at -35) or disappears behind the front leg (crossing 2.4 hip widths across). Every check passes with the attempt-2 pose and camera, which are kept. Idea for you: a rear three-quarter camera, or a thin outline on the rear leg so the crossing shows. Coach to check. |
 | 41 | Dumbbell thruster | `thruster-db` | failing | MINOR | medium | 2 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); end: Shoulder (upper arm to trunk); end: Trunk from vertical |
 | 42 | Bulgarian split squat | `split-squat` | done | PASS | high | 3 |  |
-| 43 | Seated dumbbell press | `seated-dumbbell-press` | failing | PASS | medium | 3 | start: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
+| 43 | Seated dumbbell press | `seated-dumbbell-press` | done | PASS | medium | 3 |  |
 | 44 | Lat pulldown | `lat-pulldown` | failing | MINOR | medium | 3 | end: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
 | 45 | Chest-supported DB row | `chest-supported-row` | done | PASS | medium | 3 |  |
 | 46 | Cable chest fly | `cable-chest-fly` | failing | MINOR | medium | 4 | end: Hip (inside angle, trunk to thigh); end: Left and right alike (largest difference, deg); end: Shoulder (upper arm to trunk); start: Hip (inside angle, trunk to thigh); start: Left and right alike (largest difference |
@@ -68,7 +68,7 @@ Written by `python3 tools/stills_status.py`. In plan order. 18 blocked, 34 done,
 | 53 | Pec deck machine fly | `pec-deck-fly` | done | PASS | low | 4 |  |
 | 54 | Seated leg extension | `leg-extension` | done | PASS | low | 4 |  |
 | 55 | Seated leg curl | `leg-curl` | done | PASS | medium | 3 |  |
-| 56 | Dumbbell chest fly | `db-chest-fly` | review | FAIL | high | 2 | review FAIL |
+| 56 | Dumbbell chest fly | `db-chest-fly` | done | MINOR | high | 2 |  |
 | 57 | Hanging knee raise | `hanging-knee-raise` | blocked | MINOR | medium | 2 | rule query: the woman's dead hang, elbows 7 degrees apart (rig asymmetry, see pull-up). |
 | 58 | Incline dumbbell curl | `incline-db-curl` | done | PASS | medium | 3 |  |
 | 59 | Cable Pallof press | `pallof-press` | failing | MINOR | medium | 3 | end: Knee (inside angle); end: Left and right alike (largest difference, deg); end: Shoulder (upper arm to trunk); start: Knee (inside angle); start: Left and right alike (largest difference, deg) |
@@ -80,11 +80,11 @@ Written by `python3 tools/stills_status.py`. In plan order. 18 blocked, 34 done,
 | 65 | Close-grip barbell bench press | `close-grip-bench` | done | MINOR | medium | 3 |  |
 | 66 | Weighted pull-up | `pull-up` | blocked | MINOR | medium | 3 | rule query: top elbow 20 to 24 against 40 to 90 (derived, coach to check): chin over a bar at this grip needs a deep elbow. The woman's dead hang fails left and right alike by 7 degrees (rig asymmetry: her right shoulder sits 1 to 2 mm higher, which near a straight elbow shows as 7 degrees). |
 | 67 | Chin-up | `chin-up` | blocked | MINOR | low | 3 | rule query: the woman's dead hang, left and right elbows 8 degrees apart (rig asymmetry, see pull-up). |
-| 68 | Barbell shrug | `barbell-shrug` | failing | MINOR | medium | 2 | end: Elbow (inside angle); end: Left and right alike (largest difference, deg); end: Load over the midfoot (cm, + forward); end: Shoulder (upper arm to trunk); start: Elbow (inside angle); start: Left and right alike (la |
+| 68 | Barbell shrug | `barbell-shrug` | blocked | MINOR | medium | 2 | rule query: load over the midfoot. A bar held against the front of the thighs (and at the shoulders when curled) sits 13 to 15 cm in front of the midfoot on these bodies, standing tall. Only the lifter and bar together can be over the midfoot; the bar alone cannot, short of leaning back, which the sources warn against. Proposal: for loads held in front of the body, check the combined centre of mass, not the bar. The female hanging-arm elbows also differ by 9 degrees: the rig's right shoulder sits 1 to 2 mm higher, as on the dead hang (same query). The shoulder measure (upper arm to trunk) reads 17 to 18 against 0 to 15 because the arms hang to a bar in front of the thighs, not by the sides. Coach to check. |
 | 69 | Dumbbell front raise | `front-raise` | blocked | PASS | high | 1 | rule query, not attempted: ACE's start, dumbbells in front of the thighs, puts the upper arm 25 to 27 degrees from the trunk on these bodies; the spec's 0 to 20 would put the weights beside the thighs. |
-| 70 | Barbell bicep curl | `barbell-curl` | failing | PASS | high | 0 | end: Load over the midfoot (cm, + forward); start: Left and right alike (largest difference, deg); start: Load over the midfoot (cm, + forward) |
+| 70 | Barbell bicep curl | `barbell-curl` | blocked | PASS | high | 0 | rule query: load over the midfoot. A bar held against the front of the thighs (and at the shoulders when curled) sits 13 to 14 (start) and 20 (end) cm in front of the midfoot on these bodies, standing tall. Only the lifter and bar together can be over the midfoot; the bar alone cannot, short of leaning back, which the sources warn against. Proposal: for loads held in front of the body, check the combined centre of mass, not the bar. The female hanging-arm elbows also differ by 8 degrees: the rig's right shoulder sits 1 to 2 mm higher, as on the dead hang (same query). Every other check passes. |
 | 71 | Dumbbell hammer curl | `hammer-curl` | done | PASS | high | 3 |  |
-| 72 | Barbell reverse curl | `reverse-curl` | failing | PASS | medium | 2 | start: Left and right alike (largest difference, deg); start: Load over the midfoot (cm, + forward) |
+| 72 | Barbell reverse curl | `reverse-curl` | blocked | PASS | medium | 2 | rule query: load over the midfoot. A bar held against the front of the thighs (and at the shoulders when curled) sits 13 to 14 cm in front of the midfoot on these bodies, standing tall. Only the lifter and bar together can be over the midfoot; the bar alone cannot, short of leaning back, which the sources warn against. Proposal: for loads held in front of the body, check the combined centre of mass, not the bar. The female hanging-arm elbows also differ by 6 degrees: the rig's right shoulder sits 1 to 2 mm higher, as on the dead hang (same query). Every other check passes. |
 | 73 | Hanging straight-leg raise | `hanging-leg-raise` | blocked | FAIL | medium | 2 | rule query: the woman's dead hang, elbows 7 degrees apart (rig asymmetry, see pull-up). |
 | 74 | Hack squat | `hack-squat` | blocked | PASS | low | 3 | rule query: knee tracking at the top, as back squat. |
 <!-- /STILLS -->
