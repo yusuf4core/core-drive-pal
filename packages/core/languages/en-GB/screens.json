@@ -1469,6 +1469,16 @@
         "bodyweight": "Bodyweight",
         "time": "Time",
         "cardio": "Cardio"
+      },
+      "figure": {
+        "start": "{{name}}, start position",
+        "middle": "{{name}}, middle position",
+        "end": "{{name}}, end position",
+        "short": {
+          "start": "Start",
+          "middle": "Middle",
+          "end": "End"
+        }
       }
     },
     "index": {
