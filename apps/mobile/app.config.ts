@@ -84,15 +84,27 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // Photos are picked with the system photo picker (profile photo, progress photos, share cards, Squad posts, bug
         // reports), which hands over only the photos chosen and needs no permission. So no full library access is asked.
         photosPermission: false,
-        cameraPermission: "4Core uses the camera to read food barcodes, and to take your profile photo, progress photos and photos for share cards.",
-        microphonePermission: false,
+        cameraPermission: "4Core uses the camera to read food barcodes, snap a meal to log it, and take your profile photo, progress photos and photos for share cards.",
+        // The microphone is for Speak (expo-speech-recognition below), never video. The same words in both, as either
+        // plugin may set it last, and false here would remove the Android permission Speak needs.
+        microphonePermission: "4Core uses the microphone when you tap Speak, so you can talk to your coach or say what you ate.",
+      },
+    ],
+    [
+      "expo-speech-recognition",
+      {
+        // Speak in the coach and Describe a meal: the phone's own speech service turns it into words. Asked the first
+        // time Speak is tapped.
+        microphonePermission: "4Core uses the microphone when you tap Speak, so you can talk to your coach or say what you ate.",
+        speechRecognitionPermission: "4Core turns what you say into words for your coach or your food log. Only the words are used.",
+        androidSpeechServicePackages: ["com.google.android.googlequicksearchbox", "com.google.android.as"],
       },
     ],
     [
       "expo-camera",
       {
         // Asked only on the first barcode scan, after a one-line primer in the app.
-        cameraPermission: "4Core uses the camera to read food barcodes, and to take your profile photo, progress photos and photos for share cards.",
+        cameraPermission: "4Core uses the camera to read food barcodes, snap a meal to log it, and take your profile photo, progress photos and photos for share cards.",
         recordAudioAndroid: false,
       },
     ],
@@ -124,7 +136,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(googleIosUrlScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),
     ["@sentry/react-native", { ...(sentryUpload ? { organization: sentryOrg, project: sentryProject } : {}), disableAutoUpload: !sentryUpload }],
     // Plays the celebration sound. It never records.
-    ["expo-audio", { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
+    ["expo-audio", { microphonePermission: "4Core uses the microphone when you tap Speak, so you can talk to your coach or say what you ate.", recordAudioAndroid: false, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
     [
       "expo-splash-screen",
       {

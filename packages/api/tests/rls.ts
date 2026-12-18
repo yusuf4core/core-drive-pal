@@ -77,6 +77,9 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   { table: "health_connections", make: (u) => ({ user_id: u.user, provider: "strava", external_user_id: `athlete-${u.user.slice(0, 8)}` }) },
   { table: "bug_reports", make: (u) => ({ user_id: u.user, kind: "bug", body: "RLS test report" }) },
   { table: "daily_health", make: (u) => ({ user_id: u.user, day: today, source: "google_health", steps: 8000, resting_hr: 56 }) },
+  // The AI coach. Both are written by the coach edge function only.
+  { table: "ai_uses", make: (u) => ({ user_id: u.user, kind: "coach", used_on: today }) },
+  { table: "coach_messages", make: (u) => ({ user_id: u.user, role: "coach", body: "RLS test reply", plan_changes: [] }) },
 ];
 
 const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
@@ -159,6 +162,23 @@ async function main() {
       record(table, "cannot insert as B", insert.error?.code === "42501", insert.error ? `${insert.error.code} ${insert.error.message}` : "insert succeeded");
     }
   }
+
+  // The AI coach: uses and the chat are written by the coach function. A member may mark a suggestion applied and clear
+  // their chat, nothing more, so the cap cannot be reset and the model never sees a reply the member wrote.
+  const ownUse = await a.client.from("ai_uses").insert({ user_id: a.id, kind: "coach", used_on: today }).select("id");
+  record("ai_uses", "a member cannot add their own uses", ownUse.error !== null, ownUse.error?.message ?? "insert allowed");
+  const clearUses = await a.client.from("ai_uses").delete().eq("user_id", a.id).select("id");
+  const usesLeft = await admin.from("ai_uses").select("id").eq("user_id", a.id);
+  record("ai_uses", "a member cannot clear their own uses", (clearUses.error !== null || (clearUses.data ?? []).length === 0) && (usesLeft.data ?? []).length === 1, clearUses.error?.message);
+  const ownReply = await a.client.from("coach_messages").insert({ user_id: a.id, role: "coach", body: "Forged reply" }).select("id");
+  record("coach_messages", "a member cannot write a coach reply", ownReply.error !== null, ownReply.error?.message ?? "insert allowed");
+  const mineMsg = rowsA["coach_messages"]!;
+  const rewrite = await a.client.from("coach_messages").update({ body: "Rewritten" }).eq("id", mineMsg.id).select("id");
+  record("coach_messages", "a member cannot rewrite a reply", rewrite.error !== null, rewrite.error?.message ?? "updated");
+  const applied = await a.client.from("coach_messages").update({ applied: [0] }).eq("id", mineMsg.id).select("applied");
+  record("coach_messages", "a member can mark a suggestion applied", !applied.error && JSON.stringify(applied.data?.[0]?.applied) === "[0]", applied.error?.message);
+  const clearChat = await a.client.from("coach_messages").delete().eq("id", mineMsg.id).select("id");
+  record("coach_messages", "a member can clear their own chat", !clearChat.error && clearChat.data?.length === 1, clearChat.error?.message);
 
   // Game rows are worked out by the game-sync edge function. A can read them but cannot change A's own.
   // Health imports: tokens and sign-in states are server only, and only Health Connect rows are the member's to write.

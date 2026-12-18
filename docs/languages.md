@@ -13,7 +13,8 @@ changes.
   English (UK), `en-GB`, is the only language and the fallback: a key missing in another language shows in English.
 - **Namespaces** (one file each): `common`, `screens`, `errors`, `notifications`, `emails`, `exercises` (names,
   muscles, equipment), `cues` (form cues, common mistakes and safety notes), `plan` (plan and session text),
-  `share` (share cards), `game` (XP, levels, leagues, badges), `fuel`, `squad`, `train`.
+  `share` (share cards), `game` (XP, levels, leagues, badges), `fuel`, `squad`, `train`, `coach` (the AI coach
+  and AI logging).
 - **Screens** call `t("namespace:key")` from `@/lib/i18n`. **Core** calls `t` from `packages/core/src/i18n.ts`, which the
   app points at the same i18next instance, so there is one library and one set of files. Tests and edge functions
   have no i18next: core’s `translate` reads the same files the same way (`apps/mobile/tests/i18n.test.ts` checks the
@@ -103,8 +104,9 @@ is cut off means the text has no room to grow. Go through every screen with it a
 - **Legal pages:** privacy, terms and delete-account on app.4corefuel.com (`apps/site/pages`), reviewed for the
   country’s law, not only translated.
 - **Help page:** `apps/site/pages/help.html`. The in-app Help screen is already in the language files.
-- **AI coach replies:** when the AI coach is built, its prompt must ask for replies in the member’s language
-  (`settings.language`) and its safety rules must hold in that language.
+- **AI coach replies:** `coachSystemPrompt` in `packages/core/src/coach-prompt.ts` takes the reply language; pass the
+  member’s (`settings.language`) from the coach function. The safety rules checked in code (`replyBreaks` in
+  `coach.ts`) and the food names matched in `ai-logging.ts` are English word lists, and need versions for each language.
 - **Emails:** the code emails are in `emails.json`, but Supabase Auth sends one template to everyone. A second
   language needs our own sender (a send-email hook that picks `authEmailHtml(kind, language)`) before it can go out.
 - **Pushes:** `pushText` in `packages/core/src/push-text.ts` writes each queued push in the receiver’s saved language,

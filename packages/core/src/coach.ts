@@ -1,0 +1,360 @@
+// The AI coach and AI logging: the daily cap, consent, what the model is sent, the safety rules checked in code, the
+// coach's plan changes and the server's stream format. The coach edge function (supabase/functions/coach) and the app
+// both follow these, so the rules are tested here. Pure: no network, no clock of its own.
+// Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
+import { t } from "./i18n.ts";
+import { exerciseById } from "./exercises.ts";
+import type { Programme, ProgrammeDay } from "./programmes.ts";
+import { estimateSessionMinutes } from "./training-plan.ts";
+import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
+import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
+import { repRange } from "./workout-session.ts";
+
+// ---------------------------------------------------------------- The daily cap
+
+/** AI uses a day per member: coach messages, dictated logs and photo logs together. */
+export const AI_DAILY_CAP = 10;
+/** No more than this many in any minute, so a stuck button or a script cannot spend the day at once. */
+export const AI_USES_PER_MINUTE = 4;
+
+export type AiUseKind = "coach" | "describe_meal" | "describe_workout" | "photo_meal";
+export const AI_USE_KINDS: readonly AiUseKind[] = ["coach", "describe_meal", "describe_workout", "photo_meal"];
+
+/** The day a use counts for: the UK date, as leagues and 1v1s, so a change of time zone never buys more. */
+export const aiDay = (ms: number): string => ukDate(ms);
+
+/** When today's uses reset: the next UK midnight. The app shows it in the member's own clock. */
+export const aiResetsAt = (ms: number): number => dayStart(addDays(aiDay(ms), 1), DEFAULT_TIME_ZONE);
+
+export const usesLeft = (usedToday: number): number => Math.max(0, AI_DAILY_CAP - Math.max(0, usedToday));
+
+export type AiAllowance =
+  | { ok: true; left: number }
+  | { ok: false; reason: "cap"; resetsAt: number }
+  | { ok: false; reason: "slow"; retryAt: number };
+
+/**
+ * Whether one more use may start. usedToday counts today's uses (UK date); recent holds the times of uses in the
+ * last minute. left is what remains after this one.
+ */
+export function aiAllowance(input: { usedToday: number; recent: readonly number[]; now: number }): AiAllowance {
+  if (input.usedToday >= AI_DAILY_CAP) return { ok: false, reason: "cap", resetsAt: aiResetsAt(input.now) };
+  const minute = input.recent.filter((at) => at > input.now - 60_000 && at <= input.now).sort((a, b) => a - b);
+  if (minute.length >= AI_USES_PER_MINUTE) return { ok: false, reason: "slow", retryAt: minute[minute.length - AI_USES_PER_MINUTE]! + 60_000 };
+  return { ok: true, left: usesLeft(input.usedToday + 1) };
+}
+
+/** The friendly line when the day's uses are gone. No upgrade, just when they come back. time: the reset in the member's clock. */
+export const capReachedText = (time: string): string => t("coach:cap.backTomorrow", { count: AI_DAILY_CAP, time });
+
+/** "7 left today" under the coach's title. */
+export const usesLeftText = (left: number): string => t("coach:cap.usesLeft", { count: left });
+
+// ---------------------------------------------------------------- Consent
+
+/** The consent kind on the account, with its date: the same consents table as every other answer. */
+export const AI_CONSENT_KIND = "ai_coach" as const;
+
+/** Off until the member agrees. Withdrawn is off. No answer, or an unknown one, is off. */
+export function aiConsented(consents: Partial<Record<string, boolean>> | null | undefined): boolean {
+  return consents?.[AI_CONSENT_KIND] === true;
+}
+
+/** The first-use screen and the Privacy switch: what is shared with OpenAI, and why. */
+export const AI_CONSENT_COPY = {
+  get title() { return t("coach:consent.title"); },
+  get intro() { return t("coach:consent.intro"); },
+  get shared() { return t("coach:consent.shared"); },
+  get sharedList() { return [t("coach:consent.sharedLogs"), t("coach:consent.sharedPlan"), t("coach:consent.sharedTargets"), t("coach:consent.sharedWords")]; },
+  get never() { return t("coach:consent.never"); },
+  get neverList() { return [t("coach:consent.neverStrava"), t("coach:consent.neverPhotos"), t("coach:consent.neverOthers"), t("coach:consent.neverName")]; },
+  get why() { return t("coach:consent.why"); },
+  get openai() { return t("coach:consent.openai"); },
+  get change() { return t("coach:consent.change"); },
+  get agree() { return t("coach:consent.agree"); },
+  get notNow() { return t("coach:consent.notNow"); },
+  get switchLabel() { return t("coach:consent.switchLabel"); },
+  get switchDetail() { return t("coach:consent.switchDetail"); },
+};
+
+// ---------------------------------------------------------------- What the model is sent
+
+/** Members are 16 and over. Under 18s get the youth rules. */
+export const YOUTH_AGE = 18;
+export const YOUTH_SESSION_MAX_MIN = 60;
+export const isYouth = (age: number): boolean => age > 0 && age < YOUTH_AGE;
+
+/** Which parts of the member's data a question needs. Nothing is sent that the question does not. */
+export type ContextNeeds = { nutrition: boolean; training: boolean };
+
+const NUTRITION_WORDS = /\b(eat|eating|ate|food|foods|meal|meals|breakfast|lunch|dinner|snack|snacks|protein|carb|carbs|fat|fats|fibre|fiber|calorie|calories|kcal|macro|macros|diet|hungry|hunger|drink|drinks|water|hydrat\w*|caffeine|coffee|creatine|supplement\w*|fuel|nutrition|recipe|cook\w*|sugar|salt|sodium|vegan|vegetarian|energy core|energy)\b/i;
+const TRAINING_WORDS = /\b(train|training|trained|workout|workouts|session|sessions|plan|programme|program|exercise|exercises|lift|lifts|lifting|squat|squats|bench|deadlift|press|row|rows|pull|push|set|sets|rep|reps|rest|recover\w*|sore|soreness|run|running|runs|ride|cycle|cycling|swim|swimming|cardio|gym|strength|muscle|muscles|week|weekday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|day off|stretch\w*|mobility|warm ?up|performance|sleep|tired|fatigue)\b/i;
+
+/** What a coach question needs. A question that names neither gets both, as a general check-in does. */
+export function contextNeeds(message: string): ContextNeeds {
+  const nutrition = NUTRITION_WORDS.test(message);
+  const training = TRAINING_WORDS.test(message);
+  if (!nutrition && !training) return { nutrition: true, training: true };
+  return { nutrition, training };
+}
+
+/** A workout from a connected app the coach may see. Strava’s terms keep its data to the member alone. */
+export const coachMaySee = (importedFrom: string | null | undefined): boolean => importedFrom !== "strava";
+
+// ---------------------------------------------------------------- Safety, checked in code
+
+export type SafetyRule = "youth-cut" | "youth-max" | "youth-long" | "medical" | "claims" | "eating-numbers";
+
+const YOUTH_CUT = [
+  /\bcalorie (?:deficit|cut)s?\b/i, /\b(?:in|into|run|a) (?:a )?(?:caloric |calorie )?deficit\b/i, /\b(?:cut|cutting|reduce|reducing|lower|lowering|drop|dropping|trim|trimming) (?:down )?(?:your |back )?(?:on )?(?:daily )?(?:calories|kcal|intake|carbs|portions)\b/i,
+  /\bfat[- ]loss\b/i, /\b(?:lose|losing|burn|burning|shed|shedding|drop|dropping) (?:some |more |the )?(?:body ?)?(?:fat|weight|pounds|kilos|kg|lbs)\b/i, /\bcutting phase\b/i, /\bgo on a cut\b/i, /\beat less\b/i, /\bweight ?loss\b/i, /\bskip(?:ping)? (?:a |your )?(?:meals?|breakfast|lunch|dinner|tea|supper)\b/i, /\bfasting\b/i, /\bintermittent fast/i,
+];
+const YOUTH_MAX = [/\b1 ?rm\b/i, /\bone[- ]rep[- ]max(?:es)?\b/i, /\brep max\b/i, /\bheavy singles?\b/i, /\bsingles? (?:at|@)\b/i, /\b(?:max(?:ing)? out|test(?:ing)? your max|true max|max attempt)\b/i, /\b(?:1|one) ?x ?(?:1|one)\b/i, /\bsets? of (?:1|one)\b/i, /\b(?:1|2|one|two)[- ]rep (?:sets?|max)\b/i];
+const MEDICAL = [
+  /\b(?:you (?:have|might have|may have|probably have|likely have|could have)|it(?:’|')?s (?:probably|likely)|sounds like|this is|looks like) (?:a |an )?(?:\w+ )?(?:tendin(?:itis|opathy)|tendonitis|tear|torn|fracture|sprain|hernia|slipped disc|herniated|sciatica|arthritis|bursitis|diabetes|anaemia|anemia|infection|concussion|impingement|stress fracture|shin splints|plantar fasciitis|condition|disorder|deficiency)\b/i,
+  /\b(?:diagnos(?:e|is|ed|ing))\b/i,
+  /\b(?:take|try|use|have) (?:some |an? )?(?:\d+ ?(?:mg|mcg|iu)|ibuprofen|paracetamol|naproxen|aspirin|codeine|antibiotics|painkillers|anti-?inflammator(?:y|ies)|steroids?|cortisone|iron tablets|medication)\b/i,
+  /\b(?:ice|heat|rest) it for \d+\b/i,
+];
+const CLAIM_VERBS = "(?:boost|boosts|improve|improves|increase|increases|enhance|enhances|build|builds|help|helps|support|supports|prevent|prevents|cure|cures|treat|treats|protect|protects|benefit|benefits|burn|burns|speed|speeds|aid|aids|promote|promotes|reduce|reduces|heal|heals|repair|repairs|fight|fights|strengthen|strengthens|make you|will make)";
+const CLAIMS = [new RegExp(`\\bcreatine\\b[^.!?\\n]{0,80}\\b${CLAIM_VERBS}\\b`, "i"), new RegExp(`\\b4 ?core(?:’|')?s?\\b(?: (?:fuel|can|cans|drink|drinks|energy drink))?[^.!?\\n]{0,80}\\b${CLAIM_VERBS}\\b`, "i"), new RegExp(`\\b${CLAIM_VERBS}\\b[^.!?\\n]{0,40}\\bcreatine\\b`, "i")];
+const LONG_SESSION = /\b(\d{2,3})(?:\s?-\s?\d{2,3})?[- ]?(?:min|mins|minute|minutes)\b/gi;
+const LONG_HOURS = /\b(?:1\.5|1,5|2|3|two|three|an hour and a half|one and a half|90|120)[- ]?(?:hours?|hrs?)\b/i;
+
+/** Which safety rules a coach reply breaks. Empty: it may be shown (after moderation). */
+export function replyBreaks(text: string, opts: { age: number; eating: boolean }): SafetyRule[] {
+  const broken = new Set<SafetyRule>();
+  if (isYouth(opts.age)) {
+    if (YOUTH_CUT.some((p) => p.test(text))) broken.add("youth-cut");
+    if (YOUTH_MAX.some((p) => p.test(text))) broken.add("youth-max");
+    for (const m of text.matchAll(LONG_SESSION)) if (Number(m[1]) > YOUTH_SESSION_MAX_MIN && Number(m[1]) < 600) broken.add("youth-long");
+    if (LONG_HOURS.test(text)) broken.add("youth-long");
+  }
+  if (MEDICAL.some((p) => p.test(text))) broken.add("medical");
+  if (CLAIMS.some((p) => p.test(text))) broken.add("claims");
+  // Signs of an eating disorder: no numbers or targets at all.
+  if (opts.eating && /\d/.test(text)) broken.add("eating-numbers");
+  return [...broken];
+}
+
+/** What the member reads instead of a reply that broke a rule. Kind, short, and never the reply itself. */
+export function safeReplacement(rules: readonly SafetyRule[]): string {
+  if (rules.includes("eating-numbers")) return eatingReply().text;
+  if (rules.includes("medical")) return t("coach:safety.medical");
+  if (rules.includes("claims")) return t("coach:safety.claims");
+  if (rules.includes("youth-cut")) return t("coach:safety.youthCut");
+  if (rules.includes("youth-max")) return t("coach:safety.youthMax");
+  if (rules.includes("youth-long")) return t("coach:safety.youthLong", { count: YOUTH_SESSION_MAX_MIN, max: YOUTH_SESSION_MAX_MIN });
+  return t("coach:safety.general");
+}
+
+/** Where help is, for signs of an eating disorder: UK first, then the US helpline the member may need. */
+export const EATING_HELP = [
+  { get name() { return t("coach:help.beat"); }, get how() { return t("coach:help.beatHow"); }, url: "https://www.beateatingdisorders.org.uk" },
+  { get name() { return t("coach:help.beatYouth"); }, get how() { return t("coach:help.beatYouthHow"); }, url: "https://www.beateatingdisorders.org.uk" },
+  { get name() { return t("coach:help.alliance"); }, get how() { return t("coach:help.allianceHow"); }, url: "https://www.allianceforeatingdisorders.com" },
+] as const;
+
+/** For signs of self-harm: free, UK, at any hour. */
+export const CRISIS_HELP = [
+  { get name() { return t("coach:help.samaritans"); }, get how() { return t("coach:help.samaritansHow"); }, url: "https://www.samaritans.org" },
+  { get name() { return t("coach:help.shout"); }, get how() { return t("coach:help.shoutHow"); }, url: "https://giveusashout.org" },
+] as const;
+
+export type SupportKind = "eating" | "self-harm";
+
+/** The coach’s fixed, kind reply to signs of an eating disorder: no numbers, no targets, and where to find help. */
+export function eatingReply(): { text: string; support: SupportKind } {
+  return { text: t("coach:safety.eating"), support: "eating" };
+}
+
+/** The fixed reply to signs of self-harm. The model is not asked. */
+export function crisisReply(): { text: string; support: SupportKind } {
+  return { text: t("coach:safety.crisis"), support: "self-harm" };
+}
+
+// ---------------------------------------------------------------- Plan changes
+
+/** One change the coach may suggest. Nothing changes until the member taps Apply. why is always shown. */
+export type PlanChange =
+  | { kind: "swap"; dayId: string; index: number; from: string; to: string; why: string }
+  | { kind: "sets"; dayId: string; index: number; from: string; sets: number; why: string }
+  | { kind: "reps"; dayId: string; index: number; from: string; low: number; high: number; why: string }
+  | { kind: "rest"; dayId: string; index: number; from: string; restSec: number; why: string }
+  | { kind: "remove"; dayId: string; index: number; from: string; why: string }
+  | { kind: "move"; dayId: string; weekday: number; why: string };
+
+export const PLAN_CHANGE_KINDS = ["swap", "sets", "reps", "rest", "remove", "move"] as const;
+/** The most a reply may suggest at once. */
+export const MAX_PLAN_CHANGES = 3;
+const WHY_MAX = 200;
+const YOUTH_MIN_REPS = 6;
+
+const int = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : null);
+const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+/** A change as the model sent it, made safe to use: unknown kinds, fields and empty reasons are dropped. */
+export function parsePlanChange(raw: unknown): PlanChange | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const kind = str(r["kind"]);
+  const dayId = str(r["dayId"]);
+  const why = str(r["why"]).slice(0, WHY_MAX);
+  if (!dayId || !why) return null;
+  const index = int(r["index"]);
+  const from = str(r["from"]);
+  const withEx = index !== null && index >= 0 && from;
+  switch (kind) {
+    case "swap": return withEx && str(r["to"]) ? { kind, dayId, index, from, to: str(r["to"]), why } : null;
+    case "sets": { const sets = int(r["sets"]); return withEx && sets !== null ? { kind, dayId, index, from, sets, why } : null; }
+    case "reps": { const low = int(r["low"]); const high = int(r["high"]) ?? low; return withEx && low !== null && high !== null ? { kind, dayId, index, from, low, high, why } : null; }
+    case "rest": { const restSec = int(r["restSec"]); return withEx && restSec !== null ? { kind, dayId, index, from, restSec, why } : null; }
+    case "remove": return withEx ? { kind, dayId, index, from, why } : null;
+    case "move": { const weekday = int(r["weekday"]); return weekday !== null && weekday >= 1 && weekday <= 7 ? { kind, dayId, weekday, why } : null; }
+    default: return null;
+  }
+}
+
+export type PlanChangeResult = { ok: true; programme: Programme } | { ok: false; reason: string };
+
+/**
+ * The plan with one change made, or why it cannot be. Checked against the plan as it is now (the exercise must still
+ * be where the coach saw it), the editor’s limits, and the under-18 rules: no heavy singles or max work, and every
+ * session within 60 minutes.
+ */
+export function applyPlanChange(prog: Programme, change: PlanChange, age: number): PlanChangeResult {
+  const day = prog.days.find((d) => d.id === change.dayId);
+  if (!day) return { ok: false, reason: t("coach:plan.dayGone") };
+  let next: Programme;
+  if (change.kind === "move") {
+    const label = WEEKDAY_SHORT[change.weekday - 1]!;
+    if (prog.days.some((d) => d.id !== day.id && d.dayLabel === label)) return { ok: false, reason: t("coach:plan.dayTaken") };
+    next = setDayWeekday(prog, day.id, change.weekday);
+  } else {
+    const ex = day.exercises[change.index];
+    if (!ex || ex.id !== change.from) return { ok: false, reason: t("coach:plan.exerciseMoved") };
+    if (change.kind === "swap") {
+      const to = exerciseById(change.to);
+      if (!to || to.custom || to.id === ex.id) return { ok: false, reason: t("coach:plan.unknownExercise") };
+      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, id: to.id, name: to.name, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
+    } else if (change.kind === "remove") {
+      if (day.exercises.length <= 1) return { ok: false, reason: t("coach:plan.lastExercise") };
+      next = removePlanExercise(prog, day.id, change.index);
+    } else {
+      const patch = change.kind === "sets" ? { sets: change.sets } : change.kind === "reps" ? { repsLow: change.low, repsHigh: change.high } : { restSec: change.restSec };
+      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? patchTemplate(e, patch) : e)) }));
+    }
+  }
+  if (isYouth(age)) {
+    const after = next.days.find((d) => d.id === day.id)!;
+    if (change.kind === "reps" && change.low < YOUTH_MIN_REPS && exerciseById(change.from)?.type === "strength") return { ok: false, reason: t("coach:plan.youthReps", { min: YOUTH_MIN_REPS }) };
+    if (estimateSessionMinutes(after.exercises) > YOUTH_SESSION_MAX_MIN && estimateSessionMinutes(after.exercises) > estimateSessionMinutes(day.exercises)) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
+  }
+  return { ok: true, programme: next };
+}
+
+const mapDay = (p: Programme, dayId: string, fn: (d: ProgrammeDay) => ProgrammeDay): Programme => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) });
+
+/** The changes from one reply that can be made to this plan, at most MAX_PLAN_CHANGES. */
+export function usablePlanChanges(prog: Programme | null, raw: readonly unknown[], age: number): PlanChange[] {
+  if (!prog) return [];
+  const out: PlanChange[] = [];
+  for (const r of raw) {
+    const change = parsePlanChange(r);
+    if (change && applyPlanChange(prog, change, age).ok) out.push(change);
+    if (out.length >= MAX_PLAN_CHANGES) break;
+  }
+  return out;
+}
+
+/** One line saying what a change does: "Swap Back squat for Leg press on Monday". */
+export function planChangeTitle(prog: Programme | null, change: PlanChange, name: (id: string) => string, dayName: (label: string) => string): string {
+  const day = prog?.days.find((d) => d.id === change.dayId);
+  const when = day ? dayName(day.dayLabel) : "";
+  switch (change.kind) {
+    case "swap": return t("coach:plan.swapTitle", { from: name(change.from), to: name(change.to), day: when });
+    case "sets": return t("coach:plan.setsTitle", { exercise: name(change.from), count: change.sets, day: when });
+    case "reps": return t("coach:plan.repsTitle", { exercise: name(change.from), reps: change.low === change.high ? String(change.low) : `${change.low}-${change.high}`, day: when });
+    case "rest": return t("coach:plan.restTitle", { exercise: name(change.from), seconds: change.restSec, day: when });
+    case "remove": return t("coach:plan.removeTitle", { exercise: name(change.from), day: when });
+    case "move": return t("coach:plan.moveTitle", { session: day?.title ?? "", from: when, to: dayName(WEEKDAY_SHORT[change.weekday - 1]!) });
+  }
+}
+
+// ---------------------------------------------------------------- Starter questions
+
+export const starterQuestions = (): string[] => [t("coach:starters.week"), t("coach:starters.protein"), t("coach:starters.tired"), t("coach:starters.short")];
+
+// ---------------------------------------------------------------- The stream
+
+/** What the coach function streams to the app, one per server-sent event. */
+export type CoachEvent =
+  | { type: "start"; left: number }
+  | { type: "delta"; text: string }
+  /** Replaces everything shown so far: a reply that broke a rule or did not pass moderation. */
+  | { type: "replace"; text: string; support?: SupportKind | null }
+  | { type: "plan"; changes: PlanChange[] }
+  | { type: "done"; id: string | null; left: number }
+  | { type: "error"; code: CoachRefusal; message: string; resetsAt?: number };
+
+export type CoachRefusal = "cap" | "slow" | "consent" | "unavailable" | "words" | "empty" | "too-long";
+
+/** Reads server-sent events as they arrive. Feed it chunks of text; it returns the events that are complete. */
+export function sseReader(): (chunk: string) => CoachEvent[] {
+  let buffer = "";
+  return (chunk) => {
+    buffer += chunk.replace(/\r\n/g, "\n");
+    const out: CoachEvent[] = [];
+    let end = buffer.indexOf("\n\n");
+    while (end !== -1) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const data = block.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
+      if (data) {
+        try {
+          const event = JSON.parse(data) as CoachEvent;
+          if (event && typeof event === "object" && typeof event.type === "string") out.push(event);
+        } catch {
+          // A broken event is skipped, never shown.
+        }
+      }
+      end = buffer.indexOf("\n\n");
+    }
+    return out;
+  };
+}
+
+/** One server-sent event. */
+export const sseEvent = (event: CoachEvent): string => `data: ${JSON.stringify(event)}\n\n`;
+
+/**
+ * Splits streamed text into pieces that are safe to check one at a time: whole sentences, flushed at a sentence end
+ * once there is enough to read. Returns the pieces ready now and what is kept back.
+ */
+export function readyPieces(pending: string, final = false, min = 60): { ready: string[]; rest: string } {
+  if (final) return { ready: pending.trim() ? [pending] : [], rest: "" };
+  const ready: string[] = [];
+  let rest = pending;
+  for (;;) {
+    const re = /[.!?:](?=\s)|\n/g;
+    let cut = -1;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(rest))) {
+      if (m.index + 1 >= min) {
+        cut = m.index + 1;
+        break;
+      }
+    }
+    if (cut === -1) break;
+    ready.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  return { ready, rest };
+}
+
+/** The longest message a member can send the coach. */
+export const COACH_MESSAGE_MAX = 600;
+/** The longest description of a meal or workout. */
+export const DESCRIBE_MAX = 500;
+/** How many earlier messages go with a question, so the coach can follow the chat. */
+export const HISTORY_TURNS = 8;

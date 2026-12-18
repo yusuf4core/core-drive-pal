@@ -6,6 +6,7 @@ import { Platform, Pressable, View } from "react-native";
 import { useGameState } from "@/data/queries";
 import { fonts, space, useColours, useScheme } from "@/ui";
 import { AvatarButton } from "./AvatarButton";
+import { CoachButton } from "./CoachButton";
 import { StreakBadge } from "./StreakBadge";
 
 /**
@@ -19,7 +20,9 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
   const ios = Platform.OS === "ios";
   return (
     <Stack
-      screenOptions={{
+      screenOptions={({ route }) => ({
+        // The coach, at the start of the header on the tab itself (screens pushed on top keep their back button).
+        ...(route.name === "index" ? { headerLeft: () => <CoachButton /> } : {}),
         title,
         headerLargeTitleEnabled: ios,
         headerTransparent: ios,
@@ -35,7 +38,7 @@ export function TabStack({ title, right }: { title: string; right?: () => ReactN
         // The app's theme, which may differ from the phone's: the bar's text must follow it.
         statusBarStyle: scheme === "dark" ? "light" : "dark",
         scrollEdgeEffects: { top: "soft", bottom: "soft" },
-      }}
+      })}
     />
   );
 }

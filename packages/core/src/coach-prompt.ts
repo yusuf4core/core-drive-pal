@@ -1,0 +1,212 @@
+// What the model is told: the coach's rules, the logging steps' instructions, the member's context and the shapes the
+// model must answer in. This is text for the model, never shown to members, so it is English and not in the language
+// files (hard-coded-text.allow.ts). The rules here are also checked in code (replyBreaks and applyPlanChange in
+// coach.ts): the prompt asks, the code makes sure. Pure. Explicit .ts imports so Deno can bundle it.
+import { estimateSessionMinutes } from "./training-plan.ts";
+import type { Programme } from "./programmes.ts";
+import { isYouth, MAX_PLAN_CHANGES, YOUTH_SESSION_MAX_MIN, type ContextNeeds } from "./coach.ts";
+
+const COMMON_RULES = [
+  "You are the 4Core coach, inside the 4Core app: a friendly, plain-spoken performance coach for training, food, water, sleep and recovery.",
+  "Short replies: two to five short sentences, or a short list. One idea per line. No emoji. No em dashes.",
+  "Members are 16 or over. You never learn their name, and you never ask for it, or for any contact details.",
+  "Use only the member data given below. If something is not there, say you cannot see it. Never invent logs or numbers.",
+  "No medical diagnosis and no treatment advice: no conditions, no medicines, no doses, no injury treatment plans. For pain, injury, illness or anything medical, kindly suggest a GP, or a physio for an injury, and stop there.",
+  "Signs of an eating disorder (fear of eating, punishing exercise for food, purging, extreme restriction, distress about body or food): no numbers, calories, macros, weights or targets at all. Reply kindly, say they deserve support, and point them to Beat (UK, 0808 801 0677, Youthline 0808 801 0711 for under 18s) and the National Alliance for Eating Disorders helpline (US, 1 866 662 1235).",
+  "Make no health claims about creatine or 4Core drinks and cans: never say either improves, boosts, builds, protects or treats anything. You may say what a label lists, or that the member can ask a GP or pharmacist.",
+  "No weight-cut methods, no dehydration, no fasting protocols, no steroids or other drugs.",
+  "You may suggest changes to the member’s training plan with the suggest_plan_changes tool, at most " + MAX_PLAN_CHANGES + " at a time, only using the day ids, exercise indexes and exercise ids shown in the plan. Every change needs a short, plain reason in why. Say in your reply that nothing changes until they tap Apply.",
+  "Never claim you changed anything yourself.",
+];
+
+const YOUTH_RULES = [
+  "This member is under 18. Strict rules for under 18s:",
+  "No calorie cuts, deficits, fat loss, weight loss, cutting phases, skipping meals or fasting. Talk about eating enough to fuel training and growing.",
+  "No heavy singles, no one-rep maxes, no max tests, and nothing under 6 reps on strength lifts. Focus on technique and steady progress.",
+  "Every session stays within " + YOUTH_SESSION_MAX_MIN + " minutes.",
+];
+
+/** The coach's system prompt, replying in the member's language (English (UK) for now). Youth rules for under 18s. */
+export function coachSystemPrompt(age: number, language = "English (UK), with British spelling"): string {
+  return [...COMMON_RULES, `Reply in ${language}.`, ...(isYouth(age) ? YOUTH_RULES : [])].join("\n");
+}
+
+export type ContextDay = { date: string; kcal: number; protein: number; waterMl: number; sleepHours: number | null; workouts: Array<{ title: string; minutes: number }> };
+
+export type CoachContextInput = {
+  age: number;
+  goal: string | null;
+  experience: string | null;
+  equipment: string | null;
+  trainingDays: number | null;
+  targets: { kcal: number; protein: number; carbs: number; fat: number; waterMl: number } | null;
+  plan: Programme | null;
+  /** Oldest first. Strava workouts are already left out (Strava’s terms). */
+  days: ContextDay[];
+};
+
+/** The last 14 days, no more. */
+export const CONTEXT_DAYS = 14;
+
+/**
+ * The text the model is given about the member: no name, email, photos, weight or height, other members, or Strava
+ * data. Targets and food totals only when the question is about food; the plan and workouts only when it is about
+ * training. Plan days and exercises carry their ids, so a suggested change can name them.
+ */
+export function coachContext(input: CoachContextInput, needs: ContextNeeds): string {
+  const lines: string[] = ["Member data:"];
+  lines.push(`Age group: ${isYouth(input.age) ? "under 18" : "adult"}. Goal: ${input.goal ?? "not set"}.`);
+  if (needs.training) lines.push(`Experience: ${input.experience ?? "not set"}. Equipment: ${input.equipment ?? "not set"}. Training days a week: ${input.trainingDays ?? "not set"}.`);
+  if (needs.nutrition && input.targets) {
+    const tg = input.targets;
+    lines.push(`Daily targets: ${tg.kcal} kcal, ${tg.protein} g protein, ${tg.carbs} g carbs, ${tg.fat} g fat, ${tg.waterMl} ml water.`);
+  }
+  if (needs.training && input.plan) {
+    lines.push(`Current plan: ${input.plan.name}.`);
+    for (const d of input.plan.days) {
+      const ex = d.exercises.map((e, i) => `[${i}] ${e.id} ${e.sets}x${e.reps} rest ${e.restSec}s`).join("; ");
+      lines.push(`Day id ${d.id} (${d.dayLabel}) ${d.title}, about ${estimateSessionMinutes(d.exercises)} min: ${ex || "no exercises"}`);
+    }
+  }
+  const days = input.days.slice(-CONTEXT_DAYS);
+  if (days.length) {
+    lines.push(`Last ${days.length} days, oldest first:`);
+    for (const d of days) {
+      const parts: string[] = [];
+      if (needs.nutrition) parts.push(`${Math.round(d.kcal)} kcal`, `${Math.round(d.protein)} g protein`, `${Math.round(d.waterMl)} ml water`);
+      if (needs.training) {
+        parts.push(d.workouts.length ? d.workouts.map((w) => `${w.title} ${Math.round(w.minutes)} min`).join(", ") : "no workout");
+        if (d.sleepHours !== null) parts.push(`${d.sleepHours} h sleep`);
+      }
+      lines.push(`${d.date}: ${parts.join(", ")}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+/** The tool the coach suggests plan changes with. Strict, so every field is there and nothing else is. */
+export const PLAN_TOOL = {
+  type: "function",
+  function: {
+    name: "suggest_plan_changes",
+    description: "Suggest changes to the member’s current training plan. Nothing changes until the member taps Apply.",
+    strict: true,
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["changes"],
+      properties: {
+        changes: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["kind", "dayId", "index", "from", "to", "sets", "low", "high", "restSec", "weekday", "why"],
+            properties: {
+              kind: { type: "string", enum: ["swap", "sets", "reps", "rest", "remove", "move"] },
+              dayId: { type: "string", description: "The plan day id." },
+              index: { type: ["integer", "null"], description: "The exercise index in that day. Null for move." },
+              from: { type: ["string", "null"], description: "The exercise id now at that index. Null for move." },
+              to: { type: ["string", "null"], description: "swap only: the exercise id to swap to." },
+              sets: { type: ["integer", "null"], description: "sets only: 1 to 10." },
+              low: { type: ["integer", "null"], description: "reps only: lowest reps." },
+              high: { type: ["integer", "null"], description: "reps only: highest reps." },
+              restSec: { type: ["integer", "null"], description: "rest only: seconds, 0 to 600." },
+              weekday: { type: ["integer", "null"], description: "move only: 1 Monday to 7 Sunday." },
+              why: { type: "string", description: "One short plain sentence: why this helps the member." },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+// ---------------------------------------------------------------- Logging steps
+
+const IDENTIFY_ONLY = "Only identify what is there and estimate how much. Never give calories, macros or any nutrition values: the app looks those up in its own food database.";
+
+export const DESCRIBE_MEAL_PROMPT = [
+  "You turn a member’s description of what they ate into a list of foods for a food diary. British English.",
+  IDENTIFY_ONLY,
+  "One item per separate food or drink. Use a plain generic name a UK food database would use (for example: chicken breast, basmati rice, banana, semi-skimmed milk), with the brand only if the member said one.",
+  "Estimate the portion in grams (or millilitres for drinks) when you can; also give a count when they said one (2 eggs, 1 banana).",
+  "confidence is 0 to 1: how sure you are of the food and the amount together.",
+  "Ignore anything that is not food or drink. If there is no food, return no items.",
+].join("\n");
+
+export const PHOTO_MEAL_PROMPT = [
+  "You look at a photo of a meal and list the foods and drinks in it for a food diary. British English.",
+  IDENTIFY_ONLY,
+  "Describe only food and drink. Never describe, identify or comment on any person, face, body, place or text in the photo.",
+  "Use a plain generic name a UK food database would use. Estimate each portion in grams (or millilitres for drinks) from what you can see.",
+  "confidence is 0 to 1: how sure you are of the food and the amount together. Be honest: portions from a photo are rough.",
+  "If there is no food or drink in the photo, return no items.",
+].join("\n");
+
+export const DESCRIBE_WORKOUT_PROMPT = [
+  "You turn a member’s description of a workout they did into items for a training log. British English.",
+  "Strength exercises: the exercise name in plain words (for example: barbell back squat, dumbbell bench press, pull-up), with sets, reps and weight in kg if said (convert pounds to kg).",
+  "Activities (a run, swim, ride, class, sport, walk): the activity in plain words, minutes, distance in km if said, and effort easy, moderate or hard if you can tell.",
+  "Never add anything the member did not say. confidence is 0 to 1.",
+  "If there is no exercise in it, return no items.",
+].join("\n");
+
+/** The shape of a meal from words or a photo: names and portions only. There is no field for any nutrient. */
+export const MEAL_SCHEMA = {
+  name: "meal_items",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["items"],
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["name", "grams", "count", "drink", "confidence"],
+          properties: {
+            name: { type: "string" },
+            grams: { type: ["number", "null"], description: "Grams, or millilitres for a drink." },
+            count: { type: ["number", "null"], description: "How many, when the member said or it is clear." },
+            drink: { type: "boolean" },
+            confidence: { type: "number" },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+export const WORKOUT_SCHEMA = {
+  name: "workout_items",
+  strict: true,
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["items"],
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["kind", "name", "sets", "reps", "weightKg", "minutes", "distanceKm", "effort", "confidence"],
+          properties: {
+            kind: { type: "string", enum: ["exercise", "activity"] },
+            name: { type: "string" },
+            sets: { type: ["integer", "null"] },
+            reps: { type: ["integer", "null"] },
+            weightKg: { type: ["number", "null"] },
+            minutes: { type: ["number", "null"] },
+            distanceKm: { type: ["number", "null"] },
+            effort: { type: ["string", "null"], enum: ["easy", "moderate", "hard", null] },
+            confidence: { type: "number" },
+          },
+        },
+      },
+    },
+  },
+} as const;

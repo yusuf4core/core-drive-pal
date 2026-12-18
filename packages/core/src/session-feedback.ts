@@ -1,6 +1,6 @@
 import { t } from "./i18n.ts";
-import { canonicalExerciseId, exerciseById, smartSwapAlternatives, type EquipmentType } from "./exercises";
-import type { LoggedExercise, WorkoutEntry } from "./programmes";
+import { canonicalExerciseId, exerciseById, smartSwapAlternatives, type EquipmentType } from "./exercises.ts";
+import type { LoggedExercise, WorkoutEntry } from "./programmes.ts";
 
 export type SessionFeeling = "easy" | "right" | "hard";
 export type SessionFeedback = { id: string; workoutId: string; dayId: string; date: string; feeling: SessionFeeling; painExerciseId?: string };

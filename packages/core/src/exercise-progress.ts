@@ -1,6 +1,6 @@
 import { t } from "./i18n.ts";
-import { canonicalExerciseId, exerciseById, exerciseRuleName } from './exercises';
-import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry, type LoggedSet } from './programmes';
+import { canonicalExerciseId, exerciseById, exerciseRuleName } from './exercises.ts';
+import { est1RM, MAX_REPS_FOR_1RM, type WorkoutEntry, type LoggedSet } from './programmes.ts';
 export type ProgressMetric='weight'|'oneRm'|'setVolume'|'totalVolume'|'reps';
 export type ProgressRange='1M'|'3M'|'1Y'|'All';
 export const PROGRESS_METRICS: Array<{id:ProgressMetric;label:string}>=[{id:'weight',get label() { return t("train:exerciseProgress.heaviestWeight"); }},{id:'oneRm',get label() { return t("train:exerciseProgress.estimated1rm"); }},{id:'setVolume',get label() { return t("train:exerciseProgress.bestSetVolume"); }},{id:'totalVolume',get label() { return t("train:exerciseProgress.totalVolume"); }},{id:'reps',get label() { return t("train:exerciseProgress.reps"); }}];

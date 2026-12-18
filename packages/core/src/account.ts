@@ -67,7 +67,7 @@ export function exportSummary(data: { tables: Record<string, readonly unknown[]>
   return data.files.length === 0 ? records : tx("common:account.recordsAndPhotos", { records, count: data.files.length });
 }
 
-export type ConsentKind = "terms" | "privacy" | "health_data" | "marketing" | "analytics";
+export type ConsentKind = "terms" | "privacy" | "health_data" | "marketing" | "analytics" | "ai_coach";
 export type ConsentRecord = { kind: ConsentKind; granted: boolean; created_at: string };
 
 /** Each consent's current answer: the newest record wins. A kind never asked is left out. */
@@ -133,7 +133,7 @@ export const ANALYTICS_EVENTS = [
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
 
 /** The permissions a prompt can ask for, and how it went. */
-export type AnalyticsPermission = "notifications" | "camera" | "location" | "photos";
+export type AnalyticsPermission = "notifications" | "camera" | "location" | "photos" | "microphone";
 export type AnalyticsProps = { permission: AnalyticsPermission; result: "granted" | "denied" };
 
 /** The properties sent with an event: only a permission prompt has any, and only its two fixed words. */

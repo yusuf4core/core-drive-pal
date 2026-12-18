@@ -25,6 +25,7 @@
     <tr><td>Social: friends, groups, leagues, messages, posts, comments, reports</td><td>You and other members</td><td>Squad features, leagues and keeping the community safe</td><td>Contract; legitimate interests (safety)</td></tr>
     <tr><td>Music: which app you choose. Nothing from Spotify is stored</td><td>You. Spotify sends what is playing to your phone only</td><td>The music bar in your workouts</td><td>Contract</td></tr>
     <tr><td>Device and usage: app version, device model, crash reports, which screens are used</td><td>Your phone</td><td>Fixing bugs and improving the app</td><td>Legitimate interests (crash reports); consent (usage analytics)</td></tr>
+    <tr><td>AI coach and AI logging: your questions, the coach’s replies, meals and workouts you describe, and meal photos</td><td>You, only after you agree to AI</td><td>Answering your questions about training, food and recovery, and finding foods and exercises for you to check and log</td><td>Explicit consent</td></tr>
     <tr><td>Marketing choices</td><td>You</td><td>Sending news and offers only if you opt in</td><td>Consent</td></tr>
   </tbody>
 </table>
@@ -60,6 +61,22 @@
   <li>When you disconnect a service, we remove our access to it and delete everything we brought in from it. Removing 4Core from Strava’s own settings does the same.</li>
 </ul>
 
+<h2 id="ai">AI coach and AI logging</h2>
+<p>The coach, Describe a meal, meal photos and Describe a workout use OpenAI. They are off until you agree on a screen that explains what is sent. Everything else in 4Core works without them.</p>
+<ul>
+  <li><strong>What is sent.</strong> Only what each request needs: what you type or say, or the meal photo you take; and for coach questions, your last 14 days of food, water, sleep and workout totals, your training plan, your daily targets, goal and whether you are under 18.</li>
+  <li><strong>What is never sent.</strong> Your name, email or contact details, anything from Strava, progress photos or any photo of you, and anything about your friends or groups.</li>
+  <li><strong>Meal photos</strong> are made smaller and have their details (such as location) removed on our servers, then sent once to find the foods. We never store them.</li>
+  <li><strong>Speak</strong> uses your phone’s own speech service (Apple or Google) to turn what you say into words, under their terms. 4Core only receives the words, and only when you send them.</li>
+  <li><strong>Calories and macros</strong> always come from our food database, never from AI. You check every item before anything is saved.</li>
+  <li><strong>Plan changes</strong> the coach suggests are only made if you tap Apply.</li>
+  <li><strong>Safety.</strong> Every reply is checked before you see it. The coach does not give medical advice, and members under 18 get extra limits.</li>
+  <li><strong>OpenAI</strong> processes this for us under a data processing agreement. It does not use it to train its models, and may keep it for up to 30 days to check for abuse before deleting it.</li>
+  <li><strong>Your chats</strong> are kept on your account so you can see them again. You can clear them from the coach screen at any time.</li>
+  <li>You get up to 10 AI uses a day.</li>
+</ul>
+<p>You can turn AI off any time: tap your profile picture, then Privacy and safety &gt; AI coach and AI logging. We record when you agreed and when you turned it off.</p>
+
 <h2>Who we share data with</h2>
 <p>We use trusted service providers to run the app. They act on our instructions under contracts that protect your data, and may only use it to provide their service to us.</p>
 <div class="table">
@@ -72,7 +89,7 @@
     <tr><td>PostHog</td><td>Usage analytics, only if you allow it, and never for members under 18</td><td>Which screens and features are used, a random ID. No health data</td><td>EU</td></tr>
     <tr><td>Expo (push service)</td><td>Delivering push notifications to your phone</td><td>Your phone’s push token, the notification’s title and text, and which screen it opens. Notification text never includes what anyone wrote, or health data</td><td>US</td></tr>
     <tr><td>Google Firebase Cloud Messaging</td><td>Delivering push notifications to Android phones</td><td>Your phone’s push token, the notification’s title and text</td><td>US and other countries</td></tr>
-    <tr><td>OpenAI</td><td>Checking messages and photo posts for harmful content</td><td>The message or image being checked</td><td>US</td></tr>
+    <tr><td>OpenAI</td><td>Checking messages and photo posts for harmful content. The AI coach and AI logging, only if you agree</td><td>The message or image being checked. For AI: see AI coach and AI logging above</td><td>US</td></tr>
     <tr><td>Open Food Facts</td><td>Looking up foods by barcode</td><td>The barcode only</td><td>France</td></tr>
   </tbody>
 </table>
@@ -93,6 +110,8 @@
   <tbody>
     <tr><td>Your account and everything you’ve logged</td><td>While your account is open</td></tr>
     <tr><td>After you delete your account</td><td>Removed from our live systems within 30 days, and from backups within a further 7 days</td></tr>
+    <tr><td>Coach chats</td><td>While your account is open, or until you clear them</td></tr>
+    <tr><td>Meal photos for AI logging</td><td>Not stored by us. OpenAI may keep them up to 30 days to check for abuse</td></tr>
     <tr><td>Progress photos you delete</td><td>Removed straight away from storage</td></tr>
     <tr><td>Crash reports and usage analytics</td><td>90 days</td></tr>
     <tr><td>Records of your consent</td><td>While your account is open, then deleted with it</td></tr>
@@ -108,7 +127,7 @@
   <li><strong>Get a copy</strong> of your data. Tap your profile picture, then Account &gt; Export my data. You get a file straight away.</li>
   <li><strong>Correct</strong> anything that’s wrong, in the app or by asking us.</li>
   <li><strong>Delete</strong> your account and data. Tap your profile picture, then Account &gt; Delete account to do it in the app. See <a href="/delete-account">Delete your 4Core account</a>.</li>
-  <li><strong>Withdraw consent</strong> for health data, analytics or marketing at any time: tap your profile picture, then Privacy and safety.</li>
+  <li><strong>Withdraw consent</strong> for health data, AI, analytics or marketing at any time: tap your profile picture, then Privacy and safety.</li>
   <li><strong>Object</strong> to or <strong>restrict</strong> how we use your data, and <strong>move</strong> it to another service.</li>
 </ul>
 <p>To use any right, use the app or email <a href="mailto:privacy@4corenutrition.com">privacy@4corenutrition.com</a>. We may ask you to confirm who you are. We reply within one month and don’t charge.</p>

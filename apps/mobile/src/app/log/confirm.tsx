@@ -82,6 +82,7 @@ export default function ConfirmScreen() {
       footer={<Button label={editing ? t("screens:log.confirm.saveChanges") : chosen.length > 1 ? t("screens:log.confirm.addItemsTo", { chosen: chosen.length, label }) : t("screens:log.confirm.addTo", { label })} onPress={save} disabled={invalid || chosen.length === 0} />}
     >
       <MealChips value={meal} onChange={setMeal} />
+      {drafts.length === 1 && pending.labels?.[drafts[0]!.key] ? <Text variant="caption" style={{ color: c.accentText }}>{pending.labels[drafts[0]!.key]}</Text> : null}
       {drafts.length === 1 ? (
         <DraftEditor draft={drafts[0]!} onChange={(d) => setDrafts([d])} />
       ) : (
@@ -98,6 +99,7 @@ export default function ConfirmScreen() {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text variant="bodyStrong" numberOfLines={2}>{d.name}</Text>
                     <Text variant="caption" tone="muted">{portionLabel(d)}{d.unit === "serving" && d.amount !== 1 ? ` × ${d.amount}` : ""} · {fmt.energy(draftNutrients(d).kcal)}</Text>
+                    {pending.labels?.[d.key] ? <Text variant="caption" style={{ color: c.accentText }}>{pending.labels[d.key]}</Text> : null}
                   </View>
                   {expanded ? <ChevronUp size={20} color={c.textMuted} /> : <ChevronDown size={20} color={c.textMuted} />}
                 </Pressable>
