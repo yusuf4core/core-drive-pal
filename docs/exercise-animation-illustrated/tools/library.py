@@ -3824,6 +3824,123 @@ def make_bw_single_leg_rdl(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Single-leg dumbbell calf raise
+
+def make_single_leg_db_calf_raise(c):
+    """Single-leg dumbbell calf raise (PureGym, REP Fitness, Life Time, ACE): the ball of the left foot on the edge of
+    a step, the heel hanging free; a dumbbell in the left hand, on the working side (REP); the right hand holding an
+    upright for balance (REP, Life Time); the right knee bent, the foot lifted behind (ACE). The heel drops below the
+    step, rises as high as it goes, pauses, and comes down slowly. Knee straight but not locked, body upright."""
+    P, B = c.P, c.B
+    half = B.hip.x
+    HB = 0.10
+    EDGE = 0.015
+    LOW, HIGH, KNEE = -20.0, 25.0, 4.0
+    r = 0.015
+    c.props["db_l"], reach_in = make_dumbbell("db_l", r, c.female)
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    go = p.grip_out(r)
+    d = straight_reach(c, 172.0)
+    POLE_R = 0.016
+    held = held_fingers(c, POLE_R + 0.002)
+    ball = Vector((half, 0.0, HB + c.ball_z["l"]))
+    l1 = (P.rest["calf_r"].translation - P.rest["thigh_r"].translation).length
+    l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
+    SHIFT = 0.6 * half              # the pelvis over towards the standing foot
+    st = {"x": B.shoulder.x + 0.03, "turn": None, "pole": None}
+
+    def body(u):
+        pitch = lerp(LOW, HIGH, u)
+        P.reset()
+        ank = ball - foot_offset(c, "l", pitch)
+        up = leg_len(P, "l", 180.0 - KNEE)
+        dx = half - (SHIFT + B.hip.x)
+        p.trunk_pose(P, B, Vector((SHIFT, ank.y, ank.z + math.sqrt(up * up - dx * dx))), 0.0, neck=0.0)
+        a = toe_stance(c, "l", ball, pitch)
+        p.leg_ik(P, "l", a, None, track=0.0)
+        # The free leg: thigh 10 degrees forward of plumb, knee bent 80, the foot pointed behind.
+        hr = P.head("thigh_r")
+        kn = hr + l1 * Vector((0, -math.sin(D(10)), -math.cos(D(10))))
+        ar = kn + l2 * Vector((0, math.sin(D(70)), -math.cos(D(70))))
+        p.leg_ik(P, "r", ar, Vector((0, -1, 0)))
+        rz = p.rot_z(-1 * -ms.rest_yaw(P, "r"))
+        rr = p.rot_x(40.0) @ rz
+        P.pose["foot_r"] = Matrix.Translation(ar) @ (rr @ P.rest["foot_r"].to_3x3()).to_4x4()
+        P.pose["ball_r"] = Matrix.Translation(ar + foot_offset(c, "r", 40.0)) @ (rr @ P.rest["ball_r"].to_3x3()).to_4x4()
+        return pitch
+
+    def arms():
+        sh = P.head("upperarm_l")
+        dx = st["x"] - sh.x
+        g = sh + Vector((dx, go, -math.sqrt(max(d * d - dx * dx, 0.01)) - p.GRIP_ALONG))
+        p.hand_on_bar(P, "l", g, palm_hint=(0, 1, 0.2), elbow_pole=(0.3, 0.3, -1.0), bar_r=r)
+        wr = P.head("hand_l")
+        axis = P.matrix("hand_l").to_3x3().col[1]
+        turn = Matrix.Translation(wr) @ Matrix.Rotation(-math.pi / 2, 4, axis) @ Matrix.Translation(-wr)
+        P.pose["hand_l"] = turn @ P.matrix("hand_l")
+        for n in list(P.pose):
+            if n.endswith("_l") and n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_")):
+                P.pose[n] = turn @ P.pose[n]
+        if st["pole"] is not None:
+            st["turn"] = rope_hand(P, "r", st["pole"], (0, 0, 1), (1, 0, 0), Vector((-0.5, 0.6, -1.0)), POLE_R + 0.002,
+                                   held["r"], st["turn"])
+        else:
+            p.arm_ik(P, "r", P.head("upperarm_r") + Vector((-0.05, 0, -d)), Vector((-0.3, 1.0, 0)))
+        return turn @ Matrix.Translation(g)
+
+    def at(u):
+        body(u)
+        return arms()
+
+    # The upright: beside the right shoulder at the middle of the movement, a little in front, the elbow bent.
+    settle(c, lambda: at(0.5))
+    sh = P.head("upperarm_r")
+    st["pole"] = Vector((sh.x - 0.30, sh.y - 0.12, sh.z - 0.18))
+
+    def gap(u):
+        g = settle(c, lambda: at(u))
+        pts, cats, kinds = points(c)
+        leg = np.isin(cats, ["leg", "foot", "trunk"])
+        return dumbbell_gaps(g, pts[leg], cats[leg], r, head_r, head_l, reach_in)[1]
+    for _ in range(30):
+        if min(gap(u) for u in (0.0, 0.5, 1.0)) >= 0.02:
+            break
+        st["x"] += 0.005
+    settle(c, lambda: at(0.5))
+    box("step", (0.40, 0.30, HB), (half, EDGE - 0.15, HB / 2), "frame")
+    cyl("upright", POLE_R, 2.0, (st["pole"].x, st["pole"].y, 1.0), "Z", "frame")
+    box("upright_foot", (0.30, 0.30, 0.02), (st["pole"].x, st["pole"].y, 0.01), "frame")
+    print("SLCALF dumbbell out %.3f (shoulder %.3f), upright at (%.2f, %.2f, %.2f)" % (
+        st["x"], B.shoulder.x, st["pole"].x, st["pole"].y, st["pole"].z))
+
+    def pose(u, f=None):
+        g = at(u)
+        return {"props": {"db_l": g}}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        a, b, kn = mw @ pb["foot_l"].head, mw @ pb["ball_l"].head, mw @ pb["calf_l"].head
+        rest = P.rest["ball_l"].translation - P.rest["foot_l"].translation
+        now = b - a
+        foot = math.degrees(math.atan2(rest.z, -rest.y) - math.atan2(now.z, -now.y))
+        shin = math.degrees(math.atan2(-(kn.y - a.y), kn.z - a.z))
+        body_ = kinds != "eyes"
+        fl = (cats == "foot") & body_ & (pts[:, 0] > 0)
+        fr = (cats == "foot") & body_ & (pts[:, 0] < 0)
+        hand, _ = dumbbell_gaps(info["props"]["db_l"], pts, cats, r, head_r, head_l, reach_in)
+        leg = np.isin(cats, ["leg", "foot", "trunk"])
+        clear = dumbbell_gaps(info["props"]["db_l"], pts[leg], cats[leg], r, head_r, head_l, reach_in)[1]
+        hd = (cats == "hand") & body_ & (pts[:, 0] < 0) & (np.abs(pts[:, 2] - st["pole"].z) < 0.07)
+        pole = float(np.hypot(pts[hd, 0] - st["pole"].x, pts[hd, 1] - st["pole"].y).min()) - POLE_R
+        return {"ankle_deg": foot + shin, "sole_floor_cm": float(pts[fl, 2].min()) * 100,
+                "toe_block_cm": (float(pts[fl & (pts[:, 1] < -0.02), 2].min()) - HB) * 100,
+                "free_foot_cm": (float(pts[fr, 2].min()) - HB) * 100,
+                "hand_db_cm": hand * 100, "db_body_cm": clear * 100, "hand_upright_cm": pole * 100}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5455,6 +5572,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "single-leg-db-calf-raise": {
+        "make": make_single_leg_db_calf_raise,
+        "steps": [("raise", 1.0, "concentric", 1.0), ("top", 0.6, "hold", 1.0), ("lower", 2.5, "eccentric", 0.0),
+                  ("bottom", 0.5, "hold", 0.0)],
+        "camera": (40, 8, 3.8, 50), "target": (0, 0.05, 0.95), "poster": 0.3, "whole": ("step",),
     },
     "bw-single-leg-rdl": {
         "make": make_bw_single_leg_rdl,

@@ -563,6 +563,29 @@ def rules(ck):
 
     # Written 18 December 2026 from Peloton, Coach and StrengthLog: standing knee soft, back flat, hinge at the hips,
     # trunk and back leg one line about parallel to the floor, hips and shoulders square, eyes on the floor ahead.
+    # Written 18 December 2026 from PureGym, REP Fitness, Life Time and ACE: the ball of the foot on a step, the heel
+    # below it at the bottom, as high as it goes at the top, a pause there, a slow lowering, no bouncing; the dumbbell
+    # on the working side, the other hand holding on, the free knee bent.
+    R["single-leg-db-calf-raise"] = [
+        key("Heel below the ball of the foot at the bottom (ankle, ° past a right angle: - is the stretch)", "bottom",
+            lambda x: X(x, "ankle_deg"), -25, -15),
+        key("Up on the ball of the foot at the top (ankle, ° past a right angle)", "top", lambda x: X(x, "ankle_deg"), 20, 30),
+        every("Standing knee straight, not locked: knee", lambda x: A(x, "knee_l"), 1, 8),
+        spread("Standing knee does not bend and straighten", lambda x: A(x, "knee_l"), 3),
+        every("Free knee bent, the foot behind: knee", lambda x: A(x, "knee_r"), 60, 100),
+        every("Free foot off the step (cm)", lambda x: X(x, "free_foot_cm"), 5, 999),
+        every("Body upright: trunk", lambda x: A(x, "trunk"), -5, 5),
+        every("Hip over the ankle (cm in front)", lambda x: (J(x, "ankle_l")[1] - J(x, "hip_l")[1]) * 100, -4, 4),
+        moved("Ball of the foot stays put on the step: ball drift (cm)", ["ball_l"], 0.2),
+        every("Toes on the step, not through it or off it (cm, lowest point of the toes above the step)",
+              lambda x: X(x, "toe_block_cm"), -0.6, 1.0),
+        every("Heel stays off the floor (cm, lowest point of the foot)", lambda x: X(x, "sole_floor_cm"), 1.0, 999),
+        every("Dumbbell clear of the body (cm)", lambda x: X(x, "db_body_cm"), 1.0, 999),
+        every("Hand closed on the dumbbell (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Other hand holds the upright (cm gap)", lambda x: X(x, "hand_upright_cm"), -0.8, 1.0),
+        every("Head level (° between head and trunk)", neck, 0, 15),
+        slower_down,
+    ]
     R["bw-single-leg-rdl"] = [
         key("Trunk about parallel to the floor at the bottom (° from upright)", "bottom", lambda x: A(x, "trunk"), 65, 90),
         key("Trunk and back leg in one line at the bottom (° off straight)", "bottom", lambda x: X(x, "line_deg"), 0, 15),

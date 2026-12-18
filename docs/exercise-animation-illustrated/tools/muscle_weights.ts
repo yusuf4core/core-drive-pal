@@ -58,6 +58,7 @@ const LIBRARY: Record<string, string> = {
   "door-frame-row": "door-frame-row",
   "pike-push-up": "pike-push-up",
   "bw-single-leg-rdl": "bw-single-leg-rdl",
+  "single-leg-db-calf-raise": "single-leg-db-calf-raise",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };
