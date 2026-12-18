@@ -76,7 +76,8 @@
   "hamstring-walkout": "hamstring-walkout",
   "curtsy-lunge": "curtsy-lunge",
   "thruster-db": "thruster-db",
-  "split-squat": "split-squat"
+  "split-squat": "split-squat",
+  "chest-supported-row": "chest-supported-row"
  },
  "back-squat": {
   "gluteal": 1,
@@ -365,5 +366,11 @@
   "abs": 0.5,
   "hamstring": 0.5,
   "adductor": 0.5
+ },
+ "chest-supported-row": {
+  "upper-back": 1,
+  "back-deltoids": 0.5,
+  "trapezius": 0.5,
+  "biceps": 0.5
  }
 }

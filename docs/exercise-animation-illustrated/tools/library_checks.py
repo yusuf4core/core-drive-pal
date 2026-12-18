@@ -806,6 +806,27 @@ def rules(ck):
     # Written 18 December 2026 from StrengthLog and BarBend: back foot on a bench about knee height, top of the foot
     # down; front foot one long step ahead, about hip width; lower until the back knee is just off the floor, body
     # upright or a little forward, front knee in line with the toes; push up through the front leg.
+    # Written 18 December 2026 from StrengthLog and BarBend: chest and stomach on a 45 degree bench, toes on the floor,
+    # head neutral, palms facing, arms hanging straight; elbows up and back, upper arms tucked, to the lower ribs;
+    # pause, lower slowly; the chest stays on the pad.
+    R["chest-supported-row"] = [
+        every("Chest stays on the pad (cm gap)", lambda x: X(x, "chest_pad_cm"), -0.8, 1.5),
+        spread("Trunk does not move", lambda x: A(x, "trunk"), 3),
+        every("Trunk along the 45° bench (° from upright)", lambda x: A(x, "trunk"), 35, 55),
+        key("Arms straight at the bottom: elbow", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        key("Elbows past the back at the top (cm above the back's line)", "top", lambda x: X(x, "elbow_above_back_cm"), 0, 999),
+        peak("Elbows bent at the top", sides(lambda x, s: A(x, f"elbow_{s}")), 75, 120),
+        key("Forearms hang straight down at the top (° from vertical)", "top", forearm_vertical, 0, 20),
+        key("Arms hang down at the bottom (° from vertical, shoulder to wrist)", "bottom",
+            sides(lambda x, s: from_vertical(sub(J(x, f"shoulder_{s}"), J(x, f"wrist_{s}")))), 0, 25),
+        every("Upper arms tucked: elbows close to the body (cm outside the shoulder joint)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -4, 10),
+        moved("Feet stay put on the toes: ankle and ball drift (cm)", ["ankle_l", "ankle_r", "ball_l", "ball_r"], 0.3),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        every("Hands closed on the dumbbells (cm gap)", lambda x: X(x, "hand_db_cm"), 0, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 0.5, 999),
+        slower_down,
+    ]
     R["split-squat"] = [
         key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 12),
         peak("Front knee well bent at the bottom", lambda x: A(x, "knee_l"), 100, 135),

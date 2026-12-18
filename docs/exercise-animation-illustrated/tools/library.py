@@ -4843,6 +4843,141 @@ def make_split_squat(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Chest-supported dumbbell row
+
+CHEST_ROW_STEPS = [("bottom", 0.3, "hold", 0.0), ("pull", 1.0, "concentric", 1.0), ("top", 0.5, "hold", 1.0),
+                   ("lower", 1.6, "eccentric", 0.0)]
+
+
+def make_chest_supported_row(c):
+    """Chest-supported dumbbell row (StrengthLog, BarBend): chest and stomach on a bench set at 45 degrees, toes pressed
+    into the floor (BarBend), head neutral looking a little forward (StrengthLog), a dumbbell in each hand, palms
+    facing (BarBend), arms hanging straight down. Row the elbows up towards the ceiling, upper arms tucked to the
+    body (BarBend), towards the lower ribs (StrengthLog), pause, and lower slowly to straight arms. The chest stays on
+    the pad (BarBend)."""
+    P, B = c.P, c.B
+    INC, NECK, PITCH0, TOP, BOT = 45.0, -10.0, 35.0, 80.0, 4.0
+    inc = D(INC)
+    t = Vector((0, -math.sin(inc), math.cos(inc)))        # along the pad, up the trunk
+    nf = Vector((0, -math.cos(inc), -math.sin(inc)))      # out of the chest, square to the pad
+    tn, nn = np.array(t), np.array(nf)
+    r = 0.015
+    head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+    for s in "lr":
+        c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
+    held = held_fingers(c, r)
+    half = B.hip.x * 1.3
+    l1, l2 = B.upper, B.fore
+    L = {s: leg_len(P, s, 178.0) for s in "lr"}
+    st = {"hz": c.ank_z + B.shank + B.thigh * 0.86, "ox": 0.0, "yb": 0.32}
+
+    def legs():
+        for side, sx in (("l", 1), ("r", -1)):
+            hip = P.head(f"thigh_{side}")
+            ball = Vector((sx * half, st["yb"], c.ball_z[side]))
+            g = lambda q: ((ball - foot_offset(c, side, q)) - hip).length - L[side]
+            pitch = PITCH0
+            if g(pitch) > 0:
+                hi = next((x for x in range(int(pitch) + 1, 86) if g(x) <= 0), 85)
+                pitch = p.bisect(g, pitch, float(hi), iters=10) if g(float(hi)) <= 0 else float(hi)
+            ank = toe_stance(c, side, ball, pitch)
+            p.leg_ik(P, side, ank, Vector((0, -1, 0.1)))
+            toe_stance(c, side, ball, pitch)
+
+    def body():
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, 0, st["hz"])), INC, neck=NECK, head=0.0)
+        legs()
+
+    def arms(u):
+        th = D(lerp(BOT, TOP, u))
+        M = {}
+        for side, sx in (("l", 1), ("r", -1)):
+            S = P.head(f"upperarm_{side}")
+            dU = Vector((sx * st["ox"], math.sin(th), -math.cos(th))).normalized()
+            # The forearm hangs on from the upper arm at the bottom (a straight arm) and straight down once rowing.
+            w = smoothstep(u, 0.0, 0.35)
+            dF = (dU * (1 - w) + Vector((0, 0, -1)) * w).normalized()
+            g = S + dU * l1 + dF * (l2 + p.GRIP_ALONG)
+            hold_handle(c, side, sx, g, (0, -1, 0), Vector((sx * 0.15, 1, 0.2)), r, held[side])
+            M[side] = handle_matrix(g, (0, -1, 0))
+        return M
+
+    def at(u):
+        body()
+        return arms(u)
+
+    def arm_gap(u):
+        M = settle(c, lambda: at(u))
+        pts, cats, kinds = points(c)
+        sel = kinds != "eyes"
+        arm = pts[np.isin(cats, ["forearm", "hand"])]
+        tr = pts[(cats == "trunk")]
+        d = np.linalg.norm(arm[::3, None, :] - tr[None, ::4, :], axis=2)
+        db = min(dumbbell_gaps(M[s], pts[sel], cats[sel], r, head_r, head_l, reach_in)[1] for s in "lr")
+        return min(float(d.min()) - 0.003, db - 0.012)
+    # Elbows out from the sides only as far as keeps the forearms off the body and the dumbbells 1.2 cm clear of it.
+    for _ in range(20):
+        if min(arm_gap(0.6), arm_gap(0.8), arm_gap(0.9), arm_gap(1.0)) >= 0.0:
+            break
+        st["ox"] += 0.015
+
+    # The pad: under the chest and stomach, its surface where the chest is deepest (the body sinks 6 mm in), from the
+    # hips to just short of where the hanging arms pass through its depth.
+    settle(c, lambda: at(0.0))
+    pts, cats, kinds = points(c)
+    hip_s = float(P.head("thigh_l") @ t)
+    sh_s = float(shoulders(P) @ t)
+    s = pts @ tn
+    q = pts @ nn
+    chest = (np.abs(pts[:, 0]) < 0.13) & (cats == "trunk") & np.isin(kinds, ["body", "top", "shorts"]) \
+        & (s > hip_s + 0.05) & (s < sh_s)
+    Q = float(q[chest].max()) - 0.006
+    s_hi = sh_s
+    for u in (0.0, 0.5, 1.0):
+        settle(c, lambda: at(u))
+        pts2, cats2, _ = points(c)
+        arm = pts2[np.isin(cats2, ["forearm", "hand", "upperarm"]) & (np.abs(pts2[:, 0]) < 0.27 / 2 + 0.015)]
+        deep = arm[((arm @ nn) > Q - 0.015) & ((arm @ nn) < Q + 0.075)]   # through the pad's depth
+        if len(deep):
+            s_hi = min(s_hi, float((deep @ tn).min()) - 0.015)
+    s_lo = hip_s + 0.01   # from the hips up: any lower and the thighs, which angle down to the feet, run into it
+    padw, th_ = 0.27, 0.06
+    mid = t * ((s_lo + s_hi) / 2) + nf * (Q + th_ / 2)
+    pad = box("row_pad", (padw, s_hi - s_lo, th_), mid, "pad")
+    pad.rotation_euler = (-inc, 0, 0)
+    under = t * (s_lo + (s_hi - s_lo) * 0.45) + nf * (Q + th_ + 0.01)
+    box("row_post", (0.06, 0.05, under.z - 0.03), (0, under.y, (under.z - 0.03) / 2 + 0.03), "frame")
+    low = t * s_lo + nf * (Q + th_ + 0.01)
+    box("row_strut", (0.05, 0.05, max(low.z - 0.03, 0.05)), (0, low.y, (low.z - 0.03) / 2 + 0.03), "frame")
+    for i, y in enumerate((under.y, low.y)):
+        box(f"row_foot{i}", (0.46, 0.07, 0.03), (0, y, 0.015), "frame")
+    box("row_beam", (0.06, abs(low.y - under.y) + 0.07, 0.05), (0, (low.y + under.y) / 2, 0.055), "frame")
+    print("CHESTROW pad %.0f degrees, %.2f m long, elbows %.3f out, pad ends %.1f cm short of the shoulder joints" % (
+        INC, s_hi - s_lo, st["ox"], (sh_s - s_hi) * 100))
+
+    def pose(u, f=None):
+        M = at(u)
+        return {"props": {"db_l": M["l"], "db_r": M["r"]}, "M": M}
+
+    def extra(info, pts, cats, kinds):
+        M = info["M"]
+        sel = kinds != "eyes"
+        both = [dumbbell_gaps(M[sd], pts[sel], cats[sel], r, head_r, head_l, reach_in) for sd in "lr"]
+        s = pts @ tn
+        q = pts @ nn
+        on = (np.abs(pts[:, 0]) < padw / 2 - 0.02) & (cats == "trunk") & np.isin(kinds, ["body", "top", "shorts"]) \
+            & (s > s_lo + 0.05) & (s < s_hi - 0.02)
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        up = [float(((mw @ pb[f"lowerarm_{sd}"].head) - (mw @ pb[f"upperarm_{sd}"].head)) @ -nf) * 100 for sd in "lr"]
+        return {"hand_db_cm": max(abs(h) for h, _ in both) * 100, "db_body_cm": min(b for _, b in both) * 100,
+                "chest_pad_cm": (Q - float(q[on].max())) * 100 if on.any() else 99.0,
+                "elbow_above_back_cm": min(up)}
+
+    return pose, extra, r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -6547,6 +6682,11 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (52, 12, 4.0, 50), "target": (0, 0.15, 0.85), "poster": 0.5,
+    },
+    "chest-supported-row": {
+        "make": make_chest_supported_row,
+        "steps": CHEST_ROW_STEPS,
+        "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
     },
     "split-squat": {
         "make": make_split_squat,
