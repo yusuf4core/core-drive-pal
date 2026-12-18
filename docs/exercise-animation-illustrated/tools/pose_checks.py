@@ -1,0 +1,170 @@
+"""Start, middle and end checks for the stills. Plain Python (no Blender).
+
+    python3 tools/pose_checks.py [exercise ...]
+
+For each clip and body, the still frames (tools/pose_frames.py) must pass:
+1. The clip's existing frame checks (out/checks.json), unchanged. Four of them judge motion between frames, not a
+   frame (joint jumps, bone turn speed, loop closing, lowering slower than lifting): they are reported, marked as
+   motion checks, and do not decide a still.
+2. The positions in the spec's `pose-rules` block. `"standing": true` adds the house rule for a standing start or
+   lockout: knee and hip at least 170, trunk within 5 of vertical (unless the spec gives its own trunk), neutral
+   spine, and load over the midfoot (-5 to 5 cm) where there is a bar or weights to measure.
+3. Neutral spine (unless the spec says "flexed"): the lumbar and thoracic curves within SPINE_TOL degrees of the
+   body's own neutral, the curve the solver gives an unbent trunk (the median over every clip's start).
+4. Left and right within SYMMETRY_TOL degrees at knee, hip, elbow, ankle and shoulder, where the spec says the
+   exercise is symmetrical.
+
+Writes out/pose-checks.json and POSE_CHECKS.md.
+"""
+import glob
+import json
+import os
+import statistics
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pose_frames  # noqa: E402
+import pose_metrics  # noqa: E402
+
+ROOT = pose_frames.ROOT
+SPINE_TOL = 10.0     # degrees from the neutral curve (coach to check)
+SYMMETRY_TOL = 5.0   # degrees between left and right
+MOTION = ("No joint jumps", "Smooth:", "Loop closes", "Lowering is slower")
+NAMES = {"knee": "Knee (inside angle)", "hip": "Hip (inside angle, trunk to thigh)", "trunk": "Trunk from vertical",
+         "elbow": "Elbow (inside angle)", "shoulder": "Shoulder (upper arm to trunk)", "ankle": "Ankle (shin from vertical)",
+         "load_fwd_cm": "Load over the midfoot (cm, + forward)"}
+
+
+def neutral(body):
+    vals = []
+    for f in glob.glob(os.path.join(ROOT, "out", "measures", f"*.{body}.json")):
+        ex = os.path.basename(f).split(".")[0]
+        m = pose_metrics.Clip(ex, body).metrics(0)
+        if "lumbar" in m:
+            vals.append((m["lumbar"], m["thoracic"]))
+    return statistics.median(v[0] for v in vals), statistics.median(v[1] for v in vals)
+
+
+def position_rules(r):
+    r = dict(r)
+    if r.get("standing"):
+        r.setdefault("knee", [170, 180])
+        r.setdefault("hip", [170, 180])
+        r.setdefault("trunk", [-5, 5])
+        r.setdefault("spine", "neutral")
+        r.setdefault("load_fwd_cm", [-5, 5])
+    r.setdefault("spine", "neutral")
+    return r
+
+
+def check_position(m, r, ref):
+    out = []
+    for k in ("knee", "hip", "trunk", "elbow", "shoulder", "ankle", "load_fwd_cm"):
+        if k not in r:
+            continue
+        lo, hi = r[k]
+        if k == "load_fwd_cm":
+            v = m.get(k)
+            if v is None or abs(v) > 100:  # no load measured (bodyweight clips carry a placeholder bar far away)
+                continue
+            out.append((NAMES[k], lo <= v <= hi, f"{v:.1f}", f"{lo} to {hi}"))
+            continue
+        if k in ("knee", "hip", "elbow", "ankle", "shoulder"):
+            vs = [m[f"{k}_l"], m[f"{k}_r"]]
+            ok = all(lo <= v <= hi for v in vs)
+            got = f"{vs[0]:.0f} / {vs[1]:.0f}"
+        else:
+            v = m[k]
+            ok, got = lo <= v <= hi, f"{v:.0f}"
+        out.append((NAMES[k], ok, got, f"{lo} to {hi}"))
+    if r.get("spine") == "neutral" and "lumbar" in m:
+        dl, dt = m["lumbar"] - ref[0], m["thoracic"] - ref[1]
+        out.append(("Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds)",
+                    abs(dl) <= SPINE_TOL and abs(dt) <= SPINE_TOL, f"{dl:+.0f} / {dt:+.0f}",
+                    f"within {SPINE_TOL:.0f} of neutral"))
+    return out
+
+
+def check_symmetry(m):
+    worst, where = 0.0, ""
+    for k in ("knee", "hip", "elbow", "ankle", "shoulder"):
+        d = abs(m[f"{k}_l"] - m[f"{k}_r"])
+        if d > worst:
+            worst, where = d, k
+    return ("Left and right alike (largest difference, deg)", worst <= SYMMETRY_TOL, f"{worst:.0f} ({where})",
+            f"at most {SYMMETRY_TOL:.0f}")
+
+
+def run(only=None):
+    existing = json.load(open(os.path.join(ROOT, "out", "checks.json")))
+    refs = {b: neutral(b) for b in ("male", "female")}
+    res = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "out", "measures", "*.male.json"))):
+        ex = os.path.basename(f).split(".")[0]
+        if only and ex not in only:
+            continue
+        rules = pose_frames.spec_rules(ex)
+        for body in ("male", "female"):
+            c = pose_metrics.Clip(ex, body)
+            frames = pose_frames.frames_for(ex, c.meta)
+            entry = {"frames": frames, "positions": {}, "existing": [], "motion": [], "has_rules": bool(rules)}
+            for r in existing.get(f"{ex}.{body}", {}).get("rules", []):
+                row = (r["rule"], r["pass"], r["got"], r["want"])
+                (entry["motion"] if r["rule"].startswith(MOTION) else entry["existing"]).append(row)
+            for pos, fr in frames.items():
+                m = c.metrics(fr)
+                rows = []
+                if rules and pos in rules:
+                    rows += check_position(m, position_rules(rules[pos]), refs[body])
+                elif "lumbar" in m:
+                    rows += check_position(m, {"spine": "neutral"}, refs[body])
+                if rules and rules.get("symmetric"):
+                    rows.append(check_symmetry(m))
+                entry["positions"][pos] = {"frame": fr, "metrics": {k: round(v, 1) for k, v in m.items()},
+                                           "rules": rows}
+            fails = [r for r in entry["existing"] if not r[1]]
+            fails += [(f"{p}: {r[0]}",) + tuple(r[1:]) for p, v in entry["positions"].items() for r in v["rules"]
+                      if not r[1]]
+            entry["fails"] = fails
+            entry["pass"] = not fails and bool(rules)
+            res[f"{ex}.{body}"] = entry
+    return res, refs
+
+
+def write(res, refs):
+    with open(os.path.join(ROOT, "out", "pose-checks.json"), "w") as fh:
+        json.dump(res, fh, indent=1)
+    n = len(res)
+    ok = sum(1 for v in res.values() if v["pass"])
+    lines = ["# Still pose checks", "",
+             "Generated by `python3 tools/pose_checks.py` from `out/measures`, `out/checks.json` and each spec’s "
+             "`pose-rules` block. Do not edit by hand.", "",
+             f"**{ok} of {n} clip and body pairs pass.** Neutral spine reference (lumbar, thoracic, deg): male "
+             f"{refs['male'][0]:.1f}, {refs['male'][1]:.1f}; female {refs['female'][0]:.1f}, {refs['female'][1]:.1f}.",
+             ""]
+    for k, v in res.items():
+        lines += [f"## {k}", "", ("Pass." if v["pass"] else ("No pose rules in the spec yet." if not v["has_rules"]
+                                                              else f"{len(v['fails'])} failing.")), ""]
+        lines += ["| Still | Rule | Result | Measured | Wanted |", "| --- | --- | --- | --- | --- |"]
+        for p, pv in v["positions"].items():
+            for r in pv["rules"]:
+                lines.append(f"| {p} (frame {pv['frame']}) | {r[0]} | {'pass' if r[1] else 'FAIL'} | {r[2]} | {r[3]} |")
+        for r in v["existing"]:
+            if not r[1]:
+                lines.append(f"| clip | {r[0]} | FAIL | {r[2]} | {r[3]} |")
+        for r in v["motion"]:
+            if not r[1]:
+                lines.append(f"| motion check, not a still | {r[0]} | fail | {r[2]} | {r[3]} |")
+        lines.append("")
+    with open(os.path.join(ROOT, "POSE_CHECKS.md"), "w") as fh:
+        fh.write("\n".join(lines))
+    return ok, n
+
+
+if __name__ == "__main__":
+    res, refs = run(sys.argv[1:] or None)
+    ok, n = write(res, refs)
+    print(f"POSE CHECKS {ok} of {n} pass; neutral male {refs['male']}, female {refs['female']}")
+    for k, v in res.items():
+        if not v["pass"]:
+            print(" ", k, "no rules" if not v["has_rules"] else "; ".join(f"{r[0]} {r[2]} (want {r[3]})" for r in v["fails"]))

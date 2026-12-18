@@ -1,3 +1,48 @@
+# Exercise images: flat-figure stills
+
+**18 December 2026: the direction changed.** Exercises are shown as flat-figure stills rendered from the 3D rig: a
+start and an end pose (plus a middle one where the movement needs it), for the male and the female character, in
+light and dark. Animated clips, Rodin and AI-generated stills are stopped; their files stay. The Meshy bodies, the
+53-bone rig, the pose solver and the frame checks are reused. Everything from “Exercise animations” below is the
+earlier pipeline, kept for reference.
+
+## The style
+
+Made by `tools/flat_stills.py` (in Blender, on a built clip) and packed by `tools/flat_pack.py`; the values live in
+`tools/flat_style.py`. The test sheet is `out/stills/sheets/style-test.png` (back squat, Romanian deadlift, pull-up).
+
+| | Light mode | Dark mode |
+| --- | --- | --- |
+| Body (skin and hair) | `#3A3A3E` | `#D8D8DC` |
+| Top | `#57575F` | `#BCBCC4` |
+| Shorts | `#26262A` | `#EFEFF2` |
+| Trainers | `#5E5E66` | `#ABABB3` |
+| Figure outline | `#141417` | `#86868E` |
+| Equipment (bars, handles) | `#A9A9B0` | `#64646B` |
+| Equipment (plates, frames, pads) | `#8C8C94` | `#55555C` |
+| Equipment outline | `#66666E` | `#9A9AA2` |
+
+- Flat colour only: no lighting, texture or face detail (eyes and brows take the body colour).
+- Outline: thin silhouette lines only (2 px at 1024), the outer outline and where a limb passes in front
+  of the body. No interior detail lines. The figure and the equipment each have their own outline colour.
+- Working muscles: the spec's primary muscles only, `#5802AE` at 60% over the body or clothes,
+  mixed in sRGB (mixed in linear light it read as a pale lilac on the dark-mode figure). Painted from the body's
+  muscle groups and carried onto the clothes from the nearest skin.
+- Transparent background. Master PNG 1024 x 1024 (indexed colour, about 20 KB), WebP 512 x 512 (about 16 KB).
+- One orthographic camera frames all of an exercise's poses for one body, so start and end line up for a crossfade.
+  The camera angle is in each spec.
+
+One adjustment after the test sheet: the top was too close to the body colour, so it is a step lighter, and the
+highlight is mixed in sRGB (above).
+
+## Checks for the stills
+
+`python3 tools/pose_checks.py` checks each still (frames chosen by `tools/pose_frames.py`) against the clip's existing
+frame checks and its spec's `pose-rules` block: standing start or lockout (knee and hip at least 170, trunk within 5
+of vertical, neutral spine, load over the midfoot), the spec's angles for every position, neutral spine against the
+body's own neutral, and left and right alike for symmetrical exercises. Results: `POSE_CHECKS.md`. Contact sheets:
+`python3 tools/contact_sheet.py`.
+
 # Exercise animations: illustrated pipeline
 
 **Status:** the pipeline is ready; the characters are not. The MakeHuman (MPFB) characters used so far are too far
