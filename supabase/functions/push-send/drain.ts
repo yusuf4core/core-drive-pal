@@ -1,7 +1,10 @@
 // One run of the push sender: decide what is due in notification_queue, send it through Expo's push service, and
 // check receipts. Plain fetch and a Supabase client passed in, so packages/api/tests/push.ts can run it against a fake
 // Expo endpoint. The rules are packages/core/src/push.ts; the words are push-text.ts, in each member's own language.
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+// The parts of a Supabase client this uses, so it type-checks in Deno (npm: client) and in packages/api (Bun) alike.
+type Result = { data: unknown; error: { message: string } | null };
+type Filter = PromiseLike<Result> & { in(column: string, values: string[]): Filter; eq(column: string, value: string): Filter };
+export type SupabaseClient = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<Result>; from(table: string): { select(columns: string): Filter } };
 import { resolveLanguage } from "../../../packages/core/src/i18n.ts";
 import { DEFAULT_NOTIFICATIONS, prefsFromAccount, defaultPrefs } from "../../../packages/core/src/preferences.ts";
 import { countsTowardsCap, decidePush, EXPO_BATCH, expoErrorAction, foldMessages, PUSH_ATTEMPTS, pushFrom, pushLink, pushRetryDelaySec, type PushRecipient, type QueueItem } from "../../../packages/core/src/push.ts";
@@ -14,8 +17,8 @@ export type DrainOptions = {
   expoToken?: string | null;
   /** Items to decide in one run. */
   batch?: number;
-  /** Only these members' pushes (the live test). The cron run drains everyone. */
-  onlyUsers?: string[] | null;
+  /** Only rows the live test queued (notification_queue.local_test). The cron run takes only the rest. */
+  testRows?: boolean;
   /** How long after sending to ask Expo for receipts. Expo suggests 15 minutes; the test asks at once. */
   receiptsAfter?: string;
   now?: () => Date;
@@ -46,8 +49,8 @@ async function expo<T>(url: string, token: string | null | undefined, body: unkn
 const later = (now: Date, attempt: number) => new Date(now.getTime() + pushRetryDelaySec(attempt) * 1000).toISOString();
 
 /** Step 1: decide every due item and write a push_messages row per phone for those that go. */
-async function decide(db: SupabaseClient, now: Date, batch: number, only: string[] | null, report: DrainReport): Promise<void> {
-  const { data: leased, error } = await db.rpc("push_lease", { n: batch, ...(only ? { only_users: only } : {}) });
+async function decide(db: SupabaseClient, now: Date, batch: number, testRows: boolean, report: DrainReport): Promise<void> {
+  const { data: leased, error } = await db.rpc("push_lease", { n: batch, test_rows: testRows });
   if (error) throw new Error(`push_lease: ${error.message}`);
   const rows = (leased ?? []) as Row[];
   if (!rows.length) return;
@@ -105,9 +108,9 @@ async function decide(db: SupabaseClient, now: Date, batch: number, only: string
 }
 
 /** Step 2: hand due pushes to Expo, up to 100 a request. */
-async function send(db: SupabaseClient, now: Date, url: string, token: string | null | undefined, only: string[] | null, report: DrainReport): Promise<void> {
+async function send(db: SupabaseClient, now: Date, url: string, token: string | null | undefined, testRows: boolean, report: DrainReport): Promise<void> {
   for (let round = 0; round < 10; round++) {
-    const { data, error } = await db.rpc("push_take", { n: EXPO_BATCH, ...(only ? { only_users: only } : {}) });
+    const { data, error } = await db.rpc("push_take", { n: EXPO_BATCH, test_rows: testRows });
     if (error) throw new Error(`push_take: ${error.message}`);
     const taken = (data ?? []) as Array<{ id: string; token: string; title: string; body: string; link: string; kind: string; attempts: number }>;
     if (!taken.length) return;
@@ -151,8 +154,8 @@ async function deviceIds(db: SupabaseClient, tokens: string[]): Promise<string[]
 }
 
 /** Step 3: receipts. A phone Expo says is gone is removed; a rate-limited push goes round again; the rest are done. */
-async function receipts(db: SupabaseClient, now: Date, url: string, token: string | null | undefined, only: string[] | null, after: string | undefined, report: DrainReport): Promise<void> {
-  const { data, error } = await db.rpc("push_receipts_due", { n: 1000, ...(only ? { only_users: only } : {}), ...(after ? { older_than: after } : {}) });
+async function receipts(db: SupabaseClient, now: Date, url: string, token: string | null | undefined, testRows: boolean, after: string | undefined, report: DrainReport): Promise<void> {
+  const { data, error } = await db.rpc("push_receipts_due", { n: 1000, test_rows: testRows, ...(after ? { older_than: after } : {}) });
   if (error) throw new Error(`push_receipts_due: ${error.message}`);
   const due = (data ?? []) as Array<{ id: string; ticket_id: string; sent_at: string; attempts: number }>;
   if (!due.length) return;
@@ -196,13 +199,13 @@ export async function drain(db: SupabaseClient, options: DrainOptions = {}): Pro
   const now = options.now ?? (() => new Date());
   const url = options.expoUrl ?? EXPO;
   const report: DrainReport = { decided: 0, sent: 0, held: 0, dropped: 0, delivered: 0, retried: 0, failed: 0, devicesRemoved: 0, receipts: 0 };
-  const only = options.onlyUsers ?? null;
-  await receipts(db, now(), url, options.expoToken, only, options.receiptsAfter, report);
+  const testRows = options.testRows ?? false;
+  await receipts(db, now(), url, options.expoToken, testRows, options.receiptsAfter, report);
   for (let round = 0; round < 5; round++) {
     const before = report.decided;
-    await decide(db, now(), options.batch ?? 500, only, report);
+    await decide(db, now(), options.batch ?? 500, testRows, report);
     if (report.decided === before) break;
   }
-  await send(db, now(), url, options.expoToken, only, report);
+  await send(db, now(), url, options.expoToken, testRows, report);
   return report;
 }

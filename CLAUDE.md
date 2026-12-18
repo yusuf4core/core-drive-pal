@@ -291,7 +291,7 @@ deletes its own users):
 bun run test:social-sign-in
 ```
 
-Check the push sender against a fake Expo on this machine (also part of `test:functions`; its own members only):
+Check the push sender against a fake Expo on this machine (also part of `test:functions`; it drains only the queue rows it marks `local_test`):
 
 ```bash
 bun run test:push

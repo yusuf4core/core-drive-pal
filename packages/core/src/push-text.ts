@@ -26,7 +26,7 @@ export function pushText(kind: PushKind, payload: Record<string, unknown>, names
     return oneOnOnePushText(payload["type"] as OneOnOnePush, {
       from: names.from ?? translate(lang, "common:people.aFriend"),
       metric: String(payload["metric"] ?? "cores") as OneOnOneMetric,
-      outcome: payload["outcome"] as OneOnOneOutcome | undefined,
+      ...(typeof payload["outcome"] === "string" ? { outcome: payload["outcome"] as OneOnOneOutcome } : {}),
       mine: Number(payload["mine"]) || 0,
       theirs: Number(payload["theirs"]) || 0,
     }, translatorFor(lang));

@@ -30,6 +30,31 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_uses: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          used_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          used_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          used_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           code: string
@@ -390,6 +415,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      coach_messages: {
+        Row: {
+          applied: NonNullable<Json>
+          body: string
+          created_at: string
+          id: string
+          plan_changes: NonNullable<Json>
+          role: string
+          support: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied?: NonNullable<Json>
+          body: string
+          created_at?: string
+          id?: string
+          plan_changes?: NonNullable<Json>
+          role: string
+          support?: string | null
+          user_id: string
+        }
+        Update: {
+          applied?: NonNullable<Json>
+          body?: string
+          created_at?: string
+          id?: string
+          plan_changes?: NonNullable<Json>
+          role?: string
+          support?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       consents: {
         Row: {
@@ -1546,6 +1605,7 @@ export type Database = {
           id: string
           kind: string
           leased_until: string | null
+          local_test: boolean
           payload: NonNullable<Json>
           reason: string | null
           send_after: string | null
@@ -1559,6 +1619,7 @@ export type Database = {
           id?: string
           kind: string
           leased_until?: string | null
+          local_test?: boolean
           payload?: NonNullable<Json>
           reason?: string | null
           send_after?: string | null
@@ -1571,6 +1632,7 @@ export type Database = {
           id?: string
           kind?: string
           leased_until?: string | null
+          local_test?: boolean
           payload?: NonNullable<Json>
           reason?: string | null
           send_after?: string | null
@@ -3360,6 +3422,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      claim_ai_use: {
+        Args: {
+          p_cap: number
+          p_kind: string
+          p_per_minute: number
+          p_user: string
+        }
+        Returns: Json
+      }
       group_by_code: {
         Args: { code: string }
         Returns: {
@@ -3588,13 +3659,14 @@ export type Database = {
       open_direct_chat: { Args: { friend: string }; Returns: string }
       push_apply: { Args: { decisions: Json }; Returns: number }
       push_lease: {
-        Args: { n: number; only_users?: string[] }
+        Args: { n: number; test_rows?: boolean }
         Returns: {
           created_at: string
           decided_at: string | null
           id: string
           kind: string
           leased_until: string | null
+          local_test: boolean
           payload: NonNullable<Json>
           reason: string | null
           send_after: string | null
@@ -3609,7 +3681,7 @@ export type Database = {
         }
       }
       push_receipts_due: {
-        Args: { n: number; older_than?: string; only_users?: string[] }
+        Args: { n: number; older_than?: string; test_rows?: boolean }
         Returns: {
           attempts: number
           id: string
@@ -3635,7 +3707,7 @@ export type Database = {
         Returns: undefined
       }
       push_take: {
-        Args: { n: number; only_users?: string[] }
+        Args: { n: number; test_rows?: boolean }
         Returns: {
           attempts: number
           body: string
@@ -3830,6 +3902,7 @@ export type Database = {
         | "health_data"
         | "marketing"
         | "analytics"
+        | "ai_coach"
       custom_exercise_kind:
         | "weight_reps"
         | "bodyweight"
@@ -4077,6 +4150,7 @@ export const Constants = {
         "health_data",
         "marketing",
         "analytics",
+        "ai_coach",
       ],
       custom_exercise_kind: [
         "weight_reps",

@@ -1,6 +1,7 @@
 // Live check of the push sender (supabase/functions/push-send/drain.ts) against the real database and a fake Expo
-// push service on this machine. It drains only its own test members' pushes (onlyUsers), so nobody else's queue is
-// touched, then checks the deployed function refuses anyone without the cron's secret. Run by test:functions.
+// push service on this machine. Every row it queues carries local_test, and it drains only those rows (testRows), so
+// nobody else's pushes are touched and the every-minute cron never takes its rows. It then checks the deployed
+// function refuses anyone without the cron's secret. Run by test:functions.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { drain } from "../../../supabase/functions/push-send/drain";
@@ -46,7 +47,7 @@ export async function pushSendChecks(url: string, publishable: string, admin: Su
   async function member(label: string, born: string) {
     const email = `push-${label}-${run}@example.com`;
     const password = `Push-${run}-${crypto.randomUUID()}`;
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { ...TEST_DATA, push_local: true }, user_metadata: { first_name: label, date_of_birth: born } });
+    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: TEST_DATA, user_metadata: { first_name: label, date_of_birth: born } });
     if (error) throw error;
     users.push(data.user.id);
     const client = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -55,7 +56,7 @@ export async function pushSendChecks(url: string, publishable: string, admin: Su
     return { id: data.user.id, client };
   }
   const queue = (user_id: string, kind: string, payload: Record<string, unknown>, created_at?: string) =>
-    admin.from("notification_queue").insert({ user_id, kind, payload, ...(created_at ? { created_at } : {}) }).select("id").single().then((r) => r.data!.id as string);
+    admin.from("notification_queue").insert({ user_id, kind, payload, local_test: true, ...(created_at ? { created_at } : {}) }).select("id").single().then((r) => r.data!.id as string);
   const stateOf = async (id: string) => (await admin.from("notification_queue").select("state, reason, send_after").eq("id", id).single()).data as { state: string; reason: string | null; send_after: string | null };
 
   try {
@@ -65,7 +66,6 @@ export async function pushSendChecks(url: string, publishable: string, admin: Su
     const quiet = await member("Quinn", "1990-01-01");
     const friend = await member("Sam", "1990-01-01");
     const blocker = await member("Bea", "1990-01-01");
-    const only = [adult.id, minor.id, quiet.id];
 
     // Quiet hours: off for Ada and Min so the time of day can't matter; on now for Quinn.
     const london = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(new Date());
@@ -107,10 +107,12 @@ export async function pushSendChecks(url: string, publishable: string, admin: Su
       minorLeague: await queue(minor.id, "league_result", { outcome: "promoted", tier: "Silver", rank: 2 }),
       held: await queue(quiet.id, "league_result", { outcome: "stayed", tier: "Bronze" }),
     };
-    const test = await adult.client.rpc("send_test_push");
+    // The app's button: Bea has no phone, so the cron drops her test push and nothing goes to Expo.
+    const test = await blocker.client.rpc("send_test_push");
     check("push: a member can queue a test push to themselves", test.error === null, test.error?.message);
+    await queue(adult.id, "test", {});
 
-    const first = await drain(admin, { expoUrl, onlyUsers: only, receiptsAfter: "0 seconds" });
+    const first = await drain(admin as unknown as Parameters<typeof drain>[0], { expoUrl, testRows: true, receiptsAfter: "0 seconds" });
     const toAda = sent.filter((m) => m.to === tokens("ada"));
     check("push: sends what is due, to every phone", sent.length === 7 && toAda.length === 3, { sent: sent.length, report: first });
     const message = toAda.find((m) => m.data.kind === "message");
@@ -129,7 +131,7 @@ export async function pushSendChecks(url: string, publishable: string, admin: Su
 
     // A second run: receipts. Nothing is sent twice; the rate-limited one waits to go round again.
     const before = sent.length;
-    const second = await drain(admin, { expoUrl, onlyUsers: only, receiptsAfter: "0 seconds" });
+    const second = await drain(admin as unknown as Parameters<typeof drain>[0], { expoUrl, testRows: true, receiptsAfter: "0 seconds" });
     check("push: a second run sends nothing twice", sent.length === before, { sent: sent.length - before, report: second });
     const retry = (await admin.from("push_messages").select("state, next_attempt_at, attempts").eq("user_id", minor.id).single()).data;
     check("push: a rate-limited receipt is retried later, not now", retry?.state === "pending" && new Date(retry.next_attempt_at).getTime() > Date.now(), retry);

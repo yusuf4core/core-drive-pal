@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
   const given = req.headers.get("x-push-secret") ?? "";
   if (!secret || !same(given, secret)) return json({ error: "Not allowed." }, 401);
   try {
-    const report = await drain(adminClient(), { expoToken: Deno.env.get("EXPO_ACCESS_TOKEN") ?? null });
+    const report = await drain(adminClient() as unknown as Parameters<typeof drain>[0], { expoToken: Deno.env.get("EXPO_ACCESS_TOKEN") ?? null });
     return json(report);
   } catch (error) {
     console.error("push-send", error instanceof Error ? error.message : String(error));
