@@ -548,6 +548,24 @@ def rules(ck):
         planted("Knees stay put: knee drift (cm)", "knee", 0.2),
         slower_down,
     ]
+    R["overhead-cable-ext"] = [
+        every("Standing tall, no forward pitch: trunk", lambda x: A(x, "trunk"), -3, 6),
+        every("Upper arms up by the head (° forward of vertical)", sides(lambda x, s: math.degrees(math.atan2(
+            J(x, f"shoulder_{s}")[1] - J(x, f"elbow_{s}")[1], J(x, f"elbow_{s}")[2] - J(x, f"shoulder_{s}")[2]))), 0, 30),
+        every("Elbows tucked, not flared (cm outside the shoulder joint)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -12, 0),
+        moved("Elbows stay put (cm)", ["elbow_l", "elbow_r"], 4.0),
+        key("Arms straight overhead at the top, not locked: elbow", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 4, 15),
+        peak("Hands go behind the head: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 110, 145),
+        key("Hands behind the head at the bottom (cm behind the head joint)", "bottom", lambda x: X(x, "hands_behind_head_cm"), 0, 999),
+        every("Arms clear of the head (cm)", lambda x: X(x, "arm_head_cm"), 0.5, 999),
+        every("Hands closed on the rope (cm gap, palm and fingers)", lambda x: X(x, "hand_rope_cm"), -0.8, 1.0),
+        every("Rope and cable clear of the head and body (cm)", lambda x: X(x, "rope_body_cm"), 0.5, 999),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
     R["dead-bug"] = [
         key("Table-top: knees at right angles", "table-top", sides(knee), 80, 100),
         key("Table-top: knees over the hips (cm)", "table-top", sides(over_hip), -6, 6),

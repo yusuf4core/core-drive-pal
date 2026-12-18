@@ -29,7 +29,7 @@ const NOTES: Record<string, string> = {
 const BASE: Record<string, string> = {
   bench: "bench-press", press: "overhead-press", pushup: "push-up", row: "barbell-row", pulldown: "lat-pulldown",
   pullup: "pull-up", curl: "dumbbell-curl", squat: "back-squat", hinge: "romanian-deadlift", lunge: "forward-lunge",
-  plank: "plank", crunch: "cable-crunch",
+  plank: "plank", crunch: "cable-crunch", tricep: "overhead-cable-ext",
 };
 const MODELLED = new Set(["barbell", "dumbbell", "bodyweight", "cable"]);
 
