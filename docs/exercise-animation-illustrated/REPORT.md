@@ -95,3 +95,9 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
 - barbell-curl, reverse-curl, barbell-shrug: blocked, rule query on load over the midfoot for a bar held in front of the thighs (see table). Not attempted: any pose that passes would have the lifter lean back.
 - Re-review (a new agent, same rules): db-chest-fly MINOR (done); curtsy-lunge FAIL again. A third attempt (rear foot 2.4 hip widths across) hid the rear leg behind the front one, so it was reverted and the exercise is recorded as blocked (see table).
 - seated-dumbbell-press: the bottom had the elbows tucked down with the hands by the ears (elbow 25 to 30, shoulder 35 to 39, against 70 to 105 and 70 to 100). The handles now sit 24 cm above the shoulder joints (was 14), 2.45 (male) and 2.7 (female) shoulder-joint widths apart. That puts the elbows at shoulder height, bent about a right angle. 3 attempts; passes.
+- Contact sheets regenerated after all fixes (`out/stills/sheets/library-1.png` to `library-8.png`), and I looked at all eight again. The red marks match the table. One new visual note: in the hanging leg raise start the feet hang only just above the post's base plate, which is why the review read them as standing (it is already blocked on the elbow symmetry query). Hanging the bar higher would fix it.
+
+## Where the run stopped
+
+- Stopped with 16 exercises not finished (their checks still fail, none attempted three times yet), because this session's working context ran out. They are listed in the table as "failing", with the exact measures that fail. In plan order the next ones are face-pull (end elbow and shoulder), push-up (end elbow and shoulder) and door-frame-row.
+- Nothing was merged, deployed or migrated. Nothing in apps/site, supabase/ or native config was touched. No paid service was used.
