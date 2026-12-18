@@ -70,7 +70,8 @@
   "single-leg-db-calf-raise": "single-leg-db-calf-raise",
   "table-row": "table-row",
   "db-overhead-tricep": "db-overhead-tricep",
-  "single-leg-rdl": "single-leg-rdl"
+  "single-leg-rdl": "single-leg-rdl",
+  "rear-delt-fly": "rear-delt-fly"
  },
  "back-squat": {
   "gluteal": 1,
@@ -325,5 +326,9 @@
   "hamstring": 1,
   "abs": 0.5,
   "calves": 0.5
+ },
+ "rear-delt-fly": {
+  "back-deltoids": 1,
+  "upper-back": 1
  }
 }

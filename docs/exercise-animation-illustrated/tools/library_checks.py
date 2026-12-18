@@ -924,6 +924,28 @@ def rules(ck):
         every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
         slower_down,
     ]
+    # Written 18 December 2026 from Sweat and BarBend: hinged at the hips, back flat and still, knees a little bent,
+    # palms facing each other with the arms hanging, raised out to the sides with a slight elbow bend until the arms
+    # are level with the floor, lowered slowly; no shrugging, no swinging.
+    R["rear-delt-fly"] = [
+        every("Hinged, trunk near parallel to the floor (° from upright)", lambda x: A(x, "trunk"), 60, 90),
+        spread("No swinging: trunk does not move", lambda x: A(x, "trunk"), 3),
+        every("Knees a little bent", sides(lambda x, s: A(x, f"knee_{s}")), 10, 35),
+        key("Arms hang under the shoulders at the bottom (° out from hanging)", "bottom", arm_out, -5, 15),
+        key("Arms level with the floor at the top (° out from hanging, 90 is level)", "top", arm_out, 80, 100),
+        every("Elbows a little bent", sides(lambda x, s: A(x, f"elbow_{s}")), 3, 20),
+        every("Arms rise out to the sides: wrists in line with the shoulders (cm in front)",
+              sides(lambda x, s: (J(x, f"shoulder_{s}")[1] - J(x, f"wrist_{s}")[1]) * 100), -6, 10),
+        key("Palms face each other at the bottom: handles level (° of tilt)", "bottom", lambda x: X(x, "handle_tilt_deg"), 0, 6),
+        every("Handles point front to back (° off, seen from above)", lambda x: X(x, "handle_yaw_deg"), 0, 15),
+        every("Wrists neutral, from the front (° of bend between hand and forearm)", wrist_bend_front, 0, 10),
+        moved("No shrugging: shoulder joints move little (cm)", ["shoulder_l", "shoulder_r"], 3.0),
+        every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbells clear the body (cm)", lambda x: X(x, "db_body_cm"), 1.0, 999),
+        *feet,
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        slower_down,
+    ]
     # Hammer curl: the dumbbell curl's rules, and the palms face each other all the way.
     R["hammer-curl"] = R["dumbbell-curl"] + [
         every("Palms face each other (° from facing straight inwards)", lambda x: X(x, "palm_in_deg"), 0, 20),

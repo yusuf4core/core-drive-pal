@@ -4553,7 +4553,7 @@ def make_barbell_shrug(c):
     return make_barbell_curl(c, shrug=22.0)
 
 
-def make_front_raise(c, lateral=False):
+def make_front_raise(c, lateral=False, hinge=False):
     """Dumbbell front raise (ACE): from in front of the thighs, palms towards them, to arms level with the shoulders,
     elbows a little bent. Past 60 degrees the hands turn out a little, so each dumbbell's inner end comes up.
     lateral: ACE's lateral raise. The same arm, turned a quarter turn about the upright line through the shoulder:
@@ -4569,6 +4569,12 @@ def make_front_raise(c, lateral=False):
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     go = p.grip_out(r)
     TOP, BEND, TURN, DEPRESS = 90.0, 170.0, 20.0, 2.0
+    # hinge: the bent-over reverse fly (Sweat, BarBend). Hinged at the hips, back flat, knees a little bent; the
+    # same arm path in the room, out to the sides until the arms are level with the floor, palms facing each other
+    # at the bottom. No turning of the hands at the top.
+    LEAN, KNEE, ANKLE = 72.0, 25.0, -5.0
+    if hinge:
+        TURN = 0.0
     d_arm = straight_reach(c, BEND)
     grip_x = max(B.shoulder.x, reach_in + 0.015)
     st = {"low": 0.0}
@@ -4576,8 +4582,12 @@ def make_front_raise(c, lateral=False):
 
     def body(u=0.0):
         P.reset()
-        hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
-        p.trunk_pose(P, B, hc, 0.0, neck=0.0)
+        if hinge:
+            hc = p.sagittal_hip(B, al, KNEE, ANKLE, toe_out)
+            p.trunk_pose(P, B, hc, LEAN, neck=-0.15 * LEAN, head=-0.05 * LEAN)
+        else:
+            hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
+            p.trunk_pose(P, B, hc, 0.0, neck=0.0)
         # Shoulder blades down and back throughout (ACE): the collarbones stay on their rest line, a touch lower as
         # the arms rise. The shoulder rhythm would shrug them 4 to 6 cm.
         depress_shoulders(P, DEPRESS * smoothstep(u, 0.1, 0.9))
@@ -4664,6 +4674,10 @@ def make_front_raise(c, lateral=False):
 
 def make_lateral_raise(c):
     return make_front_raise(c, lateral=True)
+
+
+def make_rear_delt_fly(c):
+    return make_front_raise(c, lateral=True, hinge=True)
 
 
 def make_seated_dumbbell_press(c):
@@ -5872,6 +5886,12 @@ EXERCISES.update({
         "steps": [("raise", 1.4, "concentric", 1.0), ("top", 0.4, "hold", 1.0), ("lower", 3.0, "eccentric", 0.0),
                   ("hang", 0.4, "hold", 0.0)],
         "camera": (52, 8, 4.75, 50), "target": (0, -0.14, 1.22), "poster": 0.3,
+    },
+    "rear-delt-fly": {
+        "make": make_rear_delt_fly,
+        "steps": [("raise", 1.2, "concentric", 1.0), ("top", 0.4, "hold", 1.0), ("lower", 2.0, "eccentric", 0.0),
+                  ("bottom", 0.3, "hold", 0.0)],
+        "camera": (40, 12, 4.4, 50), "target": (0, -0.2, 0.9), "poster": 0.4,
     },
     "lateral-raise": {
         "make": make_lateral_raise,
