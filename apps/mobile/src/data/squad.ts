@@ -15,6 +15,7 @@ import { db } from "@/lib/supabase";
 import { useSettings } from "./progress";
 import { queryKeys } from "./queries";
 import { track } from "@/lib/analytics";
+import { askForPush } from "@/lib/push";
 
 const useUid = () => useAuth().session?.user.id ?? null;
 const PAGE = 20;
@@ -69,7 +70,15 @@ export function useFriendActions() {
   const refresh = () => client.invalidateQueries({ queryKey: keys.all(uid) });
   return {
     ask: useMutation({ mutationFn: (id: string) => sendFriendRequest(db, id), onSettled: refresh }),
-    accept: useMutation({ mutationFn: (id: string) => acceptFriendRequest(db, id), onSuccess: () => void track("invite_accepted"), onSettled: refresh }),
+    accept: useMutation({
+      mutationFn: (id: string) => acceptFriendRequest(db, id),
+      onSuccess: () => {
+        track("invite_accepted");
+        // A new friend is when pushes start to matter: ask, after the primer, if the phone has not been asked yet.
+        void askForPush();
+      },
+      onSettled: refresh,
+    }),
     remove: useMutation({ mutationFn: (id: string) => removeFriend(db, id), onSettled: refresh }),
     nudge: useMutation({ mutationFn: (id: string) => nudgeFriend(db, id), onSettled: refresh }),
     block: useMutation({ mutationFn: (id: string) => blockMember(db, id), onSettled: refresh }),

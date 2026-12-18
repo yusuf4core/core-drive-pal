@@ -1,12 +1,12 @@
 // The words of each push notification, in the member's language. notification_queue holds a kind and its data, never
-// text, so the sender (not built yet: CLAUDE.md TODO) writes each one in the language saved on the receiver's account
+// text, so the sender (the push-send edge function) writes each one in the language saved on the receiver's account
 // (settings.language) at the moment it sends. Names come from the sender's lookups: first names and group names.
 // Pure. Imports use explicit .ts paths so the edge functions can bundle it.
 import { translate, translatorFor, type LanguageCode } from "./i18n.ts";
 import { pushText as oneOnOnePushText, type OneOnOnePush, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 
 export type PushKind =
-  | "friend_request" | "friend_accepted" | "nudge" | "comment" | "league_result" | "group_invite" | "group_joined" | "group_leader" | "message" | "challenge" | "warning";
+  | "friend_request" | "friend_accepted" | "nudge" | "comment" | "league_result" | "group_invite" | "group_joined" | "group_leader" | "message" | "challenge" | "warning" | "offer" | "test";
 
 /** What the sender looked up for the payload's ids. */
 export type PushNames = { from?: string | null; group?: string | null };
@@ -26,14 +26,16 @@ export function pushText(kind: PushKind, payload: Record<string, unknown>, names
     return oneOnOnePushText(payload["type"] as OneOnOnePush, {
       from: names.from ?? translate(lang, "common:people.aFriend"),
       metric: String(payload["metric"] ?? "cores") as OneOnOneMetric,
-      outcome: payload["outcome"] as OneOnOneOutcome | undefined,
+      ...(typeof payload["outcome"] === "string" ? { outcome: payload["outcome"] as OneOnOneOutcome } : {}),
       mine: Number(payload["mine"]) || 0,
       theirs: Number(payload["theirs"]) || 0,
     }, translatorFor(lang));
   }
   if (kind === "nudge" && typeof payload["type"] === "string" && NUDGE_TYPES.has(payload["type"])) return both(payload["type"]);
   if (kind === "league_result") {
-    const outcome = typeof payload["outcome"] === "string" && OUTCOMES.has(payload["outcome"]) ? payload["outcome"] : "stayed";
+    // The league job writes "demoted"; the words call it relegated.
+    const raw = payload["outcome"] === "demoted" ? "relegated" : payload["outcome"];
+    const outcome = typeof raw === "string" && OUTCOMES.has(raw) ? raw : "stayed";
     const tier = typeof payload["tier"] === "string" ? translate(lang, `game:tiers.${payload["tier"].toLowerCase()}`) : "";
     return both(`leagueResult.${outcome}`, { tier, count: Number(payload["rank"]) || 0 });
   }

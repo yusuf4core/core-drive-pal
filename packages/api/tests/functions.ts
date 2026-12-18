@@ -1,8 +1,9 @@
 // Live check of the deployed edge functions. Creates two users, exercises username-check, export-data and
-// delete-account, and removes everything it made. Usage: bun packages/api/tests/functions.ts
+// delete-account, runs the push sender against a fake Expo, and removes everything it made. Usage: bun packages/api/tests/functions.ts
 import { createClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
 import { promisePlayFair } from "../src/play-fair";
+import { pushSendChecks } from "./push-send";
 
 const url = process.env["SUPABASE_URL"]!;
 const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -127,6 +128,9 @@ async function main() {
   const conn = await b.client.functions.invoke("connections", { body: { action: "status" } });
   const google = (conn.data as { providers?: Array<{ provider: string; available: boolean }> } | null)?.providers?.find((p) => p.provider === "google_health");
   check("connections: Google Health is available (GOOGLE_HEALTH_CLIENT_SECRET set)", google?.available === true, google ?? conn.error?.message);
+
+  // push-send: the sender against a fake Expo on this machine, with its own members (push-send.ts).
+  await pushSendChecks(url, publishable, admin, check);
 }
 
 let crashed = false;
