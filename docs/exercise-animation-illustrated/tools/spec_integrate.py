@@ -30,6 +30,17 @@ CHANGES = {
                                    "so the two stills are swapped."),
     "sliding-leg-curl": ("swap", "The clip starts curled in; the spec's start (legs straight) is the clip's end hold, so "
                                  "the two stills are swapped."),
+    "db-chest-fly": ({"camera": {"view": "from the feet, raised", "azimuth": 0, "elevation": 35,
+                                 "why": "Both arms open to the sides in view. From the spec's raised side camera the far "
+                                        "arm projected up and the near one below the bench: the independent review "
+                                        "read it as one arm up and one hanging (FAIL)."}},
+                     "Camera moved to the feet end, raised 35 degrees, after the independent review (FAIL)."),
+    "trap-bar-deadlift": ({"camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 10,
+                                      "why": "From the pure side the near plate hid both legs at the start: the "
+                                             "independent review saw no legs (FAIL). Turned 40 degrees so the legs "
+                                             "show past the plate; hip and trunk angles still read."}},
+                          "Camera turned to a front three-quarter after the independent review (FAIL: legs hidden "
+                          "behind the plate)."),
     "sissy-squat": ({"symmetric": "legs"}, "One hand holds the support, so only the legs are checked as a pair."),
 }
 

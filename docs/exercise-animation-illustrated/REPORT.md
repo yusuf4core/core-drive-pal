@@ -78,3 +78,13 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
 ## Rendering
 
 - All 74 clips rendered: male and female, light and dark, start and end, 592 stills. 1024 px PNG at most 33 KB (mean 20), 512 px WebP at most 29 KB (mean 14). Contact sheets `out/stills/sheets/library-1.png` to `library-8.png`, ten exercises each, start and end with the measured angles; I looked at every one.
+
+## After the reviews
+
+- db-chest-fly (review FAIL: from the raised side camera one arm read as up and one as hanging). The camera is now at the feet end, raised 35 degrees, so both arms open in view. The elbow bend went from 18 to 24 degrees, giving an end elbow of 167 against 140 to 165. Passes.
+- trap-bar-deadlift (review FAIL: legs hidden behind the plate). The camera is now a front three-quarter, and the legs show. The start pose is blocked after 2 attempts: see the table. With straight arms to low handles, this rig's arms are about 12 cm too short for the spec's hip and trunk ranges.
+- leg-curl and leg-extension: the seat back is reclined 5 degrees (spec trunk -20 to 0, it measured just over 0). Both pass.
+- pike-push-up: start hip target 60 to 64 (it measured 59). Passes.
+- db-pullover: arms start straight up (A0 -6 to 0). Start shoulder was 77 to 79 against 80 to 100. Passes.
+- reverse-lunge: trunk lean 6 to 3, so the working hip opens from 74 to 75 or more. Passes.
+- close-grip-bench: 3 attempts. In the end the grip is 1.2 shoulder-joint widths and the bar touches 30 cm below the shoulder joints (lower sternum, as the review asked), with the elbows a little more out to the side. End elbow was 41 to 50, now 55 or more. Passes.

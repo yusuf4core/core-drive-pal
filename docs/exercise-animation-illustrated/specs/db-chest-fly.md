@@ -39,16 +39,67 @@ High for posture, elbow bend and depth (ACE, PMC, Sussex agree). Medium for the 
 
 ```pose-rules
 {
-  "camera": {"view": "side, raised", "azimuth": 90, "elevation": 35, "why": "Raised side view shows both arms, the depth of the dumbbells against the bench and the fixed elbow bend."},
+  "camera": {
+    "view": "from the feet, raised",
+    "azimuth": 0,
+    "elevation": 35,
+    "why": "Both arms open to the sides in view. From the spec's raised side camera the far arm projected up and the near one below the bench: the independent review read it as one arm up and one hanging (FAIL)."
+  },
   "symmetric": true,
   "middle": false,
-  "muscles": ["pectorals", "anterior deltoid"],
-  "start": {"trunk": [-95, -85], "knee": [70, 110], "elbow": [150, 175], "shoulder": [75, 100], "spine": "neutral"},
-  "end": {"trunk": [-95, -85], "knee": [70, 110], "elbow": [140, 165], "shoulder": [60, 100], "spine": "neutral"},
+  "muscles": [
+    "pectorals",
+    "anterior deltoid"
+  ],
+  "start": {
+    "trunk": [
+      -95,
+      -85
+    ],
+    "knee": [
+      70,
+      110
+    ],
+    "elbow": [
+      150,
+      175
+    ],
+    "shoulder": [
+      75,
+      100
+    ],
+    "spine": "neutral"
+  },
+  "end": {
+    "trunk": [
+      -95,
+      -85
+    ],
+    "knee": [
+      70,
+      110
+    ],
+    "elbow": [
+      140,
+      165
+    ],
+    "shoulder": [
+      60,
+      100
+    ],
+    "spine": "neutral"
+  },
   "confidence": "high",
-  "coach_to_check": ["shoulder angle is about 90 in both frames: the checker needs another test (arms vertical versus out to the sides, dumbbells level with the chest) to tell start from end", "start elbow [150, 175]: 'slight bend', not measured"]
+  "coach_to_check": [
+    "shoulder angle is about 90 in both frames: the checker needs another test (arms vertical versus out to the sides, dumbbells level with the chest) to tell start from end",
+    "start elbow [150, 175]: 'slight bend', not measured"
+  ]
 }
 ```
+
+## Integration notes
+
+- Camera moved to the feet end, raised 35 degrees, after the independent review (FAIL).
 
 ## Independent review
 

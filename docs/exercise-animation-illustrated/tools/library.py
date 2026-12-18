@@ -3637,7 +3637,7 @@ def make_pike_push_up(c):
     press back to straight without locking. The trunk keeps its angle: the hips travel forward and down with it."""
     P, B = c.P, c.B
     hand_frames(c)
-    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 60.0, 70.0, 5.0, 0.03
+    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 64.0, 70.0, 5.0, 0.03
     hand_x = B.shoulder.x * 1.25
     hx = {"l": hand_x, "r": hand_x}
     balls, pitch = even_toes(c, B.hip.x * 1.1, PITCH, theta=45.0)
@@ -4454,7 +4454,7 @@ def make_curtsy_lunge(c, reverse=False):
     fx = B.hip.x * 1.1
     KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.15
     if reverse:
-        KNEE, ACROSS, ANKLE = 88.0, -1.0, 8.0  # the back foot in its own lane; the front shin near upright (Sweat)
+        KNEE, ACROSS, ANKLE, LEAN = 88.0, -1.0, 8.0, 3.0  # the back foot in its own lane; the front shin near upright (Sweat); trunk near upright
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r0 = Vector((-fx, 0, c.ankle_z["r"]))
     L = {s: leg_len(P, s, 178.5) for s in "lr"}
@@ -5245,7 +5245,7 @@ def bench_pullover(c, trunk, H, padw):
     with the elbows slightly bent. The arms swing back about the shoulders, the bend unchanged, until the upper arms
     are close to in line with the trunk behind the head, then pull back over the chest. The hips stay down."""
     P, B = c.P, c.B
-    BEND, A0, A1, WRIST_DOWN = 12.0, -6.0, 85.0, 0.085  # palms low on the top end, the fingers up its sides
+    BEND, A0, A1, WRIST_DOWN = 12.0, 0.0, 85.0, 0.085  # palms low on the top end, the fingers up its sides
     r = 0.015
     c.props["db"], reach_in = make_dumbbell("db", r, c.female)
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
@@ -5691,6 +5691,9 @@ def make_leg_extension(c):
     return seated_leg_machine(c, curl=False)
 
 
+SEAT_RECLINE = -5.0   # seat back reclined a little (spec trunk -20 to 0)
+
+
 def make_seated_leg_curl(c):
     """Seated leg curl (StrengthLog, NASM, REP Fitness): the knees in line with the machine's pivot (StrengthLog, REP),
     the back pressed against the back pad (all), the lower pad on the backs of the legs just above the ankles (NASM,
@@ -5716,7 +5719,7 @@ def seated_leg_machine(c, curl):
 
     def body(k):
         P.reset()
-        p.trunk_pose(P, B, Vector((0, 0, hip_z)), 0.0, neck=0.0)
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), SEAT_RECLINE, neck=-SEAT_RECLINE)
         for side in "lr":
             hip = P.head(f"thigh_{side}")
             knee = hip + Vector((0, -l1, 0))
@@ -5848,7 +5851,7 @@ def make_db_chest_fly(c):
 
 def bench_fly(c, trunk, H, padw):
     P, B = c.P, c.B
-    BEND, FEET = 18.0, 8.0          # elbow bend; the upper arms angled this far towards the feet
+    BEND, FEET = 24.0, 8.0          # elbow bend; the upper arms angled this far towards the feet
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     for sd in "lr":
@@ -8077,7 +8080,7 @@ def make_close_grip_bench(c):
     # The elbows point a little out from straight down the body, so the upper arms pass the edge of the pad instead
     # of through it. The lockout is 8 degrees short of straight: from 5, the first 2 mm of the bar's way down bent
     # the elbows 6 degrees in one frame (a nearly straight arm folds fast), which the joint-jump rule caught.
-    return make_bench_press(c, grip=1.0, touch=0.22, pole=(0.14, -0.8, -1), lock=8.0)
+    return make_bench_press(c, grip=1.2, touch=0.30, pole=(0.35, -0.7, -1), lock=8.0)
 
 
 def make_lying_triceps_extension(c):

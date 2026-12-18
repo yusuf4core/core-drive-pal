@@ -47,18 +47,84 @@ Medium for lockout, stance, grip and faults (well sourced). Low for the start jo
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Start hip height, trunk angle, flat back and the vertical handle path over midfoot read from the side."},
+  "camera": {
+    "view": "front three-quarter",
+    "azimuth": 50,
+    "elevation": 10,
+    "why": "From the pure side the near plate hid both legs at the start: the independent review saw no legs (FAIL). Turned 40 degrees so the legs show past the plate; hip and trunk angles still read."
+  },
   "symmetric": true,
   "middle": false,
-  "muscles": ["quadriceps", "glutes", "hamstrings"],
-  "start": {"knee": [75, 115], "hip": [55, 95], "trunk": [30, 55], "ankle": [10, 25], "spine": "neutral",
-            "elbow": [170, 180], "load_fwd_cm": [-5, 5]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "elbow": [170, 180], "load_fwd_cm": [-5, 5]},
+  "muscles": [
+    "quadriceps",
+    "glutes",
+    "hamstrings"
+  ],
+  "start": {
+    "knee": [
+      75,
+      115
+    ],
+    "hip": [
+      55,
+      95
+    ],
+    "trunk": [
+      30,
+      55
+    ],
+    "ankle": [
+      10,
+      25
+    ],
+    "spine": "neutral",
+    "elbow": [
+      170,
+      180
+    ],
+    "load_fwd_cm": [
+      -5,
+      5
+    ]
+  },
+  "end": {
+    "standing": true,
+    "knee": [
+      170,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "elbow": [
+      170,
+      180
+    ],
+    "load_fwd_cm": [
+      -5,
+      5
+    ]
+  },
   "confidence": "medium",
-  "coach_to_check": ["start knee 75 to 115", "start hip 55 to 95", "start trunk 30 to 55", "start ankle 10 to 25", "all start angles derived, not measured for the trap bar"]
+  "coach_to_check": [
+    "start knee 75 to 115",
+    "start hip 55 to 95",
+    "start trunk 30 to 55",
+    "start ankle 10 to 25",
+    "all start angles derived, not measured for the trap bar"
+  ]
 }
 ```
+
+## Integration notes
+
+- Camera turned to a front three-quarter after the independent review (FAIL: legs hidden behind the plate).
 
 ## Independent review
 
