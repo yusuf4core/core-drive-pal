@@ -6386,6 +6386,127 @@ def make_cable_seated_row(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Bench dip
+
+BENCH_DIP_STEPS = [("lower", 1.8, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.2, "concentric", 0.0),
+                   ("top", 0.4, "hold", 0.0)]
+
+
+def make_bench_dip(c):
+    """Bench dip (StrengthLog, NASM, ATHLEAN-X): back to a sturdy bench, hands on its edge about shoulder width
+    (StrengthLog; ATHLEAN-X: a little wider than the hips), fingers forward, legs out in front with the heels on the
+    floor (StrengthLog, NASM). Lower with control (all three) until the elbows reach about 90 degrees, the upper arms
+    about parallel to the floor (NASM, ATHLEAN-X), the elbows pointing straight back, not flared (both), shoulder
+    blades down and back, no shrugging (both), the torso upright with little forward lean (NASM). Press back up to
+    straight arms without locking the elbows (NASM)."""
+    P, B = c.P, c.B
+    k = B.height / 1.80
+    hand_frames(c)
+    H = 0.45 * k                     # bench top
+    E = 0.0                          # the bench's front edge (it lies behind the body, +y)
+    TOP_BEND, LOW_BEND = 8.0, 90.0
+    LEAN_TOP, LEAN_LOW = 2.0, 3.0
+    PITCH = 30.0                     # feet: toes up off the floor, on the heels
+    hand_x = B.shoulder.x * 1.0
+    wz = {s: H + c.palm[s][2] + 0.003 for s in "lr"}
+    st = {"hy": -0.25, "wy": 0.11, "dr": 0.0, "ank_y": -1.0, "ank_z": 0.1}
+
+    def trunk(hz, lean):
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, st["hy"], hz)), lean, neck=-0.3 * lean, head=0.0)
+        depress_shoulders(P, 4.0)    # shoulder blades down and back: no shrug as the arms go back
+
+    def arms():
+        for side, sx in (("l", 1), ("r", -1)):
+            w = Vector((sx * hand_x, E + st["wy"] + (st["dr"] if side == "r" else 0.0), wz[side]))
+            p.arm_ik(P, side, w, Vector((sx * 0.15, 1.0, 0.0)))
+            flat_hand(c, side, yaw_out=4.0, floor=H)
+
+    def legs():
+        for side, sx in (("l", 1), ("r", -1)):
+            ank = Vector((sx * B.hip.x * 1.1, st["ank_y"], st["ank_z"]))
+            p.leg_ik(P, side, ank, Vector((0, -0.2, 1.0)))
+            P.set(f"foot_{side}", p.rot_x(-PITCH) @ P.rest[f"foot_{side}"].to_3x3(), head=ank)
+
+    def body(hz, lean):
+        trunk(hz, lean)
+        arms()
+        legs()
+
+    def bend_at(hz, lean, side="l"):
+        trunk(hz, lean)
+        arms()
+        return elbow_flex(P, side)
+
+    def solve(bend, lean):
+        """Hip height for this elbow bend on the left; the right hand moves a few mm along the bench to match."""
+        hz = p.bisect(lambda z: bend_at(z, lean) - bend, H + 0.35, H - 0.45, iters=20)
+        f = lambda d: (st.__setitem__("dr", d), bend_at(hz, lean, "r") - bend)[1]
+        st["dr"] = p.bisect(f, -0.02, 0.02, iters=14) if f(-0.02) * f(0.02) < 0 else 0.0
+        body(hz, lean)
+        return hz
+
+    # Feet: the ankle height that rests the heels on the floor, toes up.
+    P.reset()
+    legs()
+    pts, cats, kinds = points(c)
+    st["ank_z"] -= float(pts[kinds == "shoes", 2].min()) - 0.001
+    # Hips: as close to the bench as leaves the back and buttocks 3 cm in front of its edge at the bottom.
+    for _ in range(4):
+        settle(c, lambda: solve(LOW_BEND, LEAN_LOW))
+        pts, cats, kinds = points(c)
+        near = np.isin(cats, ["trunk", "leg"]) & (pts[:, 2] < H + 0.02) & (kinds != "shoes")
+        st["hy"] -= float(pts[near, 1].max()) - (E - 0.03)
+    hz_low = settle(c, lambda: solve(LOW_BEND, LEAN_LOW))
+    hz_top = settle(c, lambda: solve(TOP_BEND, LEAN_TOP))
+    # Heels: where the legs, nearly straight at the top (knees 12 degrees), reach the floor.
+    d = leg_len(P, "l", 175.0)
+    hip_l = P.head("thigh_l")
+    st["ank_y"] = hip_l.y - math.sqrt(max(d * d - (hip_l.z - st["ank_z"]) ** 2, 0.01))
+    for _ in range(2):   # the shoes bend with the legs: rest the heels on the floor in the pose itself
+        settle(c, lambda: solve(TOP_BEND, LEAN_TOP))
+        pts, cats, kinds = points(c)
+        st["ank_z"] -= float(pts[kinds == "shoes", 2].min()) - 0.002
+    print("BENCHDIP hips %.3f to %.3f (bench %.3f), %.3f in front of the edge; heels %.2f in front; wrists %.3f behind"
+          % (hz_top, hz_low, H, -st["hy"], -st["ank_y"], st["wy"]))
+
+    box("dip_pad", (1.10, 0.32, 0.07), (0, E + 0.16, H - 0.035), "pad")
+    box("dip_beam", (0.90, 0.06, 0.05), (0, E + 0.16, H - 0.095), "frame")
+    for i, sx in enumerate((1, -1)):
+        box(f"dip_post{i}", (0.06, 0.06, H - 0.12), (sx * 0.42, E + 0.16, (H - 0.12) / 2 + 0.03), "frame")
+        box(f"dip_foot{i}", (0.07, 0.40, 0.03), (sx * 0.42, E + 0.16, 0.015), "frame")
+
+    def pose(u, f=None):
+        t = smoothstep(u, 0.0, 1.0)
+        bend = lerp(TOP_BEND, LOW_BEND, t)
+        solve(bend, lerp(LEAN_TOP, LEAN_LOW, t))
+        return {}
+
+    def extra(info, pts, cats, kinds):
+        mw, pb = B.rig.matrix_world, B.rig.pose.bones
+        J_ = lambda n: np.array(mw @ pb[n].head)
+        out = {}
+        ua = []
+        for s in "lr":
+            sh, el = J_(f"upperarm_{s}"), J_(f"lowerarm_{s}")
+            v = el - sh
+            ua.append(math.degrees(math.atan2(-v[2], math.hypot(v[0], v[1]))))
+        out["upper_arm_below_deg"] = min(ua)
+        out["elbow_out_cm"] = max(abs(J_(f"lowerarm_{s}")[0]) - abs(J_(f"upperarm_{s}")[0]) for s in "lr") * 100
+        near = np.isin(cats, ["trunk", "leg"]) & (pts[:, 2] < H + 0.02) & (kinds != "shoes")
+        out["back_bench_cm"] = (E - float(pts[near, 1].max())) * 100 if near.any() else 99.0
+        h = pts[(cats == "hand") & (pts[:, 1] > E)]
+        out["hands_pad_cm"] = (float(h[:, 2].min()) - H) * 100 if len(h) else 99.0
+        out["heels_floor_cm"] = float(pts[kinds == "shoes", 2].min()) * 100
+        out["seat_floor_cm"] = float(pts[np.isin(cats, ["trunk", "leg"]) & (kinds != "shoes"), 2].min()) * 100
+        neck = J_("neck_01")
+        out["shoulders_below_neck_cm"] = (neck[2] - (J_("upperarm_l")[2] + J_("upperarm_r")[2]) / 2) * 100
+        return out
+
+    return pose, extra, 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -8258,6 +8379,11 @@ EXERCISES.update({
         "make": make_chest_supported_row,
         "steps": CHEST_ROW_STEPS,
         "camera": (70, 10, 4.4, 50), "target": (0, -0.1, 0.7), "poster": 0.75,
+    },
+    "bench-dip": {
+        "make": make_bench_dip,
+        "steps": BENCH_DIP_STEPS,
+        "camera": (70, 10, 4.0, 50), "target": (0, -0.3, 0.5), "poster": 0.5,
     },
     "cable-seated-row": {
         "make": make_cable_seated_row,

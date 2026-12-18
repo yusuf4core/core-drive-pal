@@ -1348,6 +1348,36 @@ def rules(ck):
             return rule, d <= hi, ck.fmt(d), f"at most {hi}"
         return r
 
+    def spread(rule, f, hi):
+        """How far a measure moves over the whole clip."""
+        def r(fr, meta):
+            v = [f(x) for x in fr]
+            d = max(v) - min(v)
+            return rule, d <= hi, ck.fmt(d), f"at most {hi}"
+        return r
+
+    # Written 18 December 2026 from StrengthLog, NASM and ATHLEAN-X: back to the bench, hands on its edge, legs out
+    # on the heels; lower with control to about 90 degrees at the elbows, upper arms about parallel, elbows straight
+    # back, shoulder blades down (no shrug), torso upright; press up without locking the elbows.
+    R["bench-dip"] = [
+        key("Elbows about 90 degrees at the bottom", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 80, 100),
+        key("Upper arms about parallel at the bottom, elbows not above the shoulders (° below level)", "bottom",
+            lambda x: X(x, "upper_arm_below_deg"), -5, 25),
+        key("Arms straight at the top, elbows not locked", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 3, 15),
+        every("Elbows point back, not flared (cm outside the shoulder joints)", lambda x: X(x, "elbow_out_cm"), -10, 6),
+        spread("No shrugging: shoulders keep their height below the neck (cm it changes)",
+               lambda x: X(x, "shoulders_below_neck_cm"), 2.0),
+        every("Torso upright, little forward lean: trunk", lambda x: A(x, "trunk"), -3, 15),
+        every("Back close to the bench (cm in front of its edge)", lambda x: X(x, "back_bench_cm"), 1, 8),
+        every("Hands flat on the bench (cm, palms off the pad)", lambda x: X(x, "hands_pad_cm"), -0.5, 1.0),
+        every("Heels on the floor (cm)", lambda x: X(x, "heels_floor_cm"), -0.5, 1.0),
+        every("Hips clear of the floor (cm)", lambda x: X(x, "seat_floor_cm"), 3, 999),
+        every("Legs out in front, knees nearly straight", sides(lambda x, s: A(x, f"knee_{s}")), 5, 45),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
+        *feet,
+        slower_down,
+    ]
+
     # Written 18 December 2026 from PureGym, REP Fitness and BarBend: seated, feet on the foot plate, knees slightly
     # bent; arms extended at the start, shoulders drawn forward a little but not forced; row the handle to the belly
     # button, elbows back close to the body, shoulder blades squeezed; torso mainly upright, no leaning back.

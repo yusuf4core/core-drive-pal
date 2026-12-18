@@ -91,7 +91,8 @@
   "incline-db-curl": "incline-db-curl",
   "pallof-press": "pallof-press",
   "trap-bar-deadlift": "trap-bar-deadlift",
-  "cable-seated-row": "cable-seated-row"
+  "cable-seated-row": "cable-seated-row",
+  "bench-dip": "bench-dip"
  },
  "back-squat": {
   "gluteal": 1,
@@ -452,5 +453,10 @@
   "back-deltoids": 0.5,
   "trapezius": 0.5,
   "biceps": 0.5
+ },
+ "bench-dip": {
+  "triceps": 1,
+  "chest": 0.5,
+  "front-deltoids": 0.5
  }
 }
