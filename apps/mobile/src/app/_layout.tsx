@@ -236,6 +236,9 @@ function RootStack() {
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/activity" options={sheet(c, [1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
+          <Stack.Screen name="log/describe" options={sheet(c, [1])} />
+          <Stack.Screen name="coach/consent" options={sheet(c, [1])} />
+          <Stack.Screen name="coach/index" options={pushed(c, "Back")} />
           <Stack.Screen name="core/[id]" options={sheet(c, [0.5])} />
           <Stack.Screen name="targets" options={sheet(c, [0.6, 1])} />
           <Stack.Screen name="streak" options={sheet(c, [0.6, 1])} />

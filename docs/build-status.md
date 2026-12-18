@@ -43,7 +43,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Portion and macros editable before saving | Built | `portion.ts`, `log/confirm.tsx` | | |
 | Water, one tap | Built | `log/water.tsx`, Today | | |
 | Weight, sleep, activity, own sessions | Built | `log/weight.tsx`, `log/sleep.tsx`, `log/activity.tsx`, `log/session.tsx` | | |
-| Describe a meal | Not built | `FEATURES.describeMeal = false`; row is a placeholder (`onPress={() => undefined}`); no edge function | `describe-meal` function, OpenAI call, review screen | Build (OpenAI key is already set for moderation) |
+| Describe a meal | Built | `log/describe.tsx`, `coach` edge function (`describe`, `photo`), matching in `packages/core/src/ai-logging.ts`; macros from the database only; Describe a workout and meal photos too | Legal review of the privacy wording (`docs/legal-review.md`) | Release in the next native build (Speak needs expo-speech-recognition) |
 | Reserve your can card, waitlist | Not built | Copy and rules in `packages/core/src/offers.ts`; nothing in the app or database | Card, waitlist table, sign-up | Build, then You: wording checked against claims rules |
 
 ## Train
@@ -136,7 +136,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 
 | Feature | Status | Evidence | Missing | Needs |
 | --- | --- | --- | --- | --- |
-| Coach screen, edge function, daily cap, guardrails | Not built | No screen, no function, no table | Everything. Daily cap decided: 10 uses a day. OpenAI | Build |
+| Coach screen, edge function, daily cap, guardrails | Built | `coach/index.tsx`, `coach/consent.tsx`, `supabase/functions/coach`, `ai_uses` and `coach_messages`, rules in `packages/core/src/coach.ts`. 10 uses a day (UK date), 4 a minute, consent, under-18 rules, replies moderated before they show | Legal review (`docs/legal-review.md`) | Release in the next native build |
 
 ## Notifications
 

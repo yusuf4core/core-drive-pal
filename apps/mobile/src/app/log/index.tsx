@@ -4,10 +4,11 @@ import { localDateKey } from "@4core/core/data";
 import { draftFromEntry, draftFromFood, draftsFromEntries, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { router, type Href } from "expo-router";
-import { BedDouble, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Timer, Utensils } from "lucide-react-native";
+import { BedDouble, Camera, Copy, Droplet, Dumbbell, Footprints, MessageSquareText, PenLine, ScanBarcode, Scale, Search, Sparkles, Timer, Utensils } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
+import { useAiGate } from "@/data/coach";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals, useTodayCores, useWater } from "@/data/fuel";
 import { FEATURES } from "@/lib/features";
 import { openConfirm } from "@/lib/log-draft";
@@ -30,6 +31,7 @@ export default function LogSheet() {
   const water = useWater();
   const { cores } = useTodayCores();
   const actions = useFuelActions();
+  const ai = useAiGate();
 
   const log = food.data ?? [];
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
@@ -121,8 +123,15 @@ export default function LogSheet() {
             <Tile icon={<Scale size={22} color={c.core.energy} />} title={t("screens:log.index.logWeight")} detail={t("screens:log.index.onlyYouSeeIt")} onPress={() => go("/log/weight")} />
           </View>
 
-          {/* Step 13: "Describe a meal" lands here, behind FEATURES.describeMeal. Logs with source "describe". */}
-          {FEATURES.describeMeal ? <Row icon={<MessageSquareText size={20} color={c.accentText} />} title={t("screens:log.index.describeAMeal")} detail={t("screens:log.index.typeWhatYouAte")} onPress={() => undefined} /> : null}
+          {/* AI: the coach, Describe a meal, a photo of a meal and Describe a workout. Each asks for consent the first time. */}
+          {FEATURES.describeMeal ? (
+            <View style={{ gap: space.sm }}>
+              <Row icon={<Sparkles size={20} color={c.accentText} />} title={t("coach:describe.coachRow")} detail={t("coach:describe.coachRowDetail")} onPress={() => ai("/coach")} />
+              <Row icon={<MessageSquareText size={20} color={c.accentText} />} title={t("coach:describe.logTile")} detail={t("coach:describe.logTileDetail")} onPress={() => ai(`/log/describe?kind=meal&meal=${meal}`)} />
+              <Row icon={<Camera size={20} color={c.accentText} />} title={t("coach:describe.photoTile")} detail={t("coach:describe.photoTileDetail")} onPress={() => ai(`/log/describe?kind=photo&meal=${meal}`)} />
+              <Row icon={<Dumbbell size={20} color={c.core.performance} />} title={t("coach:describe.workoutTile")} detail={t("coach:describe.workoutTileDetail")} onPress={() => ai("/log/describe?kind=workout")} />
+            </View>
+          ) : null}
 
           {start.recents.length ? (
             <View style={{ gap: space.sm }}>

@@ -1,8 +1,8 @@
 import { t } from "./i18n.ts";
-import { EXERCISES, exerciseRuleName, type Exercise, type MuscleZone } from './exercises';
-import type { GoalType } from './goals';
-import { DEMO_CARDIO_DAY } from './cardio-entry';
-import type { Programme, ProgrammeDay, ExerciseTemplate } from './programmes';
+import { EXERCISES, exerciseRuleName, type Exercise, type MuscleZone } from './exercises.ts';
+import type { GoalType } from './goals.ts';
+import { DEMO_CARDIO_DAY } from './cardio-entry.ts';
+import type { Programme, ProgrammeDay, ExerciseTemplate } from './programmes.ts';
 
 export const PLAN_MUSCLES = ['chest','back','shoulders','biceps','triceps','quads','hamstrings','glutes','calves','core'] as const;
 export type PlanMuscle = typeof PLAN_MUSCLES[number];

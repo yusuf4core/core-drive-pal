@@ -11,6 +11,8 @@ export type PendingLog = {
   drafts: FoodDraft[];
   meal: MealType;
   date: string;
+  /** A short note per draft (by key), such as how sure a Describe a meal match is. */
+  labels?: Record<string, string>;
   /** Set when editing a saved entry, which is updated in place. */
   editing?: LogEntry;
 };

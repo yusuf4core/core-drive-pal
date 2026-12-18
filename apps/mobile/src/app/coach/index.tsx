@@ -1,0 +1,241 @@
+// The AI coach: a chat with streamed replies, the saved history, uses left today and starter questions. Every reply
+// was checked on the server (safety rules and moderation) before any of it arrived. Plan changes are only made when
+// the member taps Apply, and each says why. Not a tab: opened from the round button on each tab, or the Log sheet.
+import type { CoachMessage } from "@4core/api";
+import { applyPlanChange, capReachedText, COACH_MESSAGE_MAX, CRISIS_HELP, EATING_HELP, planChangeTitle, starterQuestions, usesLeftText, type PlanChange, type SupportKind } from "@4core/core/coach";
+import { exerciseById } from "@4core/core/exercises";
+import { formatDate, weekdayName } from "@4core/core/i18n";
+import { WEEKDAY_SHORT } from "@4core/core/plan-editor";
+import { goalConfigOf } from "@4core/api";
+import { ageOn } from "@4core/core/game-replay";
+import { Stack } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { Ellipsis, Mic, Square } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Linking, Pressable, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAskCoach, useClearCoach, useCoachMessages, useCoachStatus, useMarkApplied, type LiveReply } from "@/data/coach";
+import { useSaveCustomPlan } from "@/data/library";
+import { useActivePlan, useProfile } from "@/data/queries";
+import { choose } from "@/lib/choose";
+import { haptic } from "@/lib/haptics";
+import { t } from "@/lib/i18n";
+import { useDictation } from "@/lib/speech";
+import { Button, fonts, IconButton, KeyboardAvoidingView, radius, Send, space, Text, useColours, useKeyboardOpen, useToast } from "@/ui";
+
+type Row = { key: string; role: "member" | "coach"; body: string; changes: PlanChange[]; applied: number[]; support: SupportKind | null; messageId: string | null; writing: boolean };
+
+const rowsOf = (saved: readonly CoachMessage[], live: LiveReply | null): Row[] => {
+  const rows: Row[] = saved.map((m) => ({ key: m.id, role: m.role, body: m.body, changes: m.planChanges, applied: m.applied, support: m.support, messageId: m.id, writing: false }));
+  if (live) {
+    rows.push({ key: "live-q", role: "member", body: live.question, changes: [], applied: [], support: null, messageId: null, writing: false });
+    rows.push({ key: "live-a", role: "coach", body: live.text, changes: live.changes, applied: [], support: live.support, messageId: null, writing: !live.done });
+  }
+  return rows;
+};
+
+export default function CoachScreen() {
+  const c = useColours();
+  const toast = useToast();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const status = useCoachStatus();
+  const messages = useCoachMessages();
+  const clear = useClearCoach();
+  const coach = useAskCoach();
+  const list = useRef<FlatList<Row>>(null);
+  const rows = rowsOf(messages.data ?? [], coach.live);
+  const capped = coach.problem?.code === "cap" || (status.data ? status.data.left === 0 : false);
+  const resetsAt = coach.problem?.resetsAt ?? status.data?.resetsAt ?? null;
+
+  // Refusals other than the cap are short notes; the cap stays on screen instead.
+  useEffect(() => {
+    if (coach.problem && coach.problem.code !== "cap") toast(coach.problem.message, "error");
+  }, [coach.problem, toast]);
+
+  const menu = () => choose(undefined, [{
+    label: t("coach:screen.clear"),
+    destructive: true,
+    onPress: () => Alert.alert(t("coach:screen.clearTitle"), t("coach:screen.clearBody"), [
+      { text: t("coach:consent.notNow"), style: "cancel" },
+      { text: t("coach:screen.clear"), style: "destructive", onPress: () => clear.mutate(undefined, { onSuccess: () => toast(t("coach:screen.cleared")), onError: () => toast(t("errors:coach.notSaved"), "error") }) },
+    ]),
+  }]);
+
+  return (
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack.Screen options={{ title: t("coach:screen.title"), headerRight: rows.length ? () => <IconButton icon={<Ellipsis size={20} color={c.text} />} label={t("coach:screen.options")} variant="plain" size={36} onPress={menu} /> : undefined }} />
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: c.border }}>
+        <Text variant="caption" tone="muted" style={{ flex: 1 }}>{t("coach:screen.notAdvice")}</Text>
+        {status.data ? <Text variant="label" accessibilityLiveRegion="polite" style={{ color: status.data.left ? c.accentText : c.textMuted }}>{usesLeftText(status.data.left)}</Text> : null}
+      </View>
+      <FlatList
+        ref={list}
+        data={rows}
+        keyExtractor={(r) => r.key}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+        contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
+        renderItem={({ item }) => <Bubble row={item} />}
+        ListEmptyComponent={messages.isPending ? <ActivityIndicator color={c.accentText} /> : <Starters onPick={(q) => void coach.ask(q)} disabled={capped || coach.busy} />}
+      />
+      {capped && resetsAt ? <CapNote resetsAt={resetsAt} bottom={insets.bottom} /> : <Composer bottom={insets.bottom} busy={coach.busy} onSend={(q) => void coach.ask(q)} onStop={coach.stop} />}
+    </KeyboardAvoidingView>
+  );
+}
+
+function Starters({ onPick, disabled }: { onPick: (q: string) => void; disabled: boolean }) {
+  const c = useColours();
+  return (
+    <View style={{ gap: space.md, paddingTop: space.md }}>
+      <Text>{t("coach:screen.intro")}</Text>
+      <Text variant="section" tone="muted" accessibilityRole="header">{t("coach:screen.startersTitle")}</Text>
+      {starterQuestions().map((q) => (
+        <Pressable key={q} disabled={disabled} onPress={() => onPick(q)} accessibilityRole="button" accessibilityLabel={q}
+          style={({ pressed }) => ({ alignSelf: "flex-start", maxWidth: "90%", paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.pressed : "transparent", opacity: disabled ? 0.5 : 1 })}>
+          <Text variant="label">{q}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Bubble({ row }: { row: Row }) {
+  const c = useColours();
+  const mine = row.role === "member";
+  return (
+    <View style={{ alignItems: mine ? "flex-end" : "flex-start", gap: space.sm }}>
+      <View
+        accessible
+        accessibilityLabel={`${mine ? t("coach:screen.you") : t("coach:screen.coach")}: ${row.body || t("coach:screen.thinking")}`}
+        style={{ maxWidth: "88%", paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.inner, borderBottomEndRadius: mine ? 6 : radius.inner, borderBottomStartRadius: mine ? radius.inner : 6, backgroundColor: mine ? c.accent : c.surface2 }}
+      >
+        {row.body ? <Text style={{ color: mine ? c.onAccent : c.text }}>{row.body}</Text> : <ActivityIndicator color={c.accentText} accessibilityLabel={t("coach:screen.thinking")} />}
+      </View>
+      {row.support ? <Help kind={row.support} /> : null}
+      {row.changes.length && !row.writing ? <PlanChanges row={row} /> : null}
+    </View>
+  );
+}
+
+/** Where to find help: shown with the coach's kind reply to signs of an eating disorder or of self-harm. */
+function Help({ kind }: { kind: SupportKind }) {
+  const c = useColours();
+  const list = kind === "eating" ? EATING_HELP : CRISIS_HELP;
+  return (
+    <View style={{ width: "88%", gap: space.sm, padding: space.md, borderRadius: radius.inner, borderWidth: 1, borderColor: c.borderStrong }}>
+      <Text variant="bodyStrong" accessibilityRole="header">{t("coach:help.title")}</Text>
+      {list.map((h) => (
+        <Pressable key={h.name} onPress={() => void Linking.openURL(h.url)} accessibilityRole="link" accessibilityLabel={`${h.name}. ${h.how}`} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <Text variant="label" style={{ color: c.accentText }}>{h.name}</Text>
+          <Text variant="caption" tone="muted">{h.how}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function PlanChanges({ row }: { row: Row }) {
+  const c = useColours();
+  const toast = useToast();
+  const plan = useActivePlan();
+  const profile = useProfile();
+  const save = useSaveCustomPlan();
+  const mark = useMarkApplied();
+  const [applied, setApplied] = useState<number[]>(row.applied);
+  const prog = plan.data?.programme ?? null;
+  const name = (id: string) => exerciseById(id)?.name ?? id;
+  const dayName = (label: string) => weekdayName(WEEKDAY_SHORT.indexOf(label as never) + 1);
+  const age = ageOn(profile.data?.date_of_birth ?? null, Date.now());
+
+  const apply = (change: PlanChange, i: number) => {
+    if (!prog || !plan.data) return toast(t("coach:plan.dayGone"), "error");
+    // Event plans are rebuilt every week from their own rules: a change here would be lost.
+    if (goalConfigOf(plan.data.plan)) return toast(t("coach:plan.eventPlan"), "error");
+    const result = applyPlanChange(prog, change, age);
+    if (!result.ok) return toast(result.reason, "error");
+    save.mutate({ programme: result.programme, preferences: plan.data.plan.preferences ?? null }, {
+      onSuccess: () => {
+        haptic.success();
+        const next = [...applied, i];
+        setApplied(next);
+        if (row.messageId) mark.mutate({ id: row.messageId, applied: next });
+        toast(t("coach:plan.appliedToast"));
+      },
+      onError: () => toast(t("coach:plan.notApplied"), "error"),
+    });
+  };
+
+  return (
+    <View style={{ width: "88%", gap: space.sm }}>
+      <Text variant="section" tone="muted" accessibilityRole="header">{t("coach:screen.planTitles", { count: row.changes.length })}</Text>
+      {row.changes.map((change, i) => {
+        const done = applied.includes(i);
+        return (
+          <View key={i} style={{ gap: space.sm, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+            <Text variant="bodyStrong">{planChangeTitle(prog, change, name, dayName)}</Text>
+            <Text variant="caption" tone="muted">{t("coach:plan.why", { why: change.why })}</Text>
+            {done ? <Text variant="label" style={{ color: c.accentText }}>{t("coach:plan.applied")}</Text> : <Button label={t("coach:plan.apply")} variant="secondary" loading={save.isPending} onPress={() => apply(change, i)} />}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function CapNote({ resetsAt, bottom }: { resetsAt: number; bottom: number }) {
+  const c = useColours();
+  const time = formatDate(resetsAt, { hour: "2-digit", minute: "2-digit" });
+  return (
+    <View accessibilityLiveRegion="polite" style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, gap: space.xs }}>
+      <Text variant="bodyStrong">{t("coach:screen.capTitle")}</Text>
+      <Text tone="muted">{capReachedText(time)}</Text>
+    </View>
+  );
+}
+
+function Composer({ bottom, busy, onSend, onStop }: { bottom: number; busy: boolean; onSend: (q: string) => void; onStop: () => void }) {
+  const c = useColours();
+  const toast = useToast();
+  const keyboard = useKeyboardOpen();
+  const [body, setBody] = useState("");
+  const dictation = useDictation(setBody);
+  useEffect(() => {
+    if (dictation.error) toast(dictation.error, "error");
+  }, [dictation.error, toast]);
+  const send = () => {
+    const q = body.trim();
+    if (!q || busy) return;
+    if (dictation.listening) dictation.stop();
+    setBody("");
+    onSend(q);
+  };
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: keyboard ? space.sm : Math.max(bottom, space.md), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg }}>
+      <IconButton
+        icon={dictation.listening ? <Square size={18} color={c.onAccent} /> : <Mic size={20} color={c.text} />}
+        label={dictation.listening ? t("coach:screen.dictateStop") : t("coach:screen.dictate")}
+        variant={dictation.listening ? "accent" : "plain"}
+        onPress={() => (dictation.listening ? dictation.stop() : void dictation.start())}
+      />
+      <TextInput
+        testID="coach-input"
+        value={body}
+        onChangeText={setBody}
+        accessibilityLabel={t("coach:screen.placeholder")}
+        placeholder={dictation.listening ? t("coach:screen.listening") : t("coach:screen.placeholder")}
+        placeholderTextColor={c.textMuted}
+        maxLength={COACH_MESSAGE_MAX}
+        multiline
+        maxFontSizeMultiplier={2}
+        style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: radius.inner, backgroundColor: c.surface2, color: c.text, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.body, fontSize: 16 }}
+      />
+      {busy ? (
+        <IconButton icon={<Square size={18} color={c.onAccent} />} label={t("coach:screen.stop")} variant="accent" onPress={onStop} />
+      ) : (
+        <IconButton icon={<Send size={20} color={c.onAccent} />} label={t("coach:screen.send")} variant="accent" onPress={send} style={{ opacity: body.trim() ? 1 : 0.45 }} />
+      )}
+    </View>
+  );
+}
