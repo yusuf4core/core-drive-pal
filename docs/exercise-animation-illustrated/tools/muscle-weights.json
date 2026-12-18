@@ -59,7 +59,8 @@
   "front-raise": "front-raise-db",
   "dumbbell-bench-press": "db-bench-press",
   "cable-crunch": "cable-crunch",
-  "overhead-cable-ext": "overhead-cable-ext"
+  "overhead-cable-ext": "overhead-cable-ext",
+  "face-pull": "face-pull"
  },
  "back-squat": {
   "gluteal": 1,
@@ -265,5 +266,11 @@
  },
  "overhead-cable-ext": {
   "triceps": 1
+ },
+ "face-pull": {
+  "back-deltoids": 1,
+  "upper-back": 1,
+  "trapezius": 0.5,
+  "biceps": 0.5
  }
 }

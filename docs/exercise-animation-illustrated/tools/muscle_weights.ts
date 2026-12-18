@@ -51,6 +51,7 @@ const LIBRARY: Record<string, string> = {
   "dumbbell-bench-press": "db-bench-press",
   "cable-crunch": "cable-crunch",
   "overhead-cable-ext": "overhead-cable-ext",
+  "face-pull": "face-pull",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

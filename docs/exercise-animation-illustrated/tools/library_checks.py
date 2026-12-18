@@ -548,6 +548,23 @@ def rules(ck):
         planted("Knees stay put: knee drift (cm)", "knee", 0.2),
         slower_down,
     ]
+    R["face-pull"] = [
+        every("Standing tall, no leaning back: trunk", lambda x: A(x, "trunk"), -3, 3),
+        key("Arms nearly straight at the start: elbow", "reach", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 25),
+        key("Hands finish at the height of the nose (cm above it)", "squeeze", lambda x: X(x, "hand_nose_z_cm"), -8, 8),
+        key("Shoulders turned out: hands above the elbows at the end (cm)", "squeeze", lambda x: X(x, "hand_over_elbow_cm"), 5, 999),
+        key("Elbows out and a little below the shoulders at the end (cm above the shoulder joints)", "squeeze",
+            lambda x: X(x, "elbow_shoulder_cm"), -15, 0),
+        key("Ends pulled apart: hands beside the face (cm apart)", "squeeze",
+            lambda x: abs(J(x, "hand_l")[0] - J(x, "hand_r")[0]) * 100, 22, 60),
+        every("Hands and forearms clear of the head (cm)", lambda x: X(x, "arm_head_cm"), 0.5, 999),
+        every("Hands closed on the rope (cm gap, palm and fingers)", lambda x: X(x, "hand_rope_cm"), -0.8, 1.0),
+        every("Rope and cable clear of the head and body (cm)", lambda x: X(x, "rope_body_cm"), 0.5, 999),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
     R["overhead-cable-ext"] = [
         every("Standing tall, no forward pitch: trunk", lambda x: A(x, "trunk"), -3, 6),
         every("Upper arms up by the head (° forward of vertical)", sides(lambda x, s: math.degrees(math.atan2(
