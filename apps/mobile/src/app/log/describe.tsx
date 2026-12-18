@@ -58,6 +58,7 @@ export default function DescribeSheet() {
   const [left, setLeft] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const dictation = useDictation(setText);
+  const c = useColours();
   useEffect(() => {
     if (dictation.error) toast(dictation.error, "error");
   }, [dictation.error, toast]);
@@ -110,8 +111,8 @@ export default function DescribeSheet() {
     >
       {kind === "photo" ? (
         <View style={{ gap: space.sm }}>
-          <Button label={photo.isPending ? t("coach:photo.reading") : t("coach:photo.take")} icon={<Camera size={20} />} loading={photo.isPending} onPress={() => void snap(true)} />
-          <Button label={t("coach:photo.choose")} variant="secondary" icon={<ImageIcon size={20} />} disabled={photo.isPending} onPress={() => void snap(false)} />
+          <Button label={photo.isPending ? t("coach:photo.reading") : t("coach:photo.take")} icon={<Camera size={20} color={c.onAccent} />} loading={photo.isPending} onPress={() => void snap(true)} />
+          <Button label={t("coach:photo.choose")} variant="secondary" icon={<ImageIcon size={20} color={c.text} />} disabled={photo.isPending} onPress={() => void snap(false)} />
         </View>
       ) : (
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
@@ -129,7 +130,7 @@ export default function DescribeSheet() {
           </View>
           <View style={{ paddingTop: 28 }}>
             <IconButton
-              icon={dictation.listening ? <Square size={18} /> : <Mic size={20} />}
+              icon={dictation.listening ? <Square size={18} color={c.onAccent} /> : <Mic size={20} color={c.text} />}
               label={dictation.listening ? t("coach:screen.dictateStop") : t("coach:screen.dictate")}
               variant={dictation.listening ? "accent" : "plain"}
               onPress={() => (dictation.listening ? dictation.stop() : void dictation.start())}
