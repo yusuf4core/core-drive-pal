@@ -3710,6 +3710,120 @@ def make_pike_push_up(c):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# Bodyweight single-leg Romanian deadlift
+
+def make_bw_single_leg_rdl(c):
+    """Bodyweight single-leg Romanian deadlift (Peloton, Coach, StrengthLog): standing on the left leg, knee soft,
+    the right leg goes back as the hips hinge, back flat, until the trunk and the back leg make one line about
+    parallel to the floor. Hips and shoulders stay square to the floor, the back foot flexed, the hands reaching
+    down, the eyes on the floor ahead. Back up by driving the hips forward, the right foot down beside the left."""
+    P, B = c.P, c.B
+    LEAN, KNEE0, KNEE1, ARM = 78.0, 8.0, 20.0, 172.0
+    half = B.hip.x
+    toe_out = 4.0
+    al = Vector((half, 0, c.ank_z))
+    ar_floor = Vector((-half, 0, c.ank_z + 0.006))   # resting lightly beside the standing foot
+    t, s_ = B.thigh, B.shank
+    l1 = (P.rest["calf_r"].translation - P.rest["thigh_r"].translation).length
+    l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
+    d = straight_reach(c, ARM)
+    MID = -0.04                      # the balance point: a little in front of the ankle, over the middle of the foot
+    st = {"hy": 0.0}
+
+    def chord(k):
+        return math.sqrt(t * t + s_ * s_ + 2 * t * s_ * math.cos(D(k)))
+
+    def body(u):
+        P.reset()
+        e = smoothstep(u, 0.0, 1.0)
+        lean = LEAN * e
+        knee = lerp(KNEE0, KNEE1, e)
+        L = leg_len(P, "l", 180.0 - knee)
+        # Hip height: the left hip joint at the standing leg's length from the ankle.
+        hz = c.ank_z + L
+        for _ in range(3):
+            P.reset()
+            p.trunk_pose(P, B, Vector((0, st["hy"], hz)), lean, neck=-0.2 * lean, head=-0.1 * lean)
+            hl = P.head("thigh_l")
+            v = hl - al
+            hz += math.sqrt(max(L * L - v.x * v.x - v.y * v.y, 0.01)) - v.z
+        P.reset()
+        p.trunk_pose(P, B, Vector((0, st["hy"], hz)), lean, neck=-0.2 * lean, head=-0.1 * lean)
+        p.leg_ik(P, "l", al, None, track=toe_out)
+        p.place_foot(P, B, "l", al, toe_out)
+        # The back leg: in line with the trunk, straight, once it leaves the floor.
+        hr = P.head("thigh_r")
+        line = (((P.head("thigh_l") + hr) / 2) - shoulders(P)).normalized()
+        b = smoothstep(u, 0.0, 0.35)
+        ank_air = hr + line * chord(5.0)
+        ank = ar_floor.lerp(ank_air, b)
+        ank.z = max(ank.z, ar_floor.z)
+        leg_deg = math.degrees(math.atan2(ank.y - hr.y, hr.z - ank.z)) if b > 0 else 0.0
+        pitch = max(0.0, leg_deg) * b
+        # As the foot tips, the toes go down: lift the ankle so the ball of the foot stays clear of the floor.
+        ank.z += max(0.0, c.ball_z["r"] + (0.012 if pitch > 0.5 else 0.0) - (ank.z + foot_offset(c, "r", pitch).z))
+        p.leg_ik(P, "r", ank, Vector((0, -1, 0)))
+        rz = p.rot_z(-1 * -ms.rest_yaw(P, "r"))
+        r = p.rot_x(pitch) @ rz
+        P.pose["foot_r"] = Matrix.Translation(ank) @ (r @ P.rest["foot_r"].to_3x3()).to_4x4()
+        P.pose["ball_r"] = Matrix.Translation(ank + foot_offset(c, "r", pitch)) @ (r @ P.rest["ball_r"].to_3x3()).to_4x4()
+        # The arms hang, reaching down.
+        for side, sx in (("l", 1), ("r", -1)):
+            sh = P.head(f"upperarm_{side}")
+            p.arm_ik(P, side, sh + Vector((sx * 0.04, 0, -d)), Vector((sx * 0.3, 1.0, 0)))
+            curl_fingers(P, side)
+
+    def balance(u):
+        def f(hy):
+            st["hy"] = hy
+            settle(c, lambda: body(u))
+            pts, cats, kinds = points(c)
+            return float(pts[kinds != "eyes", 1].mean()) - (al.y + MID)
+        st["hy"] = p.bisect(f, -0.1, 0.6, iters=12)
+        return st["hy"]
+
+    US = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+    HY = [balance(u) for u in US]
+
+    def hy_at(u):
+        for i in range(len(US) - 1):
+            if u <= US[i + 1]:
+                return lerp(HY[i], HY[i + 1], (u - US[i]) / (US[i + 1] - US[i]))
+        return HY[-1]
+
+    def at(u):
+        st["hy"] = hy_at(u)
+        body(u)
+
+    settle(c, lambda: at(1.0))
+    print("SLRDL hips back %s cm, standing knee %.0f, trunk %.0f" % (
+        [round(h * 100, 1) for h in HY], math.degrees((P.head("calf_l") - P.head("thigh_l")).angle(P.head("foot_l") - P.head("calf_l"))), LEAN))
+
+    def pose(u, f=None):
+        at(u)
+        return {}
+
+    def extra(info, pts, cats, kinds):
+        pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_r", "calf_r")}
+        hip = (J["thigh_l"] + J["thigh_r"]) / 2
+        sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
+        leg = J["foot_r"] - J["thigh_r"]
+        hl = J["thigh_l"] - J["thigh_r"]
+        sl = J["upperarm_l"] - J["upperarm_r"]
+        body_ = kinds != "eyes"
+        fr = (cats == "foot") & body_ & (pts[:, 0] < 0)
+        return {"line_deg": math.degrees((hip - sho).angle(leg)),
+                "back_leg_deg": math.degrees(math.atan2(-leg.z, math.hypot(leg.x, leg.y))),
+                "hips_roll_deg": math.degrees(math.atan2(abs(hl.z), math.hypot(hl.x, hl.y))),
+                "shoulders_roll_deg": math.degrees(math.atan2(abs(sl.z), math.hypot(sl.x, sl.y))),
+                "balance_cm": (float(pts[body_, 1].mean()) - (al.y + MID)) * 100,
+                "back_foot_cm": float(pts[fr, 2].min()) * 100}
+
+    return pose, extra, 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # The exercises: timing (seconds), camera (azimuth from the front, elevation, distance, lens) and where it looks.
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5341,6 +5455,12 @@ EXERCISES.update({
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.6, 50), "target": (0, 0.30, 0.62), "poster": 0.5,
+    },
+    "bw-single-leg-rdl": {
+        "make": make_bw_single_leg_rdl,
+        "steps": [("hinge", 2.0, "eccentric", 1.0), ("bottom", 0.5, "hold", 1.0), ("rise", 1.5, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (70, 8, 4.0, 50), "target": (0, 0.0, 0.85), "poster": 0.4,
     },
     "pike-push-up": {
         "make": make_pike_push_up,

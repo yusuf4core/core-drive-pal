@@ -561,6 +561,22 @@ def rules(ck):
         v = sub(J(x, f"elbow_{s}"), J(x, f"shoulder_{s}"))
         return math.degrees(math.asin(min(1.0, abs(v[0]) / math.sqrt(sum(q * q for q in v)))))
 
+    # Written 18 December 2026 from Peloton, Coach and StrengthLog: standing knee soft, back flat, hinge at the hips,
+    # trunk and back leg one line about parallel to the floor, hips and shoulders square, eyes on the floor ahead.
+    R["bw-single-leg-rdl"] = [
+        key("Trunk about parallel to the floor at the bottom (° from upright)", "bottom", lambda x: A(x, "trunk"), 65, 90),
+        key("Trunk and back leg in one line at the bottom (° off straight)", "bottom", lambda x: X(x, "line_deg"), 0, 15),
+        key("Back leg about parallel to the floor at the bottom (° below level)", "bottom", lambda x: X(x, "back_leg_deg"), -10, 20),
+        key("Back foot off the floor during the hinge (cm)", "bottom", lambda x: X(x, "back_foot_cm"), 10, 999),
+        every("Standing knee soft, not locked and not squatting: knee", lambda x: A(x, "knee_l"), 5, 30),
+        every("Hips square to the floor, not opening (° the hip line tilts)", lambda x: X(x, "hips_roll_deg"), 0, 5),
+        every("Shoulders square to the floor (° the shoulder line tilts)", lambda x: X(x, "shoulders_roll_deg"), 0, 5),
+        every("Balanced over the standing foot (cm, body's mean point from the middle of the foot)",
+              lambda x: X(x, "balance_cm"), -5, 5),
+        moved("Standing foot planted: ankle drift (cm)", ["ankle_l"], 0.3),
+        every("Head in line with the trunk, eyes down (° between them)", neck, 0, 25),
+        slower_down,
+    ]
     R["pike-push-up"] = [
         every("Inverted V: hips high (° between trunk and legs at the hips)", lambda x: X(x, "hip_angle_deg"), 45, 100),
         every("Legs straight: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 10),
