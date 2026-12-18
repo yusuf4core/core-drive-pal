@@ -73,6 +73,7 @@ const LIBRARY: Record<string, string> = {
   "db-pullover": "db-pullover",
   "reverse-lunge": "reverse-lunge",
   "sliding-leg-curl": "sliding-leg-curl",
+  "lying-leg-curl": "lying-leg-curl",
 };
 
 const out: Record<string, unknown> = { _regions: MUSCLE_REGIONS, _library: LIBRARY };

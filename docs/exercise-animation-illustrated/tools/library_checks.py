@@ -960,6 +960,20 @@ def rules(ck):
     # Written 18 December 2026 from NISMAT and Stylist: lying on the back, knees bent, the feet on sliders; hips
     # pressed up into a bridge first, then both legs slide away until almost straight and curl back in without the
     # hips dropping.
+    # Written 18 December 2026 from StrengthLog and BarBend: face down, knees in line with the machine's pivot, the
+    # roller on the backs of the shins above the Achilles with the legs straight against it, hands on the handles;
+    # curl until the shins are at least at a right angle to the thighs, hips pressed into the pad, lower slowly.
+    R["lying-leg-curl"] = [
+        key("Legs straight at the bottom (knee)", "bottom", sides(lambda x, s: A(x, f"knee_{s}")), 0, 12),
+        key("Curled past a right angle at the top (knee)", "top", sides(lambda x, s: A(x, f"knee_{s}")), 90, 130),
+        every("Knees in line with the machine's pivot (cm)", lambda x: X(x, "knee_pivot_cm"), 0, 3),
+        every("Hips pressed into the pad (cm)", lambda x: X(x, "hips_pad_cm"), -1.5, 1.0),
+        every("Chest on the pad (cm)", lambda x: X(x, "chest_pad_cm"), -1.5, 1.0),
+        moved("Hips stay put (cm)", ["hip_l", "hip_r"], 1.0),
+        every("Roller on the backs of the shins (cm gap)", lambda x: X(x, "roller_leg_cm"), -0.6, 1.0),
+        every("Hands closed on the handles (cm gap)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
+        slower_down,
+    ]
     R["sliding-leg-curl"] = [
         key("In: shoulders, hips and knees in one line (hip angle)", "in", sides(lambda x, s: A(x, f"hip_{s}")), -5, 8),
         every("Hips no higher than that line, no arching: hip angle", sides(lambda x, s: A(x, f"hip_{s}")), -8, 999),

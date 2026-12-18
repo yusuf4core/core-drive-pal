@@ -81,7 +81,8 @@
   "cable-chest-fly": "cable-chest-fly",
   "db-pullover": "db-pullover",
   "reverse-lunge": "reverse-lunge",
-  "sliding-leg-curl": "sliding-leg-curl"
+  "sliding-leg-curl": "sliding-leg-curl",
+  "lying-leg-curl": "lying-leg-curl"
  },
  "back-squat": {
   "gluteal": 1,
@@ -396,5 +397,9 @@
   "hamstring": 1,
   "abs": 0.5,
   "gluteal": 0.5
+ },
+ "lying-leg-curl": {
+  "hamstring": 1,
+  "calves": 0.5
  }
 }
