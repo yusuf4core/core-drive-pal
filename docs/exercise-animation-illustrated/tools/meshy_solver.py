@@ -75,9 +75,107 @@ def solve_back_squat(P, B, kf, bar, female):
     shifted.translation = Vector((neck.x, bar_rest.y - 0.085, neck.z))
     P.rest["neck_01"] = shifted
     try:
-        pose = _solve_back_squat(P, B, kf, bar, female)
+        pose = solve_back_squat_standing(P, B, kf, bar, female)
     finally:
         P.rest["neck_01"] = saved
+    return pose
+
+
+# Standing tall at the top (fixes the leaning start). The pilot keeps the bar over the midfoot on every frame by
+# leaning the trunk alone, from shins that lean back 4 degrees with the hips over the heels. On these bodies the bar sits
+# about 10 cm behind the shoulder joints (thick traps), so at the top that took a 16 to 20 degree trunk lean and as much
+# hip bend: it looked as if the descent had begun. Near standing the rule is now the standing posture coaches cue:
+# knees and hips locked, the body inclined a little from the ankles, trunk SQUAT_TRUNK_TOP from vertical, bar over
+# the midfoot. With the knee bend it fades (smoothstep, gone by
+# SQUAT_FADE degrees) into the pilot's rule of bar over the midfoot.
+SQUAT_TRUNK_TOP = 4.0     # trunk from vertical at the top (deg, shoulders over hips)
+# Standing, the bar goes over the midfoot by inclining the whole body from the ankles: the shins lean until, with the
+# trunk SQUAT_TRUNK_TOP from vertical, the bar is over the midfoot. On these bodies that is 8 to 10 degrees of shin, and
+# in this stance the straight leg's knee then sits 3 cm inside the line of the toes: the knee-tracking check (it counts
+# from 5 cm of shin reach) fails there. Rule query in WAITING_FOR_YUSUF.md. SQUAT_SHIN_REACH (m) instead caps the shin
+# under that check's 5 cm; the bar is then 6 to 7 cm behind the midfoot and the midfoot check fails.
+SQUAT_SHIN_REACH = None
+SQUAT_FADE = 40.0       # knee bend by which the standing rule has handed over
+
+
+def _fade(knee):
+    w = max(0.0, min(1.0, 1.0 - knee / SQUAT_FADE))
+    return w * w * (3 - 2 * w)
+
+
+def solve_back_squat_standing(P, B, kf, bar, female):
+    toe_out = 15
+    half = B.hip.x * 1.85
+    al, ar, _ = p.stance(B, half, toe_out)
+    al.y = ar.y = 0.0
+    mid_y = p.midfoot_y(B, al.y)
+    neck = P.rest["neck_01"].translation
+    bar_local = P.rest["spine_03"].inverted() @ Vector((0, neck.y + 0.085, neck.z - 0.035))
+    grip_x = B.shoulder.x + (0.17 if not female else 0.15)
+    top = min(range(kf.frames + 1), key=lambda f: kf.at(f)["knee"])
+    ankle_top = kf.at(top)["ankle"]
+    shin_top = [ankle_top]
+
+    def channels(frame):
+        a = dict(kf.at(frame))
+        w = _fade(a["knee"])
+        a["ankle"] = a["ankle"] * (1 - w) + shin_top[0] * w
+        return a, w
+
+    def bar_at(hc, lean):
+        P.reset()
+        p.trunk_pose(P, B, hc, lean, neck=-0.45 * lean, head=-0.1 * lean)
+        return P.matrix("spine_03") @ bar_local
+
+    def trunk_deg():
+        sc = (P.head("upperarm_l") + P.head("upperarm_r")) / 2
+        hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
+        return math.degrees(math.atan2(hc.y - sc.y, sc.z - hc.z))
+
+    def trunk_lean(hc):
+        return p.bisect(lambda l: (bar_at(hc, l), trunk_deg())[1] - SQUAT_TRUNK_TOP, -10, 40)
+
+    def bar_off(shin):
+        shin_top[0] = shin
+        a, _ = channels(top)
+        hc = p.sagittal_hip(B, al, a["knee"], a["ankle"], toe_out)
+        return bar_at(hc, trunk_lean(hc)).y - mid_y
+
+    def reach(shin):
+        shin_top[0] = shin
+        a, _ = channels(top)
+        hc = p.sagittal_hip(B, al, a["knee"], a["ankle"], toe_out)
+        bar_at(hc, 0.0)
+        p.leg_ik(P, "l", al, None, track=toe_out)
+        k = P.head("calf_l")
+        return math.hypot(k.x - al.x, k.y - al.y) - SQUAT_SHIN_REACH
+
+    if SQUAT_SHIN_REACH:
+        shin_top[0] = p.bisect(reach, ankle_top, ankle_top + 20) if reach(ankle_top + 20) > 0 else ankle_top + 20
+    else:
+        shin_top[0] = p.bisect(bar_off, ankle_top - 5, ankle_top + 25, iters=24)
+    a, _ = channels(top)
+    hc_top = p.sagittal_hip(B, al, a["knee"], a["ankle"], toe_out)
+    lean_top = trunk_lean(hc_top)
+    print("SQUAT top: shin %.1f (was %.1f), lean %.1f, bar %.1f cm from the midfoot" % (
+        shin_top[0], ankle_top, lean_top, (mid_y - bar_at(hc_top, lean_top).y) * 100))
+
+    def pose(frame):
+        a, w = channels(frame)
+        hc = p.sagittal_hip(B, al, a["knee"], a["ankle"], toe_out)
+        # Bar over the midfoot on every frame; standing, the shins were chosen so that this is the trunk's
+        # SQUAT_TRUNK_TOP (with SQUAT_SHIN_REACH, the standing trunk is held there instead).
+        free = p.bisect(lambda l: bar_at(hc, l).y - mid_y, -10, 70)
+        lean = free * (1 - w) + lean_top * w if SQUAT_SHIN_REACH else free
+        b = bar_at(hc, lean)
+        for side, ank, sx in (("l", al, 1), ("r", ar, -1)):
+            p.leg_ik(P, side, ank, None, track=toe_out)
+            p.place_foot(P, B, side, ank, toe_out)
+            g = Vector((sx * grip_x, b.y, b.z))
+            p.hand_on_bar(P, side, g, palm_hint=(0, -1, 0.5), elbow_pole=(sx * 0.35, 0.8, -1), bar_r=bar.r)
+        return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
+                "ankles": [al, ar], "toe_out": toe_out}
+
     return pose
 
 

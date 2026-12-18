@@ -8664,6 +8664,8 @@ def measure(c, ex_id, info, bar_r, extra):
     m["joints"]["head"] = list(mw @ pb["head"].head)
     m["joints"]["neck"] = list(mw @ pb["neck_01"].head)
     m["joints"]["pelvis"] = list(mw @ pb["pelvis"].head)
+    for n, v in spine_joints(c.B.rig).items():
+        m["joints"][f"sp_{n}"] = v
     m["head_dir"] = list((mw.to_3x3() @ pb["head"].matrix.to_3x3() @ c.head_up_local).normalized())
     if getattr(c, "through", None) is None:
         c.through = pass_through.Through(c.B, c.parts)
@@ -8675,6 +8677,16 @@ def measure(c, ex_id, info, bar_r, extra):
             x[k] = float(v)
     m["x"] = x
     return m
+
+
+SPINE = ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01")
+
+
+def spine_joints(rig, rest=False):
+    """The spine's joints in world space, posed or at rest: the neutral-spine check compares their curve with the
+    body's own at rest."""
+    mw = rig.matrix_world
+    return {n: list(mw @ (rig.data.bones[n].head_local if rest else rig.pose.bones[n].head)) for n in SPINE}
 
 
 def heel_points(c):
@@ -8728,7 +8740,7 @@ def build_clip(body, ex_id, source):
     meta = {"body": body, "exercise": ex_id, "fps": FPS, "frames": tl.frames, "phases": tl.phases, "bar_r": bar_r,
             "shoulder_x": B.shoulder.x, "height": B.height, "status": "needs coach review",
             "tint": list(illustrated.MUSCLE_WEIGHTS[ex_id]), "thigh": B.thigh, "shank": B.shank, "upper": B.upper,
-            "fore": B.fore}
+            "fore": B.fore, "spine_rest": spine_joints(B.rig, rest=True)}
     tgt = bpy.data.objects.new("look", None)
     sc.collection.objects.link(tgt)
     tgt.location = Vector(ex["target"]) * (B.height / 1.80) if ex.get("scale_target", True) else Vector(ex["target"])

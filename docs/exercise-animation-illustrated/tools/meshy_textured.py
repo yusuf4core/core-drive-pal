@@ -270,6 +270,13 @@ def build(body, exercise, source):
         assert len(res) == len(d["frames"]), (len(res), len(d["frames"]))
         for fr, t in zip(d["frames"], res):
             fr["through"] = p.rounded(t)
+        # The spine's joints, for the neutral-spine check (the library's own builds measure them as they go).
+        sc = bpy.context.scene
+        for fr in d["frames"]:
+            sc.frame_set(fr["f"])
+            for n, v in library.spine_joints(rig).items():
+                fr["joints"][f"sp_{n}"] = p.rounded(v)
+        d["meta"]["spine_rest"] = p.rounded(library.spine_joints(rig, rest=True))
         with open(path, "w") as fh:
             json.dump(d, fh, separators=(",", ":"))
         import framing
