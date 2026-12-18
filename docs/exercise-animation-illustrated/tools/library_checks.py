@@ -639,6 +639,15 @@ def rules(ck):
         every("Head in line with the trunk, eyes down (° between them)", neck, 0, 25),
         slower_down,
     ]
+    # Written 18 December 2026 from Legion and Sweat, on top of the bodyweight rules: a dumbbell in the hand opposite
+    # the standing leg, lowered straight towards the floor, held all the way, clear of the legs and the floor.
+    R["single-leg-rdl"] = [
+        *R["bw-single-leg-rdl"][:-1],
+        every("Hand closed on the dumbbell (cm gap)", lambda x: X(x, "hand_db_cm"), -0.8, 1.0),
+        every("Dumbbell clear of the legs and body (cm)", lambda x: X(x, "db_body_cm"), 1.0, 999),
+        every("Dumbbell clear of the floor (cm)", lambda x: X(x, "db_floor_cm"), 3.0, 999),
+        slower_down,
+    ]
     R["pike-push-up"] = [
         every("Inverted V: hips high (° between trunk and legs at the hips)", lambda x: X(x, "hip_angle_deg"), 45, 100),
         every("Legs straight: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 10),

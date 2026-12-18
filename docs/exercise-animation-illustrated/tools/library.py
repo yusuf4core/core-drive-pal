@@ -3712,7 +3712,7 @@ def make_pike_push_up(c):
 # ---------------------------------------------------------------------------------------------------------------------
 # Bodyweight single-leg Romanian deadlift
 
-def make_bw_single_leg_rdl(c):
+def make_bw_single_leg_rdl(c, db=False):
     """Bodyweight single-leg Romanian deadlift (Peloton, Coach, StrengthLog): standing on the left leg, knee soft,
     the right leg goes back as the hips hinge, back flat, until the trunk and the back leg make one line about
     parallel to the floor. Hips and shoulders stay square to the floor, the back foot flexed, the hands reaching
@@ -3728,7 +3728,13 @@ def make_bw_single_leg_rdl(c):
     l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
     d = straight_reach(c, ARM)
     MID = -0.04                      # the balance point: a little in front of the ankle, over the middle of the foot
-    st = {"hy": 0.0}
+    st = {"hy": 0.0, "gx": -0.06, "g": None, "fwd": 0.0}
+    if db:
+        # The dumbbell in the right hand, opposite the standing leg (Legion, Sweat), hanging straight down.
+        DB_R = 0.015
+        head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
+        c.props["db_r"], reach_in = make_dumbbell("db_r", DB_R, c.female)
+        go = p.grip_out(DB_R)
 
     def chord(k):
         return math.sqrt(t * t + s_ * s_ + 2 * t * s_ * math.cos(D(k)))
@@ -3770,6 +3776,22 @@ def make_bw_single_leg_rdl(c):
         # The arms hang, reaching down.
         for side, sx in (("l", 1), ("r", -1)):
             sh = P.head(f"upperarm_{side}")
+            if db and side == "r":
+                # Straight down from the shoulder, palm in (a neutral grip, the handle front to back).
+                # Early in the hinge the free thigh swings back under the hand: the arm reaches a little forward to
+                # let it by, then hangs straight again.
+                dx = st["gx"] - sh.x
+                dy = -st["fwd"] * smoothstep(u, 0.0, 0.25) * (1.0 - smoothstep(u, 0.45, 0.85))
+                g = sh + Vector((dx, dy + go, -math.sqrt(max(d * d - dx * dx - dy * dy, 0.01)) - p.GRIP_ALONG))
+                p.hand_on_bar(P, "r", g, palm_hint=(0, 1, 0.2), elbow_pole=(-0.3, 0.3, -1.0), bar_r=DB_R)
+                wr = P.head("hand_r")
+                axis = P.matrix("hand_r").to_3x3().col[1]
+                turn = Matrix.Translation(wr) @ Matrix.Rotation(math.pi / 2, 4, axis) @ Matrix.Translation(-wr)
+                for n in list(P.pose):
+                    if n == "hand_r" or (n.endswith("_r") and n.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_"))):
+                        P.pose[n] = turn @ P.matrix(n) if n == "hand_r" else turn @ P.pose[n]
+                st["g"] = turn @ Matrix.Translation(g)
+                continue
             p.arm_ik(P, side, sh + Vector((sx * 0.04, 0, -d)), Vector((sx * 0.3, 1.0, 0)))
             curl_fingers(P, side)
 
@@ -3795,16 +3817,43 @@ def make_bw_single_leg_rdl(c):
         st["hy"] = hy_at(u)
         body(u)
 
+    if db:
+        # The dumbbell as near the standing leg as leaves it 2 cm clear of the legs all the way down.
+        def gap(u):
+            settle(c, lambda: at(u))
+            pts, cats, kinds = points(c)
+            leg = np.isin(cats, ["leg", "foot", "trunk"])
+            return dumbbell_gaps(st["g"], pts[leg], cats[leg], DB_R, head_r, head_l, reach_in)[1]
+        US_G = np.linspace(0.0, 1.0, 13)
+        st["gx"] = 0.02
+        for _ in range(70):
+            if gap(0.0) >= 0.02:
+                break
+            st["gx"] -= 0.005
+        for _ in range(30):
+            if min(gap(u) for u in US_G) >= 0.02:
+                break
+            st["fwd"] += 0.01
+        print("SLRDL dumbbell %.3f m from the middle, reaching %.2f m forward in the hinge, gap %.1f cm" % (
+            st["gx"], st["fwd"], min(gap(u) for u in US_G) * 100))
+
     settle(c, lambda: at(1.0))
     print("SLRDL hips back %s cm, standing knee %.0f, trunk %.0f" % (
         [round(h * 100, 1) for h in HY], math.degrees((P.head("calf_l") - P.head("thigh_l")).angle(P.head("foot_l") - P.head("calf_l"))), LEAN))
 
     def pose(u, f=None):
         at(u)
-        return {}
+        return {"props": {"db_r": st["g"]}, "g": st["g"].copy()} if db else {}
 
     def extra(info, pts, cats, kinds):
         pb, mw = B.rig.pose.bones, B.rig.matrix_world
+        out = {}
+        if db:
+            M = info["g"]
+            out["hand_db_cm"] = dumbbell_gaps(M, pts, cats, DB_R, head_r, head_l, reach_in)[0] * 100
+            leg = np.isin(cats, ["leg", "foot", "trunk"])
+            out["db_body_cm"] = dumbbell_gaps(M, pts[leg], cats[leg], DB_R, head_r, head_l, reach_in)[1] * 100
+            out["db_floor_cm"] = (M.translation.z - head_r) * 100
         J = {n: mw @ pb[n].head for n in ("thigh_l", "thigh_r", "upperarm_l", "upperarm_r", "foot_r", "calf_r")}
         hip = (J["thigh_l"] + J["thigh_r"]) / 2
         sho = (J["upperarm_l"] + J["upperarm_r"]) / 2
@@ -3813,7 +3862,7 @@ def make_bw_single_leg_rdl(c):
         sl = J["upperarm_l"] - J["upperarm_r"]
         body_ = kinds != "eyes"
         fr = (cats == "foot") & body_ & (pts[:, 0] < 0)
-        return {"line_deg": math.degrees((hip - sho).angle(leg)),
+        return {**out, "line_deg": math.degrees((hip - sho).angle(leg)),
                 "back_leg_deg": math.degrees(math.atan2(-leg.z, math.hypot(leg.x, leg.y))),
                 "hips_roll_deg": math.degrees(math.atan2(abs(hl.z), math.hypot(hl.x, hl.y))),
                 "shoulders_roll_deg": math.degrees(math.atan2(abs(sl.z), math.hypot(sl.x, sl.y))),
@@ -3821,6 +3870,12 @@ def make_bw_single_leg_rdl(c):
                 "back_foot_cm": float(pts[fr, 2].min()) * 100}
 
     return pose, extra, 0.0
+
+
+def make_single_leg_rdl(c):
+    """Single-leg dumbbell Romanian deadlift (Legion, Sweat): as the bodyweight one, with a dumbbell in the hand
+    opposite the standing leg, hanging straight down close to the standing leg as the hips hinge."""
+    return make_bw_single_leg_rdl(c, db=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -5859,6 +5914,12 @@ EXERCISES.update({
         "steps": [("raise", 1.0, "concentric", 1.0), ("top", 0.6, "hold", 1.0), ("lower", 2.5, "eccentric", 0.0),
                   ("bottom", 0.5, "hold", 0.0)],
         "camera": (40, 8, 3.8, 50), "target": (0, 0.05, 0.95), "poster": 0.3, "whole": ("step",),
+    },
+    "single-leg-rdl": {
+        "make": make_single_leg_rdl,
+        "steps": [("hinge", 2.0, "eccentric", 1.0), ("bottom", 0.5, "hold", 1.0), ("rise", 1.5, "concentric", 0.0),
+                  ("top", 0.5, "hold", 0.0)],
+        "camera": (-70, 8, 4.0, 50), "target": (0, 0.0, 0.85), "poster": 0.4,
     },
     "bw-single-leg-rdl": {
         "make": make_bw_single_leg_rdl,
