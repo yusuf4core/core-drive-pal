@@ -236,7 +236,8 @@ def build(body, exercise, source):
         p.GRIP_ALONG, p.GRIP_OUT, p.FINGER_R = 0.100 * hs * along, 0.036 * hs * out, 0.011 * hs * finger
         # The man's thumb is thick at its middle joint: with twice the fingers' clearance it closed 9 mm into the
         # handle's axis (the check allows 8).
-        p.THUMB_R = 2.0 * float(os.environ.get("MESHY_THUMB_MALE", "1.6")) / finger if body == "male" else 2.0
+        p.THUMB_R = 2.0 * float(os.environ.get("MESHY_THUMB_MALE", "2.2")) / finger if body == "male" else 2.0
+        p.HANDLE_OUT_EXTRA = float(os.environ.get("MESHY_HANDLE_MALE", "-0.004")) if body == "male" else 0.0
     if os.environ.get("MESHY_GRIP_ALONG"):
         p.GRIP_ALONG = float(os.environ["MESHY_GRIP_ALONG"])
     if os.environ.get("MESHY_FINGER_R"):

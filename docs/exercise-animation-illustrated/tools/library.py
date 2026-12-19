@@ -2290,7 +2290,7 @@ def rope_hand(P, side, g, axis, palm_hint, pole, rope_r, held, turn=None):
     fixes which way round the hand closes, so it cannot flip over between frames when the palm comes square to the
     hint; rope_hand returns the turn it used."""
     a = Vector(axis).normalized()
-    go = p.grip_out(rope_r)
+    go = p.grip_out(rope_r) + getattr(p, "HANDLE_OUT_EXTRA", 0.0)   # per body (meshy_textured): the man's thick palm
 
     def square(v):
         v = v - a * v.dot(a)
@@ -2901,7 +2901,8 @@ def make_rope_pushdown(c):
                 tt = np.clip(((b - np.array(a)) @ ab) / (ab @ ab), 0, 1)
                 worst = min(worst, float(np.linalg.norm(b - (np.array(a) + np.outer(tt, ab)), axis=1).min()) - r)
         return worst
-    for py in np.arange(0.35, 1.21, 0.05):
+    # From 65 cm in front: nearer, the hands at the start met the tower's track (the first contact sheet).
+    for py in np.arange(0.65, 1.21, 0.05):
         st["py"] = -float(py) * k
         if body_gap() >= 0.010:
             break
@@ -4629,7 +4630,9 @@ def make_curtsy_lunge(c, reverse=False):
     Coach)."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
-    KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.24
+    # KNEE_Z is the knee joint's height; the knee's surface sits about 7 cm lower. At 0.24 the frame check measured
+    # the back knee 17 to 18 cm off the floor (want 1 to 12).
+    KNEE, ANKLE, LEAN, PITCH1, ACROSS, KNEE_Z = 92.0, 24.0, 6.0, 72.0, 1.4, 0.175
     if reverse:
         KNEE, ACROSS, ANKLE, LEAN = 88.0, -1.0, 8.0, 3.0  # the back foot in its own lane; the front shin near upright (Sweat); trunk near upright
     a0 = Vector((fx, 0, c.ankle_z["l"]))
@@ -5053,7 +5056,8 @@ def make_split_squat(c, chair=False):
     line with the toes, then push back up through the front leg."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
-    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, 160.0, 0.215, 8.0, 0.29
+    # KNEE_Z: at 0.215 the frame check measured the back knee 18 cm off the floor (want 1 to 12).
+    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, 160.0, 0.15, 8.0, 0.36   # a longer step: the back knee down without the front knee past 70
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
@@ -6882,12 +6886,12 @@ def make_bodyweight_squat(c, goblet=False):
     for _ in range(6):  # standing: the hands hang just clear of the thighs
         pose(0.0)
         pts, cats, kinds = points(c)
-        if hands_legs(pts, cats) >= 0.015:
+        if hands_legs(pts, cats) >= 0.022:   # 1.5 cm on the sampled points left 0.8 on all of them
             break
         st["out0"] += 0.008
     st["out"] = st["out0"]
     for _ in range(8):
-        if tightest() >= 0.02:
+        if tightest() >= 0.025:
             break
         st["out"] += 0.015
     print("SQUAT bottom lean %.1f, hands out %.3f standing, %.3f at the bottom" % (st["lean"], st["out0"], st["out"]))
@@ -6920,8 +6924,9 @@ def make_barbell_curl(c, reverse=False, shrug=0.0):
     over = -1.0 if reverse or shrug else 1.0
     # The shrug: the bar rests on the thighs (ACE, NASM) and the whole body sits a few degrees back from the ankles, so
     # lifter and bar together stay over the midfoot (the bar alone hangs 13 to 15 cm in front of it).
-    ANKLE, LEAN = (1.0, -4.0) if shrug else (2.5, 0.0)
-    CLEAR = -0.003 if shrug else 0.008   # the shrug bar presses 3 mm into the shorts (under the pass-through limit)
+    # The frame checks: no swinging (trunk within 3 degrees) and the bar 3 mm clear of the body.
+    ANKLE, LEAN = (0.0, 2.0) if shrug else (2.5, 0.0)
+    CLEAR = 0.004 if shrug else 0.008
 
     def body():
         P.reset()
@@ -7468,7 +7473,7 @@ def incline_curl(c, body, build_bench, reach_in):
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     go = p.grip_out(r)
-    BOTTOM = 12.0   # a near-straight arm (8) left the elbow solve touchy at the start of the curl
+    BOTTOM = 11.0   # a near-straight arm (8) left the elbow solve touchy; 12 measured 16 on the longer arms
     st = {"grip_x": B.shoulder.x + 0.03, "top": 135.0}
 
     def arms(u):
@@ -8105,7 +8110,8 @@ def make_chin_up(c, neutral=False):
         palm = 0.0
         for side, sx in (("l", 1), ("r", -1)):
             g = Vector((sx * grip_x, 0, bar_z))
-            p.hand_on_bar(P, side, g, palm_hint=(0, 1, 0), elbow_pole=(sx * 0.25, -1, -0.3), bar_r=r, hand_dir=tuple(hd))
+            # Elbows a little further in front (0.18 out, was 0.25): with the longer arms they flared 8.4 to 8.9 cm.
+            p.hand_on_bar(P, side, g, palm_hint=(0, 1, 0), elbow_pole=(sx * 0.18, -1, -0.3), bar_r=r, hand_dir=tuple(hd))
             # The side of the hand that is on the bar (the hand bone's z, which every bar grip is posed with). The
             # plane of the knuckles is no use on a closed hand: on these hands it sits 37 to 44 degrees round from it.
             n = P.matrix(f"hand_{side}").to_3x3().col[2]
