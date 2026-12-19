@@ -9,6 +9,7 @@
 ## Where sources disagree
 - Trunk: ACE wants the torso vertical; StrengthLog and Schoenfeld use a slight forward lean. Chosen: upright to a slight lean, 0 to 20 degrees.
 - Pulley height and finish: slightly above shoulder with hands meeting in front of the chest (ACE standing fly) versus high pulley with hands meeting at waist (Schoenfeld). Chosen: pulleys above shoulder height, hands meeting in front of the lower chest.
+- Symmetry (corrected 19 December 2026, approved by Yusuf): every source here sets a staggered stance (ACE Standing Decline Cable Flyes, StrengthLog Standing Cable Chest Fly, Human Kinetics / Schoenfeld cable fly), so the legs are not a mirror pair. Left and right are checked for the arms only.
 
 ## Start position
 - Staggered stance between the pulleys, a step forward, knees soft (160 to 180), hips nearly straight, trunk 0 to 20 forward, neutral spine, head neutral.
@@ -39,7 +40,7 @@ Medium. Elbow and shoulder numbers are estimates from the cues "slight bend" and
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 20, "elevation": 15, "why": "The arm sweep is horizontal adduction, best seen from in front and slightly above; a pure side view hides it."},
-  "symmetric": true,
+  "symmetric": "arms",
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid"],
   "start": {"standing": true, "knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "elbow": [145, 172], "shoulder": [65, 100], "spine": "neutral"},
@@ -51,14 +52,17 @@ Medium. Elbow and shoulder numbers are estimates from the cues "slight bend" and
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against ACE Standing Chest Fly, StrengthLog Standing Cable Chest Fly
+Reviewed: 2026-12-19, against Standing Chest Fly (ACE Exercise Library); Try this move: cable fly (Human Kinetics, Schoenfeld)
 Issues:
-- Both bodies, end: the arms look folded or crossed at the chest with a large elbow bend, which reads as a press or a hug. The sources want a small fixed elbow bend and hands meeting in front of the chest in an arc (ACE, StrengthLog). Straighten the arms and stop them overlapping
-- Both bodies: the front view hides the arc and the elbow bend. A three-quarter view would show it
-Notes: Pulleys at about shoulder height, staggered stance and tinted chest are right. Start (arms wide, slight bend) is fine.
+- Both, end: elbows are bent to roughly 90 degrees with hands tucked in at the lower ribs, so it reads as a press or curl; elbows should keep the same slight bend as at the start and the hands meet in front with straight-ish arms (ACE, Human Kinetics)
+- Man, start: the elbow bend differs between the arms (his right is more bent); keep both slightly and equally bent (ACE)
+- Both, both stills: torso fully upright; a slight forward lean at the waist with a rigid torso is the standard cue for this high-pulley version (Human Kinetics)
+Notes: Staggered stance, arms level at the sides at the start and chest tinted are correct. Fix the end elbow angle before members see it.
+
+Checked by hand: the end elbows measure 163 (man) and 164 (woman) inside, within the spec's 145 to 172; the arms point at the three-quarter camera, which foreshortens them.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -26,9 +26,7 @@ JOINTS = ("knee", "hip", "trunk", "elbow", "shoulder", "ankle")
 NAMES = {"knee": "Knee", "hip": "Hip", "trunk": "Trunk from vertical", "elbow": "Elbow", "shoulder": "Upper arm to trunk",
          "ankle": "Shin from vertical", "load_fwd_cm": "Load over midfoot (cm)"}
 CELL = 300
-# Decided by Yusuf on 19 December 2026 (decision 1: keep the spec's elbow ranges, re-place the poses): work to do, not
-# questions for the coach, until the re-placing has been tried.
-DECIDED = {"bench-press", "incline-dumbbell-press", "dumbbell-bench-press", "decline-push-up", "incline-push-up"}
+DECIDED = set()   # decision 1 (19 December 2026) has been tried: the presses left are coach to check
 
 
 def font(size):

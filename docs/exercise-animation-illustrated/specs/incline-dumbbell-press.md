@@ -50,12 +50,17 @@ Medium to high. Bench angle and elbow flare are well sourced. Shoulder angle val
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Incline chest press (ACE Exercise Library), Two-arm incline dumbbell chest press (NASM Exercise Library)
-Issues: none
-Notes: Bench at about 45 degrees, feet flat, head and back on the pad, dumbbells locked out over the upper chest at the start and lowered to chest level with elbows under the wrists at the end. Upper chest tinted.
+Verdict: MINOR
+Reviewed: 2026-12-19, against Incline chest press (ACE Exercise Library); Two-arm incline dumbbell chest press (NASM Exercise Library)
+Issues:
+- Both, end: dumbbells sit up beside the face or head, not over the upper chest; the woman's left dumbbell is almost at her cheek. Lower to upper-chest level, slightly wide toward the armpits (ACE, NASM)
+- Both, both stills: bench looks about 55 to 60 degrees; 45 degrees is the standard, steeper shifts work to the front delts (NASM)
+- Woman, end: upper arm tucked tight against the ribs; aim for elbows about 45 degrees from the torso (NASM)
+Notes: Start is right: arms straight over the shoulders, closed grip, feet flat, back on the bench, chest tinted. Fine to show once the end position and bench angle are tidied.
+
+Checked by hand: the spec notes that with upright forearms on a 45 degree bench the handles finish beside the shoulders, not over the chest; the bench is set at 45 degrees and the trunk lies 43 back from upright (check 37 to 53).
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

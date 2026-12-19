@@ -122,12 +122,14 @@ Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo pro
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Triceps Extension (ACE Exercise Library), Overhead Cable Triceps Extension (StrengthLog)
-Issues: none
-Notes: Upper arms stay vertical by the ears, forearms fold back at the start and finish straight overhead. Triceps tinted. StrengthLog suggests a slight forward hinge; the upright torso is still acceptable.
+Verdict: MINOR
+Reviewed: 2026-12-19, against Overhead Cable Triceps Extension (StrengthLog); Strengthen the triceps (Human Kinetics, Fitness: Steps to Success)
+Issues:
+- Both, both stills: feet together and torso fully upright; the cable set-up has a slight forward hinge with a split or shoulder-width stance, which also guards against arching (StrengthLog, Human Kinetics)
+- Both, end: arms are straight up but tilted slightly back with the line pulling behind; keep the upper arms beside the ears and vertical (StrengthLog)
+Notes: Start is correct: upper arms vertical by the ears, forearms about horizontal at 90 degrees, triceps tinted, low pulley behind. Only the elbow moves. Acceptable teaching image.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

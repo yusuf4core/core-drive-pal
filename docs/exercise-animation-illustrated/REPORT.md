@@ -1,3 +1,39 @@
+# Your second round of decisions, 19 December 2026 (evening)
+
+## Cable chest fly: spec corrected, then coach to check
+
+- **Spec corrected (approved):** left and right are now checked for the arms only (`"symmetric": "arms"`), because every
+  source sets a staggered stance: ACE Standing Decline Cable Flyes, StrengthLog Standing Cable Chest Fly and Human
+  Kinetics (Schoenfeld) cable fly. The citation is in the spec's "Where sources disagree".
+- **Re-placed:** hips over the front foot, back heel raised, both knees at 170, and the hands meeting 6 degrees lower.
+  Every position rule passes, including the end shoulder (was 96).
+- **Still failing:** the stagger, measured at the ankles (22 to 24 cm, want 25). A higher back heel moves the ankle
+  forward, so after 4 attempts this is with the coach.
+
+## Decision 1: the presses and push-ups, re-placed for the longer arms
+
+Each value was moved to the edge of its frame-check limit, 3 attempts each.
+
+| Exercise | Now | Bottom elbow (spec) |
+| --- | --- | --- |
+| Incline dumbbell press | **passes** | 65 (65 to 105): upper arms flared to 54.7 of 55, elbows level with the shoulders |
+| Bench press | coach to check | 45 to 47 (70 to 105) |
+| Dumbbell bench press | coach to check | 50 to 54 (60 to 100) |
+| Incline push-up | coach to check | 61 to 64 (70 to 100) |
+| Decline push-up | coach to check | 61 to 65 (65 to 100) |
+
+The bench presses have a measured cause. At the widest grip and lowest touch the checks allow, the wrist is 22.5 cm
+from the shoulder joint (man) and 19 cm (woman); a 70-degree elbow needs about 32 and 29. For the push-ups, moving the
+hands towards the feet opens the elbow but closes the start shoulder below 60. More chest arch changed nothing,
+because the head must stay on the pad.
+
+## Overhead cable extension: passes
+
+On the rope model: a 2.5 cm rope (was 2.4) and, for the man, the hands wider apart (elbows 3 cm clear of the head,
+was 1.5). His palm's deepest point went from 1.2 cm to 0.3 cm into the rope's line (the limit is 0.8). The overlap only
+happened with the arms near straight overhead. The woman keeps 1.5 cm: at 3 her elbows flared 1.8 cm outside the
+shoulders.
+
 # Your decisions of 19 December 2026: checks, spec corrections and the 16 failing
 
 ## Checks cannot stop silently

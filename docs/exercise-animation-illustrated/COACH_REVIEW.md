@@ -4,12 +4,50 @@ For a qualified strength and conditioning coach. Each exercise is shown as two f
 
 Every pose is checked against a written spec built from at least three cited sources, and an independent reviewer compared the pictures with those sources. What is left needs a coach's judgement:
 
-1. **Decisions** (26 exercises): two limits that cannot both hold on these bodies, or a choice between versions of the exercise. Each says what was tried and proposes an answer; please confirm or correct it.
-2. **Spec points to confirm** (37 exercises): ranges the spec derived rather than took from a source. The figures pass them; please say if any range is wrong.
+1. **Decisions** (30 exercises): two limits that cannot both hold on these bodies, or a choice between versions of the exercise. Each says what was tried and proposes an answer; please confirm or correct it.
+2. **Spec points to confirm** (39 exercises): ranges the spec derived rather than took from a source. The figures pass them; please say if any range is wrong.
 
 Please answer per exercise: agree, or the range you would use and why.
 
 ## 1. Decisions
+
+### Barbell bench press (`bench-press`)
+
+**Question.** Decision 1 (keep the spec's elbow range, re-place for the longer arms), 3 attempts on 19 December 2026. End (bottom) elbow 45 to 47 against the spec's 70 to 105; the man's forearm 21 from vertical (want at most 20). The elbow's angle is set by how far the hand is from the shoulder joint, and with the bar on the chest that is capped by the frame checks: grip at most 1.6 times the shoulder joints' width and the touch 6 to 18 cm towards the feet. Tried: grip 1.58 to 1.595 and touch 13 to 17.8 cm (elbow 39 to 42, then 44 to 46, then 45 to 47); more chest arch changed nothing (the head must stay on the pad). Measured at the bottom: the wrist 22.5 cm from the shoulder joint (man; upper arm 29.6, forearm 26.1) and 19.2 cm (woman); a 70 degree elbow needs about 32 cm (man) and 29 cm (woman). Proposal: a grip limit measured against the shoulders' outer width (biacromial), which would allow about 2.0 times the joints, or an end elbow from 45 for this body.
+
+**Points the spec marks coach to check:** shoulder angle ranges (derived from a 45 to 70 degree elbow tuck and vertical arms at lockout); trunk range allowing a small natural arch; knee and hip angles with feet on the floor are not ruled; any comfortable position with feet flat and buttocks on the bench.
+
+**Spec.**
+
+- Start position: Lying face up on a flat bench, head, upper back and buttocks on the pad, feet flat on the floor slightly wider than the hips. Shoulder blades pulled back and down. Overhand grip, hands about 1.5 to 2 times shoulder width (forearms vertical at the bottom), thumbs round the bar, wrists straight. Bar held at arm's length directly above the shoulders. Arms vertical, elbows straight. Neutral head, eyes up at the ceiling.
+- End position: Bar touching the lower chest (just above the sternum tip). Forearms vertical from the side and front, elbows about 90 degrees, upper arms 45 to 70 degrees out from the torso (an arrow shape from above, not a T). Shoulder blades still pinned, buttocks and head on the bench, feet planted. Bar path is a slight curve: down and slightly towards the feet, back up and slightly towards the face.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Trunk from vertical | -95 to -80 | -91 | -89 |
+| start | Elbow | 165 to 180 | 175 | 175 |
+| start | Upper arm to trunk | 75 to 100 | 91 | 93 |
+| end | Trunk from vertical | -95 to -80 | -91 | -90 |
+| end | Elbow | 70 to 105 | 47 | 45 |
+| end | Upper arm to trunk | 40 to 75 | 57 | 60 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Chest Press, ACE Exercise Library](https://acefitness.org/resources/everyone/exercise-library/5/chest-press): barbell on a flat bench, grip slightly wider than shoulder width, feet pressed into the floor and hips on the bench, lower until the elbows are just below the bench, press straight up.
+- [Barbell Bench Press, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/barbell-bench-press): back on the pad, feet planted slightly wider than shoulders, grip a little wider than shoulders, shoulder blades pulled back, neutral spine, avoid elbows too wide or too tucked; primary muscles pectoralis major and triceps, anterior deltoid secondary.
+- [Bench press elbow pain: how trainers should assess and adjust, NASM](https://www.nasm.org/resource-center/blog/recovery/bench-press-elbow-pain-how-trainers-should-assess-and-adjust): forearms roughly vertical at the bottom, wrists straight, elbows tucked about 45 to 70 degrees from the torso, bar touches the lower chest and travels back towards the shoulders; elbows flared to 90 degrees listed as an error.
+- [Lockie et al. 2017, Close-grip vs traditional bench press, Sports (Basel), PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5968970): traditional grip 165 to 200% of biacromial width (mean 175%), elbows about 90 degrees when the bar reaches the chest, bar touches just above the xiphoid process, head, shoulders and buttocks stay on the bench, feet flat, lockout with full elbow extension; grips of 200% or more and 90 degree shoulder abduction described as at risk.
+
+**Where the sources disagree.**
+
+- Lockout: Lockie (competition standard) and ACE press to full extension; NASM says do not lock the elbows. Chosen: elbows straight or nearly straight (165 to 180).
+- Touch point: NASM and Lockie use the lower chest, just above the xiphoid; ACE only says "toward your chest". Chosen: lower chest, around the nipple line to just above the sternum tip.
+- Elbow flare: NASM gives 45 to 70 degrees from the torso; ACE says let the elbows bend out to the sides. Chosen: 45 to 70 degrees, never 90.
+- Back arch: no core source gives a number. A small natural arch with buttocks on the bench is shown; no powerlifting arch.
+
+![Barbell bench press: man top, woman bottom](coach-review/bench-press.png)
 
 ### Back squat (`back-squat`)
 
@@ -259,6 +297,82 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ![Bodyweight glute bridge: man top, woman bottom](coach-review/glute-bridge.png)
 
+### Decline push-up (`decline-push-up`)
+
+**Question.** Decision 1 (keep the spec's elbow range, re-place for the longer arms), 3 attempts on 19 December 2026. End (bottom) elbow 61 (man) and 65 (woman, passes) against 65 to 100, with the same hand trade as the incline push-up: start shoulder 76 to 80 (want 80). The trunk is outside the spec's ranges as before: 101 to 104 at the start (want 82 to 100) and 114 to 115 at the end (92 to 112); the spec marks those derived, coach to check. Feet on a 61 cm box. Proposal: end elbow from 60 and the trunk ranges widened by 5.
+
+**Points the spec marks coach to check:** trunk ranges (geometry for a bench about 40 cm high: body slightly head-down); shoulder ranges (derived from a 45 degree elbow tuck); hip allowed slightly past 180 is a tolerance for a straight line, not an arch.
+
+**Spec.**
+
+- Start position: Top of the push-up. Toes on a bench about knee height, body in one straight line from head to heels, slightly head-down. Hands on the floor slightly wider than shoulder width, directly under or a little forward of the shoulders, fingers forward. Arms straight and vertical. Core and glutes braced, neutral spine, head in line with the body, eyes to the floor just ahead of the hands.
+- End position: Chest nearly touching the floor, body still one straight line. Elbows bent about 90 degrees or a little less, upper arms about 45 degrees out from the torso, forearms near vertical. Head in line, not reaching for the floor.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 165 to 180 | 178 | 178 |
+| start | Hip | 165 to 185 | 179 | 179 |
+| start | Trunk from vertical | 82 to 100 |  |  |
+| start | Elbow | 160 to 180 | 175 | 175 |
+| start | Upper arm to trunk | 80 to 110 | 78 | 79 |
+| end | Knee | 165 to 180 | 178 | 178 |
+| end | Hip | 165 to 185 | 179 | 179 |
+| end | Trunk from vertical | 92 to 112 |  |  |
+| end | Elbow | 65 to 100 | 61 | 65 |
+| end | Upper arm to trunk | 30 to 65 | 54 | 53 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Decline Push-Up, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/decline-push-up): feet on a bench or step (start at 6 to 12 in, about 15 to 30 cm), hands slightly wider than shoulder width, straight line head to heels, neutral spine, lower until the chest nearly touches the floor, elbows about 45 degrees from the body; faults: hips sagging, elbows too wide, excessive forward lean, momentum. Primary pectoralis major (upper chest) and anterior deltoid, triceps secondary.
+- [Push-Up, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/): shoulders directly over the hands, body fully extended with no bend at hips or knees, head aligned with the spine, lower with a rigid torso until the chest or chin touches the floor, no low-back sag or hip pike, press to full elbow extension.
+- [Decline Push-Up, StrengthLog](https://www.strengthlog.com/decline-push-up/): small elevation (bench, chair, plates), hands slightly wider than shoulders, body straight head to feet, abs lightly braced, push up to straight arms; primary chest and front deltoids, secondary triceps and abs.
+
+**Where the sources disagree.**
+
+- Lockout: ACE and StrengthLog go to straight arms; NASM says do not lock out. Chosen: elbows straight or nearly straight (160 to 180).
+- Elbow flare: ACE lets the elbows flare; NASM says about 45 degrees. Chosen: about 45 degrees (arrow shape), the more common current cue.
+- Bench height: NASM 15 to 30 cm to start; StrengthLog a small elevation; a standard bench (about 40 to 45 cm) is the common gym version. Chosen: knee-height bench about 40 cm. Very high feet turn it into a pike or handstand press.
+
+![Decline push-up: man top, woman bottom](coach-review/decline-push-up.png)
+
+### Dumbbell bench press (`dumbbell-bench-press`)
+
+**Question.** Decision 1 (keep the spec's elbow range, re-place for the longer arms), 3 attempts on 19 December 2026. End (bottom) elbow 50 to 54 against 60 to 100. Hands at the bottom 1.6, then 1.78, then 1.79 times the shoulder joints (frame check 1.4 to 1.8) and the dumbbells 13 to 17.8 cm towards the feet, level with the chest: the elbow went from 40 to 49 to 49 to 53 to 50 to 54. Same cause as the bench press. Proposal: hands at the bottom up to 2.0, or the elbow from 50.
+
+**Points the spec marks coach to check:** end elbow 60 to 100; end shoulder 40 to 80; trunk -95 to -80 allows a small natural arch.
+
+**Spec.**
+
+- Start position: - Lying flat on a bench, head, upper back and buttocks on the bench, feet flat on the floor. Shoulder blades pulled down and back. Neutral spine with no exaggerated arch. - Dumbbells pressed up over the shoulders, elbows straight but not snapped, palms facing the feet, dumbbells close but not touching. - Head resting on the bench.
+- End position: - Dumbbells lowered to the sides of mid-chest, forearms roughly vertical under the dumbbells. - Elbows bent to about 60 to 100 degrees and slightly below the bench line; upper arms about 40 to 75 degrees out from the trunk (seen from above, an arrow shape, not a T). - Same five points of contact, head on the bench, wrists straight.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Trunk from vertical | -95 to -80 | -91 | -89 |
+| start | Elbow | 160 to 180 | 175 | 175 |
+| start | Upper arm to trunk | 75 to 100 | 91 | 93 |
+| end | Trunk from vertical | -95 to -80 | -91 | -90 |
+| end | Elbow | 60 to 100 | 54 | 50 |
+| end | Upper arm to trunk | 40 to 80 | 60 | 61 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Chest Press, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/): flat bench, five points of contact (head, shoulders, buttocks, feet), shoulder blades down and back, dumbbells pressed to straight elbows level with or just below the eyes, lowered to mid-chest slightly wider towards the armpits, neutral wrists, no low back arch.
+- [How to perform a dumbbell bench press, Human Kinetics (Tapp and Wludyga, Exercises for Resistance Training)](https://us.humankinetics.com/blogs/excerpt/how-to-perform-a-dumbbell-bench-press): feet flat, dumbbells over the shoulders, pronated grip, lower until the dumbbells line up with the chest, hands slightly closer at the top; muscles pectoralis major, anterior deltoid, triceps.
+- [Noteboom et al. 2024, Effects of bench press technique variations on musculoskeletal shoulder loads, Frontiers in Physiology](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2024.1393235/full): tested shoulder abduction of 45, 70 and 90 degrees; 45 raised superior shear, larger angles raised total joint load; small angles and narrow grips may suit people with pain above the joint. No single recommendation.
+
+**Where the sources disagree.**
+
+- Elbow flare: ACE allows elbows close (triceps) or flared (chest); popular coaching uses about 45 degrees; Noteboom shows 45 and 70 both have trade-offs and 90 raises load. Chosen: upper arm about 40 to 75 degrees from the trunk at the bottom, never flared to 90.
+- Grip: pronated (ACE, Human Kinetics) or neutral (Human Kinetics option). Chosen: pronated.
+- Top: ACE presses to eye level, Human Kinetics over the shoulders. Chosen: arms vertical over the shoulders.
+
+![Dumbbell bench press: man top, woman bottom](coach-review/dumbbell-bench-press.png)
+
 ### Push-up (`push-up`)
 
 **Question.** Rule query after 3 attempts (19 December 2026). Spec end elbow 70 to 100 inside. With every frame limit at its edge (hands 1.58 of 1.6 times the shoulders, chest 7.9 of 8 cm off the floor, hands 5.8 of 6 cm behind the shoulders at the top, elbows tucked to 32 to 35 from the trunk) the elbow reaches 67 (man) and 64 (woman). About a fist between chest and floor (9 to 10 cm) would open it to 70, past the frame check's 8 cm. Everything else passes. Proposal: chest 2 to 10 cm, or elbow from 64.
@@ -299,6 +413,47 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 - Depth: chest nearly touching the floor (NASM, common standard) versus elbows at 90 (NASM alternative). Chosen: chest a fist or less from the floor, elbows about 70 to 100.
 
 ![Push-up: man top, woman bottom](coach-review/push-up.png)
+
+### Incline push-up (`incline-push-up`)
+
+**Question.** Decision 1 (keep the spec's elbow range, re-place for the longer arms), 3 attempts on 19 December 2026. End (bottom) elbow 61 to 64 against 70 to 100. Hands 1.58 of 1.6 wide and the chest 7.5 to 7.9 of 8 cm off the bench. Moving the hands towards the feet opens the elbow but lowers the start shoulder: 11 cm, elbow 63 to 66 and start shoulder 57 to 59 (want 60); 7.5 cm, elbow 58 to 62 and the shoulder passes; 9.5 cm (kept), elbow 61 to 64, the woman's shoulder 59. Proposal: end elbow from 60, or a chest cap above 8 cm.
+
+**Points the spec marks coach to check:** trunk ranges (depend on bench height); start shoulder 60 to 95; end shoulder 25 to 60.
+
+**Spec.**
+
+- Start position: Hands on the edge of a sturdy bench or box (about knee to hip height), slightly wider than shoulder width, wrists under or just in front of the shoulders. Arms straight. Feet back together or hip width, on the balls of the feet. One straight line from head to heels: knees and hips straight, glutes tight, neutral spine, chin slightly tucked, eyes on the bench edge. Trunk inclined about 40 to 70 degrees from vertical depending on bench height (head higher than feet). Upper arms roughly perpendicular to the body.
+- End position: Chest lowered to the bench edge (sternum just above it). Elbows bent to about 70 to 100 degrees, pointing back at about 45 degrees from the trunk, forearms near vertical. Body still a straight plank from head to heels, trunk now steeper (about 55 to 80 degrees from vertical). Shoulder blades drawn back, neck in line.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 170 to 180 | 178 | 178 |
+| start | Hip | 165 to 180 | 179 | 179 |
+| start | Trunk from vertical | 40 to 70 | 57 | 56 |
+| start | Elbow | 160 to 180 | 175 | 175 |
+| start | Upper arm to trunk | 60 to 95 | 61 | 59 |
+| end | Knee | 170 to 180 | 178 | 178 |
+| end | Hip | 165 to 180 | 179 | 179 |
+| end | Trunk from vertical | 55 to 80 | 72 | 70 |
+| end | Elbow | 70 to 100 | 61 | 64 |
+| end | Upper arm to trunk | 25 to 60 | 50 | 50 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Incline Push-Up, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/incline-push-up): hands slightly wider than shoulder width on a bench, feet back, straight line head to heels, neutral spine, elbows about 45 degrees from the body, lower until the chest nearly touches the bench, faults include sagging hips and flared elbows; primary pectorals and triceps.
+- [Incline push-ups, University of Calgary SHRed Injuries programme](https://ucalgary.ca/shred-injuries/all-sports/ice-hockey/scap-push-ups): hands on a bench edge, elbows about 45 degrees from the torso and not flared to 90, body straight head to ankles, lower until the chest is level with the bench edge, chin tucked so the neck stays in line.
+- [Perfecting the Push-up for All Levels, ACE](https://www.acefitness.org/resources/pros/expert-articles/7265/perfecting-the-push-up-for-all-levels/): hands a little wider than shoulder width, elbows rotated to point back towards the feet, feet about hip width, glutes and thighs squeezed to keep trunk and hips still; pectorals, deltoids and triceps move the body.
+- [San Juan et al., Push-up plus in traditional and modified positions, PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC4327800): push-up range from about 100 degrees of elbow flexion (inside angle about 80) to full extension, depth standardised by sternum contact on a block, about 180 degrees kept between upper and lower body.
+
+**Where the sources disagree.**
+
+- Hand width: NASM and ACE say slightly wider than shoulder width; some coaching pages say shoulder width. Chosen: slightly wider than shoulder width.
+- Elbow flare: one University of Calgary page in the same programme lists 90 degrees; the main pages and NASM say about 45. Chosen: about 45 degrees.
+- Top lockout: NASM says do not lock the elbows; most cues allow full extension. Chosen: elbows straight or nearly straight (160 to 180).
+
+![Incline push-up: man top, woman bottom](coach-review/incline-push-up.png)
 
 ### Door frame row (`door-frame-row`)
 
@@ -623,7 +778,7 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 ### Cable chest fly (`cable-chest-fly`)
 
-**Question.** Rule query (19 December 2026), spec unchanged. Every source sets a staggered stance (ACE, StrengthLog, Human Kinetics), but the spec marks the whole body symmetric (ankles measured 36 to 37 apart) and its "standing" flag applies the house rule (hip at least 170) to the front leg, which flexes in a stagger (measured 151 to 152 front, 172 back; the spec itself gives hip 155 to 180). Proposal: symmetry for the arms only, and the house rule on the back leg. Also failing: end shoulder 96 against 40 to 90.
+**Question.** After the approved symmetry correction (arms only), 4 attempts on 19 December 2026. Every position rule now passes except the stagger and, for the woman, the front hip by a fraction (169.6 against 170): front ankle 22 to 24 cm ahead of the back one (frame check 25 to 80). The standing rule wants both hips at 170 or more, so the hips sit over the front foot and the back heel comes up (on the ball of the foot, as in a staggered stance) for the back leg to reach; the higher that heel, the further forward its ankle, so moving the back foot further back gains little (29 cm: 21 to 22; 34 cm: 20; 30 cm with both knees at 170 and a 3 degree lean: 23 to 24, kept). Proposal: measure the stagger at the balls of the feet (31 to 33 cm here), or from 20 cm.
 
 **Points the spec marks coach to check:** elbow 145 to 172; start shoulder 65 to 100; end shoulder 40 to 90; trunk 0 to 20.
 
@@ -634,16 +789,16 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 | Position | Joint | Spec | Man | Woman |
 | --- | --- | --- | --- | --- |
-| start | Knee | 160 to 180 | 172 | 172 |
-| start | Hip | 155 to 180 | 152 / 172 | 151 / 172 |
-| start | Trunk from vertical | 0 to 20 | 6 | 6 |
-| start | Elbow | 145 to 172 | 162 | 162 |
-| start | Upper arm to trunk | 65 to 100 | 87 | 88 |
-| end | Knee | 160 to 180 | 172 | 172 |
-| end | Hip | 155 to 180 | 152 / 172 | 151 / 172 |
-| end | Trunk from vertical | 0 to 20 | 6 | 6 |
-| end | Elbow | 145 to 172 | 160 | 160 |
-| end | Upper arm to trunk | 40 to 90 | 96 | 96 |
+| start | Knee | 160 to 180 | 170 | 170 |
+| start | Hip | 155 to 180 | 170 / 172 | 170 |
+| start | Trunk from vertical | 0 to 20 | 3 | 3 |
+| start | Elbow | 145 to 172 | 165 | 165 |
+| start | Upper arm to trunk | 65 to 100 | 79 | 79 |
+| end | Knee | 160 to 180 | 170 | 170 |
+| end | Hip | 155 to 180 | 170 / 172 | 170 |
+| end | Trunk from vertical | 0 to 20 | 3 | 3 |
+| end | Elbow | 145 to 172 | 163 | 164 |
+| end | Upper arm to trunk | 40 to 90 | 84 | 84 |
 
 Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
 
@@ -658,6 +813,7 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 
 - Trunk: ACE wants the torso vertical; StrengthLog and Schoenfeld use a slight forward lean. Chosen: upright to a slight lean, 0 to 20 degrees.
 - Pulley height and finish: slightly above shoulder with hands meeting in front of the chest (ACE standing fly) versus high pulley with hands meeting at waist (Schoenfeld). Chosen: pulleys above shoulder height, hands meeting in front of the lower chest.
+- Symmetry (corrected 19 December 2026, approved by Yusuf): every source here sets a staggered stance (ACE Standing Decline Cable Flyes, StrengthLog Standing Cable Chest Fly, Human Kinetics / Schoenfeld cable fly), so the legs are not a mirror pair. Left and right are checked for the arms only.
 
 ![Cable chest fly: man top, woman bottom](coach-review/cable-chest-fly.png)
 
@@ -1259,6 +1415,82 @@ Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left
 - Foot angle: ACE offers toes in or out as variations; standard is feet parallel, hip-width.
 
 ![Standing calf raise: man top, woman bottom](coach-review/calf-raise.png)
+
+### Incline dumbbell press (`incline-dumbbell-press`)
+
+**Points the spec marks coach to check:** shoulder [110, 140] at the top: derived from vertical arms on a 30 to 45 degree bench; shoulder [40, 80] at the bottom: derived from 45 degree elbow flare; end elbow [65, 105]: from forearms vertical, not measured in a study.
+
+**Spec.**
+
+- Start position: Lying back on a 30 to 45 degree incline bench: head, upper back and buttocks on the pad, feet flat on the floor a little wider than the hips. Shoulder blades pulled down and back, natural low back curve (not a big arch), head on the pad. Dumbbells pressed up with straight arms (elbow 160 to 180), above the upper chest or eyes, arms vertical, pronated grip (palms toward the feet), wrists straight, dumbbells close together but not clashing.
+- End position: Bottom of the press: dumbbells lowered to the sides of the upper chest, about level with it, forearms close to vertical with the elbows under the wrists, elbows about 45 degrees out from the torso and a little below bench level. Elbow about 70 to 100. Body contact unchanged.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Trunk from vertical | -62 to -42 | -43 | -44 |
+| start | Elbow | 160 to 180 | 178 | 177 |
+| start | Upper arm to trunk | 110 to 140 | 139 | 139 |
+| end | Trunk from vertical | -62 to -42 | -43 | -44 |
+| end | Elbow | 65 to 105 | 66 | 66 |
+| end | Upper arm to trunk | 40 to 80 | 55 | 55 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Incline chest press, ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/): bench 45 to 60 degrees, closed pronated grip, shoulder blades down and back, press to full elbow extension with the dumbbells over the eyes or slightly higher, lower to the upper chest slightly wide toward the armpits, elbows under the wrists, head, shoulders, buttocks and feet stay in contact.
+- [Two-arm incline dumbbell chest press, NASM Exercise Library](https://www.nasm.org/resource-center/exercise-library/two-arm-incline-dumbbell-chest-press): bench 45 degrees (steeper shifts work to the front deltoid), feet flat slightly wider than shoulder width, elbows about 45 degrees from the torso, lower to chest level, press up and slightly forward without locking the elbows; faults are bench too steep, elbows flared or tucked, bouncing, arching, locking out.
+- [Rodriguez-Ridao et al. 2020, Effect of five bench inclinations on the EMG of the pectoralis major, anterior deltoid and triceps, IJERPH (PMC)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505): upper pectoralis peaks at 30 degrees incline; anterior deltoid dominates at 45 and 60 degrees; shoulders abducted about 45 degrees in the lowering; elbows extended at the top without hyperextension.
+
+ExRx refused automated access (HTTP 403), so it is not cited.
+
+**Where the sources disagree.**
+
+- Bench angle: ACE 45 to 60, NASM 45 (and warns against steeper), the EMG study finds 30 best for the upper chest. Chosen: 30 to 45 degrees, drawn at about 35 to 40. This gives trunk -45 to -60 from vertical.
+- Top lockout: ACE full extension, NASM just short of lockout. Range 160 to 180 covers both.
+- Elbow flare: ACE allows elbows close or flared; NASM and the study use about 45 degrees from the torso. Chosen: about 45 degrees.
+
+![Incline dumbbell press: man top, woman bottom](coach-review/incline-dumbbell-press.png)
+
+### Overhead cable tricep extension (`overhead-cable-ext`)
+
+**Points the spec marks coach to check:** trunk lean 0 to 20 (cable version, single source); start elbow lower limit 60; hip 155 to 180 with the slight hinge; shoulder 150 to 180.
+
+**Spec.**
+
+- Start position: - Standing facing away from the cable, staggered stance, knees soft, slight forward lean of the trunk with a neutral spine and braced core. - Rope held behind the head, upper arms beside the ears and close to vertical (shoulder about 150 to 180 in the house convention), elbows pointing forward and up, about shoulder width apart. - Elbow inside angle about 60 to 100 (about 90 is the sourced figure). - Head in line with the spine, gaze forward.
+- End position: - Elbows extended to about 165 to 180, not forcefully locked. - Upper arms unchanged: still beside the ears. - Trunk, legs and head unchanged.
+
+| Position | Joint | Spec | Man | Woman |
+| --- | --- | --- | --- | --- |
+| start | Knee | 160 to 180 | 178 | 178 |
+| start | Hip | 155 to 180 | 178 | 177 |
+| start | Trunk from vertical | 0 to 20 | 3 | 3 |
+| start | Elbow | 60 to 100 | 65 | 65 |
+| start | Upper arm to trunk | 150 to 180 | 162 | 165 |
+| end | Knee | 160 to 180 | 178 | 178 |
+| end | Hip | 155 to 180 | 178 | 177 |
+| end | Trunk from vertical | 0 to 20 | 3 | 3 |
+| end | Elbow | 165 to 180 | 172 | 172 |
+| end | Upper arm to trunk | 150 to 180 | 162 | 165 |
+
+Angles in degrees: knee, hip and elbow are inside angles (180 is straight); left / right where they differ. Measured on the stills shown.
+
+**Sources.**
+
+- [Triceps Extension, ACE Exercise Library](https://www.acefitness.org/exercise-library-details/2/74/): dumbbell overhead version. Split stance, core braced, shoulders down and back, head in line with the spine; upper arms vertical and still, elbows pointing forward and about shoulder width apart; lower until the elbows reach about 90 degrees or the upper arms start to drift; extend without locking.
+- [Strengthen the triceps (excerpt from Fitness: Steps to Success), Human Kinetics](https://us.humankinetics.com/blogs/excerpt/strengthen-the-triceps): overhead extension with elbows close to the ears pointing up; lower until the upper arms are perpendicular to the floor (forearms about horizontal); common error is arching the back and tipping the hips forward; stagger the feet if the back arches.
+- [Overhead Cable Triceps Extension (lower position), StrengthLog](https://www.strengthlog.com/overhead-cable-triceps-extension/): rope on the low pulley, face away from the machine, feet shoulder width or staggered, slight forward hinge at the hips, back straight, upper arms beside the ears; elbows keep the same distance apart; extend fully without locking; only the elbow moves.
+- [Maeo et al. 2023, Eur J Sport Sci 23(7):1240-1250 (abstract via Europe PMC, PMID 35819335)](https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:35819335%20AND%20SRC:MED&resultType=core&format=json): overhead cable elbow extension trained from 90 degrees of elbow flexion to full extension gave more triceps growth than a neutral-arm pushdown, as the long head is stretched with the arm overhead.
+
+**Where the sources disagree.**
+
+- Trunk: ACE and Human Kinetics keep the trunk upright; StrengthLog (cable from a low or high pulley, facing away) uses a slight forward hinge so the cable clears the head. Chosen: slight forward lean of 0 to 20 degrees, staggered stance.
+- Stance: feet together, shoulder width or staggered. Chosen: staggered split stance (ACE, and the Human Kinetics fix for back arching).
+- Depth: ACE and the Maeo protocol stop at about 90 degrees elbow flexion; StrengthLog and many coaches let the rope go further behind the head. Chosen: about 90 degrees, allowing a little deeper. Coach to check the lower limit.
+- Start: for the cable version facing away from the pulley the set starts with the elbows bent (rope behind the head) and the work is the press up. The ACE dumbbell version starts extended. Here start = bent (stretched), end = extended.
+
+![Overhead cable tricep extension: man top, woman bottom](coach-review/overhead-cable-ext.png)
 
 ### Seated hip abduction machine (`hip-abduction`)
 

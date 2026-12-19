@@ -319,7 +319,8 @@ def kit_materials():
 # ---------------------------------------------------------------------------------------------------------------------
 # Bench press
 
-def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=None, skull=False, lock=5.0,
+def make_bench_press(c, grip=1.595, touch=0.178,   # decision 1: was 1.58 and 0.13 (elbow 39 to 42, spec 70)
+                      pole=(0.9, -0.6, -1), dumbbells=None, skull=False, lock=5.0,
                      pullover=False, fly=False):
     """dumbbells: (grip at the top, grip at the bottom) as multiples of the shoulder joints' width, for a dumbbell in
     each hand instead of the bar. The hands come together a little as they rise.
@@ -382,7 +383,8 @@ def make_bench_press(c, grip=1.58, touch=0.13, pole=(0.9, -0.6, -1), dumbbells=N
         return (P.matrix("head") @ occiput).z - (H + 0.004)
 
     # As much arch as leaves the back of the head on the pad (on its hair) with the neck in line, or extended.
-    for arch in (0.07, 0.05, 0.03, 0.015, 0.0):
+    # From 0.12 (decision 1, 19 December 2026; was from 0.07): a higher chest opens the elbow at the touch.
+    for arch in (0.12, 0.10, 0.085, 0.07, 0.05, 0.03, 0.015, 0.0):
         st["arch"], st["hz"], st["neck"] = arch, H + 0.11, 0.0
         for _ in range(2):
             st["lean"] = p.bisect(tilt, -102.0, -80.0, iters=10)
@@ -1101,12 +1103,19 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
     return pose, extra, 0.014
 
 
+# Decision 1 (19 December 2026): keep the spec's elbow ranges and re-place for the longer arms. Each value near its
+# frame-check limit: hands 1.58 of 1.6 wide, chest 7.5 of 8 cm off, hands 11 of 12 cm towards the feet.
+# Attempt 2: hands 7.5 cm towards the feet (11 cut the start shoulder to 57 to 59, spec 60), chest 7.9 cm off.
+# Attempt 3: 9.5 cm (7.5 left the elbow at 58 to 62).
+PU_REPLACE = {"hands": 1.58, "gap": 0.079, "beside": 0.095}
+
+
 def make_incline_push_up(c):
-    return make_push_up(c, hand_h=0.3048, beside=0.045)
+    return make_push_up(c, hand_h=0.3048, **PU_REPLACE)
 
 
 def make_decline_push_up(c):
-    return make_push_up(c, foot_h=0.6096, beside=0.045)
+    return make_push_up(c, foot_h=0.6096, **PU_REPLACE)
 
 
 def make_diamond_push_up(c):
@@ -2616,8 +2625,11 @@ def make_overhead_cable_ext(c):
     toe_out, half = 8.0, B.hip.x * 1.35
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
-    ROPE_R = 0.012
+    # Rope 2.5 cm thick (was 2.4) and the hands wider apart (elbows 3 cm clear of the head, was 1.5): a last try on
+    # 19 December 2026 at the man's palm reaching 1.2 cm into the rope's line with the arms near straight overhead.
+    ROPE_R = 0.0125
     RH = ROPE_R + 0.003
+    ELBOW_CLEAR = 0.015 if c.female else 0.03   # the woman at 3 cm: elbows 1.8 cm outside the shoulder joints
     # The deepest bend about 115 degrees (elbow inside angle about 65): ACE and the Maeo protocol stop near 90.
     LEAN, TOP_E, MAX_E = 3.0, 8.0, 115.0
     l1, l2 = B.upper, B.fore
@@ -2695,8 +2707,8 @@ def make_overhead_cable_ext(c):
 
     # Elbows as close to the head as leaves the arms 1.5 cm clear of it with the hands behind the head.
     st["bot"] = 120.0
-    st["ex"] = p.bisect(lambda ex: (st.__setitem__("ex", ex), arm_head(1.0))[1] - 0.015, 0.06 * k, 0.24 * k, iters=12) \
-        if (st.__setitem__("ex", 0.24 * k), arm_head(1.0))[1] > 0.015 else 0.24 * k
+    st["ex"] = p.bisect(lambda ex: (st.__setitem__("ex", ex), arm_head(1.0))[1] - ELBOW_CLEAR, 0.06 * k, 0.24 * k, iters=12) \
+        if (st.__setitem__("ex", 0.24 * k), arm_head(1.0))[1] > ELBOW_CLEAR else 0.24 * k
     # Down as far as the arms stay 1 cm clear of the head, at most 140 degrees of bend.
     def depth(bot):
         st["bot"] = bot
@@ -5362,11 +5374,23 @@ def make_cable_fly(c):
     arc until the handles meet in front of the chest (both), then open slowly only as far as the hands in line with
     the chest (PureGym)."""
     P, B = c.P, c.B
-    LEAN, BEND, DROP, TOE = 6.0, 20.0, 8.0, 8.0
-    half, split = B.hip.x * 1.2, 0.24 * B.height / 1.8
-    al = Vector((half, -split, c.ankle_z["l"]))
-    ar = Vector((-half, split, c.ankle_z["r"]))
-    hz = min(c.ankle_z[s] + math.sqrt(leg_len(P, s, 172.0) ** 2 - (half - B.hip.x) ** 2 - split ** 2) for s in "lr")
+    # DROP 14 (was 8): the arms met slightly above level, upper arm 96 from the trunk (spec 40 to 90); ACE's decline
+    # fly brings the hands together lower.
+    LEAN, BEND, DROP, TOE = 3.0, 20.0, 14.0, 8.0   # lean 3 (was 6): room for the front thigh in a longer stagger
+    # The hips over the front foot (19 December 2026): the stance centred between the feet sloped the front thigh 22
+    # degrees forward, hip 152 against the standing rule's 170. Front foot 1.5 cm ahead, back foot 29 cm behind
+    # (4.5 and 25.5 left the front hip at 167 and the ankles 23 to 24 cm apart, want 25).
+    k = B.height / 1.8
+    # 0 and 34 left the ankles 20 apart: the higher the back heel, the further forward its ankle. Both knees at 170
+    # (the standing rule's limit) so the heel rises less.
+    half, front, back = B.hip.x * 1.2, 0.03 * k, 0.30 * k   # 2.5 and 34 with lean 2: back hip 168 (coach to check)
+    KNEE_FLY = 170.5
+    al = Vector((half, -front, c.ankle_z["l"]))
+    ar = Vector((-half, back, c.ankle_z["r"]))
+    # The front leg sets the height; the back heel rises (on the ball of the foot, toes ahead) until the back leg
+    # reaches at the same knee angle. With both feet flat the pelvis sank and the front knee bent to 141.
+    hz = c.ankle_z["l"] + math.sqrt(leg_len(P, "l", KNEE_FLY) ** 2 - (half - B.hip.x) ** 2 - front ** 2)
+    back_ball = ar + foot_offset(c, "r")
     l1, l2 = B.upper, B.fore
     R_H, LEN_H = 0.015, 0.13
     held = held_fingers(c, R_H)
@@ -5375,7 +5399,18 @@ def make_cable_fly(c):
     def body():
         P.reset()
         p.trunk_pose(P, B, Vector((0, 0, hz)), LEAN, neck=-0.6 * LEAN, head=0.0)
-        legs_standing(c, al, ar, TOE)
+        p.leg_ik(P, "l", al, None, track=TOE)
+        p.place_foot(P, B, "l", al, TOE)
+        hip, L = P.head("thigh_r"), leg_len(P, "r", KNEE_FLY)
+        lo, hi = 0.0, 50.0
+        for _ in range(24):   # the heel's rise, in degrees: the ankle comes up towards the hip as it grows
+            mid = (lo + hi) / 2
+            if (hip - (back_ball - foot_offset(c, "r", mid))).length > L:
+                lo = mid
+            else:
+                hi = mid
+        ank = toe_stance(c, "r", back_ball, lo)
+        p.leg_ik(P, "r", ank, None, track=0.0)
 
     def hand_at(side, sx, phi):
         S = P.head(f"upperarm_{side}")
@@ -7288,7 +7323,8 @@ def make_incline_dumbbell_press(c, incline=45.0, curl=False):
     toe_out, half = 12.0, B.hip.x * 2.0
     padw = 0.27
     TOP_X = 1.25                 # hand width at the top, of the shoulder joints': as in the flat press
-    FLARE, BEHIND = 45.0, 0.04   # the bottom: upper arms this far from the trunk's line, elbows this far behind the
+    # Decision 1 (19 December 2026): 54 and 0.005 (were 45 and 0.04; elbow 52 to 53, spec 65 to 105).
+    FLARE, BEHIND = 54.7, 0.002  # the bottom: upper arms this far from the trunk's line, elbows this far behind the
     a = B.upper                  # shoulder joints, square to the bench
     ux = math.sqrt(a * a - BEHIND ** 2 - (a * math.cos(D(FLARE))) ** 2)
     u = Vector((ux, 0, 0)) - t * (a * math.cos(D(FLARE))) - n * BEHIND   # shoulder to elbow at the bottom, left arm
@@ -8290,7 +8326,7 @@ def make_hammer_curl(c):
 def make_dumbbell_bench_press(c):
     """ACE's chest press: a dumbbell in each hand, palms towards the feet, down towards the middle of the chest and a
     little wider, towards the armpits."""
-    return make_bench_press(c, touch=0.13, dumbbells=(1.25, 1.6))
+    return make_bench_press(c, touch=0.178, dumbbells=(1.25, 1.79))   # decision 1: was 0.13 and 1.6
 
 
 def make_close_grip_bench(c):
