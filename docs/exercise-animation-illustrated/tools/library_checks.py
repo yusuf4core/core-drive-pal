@@ -775,6 +775,25 @@ def rules(ck):
         every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
         slower_down,
     ]
+    # Written 19 December 2026 from ACE, Human Kinetics and BarBend: standing facing a high pulley, upper arms at the
+    # sides, elbows by the ribs; the elbows straighten from the forearms near level to the arms straight down, short
+    # of forcing the lockout; trunk upright to a slight lean, wrists straight, palms facing on the rope.
+    R["rope-tricep-pushdown"] = [
+        every("Upright to a slight lean: trunk", lambda x: A(x, "trunk"), 0, 12),
+        every("Upper arms at the sides (° forward of vertical)", sides(lambda x, s: math.degrees(math.atan2(
+            J(x, f"shoulder_{s}")[1] - J(x, f"elbow_{s}")[1], J(x, f"shoulder_{s}")[2] - J(x, f"elbow_{s}")[2]))), 0, 20),
+        every("Elbows by the ribs, not flared (cm outside the shoulder joint)",
+              sides(lambda x, s: (abs(J(x, f"elbow_{s}")[0]) - abs(J(x, f"shoulder_{s}")[0])) * 100), -12, 4),
+        moved("Elbows stay put (cm)", ["elbow_l", "elbow_r"], 4.0),
+        key("Forearms near level at the top: elbow bend", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 80, 110),
+        key("Arms straight down at the bottom, not forced: elbow bend", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 15),
+        every("Hands closed on the rope (cm gap, palm and fingers)", lambda x: X(x, "hand_rope_cm"), -0.8, 1.0),
+        every("Rope and cable clear of the head and body (cm)", lambda x: X(x, "rope_body_cm"), 0.5, 999),
+        *feet,
+        every("Knees soft, not locked or bent: knee", sides(lambda x, s: A(x, f"knee_{s}")), 0, 8),
+        every("Head in line with the spine (° between head and trunk)", neck, 0, 20),
+        slower_down,
+    ]
     R["dead-bug"] = [
         key("Table-top: knees at right angles", "table-top", sides(knee), 80, 100),
         key("Table-top: knees over the hips (cm)", "table-top", sides(over_hip), -6, 6),

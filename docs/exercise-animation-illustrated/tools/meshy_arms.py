@@ -22,7 +22,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 LANDMARK = {"elbow": 0.630, "wrist": 0.485, "tip": 0.377}
 HEIGHT = {"male": 1.80, "female": 1.68}
@@ -50,6 +50,7 @@ def even(rig, report=print):
     moved = 0.0
     pairs = [(n, n[:-2] + "_r") for n in arm_bones(rig, "l")]
     pairs = [(a, b) for a, b in pairs if b in eb]
+    old = {b.name: b.matrix.copy() for b in eb}
     target = {}
     for ln, rn in pairs:
         l, r = eb[ln], eb[rn]
@@ -65,9 +66,66 @@ def even(rig, report=print):
         r.head, r.tail = mirror(head), mirror(tail)
         l.align_roll(z)
         r.align_roll(sign * mirror(z))
+    new = {b.name: b.matrix.copy() for b in eb}
     bpy.ops.object.mode_set(mode="OBJECT")
+    follow(rig, {n: new[n] @ old[n].inverted() for n in new
+                 if max(abs(x) for row in (new[n] - old[n]) for x in row) > 1e-6}, report)
     report(f"ARMS evened: {len(pairs)} bone pairs, largest joint move {moved * 1000:.1f} mm")
     return moved
+
+
+def follow(rig, moves, report=print):
+    """Carry the skin with its bones: each vertex moves by its weighted blend of the moved bones' changes (armature
+    space), so the mesh stays where its bones now are. Without this the evened hand bones sat up to 1 cm off the
+    hand mesh, and the man's right thumb closed into every handle."""
+    if not moves:
+        return
+    T = {n: np.array(m) for n, m in moves.items()}
+    arm_w = np.array(rig.matrix_world)
+    arm_inv = np.linalg.inv(arm_w)
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not any(m.type == "ARMATURE" and m.object == rig for m in o.modifiers):
+            continue
+        n = len(o.data.vertices)
+        mw = np.array(o.matrix_world)
+        to_arm = arm_inv @ mw
+        back = np.linalg.inv(to_arm)
+        names = {g.index: g.name for g in o.vertex_groups}
+        idx, rows = [], []
+        for v in o.data.vertices:
+            gs = [(names.get(g.group), g.weight) for g in v.groups]
+            gs = [(nm, w) for nm, w in gs if nm in rig.data.bones and w > 0]
+            tot = sum(w for _, w in gs)
+            if tot <= 0 or not any(nm in T for nm, _ in gs):
+                continue
+            M = np.zeros((4, 4))
+            for nm, w in gs:
+                M += (w / tot) * T.get(nm, np.eye(4))
+            idx.append(v.index)
+            rows.append(back @ M @ to_arm)
+        if not idx:
+            continue
+        idx = np.array(idx)
+        R = np.array(rows)
+
+        def apply(flat):
+            co = flat.reshape(-1, 3)
+            h = np.concatenate([co[idx], np.ones((len(idx), 1))], 1)
+            co[idx] = np.einsum("nij,nj->ni", R, h)[:, :3]
+            return co.ravel()
+
+        co = np.empty(n * 3)
+        o.data.vertices.foreach_get("co", co)
+        before = co.copy()
+        o.data.vertices.foreach_set("co", apply(co))
+        if o.data.shape_keys:
+            for kb in o.data.shape_keys.key_blocks:
+                kc = np.empty(n * 3)
+                kb.data.foreach_get("co", kc)
+                kb.data.foreach_set("co", apply(kc))
+        o.data.update()
+        report(f"ARMS skin {o.name}: {len(idx)} vertices follow, largest move "
+               f"{np.abs(co - before).reshape(-1, 3).max() * 1000:.1f} mm")
 
 
 def segments(rig, s):

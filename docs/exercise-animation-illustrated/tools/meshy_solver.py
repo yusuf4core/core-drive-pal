@@ -288,7 +288,7 @@ def grip_fingers(P, side, bar_yz, bar_r):
     for f in p.FINGERS:
         p.wrap_finger(P, [f"{f}_0{i}_{side}" for i in (1, 2, 3)], bar_yz, bar_r, palm)
     saved = p.FINGER_R
-    p.FINGER_R = saved * THUMB_R
+    p.FINGER_R = saved * getattr(p, "THUMB_R", THUMB_R)   # per body: meshy_textured sets the man's
     try:
         p.wrap_finger(P, [f"thumb_0{i}_{side}" for i in (1, 2, 3)], bar_yz, bar_r, palm, max_curl=(30, 30, 25),
                       local_x=True)

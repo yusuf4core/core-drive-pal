@@ -92,7 +92,8 @@
   "pallof-press": "pallof-press",
   "trap-bar-deadlift": "trap-bar-deadlift",
   "cable-seated-row": "cable-seated-row",
-  "bench-dip": "bench-dip"
+  "bench-dip": "bench-dip",
+  "rope-tricep-pushdown": "rope-tricep-pushdown"
  },
  "back-squat": {
   "gluteal": 1,
@@ -458,5 +459,8 @@
   "triceps": 1,
   "chest": 0.5,
   "front-deltoids": 0.5
+ },
+ "rope-tricep-pushdown": {
+  "triceps": 1
  }
 }

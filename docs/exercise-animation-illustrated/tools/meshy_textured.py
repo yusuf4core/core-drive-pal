@@ -213,9 +213,12 @@ def hair_colours(hair, src):
     print("HAIR colours: median", med.round(3), "replaced", int(far.sum()), "of", len(cols), "strand faces")
 
 
-GRIP_TWEAK = {"male": (1.0, 1.45), "female": (0.85, 1.0)}
+# (along, finger, out). out: the man's palm is thick for his hand bones; at 0.036 x hand scale his thumb closed into
+# the handle (the clip check's hand gap -0.9 cm, once the skin followed the evened arm bones). 1.2 gives -0.3 to
+# -0.5; 1.35 and 1.6 were worse (-0.9, -1.4: the hand further out curls the thumb deeper).
+GRIP_TWEAK = {"male": (1.0, 1.45, GRIP_OUT_MALE := float(os.environ.get("MESHY_OUT_MALE", "1.2"))), "female": (0.85, 1.0, 1.0)}
 if os.environ.get("MESHY_GRIP_TWEAK"):
-    GRIP_TWEAK = {b: tuple(float(x) for x in os.environ["MESHY_GRIP_TWEAK"].split(",")) for b in ("male", "female")}
+    GRIP_TWEAK = {b: tuple(float(x) for x in os.environ["MESHY_GRIP_TWEAK"].split(",")) for b in ("male", "female")}  # noqa
 
 
 def build(body, exercise, source):
@@ -229,8 +232,11 @@ def build(body, exercise, source):
     if hs:
         # Per body: where the bar sits along the hand (less: nearer the palm, so the fingers reach round it) and
         # the clearance the fingers keep (their knuckles are thicker for their bones than the placeholder's).
-        along, finger = GRIP_TWEAK.get(body, (1.0, 1.0))
-        p.GRIP_ALONG, p.GRIP_OUT, p.FINGER_R = 0.100 * hs * along, 0.036 * hs, 0.011 * hs * finger
+        along, finger, out = (GRIP_TWEAK.get(body, (1.0, 1.0, 1.0)) + (1.0,))[:3]
+        p.GRIP_ALONG, p.GRIP_OUT, p.FINGER_R = 0.100 * hs * along, 0.036 * hs * out, 0.011 * hs * finger
+        # The man's thumb is thick at its middle joint: with twice the fingers' clearance it closed 9 mm into the
+        # handle's axis (the check allows 8).
+        p.THUMB_R = 2.0 * float(os.environ.get("MESHY_THUMB_MALE", "1.6")) / finger if body == "male" else 2.0
     if os.environ.get("MESHY_GRIP_ALONG"):
         p.GRIP_ALONG = float(os.environ["MESHY_GRIP_ALONG"])
     if os.environ.get("MESHY_FINGER_R"):

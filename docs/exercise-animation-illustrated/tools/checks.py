@@ -27,6 +27,20 @@ def check(path):
 
 
 checks.check = check
+
+# out/measures also holds <clip>.<body>.spine.json (tools/spine_probe.py, read by pose_metrics): not clips. Without
+# this the run stopped on the first of them (KeyError: 'meta') and left the last good out/checks.json in place.
+_listdir = checks.os.listdir
+
+
+def _clips_only(path):
+    names = _listdir(path)
+    return [n for n in names if not n.endswith(".spine.json")] if path.endswith("measures") else names
+
+
+checks.os = type(checks.os)("os_view")
+checks.os.__dict__.update({k: getattr(os, k) for k in dir(os) if not k.startswith("__")})
+checks.os.listdir = _clips_only
 import clip_set  # noqa: E402
 
 checks.ROOT = clip_set.root()  # CLIP_SET names another set of bodies (tools/clip_set.py)

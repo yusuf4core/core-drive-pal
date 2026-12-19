@@ -27,7 +27,23 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
   unchanged; the hanging exercises that failed it on the woman now pass.
 - **Dark mode shorts:** `#9C9CA4`, a mid grey darker than the body (`#D8D8DC`) and the top (`#BCBCC4`), so the
   shorts are the darkest garment in both modes.
+- **Skin follows the evened bones.** The first round 6 moved the arm bones to their even places but left the skin
+  where it was, so each hand sat up to 1 cm off its bones; the man's right thumb then closed into every handle.
+  `meshy_arms.follow` now carries each vertex with the weighted change of its bones (base mesh and shape keys).
+- **The frame checks had stopped running.** `tools/checks.py` stopped on the first `<clip>.<body>.spine.json` in
+  `out/measures` (written since 18 December, 17:25, for the spine measure), so `out/checks.json` and the status
+  table kept the results of 18 December, 17:23. Fixed: the spine files are skipped. With the checks running again,
+  the man's grip failed on every bar and handle (the hand 1.4 cm into the handle, against 0.8 allowed). Cause: the
+  skin (above) and a thick palm. The man's grip sits 1.2 times further out of the palm (`GRIP_TWEAK`); 1.35 and 1.6
+  were worse. Result: -0.3 to -0.5 cm.
+- **Setbacks logged honestly:** three of my test builds after the first rebuild did not run (this Mac has no
+  `timeout` command); the results were re-taken without it.
 - The clips are now built on `characters/meshy/<body>.r6.blend`.
+- **Fixes after the arms changed:** seated cable row (pulley from 25 cm above the navel: with the longer arms the
+  hands reached the stretch low, upper arms 40 degrees from the trunk), single-arm row (the dumbbell hangs 6 cm
+  ahead of plumb), seated dumbbell press (handles 1.5 cm higher), lat pulldown (bar over the shoulder joints at the
+  top, elbows stop at 130 degrees of bend), single-leg RDLs (the woman hinges to 70; the balance solve leaves the
+  hair out).
 
 ## Part 2: open items
 
