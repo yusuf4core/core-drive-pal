@@ -11,6 +11,8 @@ export const FIGURE_DATA: Readonly<Record<string, { clip: string; positions: rea
   "db-rdl": { clip: "dumbbell-rdl", positions: ["start", "end"] },
   "hip-thrust": { clip: "hip-thrust", positions: ["start", "end"] },
   "calf-raise": { clip: "calf-raise", positions: ["start", "end"], arrows: {male: {x: 0.4072, tip: 0.623, tail: 0.7324, width: 0.008, head: 0.028}, female: {x: 0.4072, tip: 0.6279, tail: 0.7373, width: 0.008, head: 0.028}} },
+  "incline-db": { clip: "incline-dumbbell-press", positions: ["start", "end"] },
+  "overhead-cable-ext": { clip: "overhead-cable-ext", positions: ["start", "end"] },
   "hip-abduction": { clip: "hip-abduction", positions: ["start", "end"] },
   "dead-bug": { clip: "dead-bug", positions: ["start", "end"] },
   "single-arm-db-row": { clip: "single-arm-db-row", positions: ["start", "end"] },
