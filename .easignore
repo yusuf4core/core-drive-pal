@@ -1,0 +1,48 @@
+# What EAS Build uploads. With this file EAS no longer reads .gitignore, so the secret and generated
+# entries from it are repeated here. The app build needs only apps/mobile, packages/ and the root workspace files
+# (package.json, bun.lock, bunfig.toml), plus apps/site/package.json because bun installs every workspace.
+# EAS still adds .git (about 40 MB) when it archives through git. EAS_NO_VCS=1 eas build leaves it out: run it
+# from a clean checkout of main, since it uploads the folder as it is.
+
+# From .gitignore: secrets, dependencies, build output
+.env*
+!.env.example
+node_modules/
+dist/
+dist-ssr/
+*.log
+.DS_Store
+*.local
+.wrangler/
+.dev.vars
+supabase/.temp/
+
+# From apps/mobile/.gitignore: generated native folders and signing files
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/.expo/
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+*.tsbuildinfo
+
+# Not used by the app build
+docs/
+supabase/
+drizzle/
+.lovable/
+.github/
+.claude/
+.vscode/
+app.json
+*.md
+!apps/mobile/THIRD_PARTY_NOTICES.md
+apps/site/*
+!apps/site/package.json
+apps/mobile/tests/
+packages/*/tests/
+packages/api/scripts/
+
