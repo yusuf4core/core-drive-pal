@@ -9,7 +9,7 @@ Every clip is still marked needs coach review.
 <!-- STILLS -->
 ## Flat-figure stills (December 2026)
 
-Written by `python3 tools/stills_status.py`. In plan order. 22 blocked, 36 done, 16 failing.
+Written by `python3 tools/stills_status.py`. In plan order. 28 blocked, 31 done, 16 failing.
 
 | # | Exercise | Clip | Status | Review | Confidence | Coach to check | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -17,76 +17,77 @@ Written by `python3 tools/stills_status.py`. In plan order. 22 blocked, 36 done,
 | 2 | Alternating dumbbell curl | `dumbbell-curl` | done | MINOR | high | 2 |  |
 | 3 | Barbell bench press | `bench-press` | blocked | PASS | medium | 3 | rule query: bottom elbow. The spec asks for forearms vertical with the bar on the chest and the elbow about 90 (the coaching cue, Lockie 2017). On these bodies those cannot both hold: the measured 3D inside angle is 41 to 48. |
 | 4 | Back squat | `back-squat` | blocked | PASS | high | 4 | rule query: knee tracking. The standing frames have straight legs, where the knee-over-toe angle seen from above means nothing (0 to 55). Proposal: measure from 30 degrees of knee bend, as curtsy-lunge does. |
-| 5 | Dumbbell Romanian deadlift | `dumbbell-rdl` | done | MINOR | medium | 4 |  |
+| 5 | Dumbbell Romanian deadlift | `dumbbell-rdl` | blocked | MINOR | medium | 4 | rule query: two checks leave a window of exactly one value. The clip check wants the knees bent 10 to 35 degrees in every frame (knees soft, nearly fixed); the standing rule wants the knee inside angle at least 170 at the top (bent at most 10). Measured: 4 to 7 degrees at the top. Proposal: the clip check from 5 degrees, or the standing rule at 165 for hinges. Hidden until tonight: the frame checks had not run since 18 December, 17:23. |
 | 6 | Barbell row | `barbell-row` | blocked | MINOR | medium | 5 | blocked after 3 attempts. Knee, hip, trunk, shins and load now pass. Rule query: the shoulder measure is unsigned, so the hanging arm and the rowed elbow both read 41 to 50 (spec: 45 to 90 hanging, 0 to 35 at the top, both coach to check); the woman's hanging elbows are 8 degrees apart (rig asymmetry, see pull-up). |
-| 7 | Romanian deadlift | `romanian-deadlift` | done | MINOR | medium | 4 |  |
+| 7 | Romanian deadlift | `romanian-deadlift` | blocked | MINOR | medium | 4 | rule query: two checks leave a window of exactly one value. The clip check wants the knees bent 10 to 35 degrees in every frame (knees soft, nearly fixed); the standing rule wants the knee inside angle at least 170 at the top (bent at most 10). Measured: 4 to 7 degrees at the top. Proposal: the clip check from 5 degrees, or the standing rule at 165 for hinges. Hidden until tonight: the frame checks had not run since 18 December, 17:23. |
 | 8 | Barbell hip thrust | `hip-thrust` | done | MINOR | high | 2 |  |
 | 9 | Standing calf raise | `calf-raise` | done | PASS | high | 2 |  |
 | 10 | Incline dumbbell press | `incline-dumbbell-press` | blocked | PASS | medium | 3 | rule query: bottom elbow 51 to 53 against 65 to 105, as bench press. |
 | 11 | Kneeling cable crunch | `cable-crunch` | blocked | PASS | low | 3 | rule query after 1 attempt: rope ends moved to the temples; elbow 78 to 90 against 30 to 80, a range no source gives (all coach to check). The hands already sit as close to the head as clears it. |
-| 12 | Overhead cable tricep extension | `overhead-cable-ext` | done | PASS | medium | 4 |  |
-| 13 | Neutral-grip pull-up | `neutral-grip-pull-up` | blocked | MINOR | medium | 3 | rule query: the woman's dead hang, left and right elbows 7 degrees apart (rig asymmetry, see pull-up). The man passes. |
+| 12 | Overhead cable tricep extension | `overhead-cable-ext` | failing | PASS | medium | 4 | Hands closed on the rope (cm gap, palm and fingers) |
+| 13 | Neutral-grip pull-up | `neutral-grip-pull-up` | blocked | MINOR | medium | 3 | rule query: with the arms evened (round 6) the woman's dead hang now passes; the man's top elbow is 32 against 35 to 80 (derived, coach to check), as the pull-up: chin over the bar at this grip needs a deep elbow. |
 | 14 | Overhead press | `overhead-press` | blocked | PASS | medium | 3 | blocked after 3 attempts (grip 1.22, 1.45, 1.65 and 1.55 times the shoulder joints). A wider grip opens the rack elbow but tilts the lockout. At 1.55 the rack elbow is 33 to 34 (man) and 28 (woman) against 35 to 75, the woman's upper arm 16 against 20 to 60 (coach to check). |
-| 15 | Cable face pull | `face-pull` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Shoulder (upper arm to trunk) |
+| 15 | Cable face pull | `face-pull` | failing | MINOR | medium | 4 | Elbows out and a little below the shoulders at the end (cm above the shoulder joints); end: Elbow (inside angle); end: Shoulder (upper arm to trunk) |
 | 16 | Seated hip abduction machine | `hip-abduction` | done | MINOR | medium | 3 |  |
-| 17 | Bodyweight glute bridge | `glute-bridge` | done | MINOR | high | 2 |  |
+| 17 | Bodyweight glute bridge | `glute-bridge` | blocked | MINOR | high | 2 | rule query: the clip check wants the shins within 10 degrees of vertical at the top; the re-researched spec (ACE, NASM: knee 85 to 110 at the top) put the feet nearer, the shins 36 to 37 back. With the shins 6 back the knee opened past 110. Proposal: drop the shin check for the bridge, or a knee of 85 to 120. |
 | 18 | Dead bug | `dead-bug` | done | PASS | high | 1 |  |
 | 19 | Decline push-up | `decline-push-up` | blocked | PASS | medium | 3 | rule query: bottom elbow 59 to 60 against 65 to 100, as bench press; trunk 102 to 116 against 82 to 112 (derived from geometry, coach to check). |
-| 20 | Single-arm dumbbell row | `single-arm-db-row` | done | MINOR | medium | 4 |  |
+| 20 | Single-arm dumbbell row | `single-arm-db-row` | failing | MINOR | medium | 4 | Other hand flat on the bench (cm gap) |
 | 21 | Dumbbell bench press | `dumbbell-bench-press` | blocked | MINOR | medium | 3 | rule query: bottom elbow 41 to 49 against 60 to 100, as bench press. |
 | 22 | Push-up | `push-up` | failing | PASS | high | 2 | end: Elbow (inside angle); end: Shoulder (upper arm to trunk) |
 | 23 | Incline push-up | `incline-push-up` | blocked | PASS | medium | 3 | rule query: bottom elbow 56 to 59 against 70 to 100, as bench press (chest to the bench edge, forearms vertical). |
-| 24 | Door frame row | `door-frame-row` | failing | PASS | medium | 2 | end: Elbow (inside angle); end: Left and right alike (largest difference, deg); start: Elbow (inside angle); start: Left and right alike (largest difference, deg); start: Shoulder (upper arm to trunk) |
+| 24 | Door frame row | `door-frame-row` | failing | PASS | medium | 2 | end: Ankle (shin from vertical); end: Elbow (inside angle); end: Left and right alike (largest difference, deg); start: Elbow (inside angle); start: Left and right alike (largest difference, deg); start: Shoulder (upper  |
 | 25 | Pike push-up | `pike-push-up` | done | MINOR | medium | 3 |  |
 | 26 | Goblet squat | `goblet-squat` | done | MINOR | high | 2 |  |
-| 27 | Bodyweight reverse lunge | `forward-lunge` | done | PASS | medium | 3 |  |
-| 28 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | failing | MINOR | medium | 5 | end: Ankle (shin from vertical); end: Hip (inside angle, trunk to thigh) |
+| 27 | Bodyweight reverse lunge | `forward-lunge` | failing | PASS | medium | 3 | Back knee just off the floor at the bottom (cm) |
+| 28 | Bodyweight single-leg RDL | `bw-single-leg-rdl` | blocked | MINOR | medium | 5 | rule query (the woman): the balance check takes the mean of every vertex, hair included. Her ponytail's dense mesh, hanging forward in the hinge, pulls that mean ahead, so a pose balanced on her body (hips 24 cm back) reads 12 cm behind; balanced on the vertex mean, the hips go 37 cm back, the shin 23 degrees behind vertical and the hip closes to 59. The man passes. Proposal: the balance check leaves out the hair. |
 | 29 | Single-leg dumbbell calf raise | `single-leg-db-calf-raise` | done | MINOR | medium | 2 |  |
 | 30 | Bodyweight squat | `bodyweight-squat` | done | MINOR | high | 0 |  |
-| 31 | Table inverted row | `table-row` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Shoulder (upper arm to trunk); start: Shoulder (upper arm to trunk) |
+| 31 | Table inverted row | `table-row` | failing | MINOR | medium | 4 | Arms straight at the bottom: elbow; end: Elbow (inside angle); start: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
 | 32 | Dumbbell overhead tricep extension | `db-overhead-tricep` | done | PASS | high | 2 |  |
 | 33 | Diamond push-up | `diamond-push-up` | done | MINOR | medium | 3 |  |
-| 34 | Single-leg dumbbell RDL | `single-leg-rdl` | failing | PASS | medium | 3 | end: Hip (inside angle, trunk to thigh); end: Shoulder (upper arm to trunk) |
+| 34 | Single-leg dumbbell RDL | `single-leg-rdl` | blocked | PASS | medium | 3 | rule query (the woman): the balance check takes the mean of every vertex, hair included. Her ponytail's dense mesh, hanging forward in the hinge, pulls that mean ahead, so a pose balanced on her body (hips 24 cm back) reads 12 cm behind; balanced on the vertex mean, the hips go 37 cm back, the shin 23 degrees behind vertical and the hip closes to 59. The man passes. Proposal: the balance check leaves out the hair. |
 | 35 | Dumbbell bent-over row | `dumbbell-row` | failing | PASS | medium | 5 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Shoulder (upper arm to trunk); start: Hip (inside angle, trunk to thigh) |
 | 36 | Dumbbell rear delt fly | `rear-delt-fly` | failing | MINOR | medium | 4 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); start: Elbow (inside angle); start: Hip (inside angle, trunk to thigh) |
-| 37 | Assisted sissy squat | `sissy-squat` | blocked | FAIL | low | 4 | rule query: the ankle check. Its label is shin from vertical, but the measure is the ankle joint's own flexion, which matches only with the heel down. Up on the balls of the feet (as the sissy squat must be), shins that lean well forward read -55 (male) and -72 (female) against 35 to 70. Proposal: measure the shin against vertical directly. Every other check passes. The independent review (FAIL) misread the facing: the upright is in front of the body, the heels are raised, and the line from knee to shoulder is straight. Coach to check. |
+| 37 | Assisted sissy squat | `sissy-squat` | blocked | FAIL | low | 4 | blocked after 3 attempts (December animation, the rule query of 18 December, tonight's fix): all checks pass, but the independent review fails the end: the hips are bent and sat back, the man leans back about 60 degrees, the heels barely rise. The sources want the hips open so knee, hip and shoulder make one leaning line, knees far past the toes, heels up. Needs a new pose model (hips held open while the knees travel), not a parameter change. |
 | 38 | Hamstring walkout | `hamstring-walkout` | done | MINOR | medium | 3 |  |
-| 39 | Single-leg glute bridge | `single-leg-bridge` | done | MINOR | medium | 3 |  |
+| 39 | Single-leg glute bridge | `single-leg-bridge` | blocked | MINOR | medium | 3 | rule query: the clip check wants the shins within 10 degrees of vertical at the top; the re-researched spec (ACE, NASM: knee 85 to 110 at the top) put the feet nearer, the shins 36 to 37 back. With the shins 6 back the knee opened past 110. Proposal: drop the shin check for the bridge, or a knee of 85 to 120. |
 | 40 | Dumbbell curtsy lunge | `curtsy-lunge` | blocked | FAIL | medium | 2 | blocked after 3 attempts on the independent review (two FAILs): as a flat silhouette the rear leg either reads as stepping straight back (from the front at azimuth 30, and raised from the working side at -35) or disappears behind the front leg (crossing 2.4 hip widths across). Every check passes with the attempt-2 pose and camera, which are kept. Idea for you: a rear three-quarter camera, or a thin outline on the rear leg so the crossing shows. Coach to check. |
-| 41 | Dumbbell thruster | `thruster-db` | failing | MINOR | medium | 2 | end: Elbow (inside angle); end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); end: Shoulder (upper arm to trunk); end: Trunk from vertical |
-| 42 | Bulgarian split squat | `split-squat` | done | PASS | high | 3 |  |
-| 43 | Seated dumbbell press | `seated-dumbbell-press` | done | PASS | medium | 3 |  |
-| 44 | Lat pulldown | `lat-pulldown` | failing | MINOR | medium | 3 | end: Elbow (inside angle); start: Shoulder (upper arm to trunk) |
+| 41 | Dumbbell thruster | `thruster-db` | done | MINOR | medium | 2 |  |
+| 42 | Bulgarian split squat | `split-squat` | blocked | PASS | high | 3 | rule query after 3 attempts: the frame check wants the back knee 1 to 12 cm off the floor, the spec wants the front knee at least 70 (60 on the chair) and the hip at least 75, and the step 45 to 80 cm. Back knee 12 cm: front knee 60 to 65. Longer step (36 cm more): front knee 45. Shorter step: back knee 13 to 14, step 40 to 43. With the longer arms and legs the three cannot all hold. Proposal: back knee up to 18 cm, or front knee from 60. |
+| 43 | Seated dumbbell press | `seated-dumbbell-press` | failing | PASS | medium | 3 | Dumbbells start at shoulder level (cm the handles sit above the shoulder joints); Hands shoulder width or a little wider (grip width / shoulder width) |
+| 44 | Lat pulldown | `lat-pulldown` | blocked | MINOR | medium | 3 | rule query after 3 attempts (arms corrected): the elbow at least 50 inside, the bar under the chin and the upper arm within 50 of the trunk at the bottom cannot all hold on the longer arms (elbow 130 bend: the woman's bar 4.6 cm above the chin, shoulder 52; 138: elbow 42 to 48 inside). Proposal: elbow from 40. |
 | 45 | Chest-supported DB row | `chest-supported-row` | done | PASS | medium | 3 |  |
 | 46 | Cable chest fly | `cable-chest-fly` | failing | MINOR | medium | 4 | end: Hip (inside angle, trunk to thigh); end: Left and right alike (largest difference, deg); end: Shoulder (upper arm to trunk); start: Hip (inside angle, trunk to thigh); start: Left and right alike (largest difference |
 | 47 | Dumbbell pullover | `db-pullover` | done | PASS | medium | 3 |  |
 | 48 | Reverse lunge | `reverse-lunge` | done | MINOR | high | 2 |  |
 | 49 | Sliding leg curl | `sliding-leg-curl` | failing | MINOR | medium | 3 | end: Knee (inside angle); start: Trunk from vertical |
 | 50 | Lying leg curl | `lying-leg-curl` | done | PASS | high | 2 |  |
-| 51 | Conventional deadlift | `deadlift` | failing | MINOR | medium | 4 | end: Load over the midfoot (cm, + forward); start: Ankle (shin from vertical); start: Hip (inside angle, trunk to thigh); start: Knee (inside angle) |
-| 52 | Rear-foot-elevated split squat | `chair-split-squat` | done | PASS | high | 4 |  |
+| 51 | Conventional deadlift | `deadlift` | blocked | MINOR | medium | 4 | rule query after 5 attempts (arms corrected): the woman passes; the man's start reaches knee 94 with hip 43, or hip 44 with knee 88 to 91 (want knee 95 to 135, hip 45 to 85). The two limits pull against each other by 1 to 2 degrees on his proportions. Proposal: hip 42 to 85 or knee 88 to 135. |
+| 52 | Rear-foot-elevated split squat | `chair-split-squat` | blocked | PASS | high | 4 | rule query after 3 attempts: the frame check wants the back knee 1 to 12 cm off the floor, the spec wants the front knee at least 70 (60 on the chair) and the hip at least 75, and the step 45 to 80 cm. Back knee 12 cm: front knee 60 to 65. Longer step (36 cm more): front knee 45. Shorter step: back knee 13 to 14, step 40 to 43. With the longer arms and legs the three cannot all hold. Proposal: back knee up to 18 cm, or front knee from 60. |
 | 53 | Pec deck machine fly | `pec-deck-fly` | done | PASS | low | 4 |  |
 | 54 | Seated leg extension | `leg-extension` | done | PASS | low | 4 |  |
 | 55 | Seated leg curl | `leg-curl` | done | PASS | medium | 3 |  |
 | 56 | Dumbbell chest fly | `db-chest-fly` | done | MINOR | high | 2 |  |
-| 57 | Hanging knee raise | `hanging-knee-raise` | blocked | MINOR | medium | 2 | rule query: the woman's dead hang, elbows 7 degrees apart (rig asymmetry, see pull-up). |
-| 58 | Incline dumbbell curl | `incline-db-curl` | done | PASS | medium | 3 |  |
+| 57 | Hanging knee raise | `hanging-knee-raise` | done | MINOR | medium | 2 |  |
+| 58 | Incline dumbbell curl | `incline-db-curl` | failing | PASS | medium | 3 | Arms hanging straight at the bottom (elbow); Dumbbells clear the body (cm) |
 | 59 | Cable Pallof press | `pallof-press` | failing | MINOR | medium | 3 | end: Knee (inside angle); end: Left and right alike (largest difference, deg); end: Shoulder (upper arm to trunk); start: Knee (inside angle); start: Left and right alike (largest difference, deg) |
-| 60 | Trap bar deadlift | `trap-bar-deadlift` | blocked | FAIL | medium | 5 | blocked after 2 attempts: the spec start (hip 55 to 95, trunk 30 to 55) with straight arms to low handles at plate-centre height needs a reach of about 0.7 m from shoulder to handle; this rig's arm reaches about 0.58 m. Hips 1 cm above the knees gives hip 34 / 39 and trunk 59 / 65; raising the hips 8 cm made the trunk worse (69). Options for you: high handles (spec change) or longer-armed bodies. Camera moved to a front three-quarter after the review FAIL (legs hidden behind the plate). |
-| 61 | Seated cable row | `cable-seated-row` | failing | PASS | medium | 4 | start: Left and right alike (largest difference, deg); start: Shoulder (upper arm to trunk) |
+| 60 | Trap bar deadlift | `trap-bar-deadlift` | blocked | FAIL | medium | 5 | rule query after 3 attempts (arms corrected): hip 38 to 42 against 55 to 95 (derived, coach to check). With low handles and straight arms a hip of 55 needs the trunk under about 35 degrees, which puts the hips below the knees. Proposal: high handles, or hip 35 to 75. |
+| 61 | Seated cable row | `cable-seated-row` | done | PASS | medium | 4 |  |
 | 62 | EZ-bar skullcrusher | `lying-triceps-extension` | done | MINOR | medium | 3 |  |
-| 63 | Bench tricep dip | `bench-dip` | failing | PASS | medium | 4 | end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); end: Shoulder (upper arm to trunk); start: Knee (inside angle); start: Shoulder (upper arm to trunk) |
+| 63 | Bench tricep dip | `bench-dip` | failing | PASS | medium | 4 | Hands flat on the bench (cm, palms off the pad); Legs out in front, knees nearly straight; end: Hip (inside angle, trunk to thigh); end: Knee (inside angle); start: Knee (inside angle); start: Shoulder (upper arm to trun |
 | 64 | Forearm plank | `plank` | done | MINOR | high | 2 |  |
-| 65 | Close-grip barbell bench press | `close-grip-bench` | done | MINOR | medium | 3 |  |
+| 65 | Close-grip barbell bench press | `close-grip-bench` | failing | MINOR | medium | 3 | Hands in line with the shoulders (grip width / shoulder width); Touch point from the shoulder joints, towards the feet (cm) |
 | 66 | Weighted pull-up | `pull-up` | blocked | MINOR | medium | 3 | rule query: top elbow 20 to 24 against 40 to 90 (derived, coach to check): chin over a bar at this grip needs a deep elbow. The woman's dead hang fails left and right alike by 7 degrees (rig asymmetry: her right shoulder sits 1 to 2 mm higher, which near a straight elbow shows as 7 degrees). |
-| 67 | Chin-up | `chin-up` | blocked | MINOR | low | 3 | rule query: the woman's dead hang, left and right elbows 8 degrees apart (rig asymmetry, see pull-up). |
-| 68 | Barbell shrug | `barbell-shrug` | blocked | MINOR | medium | 2 | rule query: load over the midfoot. A bar held against the front of the thighs (and at the shoulders when curled) sits 13 to 15 cm in front of the midfoot on these bodies, standing tall. Only the lifter and bar together can be over the midfoot; the bar alone cannot, short of leaning back, which the sources warn against. Proposal: for loads held in front of the body, check the combined centre of mass, not the bar. The female hanging-arm elbows also differ by 9 degrees: the rig's right shoulder sits 1 to 2 mm higher, as on the dead hang (same query). The shoulder measure (upper arm to trunk) reads 17 to 18 against 0 to 15 because the arms hang to a bar in front of the thighs, not by the sides. Coach to check. |
+| 67 | Chin-up | `chin-up` | done | MINOR | low | 3 |  |
+| 68 | Barbell shrug | `barbell-shrug` | blocked | MINOR | medium | 2 | rule query after 3 attempts with the frame checks running again: the frame checks want the bar 3 mm clear of the body and the trunk within 3 degrees of vertical; with those the upper arm hangs 16 to 19 degrees from the trunk (spec 0 to 15), whether the trunk leans 2.5 back or 2 forward. The pose that passed the spec had the bar 3 mm into the shorts and the trunk 4 back, which the frame checks fail. Proposal: shoulder 0 to 20. |
 | 69 | Dumbbell front raise | `front-raise` | blocked | PASS | high | 1 | rule query, not attempted: ACE's start, dumbbells in front of the thighs, puts the upper arm 25 to 27 degrees from the trunk on these bodies; the spec's 0 to 20 would put the weights beside the thighs. |
-| 70 | Barbell bicep curl | `barbell-curl` | blocked | PASS | high | 0 | rule query: load over the midfoot. A bar held against the front of the thighs (and at the shoulders when curled) sits 13 to 14 (start) and 20 (end) cm in front of the midfoot on these bodies, standing tall. Only the lifter and bar together can be over the midfoot; the bar alone cannot, short of leaning back, which the sources warn against. Proposal: for loads held in front of the body, check the combined centre of mass, not the bar. The female hanging-arm elbows also differ by 8 degrees: the rig's right shoulder sits 1 to 2 mm higher, as on the dead hang (same query). Every other check passes. |
+| 70 | Barbell bicep curl | `barbell-curl` | done | PASS | high | 0 |  |
 | 71 | Dumbbell hammer curl | `hammer-curl` | done | PASS | high | 3 |  |
-| 72 | Barbell reverse curl | `reverse-curl` | blocked | PASS | medium | 2 | rule query: load over the midfoot. A bar held against the front of the thighs (and at the shoulders when curled) sits 13 to 14 cm in front of the midfoot on these bodies, standing tall. Only the lifter and bar together can be over the midfoot; the bar alone cannot, short of leaning back, which the sources warn against. Proposal: for loads held in front of the body, check the combined centre of mass, not the bar. The female hanging-arm elbows also differ by 6 degrees: the rig's right shoulder sits 1 to 2 mm higher, as on the dead hang (same query). Every other check passes. |
-| 73 | Hanging straight-leg raise | `hanging-leg-raise` | blocked | FAIL | medium | 2 | rule query: the woman's dead hang, elbows 7 degrees apart (rig asymmetry, see pull-up). |
+| 72 | Barbell reverse curl | `reverse-curl` | done | PASS | medium | 2 |  |
+| 73 | Hanging straight-leg raise | `hanging-leg-raise` | blocked | FAIL | medium | 2 | rule query: with the arms evened (round 6) the elbows match; the woman's ankles still differ by 7 degrees at the top (want 5), the feet hanging free on legs raised to the bar. Not attempted further. |
 | 74 | Hack squat | `hack-squat` | blocked | PASS | low | 3 | rule query: knee tracking at the top, as back squat. |
+| 75 | Rope tricep pushdown | `rope-tricep-pushdown` | done | MINOR | medium | 5 |  |
 <!-- /STILLS -->
 
 ## The order

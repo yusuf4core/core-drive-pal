@@ -511,7 +511,7 @@ Pass.
 
 ## chair-split-squat.male
 
-2 failing.
+1 failing.
 
 | Still | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- | --- |
@@ -519,11 +519,12 @@ Pass.
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 171 (left, working) | 165 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 1 | -5 to 5 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| end (frame 78) | Knee (inside angle) | FAIL | 60 (left, working) | 60 to 100 |
-| end (frame 78) | Hip (inside angle, trunk to thigh) | FAIL | 71 (left, working) | 75 to 110 |
+| end (frame 78) | Knee (inside angle) | pass | 72 (left, working) | 60 to 100 |
+| end (frame 78) | Hip (inside angle, trunk to thigh) | pass | 83 (left, working) | 75 to 110 |
 | end (frame 78) | Trunk from vertical | pass | 14 | 0 to 25 |
 | end (frame 78) | Ankle (shin from vertical) | pass | 25 (left, working) | 15 to 40 |
 | end (frame 78) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| clip | Back knee just off the floor at the bottom (cm) | FAIL | 18 | 1 to 12 at bottom |
 
 ## chair-split-squat.female
 
@@ -534,13 +535,13 @@ Pass.
 | start (frame 0) | Knee (inside angle) | pass | 172 (left, working) | 165 to 180 |
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 171 (left, working) | 165 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 1 | -5 to 5 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| end (frame 78) | Knee (inside angle) | pass | 65 (left, working) | 60 to 100 |
-| end (frame 78) | Hip (inside angle, trunk to thigh) | pass | 76 (left, working) | 75 to 110 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| end (frame 78) | Knee (inside angle) | pass | 78 (left, working) | 60 to 100 |
+| end (frame 78) | Hip (inside angle, trunk to thigh) | pass | 89 (left, working) | 75 to 110 |
 | end (frame 78) | Trunk from vertical | pass | 14 | 0 to 25 |
 | end (frame 78) | Ankle (shin from vertical) | pass | 25 (left, working) | 15 to 40 |
 | end (frame 78) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| clip | Back knee just off the floor at the bottom (cm) | FAIL | 12 | 1 to 12 at bottom |
+| clip | Back knee just off the floor at the bottom (cm) | FAIL | 18 | 1 to 12 at bottom |
 
 ## chest-supported-row.male
 
@@ -2845,7 +2846,7 @@ Pass.
 
 ## split-squat.male
 
-2 failing.
+1 failing.
 
 | Still | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- | --- |
@@ -2853,28 +2854,29 @@ Pass.
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 171 (left, working) | 170 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 1 | -5 to 10 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| end (frame 52) | Knee (inside angle) | FAIL | 60 (left, working) | 70 to 100 |
-| end (frame 52) | Hip (inside angle, trunk to thigh) | FAIL | 71 (left, working) | 75 to 110 |
+| end (frame 52) | Knee (inside angle) | pass | 72 (left, working) | 70 to 100 |
+| end (frame 52) | Hip (inside angle, trunk to thigh) | pass | 83 (left, working) | 75 to 110 |
 | end (frame 52) | Trunk from vertical | pass | 14 | 0 to 30 |
 | end (frame 52) | Ankle (shin from vertical) | pass | 25 (left, working) | 15 to 40 |
 | end (frame 52) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| clip | Back knee just off the floor at the bottom (cm) | FAIL | 18 | 1 to 12 at bottom |
 
 ## split-squat.female
 
-2 failing.
+1 failing.
 
 | Still | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- | --- |
 | start (frame 0) | Knee (inside angle) | pass | 172 (left, working) | 170 to 180 |
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 171 (left, working) | 170 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 1 | -5 to 10 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| end (frame 52) | Knee (inside angle) | FAIL | 65 (left, working) | 70 to 100 |
-| end (frame 52) | Hip (inside angle, trunk to thigh) | pass | 76 (left, working) | 75 to 110 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| end (frame 52) | Knee (inside angle) | pass | 78 (left, working) | 70 to 100 |
+| end (frame 52) | Hip (inside angle, trunk to thigh) | pass | 89 (left, working) | 75 to 110 |
 | end (frame 52) | Trunk from vertical | pass | 14 | 0 to 30 |
 | end (frame 52) | Ankle (shin from vertical) | pass | 25 (left, working) | 15 to 40 |
 | end (frame 52) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| clip | Back knee just off the floor at the bottom (cm) | FAIL | 12 | 1 to 12 at bottom |
+| clip | Back knee just off the floor at the bottom (cm) | FAIL | 18 | 1 to 12 at bottom |
 
 ## table-row.male
 

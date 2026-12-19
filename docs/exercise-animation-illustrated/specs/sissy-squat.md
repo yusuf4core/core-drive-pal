@@ -108,13 +108,14 @@ Low. The shape is consistent across sources, but no source gives angles; all ran
 Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
 
 Verdict: FAIL
-Reviewed: 2026-12-18, against Sissy Squat (BarBend); Assisted Sissy Squat (Rehab Hero); Sissy Squat (Garage Gym Reviews)
+Reviewed: 2026-12-19, against BarBend (Sissy Squat), Rehab Hero (Assisted Sissy Squat)
 Issues:
-- Both, end: heels are flat on the floor; they must rise onto the balls of the feet (BarBend, Rehab Hero, Garage Gym Reviews)
-- Both, end: hips are folded back like a deep squat; hips should stay extended with a straight line from knees to shoulders, knees travelling well forward (BarBend)
-- Man, end: torso leans far back and the hands reach behind to a pole; lean only enough to balance and hold the support in front (BarBend, Garage Gym Reviews)
-- Woman, start and end: the hand holds the pole behind the body; move the support in front (BarBend)
-Notes: Reads as a leaning squat, not a sissy squat.
+- Both, end still: hips are bent and sat back, with the thigh near horizontal behind the knee. The sources want hips kept in extension (glutes squeezed) so knee, hip and shoulder form one leaning line, with knees travelling far forward over the toes. Move the knees forward and open the hips (BarBend, Rehab Hero)
+- Man, end still: the trunk leans back about 60 degrees from vertical, far more than "just enough to balance"; it reads as a falling-back squat, not a sissy squat (BarBend)
+- Both, end still: heels are barely visibly lifted; the sources say heels up, weight on the balls of the feet. Show a clear heel raise (BarBend, Rehab Hero)
+- Both, end still: knees stop only just ahead of the toes and the range is short of the "far ahead of toes" or mat depth described (BarBend, Rehab Hero)
+- Man, end still: the second hand reaches out past the pole with the arm well behind the other, which looks like flailing; keep a light grip on the support with the other arm forward for balance (BarBend)
+Notes: Start still (upright, light hand on a pole, quads tinted) is fine. The support pole and quad highlight are right; the end shape is the problem.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

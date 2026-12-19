@@ -5056,8 +5056,8 @@ def make_split_squat(c, chair=False):
     line with the toes, then push back up through the front leg."""
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
-    # KNEE_Z: at 0.215 the frame check measured the back knee 18 cm off the floor (want 1 to 12).
-    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, 160.0, 0.15, 8.0, 0.36   # a longer step: the back knee down without the front knee past 70
+    # KNEE_Z 0.215 leaves the back knee 18 cm off the floor (frame check 1 to 12); lower needs the front knee past 70.
+    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, 160.0, 0.215, 8.0, 0.29   # see the rule query in stills_blocked.json
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)

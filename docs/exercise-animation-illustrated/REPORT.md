@@ -68,6 +68,55 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
 - **Arrows in the app:** the arrow is no longer drawn into the still; the app draws it over the end still from its
   place in the render, so it stays crisp and fades with the still. The contact sheets show it drawn in.
 
+- **Later in the run, with the frame checks running again:**
+  - Shrug: the pose above fails two frame checks (trunk within 3 degrees; bar 3 mm clear). With those met (trunk
+    2.5 back or 2 forward, bar clear) the upper arm hangs 16 to 19 degrees from the trunk against 0 to 15. Three
+    attempts. Blocked: rule query (proposal: shoulder 0 to 20).
+  - Sissy squat: every check passes, but the independent review failed it again (hips sat back, the man leaning
+    back about 60 degrees, heels barely up). Third serious attempt, so blocked: it needs a new pose model (hips held
+    open while the knees travel), not a parameter.
+  - Curtsy lunge: not for launch. The front three-quarter camera failed review on 18 December; tonight its end knee
+    is 62 to 66 against 70 to 105, and the curtsy remains hard to read from any camera that shows the back leg.
+
+## Part 3: the library
+
+- **Frame-check fixes:** incline curl (bottom elbow 11), bodyweight squat (hands 2.2 cm clear of the legs),
+  chin-up (elbows nearer the front: flare 8.4 to 8.9 cm against 8), the man's hand on ropes and handles (closes
+  4 mm nearer the handle, thumb clearance 2.2 times the fingers'), reverse lunge (back knee joint 17.5 cm off the
+  floor). These pass: chin-up, bodyweight squat, hip abduction, door-frame row's grip, the calf raise upright, the
+  sissy squat's hand, reverse lunge.
+- **Rule queries added tonight (the checks were not changed):**
+  - Dumbbell RDL and Romanian deadlift: knees 10 to 35 bent in every frame against the standing rule (at least 170
+    inside at the top, so at most 10 bent). A window of one value; measured 4 to 7 at the top.
+  - Glute bridge and single-leg bridge: shins within 10 of vertical at the top against the re-researched knee
+    85 to 110 (shins 36 to 37 back).
+  - Single-leg RDLs (the woman): the balance check counts every vertex, hair included; her ponytail pulls the
+    mean 12 cm ahead.
+  - Lat pulldown: elbow at least 50, bar under the chin and the shoulder within 50 of the trunk cannot all hold.
+  - Split squat and chair split squat: back knee 1 to 12 cm, front knee at least 70 (60) and step 45 to 80 cm, three
+    attempts (back knee 12: front knee 60 to 65; longer step: front knee 45; shorter step: knee 13 to 14, step 40).
+- **New exercise:** rope tricep pushdown (spec from 4 sources, every check passes, review MINOR: the rope is drawn
+  as one line, so the spread at the bottom cannot be seen). The cable tower was moved 30 cm away after the first
+  contact sheet showed the hands on its track.
+- **Still failing (16), not fixed in time:** face pull, single-arm row (the man's other hand 0.9 cm into the
+  bench), push-up, door-frame row (start shoulder), forward lunge (back knee 11 to 13 against 10), table row,
+  dumbbell row and rear-delt fly (hip 72 to 78 against 80), seated dumbbell press, cable chest fly, sliding leg
+  curl, incline curl (the man's dumbbell 0.4 cm from the body against 0.5), Pallof press, bench dip, close-grip
+  bench, overhead cable extension (the man's hand on the rope). A pattern across push-ups and presses: with the
+  longer arms the bottom elbow closes to 40 to 56 against 60 to 70 and up. That is one rule question for all of
+  them, which I have not raised as a block because some of these were not yet tried.
+
+## Part 4: the app
+
+- `tools/app_export.py` copies the done exercises' WebPs into PR 74 and writes their data (clip, positions, arrow).
+  31 exercises, 252 stills, 3.3 MB, 104 KB an exercise (limit 25 MB).
+- The figure loops start, middle, end, then crossfades back to start; the arrow is drawn over the end still in the
+  brand purple (theme accent) and fades with it; Reduce Motion shows the stills side by side with the arrow.
+- `bun test` 3052 pass, `bunx tsc --noEmit` clean. One test expectation changed: it named the dumbbell RDL, which is
+  blocked and no longer exported; it now names the skullcrusher.
+- Android preview build started from PR 74 (`bunx eas-cli build --platform android --profile preview`). No update
+  was published.
+
 
 ---
 

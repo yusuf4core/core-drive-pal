@@ -57,3 +57,14 @@ Medium. The pinned elbows, upright trunk and full extension are agreed by five s
   ]
 }
 ```
+
+## Independent review
+
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+
+Verdict: MINOR
+Reviewed: 2026-12-19, against ACE Exercise Library (Triceps Pushdowns), Human Kinetics (Rope triceps pressdown)
+Issues:
+- Both, end still: the rope is drawn as one short stick with a ball, so the lockout cue of spreading the rope ends apart cannot be seen; a short two-ended rope with ends apart would teach it (Human Kinetics)
+- Both, start still: hands sit slightly forward of the trunk with the forearm roughly level; sources put the start at about chest height with elbows tight at the sides, so tuck the elbow a touch more (ACE, Human Kinetics)
+Notes: Upright torso, elbows pinned at the sides in both stills, arms straight but not hyperextended at the end, triceps tinted. Acceptable as a teaching image.
