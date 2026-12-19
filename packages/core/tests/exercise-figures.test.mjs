@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { EXERCISE_FIGURES, figureFor, figureKey, figureLoop, FIGURE_FADE_MS, FIGURE_HOLD_MS } from "../src/exercise-figures.ts";
+import { EXERCISE_FIGURES, figureArrow, figureFor, figureKey, figureLoop, FIGURE_FADE_MS, FIGURE_HOLD_MS } from "../src/exercise-figures.ts";
 import { EXERCISES } from "../src/exercises.ts";
 
 describe("exercise figures", () => {
@@ -11,18 +11,32 @@ describe("exercise figures", () => {
       expect(f.positions).toContain("end");
     }
   });
-  it("bundles the first 20 only", () => {
-    expect(Object.keys(EXERCISE_FIGURES).length).toBe(20);
-    expect(figureFor("back-squat")).toBeNull();
-    expect(figureFor("db-rdl")?.clip).toBe("dumbbell-rdl");
+  it("maps library ids to their clips", () => {
+    expect(Object.keys(EXERCISE_FIGURES).length).toBeGreaterThanOrEqual(20);
+    expect(figureFor("skullcrusher")?.clip).toBe("lying-triceps-extension");
+  });
+  it("draws an arrow only inside the picture, pointing along the picture's height", () => {
+    for (const [id, f] of Object.entries(EXERCISE_FIGURES)) {
+      for (const body of ["male", "female"]) {
+        const a = figureArrow(id, body);
+        if (!a) continue;
+        expect(f.arrows).toBeDefined();
+        for (const v of [a.x, a.tip, a.tail]) {
+          expect(v).toBeGreaterThan(0);
+          expect(v).toBeLessThan(1);
+        }
+        expect(Math.abs(a.tip - a.tail)).toBeGreaterThan(a.head);
+      }
+    }
+    expect(figureArrow("no-such-exercise", "male")).toBeNull();
   });
   it("has none for an exercise without stills", () => {
     expect(figureFor("no-such-exercise")).toBeNull();
   });
-  it("walks start to end, through a middle and back through it", () => {
+  it("walks start, any middle, then end, in that order", () => {
     expect(figureLoop(["start", "end"])).toEqual(["start", "end"]);
     expect(figureLoop(["end", "start"])).toEqual(["start", "end"]);
-    expect(figureLoop(["start", "middle", "end"])).toEqual(["start", "middle", "end", "middle"]);
+    expect(figureLoop(["end", "middle", "start"])).toEqual(["start", "middle", "end"]);
   });
   it("names each still by clip, body, position and scheme", () => {
     expect(figureKey("back-squat", "female", "end", "dark")).toBe("back-squat-female-end-dark");
