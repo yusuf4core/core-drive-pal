@@ -11,6 +11,7 @@
 - Grip: ACE says about shoulder width, NASM slightly wider than shoulder width. Chosen: just outside the thighs, about shoulder width, double overhand.
 - Depth: ACE says knee height, or mid-shin with flexibility; NASM mid-shin; Lee et al. asked for the floor and got more knee bend (about 34 degrees flexion versus the 15 degree target). Chosen: bar just below the knee to mid-shin, depth limited by a neutral spine.
 - Top position: NASM says stop just short of full lockout; ACE and the house rule stand tall. Chosen: tall stance with knees soft but nearly straight (knee 165 to 180).
+- Knee bend through the lift (corrected 19 December 2026): the clip check wanted 10 to 35 degrees of knee flexion in every frame, but no source gives a 10 degree floor. ACE and NASM say only "slight knee bend"; Lee et al. 2018 (PMC6323186) cue about 15 degrees and measured up to 34 at depth; this spec's start is about 0 to 15. The check is now 0 to 35, and the standing rule (at most 10 at the top) is unchanged.
 
 ## Start position
 Standing tall, feet hip width, toes forward. Bar held at arm's length against the front of the thighs, double overhand grip about shoulder width, arms straight and vertical. Knees soft (about 0 to 15 degrees of flexion), hips fully extended, trunk vertical, neutral spine, shoulder blades set down and back, chin slightly tucked, eyes forward and slightly down. Bar over the midfoot.

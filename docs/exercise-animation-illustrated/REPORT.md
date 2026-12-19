@@ -1,3 +1,59 @@
+# Your decisions of 19 December 2026: checks, spec corrections and the 16 failing
+
+## Checks cannot stop silently
+
+- `tools/integrity.py`: every build has a fingerprint (the SHA-256 of its measures). Frame checks, pose checks and the
+  stills each record the fingerprint they ran on (`measures_sha`, `checks_sha`, `out/stills/stamps/`).
+- A crash in any measure or check is caught per clip, written as a failing "Checks ran" row, shouted to the terminal
+  and ends the run with exit code 2. `render_library.py` stops loudly on that code.
+- An exercise is "done" only if every step ran on its current build: built, frame checks, pose checks and stills. Any
+  gap shows as "unchecked", with the reason (`integrity.problems`).
+- Tests: `python3 -m unittest discover -s tools/tests` (9 tests: crash handling, the exit code from the real
+  `checks.py`, every gap, and that the status never says done with a gap).
+
+## Spec corrections (decision 3)
+
+- **Romanian deadlift and dumbbell RDL, knee window: corrected.** The clip check wanted 10 to 35 degrees of knee flexion
+  in every frame. No source gives a 10 degree floor: ACE and NASM say "slight knee bend", Lee et al. 2018 (PMC6323186)
+  cue about 15 and measured up to 34, and the spec's own start is 0 to 15. Now 0 to 35, cited in both specs and in
+  `library_checks.py` and the pilot's `checks.py`.
+- **Glute bridge and single-leg bridge, shins: not corrected, coach to check.** NASM's "feet under the knees" supports
+  upright shins at the top, and the spec's knee 85 to 110 is supported too (PMC5080170 uses 90 degrees). With a straight
+  line from shoulders to knees the two cannot both hold: upright shins closed the knee to 68 to 70. Kept at the spec's knee.
+- **Barbell RDL, knee change through the lift: coach to check.** Separate from the window: at most 12 degrees of change.
+  Holding it to 12 opened the hip only to 166 to 168 at the top and pushed the thighs into the bar.
+- **Cable chest fly: coach to check.** Every source has a staggered stance, but the spec marks the body symmetric and
+  applies the straight-hip house rule to the front leg. I tried to set the symmetry to arms only, but that edit to the
+  spec's rules was refused, so the spec is unchanged and the question is in COACH_REVIEW.md.
+
+## The 16 failing, in your order
+
+| Exercise | Now | What changed |
+| --- | --- | --- |
+| Push-up | coach to check | 3 attempts: elbow 64 to 67 with every frame limit at its edge; 70 needs the chest 9 to 10 cm up (frame cap 8) |
+| Forward lunge | passes | knee 114, ankle 21, lean 6 |
+| Dumbbell row | passes | lean 62, upper arm 34, tilt 28 |
+| Seated dumbbell press | coach to check | handles 0 to 15 cm above the shoulders against forearms within 25 of vertical: about 21 cm at least |
+| Single-arm row | passes | support hand 2 mm above the pad |
+| Close-grip bench | coach to check | 3 attempts: grip 1.08 to 1.2 and touch 24 to 27; the elbow reaches 52 at best (55) |
+| Bench dip | coach to check | the frame check wants straight legs, the spec knees at 90 |
+| Rear-delt fly | passes | lean 66, bend 164 |
+| Face pull | coach to check | hands at the nose and 22 to 60 apart put the elbow at 35; the spec wants 70 |
+| Table row | coach to check | 3 places along the chest: arms straight at the bottom or the spec's start shoulder, not both |
+| Cable chest fly | coach to check | above |
+| Sliding leg curl | passes | slide only: shins -33, hips a little lower with the legs out |
+| Hamstring walkout | passes | rebuilt |
+| Incline dumbbell curl | passes | bottom 10, clearance checked every tenth of the curl |
+| Pallof press | passes | knee 9, press 4 cm higher, hands 1.6 cm apart on the handle |
+| Overhead cable extension | blocked | the man's fingers 1.2 cm into the rope at their deepest; the offset of the hand did not move it |
+| Single-leg RDLs | coach to check (woman) | balance without the hair: lean or hip, 3 attempts |
+| Dumbbell RDL | passes | knee 9.5 to 20 |
+
+Decision 1 (the presses and push-ups already blocked: bench press, dumbbell bench, incline dumbbell press, incline and
+decline push-ups) is next: their end elbows sit at 39 to 57. Not started; no new exercises until then.
+
+Every exercise asking for a coach is in `COACH_REVIEW.md`, with the spec, sources, measured angles and pictures.
+
 # Overnight run log: body fixes, open items and the whole library (19 to 20 December 2026)
 
 Decisions made without you, in order. The morning summary is at the top of `WAITING_FOR_YUSUF.md`.

@@ -246,7 +246,11 @@ class _ShinsBack:
 # 6b. RDL top: stand tall. The keyframes stop 15 degrees short in the knee and 7 in the trunk; the house rule for a
 #     standing lockout is knees and hips at least 170 and the trunk within 5 of vertical. Near the top (the trunk
 #     under RDL_TOP_FADE degrees of lean) knee and trunk ease to RDL_TOP_KNEE and RDL_TOP_TRUNK.
+# Tried 19 December 2026 for the knee-change check (at most 12; this pose changes 18): top 9 and at most 20, then 7.5
+# and 19. Both passed it but opened the hip only to 166 to 168 at the top (want 170), pushed the thighs 0.6 cm into the
+# bar and put the woman 5.3 cm forward of the midfoot. Kept as it was; coach to check (stills_blocked.json).
 RDL_TOP_KNEE, RDL_TOP_TRUNK, RDL_TOP_ANKLE, RDL_TOP_FADE = 4.0, 0.0, -2.5, 30.0
+RDL_MAX_KNEE = 90.0   # no cap
 
 
 class _StandTall:
@@ -261,7 +265,7 @@ class _StandTall:
         a = dict(self.kf.at(frame))
         x = max(0.0, min(1.0, (a["trunk"] - self.t0) / (RDL_TOP_FADE - self.t0)))
         w = 1.0 - x * x * (3 - 2 * x)
-        a["knee"] = a["knee"] * (1 - w) + min(a["knee"], RDL_TOP_KNEE) * w
+        a["knee"] = min(a["knee"] * (1 - w) + RDL_TOP_KNEE * w, RDL_MAX_KNEE)
         a["trunk"] = a["trunk"] * (1 - w) + min(a["trunk"], RDL_TOP_TRUNK) * w
         # Shins a little back of upright at the top: the hips go back over the heels and the bar, on the front of the
         # Meshy thighs, comes back over the midfoot.

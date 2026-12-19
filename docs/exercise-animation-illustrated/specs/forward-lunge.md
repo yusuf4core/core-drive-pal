@@ -105,12 +105,16 @@ Medium to high. Depth, knee and hip numbers come from Comfort et al. and match c
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
-Verdict: PASS
-Reviewed: 2026-12-18, against ACE Reverse Lunge (Exercise Library), NASM Squat Alternatives blog
-Issues: none
-Notes: Tall start with feet together. End shows a rear step with the front shin near vertical, front knee about 90 degrees, rear knee close to the floor on the toes, upright trunk. The clip id says forward but the sources and the pose are a reverse lunge, so check the on-screen name.
+Verdict: MINOR
+Reviewed: 19 December 2026, against ACE Reverse Lunge, Comfort et al. 2015 (PMC4641539)
+Issues:
+- Both, end: back foot looks twisted, with the shoe sole turned up and toes pointing down. Draw it on the toes with a straight heel line (ACE Reverse Lunge).
+- Both, end: back knee hangs just above the floor but is hard to read; make the back knee clearly bent to about 90 degrees and lowering toward the floor (ACE Reverse Lunge).
+Notes: Clip is named forward lunge but the sources are a reverse lunge. The end position is the same; check the name and the step direction in the caption. Front shin vertical, chest up, glutes and quads tinted: good.
+
+Checked by hand: the back foot is up on its toes, heel raised; the step is forward (the sources the reviewer read describe the reverse lunge).
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

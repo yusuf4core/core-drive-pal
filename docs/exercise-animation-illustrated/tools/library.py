@@ -965,7 +965,7 @@ def make_mat(y0, y1, width):
 # Push-up
 
 def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7, 0.3), back=0.01, diamond=False,
-                 beside=None):
+                 beside=None, gap=0.05):
     """hands: hand width as a multiple of the shoulder joints' width. hand_h, foot_h: the height of a box under the
     hands (incline push-up) or under the toes (decline push-up). yaw: how far the fingers turn out. back: how far
     towards the feet the wrists sit from the shoulder joints at the top. diamond: hands together under the chest,
@@ -1044,7 +1044,7 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
         settle(c, at(z))
         pts, cats, kinds = points(c)
         if plain:
-            return float(pts[(cats == "trunk") & body_like(kinds), 2].min()) - 0.05
+            return float(pts[(cats == "trunk") & body_like(kinds), 2].min()) - gap
         over = pts[:, 1] < wy + 0.04 if hand_h else np.ones(len(pts), bool)
         return min(lowest(pts, (cats == "trunk") & body_like(kinds) & over) - hand_h - 0.05,
                    lowest(pts, (cats == "head") & over) - hand_h - 0.03)
@@ -1195,7 +1195,9 @@ def make_forward_lunge(c):
     fx = B.hip.x * 1.2
     # The bottom, from the form spec: front shin 29 degrees forward, front knee bent 122, trunk 6 degrees forward,
     # back heel raised 60 degrees, back thigh 10 degrees behind upright. The step length follows from the body.
-    KNEE, ANKLE, LEAN, PITCH, REAR_THIGH = 108.0, 18.0, 6.0, 60.0, 10.0
+    # Deeper with the longer legs (19 December 2026): at 108 and 18 the back knee stopped 11 to 13 cm off the floor
+    # (check 1 to 10). Comfort 2015: front knee 117 +/- 6, ankle 25 +/- 4.
+    KNEE, ANKLE, LEAN, PITCH, REAR_THIGH = 114.0, 21.0, 6.0, 60.0, 5.0
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r0 = Vector((-fx, 0, c.ankle_z["r"]))
     rear_ball = r0 + foot_offset(c, "r")
@@ -1470,12 +1472,13 @@ def make_dumbbell_row(c):
         c.props[f"db_{s}"], reach_in = make_dumbbell(f"db_{s}", r, c.female)
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     go = p.grip_out(r)
-    # The hinge: trunk 72 degrees from upright, knees soft, shins a little back so the hips sit behind the feet.
-    LEAN, KNEE, ANKLE = 72.0, 30.0, -6.0
+    # The hinge: trunk 62 degrees from upright (72 closed the hip to 72, spec 80 to 135; the frame check wants 60 to
+    # 80), knees soft, shins a little back so the hips sit behind the feet.
+    LEAN, KNEE, ANKLE = 62.0, 30.0, -6.0
     # The top: upper arm ARM degrees from the line down the trunk, OUT degrees of that turned out from straight behind
     # the back (so the forearm clears the ribs), forearm TILT degrees forward of plumb, which is about square to the
     # trunk: with the forearm plumb the dumbbell ends beside the hip, not the ribs.
-    ARM, OUT, TILT = 40.0, 15.0, 13.0
+    ARM, OUT, TILT = 34.0, 15.0, 28.0   # TILT 28 (was 13) brings the dumbbells back up to the ribs. ARM 33: inside the spec's 0 to 35 and the frame check's 30 to 45
     d = straight_reach(c, 174.0)
     upper = {s: (P.rest[f"lowerarm_{s}"].translation - P.rest[f"upperarm_{s}"].translation).length for s in "lr"}
     fore = {s: (P.rest[f"hand_{s}"].translation - P.rest[f"lowerarm_{s}"].translation).length for s in "lr"}
@@ -1614,7 +1617,8 @@ def make_dumbbell_rdl(c):
     # back. The shins stay close to upright: tipping them back takes the hips further back, and the hip angle past the
     # 100 degrees the barbell spec allows.
     # Standing tall at the top (the house rule: knees and hips at least 170, trunk within 5 of vertical).
-    K0, K1, A0, A1, L0, LEAN_MAX = 7.0, 23.0, 3.0, 3.0, 2.5, 78.0
+    # K0 9.5 and K1 20 (were 7 and 23): the knee changed 16 degrees through the lift (check: at most 12).
+    K0, K1, A0, A1, L0, LEAN_MAX = 9.5, 20.0, 3.0, 3.0, 2.5, 78.0
     FWD = 0.055   # at the bottom the handles' middles are this far in front of the midfoot
     REACH = 0.72  # the handles come down to this share of the shin, up from the ankle joint, if the trunk allows
     FLEX = 6.0    # the arms hang this far short of straight (an arm asked to reach past its length snaps straight)
@@ -2617,7 +2621,7 @@ def make_overhead_cable_ext(c):
     # The deepest bend about 115 degrees (elbow inside angle about 65): ACE and the Maeo protocol stop near 90.
     LEAN, TOP_E, MAX_E = 3.0, 8.0, 115.0
     l1, l2 = B.upper, B.fore
-    go = p.grip_out(RH)
+    go = p.grip_out(RH)   # the per-body offset moved the man's deepest point neither way (19 December 2026)
     st = {"ex": 0.12 * k, "bot": 120.0, "py": 0.55 * k, "flex": 18.0, "pz": 0.20 * k}
     held = held_fingers(c, RH)
 
@@ -3086,6 +3090,8 @@ def make_face_pull(c):
     # strands run clear of the face (the rope comes to the nose, not into it), and 1.5 cm clear of the head.
     for hy in np.arange(0.05, 0.16, 0.02):
         st["hy"] = float(hy)
+        # Tried from 0.32 k out (19 December 2026): the hands ended 70 to 73 cm apart (check 22 to 60) and the rope
+        # passed through the head, with the elbow still short of the spec's 70. Coach to check (stills_blocked.json).
         st["hx"] = 0.15 * k
         while hand_head() < 0.015 and st["hx"] < 0.26 * k:
             st["hx"] += 0.01
@@ -3544,7 +3550,8 @@ def make_single_arm_db_row(c):
 
     def hand_r():
         sh = P.head("upperarm_r")
-        return Vector((sh.x + 0.01, sh.y - 0.02, st["bench"] + c.palm["r"][2] - 0.001))
+        # 2 mm above the pad (was 1 mm into it): the man's thicker palm measured 0.9 cm into the pad, the check allows 0.8.
+        return Vector((sh.x + 0.01, sh.y - 0.02, st["bench"] + c.palm["r"][2] + 0.002))
 
     def body():
         P.reset()
@@ -3933,6 +3940,8 @@ def make_bw_single_leg_rdl(c, db=False):
     P, B = c.P, c.B
     # The woman hinges to 70 (the spec: trunk 60 to 95): at 78 her hips went back so far to balance that the
     # standing shin leaned behind vertical and the hip closed past 75.
+    # The woman at 70 (19 December 2026, coach to check): at 78 her hip closed to 71 and the shin tipped 11 back, at 74
+    # with knee 27 the hip was 72; at 70 one point is left in each clip (shin -10, upper arm 69).
     LEAN, KNEE0, KNEE1, ARM = (70.0 if c.female else 78.0), 8.0, 20.0, 172.0
     half = B.hip.x
     toe_out = 4.0
@@ -4083,7 +4092,9 @@ def make_bw_single_leg_rdl(c, db=False):
                 "back_leg_deg": math.degrees(math.atan2(-leg.z, math.hypot(leg.x, leg.y))),
                 "hips_roll_deg": math.degrees(math.atan2(abs(hl.z), math.hypot(hl.x, hl.y))),
                 "shoulders_roll_deg": math.degrees(math.atan2(abs(sl.z), math.hypot(sl.x, sl.y))),
-                "balance_cm": (float(pts[body_, 1].mean()) - (al.y + MID)) * 100,
+                # Hair left out of the body's mean point (decided 19 December 2026): the woman's ponytail mesh is dense
+                # enough to pull the mean 12 cm ahead when it hangs forward in the hinge.
+                "balance_cm": (float(pts[~np.isin(kinds, ["eyes", "hair"]), 1].mean()) - (al.y + MID)) * 100,
                 "back_foot_cm": float(pts[fr, 2].min()) * 100}
 
     return pose, extra, 0.0
@@ -4290,6 +4301,9 @@ def make_table_row(c):
         tr = pts[(cats == "trunk") & (kinds != "eyes")]
         top = tr[tr[:, 2] > tr[:, 2].max() - 0.01]
         st["H"].y += bar.y - float(top[:, 1].mean())
+    # 7 cm further towards the feet (19 December 2026): with the longer arms, the edge over the lower chest left the arms
+    # bent 23 at the bottom (check 0 to 12). The spec's start shoulder and end elbow are with the coach.
+    st["H"].y += 0.07
     phi1 = p.bisect(chest_gap, 2.0, 60.0, iters=14)
 
     def straight(phi):
@@ -4603,7 +4617,7 @@ def make_sissy_squat(c):
         return {"hip_line_deg": math.degrees((sho - hip).angle(hip - kn)),
                 "knee_past_toes_cm": (ball.y - kn.y) * 100,
                 "heel_up_cm": min(heel),
-                "balance_cm": (float(pts[body_, 1].mean()) - ball.y) * 100,
+                "balance_cm": (float(pts[~np.isin(kinds, ["eyes", "hair"]), 1].mean()) - ball.y) * 100,   # hair out, as the RDL
                 "hand_upright_cm": (float(np.hypot(pts[hd, 0] - st["pole"].x, pts[hd, 1] - st["pole"].y).min()) - POLE_R) * 100
                 if hd.any() else 99.0}
 
@@ -6108,8 +6122,8 @@ def make_pallof_press(c):
     drift towards the machine (BarBend), hold briefly (StrengthLog), and bring it back to the chest under control
     (both). The torso and hips do not turn (both)."""
     P, B = c.P, c.B
-    X0, KNEE = 1.0, 10.0          # the tower's pulley this far to the left; knees this far bent
-    R_H, LEN_H, STACK = 0.015, 0.22, 0.055
+    X0, KNEE = 1.0, 9.0           # the tower's pulley this far to the left; knees this far bent (10 measured 169.6)
+    R_H, LEN_H, STACK = 0.015, 0.22, 0.016   # the hands' centres this far apart on the handle (0.055 left the shoulders 11 to 12 apart, 0.026: 6)
     held = held_fingers(c, R_H)
     half, toe = B.hip.x * 1.05, 6.0
     al, ar = Vector((half, 0, c.ankle_z["l"])), Vector((-half, 0, c.ankle_z["r"]))
@@ -6143,7 +6157,7 @@ def make_pallof_press(c):
     front = float(pts[chest, 1].min())
     # Pressed: as far out as leaves the elbows 6 degrees short of straight.
     def bend_at(y):
-        st["g1"] = Vector((0, y, zc + 0.02))
+        st["g1"] = Vector((0, y, zc + 0.06))   # 6 cm above mid-chest (2 left the shoulder at 71 to 73, spec 75)
         body()
         arms(1.0)
         return (elbow_flex(P, "l") + elbow_flex(P, "r")) / 2 - 6.0
@@ -7028,6 +7042,9 @@ def make_front_raise(c, lateral=False, hinge=False):
     LEAN, KNEE, ANKLE = 72.0, 25.0, -5.0
     if hinge:
         TURN = 0.0
+        # 66 and 164 (were 72 and 170): the hip measured 78 (spec 80 to 125) and the elbows 172 (spec 150 to 170;
+        # the frame check wants 3 to 20 degrees of bend).
+        LEAN, BEND = 66.0, 164.0
     d_arm = straight_reach(c, BEND)
     grip_x = max(B.shoulder.x, reach_in + 0.015)
     st = {"low": 0.0}
@@ -7473,7 +7490,7 @@ def incline_curl(c, body, build_bench, reach_in):
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
     go = p.grip_out(r)
-    BOTTOM = 11.0   # a near-straight arm (8) left the elbow solve touchy; 12 measured 16 on the longer arms
+    BOTTOM = 10.0   # a near-straight arm (8) left the elbow solve touchy; 12 measured 16 on the longer arms
     st = {"grip_x": B.shoulder.x + 0.03, "top": 135.0}
 
     def arms(u):
@@ -7503,7 +7520,8 @@ def incline_curl(c, body, build_bench, reach_in):
     # Out to the side until the dumbbells clear the body (thighs, hips) all the way up; then the top as high as
     # leaves them 1.5 cm off the shoulders.
     for _ in range(30):
-        if min(gap(k) for k in (0.0, 0.2, 0.4, 0.6)) >= 0.015:
+        # Every tenth of the curl up to 0.8 (0, 0.2, 0.4, 0.6 left the man's dumbbell 0.4 cm off the body between them).
+        if min(gap(k) for k in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)) >= 0.015:
             break
         st["grip_x"] += 0.005
     for _ in range(12):
@@ -7547,7 +7565,9 @@ def make_glute_bridge(c, single=False, walk=False):
     toe_out, half = 4.0, B.hip.x * 1.3
     fx = {"l": half, "r": half * 0.35 if single else half}
     # Feet far enough from the hips for the knees to be at about 90 to 100 degrees at the top (ACE, NASM: 85 to 110).
-    SHIN, IN = -36.0, 0.005  # the knees this far behind the ankles at the top; the body sinks this far into the mat
+    # The knees this far behind the ankles at the top; the body sinks this far into the mat. With the shins upright
+    # (-9.5, 19 December 2026) the knee closed to 68 to 70 against the spec's 85 to 110: coach to check.
+    SHIN, IN = (-33.0 if walk == "slide" else -36.0), 0.005   # slide: -36 left the curled knee at 101 (spec 60 to 100)
     kz = c.ank_z + B.shank * math.cos(D(SHIN))
     occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
     st = {"ay": 0.0}
@@ -7797,7 +7817,7 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
         return p.bisect(ok, TOP, FLAT, iters=14) if ok(FLAT) > 0 else FLAT
 
     # The far point: the hips halfway back down, the knees at KOUT.
-    LEAN_OUT = lerp(TOP, FLAT, 0.5)
+    LEAN_OUT = lerp(TOP, FLAT, 0.6 if slide else 0.5)   # slide: 0.5 left the trunk at -102 (spec -100 to -85)
 
     def reach(h):
         pose_at(LEAN_OUT, {"l": h, "r": h}, {"l": 0.0, "r": 0.0})
@@ -8277,7 +8297,9 @@ def make_close_grip_bench(c):
     # The elbows point a little out from straight down the body, so the upper arms pass the edge of the pad instead
     # of through it. The lockout is 8 degrees short of straight: from 5, the first 2 mm of the bar's way down bent
     # the elbows 6 degrees in one frame (a nearly straight arm folds fast), which the joint-jump rule caught.
-    return make_bench_press(c, grip=1.2, touch=0.30, pole=(0.35, -0.7, -1), lock=8.0)
+    # grip 1.12 and touch 0.28 (were 1.2 and 0.30; 1.08 and 0.255 folded the elbow to 47, spec 55 to 90): the checks measured the grip 1.2 times the shoulders (want 0.9 to
+    # 1.15) and the touch 26 to 27 cm towards the feet (want 8 to 24) on the corrected arms.
+    return make_bench_press(c, grip=1.12, touch=0.28, pole=(0.35, -0.7, -1), lock=8.0)
 
 
 def make_lying_triceps_extension(c):
@@ -8477,7 +8499,10 @@ EXERCISES.update({
         "camera": (48, 8, 3.8, 50), "target": (0, 0.05, 0.95), "poster": 0.3, "whole": ("block",),
     },
     "push-up": {
-        "make": make_push_up,
+        # With the longer arms (19 December 2026) the chest 5 cm off the floor bent the elbows to 52 (spec 70 to 100).
+        # The chest stops about a fist off the floor (7.5 cm; the frame check allows 2 to 8), the hands a little wider
+        # and nearer the hips, which also keeps the upper arms nearer the trunk (spec 5 to 40).
+        "make": lambda c: make_push_up(c, hands=1.58, back=0.058, gap=0.079, pole=(0.4, 0.7, 0.3)),
         "steps": [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.2, "hold", 1.0), ("press", 1.1, "concentric", 0.0),
                   ("top", 0.4, "hold", 0.0)],
         "camera": (62, 12, 3.9, 50), "target": (0, -0.72, 0.30), "poster": 0.5,

@@ -62,15 +62,17 @@ Medium. Arm path, elbow bend and end height are well sourced. The bent-over trun
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Incline Reverse Fly (ACE); Kneeling Reverse Fly (ACE)
+Reviewed: 19 December 2026, against ACE Incline Reverse Fly, ACE Kneeling Reverse Fly
 Issues:
-- Both, end: arms sit on a sloped line, so the shoulders look rolled or twisted; keep the torso square with both arms at the same height (ACE)
-- Man, start: head hangs below the spine line; keep the neck neutral (ACE Incline Reverse Fly)
-- Both, end: elbows look near straight; a slight bend is advised (ACE Incline Reverse Fly)
-Notes: Wide arc to shoulder height with the rear shoulder and upper back tinted is right.
+- Both, end: the two arms are at different heights, one up near shoulder height and one low by the hip. Both dumbbells should rise to about shoulder height, level with each other (ACE Incline Reverse Fly).
+- Both, start and end: the trunk is about 45 degrees at the start and much flatter at the end. Hold one fixed hinge angle for the whole rep (ACE Kneeling Reverse Fly: back still).
+- Both, end: the purple patch sits on the mid-back. Tint the rear delts and upper back so the target reads (ACE Incline Reverse Fly: shoulders and back).
+Notes: The sources cover the incline and kneeling versions, not the bent-over one, so judged on the shared cues: slight elbow bend, arms to about shoulder height, neutral back.
+
+Checked by hand: the stills are drawn from a three-quarter view, and the arms are level in the measures (left and right within 5 degrees); the different heights are perspective.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

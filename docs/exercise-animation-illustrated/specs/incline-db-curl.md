@@ -50,12 +50,14 @@ Medium. Elbow range is from one study; bench angle from coaching sources, which 
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Healthline Incline dumbbell curl; StrengthLog Incline dumbbell curl
-Issues: none
-Notes: Bench about 55 degrees, back and head supported, arms hanging behind the trunk at start and curled to the shoulder with the upper arm still at end. Biceps tinted.
+Verdict: MINOR
+Reviewed: 19 December 2026, against Incline dumbbell curl (Healthline), Incline dumbbell curl (StrengthLog)
+Issues:
+- Both, end: elbows drift slightly forward of the torso line; keep the upper arms fixed beside the body (Healthline)
+- Both, both stills: bench looks steeper than 45 to 60 degrees, so the arm hangs close to the bench rather than clearly behind the torso; drop the bench angle a little (Healthline, StrengthLog)
+Notes: Seat, back on pad, palms-up grip and purple biceps are right. Start hang is a good long-biceps position.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

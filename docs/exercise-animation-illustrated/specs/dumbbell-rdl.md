@@ -9,6 +9,7 @@
 - Top position: NASM stops just short of full hip extension to keep tension; ACE returns to standing with a slight knee bend. Both keep the knees soft. Chosen: stand tall at the hips (hip 170 to 180) with knees soft but nearly straight (160 to 180). The house rule of knee at least 170 is loosened to 160 because every source keeps a slight bend.
 - Depth: ACE says knee height to mid-shin, NASM mid-shin, Lee et al. went towards the floor. Chosen: dumbbells at knee to mid-shin with a neutral spine.
 - Grip: NASM uses neutral (palms facing in, dumbbells at the sides); ACE barbell-derived version is pronated in front of the thighs. Chosen: dumbbells in front of the thighs, palms facing the body, which keeps the load over the midfoot.
+- Knee bend through the lift (corrected 19 December 2026): the clip check wanted 10 to 35 degrees of knee flexion in every frame, but no source gives a 10 degree floor. ACE and NASM say only "slight knee bend"; Lee et al. 2018 (PMC6323186) cue about 15 degrees and measured up to 34 at depth; this spec's start is about 0 to 15. The check is now 0 to 35, and the standing rule (at most 10 at the top) is unchanged.
 
 ## Start position
 - Standing tall, feet hip-width, toes forward. Knees soft (about 0 to 15 degrees of flexion), hips fully extended, trunk vertical.
@@ -57,13 +58,14 @@ Medium. Start and end shapes are well sourced. Exact trunk and hip ranges are de
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Dumbbell Romanian Deadlift (NASM Exercise Library), ACE Technique Series: Romanian Deadlift
+Reviewed: 19 December 2026, against NASM Dumbbell Romanian Deadlift, ACE Technique Series Romanian Deadlift
 Issues:
-- Woman, end: head and neck drop below the line of the spine. Keep the neck neutral, gaze at the floor ahead (ACE Technique Series, NASM)
-Notes: Soft knees, hips pushed back, flat back, weights close to the legs at about mid-shin. Man is fine. Glutes and hamstrings tinted.
+- Both, end: the dumbbells hang a little in front of the shins. Keep them close, sliding down the legs (ACE Technique Series: bar stays against the body).
+- Woman, end: the head hangs below the line of the spine. Keep the neck in line, eyes toward the floor ahead (ACE Technique Series).
+Notes: Soft knees, hips pushed back, flat back, dumbbells to about mid-shin, glutes and hamstrings tinted: right exercise and depth.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

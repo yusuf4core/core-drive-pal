@@ -223,7 +223,8 @@ def points_at(frame, only=None):
         mw = np.array(e.matrix_world)
         out.append(co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])
         e.to_mesh_clear()
-    return np.concatenate(out)
+    # No equipment at all (a lunge, a body-weight squat): nothing to join.
+    return np.concatenate(out) if out else np.empty((0, 3))
 
 
 FIG_LS = KIT_LS = None

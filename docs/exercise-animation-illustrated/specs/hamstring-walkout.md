@@ -54,14 +54,14 @@ Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimate
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Hamstring walkout (Physitrack); Hamstring Walkouts guide (Fitness Volt)
+Reviewed: 19 December 2026, against Hamstring Walkouts guide (Fitness Volt), Hamstring walkout (Physitrack)
 Issues:
-- Both, end: hips are only just off the floor; keep them high with legs nearly straight (Physitrack, Fitness Volt)
-- Both, start: hips look slightly over-lifted; do not arch the lower back (Fitness Volt)
-Notes: Start bridge with shoulders, hips and knees in line is right, hamstrings and glutes tinted.
+- Both, start: hips sit lower than the knees, so it is not a full bridge; lift until shoulders, hips and knees are in one line (Physitrack)
+- Both, end: hips drop a little as the legs straighten; keep them as high as the start without arching the low back (Fitness Volt, Physitrack)
+Notes: Heels-down feet, arms flat at the sides, nearly straight legs at the end and glute and hamstring tint are right.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

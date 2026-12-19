@@ -104,14 +104,14 @@ Medium: positions agree across sources but no source gives measured angles, and 
 
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Craftsbury Slider Hamstring Curls, Tony Gentilcore Eccentric slideboard leg curl
+Reviewed: 19 December 2026, against Stability Ball Hamstring Curl (ACE), Move of the Month: Slider Hamstring Curls (Craftsbury)
 Issues:
-- Both bodies, end: the hips are only slightly lifted, with the thigh rising above the hip line. Hold a full bridge with shoulders, hips and knees in line while the heels slide in (Craftsbury, Gentilcore)
-- Both bodies, start: hips barely clear the floor. Fine for a beginner version (Gentilcore), but show the bridge up to match the cue
-Notes: Heels on sliders, toes up, arms flat, legs straight at the start and knees flexed at the end, hamstrings and glutes tinted.
+- Both, start: hips sit almost on the floor; the bridge should already be held, hips lifted in line with shoulders and knees (ACE, Craftsbury)
+- Both, end: heels are drawn in but the hips are only moderately high; keep the same bridge height as the start and curl the heels in under it (Craftsbury)
+Notes: Sliders under the heels, toes up, arms flat and hamstrings and glutes tinted are right. It reads as the named exercise.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 
