@@ -80,6 +80,9 @@ def main():
         out = subprocess.run([sys.executable, os.path.join(HERE, "checks.py")], cwd=ROOT, env=env, capture_output=True, text=True)
         with open(os.path.join(logs, "checks.txt"), "w") as f:
             f.write(out.stdout + out.stderr)
+        if out.returncode not in (0, 1):   # 0 all pass, 1 some fail; anything else is a crash (tools/integrity.py)
+            print(out.stdout[-2000:] + out.stderr[-3000:], flush=True)
+            sys.exit(f"CHECKS CRASHED (exit {out.returncode}): see {os.path.join(logs, 'checks.txt')}. Nothing counts as done.")
         clip = ""
         for line in out.stdout.splitlines():
             if line.rstrip().endswith("pass"):

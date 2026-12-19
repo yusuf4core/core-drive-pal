@@ -28,20 +28,33 @@ def check(path):
 
 checks.check = check
 
-# out/measures also holds <clip>.<body>.spine.json (tools/spine_probe.py, read by pose_metrics): not clips. Without
-# this the run stopped on the first of them (KeyError: 'meta') and left the last good out/checks.json in place.
-_listdir = checks.os.listdir
-
-
-def _clips_only(path):
-    names = _listdir(path)
-    return [n for n in names if not n.endswith(".spine.json")] if path.endswith("measures") else names
-
-
-checks.os = type(checks.os)("os_view")
-checks.os.__dict__.update({k: getattr(os, k) for k in dir(os) if not k.startswith("__")})
-checks.os.listdir = _clips_only
 import clip_set  # noqa: E402
+import integrity  # noqa: E402
 
 checks.ROOT = clip_set.root()  # CLIP_SET names another set of bodies (tools/clip_set.py)
-checks.main()
+
+
+def main():
+    """Every clip is checked; a crash in one is recorded as its failing "Checks ran" rule, every result is written,
+    and the run exits 2 (tools/integrity.py). Before December 2026 one crash stopped the run and left the previous
+    out/checks.json in place, so stale results counted for two days."""
+    import json
+    res, crashed = integrity.run_checks(os.path.join(checks.ROOT, "out", "measures"), checks.check)
+    failed = 0
+    for clip, v in res.items():
+        bad = [r for r in v["rules"] if not r["pass"]]
+        failed += len(bad)
+        print(f"{clip}: {len(v['rules']) - len(bad)}/{len(v['rules'])} pass")
+        for r in v["rules"]:
+            print(f"  {'ok  ' if r['pass'] else 'FAIL'} {r['rule']}: {r['got']} (want {r['want']})")
+    with open(os.path.join(checks.ROOT, "out", "checks.json"), "w") as f:
+        json.dump(res, f, indent=1)
+    checks.write_markdown(res)
+    if crashed:
+        integrity.shout("FRAME CHECKS", crashed)
+        sys.exit(integrity.CRASH)
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

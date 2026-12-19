@@ -23,6 +23,7 @@ import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import integrity  # noqa: E402
 import pose_frames  # noqa: E402
 import pose_metrics  # noqa: E402
 
@@ -135,36 +136,65 @@ def run(only=None):
     existing = json.load(open(os.path.join(ROOT, "out", "checks.json")))
     refs = {b: neutral(b) for b in ("male", "female")}
     res = {}
+    if only:   # keep every other clip's last result: a partial run must not drop them from the status table
+        prev = os.path.join(ROOT, "out", "pose-checks.json")
+        if os.path.exists(prev):
+            res = {k: v for k, v in json.load(open(prev)).items() if k.split(".")[0] not in only}
     for f in sorted(glob.glob(os.path.join(ROOT, "out", "measures", "*.male.json"))):
         ex = os.path.basename(f).split(".")[0]
         if only and ex not in only:
             continue
-        rules = pose_frames.spec_rules(ex)
         for body in ("male", "female"):
-            c = pose_metrics.Clip(ex, body)
-            frames = pose_frames.frames_for(ex, c.meta)
-            entry = {"frames": frames, "positions": {}, "existing": [], "motion": [], "has_rules": bool(rules)}
-            for r in existing.get(f"{ex}.{body}", {}).get("rules", []):
-                row = (r["rule"], r["pass"], r["got"], r["want"])
-                (entry["motion"] if r["rule"].startswith(MOTION) else entry["existing"]).append(row)
-            for pos, fr in frames.items():
-                m = c.metrics(fr)
-                rows = []
-                if rules and isinstance(rules.get(pos), dict):
-                    rows += check_position(m, position_rules(rules[pos]), refs[body], rules.get("sides"))
-                elif "lumbar" in m:
-                    rows += check_position(m, {"spine": "neutral"}, refs[body])
-                if rules and rules.get("symmetric"):
-                    rows.append(check_symmetry(m, rules["symmetric"]))
-                entry["positions"][pos] = {"frame": fr, "metrics": {k: round(v, 1) for k, v in m.items()},
-                                           "rules": rows}
-            fails = [r for r in entry["existing"] if not r[1]]
-            fails += [(f"{p}: {r[0]}",) + tuple(r[1:]) for p, v in entry["positions"].items() for r in v["rules"]
-                      if not r[1]]
-            entry["fails"] = fails
-            entry["pass"] = not fails and bool(rules)
-            res[f"{ex}.{body}"] = entry
+            try:
+                res[f"{ex}.{body}"] = one(ex, body, existing, refs)
+            except Exception as e:  # noqa: BLE001  a crash fails the clip and the run (tools/integrity.py)
+                import traceback
+                traceback.print_exc()
+                CRASHED.append(f"{ex}.{body}")
+                row = ("Pose checks ran", False, f"crashed: {type(e).__name__}: {e}", "every check ran")
+                res[f"{ex}.{body}"] = {"frames": {}, "positions": {}, "existing": [row], "motion": [], "has_rules": True,
+                                       "fails": [row], "pass": False, "crashed": True,
+                                       "measures_sha": integrity.sha(integrity.measures_path(ROOT, ex, body))}
     return res, refs
+
+
+CRASHED = []
+
+
+def one(ex, body, existing, refs):
+    """One clip and body: its entry, stamped with the build it ran on and the build the frame checks ran on."""
+    rules = pose_frames.spec_rules(ex)
+    c = pose_metrics.Clip(ex, body)
+    frames = pose_frames.frames_for(ex, c.meta)
+    entry = {"frames": frames, "positions": {}, "existing": [], "motion": [], "has_rules": bool(rules)}
+    cur = integrity.sha(integrity.measures_path(ROOT, ex, body))
+    ex_entry = existing.get(f"{ex}.{body}")
+    entry["measures_sha"] = cur
+    entry["checks_sha"] = ex_entry.get("measures_sha") if ex_entry else None
+    if not ex_entry:
+        entry["existing"].append(("Frame checks ran", False, "no result in out/checks.json", "ran on this build"))
+    elif ex_entry.get("measures_sha") != cur:
+        entry["existing"].append(("Frame checks ran", False, "result is from an older build", "ran on this build"))
+    for r in (ex_entry or {}).get("rules", []):
+        row = (r["rule"], r["pass"], r["got"], r["want"])
+        (entry["motion"] if r["rule"].startswith(MOTION) else entry["existing"]).append(row)
+    for pos, fr in frames.items():
+        m = c.metrics(fr)
+        rows = []
+        if rules and isinstance(rules.get(pos), dict):
+            rows += check_position(m, position_rules(rules[pos]), refs[body], rules.get("sides"))
+        elif "lumbar" in m:
+            rows += check_position(m, {"spine": "neutral"}, refs[body])
+        if rules and rules.get("symmetric"):
+            rows.append(check_symmetry(m, rules["symmetric"]))
+        entry["positions"][pos] = {"frame": fr, "metrics": {k: round(v, 1) for k, v in m.items()},
+                                   "rules": rows}
+    fails = [r for r in entry["existing"] if not r[1]]
+    fails += [(f"{p}: {r[0]}",) + tuple(r[1:]) for p, v in entry["positions"].items() for r in v["rules"]
+              if not r[1]]
+    entry["fails"] = fails
+    entry["pass"] = not fails and bool(rules)
+    return entry
 
 
 def write(res, refs):
@@ -200,7 +230,11 @@ def write(res, refs):
 if __name__ == "__main__":
     res, refs = run(sys.argv[1:] or None)
     ok, n = write(res, refs)
+    if CRASHED:
+        integrity.shout("POSE CHECKS", CRASHED)
     print(f"POSE CHECKS {ok} of {n} pass; neutral male {refs['male']}, female {refs['female']}")
     for k, v in res.items():
         if not v["pass"]:
             print(" ", k, "no rules" if not v["has_rules"] else "; ".join(f"{r[0]} {r[2]} (want {r[3]})" for r in v["fails"]))
+    if CRASHED:
+        sys.exit(integrity.CRASH)

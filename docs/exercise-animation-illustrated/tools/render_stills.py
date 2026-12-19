@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 import flat_pack  # noqa: E402
 from PIL import Image  # noqa: E402
 import flat_style  # noqa: E402
+import integrity  # noqa: E402
 import pose_frames  # noqa: E402
 import flat_style as S  # noqa: E402
 import pose_metrics  # noqa: E402
@@ -127,6 +128,7 @@ def render(ex, body):
                                                              dither=Image.Dither.NONE).save(
                     os.path.join(OUT, "png", f"{ex}-{body}-{pos}-{mode}.png"), optimize=True)
     vis = next((l for l in r.stdout.splitlines() if l.startswith("VIS ")), "VIS {}")
+    integrity.write_stamp(ROOT, ex, body)   # these stills were drawn from this build
     return line + "\n  " + vis
 
 

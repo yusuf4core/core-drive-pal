@@ -7,6 +7,8 @@ Status:
 - done: checks pass for both bodies and the independent review passed it (PASS or MINOR)
 - blocked: tools/stills_blocked.json gives the reason (rule query, or three failed attempts)
 - review: checks pass, the review found a fault (FAIL) or has not run
+- unchecked: a check or the stills did not run on the current build (tools/integrity.py)
+- not for launch, coach to check: held, with the reason in tools/stills_blocked.json
 - failing: checks fail and no attempt is recorded yet
 - coach to check: shown as a flag on top of the status, from the spec's coach_to_check list
 """
@@ -17,6 +19,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import integrity  # noqa: E402
 import pose_frames  # noqa: E402
 
 ORDER = os.environ.get("STILLS_ORDER", "/private/tmp/claude-501/s/500045922421/scratchpad/pc/order.json")
@@ -33,6 +36,10 @@ def verdict(clip):
     return m.group(1) if m else None
 
 
+# Reasons in tools/stills_blocked.json that start with one of these (and a colon) give that status instead of blocked.
+HELD = ("not for launch", "coach to check")
+
+
 def rows():
     checks = json.load(open(os.path.join(ROOT, "out", "pose-checks.json")))
     blocked = json.load(open(os.path.join(ROOT, "tools", "stills_blocked.json")))
@@ -42,8 +49,12 @@ def rows():
         r = pose_frames.spec_rules(c) or {}
         fails = [f for b in ("male", "female") for f in checks.get(f"{c}.{b}", {}).get("fails", [])]
         v = verdict(c)
+        gaps = integrity.problems(ROOT, c, checks)
         if c in blocked:
-            st, why = "blocked", blocked[c]
+            why = blocked[c]
+            st = next((k for k in HELD if why.startswith(k + ":")), "blocked")
+        elif gaps:   # a step did not run on the current build: never done, whatever else says
+            st, why = "unchecked", "; ".join(gaps)
         elif fails:
             st, why = "failing", "; ".join(sorted({f[0] if isinstance(f, list) else str(f) for f in fails}))[:220]
         elif v in ("PASS", "MINOR"):
