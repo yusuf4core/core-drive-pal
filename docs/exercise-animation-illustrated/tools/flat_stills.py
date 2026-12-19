@@ -285,6 +285,10 @@ def frame_points(body_name, arm, frames, focus=None):
         if focus == "upper":
             hip_z = min(bone_world(arm, f"thigh_{s}").z for s in "lr")
             fig = fig[fig[:, 2] > hip_z - 0.10]
+        elif focus == "lower":
+            # A movement at the ankles (a calf raise): the legs from mid-thigh down.
+            knee_z = max(bone_world(arm, f"calf_{s}").z for s in "lr")
+            fig = fig[fig[:, 2] < knee_z + 0.22]
         kit = points_at(f, lambda o: figure_part(o, body_name) is None)
         hands = np.array([list(bone_world(arm, f"hand_{s}", "mid")) for s in "lr"])
         if len(kit):
@@ -292,6 +296,8 @@ def frame_points(body_name, arm, frames, focus=None):
             kit = kit[d < S.HELD_M]
             if focus == "upper":
                 kit = kit[kit[:, 2] > fig[:, 2].min()]
+            elif focus == "lower":
+                kit = kit[kit[:, 2] < fig[:, 2].max()]
         out += [fig, kit]
     return np.concatenate([o for o in out if len(o)])
 
@@ -378,7 +384,7 @@ def visibility(sc, cam, body_name, arm, frames, joint, out_dir, ex):
                     hits.append(what)
         marks = {}
         for sd in "lr":
-            for nm, bone in (("shoulder", "upperarm"), ("hip", "thigh")):
+            for nm, bone in (("shoulder", "upperarm"), ("hip", "thigh"), ("ankle", "foot"), ("knee", "calf")):
                 v = world_to_camera_view(sc, cam, bone_world(arm, f"{bone}_{sd}"))
                 marks[f"{nm}_{sd}"] = [round(v.x, 4), round(1 - v.y, 4)]
         res[pos] = {"cover": round(float(cover), 3), "covered": sorted(set(hits)), "marks": marks}

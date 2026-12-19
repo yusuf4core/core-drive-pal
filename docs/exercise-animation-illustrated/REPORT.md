@@ -1,3 +1,60 @@
+# Overnight run log: body fixes, open items and the whole library (19 to 20 December 2026)
+
+Decisions made without you, in order. The morning summary is at the top of `WAITING_FOR_YUSUF.md`.
+
+## Part 1: body fixes
+
+- **Arm length.** Measured on the rigs (joint centres) against standard landmark heights for a standing adult with
+  the arms hanging: elbow 0.630 H, wrist 0.485 H, fingertip 0.377 H (Drillis and Contini, as tabulated by Winter).
+  The reference sheets draw the arms short (fingertips near 0.45 H, at the hem of the shorts), as illustrations
+  often do, and the bodies followed them; I took the standard proportions, not the sheets. The shoulder joints sit
+  where a real shoulder joint does (0.795 H and 0.780 H; the acromion is about 4 cm higher), so the deficit was in
+  the arm segments:
+  - Man (1.80 m): upper arm 0.258 to 0.296 m, forearm 0.257 to 0.261, hand 0.191 to 0.194. Hanging fingertip 0.724
+    to 0.679 m (0.377 H).
+  - Woman (1.68 m): upper arm 0.235 to 0.251, forearm unchanged (0.249), hand 0.167 to 0.181. Hanging fingertip
+    0.658 to 0.628 m (0.374 H).
+  - The 0.67 m "real lifter" figure is from the acromion; from the joint centre a real 1.80 m lifter's shoulder to
+    grip is about 0.63 m, which the man now has.
+  - How (`tools/meshy_arms.py`, round 5 to round 6): each segment is stretched along its own axis, a point weighted to
+    it moving by its fraction along the bone; everything further down moves with the end; the hand is scaled about
+    the wrist. The same move goes to the base mesh and every shape key, so the weights, the hand swap and the
+    correctives keep working. Before and after: `out/arms/arms-before-after.png`.
+- **Arm symmetry.** Both bodies, not only the woman: the right shoulder joint sat 6 mm (woman) and 9 mm (man) higher
+  than the left. Every arm joint (collarbone, shoulder blade, upper arm and twist bones, forearm and twist bones,
+  hand and fingers) now sits at the mean of the left one and the mirrored right one, as the legs do
+  (`meshy_arms.even`). Largest joint move 6.8 mm (woman), 11.5 mm (man). The 5 degree elbow symmetry limit is
+  unchanged; the hanging exercises that failed it on the woman now pass.
+- **Dark mode shorts:** `#9C9CA4`, a mid grey darker than the body (`#D8D8DC`) and the top (`#BCBCC4`), so the
+  shorts are the darkest garment in both modes.
+- The clips are now built on `characters/meshy/<body>.r6.blend`.
+
+## Part 2: open items
+
+- **Lifter plus load, applied:** the combined centre of mass is checked through the whole lift for the barbell
+  curl, reverse curl and shrug (your decision), and wherever the load is held within 4 cm of the body. Where a
+  spec's load range lies wholly in front of the midfoot (a curl at the top: the bar 10 to 30 cm out), the combined
+  check takes "over the midfoot" as within 5 cm, the standing rule.
+- **Shrug:** bar on the thighs (3 mm into the shorts, under the 1 cm pass-through limit), trunk 4 degrees back from
+  the hips and the body 1 degree forward from the ankles, so lifter and bar together sit 3 cm in front of the
+  midfoot. Back three-quarter camera from the hips up, arrow on the end still. Every check passes.
+- **Deadlift:** with the longer arms the woman's start passes. The man's does not, after five attempts (shins 15 to
+  25 degrees forward, trunk 67 to 72): knee 94 and hip 43 (want 95 to 135 and 45 to 85), or knee 88 to 91 with hip
+  44. The two limits pull against each other by 1 to 2 degrees on his proportions. Blocked: rule query.
+- **Trap bar deadlift:** three attempts (hips at knee height; trunk 45; trunk 52), all leave the hip at 38 to 42
+  against 55 to 95 (the spec's own note: these ranges are derived, not measured, coach to check). With low handles
+  at plate-centre height and straight arms, a hip of 55 needs the trunk under about 35 degrees, which puts the hips
+  below the knees. Blocked: rule query (proposal: high handles, or hip 35 to 75).
+- **Sissy squat:** the woman's bottom knee bend 105 to 97 degrees, shin 72 to inside 70. Both bodies pass.
+- **Table row:** the woman's start symmetry passes after the arm evening.
+- **Hanging exercises:** the bar is 12 cm higher (`HANG_CLEAR` 0.30, pilot pull-up too).
+- **Small movements:** the calf raises framed from mid-thigh down with an up arrow by the ankle, as the shrug.
+- **Arrows in the app:** the arrow is no longer drawn into the still; the app draws it over the end still from its
+  place in the render, so it stays crisp and fades with the still. The contact sheets show it drawn in.
+
+
+---
+
 # Overnight run log: flat-figure stills (18 to 19 December 2026)
 
 Decisions made without you, in order. The morning summary is at the top of `WAITING_FOR_YUSUF.md`.

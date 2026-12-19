@@ -42,18 +42,71 @@ High for posture and range; ankle convention note below.
 
 ```pose-rules
 {
-  "camera": {"view": "side", "azimuth": 90, "elevation": 0, "why": "Only the side shows heel drop below the step, the full rise and straight knees."},
+  "camera": {
+    "view": "side, lower legs",
+    "azimuth": 90,
+    "elevation": 0,
+    "focus": "lower",
+    "arrow": "up",
+    "arrow_at": "ankle",
+    "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on (the heel drop and rise read only from the side), with a direction arrow on the end still."
+  },
   "symmetric": true,
   "middle": false,
-  "muscles": ["calves"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "ankle": [-5, 10]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "ankle": [-10, 5]},
+  "muscles": [
+    "calves"
+  ],
+  "start": {
+    "standing": true,
+    "knee": [
+      170,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "ankle": [
+      -5,
+      10
+    ]
+  },
+  "end": {
+    "standing": true,
+    "knee": [
+      170,
+      180
+    ],
+    "hip": [
+      170,
+      180
+    ],
+    "trunk": [
+      -5,
+      5
+    ],
+    "spine": "neutral",
+    "ankle": [
+      -10,
+      5
+    ]
+  },
   "confidence": "high",
-  "coach_to_check": ["shin angle stays near vertical, so heel height is the real check: about 20 to 30 deg dorsiflexion (heel below toes) at the start and 25 to 35 deg plantarflexion at the end, from the PMC goniometer data", "shin angle ranges are geometry, not sourced numbers"]
+  "coach_to_check": [
+    "shin angle stays near vertical, so heel height is the real check: about 20 to 30 deg dorsiflexion (heel below toes) at the start and 25 to 35 deg plantarflexion at the end, from the PMC goniometer data",
+    "shin angle ranges are geometry, not sourced numbers"
+  ]
 }
 ```
+
+## Integration notes
+
+- Closer camera and a direction arrow (small movement).
 
 ## Independent review
 

@@ -6,8 +6,8 @@ R=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'out'
 rows=[('Seated dumbbell press',[('seated-dumbbell-press',b,p,'') for b in ('male','female') for p in ('start','end')]),
       ('Sissy squat',[('sissy-squat',b,p,'') for b in ('male','female') for p in ('start','end')]),
       ('Deadlift',[('deadlift',b,p,'') for b in ('male','female') for p in ('start','end')]),
-      ('Shrug, closer camera only',[('barbell-shrug',b,p,'.noarrow' if p=='end' else '') for b in ('male','female') for p in ('start','end')]),
-      ('Shrug, closer camera and arrow',[('barbell-shrug',b,p,'') for b in ('male','female') for p in ('start','end')]),
+      ('Shrug, closer camera only',[('barbell-shrug',b,p,'') for b in ('male','female') for p in ('start','end')]),
+      ('Shrug, closer camera and arrow',[('barbell-shrug',b,p,'.arrow' if p=='end' else '') for b in ('male','female') for p in ('start','end')]),
       ('Thruster (male)',[('thruster-db','male',p,'') for p in ('start','middle','end')]),
       ('Thruster (female)',[('thruster-db','female',p,'') for p in ('start','middle','end')])]
 mode=sys.argv[2] if len(sys.argv)>2 else 'light'

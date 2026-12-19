@@ -1190,9 +1190,10 @@ def build_clip(body_name, ex_id, save=True, source=None):
         root = make_barbell(bar)
         bar_r = bar.r
     else:
-        # Bar high enough that the feet hang well clear: grip to toe-tip at a dead hang, plus 14 cm.
+        # Bar high enough that the feet hang well clear of the base (0.30 from December 2026, the illustrated
+        # library's HANG_CLEAR; 0.18 left the toes near the base once the shoulders rose into the hang).
         reach = B.upper + B.fore + GRIP_ALONG
-        bar_z = B.shoulder.z + reach + 0.18
+        bar_z = B.shoulder.z + reach + 0.30
         solve = solve_pull_up(P, B, kf, bar_z, female)
         make_pullup_rig(bar_z)
         root = None

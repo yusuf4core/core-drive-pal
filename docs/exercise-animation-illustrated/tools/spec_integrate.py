@@ -61,6 +61,18 @@ CHANGES = {
                                          "as the trapezius (the only muscle) is on the back: from the front only the "
                                          "shirt's shoulder seam covers it."}},
                       "Closer camera and a direction arrow (Yusuf, December 2026: small movements)."),
+    "calf-raise": ({"camera": {"view": "side, lower legs", "azimuth": 90, "elevation": 0, "focus": "lower", "arrow": "up",
+                               "arrow_at": "ankle",
+                               "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on (the "
+                                      "heel drop and rise read only from the side), with a direction arrow on the end still."}},
+                   "Closer camera and a direction arrow (small movement)."),
+    "single-leg-db-calf-raise": ({"sides": {"leg": "l", "arm": "l"},
+                                  "camera": {"view": "side, lower legs", "azimuth": 90, "elevation": 0, "focus": "lower",
+                                             "arrow": "up", "arrow_at": "ankle",
+                                             "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, "
+                                                    "side on, with a direction arrow on the end still."}},
+                                 "The left leg works and the left hand holds the dumbbell; the right hand holds a "
+                                 "support and the right foot is off the floor. Closer camera and a direction arrow."),
     "deadlift": ({"camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 10,
                              "why": "From the pure side the near plates covered about a quarter of the figure (the "
                                     "visibility check allows 15). Turned 40 degrees, as for the trap bar."}},

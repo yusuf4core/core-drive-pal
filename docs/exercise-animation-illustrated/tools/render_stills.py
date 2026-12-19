@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import flat_pack  # noqa: E402
+from PIL import Image  # noqa: E402
 import flat_style  # noqa: E402
 import pose_frames  # noqa: E402
 import flat_style as S  # noqa: E402
@@ -45,37 +46,51 @@ def working_joint(ex, body, frames):
     return max(("knee", "hip", "elbow", "shoulder", "ankle"), key=lambda k: abs(a[k] - b[k]))
 
 
-def add_arrow(ex, body, direction, vis):
-    """A small brand-purple arrow beside the outer shoulder on the end still, for a movement too small to read from
-    the two poses alone (a shrug). The still without it is kept as <name>.noarrow.png."""
-    import shutil
+def add_arrow(ex, body, direction, vis, at="shoulder"):
+    """A small brand-purple arrow beside the outer shoulder (or `at`: ankle, knee, hip) on the end still, for a
+    movement too small to read from the two poses alone (a shrug, a calf raise).
+
+    The still itself stays without it: the app draws the arrow over the end still from <ex>-<body>.arrow.json (where
+    it is, as fractions of the picture, and which way it points). <name>.arrow.png is the still with it drawn in, for
+    the contact sheets."""
     from PIL import Image, ImageDraw
     marks = vis["end"]["marks"]
-    xs = [marks["shoulder_l"], marks["shoulder_r"]]
+    xs = [marks[f"{at}_l"], marks[f"{at}_r"]]
+    geo = None
     for mode in ("light", "dark"):
         path = os.path.join(RAW, f"{ex}-{body}-end-{mode}.png")
-        keep = path[:-4] + ".noarrow.png"
-        if not os.path.exists(keep) or os.path.getmtime(keep) < os.path.getmtime(path):
-            shutil.copy(path, keep)
-        im = Image.open(keep).convert("RGBA")
+        im = Image.open(path).convert("RGBA")
         n = im.size[0]
-        a = im.split()[3].load()
-        # Outside the figure, level with the outer shoulder: start at the shoulder and walk outwards to clear space.
-        sh = max(xs, key=lambda m: abs(m[0] - 0.5))
-        sx = 1 if sh[0] > 0.5 else -1
-        x, y = int(sh[0] * n), int(sh[1] * n)
-        while 0 < x < n - 1 and any(a[x, yy] > 0 for yy in range(max(y - 60, 0), min(y + 60, n))):
-            x += sx * 4
-        x += sx * int(S.ARROW_GAP * n)
-        L, w, hw = int(S.ARROW_LEN * n), max(int(S.ARROW_W * n), 2), int(S.ARROW_HEAD * n)
-        up = direction == "up"
-        tip, tail = (y - L // 2, y + L // 2) if up else (y + L // 2, y - L // 2)
-        base = tip + (hw if up else -hw)
-        d = ImageDraw.Draw(im)
-        col = (*S.rgb_255(S.ARROW), 255)
-        d.line([(x, tail), (x, base)], fill=col, width=w)
-        d.polygon([(x, tip), (x - hw * 0.8, base), (x + hw * 0.8, base)], fill=col)
-        im.save(path)
+        if geo is None:
+            a = im.split()[3].load()
+            # Outside the figure, level with the mark: start there and walk outwards to clear space.
+            sh = max(xs, key=lambda m: abs(m[0] - 0.5))
+            sx = 1 if sh[0] > 0.5 else -1
+            x, y = int(sh[0] * n), int(sh[1] * n)
+            while 0 < x < n - 1 and any(a[x, yy] > 0 for yy in range(max(y - 60, 0), min(y + 60, n))):
+                x += sx * 4
+            x += sx * int(S.ARROW_GAP * n)
+            L = int(S.ARROW_LEN * n)
+            up = direction == "up"
+            tip, tail = (y - L // 2, y + L // 2) if up else (y + L // 2, y - L // 2)
+            geo = {"x": round(x / n, 4), "tip": round(tip / n, 4), "tail": round(tail / n, 4), "direction": direction,
+                   "width": S.ARROW_W, "head": S.ARROW_HEAD}
+        draw_arrow(im, geo)
+        im.save(path[:-4] + ".arrow.png")
+    json.dump(geo, open(os.path.join(RAW, f"{ex}-{body}.arrow.json"), "w"))
+    return geo
+
+
+def draw_arrow(im, geo):
+    from PIL import ImageDraw
+    n = im.size[0]
+    x, tip, tail = geo["x"] * n, geo["tip"] * n, geo["tail"] * n
+    w, hw = max(int(geo["width"] * n), 2), geo["head"] * n
+    base = tip + (hw if tip < tail else -hw)
+    d = ImageDraw.Draw(im)
+    col = (*S.rgb_255(S.ARROW), 255)
+    d.line([(x, tail), (x, base)], fill=col, width=w)
+    d.polygon([(x, tip), (x - hw * 0.8, base), (x + hw * 0.8, base)], fill=col)
 
 
 def render(ex, body):
@@ -101,10 +116,16 @@ def render(ex, body):
         return f"FAILED {ex} {body}: {r.stdout[-400:]} {r.stderr[-400:]}"
     vis_path = os.path.join(RAW, f"{ex}-{body}.vis.json")
     if cam.get("arrow") and os.path.exists(vis_path):
-        add_arrow(ex, body, cam["arrow"], json.load(open(vis_path)))
+        add_arrow(ex, body, cam["arrow"], json.load(open(vis_path)), cam.get("arrow_at", "shoulder"))
     for pos in frames:
         for mode in ("light", "dark"):
             flat_pack.pack(os.path.join(RAW, f"{ex}-{body}-{pos}-{mode}.png"), OUT)
+            arrowed = os.path.join(RAW, f"{ex}-{body}-{pos}-{mode}.arrow.png")
+            if cam.get("arrow") and os.path.exists(arrowed):
+                # The contact sheets' copy shows the arrow; the app's WebP does not (the app draws it).
+                Image.open(arrowed).convert("RGBA").quantize(colors=48, method=Image.Quantize.FASTOCTREE,
+                                                             dither=Image.Dither.NONE).save(
+                    os.path.join(OUT, "png", f"{ex}-{body}-{pos}-{mode}.png"), optimize=True)
     vis = next((l for l in r.stdout.splitlines() if l.startswith("VIS ")), "VIS {}")
     return line + "\n  " + vis
 

@@ -45,6 +45,8 @@ SEGMENTS = [("trunk", 0.497), ("head", 0.081)] + [
     (f"{seg}_{s}", w) for s in "lr" for seg, w in (("upperarm", 0.028), ("forearm", 0.016), ("hand", 0.006),
                                                    ("thigh", 0.100), ("shank", 0.0465), ("foot", 0.0145))]
 HELD_CM = 4.0   # a load this close to the body counts as held against it
+# Yusuf, December 2026: for these the combined centre of mass is checked through the whole lift, not the load alone.
+HELD_ALWAYS = {"barbell-curl", "reverse-curl", "barbell-shrug"}
 # The load as a fraction of body mass, for the combined centre of mass: typical working loads for a trained adult
 # (coach to check). Only the exercises whose load is held against the body use it.
 LOAD_PER_BODY = {
@@ -127,7 +129,7 @@ class Clip:
             m["load_fwd_cm"] = x["bar_fwd_cm"]
             if abs(x["bar_fwd_cm"]) <= 100 and "bar" in x:
                 # Held against the body: the lifter and load together must be over the midfoot, not the load alone.
-                m["load_held"] = x.get("bar_body_cm", 99.0) <= HELD_CM
+                m["load_held"] = x.get("bar_body_cm", 99.0) <= HELD_CM or self.ex in HELD_ALWAYS
                 f_load = LOAD_PER_BODY.get(self.ex, DEFAULT_LOAD_PER_BODY)
                 com = body_com(j)
                 both = [(com[i] + f_load * x["bar"][i]) / (1 + f_load) for i in range(3)]

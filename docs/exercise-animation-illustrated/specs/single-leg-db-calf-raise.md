@@ -43,10 +43,13 @@ Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle)
 ```pose-rules
 {
   "camera": {
-    "view": "side",
+    "view": "side, lower legs",
     "azimuth": 90,
     "elevation": 0,
-    "why": "The heel drop and rise relative to the step edge only read side-on."
+    "focus": "lower",
+    "arrow": "up",
+    "arrow_at": "ankle",
+    "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on, with a direction arrow on the end still."
   },
   "symmetric": false,
   "middle": false,
@@ -107,6 +110,7 @@ Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle)
 
 ## Integration notes
 
+- The left leg works and the left hand holds the dumbbell; the right hand holds a support and the right foot is off the floor. Closer camera and a direction arrow.
 - The left leg works and the left hand holds the dumbbell; the right hand holds a support and the right foot is off the floor.
 
 ## Independent review

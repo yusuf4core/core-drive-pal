@@ -2,10 +2,11 @@
 renderer (tools/flat_stills.py) and the README."""
 
 # Light mode: a dark figure for light screens. Dark mode: a light figure for dark screens.
+# The shorts are the darkest garment in both (Yusuf, December 2026: not near-white in dark mode).
 STYLE = {
     "light": {"body": "#3A3A3E", "top": "#57575F", "shorts": "#26262A", "shoes": "#5E5E66", "socks": "#3A3A3E",
               "outline": "#141417", "kit": "#A9A9B0", "kit_dark": "#8C8C94", "kit_outline": "#66666E"},
-    "dark": {"body": "#D8D8DC", "top": "#BCBCC4", "shorts": "#EFEFF2", "shoes": "#ABABB3", "socks": "#D8D8DC",
+    "dark": {"body": "#D8D8DC", "top": "#BCBCC4", "shorts": "#9C9CA4", "shoes": "#ABABB3", "socks": "#D8D8DC",
              "outline": "#86868E", "kit": "#64646B", "kit_dark": "#55555C", "kit_outline": "#9A9AA2"},
 }
 HIGHLIGHT = "#5802AE"

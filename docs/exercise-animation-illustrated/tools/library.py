@@ -27,6 +27,9 @@ R2D = math.degrees
 FPS = p.FPS
 KIT = {"steel": illustrated.COMMON["steel"], "plate": illustrated.COMMON["plate"], "frame": illustrated.COMMON["frame"],
        "pad": "#7D8494", "mat": "#9AA0AC"}
+# The hanging bar's height above the hands' reach from the shoulders at rest: the feet hang clearly above the base
+# (Yusuf, December 2026; it was 0.18, which left the toes near the base once the shoulders rose into the hang).
+HANG_CLEAR = 0.30
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -4315,7 +4318,8 @@ def make_sissy_squat(c):
     back up. The free arm reaches forward for balance (BarBend)."""
     P, B = c.P, c.B
     half = B.hip.x
-    K0, K1 = 6.0, 105.0          # knee bend, top and bottom
+    K0, K1 = 6.0, (97.0 if c.female else 105.0)   # knee bend, top and bottom (her balance leaves the shin further
+    # forward for the same bend: 105 put it at 72 from vertical, past the sources' 70)
     P0, P1 = 18.0, 40.0          # heel raised, top and bottom
     l1 = (P.rest["calf_l"].translation - P.rest["thigh_l"].translation).length
     l2 = (P.rest["foot_l"].translation - P.rest["calf_l"].translation).length
@@ -6126,9 +6130,14 @@ def make_trap_bar_deadlift(c):
         return float(np.abs(pts[near, 0]).max())
 
     # Handles: wide enough that the fingers (between handle and thigh) clear the legs at every height.
-    A_LO = 8.0
+    A_LO = 20.0      # shins forward at the floor (sources: 10 to 25)
+    TRUNK_LO = 52.0  # trunk from upright at the floor (sources: 30 to 55): the knee bend is the one that gives it
 
     def sh_over(kn):
+        solve(kn, A_LO, z_floor)
+        return st["lean"] - TRUNK_LO
+
+    def hips_at_knees(kn):
         """Hips 1 cm above the knees. On these bodies, arms straight to low handles at the plates' centre height, the
         shoulders then sit a few cm in front of the handles: directly over them (BarBend) would put the hips 7 cm
         below the knees, hips 4 cm above them puts the shoulders 7 cm in front."""
@@ -6734,11 +6743,17 @@ def make_barbell_curl(c, reverse=False, shrug=0.0):
     grip_x = B.shoulder.x * 1.05
     st = {"fwd0": 0.0, "lift": 0.0}
     over = -1.0 if reverse or shrug else 1.0
+    # The shrug: the bar rests on the thighs (ACE, NASM) and the whole body sits a few degrees back from the ankles, so
+    # lifter and bar together stay over the midfoot (the bar alone hangs 13 to 15 cm in front of it).
+    # The trunk a few degrees forward from the hips (the arms then hang nearer the sides of the trunk as the bar
+    # clears the thighs), and the body further back from the ankles to keep the pair over the midfoot.
+    ANKLE, LEAN = (1.0, -4.0) if shrug else (2.5, 0.0)
+    CLEAR = -0.003 if shrug else 0.008   # the shrug bar presses 3 mm into the shorts (under the pass-through limit)
 
     def body():
         P.reset()
-        hc = p.sagittal_hip(B, al, 2.0, 2.5, toe_out)
-        p.trunk_pose(P, B, hc, 0.0, neck=0.0)
+        hc = p.sagittal_hip(B, al, 2.0, ANKLE, toe_out)
+        p.trunk_pose(P, B, hc, LEAN, neck=-LEAN)
         legs_standing(c, al, ar, toe_out)
         if shrug:
             depress_shoulders(P, -shrug * st["lift"], back=0.0)
@@ -6775,7 +6790,7 @@ def make_barbell_curl(c, reverse=False, shrug=0.0):
         near = np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 2] - b.z) < 0.03) & (np.abs(pts[:, 0]) < grip_x + 0.08)
         # The bar 8 mm clear of the thighs, and the hands no more than 7 mm into them (her knuckles sat 1.1 cm in at
         # the bottom of the curl; under a centimetre is skin giving way, the limit of the pass-through rule).
-        return min(float(pts[near, 1].min()) - bar.r - 0.008 - b.y, 0.007 - through.measure()["arms_cm"] / 100)
+        return min(float(pts[near, 1].min()) - bar.r - CLEAR - b.y, 0.007 - through.measure()["arms_cm"] / 100)
 
     through = pass_through.Through(B, c.parts)
 
@@ -7854,7 +7869,7 @@ def make_chin_up(c, neutral=False):
     lifter, palms facing each other: the chin-up's hold turned a quarter turn about each hand's own line."""
     P, B = c.P, c.B
     r = p.PullUpBar.r
-    bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + 0.18
+    bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + HANG_CLEAR
     BEAM_Y, BEAM_UP = -0.34, 0.15  # the beam: in front of the lifter and above the handles, which hang from it
     if neutral:
         box("beam", (1.43, 0.06, 0.06), (0, BEAM_Y, bar_z + BEAM_UP), "frame")
@@ -7982,7 +7997,7 @@ def make_hanging_raise(c, straight=False):
     does: the shoulders stay open and end a little behind the bar."""
     P, B = c.P, c.B
     r = p.PullUpBar.r
-    bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + 0.18
+    bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + HANG_CLEAR
     p.make_pullup_rig(bar_z)
     grip_x = B.shoulder.x * 1.3
     hd = Vector(p.PULL_HAND_DIR).normalized()
@@ -8111,9 +8126,9 @@ def make_deadlift(c):
          for sd in "lr"}
     OFF = 0.012  # the bar rides this far off the legs
     K_TOP, A_TOP = 7.0, -2.0  # lockout: knees just off straight (the legs never reach full length, so they do not snap)
-    A_LO = 15.0  # shins forward at the floor (sources: 5 to 25), which lets the hips sit lower and opens the hip
+    A_LO = 20.0  # shins forward at the floor (sources: 5 to 25), which lets the hips sit lower and opens the hip
     SH_FWD = 0.07  # shoulder joints in front of the bar on the floor
-    TRUNK_LO = 72.0  # trunk from upright on the floor (sources: 50 to 75)
+    TRUNK_LO = 70.0  # trunk from upright on the floor (sources: 50 to 75)
     PROTRACT = 14.0  # the loaded arms hang long: the shoulder blades slide forward round the ribs
     DEPRESS = 10.0  # and down (the bar pulls them; the arms hang their full length)
     st = {"grip_x": 0.275 * k, "cloth": 0.0}

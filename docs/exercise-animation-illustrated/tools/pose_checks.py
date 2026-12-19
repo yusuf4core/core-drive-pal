@@ -81,8 +81,14 @@ def check_position(m, r, ref, sides=None):
                 continue
             if m.get("load_held"):
                 # Load held against the body (decided December 2026): the lifter and load together over the midfoot.
+                # A spec's load range says where the bar is; lifter and bar together must be over the midfoot, so
+                # the combined check takes the part of that range within 5 cm of the midfoot, or the 5 cm itself
+                # where the range lies wholly in front (a curl at the top: the bar 10 to 30 cm out).
                 c = m["com_fwd_cm"]
-                out.append((COM_NAME, lo <= c <= hi, f"{c:.1f} (load alone {v:.1f})", f"{lo} to {hi}"))
+                clo, chi = max(lo, -5), min(hi, 5)
+                if clo > chi:
+                    clo, chi = -5, 5
+                out.append((COM_NAME, clo <= c <= chi, f"{c:.1f} (load alone {v:.1f})", f"{clo} to {chi}"))
                 continue
             out.append((NAMES[k], lo <= v <= hi, f"{v:.1f}", f"{lo} to {hi}"))
             continue

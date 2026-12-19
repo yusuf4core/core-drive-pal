@@ -15,7 +15,7 @@ Made by `tools/flat_stills.py` (in Blender, on a built clip) and packed by `tool
 | --- | --- | --- |
 | Body (skin and hair) | `#3A3A3E` | `#D8D8DC` |
 | Top | `#57575F` | `#BCBCC4` |
-| Shorts | `#26262A` | `#EFEFF2` |
+| Shorts | `#26262A` | `#9C9CA4` |
 | Trainers | `#5E5E66` | `#ABABB3` |
 | Figure outline | `#141417` | `#86868E` |
 | Equipment (bars, handles) | `#A9A9B0` | `#64646B` |
