@@ -311,6 +311,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/greeting" />}
         {__DEV__ && <Stack.Screen name="dev/one-on-one" />}
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
+        {__DEV__ && <Stack.Screen name="dev/exercise-figure" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
