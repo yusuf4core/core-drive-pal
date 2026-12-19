@@ -1,0 +1,72 @@
+# Source disagreements (from research agents; full detail in each spec)
+- dumbbell-rdl: top lockout vs soft knees (NASM short of lockout, ACE soft); chose hips open, knees soft; agent set 160 knee, clamped to house 170.
+- neutral-grip-pull-up: straight crossed legs (ACE) vs bent; both allowed. Chin just above handles.
+- dumbbell-bench-press: elbow flare 45 vs 70; chose 40-80 from trunk. Pronated grip.
+- single-leg-db-calf-raise: dumbbell in working-side hand, other hand on support.
+- sissy-squat: depth to tolerance vs knees past toes vs to mat; chose moderate (knee 50-100). No angle sources.
+- chest-supported-row: bench 30 vs 45; both allowed; elbows tucked.
+- pec-deck-fly: handle (soft bend) vs pad (90) machines; chose handle.
+- cable-seated-row: start lean 45 (NFPT) vs upright (ACE, NASM); chose up to 20 forward, no lean back.
+- front-raise: shoulder height (ACE, EMG) vs above forehead; chose shoulder height. Pronated.
+- dumbbell-curl: elbows pinned (NASM, ACE) vs drift; chose pinned.
+- incline-dumbbell-press: bench 45-60 (ACE), 45 (NASM), 30 best (Rodriguez-Ridao 2020); chose 30-45.
+- dead-bug: lower heel (ACE) vs extend leg (NASM, Harvard); chose straight leg hovering.
+- goblet-squat: depth hips below knees (ACE) vs parallel vs as deep as neutral spine (NASM); chose at/just below parallel.
+- single-leg-rdl: dumbbell opposite hand (ACE) vs either; chose opposite. Depth trunk horizontal (study) vs mid-shin.
+- split-squat: dumbbells at sides (NASM) vs goblet (ACE); sides. Trunk upright vs ~13 lean; 0-30.
+- lying-leg-curl: past 90 (ACE) vs 90 (Maeo 2021); 90 or more.
+- incline-db-curl: bench 30-65; chose 45-60.
+- pull-up: shoulder width (Prinold) vs slightly wider (NASM); slightly wider.
+- hack-squat: hip vs shoulder width; shoulder. Lockout vs soft knees; soft (clamped to 170).
+- bench-press: lockout (ACE, Lockie) vs not (NASM); 165-180. Flare: ACE out vs NASM 45-70; 45-70.
+- cable-crunch: rope by head (StrengthLog, ACE) vs across traps (BarBend); by head.
+- decline-push-up: lock vs soft; flare ACE vs NASM 45; chose 45.
+- forward-lunge: ACE knee nearly to floor vs 90/90; front knee 60-105 (Comfort 2015).
+- dumbbell-row: trunk parallel (ACE, StrengthLog) vs ~45; allowed 45-85.
+- seated-dumbbell-press: lockout ACE vs soft StrengthLog; 160-180.
+- deadlift: mixed grip (ACE) vs double overhand; double overhand.
+- pallof-press: chest (ACE) vs shoulder height cable; chest.
+- chin-up: chin level (ACE) vs chin over (NASM) vs bar to chest (StrengthLog); chin just over.
+- romanian-deadlift: grip shoulder (ACE) vs wider (NASM); shoulder. Depth knee to mid-shin.
+- face-pull: pulley eye level to above head; forehead. Rope.
+- incline-push-up: elbow flare 45 vs 90; 45.
+- table-row: legs straight vs bent; straight.
+- single-leg-bridge: free leg straight (PMC study) vs hugged (ACE) vs tabletop; straight.
+- db-pullover: two dumbbells straight arms (ACE) vs one dumbbell both hands (classic, study); one dumbbell.
+- leg-curl: NASM start knees 90 vs straight in others; straight.
+- bench-dip: knees bent (ACE) vs legs straight (NASM); bent. Depth upper arm parallel vs elbow 90.
+- hammer-curl: split stance (ACE) vs parallel; parallel.
+- hip-thrust: feet shoulder (NSCA) vs hip width (HK); both. Head neutral vs tuck; neutral slight tuck.
+- hip-abduction: back on pad vs slight forward lean; back on pad.
+- door-frame-row: palms in wrapping the frame vs overhand; palms in.
+- db-overhead-tricep: depth 90 (ACE) vs deeper; 55-95. Standing vs ACE split stance; standing.
+- curtsy-lunge: comfortable range vs front knee 90; 90.
+- reverse-lunge: 90/90 (ACE) vs as deep as possible (study); 90.
+- plank: feet together (Harvard) vs hip width; both.
+- reverse-curl: main muscle brachioradialis vs biceps; forearms then biceps.
+- back-squat: stance hip to slightly wider than shoulders; shoulder width. Depth hips below knee (ACE) vs parallel (Myer) vs neutral-spine limit (NASM); parallel or just below. High bar.
+- overhead-cable-ext: upright (ACE, HK) vs slight hinge (StrengthLog); 0-20 forward.
+- single-arm-db-row: knee and hand on bench (ACE) vs both feet (NFPT); bench.
+- bw-single-leg-rdl: depth comfortable (ACE) vs horizontal (studies) vs 60-80 (NSCA); 60-95.
+- rear-delt-fly: near parallel (ACE) vs 45; 60-90.
+- lat-pulldown: upright (NSCA) vs 30 back (ACE); 0-30 back.
+- chair-split-squat: upright vs 13 lean; 0-25.
+- barbell-shrug: ACE slightly bent knees vs house 170; set 165-180 (clamped).
+- lateral-raise: straight (HK) vs slight bend (ACE); slight bend 155-180.
+- calf-raise: NASM partial vs full stretch; full stretch.
+- pike-push-up: head between hands vs just in front (NASM); in front.
+- diamond-push-up: chest/chin to floor vs nearly; just above hands.
+- thruster-db: stand-and-press together (ACE) vs legs first (CrossFit); legs first.
+- sliding-leg-curl: hips drop for beginners vs bridge kept; bridge kept.
+- hanging-knee-raise: thighs parallel vs knees to chest; hip 40-90.
+- close-grip-bench: narrower than shoulders (NASM) vs shoulder vs armpit; shoulder. Flat back vs slight arch; slight arch.
+- hanging-leg-raise: parallel vs as high as possible; at least parallel.
+- barbell-row: trunk near parallel (NSCA) vs 40-60 (UNMC); 50-85. Bar to upper abdomen (NSCA) vs navel (ACE).
+- overhead-press: straight (ACE, NSCA) vs slight lean back (StrengthLog); start to -7, lockout within 5.
+- push-up: hands under shoulders (study) vs slightly wider (NASM, ACE); wider. NASM no lockout; 160-180.
+- bodyweight-squat: stance hip (NASM) vs wider (ACE) vs shoulder (studies); shoulder.
+- hamstring-walkout: bridge walkout vs standing inchworm (name clash; check clip). Hips as high as possible vs just off floor; 150-180.
+- cable-chest-fly: trunk vertical (ACE) vs slight lean (StrengthLog, Schoenfeld); 0-20.
+- leg-extension: only StrengthLog detailed; low confidence.
+- lying-triceps-extension: to forehead (ACE) vs behind head (StrengthLog); forehead.
+- barbell-curl: NASM short of straight; elbow 155-180; upper arm fixed vs slight forward; 0-30.

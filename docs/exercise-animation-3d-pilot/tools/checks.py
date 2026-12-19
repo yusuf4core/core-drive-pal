@@ -142,7 +142,11 @@ RULES = {
         every("Bar stays over the midfoot (cm)", lambda x: x["bar_fwd_cm"], -4, 8),
         planted("Feet planted: ankle drift (cm)", "ankle", 0.2),
         planted("Heels and balls of the feet stay down: ball drift (cm)", "ball", 0.2),
-        every("Knees soft and nearly fixed: knee flexion", sides(lambda x, s: A(x, f"knee_{s}")), 10, 35),
+        # Knee flexion 0 to 35 (was 10 to 35, corrected 19 December 2026 from the cited sources): ACE and NASM say only
+        # "slight knee bend", Lee et al. 2018 (PMC6323186) cue about 15 degrees and measured up to 34 at depth, and the
+        # spec's own start is "about 0 to 15". No source gives a 10 degree floor, and the standing rule (knee at least
+        # 170 inside) left a window of one value at the top.
+        every("Knees soft and nearly fixed: knee flexion", sides(lambda x, s: A(x, f"knee_{s}")), 0, 35),
         spread("Knee angle changes little (no squatting the weight)", sides(lambda x, s: A(x, f"knee_{s}")), 12),
         peak("Hip flexion at the bottom (Lee 2018: 80 ± 16)", sides(lambda x, s: A(x, f"hip_{s}")), 64, 100),
         peak("Trunk lean at the bottom", lambda x: A(x, "trunk"), 55, 80),

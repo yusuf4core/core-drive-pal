@@ -21,7 +21,79 @@
  "_library": {
   "back-squat": "back-squat",
   "romanian-deadlift": "rdl",
-  "pull-up": "weighted-pull-up"
+  "pull-up": "weighted-pull-up",
+  "bench-press": "bench-press",
+  "overhead-press": "ohp",
+  "barbell-row": "barbell-row",
+  "push-up": "push-up",
+  "forward-lunge": "bw-reverse-lunge",
+  "plank": "front-plank",
+  "dumbbell-curl": "db-bicep-curl",
+  "hip-thrust": "hip-thrust",
+  "lat-pulldown": "lat-pulldown",
+  "bodyweight-squat": "bodyweight-squat",
+  "barbell-curl": "bb-bicep-curl",
+  "close-grip-bench": "close-grip-bench",
+  "deadlift": "conv-deadlift",
+  "hammer-curl": "hammer-curl",
+  "goblet-squat": "goblet-squat",
+  "lateral-raise": "lateral-raise",
+  "chin-up": "chin-up",
+  "dead-bug": "dead-bug",
+  "dumbbell-row": "db-bent-over-row",
+  "dumbbell-rdl": "db-rdl",
+  "calf-raise": "calf-raise",
+  "incline-dumbbell-press": "incline-db",
+  "neutral-grip-pull-up": "neutral-pullup",
+  "single-leg-bridge": "single-leg-bridge",
+  "hanging-knee-raise": "hanging-knee-raise",
+  "hanging-leg-raise": "hanging-leg-raise",
+  "reverse-curl": "reverse-curl",
+  "barbell-shrug": "bb-shrug",
+  "incline-push-up": "incline-push-up",
+  "decline-push-up": "decline-push-up",
+  "diamond-push-up": "diamond-push-up",
+  "lying-triceps-extension": "skullcrusher",
+  "glute-bridge": "glute-bridge",
+  "seated-dumbbell-press": "seated-db-press",
+  "front-raise": "front-raise-db",
+  "dumbbell-bench-press": "db-bench-press",
+  "cable-crunch": "cable-crunch",
+  "overhead-cable-ext": "overhead-cable-ext",
+  "face-pull": "face-pull",
+  "hack-squat": "hack-squat",
+  "hip-abduction": "hip-abduction",
+  "single-arm-db-row": "single-arm-db-row",
+  "door-frame-row": "door-frame-row",
+  "pike-push-up": "pike-push-up",
+  "bw-single-leg-rdl": "bw-single-leg-rdl",
+  "single-leg-db-calf-raise": "single-leg-db-calf-raise",
+  "table-row": "table-row",
+  "db-overhead-tricep": "db-overhead-tricep",
+  "single-leg-rdl": "single-leg-rdl",
+  "rear-delt-fly": "rear-delt-fly",
+  "sissy-squat": "sissy-squat",
+  "hamstring-walkout": "hamstring-walkout",
+  "curtsy-lunge": "curtsy-lunge",
+  "thruster-db": "thruster-db",
+  "split-squat": "split-squat",
+  "chest-supported-row": "chest-supported-row",
+  "cable-chest-fly": "cable-chest-fly",
+  "db-pullover": "db-pullover",
+  "reverse-lunge": "reverse-lunge",
+  "sliding-leg-curl": "sliding-leg-curl",
+  "lying-leg-curl": "lying-leg-curl",
+  "chair-split-squat": "chair-split-squat",
+  "pec-deck-fly": "pec-deck-fly",
+  "leg-extension": "leg-extension",
+  "leg-curl": "leg-curl",
+  "db-chest-fly": "db-chest-fly",
+  "incline-db-curl": "incline-db-curl",
+  "pallof-press": "pallof-press",
+  "trap-bar-deadlift": "trap-bar-deadlift",
+  "cable-seated-row": "cable-seated-row",
+  "bench-dip": "bench-dip",
+  "rope-tricep-pushdown": "rope-tricep-pushdown"
  },
  "back-squat": {
   "gluteal": 1,
@@ -41,5 +113,354 @@
   "upper-back": 1,
   "biceps": 0.5,
   "forearm": 0.5
+ },
+ "bench-press": {
+  "chest": 1,
+  "front-deltoids": 0.5,
+  "triceps": 0.5
+ },
+ "overhead-press": {
+  "front-deltoids": 1,
+  "back-deltoids": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "barbell-row": {
+  "upper-back": 1,
+  "trapezius": 0.5,
+  "lower-back": 0.5,
+  "biceps": 0.5
+ },
+ "push-up": {
+  "chest": 1,
+  "front-deltoids": 0.5,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "forward-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5
+ },
+ "plank": {
+  "abs": 1,
+  "front-deltoids": 0.5,
+  "obliques": 0.5
+ },
+ "dumbbell-curl": {
+  "biceps": 1,
+  "forearm": 0.5
+ },
+ "hip-thrust": {
+  "gluteal": 1,
+  "quadriceps": 0.5,
+  "hamstring": 0.5
+ },
+ "lat-pulldown": {
+  "upper-back": 1,
+  "biceps": 0.5
+ },
+ "bodyweight-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "abs": 0.5
+ },
+ "barbell-curl": {
+  "biceps": 1,
+  "forearm": 0.5
+ },
+ "close-grip-bench": {
+  "chest": 1,
+  "triceps": 1,
+  "front-deltoids": 0.5
+ },
+ "deadlift": {
+  "lower-back": 1,
+  "gluteal": 1,
+  "hamstring": 1,
+  "trapezius": 0.5,
+  "upper-back": 0.5,
+  "forearm": 0.5,
+  "quadriceps": 0.5,
+  "adductor": 0.5
+ },
+ "hammer-curl": {
+  "biceps": 1,
+  "forearm": 1
+ },
+ "goblet-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "abs": 0.5,
+  "adductor": 0.5
+ },
+ "lateral-raise": {
+  "front-deltoids": 1,
+  "back-deltoids": 1,
+  "upper-back": 0.5
+ },
+ "chin-up": {
+  "upper-back": 1,
+  "biceps": 1
+ },
+ "dead-bug": {
+  "abs": 1,
+  "obliques": 0.5
+ },
+ "dumbbell-row": {
+  "upper-back": 1,
+  "back-deltoids": 0.5,
+  "lower-back": 0.5,
+  "biceps": 0.5
+ },
+ "dumbbell-rdl": {
+  "gluteal": 1,
+  "hamstring": 1,
+  "lower-back": 0.5
+ },
+ "calf-raise": {
+  "calves": 1
+ },
+ "incline-dumbbell-press": {
+  "chest": 1,
+  "front-deltoids": 1,
+  "triceps": 0.5
+ },
+ "neutral-grip-pull-up": {
+  "upper-back": 1,
+  "biceps": 0.5
+ },
+ "single-leg-bridge": {
+  "gluteal": 1,
+  "abs": 0.5,
+  "hamstring": 0.5,
+  "abductors": 0.5
+ },
+ "hanging-knee-raise": {
+  "abs": 1,
+  "forearm": 0.5
+ },
+ "hanging-leg-raise": {
+  "abs": 1,
+  "forearm": 0.5,
+  "obliques": 0.5
+ },
+ "reverse-curl": {
+  "biceps": 1,
+  "forearm": 1
+ },
+ "barbell-shrug": {
+  "trapezius": 1,
+  "upper-back": 1,
+  "forearm": 0.5
+ },
+ "incline-push-up": {
+  "chest": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "decline-push-up": {
+  "chest": 1,
+  "front-deltoids": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "diamond-push-up": {
+  "chest": 1,
+  "triceps": 1,
+  "front-deltoids": 0.5
+ },
+ "lying-triceps-extension": {
+  "triceps": 1,
+  "forearm": 0.5
+ },
+ "glute-bridge": {
+  "gluteal": 1,
+  "abs": 0.5,
+  "hamstring": 0.5
+ },
+ "seated-dumbbell-press": {
+  "front-deltoids": 1,
+  "back-deltoids": 1,
+  "triceps": 0.5
+ },
+ "front-raise": {
+  "front-deltoids": 1,
+  "back-deltoids": 0.5
+ },
+ "dumbbell-bench-press": {
+  "chest": 1,
+  "front-deltoids": 0.5,
+  "triceps": 0.5
+ },
+ "cable-crunch": {
+  "abs": 1,
+  "obliques": 0.5
+ },
+ "overhead-cable-ext": {
+  "triceps": 1
+ },
+ "face-pull": {
+  "back-deltoids": 1,
+  "upper-back": 1,
+  "trapezius": 0.5,
+  "biceps": 0.5
+ },
+ "hack-squat": {
+  "quadriceps": 1,
+  "gluteal": 0.5
+ },
+ "hip-abduction": {
+  "gluteal": 1,
+  "abductors": 1
+ },
+ "single-arm-db-row": {
+  "upper-back": 1,
+  "biceps": 0.5
+ },
+ "door-frame-row": {
+  "upper-back": 1,
+  "biceps": 0.5
+ },
+ "pike-push-up": {
+  "front-deltoids": 1,
+  "triceps": 1,
+  "upper-back": 0.5
+ },
+ "bw-single-leg-rdl": {
+  "gluteal": 1,
+  "hamstring": 1,
+  "abs": 0.5
+ },
+ "single-leg-db-calf-raise": {
+  "calves": 1
+ },
+ "table-row": {
+  "upper-back": 1,
+  "biceps": 0.5,
+  "abs": 0.5
+ },
+ "db-overhead-tricep": {
+  "triceps": 1
+ },
+ "single-leg-rdl": {
+  "gluteal": 1,
+  "hamstring": 1,
+  "abs": 0.5,
+  "calves": 0.5
+ },
+ "rear-delt-fly": {
+  "back-deltoids": 1,
+  "upper-back": 1
+ },
+ "sissy-squat": {
+  "quadriceps": 1,
+  "abs": 0.5
+ },
+ "hamstring-walkout": {
+  "hamstring": 1,
+  "abs": 0.5,
+  "gluteal": 0.5
+ },
+ "curtsy-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "adductor": 1,
+  "hamstring": 0.5,
+  "abductors": 0.5
+ },
+ "thruster-db": {
+  "front-deltoids": 1,
+  "gluteal": 1,
+  "quadriceps": 1,
+  "triceps": 0.5,
+  "abs": 0.5
+ },
+ "split-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "abs": 0.5,
+  "hamstring": 0.5,
+  "adductor": 0.5
+ },
+ "chest-supported-row": {
+  "upper-back": 1,
+  "back-deltoids": 0.5,
+  "trapezius": 0.5,
+  "biceps": 0.5
+ },
+ "cable-chest-fly": {
+  "chest": 1,
+  "front-deltoids": 0.5
+ },
+ "db-pullover": {
+  "chest": 1,
+  "upper-back": 1,
+  "triceps": 0.5
+ },
+ "reverse-lunge": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5,
+  "adductor": 0.5
+ },
+ "sliding-leg-curl": {
+  "hamstring": 1,
+  "abs": 0.5,
+  "gluteal": 0.5
+ },
+ "lying-leg-curl": {
+  "hamstring": 1,
+  "calves": 0.5
+ },
+ "chair-split-squat": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 0.5
+ },
+ "pec-deck-fly": {
+  "chest": 1,
+  "front-deltoids": 0.5
+ },
+ "leg-extension": {
+  "quadriceps": 1
+ },
+ "leg-curl": {
+  "hamstring": 1,
+  "calves": 0.5
+ },
+ "db-chest-fly": {
+  "chest": 1,
+  "front-deltoids": 0.5
+ },
+ "incline-db-curl": {
+  "biceps": 1,
+  "forearm": 0.5
+ },
+ "pallof-press": {
+  "abs": 1,
+  "obliques": 1
+ },
+ "trap-bar-deadlift": {
+  "gluteal": 1,
+  "quadriceps": 1,
+  "hamstring": 1,
+  "trapezius": 0.5,
+  "upper-back": 0.5,
+  "lower-back": 0.5
+ },
+ "cable-seated-row": {
+  "upper-back": 1,
+  "back-deltoids": 0.5,
+  "trapezius": 0.5,
+  "biceps": 0.5
+ },
+ "bench-dip": {
+  "triceps": 1,
+  "chest": 0.5,
+  "front-deltoids": 0.5
+ },
+ "rope-tricep-pushdown": {
+  "triceps": 1
  }
 }

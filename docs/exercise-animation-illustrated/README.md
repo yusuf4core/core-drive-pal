@@ -1,8 +1,58 @@
+# Exercise images: flat-figure stills
+
+**18 December 2026: the direction changed.** Exercises are shown as flat-figure stills rendered from the 3D rig: a
+start and an end pose (plus a middle one where the movement needs it), for the male and the female character, in
+light and dark. Animated clips, Rodin and AI-generated stills are stopped; their files stay. The Meshy bodies, the
+53-bone rig, the pose solver and the frame checks are reused. Everything from “Exercise animations” below is the
+earlier pipeline, kept for reference.
+
+## The style
+
+Made by `tools/flat_stills.py` (in Blender, on a built clip) and packed by `tools/flat_pack.py`; the values live in
+`tools/flat_style.py`. The test sheet is `out/stills/sheets/style-test.png` (back squat, Romanian deadlift, pull-up).
+
+| | Light mode | Dark mode |
+| --- | --- | --- |
+| Body (skin and hair) | `#3A3A3E` | `#D8D8DC` |
+| Top | `#57575F` | `#BCBCC4` |
+| Shorts | `#26262A` | `#9C9CA4` |
+| Trainers | `#5E5E66` | `#ABABB3` |
+| Figure outline | `#141417` | `#86868E` |
+| Equipment (bars, handles) | `#A9A9B0` | `#64646B` |
+| Equipment (plates, frames, pads) | `#8C8C94` | `#55555C` |
+| Equipment outline | `#66666E` | `#9A9AA2` |
+
+- Flat colour only: no lighting, texture or face detail (eyes and brows take the body colour).
+- Outline: thin silhouette lines only (2 px at 1024), the outer outline and where a limb passes in front
+  of the body. No interior detail lines. The figure and the equipment each have their own outline colour.
+- Working muscles: the spec's primary muscles only, `#5802AE` at 60% over the body or clothes,
+  mixed in sRGB (mixed in linear light it read as a pale lilac on the dark-mode figure). Painted from the body's
+  muscle groups and carried onto the clothes from the nearest skin.
+- Transparent background. Master PNG 1024 x 1024 (indexed colour, about 20 KB), WebP 512 x 512 (about 16 KB).
+- One orthographic camera frames all of an exercise's poses for one body, so start and end line up for a crossfade.
+  The camera angle is in each spec.
+
+One adjustment after the test sheet: the top was too close to the body colour, so it is a step lighter, and the
+highlight is mixed in sRGB (above).
+
+## Checks for the stills
+
+`python3 tools/pose_checks.py` checks each still (frames chosen by `tools/pose_frames.py`) against the clip's existing
+frame checks and its spec's `pose-rules` block: standing start or lockout (knee and hip at least 170, trunk within 5
+of vertical, neutral spine, load over the midfoot), the spec's angles for every position, neutral spine against the
+body's own neutral, and left and right alike for symmetrical exercises. Results: `POSE_CHECKS.md`. Contact sheets:
+`python3 tools/contact_sheet.py`.
+
 # Exercise animations: illustrated pipeline
 
 **Status:** the pipeline is ready; the characters are not. The MakeHuman (MPFB) characters used so far are too far
 from the reference sheets, so they will be replaced by **commissioned rigged models built from the two sheets in
 `reference/`**. This README is the format those models must be delivered in.
+
+**December 2026:** while the commission is open, two characters generated with Meshy from the same sheets are on
+trial. They run through the same rig, solvers and checks, with twelve exercises animated so far. See
+“Generated characters (Meshy) and the exercise library” at the end, `LIBRARY.md` for every exercise’s status, and
+`specs/` for the form each clip is held to.
 
 What stays: the 3D pilot’s rig and solvers (`../exercise-animation-3d-pilot/tools/pilot3d.py`), its form specs and
 per-frame checks, and the illustrated render pipeline here (flat colour, one shade tone, ink lines, light and dark
@@ -241,3 +291,140 @@ bun tools/muscle_weights.ts
 
 The MPFB placeholder characters (for testing the pipeline only) are built with
 `tools/make_bodies.py`; see `LICENCES.md`.
+
+## Generated characters (Meshy) and the exercise library
+
+A second route to the characters, tried in December 2026: generate each body with Meshy from its reference sheet, then
+convert it in code to the layout above. The models, textures and renders are git-ignored (`characters/meshy/`,
+`build/`, `out/`). Licence terms are in `LICENCES.md`. Every clip still needs coach review.
+
+### From a Meshy model to a character
+
+| Step | Tool | What it does |
+| --- | --- | --- |
+| Reference panels | `tools/meshy_reference.py` | Crops rest, T-pose, arms-up and hand panels, with silhouette masks, from the 4K sheets into `reference/panels/` (git-ignored, like the 4K sheets themselves). |
+| Convert | `tools/meshy_to_character.py` | Fits the 53-bone rig, splits the fused mesh into body, hair, top, shorts, socks and shoes, estimates the muscle groups. |
+| Texture and hair | `tools/meshy_textured.py texture`, `hair`, `prep` | Keeps Meshy’s painted texture, makes the hair one solid shape, evens the arm lengths, swaps in the placeholder’s hands and shoulder weights. |
+| Reshape | `tools/meshy_fit.py overlay`, `reshape` (`tools/meshy_reshape.py`) | Overlays the model on the sheet pose by pose and scales body parts through the rig to match, then sets the height (1.80 m and 1.68 m). |
+| Rig additions | `tools/meshy_rig.py` (`tools/meshy_correctives.py`) | Adds 16 bones (twist bones for upper arm, forearm and thigh, a shoulder blade bone, an elevation reference) and corrective shape keys for the armpits and lats. The 53 pipeline bones keep their names, parents and places. |
+| Solve | `tools/meshy_solver.py` | Changes to the pilot’s solver for these bodies, applied without editing it: shoulder rhythm (the collarbone follows the arm), twist spread along the limbs, feet placed by each foot’s own shape. |
+| Look | `tools/meshy_textured.py build`, `render` | The painted texture, unlit, with the muscle tint over working skin and an outline round the silhouette. Light and dark frames at 1024 px. |
+
+The bodies are not mirror images of themselves (leg lengths, ankle heights and shoulder heights differ by a few
+millimetres from side to side), so the solvers measure each side on its own.
+
+### Exercises
+
+`tools/library.py` holds the exercises beyond the pilot’s three: timing, pose solvers, simple equipment in the style
+of the bar and rack (flat bench, dumbbells, mat, pulldown machine, hip thrust bench and bar pad, seat with a back, boxes), cameras and
+per-frame measures. `tools/library_checks.py` holds their rules, and `tools/checks.py` runs them with the pilot’s.
+Thirty-six exercises so far: the proving set of twelve, then bodyweight squat, barbell curl, close-grip bench
+press, conventional deadlift, hammer curl, dumbbell bench press, front raise, goblet squat, lateral raise, chin-up,
+seated dumbbell press, glute bridge, lying triceps extension, the incline, decline and diamond push-ups, reverse curl, barbell shrug, dead bug, the hanging knee and leg raises, single-leg glute bridge, dumbbell bent-over row and dumbbell Romanian deadlift.
+
+Every clip is also held to “no joint jumps” (`no_jumps` in `tools/library_checks.py`): no joint may move more than
+8 mm in a frame and more than twice as far as in the frames either side. It found the back squat’s knees stepping
+3 cm sideways as the legs left and reached straight, which the bone-speed rule and the picture check had both missed
+(fixed in `tools/meshy_solver.py`, 12).
+
+Every clip is also held to “nothing passes through the body” (`tools/pass_through.py`, read by `no_pass_through` in
+`tools/library_checks.py`), two rows per clip: hands and arms inside the trunk, head or legs, and equipment inside the
+body or the body inside equipment, each at most 1.0 cm in any frame. A point counts as inside a surface when the
+surface winds round it, which holds for the open, layered shells these characters are made of. It does not look at
+arm against arm, a bent elbow against its own upper arm, hands against what they hold (each grip has its own rule) or
+leg against leg. `tools/pass_through_control.py` proves it fires: a dumbbell pushed into the trunk and an arm swung
+into the thigh.
+
+Framing is set by `tools/framing.py` when a clip is built: the camera keeps its direction and its aim and lens change
+until the body and whatever it moves fill 90% of the square picture over the whole clip. Fixed equipment (bench, rig,
+machine) is not part of the fit, so the picture shows as much of it as lies round the body and no more.
+
+Each exercise has a form spec in `specs/<exercise>.md`: positions, bar or hand path, tempo, breathing cue points,
+common faults, sources, and the table of rules with what both bodies measure. The table is written by
+`tools/spec_checks.py`, so a spec always shows the rules its clip is held to.
+
+`LIBRARY.md` lists every exercise in the app’s library with its status, in the order of work: Starter plan first,
+then by how many of the plan engine’s plans use it (`tools/library_usage.ts`). `tools/library_table.ts` writes it.
+
+The rig step also evens the legs and resets the hip weights, on any body (`tools/meshy_rig.py`):
+
+- `tools/meshy_legs.py` puts each leg joint at the mean of the left one and the mirrored right one. A generated body’s
+  legs differ by a few millimetres, and near a straight knee 2.5 mm of leg is about 10° of knee: in the squats one
+  knee reached straight four frames before the other.
+- `tools/meshy_hips.py` sets the split between pelvis and thigh round the hips from where each point is (a short
+  blend on the outside and front of the leg, lower on the inside, longer at the back). The generators’ own weights
+  dragged the hem of short shorts up into the crease in deep hip flexion and left the top of the thigh swollen.
+
+The clips are built on `characters/meshy/<body>.r5.blend` (round 4 with those two changes).
+
+### Another body
+
+Every finished clip can be made again on another pair of bodies with one command. The clips, measures, checks,
+frames, sheets and WebPs of that set go under `out/bodies/<name>/`, so the Meshy clips are not touched
+(`tools/clip_set.py`):
+
+```bash
+python3 tools/render_library.py --set rodin30 --male characters/rodin/male.r30.r5.blend --female characters/rodin/female.r30.r5.blend
+```
+
+`--only a,b` limits it to some exercises, `--steps build,check` to some steps, and `--set ""` rebuilds the Meshy
+clips where they stand. A character file is whatever the converter made: the texture is looked for beside it
+(`<body>.basecolor.png`).
+
+### A model with no rig (Rodin)
+
+`tools/meshy_to_character.py` also takes a T-pose model with no skeleton, as Hyper3D Rodin gives. It finds the joints
+from landmarks on the mesh (crotch, the narrowest rings of the legs and arms, armpits, fingertips), makes the arms’
+joints the same on both sides, weights the mesh by bone heat, and takes the lighting that is baked into the skin
+texture out again (`delight`: a smooth per-vertex gain the material multiplies the texture by). An optional last
+argument reduces the mesh to that many triangles first. The steps after it are the same, with `plain` on the reshape
+(the factors in `tools/meshy_reshape.py` are what Meshy’s bodies needed).
+
+### Looking at the result
+
+- `tools/range_of_motion.py`: one character through twelve positions (arms out, overhead and behind, spine twist,
+  side bend, wrists and grip, deep squat, hip hinge, lunge, push-up, seated pull, lying on a bench), front and back.
+- `tools/contact_sheet.py`: any frames as one sheet, on the light or dark background.
+- `tools/frame_flicker.py`: looks for pops between rendered frames (shape and colour) that the bone checks cannot see.
+
+### Commands for this route
+
+Build one clip (the character file is the round 4 one):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/meshy_textured.py -- build male bench-press characters/meshy/male.r5.blend
+```
+
+Run every check, then write the tables into the specs:
+
+```bash
+python3 tools/checks.py
+```
+
+```bash
+python3 tools/spec_checks.py
+```
+
+Render every frame of a clip, light and dark (about 2 s a frame on an M5):
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b build/textured/bench-press.male.blend -P tools/meshy_textured.py -- render "$PWD/out/frames/bench-press.male" 0-122
+```
+
+Encode the WebPs and posters for the clips in `out/frames` (or only the ones named):
+
+```bash
+python3 tools/make_webp.py bench-press.male
+```
+
+Range-of-motion frames for one character:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P tools/range_of_motion.py -- male characters/meshy/male.r5.blend "$PWD/out/range-of-motion/male"
+```
+
+Refresh the library table:
+
+```bash
+bun tools/library_table.ts
+```
