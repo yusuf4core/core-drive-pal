@@ -114,8 +114,12 @@ Decisions made without you, in order. The morning summary is at the top of `WAIT
   brand purple (theme accent) and fades with it; Reduce Motion shows the stills side by side with the arrow.
 - `bun test` 3052 pass, `bunx tsc --noEmit` clean. One test expectation changed: it named the dumbbell RDL, which is
   blocked and no longer exported; it now names the skullcrusher.
-- Android preview build started from PR 74 (`bunx eas-cli build --platform android --profile preview`). No update
+- Android preview build from PR 74: https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/1d956da7-e58b-400c-9ce1-f2dd2f5de9fb . No update
   was published.
+- Not done: app screenshots. The simulator is view only and needed a fresh dev build with the new assets; I put
+  the remaining time into the export and the Android build instead. The APK shows the screen.
+- Where the run stopped: the library is not finished (16 exercises still fail checks). Everything else left is
+  blocked with a reason or marked not for launch.
 
 
 ---
