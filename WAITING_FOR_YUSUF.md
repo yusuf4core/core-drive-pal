@@ -2,6 +2,14 @@
 
 Things only you can do. Everything else is built around them, behind a flag or placeholder.
 
+## Install the Android preview build (19 December 2026)
+
+**[Download the APK](https://expo.dev/artifacts/eas/cjCUo9gCOU2kJuaP3x9vlZ9RuFtoFDLgUYkhGCFu1_0.apk)**, link valid until
+2 January 2027 ([build page](https://expo.dev/accounts/fourcore-nutrition/projects/fourcore/builds/2272df26-9641-4357-b446-d7d660f4c0ad)).
+Built from main at 9ea7454: the AI coach and Describe a meal (#75), push notifications (#73), and the EAS fixes (#76,
+#77). Preview channel, runtime `db46176`. Sentry source maps uploaded for release `com.fourcorenutrition.app@1.0.0+1`.
+Open the link on the phone, allow installs from the browser, and install over the old preview build.
+
 ## A separate Supabase test project (before the friends beta)
 
 The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own
