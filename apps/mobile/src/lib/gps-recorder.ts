@@ -4,6 +4,7 @@
 // The rules for each fix live in packages/core/src/gps-run.ts; this file only holds the state, saves it and lets
 // screens subscribe. Location is collected only between start and finish, as the privacy policy says.
 import { t } from "@/lib/i18n";
+import { cuesToSpeak } from "@4core/core/run-cues";
 import { addFix, pauseRun, recoverRun, resumeRun, startRun, tick, type DistanceUnit, type Fix, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -12,6 +13,7 @@ import * as TaskManager from "expo-task-manager";
 import { useSyncExternalStore } from "react";
 import { crumb } from "./breadcrumbs";
 import { trackPrompt } from "./analytics";
+import { runCuesOn, speakRunCues } from "./run-cues";
 
 export const GPS_TASK = "fourcore-gps-session";
 const KEY = "fourcore-gps-session";
@@ -74,9 +76,12 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(GPS_TASK, async
   let run = state.run;
   for (const l of data.locations) run = addFix(run, toFix(l));
   if (run !== state.run) {
-    const statusChanged = run.status !== state.run.status;
+    const before = state.run;
+    const statusChanged = run.status !== before.status;
     emit({ ...state, run });
     persist(statusChanged);
+    // Spoken splits: each whole km (or mile) passed in this batch, with the screen locked too.
+    if (run.splits.length > before.splits.length) speakRunCues(cuesToSpeak(before, run, await runCuesOn()));
   }
 });
 

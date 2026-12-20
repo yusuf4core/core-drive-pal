@@ -80,6 +80,8 @@ const ownedTables: Array<{ table: string; make?: (u: Ids) => Record<string, unkn
   // The AI coach. Both are written by the coach edge function only.
   { table: "ai_uses", make: (u) => ({ user_id: u.user, kind: "coach", used_on: today }) },
   { table: "coach_messages", make: (u) => ({ user_id: u.user, role: "coach", body: "RLS test reply", plan_changes: [] }) },
+  // The Fuel waitlist: join and leave, adults only. Checked further below.
+  { table: "fuel_waitlist", make: (u) => ({ user_id: u.user }) },
 ];
 
 const catalogue = { badge: "", league: "", extraBadge: "", third: "" };
@@ -570,6 +572,17 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("settings", "adults start as core says", JSON.stringify(adult) === JSON.stringify(socialDefaults(30)), JSON.stringify(adult));
   record("squad", "with Squad off, nobody can ask them", (await a.client.rpc("send_friend_request", { target: young.id })).error !== null);
   record("leagues", "members cannot run the Monday reset", (await a.client.rpc("run_league_week")).error !== null);
+
+  // The Fuel waitlist: an adult leaves and joins again with no admin help, an under 18 cannot join, and the row
+  // holds no email or anything to change.
+  const left = await a.client.from("fuel_waitlist").delete().eq("user_id", a.id).select("id");
+  record("fuel_waitlist", "a member can leave", !left.error && left.data?.length === 1, left.error?.message);
+  const rejoined = await a.client.from("fuel_waitlist").insert({ user_id: a.id }).select("user_id, created_at");
+  record("fuel_waitlist", "a member can join again", !rejoined.error && rejoined.data?.length === 1, rejoined.error?.message);
+  const moved = await a.client.from("fuel_waitlist").update({ created_at: "2020-01-01T00:00:00Z" }).eq("user_id", a.id).select("id");
+  record("fuel_waitlist", "a member cannot change their place", moved.error !== null || (moved.data ?? []).length === 0, moved.error?.message);
+  const youngJoin = await young.client.from("fuel_waitlist").insert({ user_id: young.id }).select("id");
+  record("fuel_waitlist", "under 18s cannot join", youngJoin.error?.code === "42501", youngJoin.error ? youngJoin.error.code : "joined");
 }
 
 /**

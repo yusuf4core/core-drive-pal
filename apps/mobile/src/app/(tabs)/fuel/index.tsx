@@ -10,6 +10,7 @@ import { Droplet, Ellipsis, Plus } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
+import { FuelCard } from "@/components/fuel/FuelCard";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { Bar, CalorieRing, EnergyOverNote, MacroBar, macroFigure } from "@/components/fuel/Visuals";
 import { MealHeader, useLabelRows } from "@/components/LabelRows";
@@ -200,6 +201,8 @@ export default function FuelScreen() {
           </View>
         ) : null}
       </Card>
+
+      <FuelCard />
     </Screen>
   );
 }

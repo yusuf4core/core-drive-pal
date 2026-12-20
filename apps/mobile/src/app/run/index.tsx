@@ -1,15 +1,16 @@
 import { t as tx } from "@/lib/i18n";
 import { averagePace, currentPace, distanceUnitFor, formatGpsDistance, formatGpsPace, GPS_KINDS, GPS_STATUS_TEXT, gpsKind, gpsMusicSession, movingSec, paceUnit, runStats, runSummaryTitle, splitRows, type GpsKind, type GpsRun } from "@4core/core/gps-run";
 import { sessionTypeFor } from "@4core/core/music";
+import { cuesForKind } from "@4core/core/run-cues";
 import { formatDuration } from "@4core/core/tracking";
 import { entryCredit, performanceLine } from "@4core/core/workout-credit";
 import { randomUUID } from "expo-crypto";
 import * as Linking from "expo-linking";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { MapPin, Pause, Play, Share2, Square, Trophy } from "lucide-react-native";
+import { MapPin, Pause, Play, Share2, Square, Trophy, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { MusicButton, MusicPanel } from "@/components/music/MusicPlayer";
@@ -21,6 +22,7 @@ import { askLocation, beginGpsSession, clearRunFinished, locationAccess, pauseGp
 import { haptic } from "@/lib/haptics";
 import { useMusic } from "@/lib/music";
 import { useUnits } from "@/lib/prefs";
+import { setRunCues, useRunCues } from "@/lib/run-cues";
 import { TogetherStrip } from "@/components/together/TogetherStrip";
 import { fixed, immersive, touch, radius, space, useColours, Text } from "@/ui";
 
@@ -144,6 +146,7 @@ function Start() {
             : tx("screens:run.index.n4coreUsesItToMeasure")}
         </Text>
       </View>
+      {cuesForKind(kind) ? <CuesRow /> : null}
       {error ? <Text style={{ color: immersive.error }} accessibilityRole="alert">{error}</Text> : null}
       {blocked ? (
         <Pill label={tx("screens:run.index.openSettings")} solid onPress={() => void Linking.openSettings()} />
@@ -159,6 +162,41 @@ function Start() {
         </Pressable>
       )}
     </View>
+  );
+}
+
+/** Spoken splits, before the start: the same switch as in Appearance, kept on this phone. */
+function CuesRow() {
+  const c = useColours();
+  const on = useRunCues();
+  const miles = useUnits().distance === "mi";
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, backgroundColor: DARK.surface, borderRadius: radius.card, paddingHorizontal: space.lg, paddingVertical: space.md }}>
+      <Volume2 size={18} color={DARK.accent} accessibilityElementsHidden importantForAccessibility="no" />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="label" style={{ color: DARK.text }}>{tx("train:runCues.setting")}</Text>
+        <Text variant="caption" style={{ color: DARK.muted }}>{tx(miles ? "train:runCues.settingHintMiles" : "train:runCues.settingHint")}</Text>
+      </View>
+      <Switch value={on} onValueChange={(v) => { haptic.selection(); setRunCues(v); }} trackColor={{ true: c.accent }} accessibilityLabel={tx("train:runCues.setting")} />
+    </View>
+  );
+}
+
+/** Spoken splits on or off mid-session, beside the music button. */
+function CuesButton() {
+  const on = useRunCues();
+  const Icon = on ? Volume2 : VolumeX;
+  return (
+    <Pressable
+      onPress={() => { haptic.selection(); setRunCues(!on); }}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={tx("train:runCues.setting")}
+      hitSlop={8}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: DARK.surface, borderWidth: 1, borderColor: "rgba(255,255,255,0.16)", opacity: pressed ? 0.7 : 1 })}
+    >
+      <Icon size={20} color={on ? DARK.text : DARK.muted} />
+    </Pressable>
   );
 }
 
@@ -221,6 +259,7 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
             <Text variant="bodyStrong" style={{ color: DARK.text }} accessibilityLiveRegion="polite">{recovered ? tx("screens:run.index.unfinishedSession") : GPS_STATUS_TEXT[run.status]}</Text>
           </View>
         </View>
+        {cuesForKind(run.kind) ? <CuesButton /> : null}
         <MusicButton open={music} onPress={() => setMusic(!music)} />
       </View>
       {music ? <MusicPanel sessionType={day ? sessionTypeFor(day) : gpsMusicSession(run.kind)} /> : null}

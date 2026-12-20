@@ -24,12 +24,13 @@ import {
   type OnboardingResult,
 } from "@4core/core/onboarding-flow";
 import { validateSignUp, type SignUpField } from "@4core/core/signup";
+import { freeForever } from "@4core/core/free-forever";
 import { availableSplits } from "@4core/core/training-plan";
 import { CARDIO_CHOICES, CARDIO_LABELS, EVENTS, INJURIES, INJURY_LABELS, RUNNING_LEVEL_LABELS, RUNNING_LEVELS, type EventLevel } from "@4core/core/plan-engine";
 import { DateOfBirthField } from "@/components/DateOfBirthField";
 import { BODY_RESPONSE_QUESTION, BODY_RESPONSES } from "@4core/core/body-response";
 import { BodyResponseHeading } from "@/components/BodyResponseInfo";
-import { MailCheck } from "lucide-react-native";
+import { Check, MailCheck } from "lucide-react-native";
 import { LanguageList, languagePickerShown, useLanguageName } from "@/components/LanguageList";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
@@ -523,8 +524,27 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
             </View>
           ))}
         </View>
+        <FreeForeverList />
       </>
     </StepFrame>
+  );
+}
+
+/** The Free forever list from the spec, on the plan screen just before the account. Same lines as the store listing. */
+export function FreeForeverList() {
+  const c = useColours();
+  const list = freeForever();
+  return (
+    <View style={{ backgroundColor: c.surface, borderRadius: radius.card, padding: space.lg, gap: space.sm }}>
+      <Text variant="subheading">{list.title}</Text>
+      {list.items.map((item) => (
+        <View key={item.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
+          <Check size={18} color={c.accentText} style={{ marginTop: 2 }} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text style={{ flex: 1, minWidth: 0 }}>{item.label}</Text>
+        </View>
+      ))}
+      <Text variant="caption" tone="muted">{list.footer}</Text>
+    </View>
   );
 }
 

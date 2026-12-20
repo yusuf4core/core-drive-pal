@@ -195,6 +195,15 @@ bunx expo install <package>
   max lifts or sessions over 60 minutes. Calories and macros always come from the database. Plan changes only on Apply.
   Test accounts get a fake OpenAI (`supabase/functions/coach/openai.ts`). Speak is `src/lib/speech.ts`
   (expo-speech-recognition, a native module). Wording for legal review: `docs/legal-review.md`.
+- 4Core Fuel card (Fuel tab, 18+ only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
+  table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card`. Described only as a
+  ready-to-drink sports drink in development: no health claims and nothing about ingredients (the tests check). No money.
+- Free forever list: `packages/core/src/free-forever.ts`, on the onboarding plan screen and in `docs/store-listing.md`
+  (the tests keep them identical). The welcome line stays “Free to use. No card needed.”
+- Spoken splits on GPS sessions: words in `packages/core/src/run-cues.ts`, voice and switch in `src/lib/run-cues.ts`
+  (expo-speech, a native module), spoken from the background location task. iOS needs the `audio` background mode
+  (`app.config.ts`). The switch is on the run screen and in Appearance, kept on the phone, on by default.
+- Badges list: `packages/core/src/badge-list.ts`, screen `src/app/badges.tsx` (Profile > Progress > Badges).
 - A class or club run is logged from Log a session (`packages/core/src/own-sessions.ts`) and counts for the plan's day.
 - Our own native code is in `apps/mobile/modules` (Instagram Stories, MusicKit): a change there needs a new build.
 - Profile (`src/app/profile.tsx`, opened from the profile picture) is also the settings screen: header, Progress, the settings

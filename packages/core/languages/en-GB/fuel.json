@@ -123,5 +123,21 @@
       "chipCaution": "caution",
       "chipInRange": "in range"
     }
+  },
+  "fuelCard": {
+    "comingSoon": "Coming soon",
+    "title": "4Core Fuel",
+    "body": "Our own ready-to-drink sports drink. It’s in development now.",
+    "notOnSale": "It’s not on sale yet. Join the waitlist and we’ll email you when it is.",
+    "joined": "You’re on the waitlist.",
+    "joinNote": "We’ll use {{email}}. Free to join, and you can leave any time.",
+    "joinNoteNoEmail": "We’ll use your account email. Free to join, and you can leave any time.",
+    "joinedNote": "We’ll email {{email}} when it’s on sale. You can leave any time.",
+    "joinedNoteNoEmail": "We’ll email you when it’s on sale. You can leave any time.",
+    "join": "Join the waitlist",
+    "leave": "Leave the waitlist",
+    "toastJoined": "You’re on the waitlist.",
+    "toastLeft": "You’ve left the waitlist.",
+    "toastFailed": "Couldn’t update the waitlist. Check your connection."
   }
 }

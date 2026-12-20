@@ -24,6 +24,8 @@ import { useProfilePhoto } from "@/lib/profile-photo";
 import { confirmSignOut } from "@/lib/sign-out";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours, useToast } from "@/ui";
 import { locale } from "@4core/core/i18n";
+import { badgeProgress } from "@4core/core/badge-list";
+import { useBadgeSections } from "@/data/badges";
 import { languagePickerShown, useLanguageName } from "@/components/LanguageList";
 
 export default function ProfileScreen() {
@@ -38,10 +40,11 @@ export default function ProfileScreen() {
   const prefs = usePrefs();
   const languageName = useLanguageName();
   const advanced = useAdvancedMode();
+  const badges = useBadgeSections();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
-    const results = await Promise.all([profileQuery.refetch(), gameQuery.refetch()]);
+    const results = await Promise.all([profileQuery.refetch(), gameQuery.refetch(), badges.refetch()]);
     setRefreshing(false);
     if (results.some((r) => r.isError)) toast(t("errors:app.profile.couldNotRefreshCheckYour"), "error");
   };
@@ -83,6 +86,7 @@ export default function ProfileScreen() {
         <ListRow label={t("screens:app.profile.muscleMap")} detail={t("screens:app.profile.yourLevelForEachMuscle")} onPress={() => router.push({ pathname: "/progress", params: { tab: "map" } })} />
         <ListRow label={t("screens:app.profile.progressPhotos")} detail={t("screens:app.profile.privateToYou")} onPress={() => router.push({ pathname: "/progress", params: { tab: "photos" } })} />
         {game ? <ListRow label={t("screens:app.profile.level", { level: game.level, levelTitle })} detail={HOW_TITLE()} value={t("screens:app.profile.xp", { xp: game.xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "xp" } })} /> : null}
+        <ListRow label={t("game:badgeList.title")} {...(badges.data ? { value: badgeProgress(badges.data).line } : {})} onPress={() => router.push("/badges")} />
         {game ? <ListRow icon={<LeagueBadge tier={tier} size={40} />} label={t("screens:app.profile.league", { tier: leagueTierName(tier) })} detail={HOW_TITLE()} value={t("screens:app.profile.xpThisWeek", { weekly_xp: game.weekly_xp.toLocaleString(locale()) })} onPress={() => router.push({ pathname: "/how/[topic]", params: { topic: "leagues" } })} /> : null}
       </ListGroup>
 
