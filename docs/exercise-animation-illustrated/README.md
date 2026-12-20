@@ -35,13 +35,58 @@ Made by `tools/flat_stills.py` (in Blender, on a built clip) and packed by `tool
 One adjustment after the test sheet: the top was too close to the body colour, so it is a step lighter, and the
 highlight is mixed in sRGB (above).
 
+## Python environment
+
+The tools that run outside Blender (checks, stills, packing, reports, the app export) have their own pinned
+environment, so a system or Homebrew Python update cannot break them. On 19 December 2026 one did: Homebrew moved to
+Python 3.15 without numpy or Pillow, and the still renders crashed (the integrity stamps caught it).
+
+- `pyproject.toml` and `uv.lock` pin Python 3.13.13 (uv's own build, never the system one), numpy 2.3.4 (the same as
+  Blender bundles) and Pillow 11.3.0. `.python-version` says the same.
+- `tools/environment.json` records those versions and Blender: `/Applications/Blender.app/Contents/MacOS/Blender`,
+  5.3.1 (its bundled Python 3.13.13, numpy 2.3.4). Set `BLENDER` to use another copy.
+- `render_stills.py` and `render_library.py` check the environment first (`tools/toolenv.py`) and stop with exit 2
+  if the Python, a package or Blender differs from the record.
+
+Once, on a new machine (needs Homebrew):
+
+```bash
+brew install uv
+```
+
+Then run every tool through `./py`, from this folder. On first use uv downloads Python 3.13.13 and the locked
+packages into `.venv/` (git-ignored):
+
+```bash
+./py tools/toolenv.py
+```
+
+```bash
+./py tools/render_library.py --set "" --male characters/meshy/male.r6.blend --female characters/meshy/female.r6.blend --only bench-press --steps build,check
+```
+
+```bash
+./py tools/render_stills.py bench-press
+```
+
+```bash
+./py tools/pose_checks.py bench-press
+```
+
+```bash
+./py -m unittest discover -s tools/tests
+```
+
+To change a version: edit `pyproject.toml` and `tools/environment.json` together, run `uv lock`, then re-render
+and check that the stills still match. After a Blender update, run `./py tools/toolenv.py`: it names what differs.
+
 ## Checks for the stills
 
-`python3 tools/pose_checks.py` checks each still (frames chosen by `tools/pose_frames.py`) against the clip's existing
+`./py tools/pose_checks.py` checks each still (frames chosen by `tools/pose_frames.py`) against the clip's existing
 frame checks and its spec's `pose-rules` block: standing start or lockout (knee and hip at least 170, trunk within 5
 of vertical, neutral spine, load over the midfoot), the spec's angles for every position, neutral spine against the
 body's own neutral, and left and right alike for symmetrical exercises. Results: `POSE_CHECKS.md`. Contact sheets:
-`python3 tools/contact_sheet.py`.
+`./py tools/contact_sheet.py`.
 
 # Exercise animations: illustrated pipeline
 
@@ -270,7 +315,7 @@ Build a clip and run the checks:
 ```
 
 ```bash
-python3 tools/checks.py
+./py tools/checks.py
 ```
 
 Render everything (overnight):
@@ -364,7 +409,7 @@ frames, sheets and WebPs of that set go under `out/bodies/<name>/`, so the Meshy
 (`tools/clip_set.py`):
 
 ```bash
-python3 tools/render_library.py --set rodin30 --male characters/rodin/male.r30.r5.blend --female characters/rodin/female.r30.r5.blend
+./py tools/render_library.py --set rodin30 --male characters/rodin/male.r30.r5.blend --female characters/rodin/female.r30.r5.blend
 ```
 
 `--only a,b` limits it to some exercises, `--steps build,check` to some steps, and `--set ""` rebuilds the Meshy
@@ -398,11 +443,11 @@ Build one clip (the character file is the round 4 one):
 Run every check, then write the tables into the specs:
 
 ```bash
-python3 tools/checks.py
+./py tools/checks.py
 ```
 
 ```bash
-python3 tools/spec_checks.py
+./py tools/spec_checks.py
 ```
 
 Render every frame of a clip, light and dark (about 2 s a frame on an M5):
@@ -414,7 +459,7 @@ Render every frame of a clip, light and dark (about 2 s a frame on an M5):
 Encode the WebPs and posters for the clips in `out/frames` (or only the ones named):
 
 ```bash
-python3 tools/make_webp.py bench-press.male
+./py tools/make_webp.py bench-press.male
 ```
 
 Range-of-motion frames for one character:

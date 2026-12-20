@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs a tool in the pinned environment: ./py tools/<tool>.py [args]
+# uv installs Python 3.13.13 and the locked packages on first use; the system Python is never used.
+here="$(cd "$(dirname "$0")" && pwd)"
+exec uv run --frozen --project "$here" python "$@"

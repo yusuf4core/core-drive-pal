@@ -1,0 +1,10 @@
+{
+  "python": "3.13.13",
+  "packages": {"numpy": "2.3.4", "Pillow": "11.3.0"},
+  "blender": {
+    "path": "/Applications/Blender.app/Contents/MacOS/Blender",
+    "version": "5.3.1",
+    "python": "3.13.13",
+    "numpy": "2.3.4"
+  }
+}

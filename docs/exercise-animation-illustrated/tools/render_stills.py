@@ -1,7 +1,7 @@
 """Render the flat-figure stills for the library: for each exercise and body, the spec's camera and primary muscles,
 the frames from tools/pose_frames.py, then pack (tools/flat_pack.py).
 
-    python3 tools/render_stills.py [--jobs 4] [exercise ...]
+    ./py tools/render_stills.py [--jobs 4] [exercise ...]
 
 Raw renders go to out/stills/raw, packed ones to out/stills/png and out/stills/webp.
 """
@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import toolenv  # noqa: E402
+toolenv.require()
 import flat_pack  # noqa: E402
 from PIL import Image  # noqa: E402
 import flat_style  # noqa: E402
@@ -22,7 +24,7 @@ import flat_style as S  # noqa: E402
 import pose_metrics  # noqa: E402
 
 ROOT = pose_frames.ROOT
-BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
+BLENDER = toolenv.BLENDER
 RAW = os.path.join(ROOT, "out", "stills", "raw")
 OUT = os.path.join(ROOT, "out", "stills")
 RENDER_TIMEOUT_S = 900

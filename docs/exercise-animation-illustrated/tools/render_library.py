@@ -1,6 +1,6 @@
 # Every finished clip on another pair of bodies, with one command:
 #
-#   python3 tools/render_library.py --set <name> --male <male .blend> --female <female .blend>
+#   ./py tools/render_library.py --set <name> --male <male .blend> --female <female .blend>
 #
 # For each exercise that has a form spec (specs/<exercise>.md) it builds the clip on the body given, runs the frame
 # checks, renders every frame light and dark, makes the 12-frame contact sheets and encodes the WebPs. Everything of
@@ -26,7 +26,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
+sys.path.insert(0, HERE)
+import toolenv  # noqa: E402
+BLENDER = toolenv.BLENDER
 STEPS = ["build", "check", "render", "sheets", "webp"]
 
 
@@ -36,6 +38,7 @@ def run(cmd, env, log):
 
 
 def main():
+    toolenv.require()
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", required=True)
     ap.add_argument("--male")
