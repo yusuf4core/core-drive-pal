@@ -60,6 +60,18 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
    the rule is names only. #97 strips them in the app. **Only you can do the rest, in PostHog’s project settings:**
    turn on “Discard client IP data”, confirm GeoIP enrichment is off, and turn off autocapture, replay, heatmaps
    and surveys at project level as a backstop.
+1e. **Public share links (#95): five decisions before the feature is switched on.** It is the first feature that
+   makes uploaded pictures public, so it is being built behind a flag that is off in the app and on the server.
+   1. **Child abuse image hash-matching.** The `CLAUDE.md` TODO says to revisit IWF or PhotoDNA “before public
+      posts”. This is that moment: the risk assessment’s premise (photos go only to friends and groups) no longer
+      holds. The pictures are rendered on the phone, so a modified client could upload any picture as a “card”;
+      what stops it is adults only, OpenAI moderation, the rate limit, deletion and an admin takedown.
+   2. **A report route for public pages** (a link to the site’s contact address is being added as a minimum).
+   3. **Public route maps.** Even trimmed by 200 m at each end, a map of an adult’s regular run would be public.
+      Left out for now.
+   4. **The friend code on the public page** (Join leads to a friend request to the sharer, which they must accept).
+   5. **Link lifetime.** Links never expire, and link-preview caches keep the picture after a delete. An expiry
+      or a cap, and a line in the privacy notice.
 1a. **Exercise images: three answers needed.** The Meshy session finished its pass at 22:19 UTC on 21 Dec and sent
    `coach-review-dec21.zip`: **62 done, 10 coach to check, 2 blocked** (barbell row and overhead press, a fourth
    attempt each still fails: the specs ask for two things the body cannot do at once, so each has a rule query for
@@ -110,7 +122,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
 | G1 Weekly recap and Wrapped | builder (fixes) | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | **Both reviews: changes needed.** Code: Strava runs fed numbers on shared pictures, and a label worked out from food-log times was shareable. UX: progress dots invisible in dark mode, “0” cards on a quiet week, the screen reader and Share on different cards, one screenshot showing an error. The builder is fixing all of it (started 22 Dec 01:55); then fresh reviews. |
-| G2 Public share links | code-reviewer (holds the local stack); then builder (fixes) | [#95](https://github.com/yusuf4core/core-drive-pal/pull/95) | **UX review: changes needed** (22 Dec 03:05): Copy link makes a public page in one tap with no confirmation the first time, and under 18s see a Shared links row they can never use. The public page, removed page and Shared links screen pass. Code review still running; the builder gets both. **Waits for Yusuf’s merge whatever the verdict.** |
+| G2 Public share links | builder (fixes; holds the local stack) | [#95](https://github.com/yusuf4core/core-drive-pal/pull/95) | **Both reviews: changes needed.** Code: the rate limit could be bypassed with parallel requests (12 at once all made links), and nobody but the sharer could take a public page down (no admin takedown, no report route, a suspended member’s links stayed public). UX: one tap made a public page with no confirmation; under 18s saw a row they cannot use. The builder is fixing all of it (started 22 Dec 03:50) and, on the lead’s instruction, putting the feature behind a flag that is off in the app and on the server, and leaving route maps out. **Waits for Yusuf’s merge, with decisions (Waiting for Yusuf, 1e).** |
 | G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | builder (third fix: one line) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | **Third code review (22 Dec 03:30): one blocking line left.** Play’s “In-app search history: not collected” needs an Unverified mark, because food search words reach Open Food Facts and, briefly, Supabase’s API logs. All five earlier fixes hold and the listing text is clean. Being fixed; the same reviewer then confirms. |
@@ -164,7 +176,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928820690)). All 11 skills; from 16 screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge once fixed. | Being fixed. |
 | #93 One shared Strava check | PASS at `ac9c729` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)) and at the final `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928934589)). 3356 tests. | CHANGES NEEDED, then PASS at `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928921936)) | Green | Core, one mobile line | **Merged by the lead.** Needs the function deploy. |
 | #94 UX and accessibility audit of main | **CHANGES NEEDED** (22 Dec 03:10, [comment](https://github.com/yusuf4core/core-drive-pal/pull/94#issuecomment-7929196893)): four fixes to correct in the document. 3337 tests on the branch. | Written by a ux-reviewer; a code reviewer checked it | Green | Docs only | Being corrected. |
-| #95 Public share links | Running (holds the local stack) | **CHANGES NEEDED** (22 Dec 03:05, [comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929173163)). All 11 skills; from 13 screenshots and source. | Green | **`supabase/`, `apps/site`, native package** | Waits for Yusuf. |
+| #95 Public share links | **CHANGES NEEDED** (22 Dec 03:45, [comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929355404)). Local stack: share-links 32/32, rls 569/569, functions 86/86, squad 130/130, delete-account 6/6; 3417 unit tests; site 65. | **CHANGES NEEDED** (22 Dec 03:05, [comment](https://github.com/yusuf4core/core-drive-pal/pull/95#issuecomment-7929173163)). All 11 skills; from 13 screenshots and source. | Green | **`supabase/`, `apps/site`, native package** | Being fixed. Waits for Yusuf. |
 | #96 CSV export | **CHANGES NEEDED** (22 Dec 03:20, [comment](https://github.com/yusuf4core/core-drive-pal/pull/96#issuecomment-7929243025)). 3401 tests; every adversarial CSV case round-trips. | **CHANGES NEEDED** (22 Dec 03:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/96#issuecomment-7929219063)). All 11 skills; from 6 screenshots and source. | Green | Core, api, mobile screens. The lead may merge once fixed. | Being fixed. |
 | #97 Consent and analytics | Running | **CHANGES NEEDED** (22 Dec 03:35, [comment](https://github.com/yusuf4core/core-drive-pal/pull/97#issuecomment-7929287323)): “for food questions” is not true (body data also goes with general questions); new wording proposed. Seven skills used; four not needed (no motion or layout change). | Green | Core, mobile | Fix round after the code review. |
 | #74 Exercise stills on the screen | Not yet (conflicts with main; plan gaps open) | **CHANGES NEEDED** (22 Dec 03:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/74#issuecomment-7929148405)) | Green | Mobile assets and screen | Another session’s PR. |
@@ -331,3 +343,6 @@ warnings; the chair split squat cues say “stable bench” for a bodyweight exe
 in each (#90 the coach, #92 shared pictures, #96 the CSV file). #93 put one shared check in core with a test that
 fails on any private copy, so new work now has to use it. Every new builder brief names `isStrava` and both markers
 (`workouts.imported_from` and the cardio source).
+
+**Local stack.** The #95 code reviewer released it at 03:45. The #95 builder holds it again for the fix round.
+The next back end item (contact matching, G3) starts when it is free.
