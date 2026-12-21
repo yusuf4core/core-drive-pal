@@ -46,6 +46,9 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
    fix but waits on your phone test, so builder H1 is making the same fix on its own, identical to #84’s so #84
    still merges cleanly. **Yours to do after it merges: `bun run functions:deploy` from an up-to-date main**, because
    the `coach` function bundles `packages/core`. This run does not deploy.
+1b. **The notification prompt at the first rest timer.** `CLAUDE.md` says permission is asked only when a member
+   turns a notification on or accepts a friend request. The app also asks the first time a rest timer starts. Keep
+   the prompt (and correct the rule), or remove it?
 1a. **Animation: who finishes PRs 65 and 74?** The Meshy session is already doing your last instructions. Either let
    it finish and have the animation-lead (Opus 5.6) check and complete what is left (what this run does by default,
    once that session is idle), or stop that session so the animation-lead takes over now. Say which if the default is
@@ -76,9 +79,9 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
 | G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
-| L1 Store submission pack | reviewers | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Written (23:05). Code review and UX review running. |
-| H1 Strava never to the coach (hot-fix) | reviewers | [#90](https://github.com/yusuf4core/core-drive-pal/pull/90) | Built (23:35). **The defect was real**, live since the coach merged on 18 Dec (#75). One line in core plus a test that fails on main. Code review and UX review running. |
-| L6 Copy that names unbuilt integrations | reviewers | [#89](https://github.com/yusuf4core/core-drive-pal/pull/89) | Built (23:30). Three strings, the seed’s sleep source and a new test. Code review and UX review running. |
+| L1 Store submission pack | builder (fixes) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | UX review passed. **Code review: changes needed**: four statements were false against the code. A second builder is fixing them (started 00:05). Then a fresh code review. |
+| H1 Strava never to the coach (hot-fix) | reviewers | [#90](https://github.com/yusuf4core/core-drive-pal/pull/90) | UX review passed (no screens). Code review running. Built (23:35). **The defect was real**, live since the coach merged on 18 Dec (#75). One line in core plus a test that fails on main. Code review and UX review running. |
+| L6 Copy that names unbuilt integrations | lead | [#89](https://github.com/yusuf4core/core-drive-pal/pull/89) | Both reviews passed. Main requires branches to be up to date, so it is being brought up to date, then merged once CI passes again. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
 | A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
 
@@ -117,6 +120,9 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | PASS, no screens (21 Dec 22:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927820187)): the 7 app files only gain a `testID`. | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
 | #86 Rest timer and runs outside the app | **CHANGES NEEDED** (21 Dec 23:05, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927967302)). `bun test` 3360 pass. Kotlin read, not compiled. | **CHANGES NEEDED** (21 Dec 22:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927844236)). Code-only review: the PR had no screenshots to look at. | Green | Native config: waits for Yusuf | Five blocking fixes, below. |
 | #87 Apple Watch scope | PASS | PASS (no screens) | Green | Docs only | **Merged by the lead.** |
+| #88 Store submission pack | **CHANGES NEEDED** (22 Dec 00:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495)) | PASS (no screens), six wording suggestions | Green | Docs only | Being fixed. |
+| #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | Merging. |
+| #90 Strava never to the coach | Running | PASS (no screens) | Green | Core only | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -157,3 +163,27 @@ off; Google sign-in on iOS needs Sign in with Apple (guideline 4.8), so hide Goo
 wait; Android picks up `READ_MEDIA_IMAGES` and `ACTIVITY_RECOGNITION` permissions that nothing needs (block them in
 `app.config.ts` or file Play declarations); the demo account has no friends or posts for the reviewer. The legal
 page fixes are work item L2 (`apps/site`, yours to merge), started once #88 has passed review.
+
+**#88, what the code review found (these matter beyond the document).** Four statements Yusuf would have pasted
+into the stores were false against the code:
+1. “Health data is never shown to other members.” Not so: steps from Google Health or Health Connect become steps
+   1v1 scores the opponent sees; imported workouts can be linked to a Train together session; and with the coach on,
+   weigh-ins, body measurements and sleep (imported ones included) go to OpenAI. All three are by design, but the
+   Health Connect declaration must say so, and whether Google’s policy allows each is a legal question (#84’s
+   `docs/legal-review.md` already asks about the AI part).
+2. “Explicit consent before anything is sent to OpenAI.” Not so: moderation sends every post, comment, message,
+   group name and photo to OpenAI for every Squad member, with no coach consent. That is the safety design; the
+   store answers and the privacy notice have to describe it.
+3. “Notifications are asked for only when a member turns one on or accepts a friend request.” The app also asks
+   the first time a rest timer starts (`LiveWorkoutSync.tsx`, `rest-timer.ts`). `CLAUDE.md` has the narrower rule,
+   so one of them is wrong: **your call which** (see Waiting for Yusuf).
+4. The listing said friends see first name, streak, level and weekly XP. They also see username, photo, league and
+   posted workouts.
+
+**Main’s branch rules.** Main requires the `test` check and requires each branch to be up to date before merging,
+for admins too. So after every merge, the next PR is brought up to date with main (a merge commit, no history
+rewrite), CI runs again, then it merges. The lead never uses admin override or auto-merge.
+
+**Follow-ups noticed by reviewers (queued, not started).** The “Synced up” badge can never be earned on main
+(`explorer-wearable` is not in `REPLAY_BADGES`): award it on a first connection through game-sync, or hide it. The
+coach cannot explain why it cannot see a Strava run: add one line to the intro and one rule to the coach prompt.
