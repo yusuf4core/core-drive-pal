@@ -93,12 +93,12 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
-| G1 Weekly recap and Wrapped | reviewers, then builder (fixes) | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | **Code review: changes needed** (22 Dec 01:40): Strava runs still fed numbers on shared pictures. UX review still running; the builder gets both sets of findings in one fix round. |
+| G1 Weekly recap and Wrapped | builder (fixes) | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | **Both reviews: changes needed.** Code: Strava runs fed numbers on shared pictures, and a label worked out from food-log times was shareable. UX: progress dots invisible in dark mode, “0” cards on a quiet week, the screen reader and Share on different cards, one screenshot showing an error. The builder is fixing all of it (started 22 Dec 01:55); then fresh reviews. |
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
 | G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | code-reviewer (second pass) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Fixed (22 Dec 00:40, `57f9088`): a table of what other members and outside services can see, the OpenAI moderation and consent wording, three notification moments, the friends line, and the UX wording. It now lists 5 more questions for legal (items 25 to 29). A different reviewer is checking every claim against the code again. |
-| H2 One shared Strava check, and the coach can say why | reviewers | [#93](https://github.com/yusuf4core/core-drive-pal/pull/93) | Built (22 Dec 01:25). One `isStrava` check in core used by the coach, sharing, AI, XP and Train together rules; a rule so the coach never says a session was missed from its list alone; the line “Not Strava: that stays private to you.” on the coach screen. 3356 tests pass, no XP change. Core and one mobile line. Code review and UX review running. Live for the coach only after the functions are redeployed from main. |
+| H2 One shared Strava check, and the coach can say why | builder (fixes); code-reviewer | [#93](https://github.com/yusuf4core/core-drive-pal/pull/93) | **UX review: changes needed** (22 Dec 01:50): the screen line did not stand alone for VoiceOver, and the coach rule would have added a Strava caveat to every training reply. New wording for both is with the builder. Code review still running. |
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
 | L3 Accessibility and copy audit (part 1: the audit) | ux-reviewer | `claude/ux-audit` | Auditing main from source (started 22 Dec 00:25). Findings go to `docs/ux-audit.md` in a PR; a builder fixes them after. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
@@ -144,8 +144,8 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
 | #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | **CHANGES NEEDED** (22 Dec 01:25, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928725141)). All 11 skills used; from screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge. | Being fixed. |
-| #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | Running | Green | Core, api, mobile screens. The lead may merge once fixed. | Fix round after the UX review. |
-| #93 One shared Strava check | Running | Running | Green | Core, one mobile line | |
+| #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928820690)). All 11 skills; from 16 screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge once fixed. | Being fixed. |
+| #93 One shared Strava check | Running | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928819529)). Six skills used; five not needed (nothing moves, no new controls). | Green | Core, one mobile line | Being fixed. |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -250,3 +250,11 @@ can show comes from non-Strava workouts only, tested with Strava runs shaped as 
 “Early Riser” label is worked out from food-log times and is shareable as a label; food data is otherwise never
 shared, so it needs Yusuf’s sign-off or comes off the shared cards. Week maths, under-18 rules, reads and removed
 code all checked out.
+
+**A follow-up from the #92 UX review, app-wide.** On Story-size share pictures the name and date sit at about 231 to
+260 px from the top, inside the 250 px Instagram covers with its own controls (`SAFE.story.top`). It affects every
+share card, so it gets its own PR after #92 (it changes the share snapshots on purpose).
+
+**Simulators.** Reviewers and builders keep finding the one iPhone SE simulator in use by another session (the
+public share links builder is on it now). Nobody competes for it: they review from committed screenshots and source
+and say so. Screens that have not been seen live are marked in each PR.
