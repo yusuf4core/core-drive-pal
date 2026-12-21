@@ -99,7 +99,7 @@ export function contextNeeds(message: string): ContextNeeds {
 }
 
 /** A workout from a connected app the coach may see. Strava’s terms keep its data to the member alone. */
-export const coachMaySee = (importedFrom: string | null | undefined): boolean => importedFrom !== "strava";
+export const coachMaySee = (importedFrom: string | null | undefined): boolean => (importedFrom ?? "").toLowerCase() !== "strava";
 
 // ---------------------------------------------------------------- Safety, checked in code
 
