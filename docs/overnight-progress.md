@@ -37,6 +37,12 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
    it finish and have the animation-lead (Opus 5.6) check and complete what is left (what this run does by default,
    once that session is idle), or stop that session so the animation-lead takes over now. Say which if the default is
    wrong.
+2. **Monetisation:** six decisions at the end of `docs/monetisation-proposal.md`. Nothing is built until you decide.
+3. **Apple Watch (#87):** the scoping document recommends not building it before launch, and first checking on a
+   real watch whether #86’s Live Activity already shows in the Smart Stack (watchOS 11 and later), which may be
+   enough for the first months. Seven decisions are at the end of `docs/apple-watch-scope.md`: when to build, whether
+   the Smart Stack is enough, whether a standalone watch app is in scope, whether the watch can start a workout,
+   whether 4Core writes strength workouts to Apple Health, where heart rate is kept, and whether to buy a test watch.
 
 ## Ready for Yusuf (needs your merge: touches `supabase/`, `apps/site` or native config, or spends money)
 
@@ -57,7 +63,7 @@ Nothing yet.
 | L1 Store submission pack | builder | `claude/store-submission-pack` | Writing (started 22:10). Docs lane. |
 | G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
-| G8 Apple Watch scope | builder | `claude/apple-watch-scope` | Writing (started 22:40). Docs only. |
+| G8 Apple Watch scope | builder, then reviewers | [#87](https://github.com/yusuf4core/core-drive-pal/pull/87) | Written (23:00). Docs only. Code review and UX review running. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both running (started 22:25). From screenshots and code: no native build while the other session is building. |
 | A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
 
