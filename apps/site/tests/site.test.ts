@@ -129,7 +129,31 @@ describe("legal pages", () => {
 
   test("the moderation provider matches the code", () => {
     expect(readFileSync(join(repo, "supabase/functions/_shared/ai-moderation.ts"), "utf8")).toContain("api.openai.com");
-    expect(read("privacy.html")).toContain("<td>OpenAI</td><td>Checking messages and photo posts for harmful content");
+    expect(read("privacy.html")).toContain("<td>OpenAI</td><td>Checking everything members post, send or put on their profile for harmful content");
+  });
+
+  test("moderation covers everything the squad function checks", () => {
+    const squad = readFileSync(join(repo, "supabase/functions/squad/index.ts"), "utf8");
+    for (const fn of ["addPost", "addComment", "createGroup", "setBio", "setAvatar"]) expect(squad).toContain(`async function ${fn}(`);
+    const html = read("privacy.html");
+    for (const words of ["post titles and captions", "the workout and exercise names on a post", "comments", "messages", "group names and descriptions", "your bio", "Your bio and profile photo are checked even if Squad is off"]) expect(html).toContain(words);
+  });
+
+  test("the app’s links to the privacy page still land", () => {
+    const html = read("privacy.html");
+    for (const id of ["ai", "spotify", "moderation", "others", "notifications", "location"]) expect(html).toContain(`id="${id}"`);
+    expect(read("terms.html")).toContain('href="/privacy#moderation"');
+  });
+
+  test.each(legal)("%s names no health app 4Core has not built", (file) => {
+    // The same rule as packages/core/tests/unbuilt-integrations.test.mjs, for the site.
+    expect(read(file)).not.toMatch(/Apple Health|HealthKit|Health Connect|Garmin|Apple Watch/);
+  });
+
+  test("the AI coach limit on the page is the one in core", () => {
+    const coach = readFileSync(join(repo, "packages/core/src/coach.ts"), "utf8");
+    const cap = coach.match(/export const AI_DAILY_CAP = (\d+);/)?.[1];
+    expect(read("privacy.html")).toContain(`You get up to ${cap} AI uses a day.`);
   });
 
   test("pages link to each other by their site paths", () => {
