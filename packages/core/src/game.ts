@@ -274,7 +274,7 @@ export const BADGES: BadgeDef[] = [
   { id: "fuel-water-7", get name() { return tx("game:game.hydratedWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourWaterTarget7"); } },
   { id: "fuel-perfect", get name() { return tx("game:game.all4Closed"); }, family: "Fuel", get how() { return tx("game:game.closeAll4CoresIn"); } },
   // Explorer
-  { id: "explorer-wearable", get name() { return tx("game:game.syncedUp"); }, family: "Explorer", get how() { return tx("game:game.connectAppleHealthOrStrava"); } },
+  { id: "explorer-wearable", get name() { return tx("game:game.syncedUp"); }, family: "Explorer", get how() { return tx("game:game.connectAWatchOrApp"); } },
   { id: "explorer-programmes", get name() { return tx("game:game.programmeSwitcher"); }, family: "Explorer", get how() { return tx("game:game.try2TrainingProgrammes"); } },
   { id: "explorer-all-prog", get name() { return tx("game:game.fullLibrary"); }, family: "Explorer", get how() { return tx("game:game.tryEveryTrainingProgramme"); } },
   { id: "explorer-coach", get name() { return tx("game:game.coached"); }, family: "Explorer", get how() { return tx("game:game.actOn3CoachSuggestions"); } },

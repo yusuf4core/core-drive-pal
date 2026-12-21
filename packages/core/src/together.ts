@@ -7,6 +7,7 @@
 // the bonus through game-replay.ts. Imports use explicit .ts paths so the Deno edge runtime can bundle this file.
 import { t, locale } from "./i18n.ts";
 import { ACTIVITIES, activityEntry } from "./activities.ts";
+import { isStrava } from "./activity-sources.ts";
 import type { WorkoutEntry } from "./programmes.ts";
 import { XP_RULES } from "./game.ts";
 import type { DistanceUnit, GpsKind } from "./gps-run.ts";
@@ -288,7 +289,7 @@ export type ImportedWorkout = { id: string; title: string; source: string; start
  */
 export function importChoices(rows: readonly ImportedWorkout[], sessionStart: number, closesAt: number): ImportedWorkout[] {
   return rows
-    .filter((r) => r.source !== "Strava" && !r.linked && workoutInSession(r.startedAt, sessionStart, closesAt))
+    .filter((r) => !isStrava(r.source) && !r.linked && workoutInSession(r.startedAt, sessionStart, closesAt))
     .sort((a, b) => b.startedAt - a.startedAt);
 }
 
@@ -349,7 +350,7 @@ export function summaryLines(rows: readonly SummaryRow[], unit: DistanceUnit): S
       // Strava's API Agreement: a member's Strava data is shown only to them. So friends see "Logged", with no
       // mention of Strava; the member sees a plain, factual "Tracked on Strava" and no numbers.
       // "Logged" is how the server sends another member's Strava workout: no numbers at all.
-      if (r.source === "Strava" || r.source === "Logged") return { name, activity: label, time: null, distance: null, measure: null, note: r.me && r.source === "Strava" ? t("squad:together.trackedOnStrava") : t("squad:together.logged") };
+      if (isStrava(r.source) || r.source === "Logged") return { name, activity: label, time: null, distance: null, measure: null, note: r.me && isStrava(r.source) ? t("squad:together.trackedOnStrava") : t("squad:together.logged") };
       if (!r.finished && r.sec <= 0) return { name, activity: label, time: null, distance: null, measure: null, note: t("squad:together.didnTLog") };
       return {
         name,
