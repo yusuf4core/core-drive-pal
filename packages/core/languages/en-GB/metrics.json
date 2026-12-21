@@ -1,0 +1,83 @@
+{
+  "title": "Metrics",
+  "onlyYou": "Only you see these. They never change your 4 Cores, XP or league.",
+  "back": "Back",
+  "row": {
+    "label": "Metrics",
+    "detail": "Sleep, recovery, activity and heart",
+    "none": "Connect a watch or log your sleep"
+  },
+  "area": {
+    "sleep": "Sleep",
+    "recovery": "Recovery",
+    "activity": "Activity",
+    "heart": "Heart"
+  },
+  "metric": {
+    "sleep": "Time asleep",
+    "hrv": "Heart rate variability",
+    "restingHr": "Resting heart rate",
+    "steps": "Steps",
+    "activeKcal": "Active energy"
+  },
+  "about": {
+    "sleep": "Time asleep each night, dated by the morning you woke.",
+    "hrv": "The variation between heartbeats, measured by your watch, usually overnight. It differs a lot from person to person, so it is only compared with your own usual.",
+    "restingHr": "Your heart rate at rest, as your watch measures it each day.",
+    "steps": "Steps counted by your phone or watch each day.",
+    "activeKcal": "Energy your watch counts from movement, on top of what your body uses at rest. Fuel works out your targets on its own."
+  },
+  "value": {
+    "sleep": "{{hours}} h {{minutes}} min",
+    "ms": "{{value}} ms",
+    "bpm": "{{value}} bpm",
+    "steps_one": "{{value}} step",
+    "steps_other": "{{value}} steps"
+  },
+  "source": {
+    "manual": "Logged by you",
+    "from": "From {{name}}",
+    "other": "From a connected app"
+  },
+  "line": {
+    "today": "Today: {{value}}",
+    "lastNight": "Last night: {{value}}",
+    "latest": "Latest: {{value}} on {{date}}",
+    "none": "No readings in the last 30 days",
+    "avg7_one": "7-day average: {{value}} (1 day with a reading)",
+    "avg7_other": "7-day average: {{value}} ({{count}} days with a reading)",
+    "avg30_one": "30-day average: {{value}} (1 day with a reading)",
+    "avg30_other": "30-day average: {{value}} ({{count}} days with a reading)"
+  },
+  "trend": {
+    "up": "This week is higher than your 30-day average",
+    "down": "This week is lower than your 30-day average",
+    "steady": "This week is in line with your 30-day average"
+  },
+  "recovery": {
+    "lighter": "Below your usual today. If your Recovery core stays low, Train offers a lighter version of today’s session."
+  },
+  "chart": {
+    "title": "Last 30 days",
+    "point": "{{date}}: {{value}}",
+    "noReading": "no reading",
+    "summary_one": "{{metric}}, last 30 days, 1 day with a reading",
+    "summary_other": "{{metric}}, last 30 days, {{count}} days with a reading",
+    "gaps": "Days with no reading are left blank.",
+    "average": "Dashed line: your 30-day average"
+  },
+  "detail": {
+    "open": "Opens the last 30 days"
+  },
+  "empty": {
+    "title": "Nothing to show yet",
+    "body": "Connect your watch or health app to see sleep, heart rate and steps here. You can also log your sleep in 4Core.",
+    "button": "Connected apps"
+  },
+  "waiting": {
+    "title": "Connected",
+    "body": "Your figures show here after the next sync. Pull down to check again."
+  },
+  "guidance": "Figures from devices are estimates. Guidance, not medical advice.",
+  "couldNotLoad": "Couldn’t load your metrics. Pull down to try again."
+}

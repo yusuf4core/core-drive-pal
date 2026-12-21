@@ -235,6 +235,8 @@ function RootStack() {
           <Stack.Screen name="body/index" />
           <Stack.Screen name="body/add" options={sheet(c, [1])} />
           <Stack.Screen name="body/target" options={sheet(c, [1])} />
+          <Stack.Screen name="metrics/index" />
+          <Stack.Screen name="metrics/[area]" />
           <Stack.Screen name="log/session" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="log/activity" options={sheet(c, [1])} />
           <Stack.Screen name="log/save-meal" options={sheet(c, [0.5, 1])} />
@@ -315,6 +317,7 @@ function RootStack() {
         {__DEV__ && <Stack.Screen name="dev/play-fair" />}
         {__DEV__ && <Stack.Screen name="dev/together" />}
         {__DEV__ && <Stack.Screen name="dev/body" />}
+        {__DEV__ && <Stack.Screen name="dev/metrics" />}
         {__DEV__ && <Stack.Screen name="dev/language" />}
         <Stack.Screen name="invite/[code]" />
         <Stack.Screen name="group/[code]" />

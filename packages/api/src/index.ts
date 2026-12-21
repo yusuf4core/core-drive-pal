@@ -27,4 +27,5 @@ export * from "./moderation";
 export * from "./account";
 export * from "./auth";
 export * from "./connections";
+export * from "./metrics";
 export * from "./coach";
