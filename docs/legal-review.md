@@ -62,6 +62,37 @@ lines in `docs/store-listing.md` for the App Store and Google Play listings (the
 - [ ] This is a promise a member can hold us to (CMA, consumer law): confirm the wording before it ships. The welcome
   screen still says only “Free to use. No card needed.”, which speaks for the whole app.
 
+## Health Connect on Android (December 2026)
+
+4Core reads from Health Connect on the member’s phone, only after its own screen says what and why and the member allows
+it in Android’s sheet (Profile > Connected apps > Health Connect). It never writes to Health Connect.
+
+What is read (the 10 read permissions):
+- Exercise sessions (runs, walks, hikes, rides), with the distance, total calories and heart rate during each session.
+- Steps per day.
+- Sleep sessions (length of the night, less time awake).
+- Resting heart rate and heart rate variability (RMSSD).
+- Weight and body fat from smart scales. Body fat is never asked for or saved for under 18s.
+
+Where it goes: saved to the member’s 4Core account (Supabase, EU) for their 4 Cores, plan, Body metrics and weekly
+check-in. Never shown in Squad or to friends. Disconnecting deletes everything it brought in.
+
+- [ ] **The AI coach (OpenAI).** When the member has turned the AI coach on (`consents` kind `ai_coach`) and asks a
+  question, readings imported from Health Connect can be sent to OpenAI the same way as readings entered by hand:
+  - weight and body fat, and their trends, on nutrition questions (adults only for body fat; under 18s send direction
+    and muscle only, with no figures; nothing when Hide numbers is on or the eating-concern flag is up);
+  - on training questions, workouts (title and minutes) and hours of sleep, which can also come from Health Connect.
+  Confirm this is allowed under Google’s Health Connect permissions policy and the Play User Data policy, and that the
+  coach consent screen covers it. If it is not allowed, the coach must leave out anything with source `health_connect`.
+- [ ] **Privacy policy** (`apps/site/pages/privacy.html`): it must say what is read from Health Connect, why, that it is
+  read only, where it is stored, that it can reach OpenAI through the coach when the member uses it, that it is never
+  sold or used for advertising, and how to delete it (disconnect, or delete the account). Google’s Health Connect data
+  policy requires this before the app can be approved, and Health Connect links to this page from its permission
+  screens (Android 13 and older through `ACTION_SHOW_PERMISSIONS_RATIONALE`, Android 14 and later through
+  `VIEW_PERMISSION_USAGE`). The page is still a placeholder.
+- [ ] Under 18s (16 and 17): weight only from Health Connect, never body fat. Confirm this fits the Children’s code.
+- [ ] The permissions screen wording (`packages/core/languages/en-GB/screens.json`, `settings.healthConnect`).
+
 ## AI coach and AI logging (December 2026)
 
 - [ ] Privacy policy, `apps/site/pages/privacy.html`: the new row in What we collect and why, the new section AI coach

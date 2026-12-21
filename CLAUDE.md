@@ -213,8 +213,9 @@ bunx expo install <package>
   below BMI 18.5, 40 kg or faster than 1% a week are refused with the `EATING_HELP` lines. Body fat feeds lean-mass
   targets from scoring version 7.
 - Health Connect (Android, read only): `src/lib/health-connect.ts` reads with `react-native-health-connect` (5.x until the
-  SDK has React Native 0.89), `plugins/with-health-connect.js` adds the read permissions and the permission delegate
-  (`tests/health-connect-config.test.ts`). What is read is `HEALTH_CONNECT_READS` in core, never body fat under 18. Settings >
+  SDK has React Native 0.89), `plugins/with-health-connect.js` does all the native setup (the package's own plugin is left out): the read
+  permissions, the permission delegate, and Health Connect's privacy policy link (`HealthPermissionsRationaleActivity`
+  opens `PRIVACY_URL` on every Android version; `tests/health-connect-config.test.ts`). What is read is `HEALTH_CONNECT_READS` in core, never body fat under 18. Settings >
   Connected apps > Health Connect says what is read and why before Android's sheet (preview `fourcore://dev/health-connect`,
   `&age=16`, `&status=needs_install`). A day keeps one reading, best source first (`BODY_SOURCE_RANK`: by hand, Google Health,
   Health Connect); the same session from two apps is one (`collapseSameSessions`). Test: `bun run local:test -- health-connect`.

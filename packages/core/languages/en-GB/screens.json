@@ -2502,7 +2502,9 @@
       "needsInstall": "Health Connect isn’t on this phone yet. Get it from Google Play, then come back here.",
       "needsUpdate": "Health Connect needs an update first. Update it on Google Play, then come back here.",
       "unavailable": "Health Connect isn’t available on this phone.",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "disconnectTitle": "Disconnect Health Connect?",
+      "disconnectBody": "Readings imported from it will be removed. Readings you added yourself stay."
     }
   },
   "strava": {

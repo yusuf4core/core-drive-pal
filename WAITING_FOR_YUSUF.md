@@ -194,11 +194,25 @@ Both are built and off until their keys are set. The app runs normally without t
    Then apply for a higher athlete limit from https://www.strava.com/settings/api with the screenshots in
    `docs/screenshots/strava/`.
 
-5. **Health Connect on Android.** Needs a native package and an Android build. EAS can now make the build (no Java
-   or Android SDK needed on the Mac). Steps: `cd apps/mobile && bunx expo install react-native-health-connect expo-health-connect`, add the
-   plugin to `app.config.ts`, plug the reader into `src/lib/health-connect.ts` (`setHealthConnectReader`), set
-   `FEATURES.healthConnect` to true, then an EAS Android build. Google Play also asks for a Health Connect declaration
-   (Play Console > App content > Health apps) before release.
+5. **Health Connect: Play Console Health apps declaration.** The code is built (#84, branch `claude/health-connect`). Before
+   any release with it, in Play Console > App content > Health apps (and the Health Connect permissions declaration):
+   - Say 4Core is a fitness and wellness app that reads, never writes, Health Connect data.
+   - Link the privacy policy, https://app.4corefuel.com/privacy, once it describes Health Connect (docs/legal-review.md).
+   - Paste a reason for each read permission:
+     - `READ_EXERCISE`: To bring in the member’s runs, walks, hikes and rides, so they count towards their training plan and Performance score.
+     - `READ_DISTANCE`: To show the distance of each imported run, walk, hike or ride, and its pace.
+     - `READ_TOTAL_CALORIES_BURNED`: To show the calories burned in each imported workout, alongside the member’s food log.
+     - `READ_HEART_RATE`: To show the average and highest heart rate of each imported workout, so the member can see how hard it was.
+     - `READ_STEPS`: To count the member’s daily steps towards their Performance score.
+     - `READ_SLEEP`: To use how long the member slept for their Recovery score.
+     - `READ_RESTING_HEART_RATE`: To estimate how recovered the member is, compared only with their own usual resting heart rate.
+     - `READ_HEART_RATE_VARIABILITY`: To estimate how recovered the member is, compared only with their own usual HRV.
+     - `READ_WEIGHT`: To bring smart scale weigh-ins into the member’s Body metrics and weekly nutrition check-in.
+     - `READ_BODY_FAT`: To bring smart scale body fat readings into the member’s Body metrics, for adults only, so protein targets can use lean mass. Never read for members under 18.
+   - Data safety form: add health and fitness data (collected, not shared except with OpenAI as a processor when the
+     member uses the AI coach, encrypted in transit, can be deleted).
+   - Google may ask for a short screen recording of the flow: Profile > Connected apps > Health Connect > Continue,
+     Android’s sheet, and the privacy policy link in Health Connect’s settings.
 
 ## From earlier
 
