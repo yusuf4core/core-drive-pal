@@ -1,0 +1,237 @@
+import { describe, expect, it } from "bun:test";
+import { CSV_BOM, clockDuration, csvCell, csvFileName, csvText, EXPORT_KINDS, EXPORT_RANGES, exportDates, foodCsv, foodHeadings, isStrava, workoutHeadings, workoutsCsv, workoutSource, workoutType } from "../src/csv.ts";
+import { wallClock } from "../src/time-zones.ts";
+import { METRIC } from "../src/units.ts";
+
+const IMPERIAL = { ...METRIC, weight: "lb", distance: "mi", liquid: "fl-oz", energy: "kj" };
+
+/** Splits CSV text into rows of raw fields, honouring quotes, so tests read what a spreadsheet would. */
+function parse(text) {
+  expect(text.startsWith(CSV_BOM)).toBe(true);
+  const body = text.slice(1);
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quoted) {
+      if (ch === '"' && body[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(field); field = ""; }
+    else if (ch === "\r" && body[i + 1] === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; }
+    else field += ch;
+  }
+  expect(field).toBe("");
+  expect(row).toEqual([]);
+  return rows;
+}
+
+const set = (weightKg, reps, extra = {}) => ({ weightKg, reps, rpe: 0, done: true, ...extra });
+const workout = (over = {}) => ({ id: "w1", date: "2026-12-01", week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 52, volumeKg: 0, prs: [], exercises: [], ...over });
+const cardio = (over = {}) => ({ trackingType: "cardio", distanceKm: 5, durationSec: 1530, avgPaceSecKm: 306, avgHr: 0, maxHr: 0, heartRateZones: [], steps: 0, calories: 0, splits: [], route: [], source: "GPS", ...over });
+const nutrients = (over = {}) => ({ kcal: 450, protein: 30.26, carbs: 50, sugar: 0, fat: 12.04, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0, ...over });
+const food = (over = {}) => ({ id: "f1", date: "2026-12-01", time: "12:30:00", meal: "lunch", kind: "food", name: "Chicken wrap", servingLabel: "1 wrap", qty: 1, nutrients: nutrients(), source: "search", pts: 0, unit: "serving", ...over });
+
+describe("CSV cells (RFC 4180)", () => {
+  it("leaves plain text alone", () => {
+    expect(csvCell("Bench press")).toBe("Bench press");
+    expect(csvCell("")).toBe("");
+  });
+  it("quotes commas, quotes and line breaks, doubling quotes", () => {
+    expect(csvCell("Rice, white")).toBe('"Rice, white"');
+    expect(csvCell('The "big" one')).toBe('"The ""big"" one"');
+    expect(csvCell("Line one\nline two")).toBe('"Line one\nline two"');
+    expect(csvCell("a\r\nb")).toBe('"a\r\nb"');
+  });
+  it("keeps typographic quotes and accents as they are", () => {
+    expect(csvCell("Crème brûlée “light”")).toBe("Crème brûlée “light”");
+  });
+  it("writes numbers plainly and blanks for nothing", () => {
+    expect(csvCell(0)).toBe("0");
+    expect(csvCell(1234.5)).toBe("1234.5");
+    expect(csvCell(null)).toBe("");
+    expect(csvCell(undefined)).toBe("");
+    expect(csvCell(Number.NaN)).toBe("");
+    expect(csvCell(Number.POSITIVE_INFINITY)).toBe("");
+  });
+  it("never escapes a negative number", () => {
+    expect(csvCell(-5)).toBe("-5");
+    expect(csvCell(-0.25)).toBe("-0.25");
+  });
+  it("stops typed text running as a formula", () => {
+    expect(csvCell("=HYPERLINK(\"http://x\")")).toBe('"\'=HYPERLINK(""http://x"")"');
+    expect(csvCell("=1+1")).toBe("'=1+1");
+    expect(csvCell("+44 shake")).toBe("'+44 shake");
+    expect(csvCell("-2 protein bar")).toBe("'-2 protein bar");
+    expect(csvCell("@SUM(A1)")).toBe("'@SUM(A1)");
+    expect(csvCell("\tcmd")).toBe("'\tcmd");
+    expect(csvCell("\rcmd")).toBe('"\'\rcmd"');
+    expect(csvCell("=cmd,x")).toBe('"\'=cmd,x"');
+  });
+  it("only looks at the first character", () => {
+    expect(csvCell("Protein + oats")).toBe("Protein + oats");
+    expect(csvCell("me@home")).toBe("me@home");
+  });
+});
+
+describe("CSV text", () => {
+  it("starts with a byte order mark and ends every line in CRLF", () => {
+    expect(csvText([["a", 1], ["b", null]])).toBe("﻿a,1\r\nb,\r\n");
+  });
+  it("is empty apart from the mark with no rows", () => {
+    expect(csvText([])).toBe(CSV_BOM);
+  });
+  it("reads back to the same fields", () => {
+    const rows = [["Rice, white", 'A "quote"', "two\nlines", "=bad", -3]];
+    expect(parse(csvText(rows))).toEqual([["Rice, white", 'A "quote"', "two\nlines", "'=bad", "-3"]]);
+  });
+});
+
+describe("dates and file names", () => {
+  it("covers each range, both ends included", () => {
+    expect(exportDates("all", "2026-12-21")).toEqual({ from: "2000-01-01", to: "2026-12-21" });
+    expect(exportDates("year", "2026-12-21")).toEqual({ from: "2026-01-01", to: "2026-12-21" });
+    expect(exportDates("30d", "2026-12-21")).toEqual({ from: "2026-11-22", to: "2026-12-21" });
+    expect(exportDates("30d", "2026-03-01")).toEqual({ from: "2026-01-31", to: "2026-03-01" });
+  });
+  it("has the three ranges and two kinds the screen offers", () => {
+    expect(EXPORT_RANGES).toEqual(["all", "year", "30d"]);
+    expect(EXPORT_KINDS).toEqual(["workouts", "food"]);
+  });
+  it("names files by kind and day, so they sort", () => {
+    expect(csvFileName("workouts", "2026-12-21")).toBe("4core-workouts-2026-12-21.csv");
+    expect(csvFileName("food", "2026-12-21")).toBe("4core-food-and-water-2026-12-21.csv");
+  });
+  it("refuses anything that isn't a date", () => {
+    expect(() => csvFileName("food", "21/12/2026")).toThrow();
+    expect(() => exportDates("all", "today")).toThrow();
+  });
+  it("writes times as h:mm:ss", () => {
+    expect(clockDuration(1530)).toBe("0:25:30");
+    expect(clockDuration(3 * 3600 + 5)).toBe("3:00:05");
+    expect(clockDuration(-4)).toBe("0:00:00");
+  });
+});
+
+describe("Strava", () => {
+  it("is one case-insensitive check", () => {
+    for (const s of ["Strava", "strava", "STRAVA", " Strava "]) expect(isStrava(s)).toBe(true);
+    for (const s of ["Google Health", "Health Connect", "GPS", "Manual", "", null, undefined]) expect(isStrava(s)).toBe(false);
+  });
+  it("leaves Strava workouts out and counts them", () => {
+    const out = workoutsCsv([workout({ id: "s", title: "Morning Run", cardio: cardio({ source: "strava" }) }), workout({ id: "k" })], METRIC);
+    expect(out.leftOut).toBe(1);
+    expect(out.rows).toBe(1);
+    expect(out.text).not.toContain("Morning Run");
+  });
+  it("keeps Google Health and Health Connect, marked with their source", () => {
+    const out = workoutsCsv([workout({ id: "g", title: "Walk", cardio: cardio({ source: "Google Health" }) }), workout({ id: "h", title: "Ride", cardio: cardio({ source: "Health Connect" }) })], METRIC);
+    const rows = parse(out.text);
+    expect(out.leftOut).toBe(0);
+    expect(rows.slice(1).map((r) => r[3])).toEqual(["Google Health", "Health Connect"]);
+  });
+});
+
+describe("workouts", () => {
+  it("has headings from the language files, in the member's units", () => {
+    expect(workoutHeadings(METRIC)).toEqual(["Date", "Workout", "Type", "Source", "Minutes", "Exercise", "Set", "Set type", "Reps", "Weight (kg)", "Distance (km)", "Time"]);
+    expect(workoutHeadings(IMPERIAL)).toContain("Weight (lb)");
+    expect(workoutHeadings(IMPERIAL)).toContain("Distance (mi)");
+  });
+  it("writes one line per ticked set, numbered per exercise", () => {
+    const w = workout({ exercises: [
+      { exerciseId: "bench", name: "Barbell bench press", isLower: false, sets: [set(40, 10, { setType: "warmup" }), set(80, 8), set(80, 7), set(80, 0, { done: false })] },
+      { exerciseId: "row", name: "Cable row", isLower: false, sets: [set(50, 12)] },
+    ] });
+    const rows = parse(workoutsCsv([w], METRIC).text);
+    expect(rows).toHaveLength(5);
+    expect(rows[1]).toEqual(["2026-12-01", "Upper A", "Strength", "4Core", "52", "Barbell bench press", "1", "Warm-up", "10", "40", "", ""]);
+    expect(rows[2].slice(5, 10)).toEqual(["Barbell bench press", "2", "Working", "8", "80"]);
+    expect(rows[3].slice(6, 9)).toEqual(["3", "Working", "7"]);
+    expect(rows[4].slice(5, 10)).toEqual(["Cable row", "1", "Working", "12", "50"]);
+  });
+  it("converts weight to pounds when the member uses pounds", () => {
+    const w = workout({ exercises: [{ exerciseId: "x", name: "Deadlift", isLower: true, sets: [set(100, 5)] }] });
+    expect(parse(workoutsCsv([w], IMPERIAL).text)[1][9]).toBe("220.46");
+  });
+  it("writes cardio as distance and time, in the member's distance unit", () => {
+    const run = workout({ title: "Run", durationMin: 25.5, cardio: cardio({ activity: "run" }) });
+    const km = parse(workoutsCsv([run], METRIC).text)[1];
+    expect(km).toEqual(["2026-12-01", "Run", "Run", "4Core", "26", "", "", "", "", "", "5", "0:25:30"]);
+    expect(parse(workoutsCsv([run], IMPERIAL).text)[1][10]).toBe("3.11");
+  });
+  it("names the type from the activity, or Cardio", () => {
+    expect(workoutType(workout())).toBe("Strength");
+    expect(workoutType(workout({ cardio: cardio({ source: "Manual", activity: "swim" }) }))).toBe("Swim");
+    expect(workoutType(workout({ cardio: cardio({ activity: "hike" }) }))).toBe("Hike");
+    expect(workoutType(workout({ cardio: cardio({ source: "Google Health" }) }))).toBe("Cardio");
+    expect(workoutType(workout({ cardio: cardio({ activity: "unknown-thing" }) }))).toBe("Cardio");
+  });
+  it("says where each workout came from", () => {
+    expect(workoutSource(workout())).toBe("4Core");
+    expect(workoutSource(workout({ cardio: cardio({ source: "Manual" }) }))).toBe("4Core");
+    expect(workoutSource(workout({ cardio: cardio({ source: "Some Import" }) }))).toBe("Some Import");
+  });
+  it("keeps a workout with nothing ticked as one line", () => {
+    const rows = parse(workoutsCsv([workout({ exercises: [{ exerciseId: "x", name: "Squat", isLower: true, sets: [set(60, 5, { done: false })] }] })], METRIC).text);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toEqual(["2026-12-01", "Upper A", "Strength", "4Core", "52"]);
+  });
+  it("puts workouts oldest first, so the file reads in order", () => {
+    const out = parse(workoutsCsv([workout({ id: "b", date: "2026-12-03", title: "B" }), workout({ id: "a", date: "2026-11-30", title: "A" }), workout({ id: "c", date: "2026-12-03", title: "C", startedAt: 1 })], METRIC).text);
+    expect(out.slice(1).map((r) => r[1])).toEqual(["A", "B", "C"]);
+  });
+  it("makes a member-typed title safe without touching numbers", () => {
+    const rows = parse(workoutsCsv([workout({ title: "=cmd|' /C calc'!A0", exercises: [{ exerciseId: "x", name: "-Custom", isLower: false, sets: [set(-5, 3)] }] })], METRIC).text);
+    expect(rows[1][1]).toBe("'=cmd|' /C calc'!A0");
+    expect(rows[1][5]).toBe("'-Custom");
+    expect(rows[1][9]).toBe("-5");
+  });
+  it("is only headings with nothing logged", () => {
+    const out = workoutsCsv([], METRIC);
+    expect(out.rows).toBe(0);
+    expect(parse(out.text)).toHaveLength(1);
+  });
+});
+
+describe("food and water", () => {
+  it("has headings from the language files, in the member's units", () => {
+    expect(foodHeadings(METRIC)).toEqual(["Date", "Time", "Meal", "Food", "Brand", "Amount", "Energy (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Water (ml)"]);
+    expect(foodHeadings(IMPERIAL)).toContain("Energy (kJ)");
+    expect(foodHeadings(IMPERIAL)).toContain("Water (fl oz)");
+  });
+  it("writes each food with its meal, portion and nutrients", () => {
+    const rows = parse(foodCsv([food({ brand: "Deli, Co" })], [], METRIC).text);
+    expect(rows[1]).toEqual(["2026-12-01", "12:30", "Lunch", "Chicken wrap", "Deli, Co", "1 wrap", "450", "30.3", "50", "12", ""]);
+  });
+  it("writes portions in grams as grams", () => {
+    expect(parse(foodCsv([food({ unit: "g", amount: 150 })], [], METRIC).text)[1][5]).toBe("150 g");
+  });
+  it("converts energy and water to the member's units", () => {
+    const rows = parse(foodCsv([food()], [{ date: "2026-12-01", ml: 500, loggedAt: null }], IMPERIAL).text);
+    // Water with no time sorts first in its day.
+    expect(rows[1][10]).toBe("17");
+    expect(rows[2][6]).toBe("1883");
+  });
+  it("writes water as its own line, at the time it was logged", () => {
+    const at = Date.parse("2026-12-01T08:05:00Z");
+    const rows = parse(foodCsv([], [{ date: "2026-12-01", ml: 250, loggedAt: at }], METRIC, "Europe/London").text);
+    expect(rows[1]).toEqual(["2026-12-01", "08:05", "Water", "", "", "", "", "", "", "", "250"]);
+    const local = wallClock(at);
+    expect(parse(foodCsv([], [{ date: "2026-12-01", ml: 250, loggedAt: at }], METRIC).text)[1][1]).toBe(`${String(local.hour).padStart(2, "0")}:${String(local.minute).padStart(2, "0")}`);
+  });
+  it("orders food and water together by day and time", () => {
+    const water = [{ date: "2026-12-01", ml: 300, loggedAt: Date.parse("2026-12-01T09:00:00Z") }, { date: "2026-11-30", ml: 200, loggedAt: null }];
+    const rows = parse(foodCsv([food({ time: "07:45:00", meal: "breakfast", name: "Oats" }), food()], water, METRIC, "UTC").text);
+    expect(rows.slice(1).map((r) => [r[0], r[1], r[2]])).toEqual([["2026-11-30", "", "Water"], ["2026-12-01", "07:45", "Breakfast"], ["2026-12-01", "09:00", "Water"], ["2026-12-01", "12:30", "Lunch"]]);
+  });
+  it("makes a typed food name safe", () => {
+    expect(parse(foodCsv([food({ name: "@evil" })], [], METRIC).text)[1][3]).toBe("'@evil");
+  });
+  it("counts rows", () => {
+    expect(foodCsv([food(), food({ id: "f2" })], [{ date: "2026-12-01", ml: 1 }], METRIC).rows).toBe(3);
+  });
+});

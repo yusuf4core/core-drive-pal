@@ -14,7 +14,7 @@ changes.
 - **Namespaces** (one file each): `common`, `screens`, `errors`, `notifications`, `emails`, `exercises` (names,
   muscles, equipment), `cues` (form cues, common mistakes and safety notes), `plan` (plan and session text),
   `share` (share cards), `game` (XP, levels, leagues, badges), `fuel`, `squad`, `train`, `coach` (the AI coach
-  and AI logging).
+  and AI logging), `export` (the spreadsheet export and its column headings).
 - **Screens** call `t("namespace:key")` from `@/lib/i18n`. **Core** calls `t` from `packages/core/src/i18n.ts`, which the
   app points at the same i18next instance, so there is one library and one set of files. Tests and edge functions
   have no i18next: core’s `translate` reads the same files the same way (`apps/mobile/tests/i18n.test.ts` checks the
