@@ -39,57 +39,16 @@ Medium. Knee 90 degrees and neutral hip extension are directly sourced; the trun
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 15,
-    "why": "Hip extension and the shoulder to knee line are sagittal; working leg nearest the camera, slight elevation separates the free leg."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 15, "why": "Hip extension and the shoulder to knee line are sagittal; working leg nearest the camera, slight elevation separates the free leg."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "glutes",
-    "hamstrings"
-  ],
-  "start": {
-    "knee": [
-      65,
-      100
-    ],
-    "hip": [
-      115,
-      145
-    ],
-    "trunk": [
-      -95,
-      -85
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "knee": [
-      80,
-      110
-    ],
-    "hip": [
-      165,
-      180
-    ],
-    "trunk": [
-      -135,
-      -110
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["glutes", "hamstrings"],
+  "start": {"knee": [65, 100], "hip": [115, 145], "trunk": [-95, -85], "spine": "neutral", "advisory": ["hip"]},
+  "end": {"knee": [65, 100], "hip": [165, 180], "trunk": [-135, -110], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "medium",
-  "coach_to_check": [
-    "start hip 115 to 145",
-    "end trunk -135 to -110 (head lower than hips)",
-    "start knee 65 to 100"
-  ],
-  "sides": {
-    "leg": "r"
-  }
+  "coach_to_check": ["start hip 115 to 145", "end trunk -135 to -110 (head lower than hips)", "start knee 65 to 100"],
+  "sides": {"leg": "r"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 19, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -99,16 +58,23 @@ Note: knee and hip values are for the working (planted) leg. The free leg stays 
 
 - The right leg works; the left is held straight.
 
+## Coach review, 21 December 2026 (page 19, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Feet closer so the stance shin is near upright at the top (within about 15 degrees).
+- Stance knee about 65 to 100 at the start and the top; hips level; hip extension without arching.
+- Start hip 115 to 145 and top trunk -135 to -110 are provisional.
+- Free knee near straight, its thigh in line with the stance thigh at the top; stance rules do not apply to the free leg.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 2026-12-18, against Glute Bridge Single Leg Progression (ACE); single-leg bridge (Hinge Health)
-Issues:
-- Both: the free leg is near vertical at the start and straight at about 45 degrees at the end, so it changes between stills; hold it in one fixed position, knee drawn up in tabletop or leg straight in line with the working thigh (Hinge Health, ACE)
-- Both, start: hips rest on the floor with the leg already raised; start with the working foot flat, knee bent (ACE, Hinge Health)
-Notes: End bridge line from shoulder to knee and glute tint are right.
+Verdict: PASS
+Reviewed: 21 December 2026, against PMC5534144 (single-leg bridge knee angle study), Hinge Health single-leg bridge guide
+Issues: none
+Notes: Coach points met: stance shin near upright at the top, stance knee bent about 90, hips level, free leg near straight and in line with the stance thigh at the top, no visible arching. Start holds the free leg vertical, which is acceptable (ACE and Hinge hold it lifted). Glutes and hamstrings tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

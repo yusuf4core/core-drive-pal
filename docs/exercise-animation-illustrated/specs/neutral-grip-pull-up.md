@@ -45,12 +45,24 @@ Medium. Positions are clearly sourced. The top elbow and shoulder angles are not
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "biceps", "upper back"],
-  "start": {"elbow": [165, 180], "shoulder": [160, 180], "trunk": [-10, 5], "hip": [160, 180], "knee": [120, 180], "spine": "neutral"},
-  "end": {"elbow": [35, 80], "shoulder": [10, 50], "trunk": [-20, 5], "hip": [150, 180], "knee": [120, 180], "spine": "neutral"},
+  "start": {"elbow": [165, 180], "shoulder": [160, 180], "trunk": [-10, 5], "hip": [160, 180], "knee": [120, 180], "spine": "neutral", "advisory": ["knee"]},
+  "end": {"elbow": [25, 85], "shoulder": [10, 60], "trunk": [-20, 5], "hip": [150, 180], "knee": [120, 180], "spine": "neutral", "advisory": ["elbow", "knee", "shoulder"]},
   "confidence": "medium",
-  "coach_to_check": ["end elbow 35 to 80", "end shoulder 10 to 50", "knee lower bound 120 (bent legs allowed)"]
+  "coach_to_check": ["end elbow 35 to 80", "end shoulder 10 to 50", "knee lower bound 120 (bent legs allowed)"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 8, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 8, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Top elbow 25 to 85 and shoulder 10 to 60 are advisory.
+- Knee 120 or more is an optional straight-leg art choice, not universal.
+- Bottom: elbows near straight, shoulder blades free to rise; pull the elbows down; no neck craning, swinging or big back arch.
+- Reframe the apparatus so the parallel grips and free-hanging feet are visible.
+
+View asked for, not added yet (for Yusuf to decide): reframe the apparatus so the parallel grips and hanging feet show.
 
 ## Independent review
 

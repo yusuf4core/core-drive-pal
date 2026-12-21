@@ -47,11 +47,22 @@ Medium: the end height is well sourced; the trunk lean and spine flexion at the 
   "middle": false,
   "muscles": ["abdominals", "hip flexors", "obliques"],
   "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [-10, 10], "elbow": [170, 180], "shoulder": [165, 180], "spine": "neutral"},
-  "end": {"knee": [45, 100], "hip": [40, 90], "trunk": [-30, 5], "elbow": [165, 180], "shoulder": [150, 180], "spine": "flexed"},
+  "end": {"knee": [45, 100], "hip": [40, 100], "trunk": [-30, 5], "elbow": [165, 180], "shoulder": [150, 180], "spine": "flexed", "advisory": ["hip", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["end trunk -30 to 5 (backward tilt under the bar, not sourced)", "lumbar flexion at the top: slight posterior tilt per Healthline, amount not sourced"]
+  "coach_to_check": ["end trunk -30 to 5 (backward tilt under the bar, not sourced)", "lumbar flexion at the top: slight posterior tilt per Healthline, amount not sourced"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 63, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 63, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk -30 to +5 and hip about 40 to 100 are descriptive; knees about 45 to 100.
+- A visible gentle posterior pelvic tilt near the top (knees towards the ribs); no swing, elbows straight, feet clear of the floor.
+- Do not force how much the lower back flexes.
+
+View asked for, not added yet (for Yusuf to decide): a view that shows the pelvis and the grip.
 
 ## Independent review
 

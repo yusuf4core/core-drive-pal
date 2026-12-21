@@ -36,72 +36,16 @@ High for positions (all four sources give 90/90 tabletop and contralateral reach
 
 ```pose-rules
 {
-  "camera": {
-    "view": "front three-quarter, raised",
-    "azimuth": 60,
-    "elevation": 25,
-    "why": "Separates the four limbs so the opposite arm and leg pattern and the flat back both read."
-  },
+  "camera": {"view": "front three-quarter, raised", "azimuth": 60, "elevation": 25, "why": "Separates the four limbs so the opposite arm and leg pattern and the flat back both read."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "abdominals",
-    "obliques"
-  ],
-  "start": {
-    "trunk": [
-      -95,
-      -85
-    ],
-    "hip": [
-      80,
-      100
-    ],
-    "knee": [
-      80,
-      100
-    ],
-    "shoulder": [
-      80,
-      100
-    ],
-    "elbow": [
-      165,
-      180
-    ],
-    "spine": "neutral, low back flat on the floor"
-  },
-  "end": {
-    "trunk": [
-      -95,
-      -85
-    ],
-    "hip": [
-      150,
-      180
-    ],
-    "knee": [
-      160,
-      180
-    ],
-    "shoulder": [
-      150,
-      180
-    ],
-    "elbow": [
-      165,
-      180
-    ],
-    "spine": "neutral, low back flat on the floor"
-  },
+  "muscles": ["abdominals", "obliques"],
+  "start": {"trunk": [-95, -85], "hip": [80, 100], "knee": [80, 100], "shoulder": [80, 100], "elbow": [165, 180], "spine": "neutral, low back flat on the floor"},
+  "end": {"trunk": [-95, -85], "hip": [150, 180], "knee": [160, 180], "shoulder": [150, 180], "elbow": [165, 180], "spine": "neutral, low back flat on the floor", "hip_other": [80, 100], "knee_other": [80, 100]},
   "confidence": "high",
-  "coach_to_check": [
-    "end hip [150, 180]: inferred from a leg hovering a few inches above the floor"
-  ],
-  "sides": {
-    "leg": "l",
-    "arm": "r"
-  }
+  "coach_to_check": ["end hip [150, 180]: inferred from a leg hovering a few inches above the floor"],
+  "sides": {"leg": "l", "arm": "r"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 42, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -110,6 +54,16 @@ End rule values for hip, knee and shoulder apply to the moving leg and the oppos
 ## Integration notes
 
 - The clip reaches the left leg and the right arm: ranges are for those limbs.
+
+## Coach review, 21 December 2026 (page 42, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Extended hip 150 to 180 only while the pelvis and ribs stay stable and the leg hovers clear of the floor; the other hip and knee about 90.
+- Opposite arm overhead, opposite leg out; label the sides or use a camera that makes the pairing clear.
+- Breathe out and keep comfortable low-back contact without arching; no hard lowering depth.
+
+View asked for, not added yet (for Yusuf to decide): a camera (or labels) that makes the opposite arm and leg pairing clear.
 
 ## Independent review
 

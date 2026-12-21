@@ -43,24 +43,34 @@ High for the top position (90 degree knee, vertical shin, torso parallel to the 
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes"],
-  "start": {"knee": [60, 85], "hip": [85, 120], "trunk": [-70, -45], "spine": "neutral"},
+  "start": {"knee": [60, 95], "hip": [85, 120], "trunk": [-70, -45], "spine": "neutral"},
   "end": {"knee": [80, 100], "hip": [170, 180], "trunk": [-100, -80], "ankle": [-10, 10], "spine": "neutral"},
   "confidence": "high",
-  "coach_to_check": ["start trunk [-70, -45]: derived from a 30 to 40 cm bench and torso length, not measured in a source", "start knee [60, 85] and hip [85, 120]: derived from Brazil et al. ranges of motion"]
+  "coach_to_check": ["start trunk [-70, -45]: derived from a 30 to 40 cm bench and torso length, not measured in a source", "start knee [60, 85] and hip [85, 120]: derived from Brazil et al. ranges of motion"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 37, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 37, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start trunk -70 to -45, knee about 60 to 95 and hip about 85 to 120, depending on bench and proportions.
+- Lower shoulder blades on a secured bench, a padded bar centred on the hip crease, feet flat, shins about vertical at the top.
+- Chin slightly tucked, ribs down; stop at hip extension, not a lumbar arch.
+- Hands steady the bar; plates not cropped.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Barbell hip thrust (Contreras, Cronin and Schoenfeld, NSCA S&C Journal 2011), Barbell glute hip thrust (Human Kinetics excerpt)
+Reviewed: 21 December 2026, against ACE Understanding the Barbell Hip Thrust, Brazil et al. PLoS ONE 2021 (PMC8006986)
 Issues:
-- Man and woman, start and end: head tips back with the face up. Tuck the chin and keep the eyes forward over the knees (Human Kinetics excerpt)
-- Man, start and end: arms are folded on the chest and not holding the bar. Show both hands on the bar (Contreras et al.)
-- Woman, end: arms lie flat across the bench. Show both hands on the bar (Contreras et al.)
-Notes: Upper back on the bench, hips about 1 to 2 inches off the floor at the start, hips level with the shoulders and knees at about 90 degrees at the end. Glutes tinted.
+- Both bodies, start and end: the head looks tipped back with the chin up. Tuck the chin slightly and keep the neck in line with the spine (coach note, Contreras NSCA 2011 as listed)
+- Both bodies, end: the large plates hide the hips, so the glute tint and the hip extension cannot be checked. Show the hips and glutes clearly above the bar (ACE)
+- Both bodies, end: confirm the finish is hip extension with the torso level, not a lower back arch; it reads as level but is hard to judge under the plates (coach note)
+Notes: Shoulder blades on a bench, bar across the hip crease, feet flat, shins about vertical at the top and torso level: the position is right. Plates are not cropped.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

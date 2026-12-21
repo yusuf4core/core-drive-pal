@@ -41,71 +41,30 @@ High for cues and the 90/90 bottom. Medium for trunk and ankle ranges.
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Front knee angle, shin angle, rear knee depth and trunk lean are sagittal; camera on the working-leg side."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Front knee angle, shin angle, rear knee depth and trunk lean are sagittal; camera on the working-leg side."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "quadriceps",
-    "glutes"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      170,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral",
-    "load_fwd_cm": [
-      -5,
-      5
-    ]
-  },
-  "end": {
-    "knee": [
-      70,
-      105
-    ],
-    "hip": [
-      75,
-      115
-    ],
-    "trunk": [
-      0,
-      20
-    ],
-    "ankle": [
-      0,
-      25
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["quadriceps", "glutes"],
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "load_fwd_cm": [-5, 5]},
+  "end": {"knee": [70, 105], "hip": [75, 115], "trunk": [0, 25], "ankle": [0, 30], "spine": "neutral", "knee_other": [70, 110], "advisory": ["knee_other"]},
   "confidence": "high",
-  "coach_to_check": [
-    "end trunk [0, 20] and front ankle [0, 25]: not measured in a source",
-    "rear knee about 80 to 110 (no checker key, describe in the pose)"
-  ],
-  "sides": {
-    "leg": "l"
-  }
+  "coach_to_check": ["end trunk [0, 20] and front ankle [0, 25]: not measured in a source", "rear knee about 80 to 110 (no checker key, describe in the pose)"],
+  "sides": {"leg": "l"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 56, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - The left leg is the front leg: leg ranges are for the left.
+
+## Coach review, 21 December 2026 (page 56, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk 0 to 25, shin 0 to 30 and rear knee about 70 to 110 are descriptive.
+- A step-back marker or transition; dumbbells close to the sides; upright controlled torso, front foot flat.
+- Natural forward knee travel over the toes and variable depth are fine.
 
 ## Independent review
 

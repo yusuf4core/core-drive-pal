@@ -42,14 +42,23 @@ Medium. The body line and end point are well agreed; trunk ranges are derived fr
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
-  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [-88, -72], "spine": "neutral",
-            "elbow": [160, 180], "shoulder": [70, 100]},
-  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [-80, -58], "spine": "neutral",
-          "elbow": [60, 100], "shoulder": [20, 55]},
+  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [-88, -72], "spine": "neutral", "elbow": [160, 180], "shoulder": [55, 100], "advisory": ["shoulder", "trunk"]},
+  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [-80, -58], "spine": "neutral", "elbow": [40, 105], "shoulder": [0, 55], "advisory": ["elbow", "shoulder", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["start trunk -88 to -72", "end trunk -80 to -58", "end shoulder 20 to 55", "start shoulder 70 to 100"]
+  "coach_to_check": ["start trunk -88 to -72", "end trunk -80 to -58", "end shoulder 20 to 55", "start shoulder 70 to 100"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 17, "verdict": "VARIANT / SAFETY", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 17, VARIANT / SAFETY)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Not for launch (Yusuf, 21 December 2026): an ordinary table could tip or fail.
+- If ever kept: a rated bar or suspension trainer, never an ordinary table unless designed and tested for the load.
+- Height and foot placement allow a full arm reach and the chest towards the grip without the head in the way.
+- Advisory: start shoulder 55 to 100, end elbow 40 to 105, end shoulder 0 to 55; trunk depends on the support height.
+- Body rigid, heels down, grip secure, head neutral.
 
 ## Independent review
 

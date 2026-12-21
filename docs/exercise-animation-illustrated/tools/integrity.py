@@ -52,7 +52,7 @@ def run_checks(mdir, check):
         clip, path = fn[:-5], os.path.join(mdir, fn)
         try:
             meta, rules = check(path)
-            entry = {"status": meta.get("status", ""), "rules": rules}
+            entry = {"status": meta.get("status", ""), "rules": rules, "dropped": meta.get("dropped", [])}
         except Exception as e:  # noqa: BLE001  any crash fails the clip and the run
             traceback.print_exc()
             entry = {"status": "crashed", "rules": [crashed_rule(f"{type(e).__name__}: {e}")]}

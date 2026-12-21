@@ -46,11 +46,19 @@ Medium. Positions are consistent; trunk follows directly from the 30 to 45 degre
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
   "start": {"trunk": [42, 63], "elbow": [160, 180], "shoulder": [35, 70], "spine": "neutral"},
-  "end": {"trunk": [42, 63], "elbow": [60, 110], "shoulder": [0, 45], "spine": "neutral"},
+  "end": {"trunk": [42, 63], "elbow": [60, 115], "shoulder": [0, 45], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["end elbow 60 to 110", "end shoulder 0 to 45", "start shoulder 35 to 70 (arm vertical against a 45 to 60 degree trunk)"]
+  "coach_to_check": ["end elbow 60 to 110", "end shoulder 0 to 45", "start shoulder 35 to 70 (arm vertical against a 45 to 60 degree trunk)"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 54, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 54, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- End elbow 60 to 115, shoulder about 0 to 45 of extension, start shoulder 35 to 70 by the bench.
+- Chest stays on the incline pad, feet anchored; full reach without rounding; pull towards the ribs rather than the hips; neck neutral.
 
 ## Independent review
 

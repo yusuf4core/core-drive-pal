@@ -37,6 +37,21 @@ def no_pass_through(fr, meta):
     return out
 
 
+def rule_name(r):
+    """The name a rule built by the 3D pilot's every, key, peak, spread or planted closes over (None for others)."""
+    cells = dict(zip(r.__code__.co_freevars, (c.cell_contents for c in (r.__closure__ or ()))))
+    return cells.get("rule")
+
+
+def _swap(rules, start, new):
+    """A copy of a pilot rule list with the rule whose name starts with `start` replaced by `new` (exactly one)."""
+    hits = [i for i, r in enumerate(rules) if (rule_name(r) or "").startswith(start)]
+    assert len(hits) == 1, (start, hits)
+    out = list(rules)
+    out[hits[0]] = new
+    return out
+
+
 def rules(ck):
     every, key, peak, spread, planted, sides, slower_down = ck.every, ck.key, ck.peak, ck.spread, ck.planted, ck.sides, ck.slower_down
     J, A, META = ck.J, ck.A, ck.META
@@ -111,7 +126,10 @@ def rules(ck):
         every("Head on the bench (cm, hair included)", lambda x: X(x, "bench_head_cm"), -1.0, 1.0),
         *feet,
         every("Knees bent, feet under them", sides(lambda x, s: A(x, f"knee_{s}")), 75, 105),
-        every("Grip a little wider than the shoulders (grip width / shoulder width)", grip_ratio, 1.2, 1.6),
+        # 1.65 to 2.2 joint widths (was 1.2 to 1.6): "about 1.5 to 2 times the real shoulder breadth (acromion to
+        # acromion), not the rig's joint spacing" (coach review, 21 December 2026, page 4), the acromion breadth taken
+        # as 1.1 times the joint spacing (the factor is for the reviewer to check).
+        every("Grip 1.5 to 2 shoulder breadths (grip width / shoulder joint width, 1.1 joint widths to a breadth)", grip_ratio, 1.65, 2.2),
         closed,
         every("Bar clears the body elsewhere (cm)", lambda x: x["bar_body_cm"], -0.5, 999),
         slower_down,
@@ -504,8 +522,10 @@ def rules(ck):
         slower_down,
     ]
     R["seated-dumbbell-press"] = [
+        # 0 to 30 (was 0 to 15): "allow handle clearance up to ~30 cm" (coach review, 21 December 2026, page 21). The
+        # grip width rule below is dropped by the spec ("remove bottom absolute grip width").
         key("Dumbbells start at shoulder level (cm the handles sit above the shoulder joints)", "bottom",
-            lambda x: (x["bar"][2] - mid(x, "shoulder")[2]) * 100, 0, 15),
+            lambda x: (x["bar"][2] - mid(x, "shoulder")[2]) * 100, 0, 30),
         key("Lockout over the shoulder joints (cm)", "top", lambda x: (x["bar"][1] - sh_y(x)) * 100, -5, 5),
         key("Elbows straight at lockout", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 10),
         key("Forearms upright at the bottom (° from vertical)", "bottom", forearm_vertical, 0, 25),
@@ -738,7 +758,10 @@ def rules(ck):
         key("Knees near a right angle at the bottom: knee", "bottom", sides(knee), 80, 115),
         key("Knees not locked at the top: knee", "top", sides(knee), 5, 20),
         key("Knees no more than a little past the toes at the bottom (cm)", "bottom", lambda x: X(x, "knee_past_toe_cm"), -99, 5),
-        every("Knees track over the feet, not caving in (cm outside the ankles)", lambda x: X(x, "knee_track_cm"), -2, 99),
+        # Only while the knees are bent 30 or more (coach review, 21 December 2026, page 33: tracking "only in the
+        # flexed phase, as squat").
+        every("Knees track over the feet, not caving in, while bent 30° or more (cm outside the ankles)",
+              lambda x: X(x, "knee_track_cm") if min(knee(x, "l"), knee(x, "r")) >= 30 else 0.0, -2, 99),
         every("Heels stay on the plate (cm gap)", lambda x: X(x, "heel_plate_cm"), -0.8, 1.0),
         every("Hands closed on the handles (cm gap, palm and fingers)", lambda x: X(x, "hand_handle_cm"), -0.8, 1.0),
         *feet,
@@ -749,8 +772,9 @@ def rules(ck):
         key("Arms nearly straight at the start: elbow", "reach", sides(lambda x, s: A(x, f"elbow_{s}")), 0, 25),
         key("Hands finish at the height of the nose (cm above it)", "squeeze", lambda x: X(x, "hand_nose_z_cm"), -8, 8),
         key("Shoulders turned out: hands above the elbows at the end (cm)", "squeeze", lambda x: X(x, "hand_over_elbow_cm"), 5, 999),
+        # -15 to 5 (was -15 to 0): "elbows out near shoulder level" (coach review, 21 December 2026, page 9).
         key("Elbows out and a little below the shoulders at the end (cm above the shoulder joints)", "squeeze",
-            lambda x: X(x, "elbow_shoulder_cm"), -15, 0),
+            lambda x: X(x, "elbow_shoulder_cm"), -15, 5),
         key("Ends pulled apart: hands beside the face (cm apart)", "squeeze",
             lambda x: abs(J(x, "hand_l")[0] - J(x, "hand_r")[0]) * 100, 22, 60),
         every("Hands and forearms clear of the head (cm)", lambda x: X(x, "arm_head_cm"), 0.5, 999),
@@ -922,7 +946,9 @@ def rules(ck):
         slower_down,
     ]
     R["split-squat"] = [
-        key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 12),
+        # 1 to 18 (was 1 to 12), a warning only (spec "frame_warnings"): "allow rear knee clearance up to ~18 cm or
+        # higher ... not mandatory near floor" (coach review, 21 December 2026, page 20).
+        key("Back knee just off the floor at the bottom (cm)", "bottom", lambda x: X(x, "rear_knee_cm"), 1, 18),
         peak("Front knee well bent at the bottom", lambda x: A(x, "knee_l"), 100, 135),
         key("Front leg nearly straight at the top: knee", "top", lambda x: A(x, "knee_l"), 0, 15),
         every("Body upright, a slight forward lean at most", lambda x: A(x, "trunk"), -2, 20),
@@ -1141,7 +1167,7 @@ def rules(ck):
         every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
         every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
         key("Shins upright at the top (° from vertical)", "top",
-            sides(lambda x, s: from_vertical(sub(J(x, f"knee_{s}"), J(x, f"ankle_{s}")))), 0, 10),
+            sides(lambda x, s: from_vertical(sub(J(x, f"knee_{s}"), J(x, f"ankle_{s}")))), 0, 15),  # was 0 to 10: "allowing about ±15°" (coach review, 21 December 2026, page 10)
         # No knee angle rule. The first draft copied the hip thrust's "knees near a right angle at the top", which cannot
         # hold with the shoulders on the floor: the line from shoulders to knees slopes about 30 degrees, so upright shins
         # put the knees about 30 degrees past a right angle. No source gives a knee angle for this exercise.
@@ -1164,7 +1190,7 @@ def rules(ck):
         every("Upper back stays on the floor (cm gap)", lambda x: X(x, "back_floor_cm"), -0.8, 1.5),
         every("Head stays on the floor (cm gap, hair included)", lambda x: X(x, "head_floor_cm"), -1.0, 1.0),
         key("Working shin upright at the top (° from vertical)", "top",
-            lambda x: from_vertical(sub(J(x, "knee_r"), J(x, "ankle_r"))), 0, 10),
+            lambda x: from_vertical(sub(J(x, "knee_r"), J(x, "ankle_r"))), 0, 15),  # was 0 to 10 (coach review, 21 December 2026, page 19)
         every("Working foot towards the middle (ankle from the midline / shoulder joint width)",
               lambda x: abs(J(x, "ankle_r")[0]) / META["shoulder_x"], 0.0, 0.4),
         moved("Working foot planted: ankle and ball drift (cm)", ["ankle_r", "ball_r"], 0.2),
@@ -1383,7 +1409,11 @@ def rules(ck):
     # on the heels; lower with control to about 90 degrees at the elbows, upper arms about parallel, elbows straight
     # back, shoulder blades down (no shrug), torso upright; press up without locking the elbows.
     R["bench-dip"] = [
-        key("Elbows about 90 degrees at the bottom", "bottom", sides(lambda x, s: A(x, f"elbow_{s}")), 80, 100),
+        # Flexion 55 to 100, inside 80 to 125 (was flexion 80 to 100): "elbows bending back to ~90 or less depth as comfortable" (coach review,
+        # 21 December 2026, page 27). The upper-arms-parallel rule below is dropped by the spec (shoulder extension
+        # limited to about 45 to 60).
+        key("Elbows about 90 degrees at the bottom (flexion; 55 to 100 is 80 to 125 inside)", "bottom",
+            sides(lambda x, s: A(x, f"elbow_{s}")), 55, 100),
         key("Upper arms about parallel at the bottom, elbows not above the shoulders (° below level)", "bottom",
             lambda x: X(x, "upper_arm_below_deg"), -5, 25),
         key("Arms straight at the top, elbows not locked", "top", sides(lambda x, s: A(x, f"elbow_{s}")), 3, 15),
@@ -1395,7 +1425,9 @@ def rules(ck):
         every("Hands flat on the bench (cm, palms off the pad)", lambda x: X(x, "hands_pad_cm"), -0.5, 1.0),
         every("Heels on the floor (cm)", lambda x: X(x, "heels_floor_cm"), -0.5, 1.0),
         every("Hips clear of the floor (cm)", lambda x: X(x, "seat_floor_cm"), 3, 999),
-        every("Legs out in front, knees nearly straight", sides(lambda x, s: A(x, f"knee_{s}")), 5, 45),
+        # Bent-knee version (Yusuf, 21 December 2026; coach review page 27: "feet flat, knees about 80 to 120"): knee
+        # flexion 60 to 100, that is 80 to 120 inside. Was "Legs out in front, knees nearly straight" (5 to 45).
+        every("Knees bent, feet flat: knee flexion (80 to 120 inside)", sides(lambda x, s: A(x, f"knee_{s}")), 60, 100),
         every("Head in line with the spine (° between head and trunk)", neck, 0, 25),
         *feet,
         slower_down,
@@ -1508,4 +1540,14 @@ def rules(ck):
         closed,
         slower_down,
     ]
+
+    # Coach review, 21 December 2026 (4Core_Exercise_Form_Review.pdf), on the 3D pilot's rules:
+    # back squat (page 5): knee tracking only once the knees are bent 30 or more (a warning, by the spec);
+    # Romanian deadlift (page 6): knee change up to 20 as a warning threshold (was 12; a warning, by the spec).
+    pilot = ck.RULES
+    track = every("Knees track over the toes while they are bent 30° or more (° between knee line and foot line, seen from above)",
+                  sides(lambda x, s: A(x, f"knee_track_{s}") if A(x, f"knee_{s}") >= 30 else 0.0), 0, 12)
+    R["back-squat"] = _swap(pilot["back-squat"], "Knees track over the toes", track)
+    R["romanian-deadlift"] = _swap(pilot["romanian-deadlift"], "Knee angle changes little",
+                                   ck.spread("Knee angle changes little (no squatting the weight)", sides(lambda x, s: A(x, f"knee_{s}")), 20))
     return R

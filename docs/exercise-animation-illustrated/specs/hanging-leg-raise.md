@@ -46,23 +46,37 @@ Medium: end height and straight legs are sourced; trunk tilt and lumbar flexion 
   "middle": false,
   "muscles": ["abdominals", "hip flexors", "obliques"],
   "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [-10, 10], "elbow": [170, 180], "shoulder": [165, 180], "spine": "neutral"},
-  "end": {"knee": [160, 180], "hip": [60, 100], "trunk": [-35, 5], "elbow": [165, 180], "shoulder": [145, 180], "spine": "flexed"},
+  "end": {"knee": [160, 180], "hip": [60, 100], "trunk": [-35, 5], "elbow": [165, 180], "shoulder": [145, 180], "spine": "flexed", "advisory": ["hip", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["end trunk -35 to 5 (backward tilt under the bar, not sourced)", "hip lower bound 60 (above horizontal allowed, short of toes-to-bar)"]
+  "coach_to_check": ["end trunk -35 to 5 (backward tilt under the bar, not sourced)", "hip lower bound 60 (above horizontal allowed, short of toes-to-bar)"],
+  "symmetry_tol": {"ankle": 10},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 32, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 32, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Allow 10 degrees between the ankles, or relaxed feet; toes-to-bar is not required.
+- End hip 60 to 100 and lean -35 to +5 are descriptive; regress if swinging.
+- Show a controlled posterior pelvic tilt (not only hip flexion), arms overhead, feet off the floor.
+- Change the camera to show the hands, shoulders and legs.
+
+View asked for, not added yet (for Yusuf to decide): a camera that shows the hands, shoulders and legs.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: FAIL
-Reviewed: 2026-12-18, against StrengthLog: Hanging Leg Raise; PureGym: Hanging Knee Raises
+Reviewed: 21 December 2026, against StrengthLog Hanging Leg Raise, PureGym Hanging Knee Raises
 Issues:
-- Both bodies, start: feet are on the floor, so it is a stand under the bar, not a hang. Feet should be clear of the floor, arms straight, shoulders pulled slightly down (StrengthLog, PureGym).
-- Both bodies, both stills: the upright post cuts through the torso and head, and the grip cannot be seen. Show the bar clearly with an overhand grip about shoulder width (PureGym).
-- Both bodies, end: legs are straight and about horizontal, which is right, but the abdominal tint is tiny. Show the abs clearly (StrengthLog).
-Notes: Hip flexion at the top and the still torso are fine. The set-up needs redrawing so it reads as a hanging lift.
+- Both bodies, start and end: a tall grey post runs through the middle of the body and hides the torso, so no pull-up bar, hands or grip can be seen. Change the camera to show the hands on a bar, shoulders and legs (coach note, PureGym)
+- Both bodies, start: the feet sit at the base of the post and look to be on the floor. They must be clearly off the floor in a dead hang with the shoulders down (PureGym, StrengthLog)
+- Both bodies, end: the legs lift to about horizontal, which is right, but the pelvic tuck (posterior tilt) cannot be seen behind the post (coach note, Healthline as listed)
+- Both bodies, start and end: the abs tint is partly hidden by the post
+Notes: The straight-leg raise to parallel is the right movement, but as drawn it reads as someone standing in front of a pole. Not ready for members.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

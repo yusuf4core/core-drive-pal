@@ -40,85 +40,29 @@ Medium. Trunk at liftoff, lockout and bar position are sourced. Start knee, hip 
 
 ```pose-rules
 {
-  "camera": {
-    "view": "front three-quarter",
-    "azimuth": 50,
-    "elevation": 10,
-    "why": "From the pure side the near plates covered about a quarter of the figure (the visibility check allows 15). Turned 40 degrees, as for the trap bar."
-  },
+  "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 10, "why": "From the pure side the near plates covered about a quarter of the figure (the visibility check allows 15). Turned 40 degrees, as for the trap bar."},
   "symmetric": true,
   "middle": false,
-  "muscles": [
-    "glutes",
-    "hamstrings",
-    "quadriceps",
-    "upper back",
-    "forearms"
-  ],
-  "start": {
-    "knee": [
-      95,
-      135
-    ],
-    "hip": [
-      45,
-      85
-    ],
-    "trunk": [
-      50,
-      75
-    ],
-    "ankle": [
-      5,
-      25
-    ],
-    "elbow": [
-      170,
-      180
-    ],
-    "spine": "neutral",
-    "load_fwd_cm": [
-      -3,
-      6
-    ]
-  },
-  "end": {
-    "standing": true,
-    "knee": [
-      170,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "elbow": [
-      170,
-      180
-    ],
-    "spine": "neutral",
-    "load_fwd_cm": [
-      -5,
-      5
-    ]
-  },
+  "muscles": ["glutes", "hamstrings", "quadriceps", "upper back", "forearms"],
+  "start": {"knee": [90, 140], "hip": [40, 90], "trunk": [45, 80], "ankle": [5, 30], "elbow": [170, 180], "spine": "neutral", "load_fwd_cm": [-3, 6]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [170, 180], "spine": "neutral", "load_fwd_cm": [-5, 5]},
   "confidence": "medium",
-  "coach_to_check": [
-    "start knee range 95 to 135",
-    "start hip range 45 to 85",
-    "start ankle (shin) range",
-    "start load_fwd_cm (bar over mid-foot, shins near the bar)"
-  ]
+  "coach_to_check": ["start knee range 95 to 135", "start hip range 45 to 85", "start ankle (shin) range", "start load_fwd_cm (bar over mid-foot, shins near the bar)"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 24, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - Camera turned to a front three-quarter (visibility check: plates covered 24% of the figure).
+
+## Coach review, 21 December 2026 (page 24, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start knee about 90 to 140, hip 40 to 90, trunk 45 to 80 and shin 5 to 30 as broad pose windows; no exact angles across bodies.
+- Bar over the midfoot at the start, shins near the bar, hips between knee and shoulder height; neutral braced spine, straight arms.
+- Bar at the thighs at lockout; bring the man's bar closer without passing through; no leaning back.
 
 ## Independent review
 

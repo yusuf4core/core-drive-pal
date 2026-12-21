@@ -45,80 +45,30 @@ Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo pro
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."},
   "symmetric": true,
   "middle": false,
-  "muscles": [
-    "triceps"
-  ],
-  "start": {
-    "knee": [
-      160,
-      180
-    ],
-    "hip": [
-      155,
-      180
-    ],
-    "trunk": [
-      0,
-      20
-    ],
-    "spine": "neutral",
-    "elbow": [
-      60,
-      100
-    ],
-    "shoulder": [
-      150,
-      180
-    ]
-  },
-  "end": {
-    "knee": [
-      160,
-      180
-    ],
-    "hip": [
-      155,
-      180
-    ],
-    "trunk": [
-      0,
-      20
-    ],
-    "spine": "neutral",
-    "elbow": [
-      165,
-      180
-    ],
-    "shoulder": [
-      150,
-      180
-    ]
-  },
+  "muscles": ["triceps"],
+  "start": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "spine": "neutral", "elbow": [50, 100], "shoulder": [150, 180]},
+  "end": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "spine": "neutral", "elbow": [165, 180], "shoulder": [150, 180]},
   "confidence": "medium",
-  "coach_to_check": [
-    "trunk lean 0 to 20 (cable version, single source)",
-    "start elbow lower limit 60",
-    "hip 155 to 180 with the slight hinge",
-    "shoulder 150 to 180"
-  ],
-  "frames": {
-    "start": 66,
-    "end": 0
-  }
+  "coach_to_check": ["trunk lean 0 to 20 (cable version, single source)", "start elbow lower limit 60", "hip 155 to 180 with the slight hinge", "shoulder 150 to 180"],
+  "frames": {"start": 66, "end": 0},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 40, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - The clip starts at the lockout; the spec's start (elbows bent) is the clip's end hold, so the two stills are swapped.
+
+## Coach review, 21 December 2026 (page 40, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start elbow about 50 to 100, shoulder 150 to 180, hip 155 to 180, trunk 0 to 20; a slight stagger if the cable pull needs it.
+- Rope from a low pulley behind, elbows near the head, arms extend without the ribs flaring; rope never through the head.
+- Keep the pulley fixed and visible.
 
 ## Independent review
 

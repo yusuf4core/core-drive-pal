@@ -39,67 +39,31 @@ High for posture, elbow bend and depth (ACE, PMC, Sussex agree). Medium for the 
 
 ```pose-rules
 {
-  "camera": {
-    "view": "from the feet, raised",
-    "azimuth": 0,
-    "elevation": 35,
-    "why": "Both arms open to the sides in view. From the spec's raised side camera the far arm projected up and the near one below the bench: the independent review read it as one arm up and one hanging (FAIL)."
-  },
+  "camera": {"view": "from the feet, raised", "azimuth": 0, "elevation": 35, "why": "Both arms open to the sides in view. From the spec's raised side camera the far arm projected up and the near one below the bench: the independent review read it as one arm up and one hanging (FAIL)."},
   "symmetric": true,
   "middle": false,
-  "muscles": [
-    "pectorals",
-    "anterior deltoid"
-  ],
-  "start": {
-    "trunk": [
-      -95,
-      -85
-    ],
-    "knee": [
-      70,
-      110
-    ],
-    "elbow": [
-      150,
-      175
-    ],
-    "shoulder": [
-      75,
-      100
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "trunk": [
-      -95,
-      -85
-    ],
-    "knee": [
-      70,
-      110
-    ],
-    "elbow": [
-      140,
-      165
-    ],
-    "shoulder": [
-      60,
-      100
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["pectorals", "anterior deltoid"],
+  "start": {"trunk": [-95, -85], "knee": [70, 110], "elbow": [145, 175], "shoulder": [75, 100], "spine": "neutral"},
+  "end": {"trunk": [-95, -85], "knee": [70, 110], "elbow": [145, 175], "shoulder": [60, 100], "spine": "neutral"},
   "confidence": "high",
-  "coach_to_check": [
-    "shoulder angle is about 90 in both frames: the checker needs another test (arms vertical versus out to the sides, dumbbells level with the chest) to tell start from end",
-    "start elbow [150, 175]: 'slight bend', not measured"
-  ]
+  "coach_to_check": ["shoulder angle is about 90 in both frames: the checker needs another test (arms vertical versus out to the sides, dumbbells level with the chest) to tell start from end", "start elbow [150, 175]: 'slight bend', not measured"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 62, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - Camera moved to the feet end, raised 35 degrees, after the independent review (FAIL).
+
+## Coach review, 21 December 2026 (page 62, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbow 145 to 175 and fixed; start with the arms vertical over the chest.
+- End: arms out in controlled horizontal abduction, the weights about chest height or slightly above; shoulder comfort limits depth.
+- Check the angle against the torso and the horizontal from above or the front and from the side; no pressing by bending the elbows.
+
+View asked for, not added yet (for Yusuf to decide): front or overhead and side views for the angle to the torso and the horizontal.
 
 ## Independent review
 

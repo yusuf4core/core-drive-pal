@@ -45,14 +45,23 @@ Medium. Knee bend and depth are well sourced; the trunk and hip angles at the bo
   "symmetric": true,
   "middle": false,
   "muscles": ["hamstrings", "glutes"],
-  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "load_fwd_cm": [-5, 5]},
-  "end": {"knee": [145, 170], "hip": [70, 115], "trunk": [55, 85], "ankle": [0, 12], "spine": "neutral",
-          "load_fwd_cm": [-5, 8]},
+  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "load_fwd_cm": [-5, 5]},
+  "end": {"knee": [145, 170], "hip": [70, 115], "trunk": [55, 85], "ankle": [0, 12], "spine": "neutral", "load_fwd_cm": [-5, 8]},
   "confidence": "medium",
-  "coach_to_check": ["end trunk 55 to 85", "end hip 70 to 115", "end ankle 0 to 12", "start knee lower bound 165 (soft knees)"]
+  "coach_to_check": ["end trunk 55 to 85", "end hip 70 to 115", "end ankle 0 to 12", "start knee lower bound 165 (soft knees)"],
+  "frame_warnings": ["Knee angle changes little"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 6, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 6, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Soft knees set early and held fairly steady; up to 20 degrees of knee change is a warning threshold.
+- End trunk 55 to 85, hip 70 to 115, shin 0 to 12 (or slightly back) and top knee 165 to 180.
+- Bar almost brushing the thighs and shins, arms straight, pelvis moving back; stop at hamstring tension, before the lower back rounds.
+- Move the man's start bar slightly back only if nothing passes through the mesh.
 
 ## Independent review
 

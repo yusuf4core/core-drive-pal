@@ -49,12 +49,23 @@ Medium: grip, touch point and muscles are well sourced; bottom elbow and shoulde
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps", "pectorals", "anterior deltoid"],
-  "start": {"knee": [60, 110], "trunk": [-95, -82], "elbow": [165, 180], "shoulder": [75, 100], "spine": "neutral"},
-  "end": {"knee": [60, 110], "trunk": [-95, -82], "elbow": [55, 90], "shoulder": [20, 60], "spine": "neutral"},
+  "start": {"knee": [60, 110], "trunk": [-95, -82], "elbow": [165, 180], "shoulder": [75, 100], "spine": "neutral", "advisory": ["knee", "trunk"]},
+  "end": {"knee": [60, 110], "trunk": [-95, -82], "elbow": [50, 105], "shoulder": [20, 60], "spine": "neutral", "advisory": ["knee", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["bottom elbow 55 to 90 and shoulder 20 to 60 (no source measures them)", "knee 60 to 110 with feet flat", "trunk range allows a slight arch only"]
+  "coach_to_check": ["bottom elbow 55 to 90 and shoulder 20 to 60 (no source measures them)", "knee 60 to 110 with feet flat", "trunk range allows a slight arch only"],
+  "frame_warnings": ["Touch point from the shoulder joints"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 28, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 28, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Grip about shoulder width (about 0.95 to 1.2 times the acromial breadth, an art guide).
+- Wrists stacked over the elbows, bar to the lower chest as comfortable, elbows fairly tucked.
+- Elbow 50 to 105 if the wrist stack and shoulder comfort hold; avoid extreme narrowness.
+- No forced 27 cm touch point towards the feet; knee 60 to 110 and trunk -95 to -82 are descriptive. Plates must not hide the grip.
 
 ## Independent review
 

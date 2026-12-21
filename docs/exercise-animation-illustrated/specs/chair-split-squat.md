@@ -49,62 +49,17 @@ High for the end front hip, trunk and shank (measured in PMC12408075) and for se
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Depth, front knee and hip, shin and trunk angles and the rear foot on the chair read from the side."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Depth, front knee and hip, shin and trunk angles and the rear foot on the chair read from the side."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "quadriceps",
-    "glutes"
-  ],
-  "start": {
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      165,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "knee": [
-      60,
-      100
-    ],
-    "hip": [
-      75,
-      110
-    ],
-    "trunk": [
-      0,
-      25
-    ],
-    "ankle": [
-      15,
-      40
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["quadriceps", "glutes"],
+  "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [-5, 5], "spine": "neutral"},
+  "end": {"knee": [60, 105], "hip": [70, 115], "trunk": [0, 30], "ankle": [15, 40], "spine": "neutral"},
   "confidence": "high",
-  "coach_to_check": [
-    "knee, hip and ankle are the front leg",
-    "end front knee 60 to 100 (derived)",
-    "rear knee about 60 to 100 just above the floor",
-    "start front hip 165 to 180 with the rear foot raised"
-  ],
-  "sides": {
-    "leg": "l"
-  }
+  "coach_to_check": ["knee, hip and ankle are the front leg", "end front knee 60 to 100 (derived)", "rear knee about 60 to 100 just above the floor", "start front hip 165 to 180 with the rear foot raised"],
+  "sides": {"leg": "l"},
+  "frame_dropped": ["Back knee just off the floor"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 25, "verdict": "VARIANT / SAFETY", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -112,14 +67,23 @@ High for the end front hip, trunk and shank (measured in PMC12408075) and for se
 
 - The left leg is the front leg: leg ranges are for the left.
 
+## Coach review, 21 December 2026 (page 25, VARIANT / SAFETY)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- A stable bench, not a chair (Yusuf, 21 December 2026); rear foot fully supported.
+- Front knee about 60 to 105, hip about 70 to 115, lean 0 to 30; front joints only are checked.
+- Rear knee clearance up to about 18 cm or more if stable; no forced floor depth.
+- Front heel planted, knee tracks the toes.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: PASS
-Reviewed: 2026-12-18, against NASM Bulgarian Split Squat; ACE Bulgarian Split Squat
+Reviewed: 21 December 2026, against NASM Bulgarian Split Squat, PMC12382192 (BSS trunk position, 2025)
 Issues: none
-Notes: Rear foot on a chair seat, torso upright, front thigh about parallel and shin near vertical at the end. Quads and glutes tinted. Start is a stand with the rear knee bent, which is acceptable.
+Notes: A stable bench (not a chair), rear foot supported, torso upright, front heel planted and knee over the toes, front thigh near parallel, rear knee clear of the floor. Quads and glutes tinted. Rear foot sits near the bench end, so keep it fully on the pad if redrawn.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

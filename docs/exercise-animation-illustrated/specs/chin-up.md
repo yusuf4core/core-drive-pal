@@ -45,11 +45,19 @@ Medium for positions, low for angle numbers. Positions agree across sources; all
   "middle": false,
   "muscles": ["lats", "biceps", "upper back"],
   "start": {"elbow": [165, 180], "shoulder": [160, 180], "hip": [160, 180], "knee": [160, 180], "trunk": [-10, 10], "spine": "neutral"},
-  "end": {"elbow": [25, 75], "shoulder": [5, 55], "hip": [150, 180], "knee": [150, 180], "trunk": [-20, 5], "spine": "neutral"},
+  "end": {"elbow": [25, 85], "shoulder": [5, 60], "hip": [150, 180], "knee": [150, 180], "trunk": [-20, 5], "spine": "neutral"},
   "confidence": "low",
-  "coach_to_check": ["all angle ranges (no measured kinematics sourced)", "end shoulder range (upper arm alongside the trunk, elbows forward)", "end trunk lean back limit of 20"]
+  "coach_to_check": ["all angle ranges (no measured kinematics sourced)", "end shoulder range (upper arm alongside the trunk, elbows forward)", "end trunk lean back limit of 20"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 69, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 69, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Bottom elbow 165 to 180, top about 25 to 85, shoulder 5 to 60; torso lean up to 20 if controlled.
+- A clear supinated shoulder-width grip, chin over the bar without neck extension, shoulders move naturally, no swing, feet off the floor.
 
 ## Independent review
 

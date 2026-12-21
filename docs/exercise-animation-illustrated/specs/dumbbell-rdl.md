@@ -47,14 +47,21 @@ Medium. Start and end shapes are well sourced. Exact trunk and hip ranges are de
   "symmetric": true,
   "middle": false,
   "muscles": ["hamstrings", "glutes"],
-  "start": {"standing": true, "knee": [160, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "load_fwd_cm": [-5, 10]},
-  "end": {"knee": [145, 172], "hip": [60, 110], "trunk": [50, 85], "ankle": [-5, 15], "spine": "neutral",
-          "load_fwd_cm": [-5, 10]},
+  "start": {"standing": true, "knee": [160, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "load_fwd_cm": [-5, 10], "advisory": ["load_fwd_cm"]},
+  "end": {"knee": [145, 172], "hip": [60, 115], "trunk": [50, 85], "ankle": [-5, 15], "spine": "neutral", "load_fwd_cm": [-5, 10], "advisory": ["load_fwd_cm"]},
   "confidence": "medium",
-  "coach_to_check": ["end trunk 50 to 85", "end hip 60 to 110", "start knee lower bound 160 (soft knees)", "load_fwd_cm ranges"]
+  "coach_to_check": ["end trunk 50 to 85", "end hip 60 to 110", "start knee lower bound 160 (soft knees)", "load_fwd_cm ranges"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 36, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 36, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk about 50 to 85, hip 60 to 115, top knee 160 to 180; knee change modest.
+- Load close to the thighs and shins, depth by hamstring tension, neutral neck and spine.
+- The dumbbells alone need not be over the foot: balance is the combined mass.
 
 ## Independent review
 

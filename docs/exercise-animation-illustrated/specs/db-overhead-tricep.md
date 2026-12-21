@@ -43,12 +43,21 @@ High for posture and arm position (ACE plus two others). Medium for the end elbo
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [160, 180], "load_fwd_cm": [-8, 8]},
-  "end": {"knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [55, 95], "shoulder": [150, 180], "load_fwd_cm": [-25, 0]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [160, 180], "load_fwd_cm": [-8, 8], "advisory": ["load_fwd_cm"]},
+  "end": {"knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [55, 100], "shoulder": [150, 180], "load_fwd_cm": [-25, 0], "advisory": ["load_fwd_cm"]},
   "confidence": "high",
-  "coach_to_check": ["end elbow lower bound 55: ACE says about 90, deeper accepted from overhead-training practice", "end load_fwd_cm [-25, 0]: dumbbell behind the head, not measured in a source"]
+  "coach_to_check": ["end elbow lower bound 55: ACE says about 90, deeper accepted from overhead-training practice", "end load_fwd_cm [-25, 0]: dumbbell behind the head, not measured in a source"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 48, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 48, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbow about 55 to 100 when bent, stable overhead upper arms (150 to 180), neutral wrists and ribs, no forced depth.
+- Both hands cup one dumbbell securely, clear of the back of the skull.
+- Load over the midfoot in cm is not a strict rule: judge overall balance.
 
 ## Independent review
 

@@ -42,11 +42,24 @@ Medium. Positions are well sourced; joint angles at the top were not reported nu
   "middle": false,
   "muscles": ["lats", "upper back", "biceps"],
   "start": {"elbow": [165, 180], "shoulder": [160, 180], "trunk": [-10, 10], "hip": [160, 180], "spine": "neutral"},
-  "end": {"elbow": [40, 90], "shoulder": [15, 60], "trunk": [-25, 5], "hip": [150, 180], "spine": "neutral"},
+  "end": {"elbow": [25, 90], "shoulder": [10, 65], "trunk": [-25, 5], "hip": [150, 180], "spine": "neutral", "advisory": ["elbow", "shoulder"]},
   "confidence": "medium",
-  "coach_to_check": ["end elbow [40, 90] and shoulder [15, 60]: not given as numbers in the studies opened", "end trunk [-25, 5]: a slight lean back is normal, not measured", "hip ranges assume straight legs; crossed bent knees are also acceptable"]
+  "coach_to_check": ["end elbow [40, 90] and shoulder [15, 60]: not given as numbers in the studies opened", "end trunk [-25, 5]: a slight lean back is normal, not measured", "hip ranges assume straight legs; crossed bent knees are also acceptable"],
+  "symmetry_advisory": ["start"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 29, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 29, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- A standard bodyweight pull-up, or a belt with a visible, secure weight.
+- Controlled overhand hang, then the chin just above the bar, head neutral, elbows down rather than curling the wrists.
+- Elbow about 25 to 90 and shoulder about 10 to 65 are advisory; test the grip and clearance before accepting 18.
+- Mild lean -25 to +5; straight or bent legs. Fix the rig's symmetry and recheck from the front; no 5 degree rule near straight elbows.
+
+View asked for, not added yet (for Yusuf to decide): front view to recheck symmetry.
 
 ## Independent review
 

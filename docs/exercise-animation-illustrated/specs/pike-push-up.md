@@ -48,23 +48,34 @@ Medium: technique cues agree across sources, but no source gives measured joint 
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],
-  "start": {"knee": [165, 180], "hip": [60, 110], "trunk": [115, 155], "elbow": [165, 180], "shoulder": [150, 180], "spine": "neutral"},
-  "end": {"knee": [165, 180], "hip": [55, 110], "trunk": [125, 165], "elbow": [70, 100], "shoulder": [110, 160], "spine": "neutral"},
+  "start": {"knee": [165, 180], "hip": [60, 110], "trunk": [115, 155], "elbow": [165, 180], "shoulder": [110, 180], "spine": "neutral", "advisory": ["hip", "shoulder"]},
+  "end": {"knee": [165, 180], "hip": [55, 110], "trunk": [125, 165], "elbow": [70, 105], "shoulder": [110, 180], "spine": "neutral", "advisory": ["hip", "shoulder"]},
   "confidence": "medium",
-  "coach_to_check": ["all angle ranges: sources give only cues (inverted V, head nearly to floor, elbows 45 degrees from body)", "trunk and shoulder values at the bottom", "hip range 55 to 110"]
+  "coach_to_check": ["all angle ranges: sources give only cues (inverted V, head nearly to floor, elbows 45 degrees from body)", "trunk and shoulder values at the bottom", "hip range 55 to 110"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 44, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 44, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Feet closer (or hands or feet raised) so the hips stack more over the shoulders, a high inverted V.
+- The head travels forward and down between or just ahead of the hands, never loaded on the crown.
+- Forearms near vertical at the bottom, elbows about 30 to 60 degrees out, about 70 to 105 inside.
+- Hip 55 to 110 and shoulder 110 to 180 are geometry only; stop short of the floor as needed.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against NASM Pike Push-Up (Exercise Library), Hinge Health how to do a pike push-up
+Reviewed: 21 December 2026, against Pike Push-Up (NASM Exercise Library), How to do a pike push-up (Hinge Health)
 Issues:
-- Both bodies, start still: the upper back looks rounded and the head is tucked hard into the chest. Show a flat back with the head neutral between the arms, in a clean inverted V (NASM Pike Push-Up, Hinge Health)
-- Both bodies, end still: head and forearms overlap in a lump, so the elbow bend is hard to read. Head should lower between the hands, nearly touching the floor, elbows bent and visible (NASM Pike Push-Up)
-Notes: Hips high, legs straight and hands on the floor are correct, and the shoulder tint is right. The exercise is recognisable.
+- Man, end: head sits behind the line of the hands, over the elbows; it should travel forward and down between or just ahead of the hands (coach note, Hinge Health)
+- Man, end: the head and neck look tucked into the chest with the crown close to the floor; keep the head neutral and stop short of the floor (NASM)
+- Both, end: elbows are hidden by the head and arms, so the 45 degree elbow angle cannot be checked (NASM)
+Notes: High inverted V is kept in both stills, hips stay up, legs straight, woman's end reads well. Start still is correct.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -47,23 +47,34 @@ Medium for posture, low for the end elbow number (coach to check).
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],
-  "start": {"knee": [70, 110], "trunk": [-95, -85], "elbow": [165, 180], "shoulder": [80, 105], "spine": "neutral"},
-  "end": {"knee": [70, 110], "trunk": [-95, -85], "elbow": [35, 75], "shoulder": [80, 115], "spine": "neutral"},
+  "start": {"knee": [70, 110], "trunk": [-95, -85], "elbow": [165, 180], "shoulder": [80, 105], "spine": "neutral", "advisory": ["knee"]},
+  "end": {"knee": [70, 110], "trunk": [-95, -85], "elbow": [35, 90], "shoulder": [80, 115], "spine": "neutral", "advisory": ["knee"]},
   "confidence": "medium",
-  "coach_to_check": ["end elbow 35 to 75", "shoulder ranges", "knee 70 to 110"]
+  "coach_to_check": ["end elbow 35 to 75", "shoulder ranges", "knee 70 to 110"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 67, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 67, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Lighter, smaller plates or a clearly visible EZ bar.
+- Lower the bar behind the forehead or crown with safe clearance; upper arms fairly fixed or slightly tilted back; wrists neutral.
+- Bottom elbow about 35 to 90, shoulder about 80 to 115; knee about 70 to 110 is geometry.
+- Head on the bench, the bar never touching it; a controlled setup.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against ACE Exercise Library Lying Barbell Triceps Extensions; StrengthLog Lying Triceps Extension
+Reviewed: 21 December 2026, against Lying Barbell Triceps Extensions (ACE Exercise Library), Lying Triceps Extension (StrengthLog)
 Issues:
-- Both, start: the bar is over the shoulders and upper chest; ACE puts it directly above the face (ACE Lying Barbell Triceps Extensions)
-- Both, end: the bar sits behind the head with elbows bent and upper arms near vertical, which matches the sources. The bar is viewed end on so grip width cannot be judged (StrengthLog, ACE)
-Notes: Right exercise with triceps tinted. Feet flat on the floor, bench supports the back.
+- Both, end: full-size plates sit over the head and hide it, so clearance cannot be seen; coach asked for smaller plates or a clear EZ bar and a bar that never touches the head (coach note, ACE)
+- Both, start and end: plates are large and the bar looks like a straight barbell, not the light EZ bar or smaller plates the coach asked for (coach note, StrengthLog)
+- Man, start: bar sits over the upper chest rather than over the face or eyes; move it slightly towards the head (ACE)
+Notes: Upper arms stay near vertical, elbows bend to about 50 to 60 degrees at the bottom, wrists neutral, feet flat, triceps tinted. Position is correct, the props need tidying.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -36,70 +36,16 @@ Medium to high. The knee and trunk values come from a study; hip angle is inferr
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Shows the hip hinge, flat back, soft stance knee and the free leg in line with the trunk."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows the hip hinge, flat back, soft stance knee and the free leg in line with the trunk."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "hamstrings",
-    "glutes"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral",
-    "load_fwd_cm": [
-      -5,
-      10
-    ]
-  },
-  "end": {
-    "knee": [
-      145,
-      170
-    ],
-    "hip": [
-      80,
-      115
-    ],
-    "trunk": [
-      60,
-      95
-    ],
-    "shoulder": [
-      70,
-      105
-    ],
-    "spine": "neutral",
-    "load_fwd_cm": [
-      -5,
-      15
-    ]
-  },
+  "muscles": ["hamstrings", "glutes"],
+  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "load_fwd_cm": [-5, 10], "advisory": ["load_fwd_cm"]},
+  "end": {"knee": [145, 175], "hip": [70, 120], "trunk": [60, 95], "shoulder": [60, 105], "spine": "neutral", "load_fwd_cm": [-5, 15], "hip_other": [160, 180], "advisory": ["load_fwd_cm"]},
   "confidence": "medium",
-  "coach_to_check": [
-    "end hip [80, 115] is for the stance leg, inferred from trunk about horizontal with a near-vertical thigh",
-    "free leg hip about 160 to 180 (straight line with the trunk) is a coaching cue, not measured",
-    "end load_fwd_cm [-5, 15]"
-  ],
-  "sides": {
-    "leg": "l"
-  }
+  "coach_to_check": ["end hip [80, 115] is for the stance leg, inferred from trunk about horizontal with a near-vertical thigh", "free leg hip about 160 to 180 (straight line with the trunk) is a coaching cue, not measured", "end load_fwd_cm [-5, 15]"],
+  "sides": {"leg": "l"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 18, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -108,6 +54,15 @@ Knee and hip in the rules are the stance leg. The free leg should be straight (k
 ## Integration notes
 
 - The clip stands on the left leg: leg ranges are for the left.
+
+## Coach review, 21 December 2026 (page 18, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Standing hip 70 to 120, free hip 160 to 180, stance knee 145 to 175.
+- Hanging loaded arms follow gravity, not a fixed shoulder angle (roughly 60 to 105).
+- Load close under the shoulders, foot flat, hips square; the load alone need not be over the foot (the combined centre of mass matters).
+- Use support or a shallower hinge if balance is compromised; show one or two dumbbells clearly.
 
 ## Independent review
 

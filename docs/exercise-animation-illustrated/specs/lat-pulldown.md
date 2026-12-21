@@ -49,24 +49,33 @@ Medium. Start, trunk lean and grip are well sourced. End elbow and shoulder numb
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back"],
-  "start": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral",
-            "elbow": [160, 180], "shoulder": [155, 180]},
-  "end": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral",
-          "elbow": [50, 90], "shoulder": [10, 50]},
+  "start": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral", "elbow": [160, 180], "shoulder": [150, 180]},
+  "end": {"knee": [80, 110], "hip": [80, 125], "trunk": [-30, 0], "spine": "neutral", "elbow": [40, 100], "shoulder": [10, 60]},
   "confidence": "medium",
-  "coach_to_check": ["end elbow 50 to 90", "end shoulder 10 to 50", "hip upper limit 125 when leaning back"]
+  "coach_to_check": ["end elbow 50 to 90", "end shoulder 10 to 50", "hip upper limit 125 when leaning back"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 22, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 22, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Front pulldown to the upper chest or collarbones as comfortable, never behind the neck.
+- Top shoulder 150 to 180; bottom elbow about 40 to 100, shoulder about 10 to 60.
+- A slight lean back of about 5 to 25 degrees and a seat hip up to 125 are fine.
+- Grip and seat set for a chest-level path, elbows down, no torso rocking or folded wrists; the bar need not touch if shoulder range limits it.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against ACE Seated Lat Pulldown, ACE Correct Cues for Scapular Motion
+Reviewed: 21 December 2026, against ACE Seated Lat Pulldown, ACE Correct Cues for Scapular Motion
 Issues:
-- Both bodies, start and end: the lats are barely tinted (only a sliver at the side of the ribs). Make the lats clearly visible as the working muscle (ACE Lat Pulldown)
-Notes: Wide overhand grip, thigh pad on the thighs, upright trunk with at most a slight lean, bar to the upper chest with elbows down and under the wrists. Good teaching positions.
+- Woman, end: bar sits at about chin height. Bring it to the collarbones or upper chest (ACE Seated Lat Pulldown).
+- Both, start and end: lat tint is very small and hard to see. Make the working lats clearer (ACE Seated Lat Pulldown).
+Notes: Front pulldown, thigh pad on the thighs, near-upright trunk with no rocking, wide grip, elbows down and out to the sides, arms fully extended at the start. Coach points met.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

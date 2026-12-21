@@ -40,62 +40,17 @@ Medium to high. Depth, knee and hip numbers come from Comfort et al. and match c
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Front and rear knee angles, shin angle, stride length and trunk lean are all sagittal."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Front and rear knee angles, shin angle, stride length and trunk lean are all sagittal."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "quadriceps",
-    "glutes"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      170,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "knee": [
-      60,
-      105
-    ],
-    "hip": [
-      70,
-      115
-    ],
-    "trunk": [
-      0,
-      25
-    ],
-    "ankle": [
-      0,
-      25
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["quadriceps", "glutes"],
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral"},
+  "end": {"knee": [60, 105], "hip": [70, 115], "trunk": [0, 25], "ankle": [0, 30], "spine": "neutral", "knee_other": [70, 110], "advisory": ["ankle", "hip", "knee", "knee_other", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": [
-    "end knee, hip and ankle values are for the FRONT (working) leg; rear knee should be about 70 to 110 with the knee just above the floor",
-    "front ankle (shin) range",
-    "trunk lean upper limit of 25"
-  ],
-  "sides": {
-    "leg": "l"
-  }
+  "coach_to_check": ["end knee, hip and ankle values are for the FRONT (working) leg; rear knee should be about 70 to 110 with the knee just above the floor", "front ankle (shin) range", "trunk lean upper limit of 25"],
+  "sides": {"leg": "l"},
+  "frames": {"middle": 12},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 46, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -103,18 +58,22 @@ Medium to high. Depth, knee and hip numbers come from Comfort et al. and match c
 
 - The left leg is the front leg: leg ranges are for the left.
 
+## Coach review, 21 December 2026 (page 46, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Reverse lunge (the display title): the rear leg steps back, shown by a middle still.
+- Front knee about 60 to 105, hip 70 to 115, shin 0 to 30, lean about 0 to 25 and rear knee about 70 to 110 are descriptive.
+- Front foot flat; the rear knee near the floor if comfortable, no forced depth.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 19 December 2026, against ACE Reverse Lunge, Comfort et al. 2015 (PMC4641539)
-Issues:
-- Both, end: back foot looks twisted, with the shoe sole turned up and toes pointing down. Draw it on the toes with a straight heel line (ACE Reverse Lunge).
-- Both, end: back knee hangs just above the floor but is hard to read; make the back knee clearly bent to about 90 degrees and lowering toward the floor (ACE Reverse Lunge).
-Notes: Clip is named forward lunge but the sources are a reverse lunge. The end position is the same; check the name and the step direction in the caption. Front shin vertical, chest up, glutes and quads tinted: good.
-
-Checked by hand: the back foot is up on its toes, heel raised; the step is forward (the sources the reviewer read describe the reverse lunge).
+Verdict: PASS
+Reviewed: 21 December 2026, against Reverse Lunge (ACE Exercise Library), Comfort et al. 2015 lunge kinetics and kinematics (J Athl Train, PMC4641539)
+Issues: none
+Notes: Reverse lunge shown correctly: the rear leg steps back in the middle still, front knee about 90 with a near vertical shin and flat foot, rear knee low with heel up, torso tall. Meets the coach's points. Display title should stay Reverse Lunge.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

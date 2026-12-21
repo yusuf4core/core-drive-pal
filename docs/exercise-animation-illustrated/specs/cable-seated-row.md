@@ -45,12 +45,21 @@ Medium. High for the positions; elbow and shoulder end ranges are coaching stand
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
-  "start": {"trunk": [-5, 20], "hip": [70, 110], "knee": [140, 175], "elbow": [160, 180], "shoulder": [70, 100], "spine": "neutral"},
-  "end": {"trunk": [-10, 5], "hip": [85, 115], "knee": [140, 175], "elbow": [50, 100], "shoulder": [0, 45], "spine": "neutral"},
+  "start": {"trunk": [-5, 20], "hip": [70, 115], "knee": [140, 175], "elbow": [160, 180], "shoulder": [70, 100], "spine": "neutral"},
+  "end": {"trunk": [-10, 5], "hip": [70, 115], "knee": [140, 175], "elbow": [50, 105], "shoulder": [0, 45], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["start trunk up to 20 forward", "end elbow 50 to 100", "end shoulder 0 to 45", "hip ranges"]
+  "coach_to_check": ["start trunk up to 20 forward", "end elbow 50 to 100", "end shoulder 0 to 45", "hip ranges"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 66, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 66, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start trunk -5 to +20, end -10 to +5; hips about 70 to 115; elbow 50 to 105; upper arm 0 to 45 of extension.
+- Feet secure, knees soft; reach with the shoulder blades forward without lower-back rounding; pull to the lower ribs; no rocking.
+- Footplates clearly distinct from the base.
 
 ## Independent review
 

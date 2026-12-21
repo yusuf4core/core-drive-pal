@@ -38,62 +38,17 @@ High for depth and front knee angle (two studies). Medium for the trunk range (o
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Shows bench, front knee and shin angle, rear knee depth and trunk lean in one plane."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows bench, front knee and shin angle, rear knee depth and trunk lean in one plane."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "quadriceps",
-    "glutes"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      165,
-      180
-    ],
-    "trunk": [
-      -5,
-      10
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "knee": [
-      70,
-      100
-    ],
-    "hip": [
-      75,
-      110
-    ],
-    "trunk": [
-      0,
-      30
-    ],
-    "ankle": [
-      15,
-      40
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["quadriceps", "glutes"],
+  "start": {"standing": true, "knee": [165, 180], "hip": [165, 180], "trunk": [-5, 10], "spine": "neutral"},
+  "end": {"knee": [60, 105], "hip": [70, 115], "trunk": [0, 30], "ankle": [15, 40], "spine": "neutral"},
   "confidence": "high",
-  "coach_to_check": [
-    "trunk [0, 30]: Arakawa's lean axis is not stated; read as from horizontal",
-    "start knee and hip from 165, not 170: the front leg stands nearly straight with the rear foot on the bench",
-    "rear knee about 80 to 110 at the bottom, just above the floor: not measured"
-  ],
-  "sides": {
-    "leg": "l"
-  }
+  "coach_to_check": ["trunk [0, 30]: Arakawa's lean axis is not stated; read as from horizontal", "start knee and hip from 165, not 170: the front leg stands nearly straight with the rear foot on the bench", "rear knee about 80 to 110 at the bottom, just above the floor: not measured"],
+  "sides": {"leg": "l"},
+  "frame_warnings": ["Back knee just off the floor"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 20, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -102,6 +57,14 @@ Knee, hip and ankle in the rules are the front leg.
 ## Integration notes
 
 - The left leg is the front leg: leg ranges are for the left.
+
+## Coach review, 21 December 2026 (page 20, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Rear knee clearance up to about 18 cm or more, by rear support and depth: it need not reach the floor.
+- Front knee 60 to 105, hip 70 to 115, lean 0 to 30; the rear knee angle is variable, not a target, and need not reach 90.
+- Set the front foot and the bench independently for balance; knee tracks the toes, heel flat, hips square, rear instep supported.
 
 ## Independent review
 

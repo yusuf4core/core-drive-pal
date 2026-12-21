@@ -43,64 +43,30 @@ Medium: positions agree across sources but no source gives measured angles, and 
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 10,
-    "why": "Hip height, body line and knee bend are sagittal; slight elevation clears the near arm and slider."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Hip height, body line and knee bend are sagittal; slight elevation clears the near arm and slider."},
   "symmetric": true,
   "middle": false,
-  "muscles": [
-    "hamstrings",
-    "glutes"
-  ],
-  "start": {
-    "knee": [
-      160,
-      180
-    ],
-    "hip": [
-      160,
-      180
-    ],
-    "trunk": [
-      -100,
-      -85
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "knee": [
-      60,
-      100
-    ],
-    "hip": [
-      160,
-      180
-    ],
-    "trunk": [
-      -130,
-      -105
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["hamstrings", "glutes"],
+  "start": {"knee": [160, 180], "hip": [160, 180], "trunk": [-100, -85], "spine": "neutral", "advisory": ["trunk"]},
+  "end": {"knee": [60, 105], "hip": [160, 180], "trunk": [-130, -105], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "medium",
-  "coach_to_check": [
-    "end knee 60 to 100 (sources say heels to the glutes, no number)",
-    "trunk values are derived from geometry",
-    "start direction: legs straight first, curl as the end"
-  ],
-  "frames": {
-    "start": 64,
-    "end": 0
-  }
+  "coach_to_check": ["end knee 60 to 100 (sources say heels to the glutes, no number)", "trunk values are derived from geometry", "start direction: legs straight first, curl as the end"],
+  "frames": {"start": 64, "end": 0},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 57, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - The clip starts curled in; the spec's start (legs straight) is the clip's end hold, so the two stills are swapped.
+
+## Coach review, 21 December 2026 (page 57, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Legs nearly straight, the pelvis held slightly off the floor, heels on visible sliders, toes up as practical.
+- Curl the heels towards the hips, keep the hips extended without a big arch; end knee about 60 to 105; trunk depends on the foot distance.
+- A controlled return, never dropping the pelvis between frames.
 
 ## Independent review
 

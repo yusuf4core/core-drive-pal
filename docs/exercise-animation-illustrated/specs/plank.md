@@ -43,12 +43,21 @@ High for alignment. Medium for the exact trunk tilt, which depends on forearm le
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "obliques"],
-  "start": {"trunk": [72, 88], "hip": [165, 180], "knee": [170, 180], "elbow": [75, 100], "shoulder": [70, 100], "spine": "neutral"},
-  "end": {"trunk": [72, 88], "hip": [165, 180], "knee": [170, 180], "elbow": [75, 100], "shoulder": [70, 100], "spine": "neutral"},
+  "start": {"trunk": [72, 88], "hip": [165, 180], "knee": [170, 180], "elbow": [75, 100], "shoulder": [70, 100], "spine": "neutral", "advisory": ["shoulder", "trunk"]},
+  "end": {"trunk": [72, 88], "hip": [165, 180], "knee": [170, 180], "elbow": [75, 100], "shoulder": [70, 100], "spine": "neutral", "advisory": ["shoulder", "trunk"]},
   "confidence": "high",
-  "coach_to_check": ["trunk [72, 88]: derived from shoulder height on the forearms and body length, not measured", "shoulder [70, 100]: upper arm vertical with a slightly inclined trunk, derived"]
+  "coach_to_check": ["trunk [72, 88]: derived from shoulder height on the forearms and body length, not measured", "shoulder [70, 100]: upper arm vertical with a slightly inclined trunk, derived"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 68, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 68, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk 72 to 88 and shoulder 70 to 100 are geometry; elbows under the shoulders at about 90.
+- Head neutral, ribs down, glutes braced, no sag or hip spike, normal breathing.
+- Show one hold image or a labelled timed hold, not a repetition.
 
 ## Independent review
 

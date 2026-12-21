@@ -40,12 +40,24 @@ Medium for posture and range of motion cues. Low for the numeric abduction angle
   "symmetric": true,
   "middle": false,
   "muscles": ["hip abductors", "glutes"],
-  "start": {"knee": [75, 110], "hip": [80, 110], "trunk": [-20, 5], "spine": "neutral"},
-  "end": {"knee": [75, 110], "hip": [80, 110], "trunk": [-20, 5], "spine": "neutral"},
+  "start": {"knee": [75, 115], "hip": [75, 115], "trunk": [-20, 5], "spine": "neutral"},
+  "end": {"knee": [75, 115], "hip": [75, 115], "trunk": [-20, 5], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["hip and knee about 90 come from the machine seat, not a measured source", "end abduction about 30 to 45 degrees per leg (not a checker key, describe in the pose)", "trunk [-20, 5]: backrest recline varies by machine"]
+  "coach_to_check": ["hip and knee about 90 come from the machine seat, not a measured source", "end abduction about 30 to 45 degrees per leg (not a checker key, describe in the pose)", "trunk [-20, 5]: backrest recline varies by machine"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 41, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 41, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Seat hip and knee about 75 to 115, trunk -20 to +5; abduction about 25 to 45 each side as an adjustable pose target, not a required maximum.
+- Padded levers on the outer knees or thighs, feet supported, pelvis against the pad.
+- Open the thighs evenly, not by moving only the feet out.
+- Measure femur abduction separately, in the transverse plane.
+
+View asked for, not added yet (for Yusuf to decide): a front or overhead view to show the thighs opening.
 
 ## Independent review
 

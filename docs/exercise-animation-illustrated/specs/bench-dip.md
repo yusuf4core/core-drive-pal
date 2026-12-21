@@ -43,23 +43,34 @@ Medium. Elbow depth, trunk lean and shoulder extension are sourced; the hip and 
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],
-  "start": {"elbow": [160, 180], "shoulder": [0, 30], "trunk": [0, 15], "spine": "neutral",
-            "knee": [80, 110], "hip": [95, 130]},
-  "end": {"elbow": [80, 100], "shoulder": [55, 90], "trunk": [0, 20], "spine": "neutral",
-          "knee": [85, 120], "hip": [75, 105]},
+  "start": {"elbow": [160, 180], "shoulder": [0, 30], "trunk": [0, 15], "spine": "neutral", "knee": [80, 120], "hip": [95, 130]},
+  "end": {"elbow": [80, 125], "shoulder": [30, 60], "trunk": [0, 20], "spine": "neutral", "knee": [80, 120], "hip": [75, 105]},
   "confidence": "medium",
-  "coach_to_check": ["start hip 95 to 130", "end hip 75 to 105", "knee ranges (bent-knee version)", "start shoulder 0 to 30"]
+  "coach_to_check": ["start hip 95 to 130", "end hip 75 to 105", "knee ranges (bent-knee version)", "start shoulder 0 to 30"],
+  "frame_dropped": ["Upper arms about parallel at the bottom"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 27, "verdict": "VARIANT / SAFETY", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 27, VARIANT / SAFETY)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Bent-knee regression (Yusuf, 21 December 2026): feet flat, knees about 80 to 120, hips close to the bench.
+- Elbows bend back to about 90, or less depth as comfortable.
+- Limit shoulder extension: stop before the upper arms travel far behind the body (about 45 to 60 degrees at most to start with, not a safety threshold).
+- Palms flat on a stable bench. A close-grip incline push-up is a more accessible triceps option. Never teach a painful end range.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against NASM Exercise Library Bench Dips; ACE Follow-up Q and A: Dangerous Dips
-Issues: none
-Notes: Hands on the bench edge behind the body, legs extended with heels down, elbows about 90 degrees at the bottom, torso close to the bench, triceps tinted. Shoulders are not shrugged at the end.
+Verdict: MINOR
+Reviewed: 21 December 2026, against NASM Bench Dips, McKenzie et al. IJERPH 2022 (PMC9603242)
+Issues:
+- Both bodies, end: the elbows bend well back and the upper arm travels behind the torso. Keep the bottom shallower (about 90 degrees at the elbow, upper arm not far behind the body) to match the coach's shoulder-extension limit (McKenzie 2022, coach note)
+- Both bodies, end: the hips drop only a little and the elbow angle is hard to read as 90 degrees. Show a clear 90 degree elbow with the elbow pointing back (NASM)
+Notes: Bent-knee regression, feet flat, hips close to the bench, palms on a stable bench, torso upright and triceps tinted: all as asked. Set-up is right, only the bottom depth needs care.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

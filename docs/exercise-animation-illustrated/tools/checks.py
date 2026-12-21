@@ -23,7 +23,27 @@ def check(path):
     with open(path) as f:
         d = json.load(f)
     res += [{"rule": r[0], "pass": bool(r[1]), "got": r[2], "want": r[3]} for r in library_checks.no_pass_through(d["frames"], d["meta"])]
-    return meta, res
+    return meta, coach_marks(meta, res)
+
+
+def coach_marks(meta, res):
+    """The spec's "frame_warnings" and "frame_dropped" (coach review, 21 December 2026, by the start of a rule's name):
+    a warning rule is measured and kept, marked "warning" when outside its range, and never fails; a dropped rule is
+    left out and named in meta["dropped"]."""
+    import pose_frames
+    spec = pose_frames.spec_rules(meta["exercise"]) or {}
+    warns, drops = spec.get("frame_warnings", []), spec.get("frame_dropped", [])
+    out, dropped = [], []
+    for r in res:
+        if any(r["rule"].startswith(n) for n in drops):
+            dropped.append(r["rule"])
+            continue
+        if any(r["rule"].startswith(n) for n in warns):
+            r["advisory"] = "advisory" if r["pass"] else "warning"
+            r["pass"] = True
+        out.append(r)
+    meta["dropped"] = dropped
+    return out
 
 
 checks.check = check

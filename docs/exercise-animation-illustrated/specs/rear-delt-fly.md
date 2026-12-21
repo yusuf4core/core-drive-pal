@@ -51,14 +51,23 @@ Medium. Arm path, elbow bend and end height are well sourced. The bent-over trun
   "symmetric": true,
   "middle": false,
   "muscles": ["rear deltoid", "upper back"],
-  "start": {"knee": [150, 175], "hip": [80, 125], "trunk": [60, 90], "spine": "neutral",
-            "elbow": [150, 170], "shoulder": [55, 100]},
-  "end": {"knee": [150, 175], "hip": [80, 125], "trunk": [60, 90], "spine": "neutral",
-          "elbow": [150, 170], "shoulder": [75, 100]},
+  "start": {"knee": [145, 175], "hip": [75, 125], "trunk": [45, 90], "spine": "neutral", "elbow": [150, 170], "shoulder": [55, 100]},
+  "end": {"knee": [145, 175], "hip": [75, 125], "trunk": [45, 90], "spine": "neutral", "elbow": [150, 170], "shoulder": [75, 100]},
   "confidence": "medium",
-  "coach_to_check": ["trunk lower limit 60 (some coach a 45 degree hinge)", "hip 80 to 125", "knee 150 to 175", "start shoulder 55 to 100 depends on trunk angle"]
+  "coach_to_check": ["trunk lower limit 60 (some coach a 45 degree hinge)", "hip 80 to 125", "knee 150 to 175", "start shoulder 55 to 100 depends on trunk angle"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 51, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 51, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk about 45 to 90, hip 75 to 125, knee 145 to 175; the starting shoulder follows the lean.
+- Top: upper arms roughly in the scapular plane, about 75 to 100, slight elbow bend.
+- No swinging, no raising above a comfortable shoulder line, neck neutral.
+
+View asked for, not added yet (for Yusuf to decide): front or overhead view to verify symmetry.
 
 ## Independent review
 

@@ -42,9 +42,18 @@ High for knee range and positions. Medium for the trunk value, which depends on 
   "start": {"knee": [160, 180], "hip": [145, 180], "trunk": [80, 110], "spine": "neutral"},
   "end": {"knee": [35, 90], "hip": [145, 180], "trunk": [80, 110], "spine": "neutral"},
   "confidence": "high",
-  "coach_to_check": ["trunk [80, 110]: prone is +90; an angled pad puts the shoulders a little below the hips, not sourced as a number", "hip [145, 180]: from Maeo's 30 degree hip flexion machine"]
+  "coach_to_check": ["trunk [80, 110]: prone is +90; an angled pad puts the shoulders a little below the hips, not sourced as a number", "hip [145, 180]: from Maeo's 30 degree hip flexion machine"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 58, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 58, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk 80 to 110 and hip 145 to 180 if the pad supports the pelvis.
+- Knee in line with the machine pivot, roller just above the heel or ankle; start from a comfortable extension; curl smoothly towards the glutes without lifting the hips.
+- Head neutral, handles gripped; no forced end knee angle.
 
 ## Independent review
 

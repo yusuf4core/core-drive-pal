@@ -40,14 +40,23 @@ High for posture, stance and depth. Medium for the exact trunk and ankle ranges 
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "load_fwd_cm": [0, 20]},
-  "end": {"knee": [45, 90], "hip": [45, 90], "trunk": [10, 40], "ankle": [20, 45], "spine": "neutral",
-          "load_fwd_cm": [0, 25]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "load_fwd_cm": [0, 20], "advisory": ["load_fwd_cm"]},
+  "end": {"knee": [45, 90], "hip": [45, 90], "trunk": [10, 40], "ankle": [15, 45], "spine": "neutral", "load_fwd_cm": [0, 25], "advisory": ["load_fwd_cm"]},
   "confidence": "high",
-  "coach_to_check": ["trunk [10, 40] and ankle [20, 45]: from the review's qualitative 'more upright' and trunk roughly parallel to tibia", "load_fwd_cm: the dumbbell is held on the chest, so it sits a little in front of the midfoot rather than over it"]
+  "coach_to_check": ["trunk [10, 40] and ankle [20, 45]: from the review's qualitative 'more upright' and trunk roughly parallel to tibia", "load_fwd_cm: the dumbbell is held on the chest, so it sits a little in front of the midfoot rather than over it"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 45, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 45, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk about 10 to 40 and shin about 15 to 45.
+- Dumbbell held vertically at the chest with both hands, elbows down, whole foot planted.
+- The load alone is naturally in front: the fixed cm is replaced by a balanced body and load and a close-to-the-chest cue.
+
+View asked for, not added yet (for Yusuf to decide): front view for the knee-to-toe line at depth.
 
 ## Independent review
 

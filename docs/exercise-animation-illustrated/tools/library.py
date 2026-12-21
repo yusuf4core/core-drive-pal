@@ -319,9 +319,16 @@ def kit_materials():
 # ---------------------------------------------------------------------------------------------------------------------
 # Bench press
 
-def make_bench_press(c, grip=1.595, touch=0.178,   # decision 1: was 1.58 and 0.13 (elbow 39 to 42, spec 70)
+BENCH_RETRACT = -12.0
+
+
+# Grip 1.8 times the shoulder joints (was 1.595): "about 1.5 to 2 times the real shoulder breadth (acromion to
+# acromion), not the rig's joint spacing" (coach review, 21 December 2026, page 4). Taking the acromion breadth as
+# 1.1 times the joint spacing, that is 1.65 to 2.2 joint widths; 1.8 is about 1.6 shoulder breadths. Touch 0.23 (was
+# 0.178): "no fixed touch distance", the bar to the lower sternum, where the chest is highest.
+def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 (elbow 39 to 42, spec 70); then 1.595, 0.178
                       pole=(0.9, -0.6, -1), dumbbells=None, skull=False, lock=5.0,
-                     pullover=False, fly=False):
+                     pullover=False, fly=False, retract=0.0):
     """dumbbells: (grip at the top, grip at the bottom) as multiples of the shoulder joints' width, for a dumbbell in
     each hand instead of the bar. The hands come together a little as they rise.
     skull: the lying triceps extension. From the same lockout the elbows bend and the bar comes down towards the
@@ -332,6 +339,10 @@ def make_bench_press(c, grip=1.595, touch=0.178,   # decision 1: was 1.58 and 0.
     if pullover:
         hand_frames(c)  # from the meshes at rest, before anything is posed
     bar = p.Barbell(c.female)
+    if skull:
+        # Smaller plates, 30 cm across (were the 45 cm ones): "lighter, smaller plates" (coach review, 21 December 2026,
+        # page 67).
+        bar.plate_r = 0.15
     if dumbbells:
         bar.r = 0.015
         head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
@@ -352,6 +363,12 @@ def make_bench_press(c, grip=1.595, touch=0.178,   # decision 1: was 1.58 and 0.
         P.reset()
         # Chest up: a little of the lean is taken in the upper back, which leaves the natural arch over the pad.
         p.trunk_pose(P, B, Vector((0, 0, st["hz"])), st["lean"], neck=st["neck"], spine_share=(0.0, st["arch"], st["arch"]))
+        if retract:
+            # Shoulders set (coach review, 21 December 2026, page 4: wrists over the elbows with the elbows 70 to 105
+            # at the bottom). A negative `retract` turns the collarbones the other way from depress_shoulders' "down":
+            # with the body lying, that brings the shoulder joints up to the bar's level, so the upper arms are less
+            # steep at the touch. +12 closed the elbows (47 to 55); -12 opened them to 65 to 70+.
+            depress_shoulders(P, retract, back=1.6)
         hip = P.head("thigh_l")
         # Knees at a right angle, feet flat and wider than the hips.
         d2 = B.thigh ** 2 + B.shank ** 2 - (half - hip.x) ** 2 - (hip.z - c.ank_z) ** 2
@@ -2062,7 +2079,9 @@ def make_lat_pulldown(c):
     hip_z = c.ank_z + B.shank + 0.01
     # Round 6 (longer arms): the elbows stop at 130 degrees of bend (inside 50) at the bottom, and at the top the
     # bar is over the shoulder joints, not 5 cm in front (shoulder 155+).
-    UP, DOWN, FOREARM, ELBOW, DEPRESS = -4.0, -14.0, 23.0, 130.0, 7.0
+    # ELBOW 138 (was 130): "bottom elbow about 40 to 100" inside (coach review, 21 December 2026, page 22), so the bar
+    # can come down to the upper chest.
+    UP, DOWN, FOREARM, ELBOW, DEPRESS = -4.0, -14.0, 23.0, 138.0, 7.0   # DOWN -18 changed nothing (bar 1.5 under the chin on the woman)
     UNDER_CHIN = 0.06
     d = straight_reach(c, 166.0)
     face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
@@ -2984,6 +3003,9 @@ def make_rope_pushdown(c):
 # ---------------------------------------------------------------------------------------------------------------------
 # Cable face pull (rope, pulley above the head)
 
+FACE_HZ = 0.03
+
+
 def make_face_pull(c):
     """Cable face pull with the rope, the pulley a little above the head (ATHLEAN-X). Standing tall and square to
     the stack, feet hip width. From the arms reaching up to the pulley, nearly straight, the rope is pulled towards
@@ -3100,12 +3122,21 @@ def make_face_pull(c):
 
     # The hands finish beside the face at the height of the nose, as far forward of the ears as lets the rope's
     # strands run clear of the face (the rope comes to the nose, not into it), and 1.5 cm clear of the head.
-    for hy in np.arange(0.05, 0.16, 0.02):
+    # Coach review, 21 December 2026 (page 9): hands beside the temples or ears, elbows out near shoulder level, elbow
+    # about 70 to 110 inside, a longer split rope (the hand spread is a warning now). The hands finish at temple
+    # height and go out until the elbows open to FACE_ELBOW inside, as far forward of the ears as keeps the rope clear.
+    FACE_ELBOW = 72.0
+    st["hz"] = FACE_HZ * k
+    STRAND = 0.60 * k
+
+    def elbow_in():
+        settle(c, lambda: at(1.0))
+        return 180.0 - max(elbow_flex(P, "l"), elbow_flex(P, "r"))
+
+    for hy in np.arange(-0.08, 0.13, 0.02):
         st["hy"] = float(hy)
-        # Tried from 0.32 k out (19 December 2026): the hands ended 70 to 73 cm apart (check 22 to 60) and the rope
-        # passed through the head, with the elbow still short of the spec's 70. Coach to check (stills_blocked.json).
-        st["hx"] = 0.15 * k
-        while hand_head() < 0.015 and st["hx"] < 0.26 * k:
+        st["hx"] = 0.16 * k
+        while (hand_head() < 0.015 or elbow_in() < FACE_ELBOW) and st["hx"] < 0.35 * k:
             st["hx"] += 0.01
         if rope_gap((0.85, 1.0)) >= 0.008:
             break
@@ -3190,7 +3221,7 @@ def make_hack_squat(c):
     toe_out, half = 10.0, 0.16 * k
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
-    TOP_KNEE = 10.0
+    TOP_KNEE = 5.5   # was 10: "top hip about 160 to 180, near-straight knees 165 to 180" (coach review, 21 December 2026, page 33)
     HANDLE_R = 0.016
     GRIP_R = HANDLE_R + 0.005   # the fists close on a slightly thicker handle: the padded grip gives a little
     held = held_fingers(c, GRIP_R)
@@ -3829,7 +3860,9 @@ def make_pike_push_up(c):
     press back to straight without locking. The trunk keeps its angle: the hips travel forward and down with it."""
     P, B = c.P, c.B
     hand_frames(c)
-    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 64.0, 70.0, 5.0, 0.03
+    # HIP 56 (was 64): "feet closer so the hips stack more over the shoulders, a high inverted V" (coach review,
+    # 21 December 2026, page 44).
+    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 56.0, 70.0, 5.0, 0.03
     hand_x = B.shoulder.x * 1.25
     hx = {"l": hand_x, "r": hand_x}
     balls, pitch = even_toes(c, B.hip.x * 1.1, PITCH, theta=45.0)
@@ -5062,8 +5095,9 @@ def make_chair(y0, top, depth=0.44, width=0.42, thick=0.04, back=0.42):
 
 
 def make_chair_split_squat(c):
-    """Bodyweight rear-foot-elevated split squat on a chair (Peloton, Sweat): the top of the back foot on a sturdy
-    chair seat about knee height or lower (both), standing facing away from it (Sweat), the front foot far enough out
+    """Bodyweight rear-foot-elevated split squat, now on a stable bench (coach review, 21 December 2026, page 25;
+    the sources describe a chair) (Peloton, Sweat): the top of the back foot on a sturdy
+    seat about knee height or lower (both), standing facing away from it (Sweat), the front foot far enough out
     to lower with its heel down (Sweat) and the back shin near level (Peloton). Lower until the back knee hovers just
     off the floor (Peloton), the front thigh about level (Sweat), chest up (both) with a small forward lean (Sweat),
     the front knee in line with the toes (both), then push up through the front foot. Slow down (Peloton: three
@@ -5175,10 +5209,9 @@ def make_split_squat(c, chair=False):
         band = q[(qc == "leg") & (q[:, 0] < 0) & (q[:, 2] > top - 0.08) & (q[:, 2] < top + 0.005)]
         if len(band):
             edge = max(edge, float(band[:, 1].max()) + 0.012)
-    if chair:
-        make_chair(edge, top)
-    else:
-        make_bench(edge, fy + 0.75, top)
+    # Both on a stable bench (Yusuf, 21 December 2026, from the coach review page 25: "a stable bench, not a
+    # chair"). The bodyweight version was on a kitchen chair.
+    make_bench(edge, fy + 0.75, top)
     print("SPLIT front knee %.0f at the bottom, back ankle %.2f m behind, bench top %.3f (front foot %.2f m from it), "
           "hips %.3f to %.3f, dumbbells %.3f out" % (KB, st["A"].y, top, fy - 0.08 - (a0.y + 0.15), st["H0"].z,
                                                      st["H1"].z, st["out"]))
@@ -6255,10 +6288,10 @@ def make_pallof_press(c):
 # ---------------------------------------------------------------------------------------------------------------------
 # Trap bar deadlift
 
-def make_trap_bar(HX, plate_r, hl):
+def make_trap_bar(HX, plate_r, hl, hh=0.0):
     """A hexagonal trap bar centred on the origin, its tubes at z = 0 (the plates' centre height): two vertices
-    pointing out to the sides, where the sleeves leave; handles fore and aft inside it at x = +-HX, `hl` long. Returns
-    the root (an empty: move it to move the bar)."""
+    pointing out to the sides, where the sleeves leave; handles fore and aft inside it at x = +-HX, `hl` long, `hh`
+    above the tubes (the high handles). Returns the root (an empty: move it to move the bar)."""
     root = bpy.data.objects.new("trapbar", None)
     bpy.context.scene.collection.objects.link(root)
     R = HX + 0.08
@@ -6271,13 +6304,13 @@ def make_trap_bar(HX, plate_r, hl):
         parts.append(o)
     for k, sx in enumerate((1, -1)):
         h = tag(p.cylinder(f"trap_handle{k}", 0.015, hl, (0, 0, 0), axis="Z", verts=16), "steel")
-        h.matrix_world = cable_matrix(Vector((sx * HX, -hl / 2, 0)), Vector((sx * HX, hl / 2, 0)))
+        h.matrix_world = cable_matrix(Vector((sx * HX, -hl / 2, hh)), Vector((sx * HX, hl / 2, hh)))
         parts.append(h)
         # The angled tubes either side of the handle's ends join it: short struts from the handle's ends to them.
         y_side = (R - HX) * math.tan(D(60))
         for j, sy in enumerate((1, -1)):
             st_ = tag(p.cylinder(f"trap_strut{k}{j}", 0.014, 1.0, (0, 0, 0), axis="Z", verts=10), "steel")
-            st_.matrix_world = cable_matrix(Vector((sx * HX, sy * hl / 2, 0)), Vector((sx * HX, sy * y_side, 0)))
+            st_.matrix_world = cable_matrix(Vector((sx * HX, sy * hl / 2, hh)), Vector((sx * HX, sy * y_side, 0)))
             parts.append(st_)
         parts.append(cyl(f"trap_sleeve{k}", 0.025, 0.40, (sx * (R + 0.20), 0, 0), "X", "steel"))
         parts.append(cyl(f"trap_collar{k}", 0.04, 0.03, (sx * (R + 0.03), 0, 0), "X", "steel"))
@@ -6289,6 +6322,9 @@ def make_trap_bar(HX, plate_r, hl):
 
 TRAP_STEPS = [("lift", 1.5, "concentric", 0.0), ("top", 0.5, "hold", 0.0), ("lower", 2.0, "eccentric", 1.0),
               ("floor", 0.5, "hold", 1.0)]
+
+
+TRAP_HH, TRAP_TRUNK = 0.09, 42.0   # TRUNK was 52 with the low handles
 
 
 def make_trap_bar_deadlift(c):
@@ -6305,6 +6341,9 @@ def make_trap_bar_deadlift(c):
     al.y = ar.y = 0.0
     mid_y = p.midfoot_y(B, 0.0)
     R_H, HL = 0.015, 0.20
+    # High handles (coach review, 21 December 2026, page 26: "high-handle variant for a broad beginner app; show the
+    # hexagonal frame and the handle direction clearly"): the handles 9 cm above the tubes.
+    HH = TRAP_HH
     held = held_fingers(c, R_H)
     z_floor = bar.plate_r
     go = p.grip_out(R_H)
@@ -6312,7 +6351,7 @@ def make_trap_bar_deadlift(c):
     L = {sd: (rest(f"lowerarm_{sd}") - rest(f"upperarm_{sd}")).length + (rest(f"hand_{sd}") - rest(f"lowerarm_{sd}")).length
          for sd in "lr"}
     Lg = {sd: math.hypot(L[sd] * 0.997 + p.GRIP_ALONG, go) for sd in "lr"}   # shoulder to handle, arm all but straight
-    K_TOP, A_TOP = 6.0, -2.0
+    K_TOP, A_TOP = 4.0, -2.0   # knee 4 (was 6): the lockout hip at 170 or more
     st = {"HX": 0.27 * k, "lean": 0.0, "dz": 0.0}
 
     def legs(kn, an, lean):
@@ -6323,8 +6362,9 @@ def make_trap_bar_deadlift(c):
         legs_tracked(c, al, ar, toe_out)
 
     def handle(side, z):
+        """z: the bar's own height (the tubes and plates' centre); the high handles sit HH above it."""
         sx = 1 if side == "l" else -1
-        return Vector((sx * st["HX"], mid_y, z + (st["dz"] if side == "r" else 0.0)))
+        return Vector((sx * st["HX"], mid_y, z + HH + (st["dz"] if side == "r" else 0.0)))
 
     def short(kn, an, lean, z, side="l"):
         legs(kn, an, lean)
@@ -6357,7 +6397,7 @@ def make_trap_bar_deadlift(c):
 
     # Handles: wide enough that the fingers (between handle and thigh) clear the legs at every height.
     A_LO = 20.0      # shins forward at the floor (sources: 10 to 25)
-    TRUNK_LO = 52.0  # trunk from upright at the floor (sources: 30 to 55): the knee bend is the one that gives it
+    TRUNK_LO = TRAP_TRUNK  # trunk from upright at the floor (sources: 30 to 55): the knee bend is the one that gives it
 
     def sh_over(kn):
         solve(kn, A_LO, z_floor)
@@ -6380,7 +6420,7 @@ def make_trap_bar_deadlift(c):
     K_LO = p.bisect(sh_over, 40.0, 120.0, iters=14) if sh_over(40.0) * sh_over(120.0) < 0 else 90.0
     lean_lo = settle(c, lambda: solve(K_LO, A_LO, z_floor))
     hip_lo = P.head("thigh_l").z
-    c.props["trapbar"], Rh = make_trap_bar(st["HX"], bar.plate_r, HL)
+    c.props["trapbar"], Rh = make_trap_bar(st["HX"], bar.plate_r, HL, HH)
     print("TRAPBAR floor: knee %.0f, trunk %.0f from upright, hips %.3f; handles %.3f out (%.0f cm apart), lockout handles "
           "at %.3f; hexagon %.2f across" % (K_LO, lean_lo, hip_lo, st["HX"], st["HX"] * 200, z_top, 2 * Rh))
 
@@ -6653,18 +6693,22 @@ def make_bench_dip(c):
     floor (StrengthLog, NASM). Lower with control (all three) until the elbows reach about 90 degrees, the upper arms
     about parallel to the floor (NASM, ATHLEAN-X), the elbows pointing straight back, not flared (both), shoulder
     blades down and back, no shrugging (both), the torso upright with little forward lean (NASM). Press back up to
-    straight arms without locking the elbows (NASM)."""
+    straight arms without locking the elbows (NASM).
+
+    Bent-knee version (Yusuf, 21 December 2026, from the coach review page 27): feet flat, knees about 80 to 120
+    inside, hips close to the bench, elbows to about 90, shoulder extension limited."""
     P, B = c.P, c.B
     k = B.height / 1.80
     hand_frames(c)
     H = 0.45 * k                     # bench top
     E = 0.0                          # the bench's front edge (it lies behind the body, +y)
-    TOP_BEND, LOW_BEND = 8.0, 90.0
+    TOP_BEND, LOW_BEND = 8.0, 56.0   # bottom: elbows about 124 inside, the upper arms 45 to 60 behind (was 90 flexion)
     LEAN_TOP, LEAN_LOW = 2.0, 3.0
-    PITCH = 30.0                     # feet: toes up off the floor, on the heels
+    PITCH = 0.0                      # feet flat on the floor (bent-knee version; was 30, on the heels)
+    KNEE_TOP = 120.0                 # knee inside angle at the top: the feet are placed from it
     hand_x = B.shoulder.x * 1.0
-    wz = {s: H + c.palm[s][2] + 0.003 for s in "lr"}
-    st = {"hy": -0.25, "wy": 0.11, "dr": 0.0, "ank_y": -1.0, "ank_z": 0.1}
+    wz = {s: H + c.palm[s][2] + 0.008 for s in "lr"}
+    st = {"hy": -0.25, "wy": 0.095, "dr": 0.0, "ank_y": -1.0, "ank_z": 0.1}  # wy was 0.11: hands nearer the edge
 
     def trunk(hz, lean):
         P.reset()
@@ -6714,8 +6758,8 @@ def make_bench_dip(c):
         st["hy"] -= float(pts[near, 1].max()) - (E - 0.03)
     hz_low = settle(c, lambda: solve(LOW_BEND, LEAN_LOW))
     hz_top = settle(c, lambda: solve(TOP_BEND, LEAN_TOP))
-    # Heels: where the legs, nearly straight at the top (knees 12 degrees), reach the floor.
-    d = leg_len(P, "l", 175.0)
+    # Feet: where the legs, knees bent to KNEE_TOP at the top, reach the floor.
+    d = leg_len(P, "l", KNEE_TOP)
     hip_l = P.head("thigh_l")
     st["ank_y"] = hip_l.y - math.sqrt(max(d * d - (hip_l.z - st["ank_z"]) ** 2, 0.01))
     for _ in range(2):   # the shoes bend with the legs: rest the heels on the floor in the pose itself
@@ -7336,6 +7380,12 @@ def make_incline_dumbbell_press(c, incline=45.0, curl=False):
     def body():
         P.reset()
         p.trunk_pose(P, B, Vector((0, 0, st["hz"])), st["lean"], neck=st["neck"], spine_share=(0.0, st["arch"], st["arch"]))
+        if retract:
+            # Shoulders set (coach review, 21 December 2026, page 4: wrists over the elbows with the elbows 70 to 105
+            # at the bottom). A negative `retract` turns the collarbones the other way from depress_shoulders' "down":
+            # with the body lying, that brings the shoulder joints up to the bar's level, so the upper arms are less
+            # steep at the touch. +12 closed the elbows (47 to 55); -12 opened them to 65 to 70+.
+            depress_shoulders(P, retract, back=1.6)
         hip = P.head("thigh_l")
         ay = hip.y - math.sqrt(max(B.thigh ** 2 - (hip.z - c.ank_z - B.shank) ** 2 - (half - hip.x) ** 2, 0.01))
         for side, sx in (("l", 1), ("r", -1)):
@@ -7592,6 +7642,9 @@ def incline_curl(c, body, build_bench, reach_in):
     return pose, extra, r
 
 
+BRIDGE_SHIN = -13.5
+
+
 def make_glute_bridge(c, single=False, walk=False):
     """Glute bridge (ACE): lying on the back, knees bent, feet flat and hip width apart, arms by the sides. The hips
     are pressed up until shoulders, hips and knees are in one line, and no higher. Single: the right foot slides in
@@ -7603,7 +7656,9 @@ def make_glute_bridge(c, single=False, walk=False):
     # Feet far enough from the hips for the knees to be at about 90 to 100 degrees at the top (ACE, NASM: 85 to 110).
     # The knees this far behind the ankles at the top; the body sinks this far into the mat. With the shins upright
     # (-9.5, 19 December 2026) the knee closed to 68 to 70 against the spec's 85 to 110: coach to check.
-    SHIN, IN = (-33.0 if walk == "slide" else -36.0), 0.005   # slide: -36 left the curled knee at 101 (spec 60 to 100)
+    # Bridges (walk False): shins near upright at the top, within 15 (coach review, 21 December 2026, pages 10 and 19:
+    # "near-vertical shins at top ... knee inside commonly ~65 to 100"). Was -36, the long-lever version.
+    SHIN, IN = ({"slide": -33.0, True: -36.0}.get(walk, BRIDGE_SHIN)), 0.005   # slide: -36 left the curled knee at 101
     kz = c.ank_z + B.shank * math.cos(D(SHIN))
     occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
     st = {"ay": 0.0}
@@ -8326,7 +8381,9 @@ def make_hammer_curl(c):
 def make_dumbbell_bench_press(c):
     """ACE's chest press: a dumbbell in each hand, palms towards the feet, down towards the middle of the chest and a
     little wider, towards the armpits."""
-    return make_bench_press(c, touch=0.178, dumbbells=(1.25, 1.79))   # decision 1: was 0.13 and 1.6
+    # Bottom 2.15 (was 1.79): "move the handles out and slightly up for vertical forearms" (coach review, 21 December
+    # 2026, page 12).
+    return make_bench_press(c, touch=0.17, dumbbells=(1.25, 2.15), retract=BENCH_RETRACT)   # decision 1: was 0.13 and 1.6
 
 
 def make_close_grip_bench(c):
@@ -8497,7 +8554,7 @@ def make_deadlift(c):
 
 EXERCISES = {
     "bench-press": {
-        "make": make_bench_press,
+        "make": lambda c: make_bench_press(c, retract=BENCH_RETRACT - (6.0 if c.female else 0.0)),
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,

@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import pose_frames  # noqa: E402
+import coach_dec21
 import stills_status  # noqa: E402
 
 PNG = os.path.join(ROOT, "out", "stills", "png")
@@ -134,8 +135,8 @@ def main():
          "between versions of the exercise. Each says what was tried and proposes an answer; please confirm or correct it.",
          f"2. **Spec points to confirm** ({len(rest)} exercises): ranges the spec derived rather than took from a "
          "source. The figures pass them; please say if any range is wrong.", "",
-         "Please answer per exercise: agree, or the range you would use and why.", "",
-         "## 1. Decisions", ""]
+         "Please answer per exercise: agree, or the range you would use and why.", ""]
+    L += coach_dec21.report().splitlines() + ["", "## 1. Decisions", ""]
     for r in held:
         q = re.sub(r"^(coach to check|not for launch):\s*", "", blocked[r["clip"]])
         q = re.sub(r"^decided 19 December 2026; details in COACH_REVIEW.md\.\s*", "", q)

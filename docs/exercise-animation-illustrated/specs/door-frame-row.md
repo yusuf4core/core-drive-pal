@@ -40,15 +40,27 @@ Medium. Technique cues are well sourced from the suspension row; the exact lean 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Lean angle, straight body line and elbow bend are sagittal; camera on the open side of the doorway so the frame does not hide the arms."},
-  "symmetric": true,
+  "symmetric": false,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
-  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [-45, -15], "ankle": [-45, -15], "elbow": [160, 180], "shoulder": [70, 100], "spine": "neutral"},
-  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [-40, -10], "ankle": [-40, -10], "elbow": [60, 100], "shoulder": [10, 50], "spine": "neutral"},
+  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [-45, -10], "ankle": [-45, -15], "elbow": [160, 180], "shoulder": [55, 100], "spine": "neutral"},
+  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [-45, -10], "ankle": [-40, -10], "elbow": [50, 100], "shoulder": [0, 50], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["trunk and ankle lean ranges: depend on foot distance, no source gives a number for a door frame", "end shoulder [10, 50]: upper arm just behind the trunk, not measured in a source"]
+  "coach_to_check": ["trunk and ankle lean ranges: depend on foot distance, no source gives a number for a door frame", "end shoulder [10, 50]: upper arm just behind the trunk, not measured in a source"],
+  "sides": {"arm": "l"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 15, "verdict": "VARIANT / SAFETY", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 15, VARIANT / SAFETY)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Not for launch (Yusuf, 21 December 2026): a trim-only door frame may not take the pull.
+- If ever kept: one arm only, a secure rated anchor and a solid grip, otherwise a suspension or band row. Name it a single-arm standing supported row.
+- Working elbow about 160 to 180 at the start and 50 to 100 at the end; upper arm 55 to 100 at the start, within 0 to 50 of the torso at the end.
+- Trunk lean about 10 to 45 by foot placement; feet planted, body aligned, no torso rotation; mirror the side in the app.
+- Never pull on decorative trim. The free arm is not checked for symmetry.
 
 ## Independent review
 

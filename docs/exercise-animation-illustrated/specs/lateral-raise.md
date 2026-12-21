@@ -48,14 +48,23 @@ High for the end height and posture; medium for the exact elbow bend range.
   "symmetric": true,
   "middle": false,
   "muscles": ["lateral deltoid"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "shoulder": [0, 20], "elbow": [155, 180]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "shoulder": [80, 100], "elbow": [155, 180]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "shoulder": [0, 20], "elbow": [150, 180]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "shoulder": [80, 100], "elbow": [150, 180]},
   "confidence": "high",
-  "coach_to_check": ["elbow bend range 155 to 180 (sources say slight or straight, no number)"]
+  "coach_to_check": ["elbow bend range 155 to 180 (sources say slight or straight, no number)"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 34, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 34, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbow 150 to 180, a slight maintained bend; top about 80 to 100.
+- Lift slightly forward of the frontal plane, wrists neutral, elbows lead, no pronounced shrug, lower under control.
+- Neutral or slightly thumbs-up grip; no pouring-the-jug cue.
+
+View asked for, not added yet (for Yusuf to decide): a view that shows the forward scapular-plane angle and wrist orientation (the front view hides them).
 
 ## Independent review
 

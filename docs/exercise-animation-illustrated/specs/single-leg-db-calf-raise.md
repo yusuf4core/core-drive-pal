@@ -42,69 +42,16 @@ Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle)
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side, lower legs",
-    "azimuth": 90,
-    "elevation": 0,
-    "focus": "lower",
-    "arrow": "up",
-    "arrow_at": "ankle",
-    "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on, with a direction arrow on the end still."
-  },
+  "camera": {"view": "side, lower legs", "azimuth": 90, "elevation": 0, "focus": "lower", "arrow": "up", "arrow_at": "ankle", "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on, with a direction arrow on the end still."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "calves"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "ankle": [
-      -5,
-      10
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "ankle": [
-      -5,
-      10
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["calves"],
+  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "ankle": [-5, 10], "spine": "neutral"},
+  "end": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "ankle": [-5, 10], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": [
-    "foot angle start about 15 to 20 degrees dorsiflexion, end about 25 to 35 plantarflexion (not a checker key)",
-    "shin angle -5 to 10 in both stills"
-  ],
-  "sides": {
-    "leg": "l",
-    "arm": "l"
-  }
+  "coach_to_check": ["foot angle start about 15 to 20 degrees dorsiflexion, end about 25 to 35 plantarflexion (not a checker key)", "shin angle -5 to 10 in both stills"],
+  "sides": {"leg": "l", "arm": "l"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 47, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -112,6 +59,14 @@ Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle)
 
 - The left leg works and the left hand holds the dumbbell; the right hand holds a support and the right foot is off the floor. Closer camera and a direction arrow.
 - The left leg works and the left hand holds the dumbbell; the right hand holds a support and the right foot is off the floor.
+
+## Coach review, 21 December 2026 (page 47, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Check the step contact and heel movement with the tibia-to-foot angle (about 15 to 25 of dorsiflexion and 25 to 35 of plantarflexion as targets if tolerated), not the shin.
+- Support hand on a solid rail, the dumbbell in the free hand, the free leg off the step; no bouncing or ankle inversion.
+- Show the whole figure and the hand grip at least once.
 
 ## Independent review
 

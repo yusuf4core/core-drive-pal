@@ -45,12 +45,22 @@ High for posture and depth; trunk and shoulder numbers are derived from body geo
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],
-  "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [65, 82], "elbow": [160, 180], "shoulder": [55, 85], "spine": "neutral"},
-  "end": {"knee": [165, 180], "hip": [165, 180], "trunk": [78, 90], "elbow": [70, 100], "shoulder": [5, 40], "spine": "neutral"},
+  "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [65, 82], "elbow": [160, 180], "shoulder": [55, 85], "spine": "neutral", "advisory": ["shoulder", "trunk"]},
+  "end": {"knee": [165, 180], "hip": [165, 180], "trunk": [78, 90], "elbow": [60, 105], "shoulder": [5, 40], "spine": "neutral", "advisory": ["shoulder", "trunk"]},
   "confidence": "high",
-  "coach_to_check": ["trunk ranges", "shoulder ranges"]
+  "coach_to_check": ["trunk ranges", "shoulder ranges"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 13, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 13, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Bottom elbow about 60 to 105; chest clearance up to about 10 cm is an art tolerance, not an anatomical endpoint.
+- Hands near the shoulder line at the top, forearms fairly vertical, elbows about 30 to 60 degrees out seen from above, head in line.
+- Lower as far as is controlled without sagging.
+- Trunk 65 to 82 at the top and 78 to 90 at the bottom, and the shoulder ranges, hold only for this body and hand setup.
 
 ## Independent review
 

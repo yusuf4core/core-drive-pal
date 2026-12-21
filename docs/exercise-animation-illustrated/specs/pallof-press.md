@@ -43,12 +43,23 @@ Medium. Positions are consistent across sources. Arm angle ranges are geometry f
   "symmetric": true,
   "middle": false,
   "muscles": ["obliques", "abdominals"],
-  "start": {"standing": true, "knee": [155, 180], "hip": [160, 180], "trunk": [-5, 5], "elbow": [35, 85], "shoulder": [5, 45], "spine": "neutral"},
+  "start": {"standing": true, "knee": [155, 180], "hip": [160, 180], "trunk": [-5, 5], "elbow": [35, 90], "shoulder": [5, 45], "spine": "neutral"},
   "end": {"standing": true, "knee": [155, 180], "hip": [160, 180], "trunk": [-5, 5], "elbow": [160, 180], "shoulder": [75, 100], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["elbow and shoulder ranges (derived from hands at the chest and arms straight out at chest height)", "knee lower limit 155 for a soft knee", "symmetric is true for the limbs, but the cable acts from one side: the trunk must not rotate"]
+  "coach_to_check": ["elbow and shoulder ranges (derived from hands at the chest and arms straight out at chest height)", "knee lower limit 155 for a soft knee", "symmetric is true for the limbs, but the cable acts from one side: the trunk must not rotate"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 65, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 65, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start elbow about 35 to 90, end about 160 to 180; shoulders about 5 to 45, then about 75 to 100; knees 155 or more.
+- Cable at sternum height, side-on, hands press straight forward from the chest, hips and ribs square.
+- Check facing and rotation from above; demonstrate both sides.
+
+View asked for, not added yet (for Yusuf to decide): overhead view for facing and rotation.
 
 ## Independent review
 

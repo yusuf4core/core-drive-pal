@@ -45,12 +45,22 @@ Medium. Hinge, grip, flat back and pull path are well sourced. Trunk range refle
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],
-  "start": {"knee": [140, 170], "hip": [80, 135], "trunk": [45, 85], "elbow": [160, 180], "shoulder": [40, 90], "spine": "neutral", "load_fwd_cm": [-5, 12]},
-  "end": {"knee": [140, 170], "hip": [80, 135], "trunk": [45, 85], "elbow": [65, 105], "shoulder": [0, 35], "spine": "neutral"},
+  "start": {"knee": [140, 175], "hip": [75, 135], "trunk": [45, 85], "elbow": [160, 180], "shoulder": [40, 90], "spine": "neutral", "load_fwd_cm": [-5, 12], "advisory": ["load_fwd_cm"]},
+  "end": {"knee": [140, 175], "hip": [75, 135], "trunk": [45, 85], "elbow": [65, 105], "shoulder": [0, 40], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["trunk range 45 to 85 (sources split between about 45 and parallel)", "knee range", "hip range (follows from trunk and knee)", "shoulder angles: start roughly equals trunk lean with arms hanging; end upper arm in line with or just behind the trunk, measured unsigned", "load_fwd_cm"]
+  "coach_to_check": ["trunk range 45 to 85 (sources split between about 45 and parallel)", "knee range", "hip range (follows from trunk and knee)", "shoulder angles: start roughly equals trunk lean with arms hanging; end upper arm in line with or just behind the trunk, measured unsigned", "load_fwd_cm"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 50, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 50, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Trunk about 45 to 85, knee about 140 to 175 and hip about 75 to 135 go together.
+- Arms hang straight down, then pull towards the lower ribs; torso still.
+- Top shoulder about 0 to 40 of extension; the load over the midfoot is not judged on its own.
+- No shrugging, no big lower-back movement.
 
 ## Independent review
 

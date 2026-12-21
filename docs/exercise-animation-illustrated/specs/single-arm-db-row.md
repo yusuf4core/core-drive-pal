@@ -44,82 +44,30 @@ Medium. Body set-up and cues are well sourced and agree. The end elbow and shoul
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 10,
-    "why": "From the working-arm side: flat back, trunk angle, elbow path above the back and vertical forearm read clearly."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "From the working-arm side: flat back, trunk angle, elbow path above the back and vertical forearm read clearly."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "lats",
-    "upper back",
-    "rear deltoid"
-  ],
-  "start": {
-    "trunk": [
-      70,
-      95
-    ],
-    "spine": "neutral",
-    "elbow": [
-      160,
-      180
-    ],
-    "shoulder": [
-      75,
-      100
-    ],
-    "knee": [
-      75,
-      110
-    ],
-    "hip": [
-      75,
-      110
-    ]
-  },
-  "end": {
-    "trunk": [
-      70,
-      95
-    ],
-    "spine": "neutral",
-    "elbow": [
-      60,
-      100
-    ],
-    "shoulder": [
-      0,
-      40
-    ],
-    "knee": [
-      75,
-      110
-    ],
-    "hip": [
-      75,
-      110
-    ]
-  },
+  "muscles": ["lats", "upper back", "rear deltoid"],
+  "start": {"trunk": [70, 95], "spine": "neutral", "elbow": [160, 180], "shoulder": [75, 100], "knee": [75, 110], "hip": [75, 115]},
+  "end": {"trunk": [70, 95], "spine": "neutral", "elbow": [60, 105], "shoulder": [0, 40], "knee": [75, 110], "hip": [75, 115]},
   "confidence": "medium",
-  "coach_to_check": [
-    "knee and hip are the bench-side (kneeling) leg, about 90 from knee under hip",
-    "end elbow 60 to 100",
-    "end shoulder 0 to 40 (elbow above the back)",
-    "trunk upper limit 95"
-  ],
-  "sides": {
-    "leg": "r",
-    "arm": "l"
-  }
+  "coach_to_check": ["knee and hip are the bench-side (kneeling) leg, about 90 from knee under hip", "end elbow 60 to 100", "end shoulder 0 to 40 (elbow above the back)", "trunk upper limit 95"],
+  "sides": {"leg": "r", "arm": "l"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 43, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - The left arm rows; the right knee is on the bench (the knee range is for it).
+
+## Coach review, 21 December 2026 (page 43, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Knee 75 to 110 applies to the kneeling leg only; support hip about 75 to 115, trunk 70 to 95, working elbow 60 to 105, upper arm 0 to 40 of extension.
+- Hand under the shoulder, supporting knee under the hip, the other foot planted, pelvis square, no torso rotation.
+- The dumbbell travels towards the hip and ribs, not a shrug.
 
 ## Independent review
 

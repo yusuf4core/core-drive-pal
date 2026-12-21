@@ -41,12 +41,20 @@ Medium to high. Bench angle and elbow flare are well sourced. Shoulder angle val
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid", "triceps"],
-  "start": {"trunk": [-62, -42], "elbow": [160, 180], "shoulder": [110, 140], "spine": "neutral"},
-  "end": {"trunk": [-62, -42], "elbow": [65, 105], "shoulder": [40, 80], "spine": "neutral"},
+  "start": {"trunk": [-62, -42], "elbow": [160, 180], "shoulder": [110, 145], "spine": "neutral"},
+  "end": {"trunk": [-62, -42], "elbow": [60, 105], "shoulder": [40, 80], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["shoulder [110, 140] at the top: derived from vertical arms on a 30 to 45 degree bench", "shoulder [40, 80] at the bottom: derived from 45 degree elbow flare", "end elbow [65, 105]: from forearms vertical, not measured in a study"]
+  "coach_to_check": ["shoulder [110, 140] at the top: derived from vertical arms on a 30 to 45 degree bench", "shoulder [40, 80] at the bottom: derived from 45 degree elbow flare", "end elbow [65, 105]: from forearms vertical, not measured in a study"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 39, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 39, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Top shoulder 110 to 145, bottom arm 40 to 80 (true flare kept apart from the sagittal angle), bottom elbow about 60 to 105 if the forearms are vertical.
+- Bench about 30 to 45 degrees to the floor; head, back and buttocks supported; hands over the elbows and upper chest; feet planted; no bouncing or over-stretching.
 
 ## Independent review
 

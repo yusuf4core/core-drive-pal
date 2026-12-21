@@ -42,12 +42,20 @@ Low to medium. Technique is simple and consistent, but only one detailed source 
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps"],
-  "start": {"knee": [75, 100], "hip": [90, 120], "trunk": [-20, 0], "spine": "neutral"},
-  "end": {"knee": [165, 180], "hip": [90, 120], "trunk": [-20, 0], "spine": "neutral"},
+  "start": {"knee": [75, 100], "hip": [90, 120], "trunk": [-20, 0], "spine": "neutral", "advisory": ["hip", "trunk"]},
+  "end": {"knee": [160, 180], "hip": [90, 120], "trunk": [-20, 0], "spine": "neutral", "advisory": ["hip", "trunk"]},
   "confidence": "low",
-  "coach_to_check": ["start knee 75 to 100", "hip 90 to 120", "trunk -20 to 0", "end knee 165 to 180"]
+  "coach_to_check": ["start knee 75 to 100", "hip 90 to 120", "trunk -20 to 0", "end knee 165 to 180"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 60, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 60, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Knee about 75 to 100 at the start and about 160 to 180 at the end, comfortably; hip 90 to 120 and trunk -20 to 0 depend on the machine.
+- Machine pivot in line with the knee, the lower pad just above the ankle, thighs anchored; no kicking or forced hyperextension; adjustable seat and range.
 
 ## Independent review
 

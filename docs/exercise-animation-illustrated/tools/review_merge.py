@@ -1,7 +1,9 @@
 """Write each independent review (<dir>/<clip>.md, from a reviewer who saw only the sources and the rendered stills,
 never the spec) into specs/<clip>.md under "## Independent review", replacing what was there.
 
-    python3 tools/review_merge.py <review dir> [clip ...]
+    ./py tools/review_merge.py [--coach-note] <review dir> [clip ...]
+
+--coach-note: the reviewer was also given the coach's correction note for the exercise (from 21 December 2026).
 """
 import os
 import re
@@ -12,11 +14,15 @@ INTRO = ("Reviewed by a separate agent that had not seen this spec: it was given
          "rendered start and end stills (both bodies, light).")
 
 
-def merge(clip, text):
+COACH_INTRO = ("Reviewed by a separate agent that had not seen this spec: it was given only the source links, the "
+               "coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).")
+
+
+def merge(clip, text, intro=INTRO):
     path = os.path.join(ROOT, "specs", f"{clip}.md")
     s = open(path).read()
     text = text.strip().strip("`").strip()
-    block = f"## Independent review\n\n{INTRO}\n\n{text}\n\n"
+    block = f"## Independent review\n\n{intro}\n\n{text}\n\n"
     if "## Independent review" not in s:
         return False
     s = re.sub(r"## Independent review\n.*?(?=\n## )", lambda m: block.rstrip("\n") + "\n", s, count=1, flags=re.S)
@@ -25,9 +31,12 @@ def merge(clip, text):
 
 
 if __name__ == "__main__":
-    d = sys.argv[1]
-    clips = sys.argv[2:] or [f[:-3] for f in sorted(os.listdir(d)) if f.endswith(".md")]
+    a = sys.argv[1:]
+    coach = "--coach-note" in a
+    a = [x for x in a if x != "--coach-note"]
+    d = a[0]
+    clips = a[1:] or [f[:-3] for f in sorted(os.listdir(d)) if f.endswith(".md")]
     for c in clips:
         f = os.path.join(d, f"{c}.md")
-        if os.path.exists(f) and merge(c, open(f).read()):
+        if os.path.exists(f) and merge(c, open(f).read(), COACH_INTRO if coach else INTRO):
             print("REVIEW", c, re.search(r"Verdict: (\w+)", open(f).read()).group(1))

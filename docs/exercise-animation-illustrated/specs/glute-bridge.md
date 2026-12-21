@@ -47,22 +47,31 @@ High for the top alignment and foot placement; medium for the trunk angle number
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes", "hamstrings"],
-  "start": {"knee": [75, 100], "hip": [120, 150], "trunk": [-95, -85], "shoulder": [0, 30], "spine": "neutral"},
-  "end": {"knee": [85, 110], "hip": [165, 180], "trunk": [-125, -105], "shoulder": [0, 40], "spine": "neutral"},
+  "start": {"knee": [75, 100], "hip": [120, 150], "trunk": [-95, -85], "shoulder": [0, 30], "spine": "neutral", "advisory": ["hip"]},
+  "end": {"knee": [65, 100], "hip": [165, 180], "trunk": [-125, -105], "shoulder": [0, 40], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "high",
-  "coach_to_check": ["end trunk -105 to -125 is derived from segment geometry (shoulders on the floor, straight shoulder-hip-knee line), not a sourced number", "start hip 120 to 150 is geometry from knee about 90 with feet flat"]
+  "coach_to_check": ["end trunk -105 to -125 is derived from segment geometry (shoulders on the floor, straight shoulder-hip-knee line), not a sourced number", "start hip 120 to 150 is geometry from knee about 90 with feet flat"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 10, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 10, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Near-vertical shins at the top, within about 15 degrees; knee about 65 to 100 depending on thigh slope, not a compulsory 90.
+- Feet closer; the same fixed feet in both states; shoulders and head on the floor, ribs neutral, pelvis level.
+- Start hip 120 to 150 and end trunk -105 to -125 are descriptive only.
+- No lower-back overextension. A long-lever version is legitimate but must be labelled.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: MINOR
-Reviewed: 2026-12-18, against Floor Bridge (NASM Exercise Library), Why the glute bridge belongs in almost every client program (NASM blog)
-Issues:
-- Both bodies, end: hips sit as high as the knees with the thigh near flat, which suggests the pelvis is pushed past the straight line. NASM asks for knees, hips and shoulders in one line and no excess lower back arch; lower the top slightly.
-Notes: Feet flat and close to the hips, arms by the sides palms down, glutes tinted, start has the hips on the floor. All as the sources describe.
+Verdict: PASS
+Reviewed: 21 December 2026, against NASM Floor Bridge, NASM glute bridge blog; coach note applied
+Issues: none
+Notes: Feet stay in the same place in both stills, shins are near vertical at the top, the line from knees to hips to shoulders is straight with no visible lower back arch, and shoulders and head stay on the floor. Arms are by the sides and the glutes are tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

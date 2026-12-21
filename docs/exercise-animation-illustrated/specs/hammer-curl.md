@@ -44,14 +44,20 @@ High for the start and end shapes; the exact top elbow range is coach to check.
   "symmetric": true,
   "middle": false,
   "muscles": ["biceps", "forearms"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "elbow": [165, 180], "shoulder": [0, 15], "load_fwd_cm": [-5, 10]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "elbow": [30, 60], "shoulder": [0, 20]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [165, 180], "shoulder": [0, 15], "load_fwd_cm": [-5, 10], "advisory": ["load_fwd_cm"]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [25, 70], "shoulder": [0, 25]},
   "confidence": "high",
-  "coach_to_check": ["end elbow 30 to 60", "end shoulder up to 20", "start load_fwd_cm -5 to 10 (dumbbells beside the thighs)"]
+  "coach_to_check": ["end elbow 30 to 60", "end shoulder up to 20", "start load_fwd_cm -5 to 10 (dumbbells beside the thighs)"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 70, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 70, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbow about 25 to 70 and upper arm 0 to 25; the start load position is descriptive, not a cm cutoff.
+- Palms facing in at both ends, wrists straight, upper arms steady; no body sway.
 
 ## Independent review
 

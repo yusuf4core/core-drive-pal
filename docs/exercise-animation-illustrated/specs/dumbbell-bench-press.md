@@ -46,22 +46,35 @@ Medium. Positions are well sourced. Bottom elbow and shoulder angle ranges are c
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid", "triceps"],
   "start": {"trunk": [-95, -80], "elbow": [160, 180], "shoulder": [75, 100], "spine": "neutral"},
-  "end": {"trunk": [-95, -80], "elbow": [60, 100], "shoulder": [40, 80], "spine": "neutral"},
+  "end": {"trunk": [-95, -80], "elbow": [65, 105], "shoulder": [40, 75], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["end elbow 60 to 100", "end shoulder 40 to 80", "trunk -95 to -80 allows a small natural arch"]
+  "coach_to_check": ["end elbow 60 to 100", "end shoulder 40 to 80", "trunk -95 to -80 allows a small natural arch"],
+  "frame_warnings": ["Hands wider at the bottom"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 12, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 12, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Move the handles out and slightly up for vertical forearms; do not just lower the range.
+- Elbow about 65 to 105, upper arm 40 to 75 to the torso; hand spacing follows anatomy, not 1.8 times the joint centres.
+- Dumbbells at chest level, controlled stretch, wrists neutral, shoulders supported, feet flat; check front and side.
+- Trunk -95 to -80 is fine.
+
+View asked for, not added yet (for Yusuf to decide): front and side views for the forearm stack.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against ACE Chest Press (Exercise Library), Human Kinetics how to perform a dumbbell bench press
+Reviewed: 21 December 2026, against ACE Chest Press (dumbbell), Human Kinetics dumbbell bench press; coach note applied
 Issues:
-- Both bodies, end still: dumbbells sit high, near the collarbone and chin, and should be level with mid-chest, elbows about under the wrists (ACE Chest Press, Human Kinetics)
-- Both bodies, end still: the working arm hangs well below the bench with the elbow far from the ribs. Slightly tuck the elbows so the upper arm is nearer 45 to 60 degrees from the trunk (ACE Chest Press)
-Notes: Start (arms straight over the shoulders), feet planted, head and hips on the bench and the pec and front delt tint are all right.
+- Both, end: the two arms look unlike each other. The far dumbbell stays high with the forearm vertical, while the near elbow drops below the bench with the forearm hanging down. Lower both to the same depth, dumbbells level with mid-chest, forearms vertical (ACE, Human Kinetics)
+- Both, end: the near elbow looks wide and low, close to 90 degrees from the torso. A slight tuck would suit the 40 to 75 degree note (coach note)
+Notes: Start is correct: dumbbells over the shoulders, arms straight, feet flat, head, shoulders and hips on the bench, chest tinted.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

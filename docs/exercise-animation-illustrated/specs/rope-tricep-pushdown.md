@@ -45,18 +45,23 @@ Medium. The pinned elbows, upright trunk and full extension are agreed by five s
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],
-  "start": {"standing": true, "knee": [160, 180], "hip": [160, 180], "trunk": [0, 12], "elbow": [70, 100], "shoulder": [0, 25], "spine": "neutral"},
-  "end": {"standing": true, "knee": [160, 180], "hip": [160, 180], "trunk": [0, 12], "elbow": [165, 180], "shoulder": [0, 20], "spine": "neutral"},
+  "start": {"standing": true, "knee": [160, 180], "hip": [155, 180], "trunk": [0, 15], "elbow": [65, 110], "shoulder": [0, 25], "spine": "neutral"},
+  "end": {"standing": true, "knee": [160, 180], "hip": [155, 180], "trunk": [0, 15], "elbow": [160, 180], "shoulder": [0, 25], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": [
-    "start elbow [70, 100]: derived from forearm near horizontal with the hands at lower chest level, no source gives degrees",
-    "shoulder [0, 25] at start and [0, 20] at end: derived from elbows pinned at the sides",
-    "trunk [0, 12]: ACE says vertical, BarBend and Delavier allow a slight lean",
-    "hip [160, 180] with the slight lean",
-    "end elbow upper limit 180: ACE and Delavier say do not force a lockout"
-  ]
+  "coach_to_check": ["start elbow [70, 100]: derived from forearm near horizontal with the hands at lower chest level, no source gives degrees", "shoulder [0, 25] at start and [0, 20] at end: derived from elbows pinned at the sides", "trunk [0, 12]: ACE says vertical, BarBend and Delavier allow a slight lean", "hip [160, 180] with the slight lean", "end elbow upper limit 180: ACE and Delavier say do not force a lockout"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 72, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 72, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start elbow about 65 to 110, end 160 to 180 without forced lockout; shoulder 0 to 25, trunk 0 to 15, hips 155 to 180.
+- Elbows stay by the ribs; the hands part slightly at the bottom if the rope allows; wrists neutral; no upper-arm swing.
+- A fixed high pulley.
+
+View asked for, not added yet (for Yusuf to decide): three-quarter view to show the rope separating.
 
 ## Independent review
 

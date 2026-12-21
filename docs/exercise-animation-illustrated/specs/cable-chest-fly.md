@@ -43,12 +43,23 @@ Medium. Elbow and shoulder numbers are estimates from the cues "slight bend" and
   "symmetric": "arms",
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid"],
-  "start": {"standing": true, "knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "elbow": [145, 172], "shoulder": [65, 100], "spine": "neutral"},
-  "end": {"standing": true, "knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "elbow": [145, 172], "shoulder": [40, 90], "spine": "neutral"},
+  "start": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "elbow": [140, 175], "shoulder": [65, 100], "spine": "neutral"},
+  "end": {"knee": [160, 180], "hip": [155, 180], "trunk": [0, 20], "elbow": [140, 175], "shoulder": [40, 90], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["elbow 145 to 172", "start shoulder 65 to 100", "end shoulder 40 to 90", "trunk 0 to 20"]
+  "coach_to_check": ["elbow 145 to 172", "start shoulder 65 to 100", "end shoulder 40 to 90", "trunk 0 to 20"],
+  "frame_warnings": ["Staggered stance"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 23, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 23, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- The front-to-back footprint (balls of the feet) is only a descriptive cue: a comfortable stagger or a parallel stance.
+- Elbows 140 to 175 and mostly constant, shoulders relaxed, trunk 0 to 20.
+- Horizontal adduction tested on its own: handles arc together in front of the chest; no pressing through the elbows, no stretch far behind the shoulder line.
+- Two clear opposing cables.
 
 ## Independent review
 

@@ -47,78 +47,15 @@ Medium for lockout, stance, grip and faults (well sourced). Low for the start jo
 
 ```pose-rules
 {
-  "camera": {
-    "view": "front three-quarter",
-    "azimuth": 50,
-    "elevation": 10,
-    "why": "From the pure side the near plate hid both legs at the start: the independent review saw no legs (FAIL). Turned 40 degrees so the legs show past the plate; hip and trunk angles still read."
-  },
+  "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 24, "why": "From the pure side the near plate hid both legs at the start: the independent review saw no legs (FAIL). Turned 40 degrees so the legs show past the plate; hip and trunk angles still read."},
   "symmetric": true,
   "middle": false,
-  "muscles": [
-    "quadriceps",
-    "glutes",
-    "hamstrings"
-  ],
-  "start": {
-    "knee": [
-      75,
-      115
-    ],
-    "hip": [
-      55,
-      95
-    ],
-    "trunk": [
-      30,
-      55
-    ],
-    "ankle": [
-      10,
-      25
-    ],
-    "spine": "neutral",
-    "elbow": [
-      170,
-      180
-    ],
-    "load_fwd_cm": [
-      -5,
-      5
-    ]
-  },
-  "end": {
-    "standing": true,
-    "knee": [
-      170,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral",
-    "elbow": [
-      170,
-      180
-    ],
-    "load_fwd_cm": [
-      -5,
-      5
-    ]
-  },
+  "muscles": ["quadriceps", "glutes", "hamstrings"],
+  "start": {"knee": [75, 115], "hip": [55, 95], "trunk": [30, 55], "ankle": [10, 25], "spine": "neutral", "elbow": [170, 180], "load_fwd_cm": [-5, 5]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [170, 180], "load_fwd_cm": [-5, 5]},
   "confidence": "medium",
-  "coach_to_check": [
-    "start knee 75 to 115",
-    "start hip 55 to 95",
-    "start trunk 30 to 55",
-    "start ankle 10 to 25",
-    "all start angles derived, not measured for the trap bar"
-  ]
+  "coach_to_check": ["start knee 75 to 115", "start hip 55 to 95", "start trunk 30 to 55", "start ankle 10 to 25", "all start angles derived, not measured for the trap bar"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 26, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
@@ -126,17 +63,24 @@ Medium for lockout, stance, grip and faults (well sourced). Low for the start jo
 
 - Camera turned to a front three-quarter after the independent review (FAIL: legs hidden behind the plate).
 
+## Coach review, 21 December 2026 (page 26, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- High-handle variant for a broad beginner app; show the hexagonal frame and the handle direction clearly.
+- The spec's ranges (knee 75 to 115, hip 55 to 95, trunk 30 to 55, shin 10 to 25) are for the high handles. With low handles the review accepts hip 35 to 95, knee 70 to 130, trunk 30 to 65, shin 5 to 35.
+- Centre of the frame around the feet, arms straight, hips and shoulders rise together; upright lockout.
+- Never change angles by putting the hands through the plates.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: FAIL
-Reviewed: 2026-12-18, against StrengthLog Trap bar vs. conventional deadlift; ACE Exercise Library Deadlift
+Verdict: MINOR
+Reviewed: 21 December 2026, against StrengthLog trap bar vs conventional deadlift, ACE Deadlift
 Issues:
-- Both, start: no legs are drawn below the hips (no thighs, shins or feet), so knee and hip angles cannot be seen. Render the legs (StrengthLog, ACE)
-- Both, start: hips are high and the torso is near horizontal, like a stiff-leg or Romanian lift. The trap bar start should have hips lower, knees bent, torso more upright than a conventional pull, chest up, arms straight (StrengthLog, ACE)
-- Both, end: stands tall with arms straight at the sides and bar level with the hips, which is correct (StrengthLog)
-Notes: End stills are fine. Start must be re-rendered with legs and a lower hip position.
+- Both, start: head tilts down to look at the floor. Keep the head in line with the spine (ACE Deadlift).
+Notes: Hexagonal frame and neutral handles are clear, centred around the feet, arms straight, upright trunk, lockout is tall without leaning back. Hands are on the handles, not through plates. Coach points met.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

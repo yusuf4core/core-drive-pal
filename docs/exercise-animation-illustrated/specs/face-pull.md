@@ -45,25 +45,37 @@ Medium. Positions are consistent across sources; joint angles are taken from the
   "symmetric": true,
   "middle": false,
   "muscles": ["rear deltoid", "upper back", "trapezius"],
-  "start": {"standing": true, "knee": [160, 180], "hip": [170, 180], "trunk": [-8, 5], "spine": "neutral",
-            "shoulder": [80, 100], "elbow": [160, 180]},
-  "end": {"standing": true, "knee": [160, 180], "hip": [170, 180], "trunk": [-10, 5], "spine": "neutral",
-          "shoulder": [80, 105], "elbow": [70, 100]},
+  "start": {"standing": true, "knee": [160, 180], "hip": [170, 180], "trunk": [-8, 5], "spine": "neutral", "shoulder": [80, 100], "elbow": [160, 180]},
+  "end": {"standing": true, "knee": [160, 180], "hip": [170, 180], "trunk": [-10, 5], "spine": "neutral", "shoulder": [70, 105], "elbow": [70, 110]},
   "confidence": "medium",
-  "coach_to_check": ["end elbow 70 to 100", "end shoulder 80 to 105", "trunk lean back allowance to -10", "knee lower bound 160 (soft knees)"]
+  "coach_to_check": ["end elbow 70 to 100", "end shoulder 80 to 105", "trunk lean back allowance to -10", "knee lower bound 160 (soft knees)"],
+  "frame_warnings": ["Ends pulled apart: hands beside the face"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 9, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 9, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Rope anchor about face height; a longer split rope or separate ends.
+- Hands beside the temples or ears, elbows out near shoulder level, forearms angled up and back, not across the skull.
+- Elbow about 70 to 110, upper arm about 70 to 105, with the shoulder rotation shown.
+- The hand spread in cm is relaxed (a warning); soft knees 160 to 180 and trunk -10 to +5 are fine. The cable clears the face.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 2026-12-18, against Face Pull (NASM Exercise Library), Face pull (Wikipedia)
+Reviewed: 21 December 2026, against NASM Face Pull, Human Kinetics Cuban-style face pull; coach note applied
 Issues:
-- Both bodies, end: the handle finishes at chin or neck height. NASM says pull toward the face at eye height; raise the finish a little so hands reach the face and elbows stay high.
-- Both bodies, both stills: the attachment is drawn as a rigid bar with ball ends. A rope that splits at the end would match the sources (NASM, Wikipedia).
-Notes: Elbows flared high and wide with shoulder blades pulled back is right. Start is arms straight at shoulder height with rear delt tinted.
+- Both, end: the hands finish at chin or cheek height with the rope across the face, not beside the temples or ears. Bring the hands higher and out to the sides (NASM, Human Kinetics)
+- Both, end: the near elbow sits slightly below shoulder height. Raise it to shoulder level with the forearm angled up and back, an L shape (Human Kinetics)
+- Both, end: the rope line crosses in front of the face. The cable should clear the face, so split or lengthen the rope ends (coach note)
+- Both, start: the anchor is at shoulder height, not face height. Raise the anchor a little (NASM)
+- Both, end: no working muscle tint is visible (rear deltoid and upper back). Tint them as at the start (NASM)
+Notes: Stance, soft knees, upright trunk and the straight-arm start at shoulder height are fine. It reads as a face pull.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

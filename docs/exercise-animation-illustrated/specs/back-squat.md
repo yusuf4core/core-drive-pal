@@ -57,14 +57,24 @@ High for start position, depth definition, stance and faults. Medium for the bot
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "load_fwd_cm": [-5, 5]},
-  "end": {"knee": [45, 75], "hip": [40, 80], "trunk": [25, 50], "ankle": [25, 45], "spine": "neutral",
-          "load_fwd_cm": [-8, 8]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "load_fwd_cm": [-5, 5]},
+  "end": {"knee": [45, 75], "hip": [40, 80], "trunk": [25, 50], "ankle": [25, 45], "spine": "neutral", "load_fwd_cm": [-8, 8], "advisory": ["ankle", "hip", "load_fwd_cm", "trunk"]},
   "confidence": "high",
-  "coach_to_check": ["end trunk 25 to 50 (derived from trunk parallel to shin, high bar)", "end hip 40 to 80 (derived, not measured)", "end ankle 25 to 45", "end load_fwd_cm tolerance of 8"]
+  "coach_to_check": ["end trunk 25 to 50 (derived from trunk parallel to shin, high bar)", "end hip 40 to 80 (derived, not measured)", "end ankle 25 to 45", "end load_fwd_cm tolerance of 8"],
+  "frame_warnings": ["Knees track over the toes"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 5, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 5, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Judge knee tracking only once the knees are clearly bent (30 degrees or more), from a front or three-quarter view, knees in line with the toes.
+- Trunk 25 to 50, hip 40 to 80 and shin 25 to 45 are illustrative windows: do not force the trunk parallel to the shin.
+- Bar about over the midfoot, whole foot planted; 8 cm either way is a rig tolerance, not a balance or safety limit.
+
+View asked for, not added yet (for Yusuf to decide): front or three-quarter view for knee tracking.
 
 ## Independent review
 

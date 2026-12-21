@@ -44,16 +44,23 @@ High for posture, grip and the elbow range. Medium for the exact top elbow angle
   "symmetric": false,
   "middle": false,
   "muscles": ["biceps"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-            "elbow": [160, 180], "shoulder": [0, 15]},
-  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral",
-          "elbow": [25, 60], "shoulder": [0, 30]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [0, 15]},
+  "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [25, 70], "shoulder": [0, 30], "advisory": ["elbow", "shoulder"]},
   "confidence": "high",
-  "coach_to_check": ["end elbow [25, 60]: derived from a 132 degree mean range starting at about 20 degrees flexion", "end shoulder up to 30: allowed small forward elbow drift"]
+  "coach_to_check": ["end elbow [25, 60]: derived from a 132 degree mean range starting at about 20 degrees flexion", "end shoulder up to 30: allowed small forward elbow drift"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 35, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 The end rule's elbow and shoulder apply to the working arm. The non-working arm keeps the start values (elbow 160 to 180, shoulder 0 to 15).
+
+## Coach review, 21 December 2026 (page 35, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Alternating: one arm curls while the other hangs, with the opposite phase shown too.
+- Active elbow about 25 to 70 and shoulder 0 to 30 are descriptive; no forced flexion.
+- Supinate during the lift if starting neutral; wrists straight, trunk steady, upper arms near the sides.
 
 ## Independent review
 

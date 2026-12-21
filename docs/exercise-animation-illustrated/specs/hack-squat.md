@@ -41,21 +41,35 @@ Low to medium. Depth and stance are consistent across sources; the trunk angle d
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],
-  "start": {"knee": [165, 180], "hip": [160, 180], "trunk": [-50, -25], "spine": "neutral"},
-  "end": {"knee": [60, 100], "hip": [55, 100], "trunk": [-50, -25], "spine": "neutral"},
+  "start": {"knee": [165, 180], "hip": [160, 180], "trunk": [-50, -25], "spine": "neutral", "advisory": ["trunk"]},
+  "end": {"knee": [60, 100], "hip": [55, 100], "trunk": [-50, -25], "spine": "neutral", "advisory": ["hip", "trunk"]},
   "confidence": "low",
-  "coach_to_check": ["trunk [-50, -25]: the back lies on the sled, whose angle (often about 45 degrees from the floor) is not sourced", "end hip [55, 100]: not sourced, derived from knee about 90 with the trunk on the pad", "start knee and hip from 165: sources prefer not locking out, unlike the house rule of 170"]
+  "coach_to_check": ["trunk [-50, -25]: the back lies on the sled, whose angle (often about 45 degrees from the floor) is not sourced", "end hip [55, 100]: not sourced, derived from knee about 90 with the trunk on the pad", "start knee and hip from 165: sources prefer not locking out, unlike the house rule of 170"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 33, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 33, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Knee tracking judged only in the bent phase, as in a squat, from the front.
+- Top hip about 160 to 180, near-straight knees 165 to 180 without forced lockout.
+- Sled and foot platform set so the pelvis and back are supported and the heels planted.
+- Sled trunk -50 to -25 and bottom hip 55 to 100 depend on the machine.
+- A stable footplate and real sled rails and stops; depth limited by pelvic contact.
+
+View asked for, not added yet (for Yusuf to decide): front view for knee tracking.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Healthline: Hack squat; Topend Sports: Hack squat exercise
-Issues: none
-Notes: Shoulders and back against the pads, feet shoulder width on the plate, near-straight legs at the start, knees about 90 degrees and thighs about parallel at the end. Quads and glutes tinted.
+Verdict: MINOR
+Reviewed: 21 December 2026, against Topend Sports hack squat, Healthline hack squat
+Issues:
+- Woman, end: a stray thin vertical line at the left edge of the panel and an odd white wedge by the rail. Likely a drawing fault, clean it up.
+Notes: Back and shoulders on the pad, heels planted on the platform, near-straight knees at the start without lockout, thighs near parallel with the platform at the end. Quads and glutes tinted. Coach points met.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

@@ -42,12 +42,20 @@ Medium. The knee range and hip angle are directly sourced (Maeo et al.); trunk r
   "symmetric": true,
   "middle": false,
   "muscles": ["hamstrings"],
-  "start": {"knee": [155, 180], "hip": [80, 110], "trunk": [-20, 0], "spine": "neutral"},
-  "end": {"knee": [50, 95], "hip": [80, 110], "trunk": [-20, 0], "spine": "neutral"},
+  "start": {"knee": [155, 180], "hip": [80, 110], "trunk": [-20, 0], "spine": "neutral", "advisory": ["hip", "trunk"]},
+  "end": {"knee": [50, 100], "hip": [80, 110], "trunk": [-20, 0], "spine": "neutral", "advisory": ["hip", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["trunk recline -20 to 0 (machine dependent)", "end knee lower bound 50", "start knee lower bound 155"]
+  "coach_to_check": ["trunk recline -20 to 0 (machine dependent)", "end knee lower bound 50", "start knee lower bound 155"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 61, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 61, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start about 155 to 180, end about 50 to 100 as comfortable; trunk -20 to 0 and hip about 80 to 110 are machine geometry.
+- Thigh restraint above the knee, knee in line with the pivot, roller behind the lower calf, back against the seat, no hip lift.
 
 ## Independent review
 

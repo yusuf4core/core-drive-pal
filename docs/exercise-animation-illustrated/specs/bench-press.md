@@ -45,21 +45,37 @@ Medium. Elbow and flare numbers are sourced (Lockie 90 degrees at the chest, NAS
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],
-  "start": {"elbow": [165, 180], "shoulder": [75, 100], "trunk": [-95, -80], "spine": "neutral"},
-  "end": {"elbow": [70, 105], "shoulder": [40, 75], "trunk": [-95, -80], "spine": "neutral"},
+  "start": {"elbow": [165, 180], "shoulder": [75, 100], "trunk": [-95, -80], "spine": "neutral", "advisory": ["shoulder", "trunk"]},
+  "end": {"elbow": [70, 105], "shoulder": [40, 75], "trunk": [-95, -80], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["shoulder angle ranges (derived from a 45 to 70 degree elbow tuck and vertical arms at lockout)", "trunk range allowing a small natural arch", "knee and hip angles with feet on the floor are not ruled; any comfortable position with feet flat and buttocks on the bench"]
+  "coach_to_check": ["shoulder angle ranges (derived from a 45 to 70 degree elbow tuck and vertical arms at lockout)", "trunk range allowing a small natural arch", "knee and hip angles with feet on the floor are not ruled; any comfortable position with feet flat and buttocks on the bench"],
+  "frame_warnings": ["Touch point from the shoulder joints"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 4, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 4, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Grip from the real shoulder breadth (acromion to acromion), about 1.5 to 2 times it, not the rig's joint spacing.
+- Hands and bar move together so the wrists stack over the elbows at the bottom, from the front and the side.
+- Elbows about 70 to 105 inside at the bottom, upper arms about 45 to 70 degrees from the torso seen from above.
+- Bar to the lower sternum or chest; head and buttocks on the pad, natural arch; no fixed touch distance.
+- Trunk -95 to -80 and lockout shoulder 75 to 100 are geometry, not clinical limits.
+
+View asked for, not added yet (for Yusuf to decide): front and side views to check the wrist stack.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light).
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
-Verdict: PASS
-Reviewed: 2026-12-18, against Chest Press (ACE Exercise Library), Barbell Bench Press (NASM Exercise Library)
-Issues: none
-Notes: Feet flat and wide, hips on the bench, bar over the shoulders at the start and lowered to the chest at the end. The plate hides the head and the bar angle is steep, but both positions read as a bench press.
+Verdict: MINOR
+Reviewed: 21 December 2026, against NASM Barbell Bench Press, Lockie et al. 2017 (PMC5968970); coach note applied
+Issues:
+- Both, end: the near plate covers the chest, shoulder and head, so the bar touch point (lower chest, just above the xiphoid) cannot be confirmed. The woman's bar looks nearer the upper chest or neck than the lower chest. Move the bar path or camera so the touch point shows (Lockie 2017)
+- Both, end: forearms look near vertical, but the elbow angle and 45 to 70 degree tuck cannot be read from this side-on view (NASM bench press elbow article)
+Notes: Stance, flat feet, head and hips on the pad, straight-arm start over the shoulders and the pec and triceps tint all meet the sources. Grip width is not readable from this view.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

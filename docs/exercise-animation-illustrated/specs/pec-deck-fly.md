@@ -49,9 +49,20 @@ Low. Shape is consistent but sources are weak and give few numbers. The checker 
   "start": {"trunk": [-15, 5], "hip": [80, 115], "knee": [70, 115], "elbow": [140, 175], "shoulder": [70, 100], "spine": "neutral"},
   "end": {"trunk": [-15, 5], "hip": [80, 115], "knee": [70, 115], "elbow": [140, 175], "shoulder": [70, 100], "spine": "neutral"},
   "confidence": "low",
-  "coach_to_check": ["elbow 140 to 175 (handle machine)", "shoulder 70 to 100", "hip and knee seated ranges", "horizontal abduction at the start: hands no further back than the shoulder line"]
+  "coach_to_check": ["elbow 140 to 175 (handle machine)", "shoulder 70 to 100", "hip and knee seated ranges", "horizontal abduction at the start: hands no further back than the shoulder line"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 59, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 59, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- A handle-type pec deck, the hands on the handles throughout, joints below or level with shoulder height.
+- Elbow 140 to 175 and fixed, shoulders about 70 to 100; measure horizontal abduction and adduction from the front or above.
+- Open only to a comfortable stretch; pelvis and back supported; no shrugging or forced reach back.
+
+View asked for, not added yet (for Yusuf to decide): front or overhead view for horizontal abduction and adduction.
 
 ## Independent review
 

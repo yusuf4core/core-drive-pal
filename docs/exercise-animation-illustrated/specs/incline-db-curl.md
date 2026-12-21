@@ -41,12 +41,21 @@ Medium. Elbow range is from one study; bench angle from coaching sources, which 
   "symmetric": true,
   "middle": false,
   "muscles": ["biceps"],
-  "start": {"trunk": [-48, -27], "hip": [110, 140], "knee": [75, 110], "elbow": [160, 180], "shoulder": [25, 55], "spine": "neutral"},
-  "end": {"trunk": [-48, -27], "hip": [110, 140], "knee": [75, 110], "elbow": [25, 70], "shoulder": [15, 55], "spine": "neutral"},
+  "start": {"trunk": [-48, -27], "hip": [110, 140], "knee": [75, 110], "elbow": [160, 180], "shoulder": [25, 55], "spine": "neutral", "advisory": ["hip", "knee"]},
+  "end": {"trunk": [-48, -27], "hip": [110, 140], "knee": [75, 110], "elbow": [25, 75], "shoulder": [15, 55], "spine": "neutral", "advisory": ["hip", "knee"]},
   "confidence": "medium",
-  "coach_to_check": ["shoulder [25, 55]: geometry of vertical arms with a 30 to 45 degree reclined trunk; arm is behind the trunk line (extension)", "end elbow [25, 70]: from Oliveira's mean range of motion", "hip [110, 140] and knee [75, 110]: seated geometry, not sourced"]
+  "coach_to_check": ["shoulder [25, 55]: geometry of vertical arms with a 30 to 45 degree reclined trunk; arm is behind the trunk line (extension)", "end elbow [25, 70]: from Oliveira's mean range of motion", "hip [110, 140] and knee [75, 110]: seated geometry, not sourced"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 64, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 64, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Shoulder extension about 25 to 55 at the start; the upper arm stays behind the torso, a small change (about 10 to 15) is fine.
+- Top elbow about 25 to 75; seated hip 110 to 140 and knee 75 to 110 are geometry.
+- Supinated grip, controlled stretch, no shoulder swing or elbow discomfort.
 
 ## Independent review
 

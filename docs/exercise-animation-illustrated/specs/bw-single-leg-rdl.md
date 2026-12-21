@@ -48,70 +48,32 @@ Medium. Trunk depth and standing knee are well sourced. The standing hip range a
 
 ```pose-rules
 {
-  "camera": {
-    "view": "side",
-    "azimuth": 90,
-    "elevation": 5,
-    "why": "Sagittal hinge: trunk angle, flat back, soft standing knee and head-to-heel line read from the side."
-  },
+  "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Sagittal hinge: trunk angle, flat back, soft standing knee and head-to-heel line read from the side."},
   "symmetric": false,
   "middle": false,
-  "muscles": [
-    "hamstrings",
-    "glutes"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral"
-  },
-  "end": {
-    "knee": [
-      145,
-      175
-    ],
-    "hip": [
-      75,
-      125
-    ],
-    "trunk": [
-      60,
-      95
-    ],
-    "ankle": [
-      0,
-      15
-    ],
-    "spine": "neutral"
-  },
+  "muscles": ["hamstrings", "glutes"],
+  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral"},
+  "end": {"knee": [145, 175], "hip": [70, 125], "trunk": [60, 95], "ankle": [-10, 15], "spine": "neutral", "hip_other": [160, 180], "advisory": ["hip_other"]},
   "confidence": "medium",
-  "coach_to_check": [
-    "knee and hip are the standing leg",
-    "free hip about 160 to 180 (free leg in line with trunk)",
-    "end standing hip 75 to 125",
-    "end ankle 0 to 15",
-    "hips square (not in opened sources)"
-  ],
-  "sides": {
-    "leg": "l"
-  }
+  "coach_to_check": ["knee and hip are the standing leg", "free hip about 160 to 180 (free leg in line with trunk)", "end standing hip 75 to 125", "end ankle 0 to 15", "hips square (not in opened sources)"],
+  "sides": {"leg": "l"},
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 16, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - The clip stands on the left leg: leg ranges are for the left.
+
+## Coach review, 21 December 2026 (page 16, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Stance hip about 70 to 125, stance shin -10 to +15 (shin from vertical, not the ankle angle), stance knee about 145 to 175.
+- Free hip about 160 to 180 is a line cue, not a forced leg height.
+- Start with the weight clearly on one foot, the other lightly hovering; pelvis square; reach the free heel back while hinging; no lower-back rounding.
+
+View asked for, not added yet (for Yusuf to decide): front view for a level pelvis and knee tracking.
 
 ## Independent review
 

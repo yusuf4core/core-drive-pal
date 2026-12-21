@@ -45,23 +45,35 @@ Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimate
   "symmetric": true,
   "middle": "One heel stepped further out than the other, hips still level and high",
   "muscles": ["hamstrings", "glutes"],
-  "start": {"knee": [80, 110], "hip": [165, 180], "trunk": [-125, -105], "spine": "neutral"},
-  "end": {"knee": [145, 175], "hip": [150, 180], "trunk": [-112, -92], "spine": "neutral"},
+  "start": {"knee": [80, 110], "hip": [165, 180], "trunk": [-125, -105], "spine": "neutral", "advisory": ["trunk"]},
+  "end": {"knee": [145, 175], "hip": [150, 180], "trunk": [-112, -92], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["trunk ranges", "end hip 150 to 180", "start knee 80 to 110"]
+  "coach_to_check": ["trunk ranges", "end hip 150 to 180", "start knee 80 to 110"],
+  "frames": {"middle": 54},
+  "symmetry_advisory": ["middle"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 52, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
+## Coach review, 21 December 2026 (page 52, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start in a bridge, feet planted, hips lifted; then small alternating heel steps away, hips kept up and controlled.
+- Show one asymmetrical step in the middle (arrows are not part of the flat style).
+- End knees about 145 to 175, hip about 150 to 180 only while the pelvis stays off the floor; trunk is geometry only.
+- Shorten the distance if the hips sag, then walk back.
+
 ## Independent review
 
-Reviewed by a separate agent that had not seen this spec: it was given only the source links and the rendered start and end stills (both bodies, light). Re-reviewed on 19 December 2026 after the pose changed.
+Reviewed by a separate agent that had not seen this spec: it was given only the source links, the coach's correction note from the 21 December 2026 review and the rendered stills (both bodies, light).
 
 Verdict: MINOR
-Reviewed: 19 December 2026, against Hamstring Walkouts guide (Fitness Volt), Hamstring walkout (Physitrack)
+Reviewed: 21 December 2026, against Hamstring walkout (Physitrack), Hamstring Walkouts guide (Fitness Volt)
 Issues:
-- Both, start: hips sit lower than the knees, so it is not a full bridge; lift until shoulders, hips and knees are in one line (Physitrack)
-- Both, end: hips drop a little as the legs straighten; keep them as high as the start without arching the low back (Fitness Volt, Physitrack)
-Notes: Heels-down feet, arms flat at the sides, nearly straight legs at the end and glute and hamstring tint are right.
+- Woman, end: hips are only just off the floor and the pelvis looks close to sagging; keep them as high as possible, never touching (Physitrack, Fitness Volt)
+- Both, middle: the single alternating step is hard to see, as both feet look almost level; make one heel clearly further out (coach note, Physitrack)
+Notes: Start is a proper bridge with feet flat, arms by the sides, heels down. Man's end has legs near straight and hips clear of the floor, as asked.
 
 ## Earlier clip spec (before the December 2026 re-research, not re-checked)
 

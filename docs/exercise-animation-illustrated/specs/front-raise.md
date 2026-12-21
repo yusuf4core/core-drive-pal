@@ -42,12 +42,20 @@ High for the shape and start/end angles; end shoulder upper bound 110 allows sli
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "pectorals"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [155, 180], "shoulder": [0, 20], "spine": "neutral"},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [155, 180], "shoulder": [0, 30], "spine": "neutral"},
   "end": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "elbow": [155, 180], "shoulder": [80, 110], "spine": "neutral"},
   "confidence": "high",
-  "coach_to_check": ["end shoulder upper bound 110"]
+  "coach_to_check": ["end shoulder upper bound 110"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 31, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 31, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Start 0 to 30, end 80 to 100 (110 is fine if comfortable, not required), elbow 155 to 180 with a fixed soft bend.
+- Wrists neutral, ribs stacked, no trunk swing or exaggerated shrug; raise to shoulder height in the sagittal or scapular plane.
 
 ## Independent review
 

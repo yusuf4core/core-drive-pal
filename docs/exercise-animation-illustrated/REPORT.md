@@ -1,5 +1,27 @@
 # Your second round of decisions, 19 December 2026 (evening)
 
+## Coach review of 21 December 2026
+
+`4Core_Exercise_Form_Review.pdf` (72 pages, 69 exercises): 19 REDRAW, 17 SPEC CHANGE, 4 VARIANT / SAFETY, 29 KEEP /
+REFINE. It is an internal production review, not a clinical or professional sign-off; its verdicts are unchanged here.
+The data is `tools/coach_dec21.py` (`./py tools/coach_dec21.py apply` writes every spec, `table` prints the table in
+COACH_REVIEW.md).
+
+- Warnings: a range the review calls advisory, descriptive or geometry only is measured and shown as "warning", never a
+  failure (`advisory` per phase, `frame_warnings`, `frame_dropped`, `symmetry_tol`, `symmetry_advisory`; tests in
+  `tools/tests/test_warnings.py`).
+- Redrawn and passing every check: bench press (grip 1.8 joint widths, shoulders set, touch lower), dumbbell bench
+  press, trap bar (9 cm high handles, the hex frame seen from 24 degrees up), lying triceps extension (30 cm plates),
+  pike push-up (hips stacked higher), reverse lunge and hamstring walkout (a middle still), split squat on a bench.
+- Redrawn, coach to check: face pull, both bridges, lat pulldown, hack squat, bench dip (bent knees). Each reason is in
+  `tools/stills_blocked.json` and COACH_REVIEW.md.
+- Not redrawn this pass, coach to check: alternating curl, hip abduction pads, sliding leg curl, hip thrust chin tuck;
+  pull-up, pec deck and pullover needed no drawing change.
+- Not for launch: door frame row and table row (out of plans and swaps on PR 74).
+- Independent reviews of the 16 changed: 4 PASS, 11 MINOR, 1 FAIL (hanging leg raise: the camera change it asks for
+  is a view question).
+- Counts: 53 done, 16 coach to check, 2 blocked, 4 not for launch.
+
 ## Cable chest fly: spec corrected, then coach to check
 
 - **Spec corrected (approved):** left and right are now checked for the arms only (`"symmetric": "arms"`), because every

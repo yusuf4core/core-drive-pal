@@ -44,86 +44,30 @@ Medium. Position and cues are consistent across sources. The load_fwd_cm range i
 
 ```pose-rules
 {
-  "camera": {
-    "view": "back three-quarter, upper body",
-    "azimuth": 150,
-    "elevation": 5,
-    "focus": "upper",
-    "arrow": "up",
-    "why": "A small movement: from the whole figure the shoulders rise too little to see. Framed from the hips up, with a direction arrow on the end still. From behind, as the trapezius (the only muscle) is on the back: from the front only the shirt's shoulder seam covers it."
-  },
+  "camera": {"view": "back three-quarter, upper body", "azimuth": 150, "elevation": 5, "focus": "upper", "arrow": "up", "why": "A small movement: from the whole figure the shoulders rise too little to see. Framed from the hips up, with a direction arrow on the end still. From behind, as the trapezius (the only muscle) is on the back: from the front only the shirt's shoulder seam covers it."},
   "symmetric": true,
   "middle": false,
-  "muscles": [
-    "trapezius"
-  ],
-  "start": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral",
-    "elbow": [
-      170,
-      180
-    ],
-    "shoulder": [
-      0,
-      15
-    ],
-    "load_fwd_cm": [
-      -3,
-      10
-    ]
-  },
-  "end": {
-    "standing": true,
-    "knee": [
-      165,
-      180
-    ],
-    "hip": [
-      170,
-      180
-    ],
-    "trunk": [
-      -5,
-      5
-    ],
-    "spine": "neutral",
-    "elbow": [
-      170,
-      180
-    ],
-    "shoulder": [
-      0,
-      15
-    ],
-    "load_fwd_cm": [
-      -3,
-      10
-    ]
-  },
+  "muscles": ["trapezius"],
+  "start": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [170, 180], "shoulder": [0, 25], "load_fwd_cm": [-3, 10], "advisory": ["load_fwd_cm", "shoulder"]},
+  "end": {"standing": true, "knee": [165, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [170, 180], "shoulder": [0, 25], "load_fwd_cm": [-3, 10], "advisory": ["load_fwd_cm", "shoulder"]},
   "confidence": "medium",
-  "coach_to_check": [
-    "knee lower limit 165 (ACE soft knees versus house rule 170)",
-    "load_fwd_cm -3 to 10 (bar against the front of the thighs)"
-  ]
+  "coach_to_check": ["knee lower limit 165 (ACE soft knees versus house rule 170)", "load_fwd_cm -3 to 10 (bar against the front of the thighs)"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 30, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
 
 ## Integration notes
 
 - Closer camera and a direction arrow (Yusuf, December 2026: small movements).
+
+## Coach review, 21 December 2026 (page 30, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Upper arm 0 to 25 and the load range are advisory; soft knees 165 or more, arms straight, bar close without passing through.
+- Show the shoulder girdle rising, not the elbows bending or the shoulders rolling; head still.
+- Crop only if the full-body setup is shown elsewhere.
+- Measure the vertical rise of the acromion against the torso, not a change in arm angle.
 
 ## Independent review
 

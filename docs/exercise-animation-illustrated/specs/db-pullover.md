@@ -43,14 +43,21 @@ Medium. Start and end shapes and the angle convention are directly sourced; elbo
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "lats", "triceps"],
-  "start": {"trunk": [-95, -85], "spine": "neutral", "knee": [80, 110], "hip": [145, 180],
-            "shoulder": [80, 100], "elbow": [150, 178]},
-  "end": {"trunk": [-95, -85], "spine": "neutral", "knee": [80, 110], "hip": [145, 180],
-          "shoulder": [155, 180], "elbow": [150, 178]},
+  "start": {"trunk": [-95, -85], "spine": "neutral", "knee": [80, 110], "hip": [145, 180], "shoulder": [80, 100], "elbow": [150, 178]},
+  "end": {"trunk": [-95, -85], "spine": "neutral", "knee": [80, 110], "hip": [145, 180], "shoulder": [135, 180], "elbow": [150, 178]},
   "confidence": "medium",
-  "coach_to_check": ["elbow 150 to 178 (slight fixed bend)", "end shoulder 155 to 180", "hip 145 to 180 with feet on the floor"]
+  "coach_to_check": ["elbow 150 to 178 (slight fixed bend)", "end shoulder 155 to 180", "hip 145 to 180 with feet on the floor"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 55, "verdict": "REDRAW", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 55, REDRAW)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbow 150 to 178 and fixed, top shoulder 80 to 100, end about 135 to 180 only as mobility allows; feet flat, hip 145 to 180.
+- The dumbbell held securely with both hands, ending slightly above the bench line if needed; ribs down, no lumbar arch, no shoulder pain; 180 is never forced.
+- The dumbbell never clips the head.
 
 ## Independent review
 

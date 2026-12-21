@@ -43,12 +43,23 @@ Low to medium. The movement description agrees across sources, but no source giv
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "obliques"],
-  "start": {"knee": [75, 110], "hip": [145, 180], "trunk": [0, 30], "elbow": [30, 80], "spine": "neutral"},
-  "end": {"knee": [75, 110], "hip": [95, 140], "trunk": [45, 85], "elbow": [30, 80], "spine": "flexed"},
+  "start": {"knee": [75, 110], "hip": [145, 180], "trunk": [0, 30], "elbow": [45, 100], "spine": "neutral"},
+  "end": {"knee": [75, 110], "hip": [95, 140], "trunk": [45, 85], "elbow": [45, 100], "spine": "flexed", "advisory": ["hip"]},
   "confidence": "low",
-  "coach_to_check": ["all angle ranges (no sourced numbers)", "how much hip drift back is acceptable", "shoulder angle not ruled: hands beside the head with elbows down and forward"]
+  "coach_to_check": ["all angle ranges (no sourced numbers)", "how much hip drift back is acceptable", "shoulder angle not ruled: hands beside the head with elbows down and forward"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 7, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 7, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbows about 45 to 100, with the elbows and hands keeping the same relationship.
+- Kneeling knee 75 to 110, start hip 145 to 180, start trunk 0 to 30, end trunk 45 to 85.
+- End hip is descriptive, not a hinge target: thighs near vertical, hips over the knees.
+- Curl the ribs towards the pelvis, hands near the temples, no pulling on the neck.
+- Check thoracic and lumbar curves separately and that the pulley anchor stays fixed.
 
 ## Independent review
 

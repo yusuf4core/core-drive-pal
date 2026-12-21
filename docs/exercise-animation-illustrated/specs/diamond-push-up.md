@@ -49,11 +49,19 @@ Medium: hand placement and alignment are well sourced; elbow and shoulder angles
   "middle": false,
   "muscles": ["triceps", "pectorals", "anterior deltoid"],
   "start": {"knee": [165, 180], "hip": [165, 180], "trunk": [70, 85], "elbow": [165, 180], "shoulder": [55, 85], "spine": "neutral"},
-  "end": {"knee": [165, 180], "hip": [165, 180], "trunk": [78, 92], "elbow": [35, 80], "shoulder": [15, 50], "spine": "neutral"},
+  "end": {"knee": [165, 180], "hip": [165, 180], "trunk": [78, 92], "elbow": [50, 100], "shoulder": [15, 50], "spine": "neutral"},
   "confidence": "medium",
-  "coach_to_check": ["bottom elbow 35 to 80 (derived from chest-to-hands depth, not measured)", "bottom shoulder 15 to 50", "elbow path back along the ribs"]
+  "coach_to_check": ["bottom elbow 35 to 80 (derived from chest-to-hands depth, not measured)", "bottom shoulder 15 to 50", "elbow path back along the ribs"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 49, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 49, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Elbow about 50 to 100 and upper arm 15 to 50 if the wrists are comfortable; hands narrower, under the chest (a thumb and index diamond is optional).
+- Forearms stable, elbows track back or diagonally, the chest comes towards the hands; no finger contact required, no extreme elbow tuck.
 
 ## Independent review
 

@@ -43,14 +43,22 @@ Medium. Elbow flare and depth are well sourced; trunk angle depends on bench hei
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],
-  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [40, 70], "spine": "neutral",
-            "elbow": [160, 180], "shoulder": [60, 95]},
-  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [55, 80], "spine": "neutral",
-          "elbow": [70, 100], "shoulder": [25, 60]},
+  "start": {"knee": [170, 180], "hip": [165, 180], "trunk": [40, 70], "spine": "neutral", "elbow": [160, 180], "shoulder": [55, 100], "advisory": ["shoulder", "trunk"]},
+  "end": {"knee": [170, 180], "hip": [165, 180], "trunk": [55, 80], "spine": "neutral", "elbow": [60, 105], "shoulder": [25, 60], "advisory": ["elbow", "shoulder", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["trunk ranges (depend on bench height)", "start shoulder 60 to 95", "end shoulder 25 to 60"]
+  "coach_to_check": ["trunk ranges (depend on bench height)", "start shoulder 60 to 95", "end shoulder 25 to 60"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 14, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 14, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Bottom elbow about 60 to 105, top shoulder 55 to 100 and bottom shoulder 25 to 60 are nonbinding art ranges.
+- Trunk follows from the support height.
+- Palms firmly on a stable platform, shoulders about over the hands at the top, the chest (not the chin) to the edge.
+- Clearance about 2 to 10 cm if the wrists stack; never move the hands somewhere awkward to force a number.
 
 ## Independent review
 

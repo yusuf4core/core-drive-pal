@@ -42,12 +42,23 @@ Medium. Start elbow (90) and lockout are sourced; shoulder start follows from Di
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],
-  "start": {"elbow": [70, 105], "shoulder": [70, 100], "trunk": [-15, 2], "hip": [80, 115], "knee": [75, 110], "spine": "neutral"},
-  "end": {"elbow": [160, 180], "shoulder": [155, 180], "trunk": [-15, 2], "hip": [80, 115], "knee": [75, 110], "spine": "neutral"},
+  "start": {"elbow": [70, 105], "shoulder": [65, 100], "trunk": [-15, 2], "hip": [80, 115], "knee": [75, 110], "spine": "neutral", "advisory": ["hip", "knee", "trunk"]},
+  "end": {"elbow": [160, 180], "shoulder": [155, 180], "trunk": [-15, 2], "hip": [80, 115], "knee": [75, 110], "spine": "neutral", "advisory": ["hip", "knee", "trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["trunk lean back range (depends on backrest angle)", "hip and knee seated ranges", "end shoulder lower limit 155"]
+  "coach_to_check": ["trunk lean back range (depends on backrest angle)", "hip and knee seated ranges", "end shoulder lower limit 155"],
+  "frame_dropped": ["Hands shoulder width or a little wider"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 21, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 21, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- No absolute grip width at the bottom; handles up to about 30 cm above the shoulders are fine.
+- Forearms near vertical, wrists over the elbows, elbows slightly in the scapular plane.
+- End shoulder 155 to 180 and start upper arm 65 to 100; seat hip and knee and a recline of -15 to +2 depend on the machine.
+- Press without arching or forced shrugging; the dumbbells finish above the shoulders, not touching.
 
 ## Independent review
 

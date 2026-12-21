@@ -43,12 +43,21 @@ Medium to high. Posture and grip are well agreed; the end elbow range and bar po
   "symmetric": true,
   "middle": false,
   "muscles": ["forearms", "biceps"],
-  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [0, 15], "load_fwd_cm": [0, 15]},
-  "end": {"knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [30, 65], "shoulder": [0, 25], "load_fwd_cm": [10, 30]},
+  "start": {"standing": true, "knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [160, 180], "shoulder": [0, 15], "load_fwd_cm": [0, 15], "advisory": ["load_fwd_cm"]},
+  "end": {"knee": [170, 180], "hip": [170, 180], "trunk": [-5, 5], "spine": "neutral", "elbow": [30, 75], "shoulder": [0, 25], "load_fwd_cm": [10, 30], "advisory": ["load_fwd_cm"]},
   "confidence": "medium",
-  "coach_to_check": ["end elbow [30, 65]: 'forearms nearly vertical', derived from Oliveira et al. supinated curl range", "load_fwd_cm start [0, 15] and end [10, 30]: bar in front of the thighs then the shoulders, not measured"]
+  "coach_to_check": ["end elbow [30, 65]: 'forearms nearly vertical', derived from Oliveira et al. supinated curl range", "load_fwd_cm start [0, 15] and end [10, 30]: bar in front of the thighs then the shoulders, not measured"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 71, "verdict": "KEEP / REFINE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 71, KEEP / REFINE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- End elbow about 30 to 75; no universal load distance.
+- Pronated grip, thumbs wrapped, wrists neutral, elbows near the sides; the bar from in front of the thighs towards the shoulders without torso swing.
+- Smaller plates or a camera that shows the overhand grip.
 
 ## Independent review
 

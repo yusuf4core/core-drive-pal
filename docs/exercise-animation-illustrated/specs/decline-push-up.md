@@ -41,12 +41,22 @@ Medium. Body line, depth and 45 degree elbow are sourced (NASM, ACE). Trunk and 
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid", "triceps"],
-  "start": {"elbow": [160, 180], "shoulder": [80, 110], "hip": [165, 185], "knee": [165, 180], "trunk": [82, 100], "spine": "neutral"},
-  "end": {"elbow": [65, 100], "shoulder": [30, 65], "hip": [165, 185], "knee": [165, 180], "trunk": [92, 112], "spine": "neutral"},
+  "start": {"elbow": [160, 180], "shoulder": [75, 110], "hip": [165, 185], "knee": [165, 180], "trunk": [95, 110], "spine": "neutral", "advisory": ["trunk"]},
+  "end": {"elbow": [60, 105], "shoulder": [30, 65], "hip": [165, 185], "knee": [165, 180], "trunk": [105, 120], "spine": "neutral", "advisory": ["trunk"]},
   "confidence": "medium",
-  "coach_to_check": ["trunk ranges (geometry for a bench about 40 cm high: body slightly head-down)", "shoulder ranges (derived from a 45 degree elbow tuck)", "hip allowed slightly past 180 is a tolerance for a straight line, not an arch"]
+  "coach_to_check": ["trunk ranges (geometry for a bench about 40 cm high: body slightly head-down)", "shoulder ranges (derived from a 45 degree elbow tuck)", "hip allowed slightly past 180 is a tolerance for a straight line, not an arch"],
+  "coach_review": {"date": "21 December 2026", "file": "4Core_Exercise_Form_Review.pdf", "page": 11, "verdict": "SPEC CHANGE", "note": "internal production review, not a clinical or professional sign-off"}
 }
 ```
+
+## Coach review, 21 December 2026 (page 11, SPEC CHANGE)
+
+From `4Core_Exercise_Form_Review.pdf`, an internal production review: not a clinical or professional sign-off. Where this section differs from the sections above, this section applies. Ranges marked advisory are warnings, never failures.
+
+- Prefer a lower stable platform, about 40 cm, for the general version, or label it a high decline.
+- Trunk follows from the platform, body length and hand position (about 101 to 104 at the top and 114 to 115 at the bottom on the 61 cm step): a warning, not a pass mark.
+- Bottom elbow 60 to 105 and top shoulder 75 to 110, with the wrists under the elbows, the chest leading and the head neutral.
+- Shoulder, hip and ankle in one line, no hip sag or pike; feet supported on the platform.
 
 ## Independent review
 
