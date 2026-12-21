@@ -99,6 +99,31 @@ try {
   const again = await importHealthConnect(adult.db, batch);
   check("reading the same records again adds nothing", (await workouts(adult.id)).length === 2 && again.inserted === 0, again);
 
+  // Strava writes its activities into Health Connect too. The Strava connection already brought in day 5's run.
+  const stravaStart = Date.parse(at(5, "07:00"));
+  const strava = importedEntry({ source: "Strava", externalId: "123456", kind: "run", startedAt: stravaStart, durationSec: 2400, distanceKm: 8, avgHr: 150, maxHr: 172, calories: 520, steps: 0, elevationGainM: null, title: "Morning run" }, { id: crypto.randomUUID(), date: date(5), week: 1 });
+  const srows = workoutToRows(strava, adult.id, { id: strava.id });
+  await admin.from("workouts").insert({ ...srows.workout, imported_from: "Strava" });
+  await admin.from("workout_sets").insert(srows.sets);
+  await admin.from("cardio_sessions").insert({ ...srows.cardio!, external_id: "123456", started_at: new Date(stravaStart).toISOString() });
+  const stravaBatch = healthConnectBatch({
+    ...empty,
+    sessions: [
+      { id: "s5", origin: "com.strava", exerciseType: 56, startTime: at(5, "07:00"), endTime: at(5, "07:40"), distanceM: 8000 },
+      { id: "s6", origin: "com.strava", exerciseType: 56, startTime: at(6, "07:00"), endTime: at(6, "07:35"), distanceM: 7000 },
+    ],
+    weights: [{ origin: "com.strava", time: at(6, "07:00"), kg: 90 }],
+  }, 0);
+  const viaHc = await importHealthConnect(adult.db, stravaBatch);
+  const withStrava = await workouts(adult.id);
+  const day5 = withStrava.filter((w) => w.imported_from === "Strava" && w.cardio_sessions[0]?.external_id !== "hc:s6");
+  check("Strava's run from both the connection and Health Connect is kept once, the connection's", day5.length === 1 && day5[0]!.cardio_sessions[0]?.external_id === "123456" && viaHc.skipped === 1, withStrava.map((w) => [w.imported_from, w.cardio_sessions[0]?.external_id]));
+  const s6 = withStrava.find((w) => w.cardio_sessions[0]?.external_id === "hc:s6");
+  check("a run Strava wrote into Health Connect is saved as Strava data", s6?.imported_from === "Strava" && s6.cardio_sessions[0]?.source === "Strava", s6);
+  const s6Xp = s6 ? ((await admin.from("xp_events").select("id").eq("user_id", adult.id).eq("workout_id", s6.id)).data ?? []) : [];
+  check("it earns no XP", s6Xp.length === 0, s6Xp);
+  check("a weight Strava wrote is left out", (await weighIn(adult.id, date(6))) === null);
+
   // Under 18: weight comes in; body fat never does, even when Health Connect holds it.
   const youthBatch = healthConnectBatch({ ...empty, weights: [{ time: at(1, "07:00"), kg: 58.4 }], bodyFat: [{ time: at(1, "07:00"), pct: 16 }] }, 0);
   await importHealthConnect(youth.db, youthBatch);
@@ -110,7 +135,8 @@ try {
   // Disconnecting deletes what Health Connect brought in, and nothing else.
   await disconnectApp(adult.db, "health_connect");
   const after = await workouts(adult.id);
-  check("disconnect deletes Health Connect workouts, keeps Google Health's", after.length === 1 && after[0]!.imported_from === "Google Health", after.map((w) => w.imported_from));
+  check("disconnect deletes Health Connect workouts, keeps Google Health's", after.filter((w) => w.imported_from !== "Strava").map((w) => w.imported_from).join() === "Google Health", after.map((w) => w.imported_from));
+  check("disconnect deletes Strava's runs read from Health Connect, keeps the Strava connection's", after.filter((w) => w.imported_from === "Strava").map((w) => w.cardio_sessions[0]?.external_id).join() === "123456", after.map((w) => [w.imported_from, w.cardio_sessions[0]?.external_id]));
   check("disconnect deletes Health Connect readings", (await weighIn(adult.id, date(4))) === null && (await bodyFat(adult.id, date(4))) === null);
   check("disconnect keeps readings by hand and from Google Health", (await weighIn(adult.id, date(2)))?.source === "manual" && (await weighIn(adult.id, date(3)))?.source === "google_health");
 } catch (e) {

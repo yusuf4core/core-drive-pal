@@ -2,7 +2,7 @@
 // the connections function for Strava and Google Health. Health Connect is written from the phone through
 // packages/api (importActivities), with the same rules.
 import {
-  duplicatesToDrop, importedEntry, resolveImport, shouldWriteSleep, type HeldActivity, type ImportedActivity, type Provider, type SleepSource,
+  VIA_HEALTH_CONNECT, duplicatesToDrop, importedEntry, resolveImport, shouldWriteSleep, type HeldActivity, type ImportedActivity, type Provider, type SleepSource,
 } from "../../../packages/core/src/activity-sources.ts";
 import type { adminClient } from "./http.ts";
 import { shouldWriteBodyReading, type BodyEntry } from "../../../packages/core/src/body-metrics.ts";
@@ -214,9 +214,25 @@ export async function writeDaily(admin: Admin, userId: string, source: Exclude<P
 /** Everything held from a source, for a disconnect: its activities, nights and daily figures. */
 export async function deleteSourceData(admin: Admin, userId: string, provider: Provider): Promise<void> {
   const source = provider === "strava" ? "Strava" : provider === "google_health" ? "Google Health" : "Health Connect";
+  // Strava activities read from Health Connect (external id "hc:...") belong to Health Connect's connection: a Strava
+  // disconnect leaves them, a Health Connect disconnect removes them.
+  const viaHc = `external_id.like.${VIA_HEALTH_CONNECT}*`;
+  const notViaHc = `external_id.is.null,external_id.not.like.${VIA_HEALTH_CONNECT}*`;
+  const ids = async (src: string, filter: string) => {
+    const { data, error } = await admin.from("cardio_sessions").select("workout_id").eq("user_id", userId).eq("source", src).or(filter);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((r) => r.workout_id as string).filter(Boolean);
+  };
+  const extra = provider === "health_connect" ? await ids("Strava", viaHc) : [];
+  const stravaOwn = provider === "strava" ? await ids("Strava", notViaHc) : [];
   const steps = [
-    admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source),
-    admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source),
+    provider === "strava"
+      ? admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source).in("id", stravaOwn)
+      : admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", source),
+    provider === "strava"
+      ? admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source).or(notViaHc)
+      : admin.from("cardio_sessions").delete().eq("user_id", userId).eq("source", source),
+    ...(extra.length ? [admin.from("workouts").delete().eq("user_id", userId).eq("imported_from", "Strava").in("id", extra)] : []),
     ...(provider === "strava" ? [] : [admin.from("daily_health").delete().eq("user_id", userId).eq("source", provider), admin.from("sleep_logs").delete().eq("user_id", userId).eq("source", provider), admin.from("weigh_ins").delete().eq("user_id", userId).eq("source", provider), admin.from("body_measurements").delete().eq("user_id", userId).eq("source", provider)]),
   ];
   for (const s of steps) {

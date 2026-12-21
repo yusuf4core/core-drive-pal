@@ -77,11 +77,27 @@ What is read (the 10 read permissions):
 Where it goes: saved to the member’s 4Core account (Supabase, EU) for their 4 Cores, plan, Body metrics and weekly
 check-in. Never shown in Squad or to friends. Disconnecting deletes everything it brought in.
 
+Strava’s data in Health Connect: Strava’s app can write its activities into Health Connect. 4Core checks the app that
+wrote each record (its data origin) and treats anything from a Strava app (`com.strava`) exactly as data from the
+Strava connection, under Strava’s API Agreement (`writtenByStrava`, `packages/core/src/activity-sources.ts`):
+- Its activities are saved as Strava activities: they count for the member’s own plan and Performance core, earn no XP,
+  are never shown to anyone else (Squad, leagues, groups, challenges, training together), and never go to the AI coach
+  or OpenAI.
+- Strava’s other records (sleep, heart rate, weight, body fat, steps) are not used. A session’s distance, calories and
+  heart rate are read only from the app that wrote it, so Strava’s figures never mix into another app’s session.
+- When the same activity comes from the Strava connection and from Health Connect, one copy is kept: the connection’s.
+- Disconnecting Health Connect deletes the Strava activities read through it; disconnecting Strava leaves them, as
+  they came through Health Connect.
+
+- [ ] Confirm that treating Strava’s data in Health Connect this way meets Strava’s API Agreement, as for the Strava
+  connection.
+
 - [ ] **The AI coach (OpenAI).** When the member has turned the AI coach on (`consents` kind `ai_coach`) and asks a
   question, readings imported from Health Connect can be sent to OpenAI the same way as readings entered by hand:
   - weight and body fat, and their trends, on nutrition questions (adults only for body fat; under 18s send direction
     and muscle only, with no figures; nothing when Hide numbers is on or the eating-concern flag is up);
   - on training questions, workouts (title and minutes) and hours of sleep, which can also come from Health Connect.
+    Never anything a Strava app wrote into Health Connect, and never a workout from the Strava connection.
   Confirm this is allowed under Google’s Health Connect permissions policy and the Play User Data policy, and that the
   coach consent screen covers it. If it is not allowed, the coach must leave out anything with source `health_connect`.
 - [ ] **Privacy policy** (`apps/site/pages/privacy.html`): it must say what is read from Health Connect, why, that it is

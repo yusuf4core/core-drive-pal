@@ -1,7 +1,7 @@
 // Connected apps. Strava and Google Health go through the connections edge function, which keeps their tokens.
 // Health Connect is read on the phone and written here, with the member's own rights and the same rules from core.
 import {
-  bestDaily, duplicatesToDrop, importedEntry, readinessFromVitals, resolveImport, shouldWriteSleep, vitalsBaseline,
+  VIA_HEALTH_CONNECT, bestDaily, duplicatesToDrop, importedEntry, readinessFromVitals, resolveImport, shouldWriteSleep, vitalsBaseline,
   type ConnectionStatus, type DailyFigures, type HeldActivity, type ImportBatch, type Provider,
 } from "@4core/core/activity-sources";
 import { currentUserId, unwrap, unwrapMaybe, type Db } from "./client";
@@ -128,7 +128,8 @@ export async function importHealthConnect(db: Db, batch: HealthConnectBatch, opt
       unwrapMaybe(await db.from("cardio_sessions").delete().eq("workout_id", id));
       unwrapMaybe(await db.from("workout_sets").delete().eq("workout_id", id));
     }
-    unwrap(await db.from("workouts").upsert({ ...rows.workout, imported_from: "Health Connect" }, { onConflict: "id" }).select("id").single());
+    // What Strava wrote into Health Connect is saved as Strava, so every Strava rule holds (activity.source).
+    unwrap(await db.from("workouts").upsert({ ...rows.workout, imported_from: activity.source }, { onConflict: "id" }).select("id").single());
     unwrapMaybe(await db.from("workout_sets").insert(rows.sets));
     unwrapMaybe(await db.from("cardio_sessions").insert(cardio));
     counts[decision.action === "update" ? "updated" : "inserted"]++;
@@ -172,6 +173,9 @@ async function memberAge(db: Db, userId: string): Promise<number> {
 
 async function disconnectHealthConnect(db: Db): Promise<void> {
   unwrapMaybe(await db.from("workouts").delete().eq("imported_from", "Health Connect"));
+  // Strava's activities read from Health Connect go too; those from the Strava connection stay.
+  const viaHc = unwrap(await db.from("cardio_sessions").select("workout_id").eq("source", "Strava").like("external_id", `${VIA_HEALTH_CONNECT}%`)) as Array<{ workout_id: string }>;
+  if (viaHc.length) unwrapMaybe(await db.from("workouts").delete().in("id", viaHc.map((r) => r.workout_id)).eq("imported_from", "Strava"));
   unwrapMaybe(await db.from("weigh_ins").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("body_measurements").delete().eq("source", "health_connect"));
   unwrapMaybe(await db.from("cardio_sessions").delete().eq("source", "Health Connect"));

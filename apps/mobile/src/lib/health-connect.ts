@@ -2,7 +2,7 @@
 // and written through packages/api with the same rules as the other apps. Read only: 4Core never writes to Health
 // Connect. Permission is asked only from Connected apps, after the screen that says what is read and why
 // (settings/health-connect.tsx). What is asked for depends on age (healthConnectReads in core): never body fat under 18.
-import { healthConnectBatch, healthConnectReads, type HealthConnectRead, type HealthConnectRecords } from "@4core/core/activity-sources";
+import { healthConnectBatch, healthConnectReads, healthConnectStepOrigins, type HealthConnectRead, type HealthConnectRecords } from "@4core/core/activity-sources";
 import { Linking, Platform } from "react-native";
 import type { RecordResult, RecordType } from "react-native-health-connect";
 import { FEATURES } from "./features";
@@ -84,7 +84,10 @@ async function readAll<T extends RecordType>(m: Hc, type: T, fromIso: string, to
 const AWAKE_STAGES = new Set([1, 3]);
 const minutesBetween = (a: string, b: string) => Math.max(0, (Date.parse(b) - Date.parse(a)) / 60_000);
 
-/** What Health Connect holds in a time range, only the types allowed. Nothing is read that was not asked for. */
+/**
+ * What Health Connect holds in a time range, only the types allowed. Nothing is read that was not asked for. Every
+ * record carries the app that wrote it, so what Strava wrote is kept as Strava data (healthConnectBatch in core).
+ */
 async function readRecords(m: Hc, age: number, fromMs: number, toMs: number): Promise<HealthConnectRecords> {
   const ok = await allowed(m, age);
   const from = new Date(fromMs).toISOString();
@@ -95,12 +98,16 @@ async function readRecords(m: Hc, age: number, fromMs: number, toMs: number): Pr
   if (ok.has("ExerciseSession")) {
     for (const s of await readAll(m, "ExerciseSession", from, to)) {
       const range = between(s.startTime, s.endTime);
+      // A session's figures come only from the app that wrote it, so another app's copy (Strava's) never mixes in.
+      const origin = s.metadata?.dataOrigin ?? null;
+      const only = origin ? { dataOriginFilter: [origin] } : {};
       const [distance, energy, heart] = await Promise.all([
-        ok.has("Distance") ? m.aggregateRecord({ recordType: "Distance", timeRangeFilter: range }).catch(() => null) : null,
-        ok.has("TotalCaloriesBurned") ? m.aggregateRecord({ recordType: "TotalCaloriesBurned", timeRangeFilter: range }).catch(() => null) : null,
-        ok.has("HeartRate") ? m.aggregateRecord({ recordType: "HeartRate", timeRangeFilter: range }).catch(() => null) : null,
+        ok.has("Distance") ? m.aggregateRecord({ recordType: "Distance", timeRangeFilter: range, ...only }).catch(() => null) : null,
+        ok.has("TotalCaloriesBurned") ? m.aggregateRecord({ recordType: "TotalCaloriesBurned", timeRangeFilter: range, ...only }).catch(() => null) : null,
+        ok.has("HeartRate") ? m.aggregateRecord({ recordType: "HeartRate", timeRangeFilter: range, ...only }).catch(() => null) : null,
       ]);
       sessions.push({
+        origin,
         id: s.metadata?.id ?? `${s.startTime}-${s.exerciseType}`,
         exerciseType: s.exerciseType,
         startTime: s.startTime,
@@ -115,23 +122,28 @@ async function readRecords(m: Hc, age: number, fromMs: number, toMs: number): Pr
 
   const sleeps = ok.has("SleepSession")
     ? (await readAll(m, "SleepSession", from, to)).map((s) => ({
+        origin: s.metadata?.dataOrigin ?? null,
         startTime: s.startTime,
         endTime: s.endTime,
         awakeMin: (s.stages ?? []).filter((st) => AWAKE_STAGES.has(st.stage)).reduce((sum, st) => sum + minutesBetween(st.startTime, st.endTime), 0),
       }))
     : [];
 
-  // Steps per local day, already de-duplicated across apps by Health Connect itself.
-  const steps = ok.has("Steps")
-    ? (await m.aggregateGroupByPeriod({ recordType: "Steps", timeRangeFilter: between(from, to), timeRangeSlicer: { period: "DAYS", length: 1 } }).catch(() => [])).map((g) => ({ day: g.startTime.slice(0, 10), count: g.result.COUNT_TOTAL ?? 0 }))
-    : [];
+  // Steps per local day, de-duplicated across apps by Health Connect itself, leaving out any Strava wrote.
+  let steps: HealthConnectRecords["steps"] = [];
+  if (ok.has("Steps")) {
+    const origins = healthConnectStepOrigins((await readAll(m, "Steps", from, to)).map((r) => r.metadata?.dataOrigin));
+    steps = origins?.length === 0
+      ? []
+      : (await m.aggregateGroupByPeriod({ recordType: "Steps", timeRangeFilter: between(from, to), timeRangeSlicer: { period: "DAYS", length: 1 }, ...(origins ? { dataOriginFilter: origins } : {}) }).catch(() => [])).map((g) => ({ day: g.startTime.slice(0, 10), count: g.result.COUNT_TOTAL ?? 0 }));
+  }
 
-  const restingHr = ok.has("RestingHeartRate") ? (await readAll(m, "RestingHeartRate", from, to)).map((r) => ({ time: r.time, bpm: r.beatsPerMinute })) : [];
-  const hrv = ok.has("HeartRateVariabilityRmssd") ? (await readAll(m, "HeartRateVariabilityRmssd", from, to)).map((r) => ({ time: r.time, ms: r.heartRateVariabilityMillis })) : [];
+  const restingHr = ok.has("RestingHeartRate") ? (await readAll(m, "RestingHeartRate", from, to)).map((r) => ({ origin: r.metadata?.dataOrigin ?? null, time: r.time, bpm: r.beatsPerMinute })) : [];
+  const hrv = ok.has("HeartRateVariabilityRmssd") ? (await readAll(m, "HeartRateVariabilityRmssd", from, to)).map((r) => ({ origin: r.metadata?.dataOrigin ?? null, time: r.time, ms: r.heartRateVariabilityMillis })) : [];
 
-  const weights = ok.has("Weight") ? (await readAll(m, "Weight", from, to)).map((r) => ({ time: r.time, kg: r.weight.inKilograms })) : [];
+  const weights = ok.has("Weight") ? (await readAll(m, "Weight", from, to)).map((r) => ({ origin: r.metadata?.dataOrigin ?? null, time: r.time, kg: r.weight.inKilograms })) : [];
   // Never read under 18: healthConnectReads leaves BodyFat out, so `ok` cannot hold it.
-  const bodyFat = ok.has("BodyFat") ? (await readAll(m, "BodyFat", from, to)).map((r) => ({ time: r.time, pct: r.percentage })) : [];
+  const bodyFat = ok.has("BodyFat") ? (await readAll(m, "BodyFat", from, to)).map((r) => ({ origin: r.metadata?.dataOrigin ?? null, time: r.time, pct: r.percentage })) : [];
 
   return { sessions, sleeps, steps, restingHr, hrv, weights, bodyFat };
 }

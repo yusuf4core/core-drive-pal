@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { collapseSameSessions, healthConnectBatch, healthConnectReads, healthConnectReasons, resolveImport } from "../src/activity-sources.ts";
+import { collapseSameSessions, duplicatesToDrop, earnsXp, healthConnectBatch, healthConnectReads, healthConnectReasons, healthConnectStepOrigins, mayGoToAi, resolveImport, sharedWithOthers, stravaViaHealthConnect, writtenByStrava } from "../src/activity-sources.ts";
+import { coachMaySee } from "../src/coach.ts";
 import { BODY_SOURCE_RANK, importedReading, shouldWriteBodyReading } from "../src/body-metrics.ts";
 
 const empty = { sessions: [], sleeps: [], steps: [], restingHr: [], hrv: [] };
@@ -114,5 +115,99 @@ describe("Health Connect: the same session written by two apps", () => {
     const a = { activity: { externalId: "x", startedAt: 0, durationSec: 600, distanceKm: 0, avgHr: 0, calories: 0 }, date: "d" };
     expect(collapseSameSessions([a])).toEqual([a]);
     expect(collapseSameSessions([])).toEqual([]);
+  });
+});
+
+describe("Health Connect: what Strava wrote is Strava data", () => {
+  const run = (id, origin, extra = {}) => ({ id, origin, exerciseType: 56, startTime: "2026-12-20T07:00:00Z", endTime: "2026-12-20T07:40:00Z", distanceM: 8000, avgHr: 150, ...extra });
+
+  test("Strava's packages are known by the record's data origin", () => {
+    expect(writtenByStrava("com.strava")).toBe(true);
+    expect(writtenByStrava("com.strava.beta")).toBe(true);
+    expect(writtenByStrava("com.stravaganza")).toBe(false);
+    expect(writtenByStrava("com.garmin.android.apps.connectmobile")).toBe(false);
+    expect(writtenByStrava(null)).toBe(false);
+  });
+
+  test("a session written by Strava comes in as Strava, marked as read from Health Connect", () => {
+    const b = healthConnectBatch({ ...empty, sessions: [run("s1", "com.strava")] }, 0);
+    expect(b.activities).toHaveLength(1);
+    const a = b.activities[0].activity;
+    expect(a.source).toBe("Strava");
+    expect(a.externalId).toBe("hc:s1");
+    expect(stravaViaHealthConnect(a)).toBe(true);
+  });
+
+  test("so it earns no XP, is never shown to others and never goes to the coach or OpenAI", () => {
+    const a = healthConnectBatch({ ...empty, sessions: [run("s1", "com.strava")] }, 0).activities[0].activity;
+    expect(earnsXp(a.source)).toBe(false);
+    expect(sharedWithOthers(a.source)).toBe(false);
+    expect(mayGoToAi(a.source)).toBe(false);
+    // The workout is saved with imported_from set to its source, which the coach checks.
+    expect(coachMaySee(a.source)).toBe(false);
+    expect(coachMaySee("Strava")).toBe(false);
+    expect(coachMaySee("Health Connect")).toBe(true);
+  });
+
+  test("other apps' sessions are Health Connect's as before", () => {
+    const a = healthConnectBatch({ ...empty, sessions: [run("g1", "com.garmin.android.apps.connectmobile")] }, 0).activities[0].activity;
+    expect(a.source).toBe("Health Connect");
+    expect(a.externalId).toBe("g1");
+    expect(earnsXp(a.source)).toBe(true);
+  });
+
+  test("Strava's other records are left out: sleep, resting heart rate, HRV, weight and body fat", () => {
+    const b = healthConnectBatch({
+      ...empty,
+      sleeps: [{ origin: "com.strava", startTime: "2026-12-19T23:00:00Z", endTime: "2026-12-20T07:00:00Z" }],
+      restingHr: [{ origin: "com.strava", time: "2026-12-20T06:00:00Z", bpm: 50 }],
+      hrv: [{ origin: "com.strava", time: "2026-12-20T06:00:00Z", ms: 70 }],
+      weights: [{ origin: "com.strava", time: "2026-12-20T06:00:00Z", kg: 80 }],
+      bodyFat: [{ origin: "com.strava", time: "2026-12-20T06:00:00Z", pct: 18 }],
+    }, 0);
+    expect(b.nights).toEqual([]);
+    expect(b.days).toEqual([]);
+    expect(b.readings).toEqual([]);
+  });
+
+  test("daily steps leave Strava out, and use the plain sum when Strava wrote none", () => {
+    expect(healthConnectStepOrigins(["com.google.android.apps.fitness", "com.strava", "com.google.android.apps.fitness"])).toEqual(["com.google.android.apps.fitness"]);
+    expect(healthConnectStepOrigins(["com.strava"])).toEqual([]);
+    expect(healthConnectStepOrigins(["com.google.android.apps.fitness", null])).toBeNull();
+  });
+});
+
+describe("The same run from the Strava connection and from Health Connect: one copy is kept", () => {
+  const start = Date.parse("2026-12-20T07:00:00Z");
+  const fromApi = { id: "w-api", source: "Strava", externalId: "123456", startedAt: start, durationSec: 2400 };
+  const viaHc = { id: "w-hc", source: "Strava", externalId: "hc:s1", startedAt: start + 30_000, durationSec: 2380 };
+
+  test("Health Connect's copy is skipped when the Strava connection already brought the run in", () => {
+    expect(resolveImport({ source: "Strava", externalId: "hc:s1", startedAt: viaHc.startedAt, durationSec: viaHc.durationSec }, [fromApi])).toEqual({ action: "skip", keptId: "w-api" });
+  });
+
+  test("the Strava connection's copy replaces Health Connect's when it arrives second", () => {
+    expect(resolveImport({ source: "Strava", externalId: "123456", startedAt: start, durationSec: 2400 }, [viaHc])).toEqual({ action: "insert", replaceIds: ["w-hc"] });
+  });
+
+  test("reading Health Connect again updates its own copy", () => {
+    expect(resolveImport({ source: "Strava", externalId: "hc:s1", startedAt: viaHc.startedAt, durationSec: viaHc.durationSec }, [viaHc])).toEqual({ action: "update", id: "w-hc" });
+  });
+
+  test("when both are held, Health Connect's copy is the one dropped", () => {
+    expect(duplicatesToDrop([viaHc, fromApi])).toEqual(["w-hc"]);
+  });
+
+  test("4Core's own recording still beats both", () => {
+    const gps = { id: "w-gps", source: "GPS", externalId: null, startedAt: start, durationSec: 2400 };
+    expect(duplicatesToDrop([viaHc, fromApi, gps]).sort()).toEqual(["w-api", "w-hc"]);
+  });
+
+  test("inside one Health Connect read, Strava's copy and a watch's copy of the run are one, kept as Strava", () => {
+    const b = healthConnectBatch({ ...empty, sessions: [
+      { id: "g1", origin: "com.garmin.android.apps.connectmobile", exerciseType: 56, startTime: "2026-12-20T07:00:00Z", endTime: "2026-12-20T07:40:00Z", distanceM: 8000, avgHr: 150, kcal: 500 },
+      { id: "s1", origin: "com.strava", exerciseType: 56, startTime: "2026-12-20T07:00:30Z", endTime: "2026-12-20T07:40:00Z", distanceM: 8000 },
+    ] }, 0);
+    expect(b.activities.map((a) => [a.activity.source, a.activity.externalId])).toEqual([["Strava", "hc:s1"]]);
   });
 });
