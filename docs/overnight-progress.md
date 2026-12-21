@@ -18,6 +18,30 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Notes at the top
 
+**STOPPED: usage limit reached (21 Dec 23:45 UTC). Resume from here.** The lead stopped mid-run. Agents that were
+still running were not told and may have been cut off: trust only what is on GitHub (PR comments, branch heads),
+not this file’s “running” rows. State when the lead stopped:
+- **Merged tonight (7):** #87, #89, #90, #93, #88, #94, #97.
+- **#92 recap and Wrapped** (`a6e6404`): UX review PASS (from source). Third code review was running: look for a
+  “Code review:” comment naming `a6e6404`. If PASS and CI green, the lead may merge (update the branch first). Then
+  a small follow-up PR for the six should-fix items (UX comment 7930295464) and the first on-screen screenshots.
+- **#91 Metrics** (`aa06796`): second code review and UX review were running. Look for their comments.
+- **#96 CSV export:** builder in its second fix round (code comment 7929925770, UX comment 7929975524). If the
+  branch head is still `952fc35`, the round was not pushed: restart it. Then one code and one UX re-review.
+- **#99 accessibility fixes 1:** builder in its fix round (code comment 7930010436, UX comment 7930094196, plus two
+  additions from #94 comment 7930148835: `checked` only on choice segments; the error in the field’s label). If the
+  head is still `68ab7ad`, restart it. Then re-reviews. Never seen on screen.
+- **#95 public share links:** builder in its fix round and **holding the local Supabase stack** (code comment
+  7929355404, UX comment 7929173163, plus the lead’s flag and no-route-maps instructions). Check the branch head
+  and whether the stack is free before any back end work. Waits for Yusuf’s merge in any case.
+- **Timer announcements (A-023):** builder on `claude/a11y-timers`; no PR when the lead stopped.
+- **Site privacy, terms and delete pages (L2):** builder on `claude/site-legal-pages`; no PR when the lead stopped.
+  #97 changed the consent wording after this builder started: the page must match the merged screen.
+- **Animation:** still held; the Meshy session is waiting for Yusuf. Meshy credits used: 0.
+- **Not started:** L3 fix PRs 2 to 5, contact matching, route suggestions, recap pushes, the small back end PR,
+  release checklist, native lane items.
+- The hourly and morning-summary schedules were session-only and end with this session.
+
 **Correction (21 Dec 23:30 UTC).** Until now the lead wrote times in this file from its own estimate, and they ran
 hours ahead of the real clock (entries read “22 Dec 06:35” when it was 21 Dec 23:25). The whole run so far has been
 the evening of 21 December. Merge times above are now GitHub’s, in UTC; the estimated times are removed, and every
