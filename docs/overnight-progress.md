@@ -83,7 +83,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
-| G1 Weekly recap and Wrapped | builder | `claude/recap-wrapped` | Building (started 22:10). Screens lane. |
+| G1 Weekly recap and Wrapped | reviewers | [#92](https://github.com/yusuf4core/core-drive-pal/pull/92) | Built (22 Dec 00:55). Story screens for the week and the month from real data, still versions for Reduce Motion, share pictures in both sizes with first name only (none under 16), never weight, food or Strava. 3442 tests pass. No back end or native change. 16 screenshots in the PR. The two new Profile rows were not seen on screen (another session took the simulator). Code review and UX review running. The Monday and 1st-of-month pushes are G1b (back end, later). |
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
 | G4 Metrics screen | reviewers | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Built (22 Dec 00:15). Sleep, Recovery (HRV), Activity and Heart cards from `sleep_logs` and `daily_health`, a 30-day chart, 23 core tests, 3385 tests pass. No back end or native change. 13 screenshots in the PR. Code review and UX review running. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
@@ -133,6 +133,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
 | #91 Metrics screen | Running | Running | Green | Core, api, mobile screens | |
+| #92 Weekly recap and Wrapped | Running | Running | Green | Core, api, mobile screens | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
