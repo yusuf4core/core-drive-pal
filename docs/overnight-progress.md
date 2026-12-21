@@ -6,8 +6,9 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 ## Latest summary (21 December 2026, 23:20)
 
 - **Merged:** #87 Apple Watch scoping document.
-- **Found:** Strava workouts can probably reach the AI coach on main (a capital S: the check compares with
-  `"strava"`, the import saves `"Strava"`). A hot-fix PR is being built now; it only takes effect after
+- **Found and confirmed:** Strava workout titles and minutes have been reaching the AI coach and OpenAI since the
+  coach went live on 18 December (the check compared with `"strava"`, the import saves `"Strava"`, and the old test
+  fed a value the database cannot store). The fix is #90, in review. It only takes effect after
   `bun run functions:deploy` from main, which is yours to run. See Waiting for Yusuf, item 1.
 - **Waiting for you:** #85 (spend), the animation decision, the monetisation and Apple Watch decisions, and the
   open questions from the store pack (#88).
@@ -76,8 +77,8 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | reviewers | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Written (23:05). Code review and UX review running. |
-| H1 Strava never to the coach (hot-fix) | builder | `claude/strava-never-to-coach` | Building (started 23:15). Core only. |
-| L6 Copy that names unbuilt integrations | builder | `claude/copy-unbuilt-integrations` | Building (started 23:15). “Apple Health” and “Garmin” in `game.json`, `plan.json`, `squad.json` and the seed. |
+| H1 Strava never to the coach (hot-fix) | reviewers | [#90](https://github.com/yusuf4core/core-drive-pal/pull/90) | Built (23:35). **The defect was real**, live since the coach merged on 18 Dec (#75). One line in core plus a test that fails on main. Code review and UX review running. |
+| L6 Copy that names unbuilt integrations | reviewers | [#89](https://github.com/yusuf4core/core-drive-pal/pull/89) | Built (23:30). Three strings, the seed’s sleep source and a new test. Code review and UX review running. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
 | A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
 
