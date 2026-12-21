@@ -49,6 +49,14 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 1b. **The notification prompt at the first rest timer.** `CLAUDE.md` says permission is asked only when a member
    turns a notification on or accepts a friend request. The app also asks the first time a rest timer starts. Keep
    the prompt (and correct the rule), or remove it?
+1c. **The coach consent screen does not list body measurements** (found by the #88 review). On food questions
+   the coach sends OpenAI weight, the weight trend, body fat, muscle, waist, a target weight and the weekly
+   check-in. The consent screen and the privacy page list only food, water, sleep, workouts, the plan, targets,
+   goal and age group. A fix to the screen wording is being built (H3). **Your call, with legal:** should members
+   who already agreed be shown the updated list? The privacy page needs the same line (L2, `apps/site`).
+1d. **PostHog was sending device details with every event** (model, OS, app version, locale, time zone, screen
+   size), though the rule is names only. H3 turns that off in the app. Anything only PostHog’s project settings
+   can switch off (IP, GeoIP) will be listed in that PR for you.
 1a. **Exercise images: three answers needed.** The Meshy session finished its pass at 22:19 UTC on 21 Dec and sent
    `coach-review-dec21.zip`: **62 done, 10 coach to check, 2 blocked** (barbell row and overhead press, a fourth
    attempt each still fails: the specs ask for two things the body cannot do at once, so each has a rule query for
@@ -97,10 +105,11 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
 | G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
-| L1 Store submission pack | code-reviewer (second pass) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | Fixed (22 Dec 00:40, `57f9088`): a table of what other members and outside services can see, the OpenAI moderation and consent wording, three notification moments, the friends line, and the UX wording. It now lists 5 more questions for legal (items 25 to 29). A different reviewer is checking every claim against the code again. |
-| H2 One shared Strava check, and the coach can say why | builder (fixes); code-reviewer | [#93](https://github.com/yusuf4core/core-drive-pal/pull/93) | **UX review: changes needed** (22 Dec 01:50): the screen line did not stand alone for VoiceOver, and the coach rule would have added a Strava caveat to every training reply. New wording for both is with the builder. Code review still running. |
+| L1 Store submission pack | builder (second fix round) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | **Second code review: changes needed** (22 Dec 02:10). The four first fixes hold; five more statements are false (two only because the branch predates #89 and #90). Being fixed; then a third check. |
+| H2 One shared Strava check, and the coach can say why | reviewers (second look) | [#93](https://github.com/yusuf4core/core-drive-pal/pull/93) | Code review PASS at the first commit. UX wording fixed (`94cb9be`): “I never see your Strava workouts. They stay private to you.” and a rule that only mentions Strava when the member does. A second UX check and a short code check of the fix are running. |
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
-| L3 Accessibility and copy audit (part 1: the audit) | ux-reviewer | `claude/ux-audit` | Auditing main from source (started 22 Dec 00:25). Findings go to `docs/ux-audit.md` in a PR; a builder fixes them after. |
+| L3 Accessibility and copy audit (part 1: the audit) | code-reviewer (verifying findings) | [#94](https://github.com/yusuf4core/core-drive-pal/pull/94) | Audit written (22 Dec 02:10): **35 findings, 3 launch blockers**, 22 should fix, 10 nice to have, all from source (the simulator was in use). A code reviewer is checking every finding against the code before builders act on it. Fixes follow in two or three PRs. |
+| H3 Consent screen and analytics tell the truth | builder | `claude/consent-and-analytics-truth` | Building (started 22 Dec 02:15). Adds body measurements to what the coach consent screen lists; stops PostHog attaching device details to events. No change to what the coach sends. |
 | R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both done: **changes needed**. The owning session has been told (for information). Fixes wait for it. |
 | A1 Exercise images | ux-reviewer (stills on the screen); animation-lead held | #65, #74 | The Meshy session finished its pass (62 done, 10 coach to check, 2 blocked, new zip) and is waiting on Yusuf (Waiting for Yusuf, 1a). UX review of the finished stills on the exercise screen started 22 Dec 01:20, read-only, with an equipment redraw priority list. The animation-lead stays held while that session is open in the same worktree. |
 
@@ -140,12 +149,13 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | PASS, no screens (21 Dec 22:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927820187)): the 7 app files only gain a `testID`. | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
 | #86 Rest timer and runs outside the app | **CHANGES NEEDED** (21 Dec 23:05, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927967302)). `bun test` 3360 pass. Kotlin read, not compiled. | **CHANGES NEEDED** (21 Dec 22:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/86#issuecomment-7927844236)). Code-only review: the PR had no screenshots to look at. | Green | Native config: waits for Yusuf | Five blocking fixes, below. |
 | #87 Apple Watch scope | PASS | PASS (no screens) | Green | Docs only | **Merged by the lead.** |
-| #88 Store submission pack | **CHANGES NEEDED** (22 Dec 00:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495)) | PASS (no screens), six wording suggestions | Green | Docs only | Being fixed. |
+| #88 Store submission pack | CHANGES NEEDED twice (22 Dec 00:00 [first](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495), 02:10 [second](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928873641)) | PASS (no screens), six wording suggestions | Green | Docs only | Second fix round. |
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
 | #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | **CHANGES NEEDED** (22 Dec 01:25, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928725141)). All 11 skills used; from screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge. | Being fixed. |
 | #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928820690)). All 11 skills; from 16 screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge once fixed. | Being fixed. |
 | #93 One shared Strava check | PASS at `ac9c729` (22 Dec 02:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)). 3356 tests pass; no XP outcome changes; the coach still sees Google Health and Health Connect workouts. The wording fixes get a short second look. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928819529)). Six skills used; five not needed (nothing moves, no new controls). | Green | Core, one mobile line | Being fixed. |
+| #94 UX and accessibility audit of main | Running (verifying all 35 findings) | Written by a ux-reviewer; a code reviewer checks it | Green | Docs only | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
 Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
@@ -258,3 +268,18 @@ share card, so it gets its own PR after #92 (it changes the share snapshots on p
 **Simulators.** Reviewers and builders keep finding the one iPhone SE simulator in use by another session (the
 public share links builder is on it now). Nobody competes for it: they review from committed screenshots and source
 and say so. Screens that have not been seen live are marked in each PR.
+
+**#88, second code review (22 Dec 02:10).** Still false: 1. it credited #84, not #90, with the Strava fix, and did
+not say a deploy is needed; 2. it said Apple Health wording was still in the app (#89 removed it); 3. the list of
+what goes to OpenAI moderation left out workout titles and exercise names on posts, group descriptions, bios and
+profile photos (bios and photos are checked even with Squad off); 4. the App Review note said the consent screen
+explains what is sent, but it leaves out body measurements (see Waiting for Yusuf, 1c); 5. PostHog sends device
+details, not only event names (1d). Everything else it rechecked is true, and the listing text passes every rule.
+
+**L3 audit (#94), the three launch blockers.** A-022: in the workout logger’s list view VoiceOver cannot tick a set
+or start one (the buttons sit inside an accessible row). A-023: TalkBack reads timers out every second, and on iOS
+the end of rest is not announced. A-001: the dark-mode purple text (#9b5cff) is below 4.5:1 on tinted grounds
+(as low as 3.5:1) on selected chips, tags and captions. Next most valuable: brand purple used as a progress or
+focus mark in dark at 1.1 to 1.8:1; raw Supabase error text shown in toasts (about 14 places); white on red at
+2.9:1; form errors never announced; “Join” in a chat message unreachable by VoiceOver; who is ahead in a 1v1 shown
+by colour only. Copy was clean on every rule checked.
