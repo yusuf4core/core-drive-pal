@@ -266,7 +266,7 @@ export function buildGettingStartedItems(args: {
     },
     {
       id: "connect-health",
-      label: t("plan:onboarding.connectAppleHealthOrGarmin"),
+      label: t("plan:onboarding.connectAWatchOrApp"),
       done: args.hasConnectedApp,
       why: t("plan:onboarding.syncSleepAndWorkoutsAutomatically"),
       cta: t("plan:onboarding.connectNow"),
