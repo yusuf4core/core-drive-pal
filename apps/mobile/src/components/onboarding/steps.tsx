@@ -44,7 +44,7 @@ import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { dayLabelToWeekday } from "@4core/core/programmes";
 import { inWeekOrder } from "@4core/core/week-start";
 import { cmToFtIn, ftInToCm, weightToKg, weightValue } from "@4core/core/units";
-import { BigField, CheckRow, ErrorStrip, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
+import { BigField, CheckRow, ErrorStrip, FieldError, StepFrame, type Frame, InfoNote, LinkButton, NumberPills, OptionCard, PillRow, SectionLabel, Sub, Title } from "./parts";
 
 type Update = (changes: Partial<OnboardingAnswers> | ((a: OnboardingAnswers) => Partial<OnboardingAnswers>)) => void;
 
@@ -315,6 +315,8 @@ function InjuryQuestion({ a, update }: { a: OnboardingAnswers; update: Update })
     <View style={{ gap: 10 }}>
       <SectionLabel>{tx("screens:onboarding.steps.anyInjuriesOrPain")}</SectionLabel>
       <SegmentedControl
+        role="choice"
+        accessibilityLabel={tx("screens:onboarding.steps.anyInjuriesOrPain")}
         options={[{ value: "no", label: tx("screens:onboarding.steps.no") }, { value: "yes", label: tx("screens:onboarding.steps.yes") }]}
         value={a.injuryAnswer}
         onChange={(injuryAnswer) => update({ injuryAnswer, ...(injuryAnswer === "no" ? { injuries: [] } : {}) })}
@@ -385,29 +387,31 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
         <View style={{ gap: space.sm }}>
           <Text variant="label" tone="muted">{tx("screens:onboarding.steps.sex")}</Text>
           <SegmentedControl
+            role="choice"
+            accessibilityLabel={tx("screens:onboarding.steps.sex")}
             options={SEX_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
             value={a.sex}
             onChange={(sex) => update({ sex })}
           />
-          {errors.sex ? <Text variant="caption" tone="danger">{errors.sex}</Text> : null}
+          {errors.sex ? <FieldError>{errors.sex}</FieldError> : null}
         </View>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
           {imperial ? (
             <>
               <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
-              <BigField label="(in)" value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
+              <BigField label={tx("screens:ui.access.heightIn")} value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
             </>
           ) : (
             <BigField label={tx("screens:onboarding.steps.heightCm")} value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
           )}
           {units.weight === "lb" ? (
-            <BigField label={tx("screens:onboarding.steps.weightLb")} value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} placeholder="155" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
+            <BigField label={tx("screens:onboarding.steps.weightLb")} value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
           ) : (
-            <BigField label={tx("screens:onboarding.steps.weightKg")} value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} placeholder="70" keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
+            <BigField label={tx("screens:onboarding.steps.weightKg")} value={a.weightKg} onChangeText={(t) => update({ weightKg: decimal(t) })} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />
           )}
         </View>
         {errors.heightCm || errors.weightKg ? (
-          <Text variant="caption" tone="danger">{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</Text>
+          <FieldError>{[errors.heightCm, errors.weightKg].filter(Boolean).join(" ")}</FieldError>
         ) : (
           <Text variant="caption" tone="muted">{tx("screens:onboarding.steps.optionalAddThemNowOr")}</Text>
         )}

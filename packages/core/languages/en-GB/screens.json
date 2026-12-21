@@ -518,6 +518,11 @@
     },
     "skeleton": {
       "loading": "Loading"
+    },
+    "access": {
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "heightIn": "Height (in)"
     }
   },
   "data": {
@@ -727,8 +732,7 @@
       "performance": "Performance",
       "hydration": "Hydration",
       "recovery": "Recovery",
-      "percent": "{{name}} {{value}} percent",
-      "n4CoresOf4Closed": "4 Cores. {{closed}} of 4 closed. {{label}}.",
+      "n4CoresOf4Closed": "4 Cores, {{closed}} of 4 closed",
       "count": "{{closed}}/4",
       "closed": "closed"
     },

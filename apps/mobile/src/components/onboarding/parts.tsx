@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { palette, ChevronLeft, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
+import { palette, ChevronLeft, fixed, fonts, KeyboardScroll, NumberPadToolbar, radius, space, Text, useAnnounce, useColours, useFooterInForm, useKeyboardOpen } from "@/ui";
 
 /** Display heading: Saira bold, as the web h1. */
 export function Title({ children }: { children: ReactNode }) {
@@ -101,7 +101,7 @@ export function ProgressBar({ value, total, label }: { value: number; total: num
       style={{ flexDirection: "row", gap: 5 }}
     >
       {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: i < value ? c.accent : c.borderStrong }} />
+        <View key={i} style={{ flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: i < value ? c.accentMark : c.track }} />
       ))}
     </View>
   );
@@ -171,7 +171,7 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
             accessibilityState={{ selected, checked: selected }}
             accessibilityLabel={t("screens:onboarding.parts.days", { n })}
             style={({ pressed }) => [
-              { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accent : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
+              { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
               pressed && { opacity: 0.85 },
             ]}
           >
@@ -226,7 +226,7 @@ export function BigField({ label, error, ...props }: TextInputProps & { label: s
       <TextInput
         {...props}
         accessibilityLabel={props.accessibilityLabel ?? label}
-        placeholderTextColor={c.borderStrong}
+        placeholderTextColor={c.textMuted}
         maxFontSizeMultiplier={1.5}
         style={{ minHeight: 60, borderRadius: radius.inner, borderWidth: 1, borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.inputBg, color: c.text, fontFamily: fonts.bodySemi, fontSize: 22, textAlign: "center", fontVariant: ["tabular-nums"], paddingHorizontal: space.sm }}
       />
@@ -234,10 +234,18 @@ export function BigField({ label, error, ...props }: TextInputProps & { label: s
   );
 }
 
+/** A small red line under a question that has an error, read out as soon as it appears. */
+export function FieldError({ children }: { children: string }) {
+  useAnnounce(children);
+  return <Text variant="caption" tone="danger" accessibilityLiveRegion="assertive">{children}</Text>;
+}
+
 /** The red alert strip the web shows under the birthday fields. */
-export function ErrorStrip({ children }: { children: ReactNode }) {
+export function ErrorStrip({ children }: { children: string }) {
+  // Read out as soon as it appears: VoiceOver through useAnnounce, TalkBack through the live region.
+  useAnnounce(children);
   return (
-    <View accessibilityRole="alert" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
+    <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
       <Text variant="label" style={{ color: fixed.white }}>{children}</Text>
     </View>
   );

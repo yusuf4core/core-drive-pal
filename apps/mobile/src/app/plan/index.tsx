@@ -82,7 +82,7 @@ export default function PlansScreen() {
           key={p.planId}
           onPress={p.active ? undefined : () => switchTo(p.planId, p.name)}
           accessibilityLabel={(p.active ? t("screens:plan.index.daysAWeekActive", { name: p.name, label: p.label, daysPerWeek: p.daysPerWeek }) : t("screens:plan.index.daysAWeekSwitchToThis", { name: p.name, label: p.label, daysPerWeek: p.daysPerWeek }))}
-          style={{ padding: space.lg, borderWidth: p.active ? 2 : 0, borderColor: c.accent }}
+          style={{ padding: space.lg, borderWidth: p.active ? 2 : 0, borderColor: c.accentMark }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

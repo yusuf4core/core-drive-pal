@@ -27,8 +27,13 @@ export const palette = {
     borderStrong: "rgba(0,0,0,0.22)",
     text: "#000000",
     textMuted: "#4a4a4a",
+    // A fill under white text: buttons, the selected day pill, the + Log hexagon. White on it is 10.3:1.
     accent: "#5802ae",
+    // Accent words and icons. At least 4.5:1 on bg, surface, surface2 and accentSoft (tests/text-contrast.test.ts).
     accentText: "#5802ae",
+    // A mark with no text in it: progress fills, focus and selection borders, switch tracks, drop lines. At least 3:1
+    // against bg, surfaces and the track, with or without Increase Contrast. Never a fill under white text.
+    accentMark: "#5802ae",
     accentSoft: "#f5eeff",
     onAccent: "#ffffff",
     track: "#e8e8e8",
@@ -61,14 +66,16 @@ export const palette = {
     text: "#ffffff",
     textMuted: "#c4c4c4",
     accent: "#5802ae",
-    accentText: "#9b5cff",
+    // The brand purple lightened for a dark ground, as the share cards, maps and the Core league already use.
+    accentText: "#b98bff",
+    accentMark: "#b98bff",
     accentSoft: "rgba(155,92,255,0.16)",
     onAccent: "#ffffff",
     track: "#2a2a2a",
     bar: "#d8d8d8",
     macroNeutral: "rgba(255,255,255,0.6)",
     inputBg: "#1f1f1f",
-    success: "#9b5cff",
+    success: "#b98bff",
     warn: "#ff944d",
     warnBg: "rgba(239,96,3,0.16)",
     danger: "#ff5c8a",
@@ -135,7 +142,13 @@ export const increasedContrast = {
 // it is for; tests/raw-hex.test.ts fails on a colour written anywhere else.
 
 /** The same in light and dark: marks on a solid colour, a photo or the camera. */
-export const fixed = { white: "#ffffff", black: "#000000", grey: "#8a8a8a" } as const;
+export const fixed = {
+  white: "#ffffff",
+  black: "#000000",
+  grey: "#8a8a8a",
+  /** Behind white text or a white icon laid over a photo or the camera feed. */
+  scrim: "rgba(0,0,0,0.55)",
+} as const;
 
 /**
  * The always-dark screens and cards: a live workout, a run, the music player, the camera, photo capture and the
@@ -158,6 +171,15 @@ export const immersive = {
   error: "#ff8a80",
   live: "#34c759",
   paused: "#ffb340",
+  /** A divider or quiet outline on the dark ground. */
+  hairline: "rgba(255,255,255,0.16)",
+  /** A control's edge on the dark ground, where it must read as a button. */
+  hairlineStrong: "rgba(255,255,255,0.24)",
+  /** A brand purple wash behind the personal bests card at the end of a workout or a run. */
+  accentGround: "rgba(88,2,174,0.28)",
+  /** The pose guide over the camera feed, and its faint centre line. */
+  guide: "rgba(255,255,255,0.8)",
+  guideFaint: "rgba(255,255,255,0.35)",
 } as const;
 
 /** Route maps: the line, start and finish pins, and the ground under an outline when there is no map. */

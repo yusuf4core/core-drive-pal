@@ -110,7 +110,7 @@ fitter for sport” and “More energy” instead.
   Legs, Squat or Deadlift day. A test checks every goal, day count, event and phase.
 - On a shared day the goal’s main part goes first: strength first for strength goals, cardio first for endurance
   events (Murlasits et al. 2018). Morning members get the cardio part as a separate note: “Easy run later if you can,
-  6 h apart is ideal”.
+  6 h apart works best”.
 - Build muscle members who choose cardio get Cycle or Row as the default conditioning.
 
 ### Endurance

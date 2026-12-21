@@ -45,7 +45,9 @@ export function CodeField({ value, onChange, onComplete, error = false, autoFocu
                 aspectRatio: 0.82,
                 borderRadius: 14,
                 borderWidth: active ? 2 : 1.5,
-                borderColor: error ? c.danger : active ? c.accent : c.borderStrong,
+                // The box waiting for the next digit stands out at 3:1 or more from the others in every mode, Increase Contrast
+                // included: the others take the track grey, which Increase Contrast does not push towards the mark.
+                borderColor: error ? c.danger : active ? c.accentMark : c.track,
                 backgroundColor: c.surface,
                 alignItems: "center",
                 justifyContent: "center",

@@ -214,7 +214,7 @@ function SavedTab({ meal }: { meal: MealType }) {
         const t = mealTotals(m.items);
         return (
           <ReanimatedSwipeable key={m.id} overshootRight={false} rightThreshold={40} renderRightActions={() => (
-            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.delete", { name: m.name })} style={{ width: 80, marginStart: space.sm, borderRadius: radius.inner, backgroundColor: c.danger, alignItems: "center", justifyContent: "center", gap: 2 }}>
+            <Pressable onPress={() => actions.deleteMeal(m)} accessibilityRole="button" accessibilityLabel={tx("screens:log.food.delete", { name: m.name })} style={{ width: 80, marginStart: space.sm, borderRadius: radius.inner, backgroundColor: c.dangerSolid, alignItems: "center", justifyContent: "center", gap: 2 }}>
               <Trash2 size={18} color={fixed.white} />
               <Text variant="caption" style={{ color: fixed.white }}>{tx("screens:log.food.delete2")}</Text>
             </Pressable>
