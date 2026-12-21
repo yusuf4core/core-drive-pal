@@ -101,6 +101,7 @@
     "open": "Coach",
     "openHint": "Opens the AI coach",
     "intro": "Ask about your training, food or recovery. I see your plan, targets, body readings and the last 14 days.",
+    "introStrava": "I never see your Strava workouts. They stay private to you.",
     "placeholder": "Ask your coach",
     "send": "Send",
     "stop": "Stop",
