@@ -55,6 +55,7 @@ export default function NutritionSettingsScreen() {
 
       <ListGroup>
         <ListRow label={t("screens:settings.nutrition.howYourBodyResponds")} detail={t("screens:settings.nutrition.whereYourEnergyStarts")} onPress={() => router.push("/settings/body")} />
+        <ListRow label={t("screens:body.settingsRow")} detail={t("screens:body.settingsRowDetail")} onPress={() => router.push("/body")} />
       </ListGroup>
 
       <ListGroup title={t("screens:settings.nutrition.display")}>

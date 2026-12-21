@@ -21,7 +21,8 @@ import { liveSaves } from "@/lib/live-saves";
 import { beginLive, endLive, getLive } from "@/lib/live-workout";
 import { cancelRestEnd, restActivity } from "@/lib/rest-timer";
 import { db } from "@/lib/supabase";
-import { refreshTodayProgress } from "./fuel";
+import { refreshTodayProgress, useSleep, useTodayCores, useWatchReadiness } from "./fuel";
+import { lighterSession, recentMuscleSets } from "@4core/core/adaptive-training";
 import { usePrefs } from "@/lib/prefs";
 import { queryKeys, useActivePlan, useProfile } from "./queries";
 import { track } from "@/lib/analytics";
@@ -50,6 +51,12 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
   const history = useWorkoutHistory();
   const feedback = useSessionFeedback();
   const prefs2 = usePrefs();
+  // Adaptive training (adaptive-training.ts): Recovery counts only with sleep or a watch reading today.
+  const day = localDateKey();
+  const cores = useTodayCores();
+  const sleep = useSleep(day);
+  const watch = useWatchReadiness(day);
+  const recoveryPct = (Boolean(sleep.data) || watch.data != null) && cores.cores ? cores.cores.recovery : null;
   const ctx = useMemo<PrefillContext>(() => {
     const config = plan.data ? goalConfigOf(plan.data.plan) : null;
     const goal = config ? goalPlanState(config, history.data ?? [], localDateKey()).week : null;
@@ -63,8 +70,11 @@ export function usePrefill(dayId: string | null): { ctx: PrefillContext; plan: S
       week: goal ? 1 : plan.data ? planWeek(plan.data.plan.created_at) : 1,
       deloadEvery: goal ? (goal.light ? 1 : 0) : (plan.data?.programme.deloadEvery ?? 0),
       defaults: { restCompoundSec: prefs2.restCompoundSec, restIsolationSec: prefs2.restIsolationSec, warmupSets: prefs2.warmupSets, autoStartRest: prefs2.autoStartRest },
+      // Event plans decide their own lighter weeks.
+      lighter: goal ? null : lighterSession({ today: day, feedback: feedback.data ?? [], recovery: recoveryPct === null ? [] : [{ date: day, pct: recoveryPct }], history: history.data ?? [] }),
+      recentMuscles: recentMuscleSets(history.data ?? [], day),
     };
-  }, [plan.data, profile.data?.date_of_birth, history.data, feedback.data, dayId, prefs2.restCompoundSec, prefs2.restIsolationSec, prefs2.warmupSets, prefs2.autoStartRest]);
+  }, [plan.data, profile.data?.date_of_birth, history.data, feedback.data, dayId, prefs2.restCompoundSec, prefs2.restIsolationSec, prefs2.warmupSets, prefs2.autoStartRest, day, recoveryPct]);
   return { ctx, plan: plan.data, ready: !plan.isPending && !profile.isPending && !history.isPending };
 }
 

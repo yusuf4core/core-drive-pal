@@ -37,6 +37,9 @@ export default function BodyResponseScreen() {
         </ListGroup>
       </View>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.body.thisSetsYourStartingCalories")}</Text>
+      <ListGroup>
+        <ListRow label={t("screens:body.settingsRow")} detail={t("screens:body.settingsRowDetail")} onPress={() => router.push("/body")} />
+      </ListGroup>
     </Screen>
   );
 }

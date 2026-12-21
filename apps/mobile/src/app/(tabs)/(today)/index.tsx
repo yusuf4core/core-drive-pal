@@ -14,6 +14,7 @@ import { Bone, Card, CountUp, PressableScale, radius, Screen, space, Text, useTo
 import { NextUpSkeleton } from "@/components/Skeletons";
 import { GettingStartedCard } from "@/components/today/GettingStartedCard";
 import { GreetingTitle } from "@/components/today/GreetingTitle";
+import { BodyCard, CheckInCard } from "@/components/today/BodyCards";
 import { useGettingStarted } from "@/data/getting-started";
 import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
@@ -87,7 +88,9 @@ export default function TodayScreen() {
         {empty ? <Text variant="caption" tone="muted">{t("screens:tabs.today.logFoodWaterOrA")}</Text> : null}
       </Card>
       {setup?.show ? <GettingStartedCard view={setup} /> : null}
+      <CheckInCard />
       {plan.isPending ? <NextUpSkeleton /> : <NextUpCard next={next} planName={plan.data?.plan.name ?? null} />}
+      <BodyCard />
     </Screen>
   );
 }

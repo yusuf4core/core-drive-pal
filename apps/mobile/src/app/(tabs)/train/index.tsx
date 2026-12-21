@@ -28,6 +28,7 @@ import { useLive } from "@/lib/live-workout";
 import { Button, Card, ChevronRight, Chip, EmptyState, immersive, radius, Screen, SegmentedControl, space, Text, useColours, useScheme, useToast } from "@/ui";
 import { useWeekSetting } from "@/lib/prefs";
 import { weekdayName } from "@4core/core/i18n";
+import { PlanChangeCard } from "@/components/today/BodyCards";
 
 type Segment = "plan" | "history";
 
@@ -80,6 +81,7 @@ export default function TrainScreen() {
           plan.isPending ? null : <EmptyState icon={<Dumbbell size={40} color={c.accentText} />} title={t("screens:tabs.train.noPlanYet")} body={t("screens:tabs.train.yourPlanAppearsHereOnce")} />
         ) : (
           <>
+            {live ? null : <PlanChangeCard />}
             {live ? (
               <Card onPress={() => router.push("/logger")} accessibilityLabel={t("screens:tabs.train.workoutInProgressResume", { title: live.title })} style={{ backgroundColor: immersive.bg }}>
                 <Text variant="label" style={{ color: immersive.label }}>{t("screens:tabs.train.workoutInProgress")}</Text>

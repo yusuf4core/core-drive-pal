@@ -1,0 +1,102 @@
+import { t } from "@/lib/i18n";
+import { bmi, metricsFor, MUSCLE_NOTE, SCALES_VARY, series, type MetricId } from "@4core/core/body-metrics";
+import { formatDate, formatNumber } from "@4core/core/i18n";
+import { formatWeight } from "@4core/core/units";
+import { router } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+import { TrendChart } from "@/components/body/TrendChart";
+import { useMetricFormat } from "@/components/body/format";
+import { useAge, useBodyEntries, useMetricTrend, useNutritionCheckIn } from "@/data/body";
+import { useProfile } from "@/data/queries";
+import { setPrefs, usePrefs, useUnits } from "@/lib/prefs";
+import { Button, Card, ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, SegmentedControl, space, Text, useColours } from "@/ui";
+
+const LABEL: Record<MetricId, () => string> = {
+  weight: () => t("screens:body.weight"),
+  bodyFat: () => t("screens:body.bodyFat"),
+  muscle: () => t("screens:body.muscle"),
+  waist: () => t("screens:body.waist"),
+};
+
+const dateText = (date: string) => formatDate(new Date(`${date}T12:00:00`), { day: "numeric", month: "short", year: "numeric" });
+
+/** Body metrics: readings, trends, a target and the weekly check-in. All optional, private to the member. */
+export default function BodyMetricsScreen() {
+  const c = useColours();
+  const age = useAge();
+  const prefs = usePrefs();
+  const { data: profile } = useProfile();
+  const entries = useBodyEntries();
+  const allowed = metricsFor(age);
+  const [metric, setMetric] = useState<MetricId>("weight");
+  const shown = allowed.includes(metric) ? metric : "weight";
+  const trend = useMetricTrend(shown);
+  const format = useMetricFormat();
+  const { checkIn } = useNutritionCheckIn();
+  const latest = (m: MetricId) => series(entries.data ?? [], m).at(-1)?.value ?? null;
+  const weight = latest("weight");
+  const index = bmi(profile?.height_cm ? Number(profile.height_cm) : null, weight, age);
+  const target = profile?.target_weight_kg != null ? Number(profile.target_weight_kg) : null;
+  const unit = useUnits().weight;
+
+  const changeText = trend.change ? (Math.abs(trend.change.perWeek) < 0.05 ? t("screens:body.steady") : t("screens:body.perWeek", { change: `${trend.change.perWeek > 0 ? "+" : "-"}${format(shown, Math.abs(trend.change.perWeek), 2)}` })) : null;
+
+  return (
+    <Screen header={<Header title={t("screens:body.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:body.back")} onPress={() => router.back()} />} />}>
+      <Text tone="muted">{t("screens:body.onlyYou")}</Text>
+      {allowed.length > 1 ? <SegmentedControl options={allowed.map((m) => ({ value: m, label: LABEL[m]() }))} value={shown} onChange={setMetric} /> : null}
+      <Card>
+        <View style={{ gap: space.xs }}>
+          <Text variant="label" tone="muted">{LABEL[shown]()}</Text>
+          <Text variant="title">{trend.latest ? format(shown, trend.latest.value) : t("screens:body.noReadings")}</Text>
+          {changeText ? <Text tone="muted">{changeText}</Text> : null}
+        </View>
+        {trend.points.length ? (
+          <TrendChart
+            points={trend.points}
+            format={(v) => format(shown, v, 1)}
+            accessibilityLabel={t("screens:body.chartLabel", { metric: LABEL[shown](), value: trend.latest ? format(shown, trend.latest.value) : "", trend: changeText ?? "" })}
+          />
+        ) : null}
+        <Text variant="caption" tone="muted">{SCALES_VARY()}</Text>
+        {shown === "muscle" || shown === "waist" ? <Text variant="caption" tone="muted">{MUSCLE_NOTE()}</Text> : null}
+        <Button label={t("screens:body.addReading")} onPress={() => router.push("/body/add")} />
+      </Card>
+
+      <ListGroup title={t("screens:body.readings")}>
+        {allowed.map((m) => {
+          const v = latest(m);
+          return <ListRow key={m} label={LABEL[m]()} value={v === null ? t("screens:body.noReadings") : format(m, v)} onPress={() => setMetric(m)} />;
+        })}
+        {index !== null ? <ListRow label={t("screens:body.bmi")} detail={t("screens:body.bmiDetail")} value={formatNumber(index, { maximumFractionDigits: 1 })} /> : null}
+      </ListGroup>
+
+      <ListGroup>
+        <ListRow
+          label={t("screens:body.target")}
+          value={target === null ? t("screens:body.noTarget") : profile?.target_date ? t("screens:body.targetBy", { weight: formatWeight(target, unit, 1), date: dateText(profile.target_date) }) : t("screens:body.targetValue", { weight: formatWeight(target, unit, 1) })}
+          onPress={() => router.push("/body/target")}
+        />
+      </ListGroup>
+
+      {checkIn ? (
+        <ListGroup title={t("screens:body.checkIn")}>
+          <View style={{ padding: space.lg }}>
+            <Text tone="muted">
+              {checkIn.status === "not-enough"
+                ? t("screens:body.checkInNeeds", { a: checkIn.loggedDays[0], b: checkIn.loggedDays[1], c: checkIn.weighIns[0], d: checkIn.weighIns[1] })
+                : checkIn.reason}
+            </Text>
+          </View>
+        </ListGroup>
+      ) : null}
+
+      <ListGroup title={t("screens:body.showOn")}>
+        <ListRow label={t("screens:body.showOnToday")} detail={t("screens:body.showOnTodayDetail")} toggle={{ value: prefs.bodyOnToday, onChange: (v) => setPrefs({ bodyOnToday: v }) }} />
+        <ListRow label={t("screens:body.showOnProfile")} detail={t("screens:body.showOnProfileDetail")} toggle={{ value: prefs.bodyOnProfile, onChange: (v) => setPrefs({ bodyOnProfile: v }) }} />
+      </ListGroup>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:body.fromApps")}</Text>
+    </Screen>
+  );
+}
