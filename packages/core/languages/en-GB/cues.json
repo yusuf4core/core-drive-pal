@@ -68,6 +68,42 @@
       ],
       "safety": "Use a door that opens away from you, so pulling keeps it shut. Lock it, and tell others in the house."
     },
+    "prone-ytw-raise": {
+      "cues": [
+        "Lie face down, forehead on a folded towel.",
+        "Lift your arms in a Y, then a T, then a W, thumbs up.",
+        "Squeeze your shoulder blades back and down. Lower slowly."
+      ],
+      "mistakes": [
+        "Shrugging your shoulders up to your ears.",
+        "Lifting your chest high and arching your lower back."
+      ],
+      "safety": "Use a mat. Keep the lift small and stop if your shoulders pinch."
+    },
+    "prone-back-extension": {
+      "cues": [
+        "Lie face down, fingertips by your temples, elbows out.",
+        "Lift your chest a few centimetres, looking at the floor.",
+        "Hold for a breath, then lower slowly."
+      ],
+      "mistakes": [
+        "Throwing your head back to lift higher.",
+        "Pushing up with your hands."
+      ],
+      "safety": "Use a mat and keep the lift small. Stop if your lower back hurts."
+    },
+    "reverse-snow-angel": {
+      "cues": [
+        "Lie face down, arms by your sides, palms down.",
+        "Lift your arms just off the floor and sweep them overhead.",
+        "Sweep them back to your sides without touching down."
+      ],
+      "mistakes": [
+        "Shrugging as your arms go overhead.",
+        "Letting your arms drop to the floor."
+      ],
+      "safety": "Use a mat. Keep the arms low and stop if your shoulders pinch."
+    },
     "door-frame-row": {
       "cues": [
         "Grip a door frame with one hand at chest height.",

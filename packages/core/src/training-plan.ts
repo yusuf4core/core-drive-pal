@@ -130,7 +130,7 @@ const preferredA:Record<PlanMuscle,string[]> = {
 };
 const preferredB:Record<PlanMuscle,string[]> = {
  chest:['incline-db','pec-deck-fly','incline-bb-press','high-to-low-fly','floor-press-db','db-chest-fly','decline-push-up','push-up'],
- back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','towel-door-row'],
+ back:['neutral-pullup','chest-supported-row','assisted-pullup','barbell-row','machine-row','single-arm-db-row','straight-arm-pulldown','reverse-snow-angel','prone-ytw-raise','prone-back-extension'],
  shoulders:['ohp','lateral-raise','face-pull','rear-delt-fly','machine-shoulder-press','arnold-press','pike-push-up','front-raise-db'],
  biceps:['incline-db-curl','preacher-curl','ez-bar-curl','concentration-curl','hammer-curl'],
  triceps:['skullcrusher','rope-tricep-pushdown','db-overhead-tricep','close-grip-bench','bench-dip','diamond-push-up'],

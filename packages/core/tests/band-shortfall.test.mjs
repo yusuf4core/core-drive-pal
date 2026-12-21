@@ -56,16 +56,16 @@ describe("at-home options", () => {
     const ok = EXERCISES.filter((e) => allowedPlanExercise(e, bw, 30));
     const back = ok.filter((e) => e.primaryMuscles.includes("upper_back") || e.primaryMuscles.includes("lats"));
     const hams = ok.filter((e) => e.primaryMuscles[0] === "hamstrings");
-    // 1 (was 3): the door frame row and table row are out of plans (coach review, 21 December 2026), which leaves the
-    // towel door row. More bodyweight back options are Yusuf's call.
-    expect(back.length).toBeGreaterThanOrEqual(1);
+    // The door frame, table and towel door rows are out of plans (21 December 2026): the three floor exercises
+    // (prone Y-T-W raise, prone back extension, reverse snow angel) are the back work.
+    expect(back.length).toBeGreaterThanOrEqual(3);
     expect(hams.length).toBeGreaterThanOrEqual(4);
     for (const e of [...back, ...hams]) expect(e.safety).toBeTruthy();
   });
   test("bodyweight plans still skip pull-up bars, dips, hanging raises and partner Nordics", () => {
     const ids = EXERCISES.filter((e) => allowedPlanExercise(e, bw, 30)).map((e) => e.id);
     for (const id of ["neutral-pullup", "chin-up", "bench-dip", "hanging-knee-raise", "nordic-curl", "ab-wheel-rollout"]) expect(ids).not.toContain(id);
-    for (const id of ["towel-door-row", "nordic-negative", "sliding-leg-curl", "hamstring-walkout", "bw-single-leg-rdl", "glute-bridge"]) expect(ids).toContain(id);
+    for (const id of ["prone-ytw-raise", "prone-back-extension", "reverse-snow-angel", "nordic-negative", "sliding-leg-curl", "hamstring-walkout", "bw-single-leg-rdl", "glute-bridge"]) expect(ids).toContain(id);
   });
   test("every safety note is short, with no em dash", () => {
     for (const note of Object.values(HOME_SAFETY)) {

@@ -163,7 +163,7 @@ const ROWS: Row[] = [
   ["band-chest-press", "push", "chest", ["chest"], ["triceps", "front_delts"], "band", "strength", "beginner", "pushup"],
   ["kb-floor-press", "push", "chest", ["chest", "triceps"], ["front_delts"], "kettlebell", "strength", "beginner", "bench"],
 
-  // BACK (26)
+  // BACK (29)
   ["barbell-row", "pull", "back", ["upper_back", "lats"], ["biceps", "lower_back"], "barbell", "strength", "intermediate", "row"],
   ["lat-pulldown", "pull", "back", ["lats"], ["biceps", "upper_back"], "cable", "strength", "beginner", "pulldown"],
   ["weighted-pull-up", "pull", "back", ["lats", "upper_back"], ["biceps", "forearms"], "bodyweight", "strength", "advanced", "pullup"],
@@ -172,6 +172,10 @@ const ROWS: Row[] = [
   ["assisted-pullup", "pull", "back", ["lats"], ["biceps", "upper_back"], "machine", "strength", "beginner", "pullup"],
   ["table-row", "pull", "back", ["upper_back", "lats"], ["biceps", "abs"], "bodyweight", "strength", "beginner", "row"],
   ["towel-door-row", "pull", "back", ["upper_back", "lats"], ["biceps"], "bodyweight", "strength", "beginner", "row"],
+  // Floor back work for bodyweight plans, nothing to pull on (21 December 2026, replacing the door and table rows).
+  ["prone-ytw-raise", "pull", "back", ["upper_back", "rear_delts"], ["lower_back"], "bodyweight", "strength", "beginner", "fly"],
+  ["prone-back-extension", "hinge", "back", ["upper_back", "lower_back"], ["glutes", "rear_delts"], "bodyweight", "strength", "beginner", "plank"],
+  ["reverse-snow-angel", "pull", "back", ["upper_back", "rear_delts"], ["lats", "lower_back"], "bodyweight", "strength", "beginner", "fly"],
   ["door-frame-row", "pull", "back", ["lats", "upper_back"], ["biceps"], "bodyweight", "strength", "beginner", "row"],
   ["chest-supported-row", "pull", "back", ["upper_back", "lats"], ["biceps", "rear_delts"], "dumbbell", "strength", "beginner", "row"],
   ["single-arm-db-row", "pull", "back", ["lats", "upper_back"], ["biceps"], "dumbbell", "strength", "beginner", "row"],
@@ -468,7 +472,7 @@ export function customExercises(): Exercise[] {
  * Exercises kept out of plans and swaps (not for launch). Members can still find and log them themselves.
  * Door frame row and table row: an ordinary door frame or table may not take the pull (coach review, 21 December 2026).
  */
-export const NOT_IN_PLANS_OR_SWAPS: ReadonlySet<string> = new Set(["door-frame-row", "table-row"]);
+export const NOT_IN_PLANS_OR_SWAPS: ReadonlySet<string> = new Set(["door-frame-row", "table-row", "towel-door-row"]);
 
 /** Whether plans and swaps may offer this exercise. */
 export function inPlansAndSwaps(id: string): boolean {
