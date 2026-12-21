@@ -50,12 +50,25 @@ Nothing yet.
 
 | Item | Who | Branch or PR | State |
 | --- | --- | --- | --- |
-| Set-up: agents, this file, the plan, the monetisation proposal | lead | `claude/4core-overnight-build-8134d3` | Agents written. Plan next. |
+| G1 Weekly recap and Wrapped | builder | `claude/recap-wrapped` | Building (started 22:10). Screens lane. |
+| G2 Public share links | builder | `claude/public-share-links` | Building (started 22:10). **Holds the local Supabase stack.** |
+| L1 Store submission pack | builder | `claude/store-submission-pack` | Writing (started 22:10). Docs lane. |
+| G4 Metrics screen | builder | `claude/metrics-screen` | Building (started 22:25). Screens lane. |
+| R1 Review #85 Maestro | code-reviewer | #85 | Code review running (started 22:00). UX review after: it only adds `testID`s. |
+| R2 Review #86 rest and run outside the app | code-reviewer, ux-reviewer | #86 | Both running (started 22:25). From screenshots and code: no native build while the other session is building. |
+| A1 Exercise images | animation-lead | #65, #74 | **Held**: the Meshy session is still writing in that worktree. |
+
+Next when a lane frees: L4 release checklist run, L3 accessibility sweep, G8 Apple Watch scope (docs), G7 Apple Music
+(native), then G6, G3, G5, G9, G1b, P1, P2. L5 waits for #84.
 
 ## Done
 
 - 21 Dec 21:40. Read the spec v2 (42 pages), `docs/build-status.md`, `WAITING_FOR_YUSUF.md`, the five open PRs.
-- 21 Dec 21:55. Agents written in `.claude/agents/`: builder, code-reviewer, ux-reviewer, animation-lead.
+- 21 Dec 21:55. Agents written in `.claude/agents/`: builder, code-reviewer, ux-reviewer, animation-lead. This
+  session started before the files existed, so it cannot call them by name: each agent here is a general agent on
+  Opus that is told to read its file in `.claude/agents/` first. A new session loads them by name.
+- 21 Dec 22:05. `docs/plan-2027.md` written and pushed.
+- 21 Dec 22:20. `docs/monetisation-proposal.md` written and pushed (proposal only, six decisions for Yusuf at the end).
 
 ## Blocked on outside approvals
 
