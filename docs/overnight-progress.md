@@ -38,9 +38,11 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
    once that session is idle), or stop that session so the animation-lead takes over now. Say which if the default is
    wrong.
 
-## Ready for Yusuf (needs your merge: touches `supabase/`, `apps/site` or native config)
+## Ready for Yusuf (needs your merge: touches `supabase/`, `apps/site` or native config, or spends money)
 
-Nothing yet.
+1. **#85 Maestro flows on EAS Workflows.** Code review passed; UX review running (it only adds `testID`s). Held
+   because merging starts spending EAS builds and the test job needs a paid plan. Details and the four fixes to make
+   first are in the Review log at the bottom.
 
 ## Merged by the lead (CI passed, code-reviewer and ux-reviewer passed, no back end, site or native config)
 
@@ -90,3 +92,15 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 
 | PR | Code review | UX review | CI | Merge class | Outcome |
 | --- | --- | --- | --- | --- | --- |
+| #85 Maestro flows | PASS (21 Dec 22:30, [comment](https://github.com/yusuf4core/core-drive-pal/pull/85#issuecomment-7927772710)). `bun test` 3331 pass, both typechecks pass. The flows themselves have never run. | Running | Green | No back end, site or native config | **Not merged by the lead, on purpose.** See below. |
+
+**#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
+Android preview build on every pull request that touches the app, and its test job needs a paid EAS plan. That is
+spend, so it is your call. The reviewer also listed four things to fix before the first paid run (none confirmed as
+a defect, all cheap): (1) the flow passes the Supabase secret key through `runScript env:`, which Maestro may write
+into debug output that EAS uploads; read it inside the script instead; (2) cleanup hangs on `before_maestro_tests`
+and `after_maestro_tests` hooks that EAS may not support, so test accounts could pile up on the live project; make
+cleanup its own final job; (3) run on `workflow_dispatch` only until the plan is paid; (4) the cleanup before a run
+can delete the account of another run still going. Likely flow failures: `"Add to .*"` in flow 03 also matches the
+sheet title, and the first-workout celebration may cover Today in flows 05 and 06. The session that owns #85 is
+still alive, so no builder of this run has touched its branch; the fixes go in once that session is idle.
