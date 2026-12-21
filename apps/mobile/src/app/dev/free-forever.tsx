@@ -1,4 +1,4 @@
-// Development only: the Free forever list as it shows on the onboarding plan screen, to check light, dark and the
+// Development only: the Free for everyone list as it shows on the onboarding plan screen, to check light, dark and the
 // largest text size while signed in. Open fourcore://dev/free-forever in a development build.
 import { Redirect } from "expo-router";
 import { FreeForeverList } from "@/components/onboarding/steps";

@@ -530,7 +530,7 @@ export function PlanStep({ frame, result, onConfirm, onChange }: { frame: Frame;
   );
 }
 
-/** The Free forever list from the spec, on the plan screen just before the account. Same lines as the store listing. */
+/** The Free for everyone list from the spec, on the plan screen just before the account. Same lines as the store listing. */
 export function FreeForeverList() {
   const c = useColours();
   const list = freeForever();

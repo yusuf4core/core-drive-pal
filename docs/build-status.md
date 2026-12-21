@@ -185,7 +185,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 | Privacy, terms, delete-account, help pages | Built | Text is written; `privacy` and `terms` name Garmin, Stripe, RevenueCat, PostHog and Sentry, and help names Apple Health and Garmin, which are not in the app yet. Trim or hold until built | You: legal sign-off |
 | App Privacy labels, Data safety form | Not started | | You |
 | Health Connect, foreground service, background location declarations with videos | Not started | Needs the Android build with Health Connect | You |
-| Screenshots, listing copy, Free forever list | Partly | Free forever list in onboarding and `docs/store-listing.md` | Rest of the listing, screenshots | You (listing) |
+| Screenshots, listing copy, Free for everyone list | Partly | Free for everyone list in onboarding and `docs/store-listing.md` | Rest of the listing, screenshots | You (listing) |
 | Review notes and demo account | Not started | `db:seed` makes a demo member | You |
 
 ## What blocks a friends beta
@@ -216,7 +216,7 @@ Needs: **You** (account, key, approval, content or decision) or **Build** (build
 4. Maestro flows for onboarding, water, workout, friend and share, run on EAS Workflows (1 to 2 days). Start the friends beta on Android here.
 5. Health Connect reader and Android build (1 to 2 days), then the Play declaration.
 6. AI coach back end with the daily cap (decided: 10 uses a day), then Describe a meal on the same function, then the Coach screen (4 to 6 days).
-7. Reserve your can card and waitlist (1 day), Free forever list in onboarding (half a day).
+7. Reserve your can card and waitlist (1 day), Free for everyone list in onboarding (half a day).
 8. Once Apple approves: Sign in with Apple, Apple Health, APNs, Team ID, TestFlight (3 to 4 days).
 9. Live Activity for the rest timer, Android ongoing timer notification (2 to 3 days).
 10. Audio cues on runs, badges list in Profile (1 day).

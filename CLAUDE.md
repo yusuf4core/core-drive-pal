@@ -198,8 +198,9 @@ bunx expo install <package>
 - 4Core Fuel card (Fuel tab, 18+ only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
   table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card`. Described only as a
   ready-to-drink sports drink in development: no health claims and nothing about ingredients (the tests check). No money.
-- Free forever list: `packages/core/src/free-forever.ts`, on the onboarding plan screen and in `docs/store-listing.md`
-  (the tests keep them identical). The welcome line stays “Free to use. No card needed.”
+- Free for everyone list: `packages/core/src/free-forever.ts`, on the onboarding plan screen and in `docs/store-listing.md`
+  (the tests keep them identical). The welcome line stays “Free to use. No card needed.” Never “forever” in
+  member-facing copy (the test checks every language file and the listing).
 - Spoken splits on GPS sessions: words in `packages/core/src/run-cues.ts`, voice and switch in `src/lib/run-cues.ts`
   (expo-speech, a native module), spoken from the background location task. iOS needs the `audio` background mode
   (`app.config.ts`). The switch is on the run screen and in Appearance, kept on the phone, on by default.

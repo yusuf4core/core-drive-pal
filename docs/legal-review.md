@@ -2,7 +2,7 @@
 
 Wording added or changed that a lawyer should check before release. Tick each off once reviewed.
 
-## 4Core Fuel waitlist and Free forever list (December 2026)
+## 4Core Fuel waitlist and Free for everyone list (December 2026)
 
 Nothing on app.4corefuel.com has changed yet: the terms and privacy wording below are proposals. The app’s wording is
 live in the branch.
@@ -36,7 +36,7 @@ words reserve or deposit.
 - [ ] “Nothing is sold in the app” stays true: the waitlist takes no money, makes no order and holds no stock.
 - [ ] Proposed addition to Free features, after “Nothing is sold in the app.”: “You can join the waitlist for 4Core
   Fuel, our drink in development. It’s free, it isn’t an order or a reservation, and you can leave any time.”
-- [ ] Proposed: bring Free features in line with the Free forever list now in onboarding (below), or leave the terms
+- [ ] Proposed: bring Free features in line with the Free for everyone list now in onboarding (below), or leave the terms
   as they are and keep the promise only in onboarding and the store listing. Your call: in the terms it reads as a
   commitment.
 
@@ -52,12 +52,12 @@ words reserve or deposit.
   the news and offers tick? Anything more than that one email should need the marketing tick.
 - [ ] Under 18s cannot join (the card is hidden and the database refuses them), as with offers.
 
-### Free forever list
+### Free for everyone list
 
 From `packages/core/languages/en-GB/plan.json` (`freeForever`), shown on the onboarding plan screen, and the same
 lines in `docs/store-listing.md` for the App Store and Google Play listings (the tests keep them identical).
 
-- [ ] “Free forever” / “Barcode scanning” / “All logging: food, water, workouts and runs” / “Generated and custom
+- [ ] “Free for everyone” / “Barcode scanning” / “All logging: food, water, workouts and runs” / “Generated and custom
   plans” / “The workout logger” / “Friends, groups and leagues” / “These are never behind a paywall.”
 - [ ] This is a promise a member can hold us to (CMA, consumer law): confirm the wording before it ships. The welcome
   screen still says only “Free to use. No card needed.”, which speaks for the whole app.
