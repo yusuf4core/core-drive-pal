@@ -69,6 +69,15 @@ lines in `docs/store-listing.md` for the App Store and Google Play listings (the
   Withdraw consent.
 - [ ] The in-app consent screen (`packages/core/languages/en-GB/coach.json`, `consent`): what is sent, what is never
   sent, why, OpenAI as processor, and how to turn it off. It is explicit consent for health data sent to a US processor.
+- [ ] Body metrics on the consent screen (added December 2026; the screen left them out before). Food questions send
+  body metrics, and the list now says so, by age (`aiSharedList` in `packages/core/src/coach.ts`):
+  - 18 and over: “Your weight, body measurements, weight target and weekly check-in, for food questions” (latest
+    weight, weekly trend, body fat, skeletal muscle, waist, target weight and date, the weekly check-in’s reason).
+  - 16 and 17: “Whether your weight is going up, down or steady, and your skeletal muscle, for food questions”.
+  - The Privacy and safety switch now reads “Sends your logs, plan, targets and body readings to OpenAI when you ask.
+    Never Strava or photos of you.”
+  - Decide: should members who agreed before this line was added see the updated list and agree again? The privacy
+    policy’s What is sent (`#ai`) also leaves out body metrics and needs the same line.
 - [ ] OpenAI: a signed data processing agreement, the international transfer basis (UK Extension to the EU-US Data
   Privacy Framework or the IDTA), and whether to ask OpenAI for zero data retention so the 30 days can be removed.
 - [ ] Speech to text runs on Apple’s or Google’s speech service under their terms: confirm the wording.

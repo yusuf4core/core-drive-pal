@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
-  AI_DAILY_CAP, AI_USES_PER_MINUTE, aiAllowance, aiConsented, aiDay, aiResetsAt, applyPlanChange, capReachedText, coachMaySee, contextNeeds, crisisReply,
+  AI_CONSENT_COPY, AI_DAILY_CAP, AI_USES_PER_MINUTE, aiSharedList, aiAllowance, aiConsented, aiDay, aiResetsAt, applyPlanChange, capReachedText, coachMaySee, contextNeeds, crisisReply,
   eatingReply, isYouth, parsePlanChange, planChangeTitle, readyPieces, replyBreaks, safeReplacement, sseEvent, sseReader, usablePlanChanges, usesLeft, usesLeftText,
 } from "../src/coach.ts";
 import { coachContext, coachSystemPrompt, MEAL_SCHEMA, PLAN_TOOL } from "../src/coach-prompt.ts";
@@ -66,6 +66,41 @@ describe("consent", () => {
       { kind: "ai_coach", granted: false, created_at: "2026-12-18T10:00:00Z" },
     ]);
     expect(aiConsented(withdrawn)).toBe(false);
+  });
+
+  const body = { weightKg: 82.4, kgPerWeek: -0.3, bodyFatPct: 21, musclePct: 38, waistCm: 88, targetKg: 78, targetDate: "2027-04-01", checkIn: "Weight is steady on 2400 kcal." };
+
+  it("lists body metrics for an adult, as the coach sends them on food questions", () => {
+    const list = aiSharedList(30);
+    expect(list).toContain("Your weight, body measurements, weight target and weekly check-in, for food questions");
+    expect(list).not.toContain("Whether your weight is going up, down or steady, and your skeletal muscle, for food questions");
+    // The adult line is true: the model gets weight, body measurements, the target and the check-in.
+    const sent = coachContext({ age: 30, goal: "lose", experience: null, equipment: null, trainingDays: null, targets: null, plan: null, days: [], body }, { nutrition: true, training: false });
+    for (const part of ["82.4 kg", "body fat 21%", "skeletal muscle 38%", "waist 88 cm", "target 78 kg by 2027-04-01", "Weight is steady"]) expect(sent).toContain(part);
+  });
+
+  it("lists only the weight direction and skeletal muscle for an under 18, because that is all that is sent", () => {
+    const list = aiSharedList(16);
+    expect(list).toContain("Whether your weight is going up, down or steady, and your skeletal muscle, for food questions");
+    expect(list).not.toContain("Your weight, body measurements, weight target and weekly check-in, for food questions");
+    const sent = coachContext({ age: 16, goal: "build", experience: null, equipment: null, trainingDays: null, targets: null, plan: null, days: [], body }, { nutrition: true, training: false });
+    expect(sent).toContain("Weight trend: going down.");
+    expect(sent).toContain("Skeletal muscle 38%.");
+    for (const part of ["82.4", "21%", "88 cm", "78 kg", "2027-04-01", "check-in"]) expect(sent).not.toContain(part);
+  });
+
+  it("gives an unknown age the adult list, which says more", () => {
+    expect(aiSharedList(0)).toEqual(aiSharedList(30));
+  });
+
+  it("keeps every other line for both ages, body line before what you type", () => {
+    for (const age of [16, 30]) {
+      const list = aiSharedList(age);
+      expect(list).toHaveLength(5);
+      expect(list[0]).toBe("Your last 14 days of food, water, sleep and workout totals");
+      expect(list[4]).toBe("What you type, say, or the meal photo you take");
+      expect(AI_CONSENT_COPY.sharedList(age)).toEqual(list);
+    }
   });
 });
 

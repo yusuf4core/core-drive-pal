@@ -65,7 +65,8 @@ export const AI_CONSENT_COPY = {
   get title() { return t("coach:consent.title"); },
   get intro() { return t("coach:consent.intro"); },
   get shared() { return t("coach:consent.shared"); },
-  get sharedList() { return [t("coach:consent.sharedLogs"), t("coach:consent.sharedPlan"), t("coach:consent.sharedTargets"), t("coach:consent.sharedWords")]; },
+  /** What is sent, for this member's age (aiSharedList). */
+  sharedList(age: number) { return aiSharedList(age); },
   get never() { return t("coach:consent.never"); },
   get neverList() { return [t("coach:consent.neverStrava"), t("coach:consent.neverPhotos"), t("coach:consent.neverOthers"), t("coach:consent.neverName")]; },
   get why() { return t("coach:consent.why"); },
@@ -76,6 +77,22 @@ export const AI_CONSENT_COPY = {
   get switchLabel() { return t("coach:consent.switchLabel"); },
   get switchDetail() { return t("coach:consent.switchDetail"); },
 };
+
+/**
+ * What 4Core sends OpenAI, as the consent screen lists it. It must match coachBodyLines (coach-prompt.ts): adults may
+ * send weight, the weekly trend, body fat, skeletal muscle, waist, the weight target with its date and the weekly
+ * check-in; under 18s only whether weight is going up, down or steady, and skeletal muscle. An unknown age (0) gets
+ * the adult list, which says more, as the coach treats an unknown age as an adult.
+ */
+export function aiSharedList(age: number): string[] {
+  return [
+    t("coach:consent.sharedLogs"),
+    t("coach:consent.sharedPlan"),
+    t("coach:consent.sharedTargets"),
+    t(isYouth(age) ? "coach:consent.sharedBodyYouth" : "coach:consent.sharedBody"),
+    t("coach:consent.sharedWords"),
+  ];
+}
 
 // ---------------------------------------------------------------- What the model is sent
 
