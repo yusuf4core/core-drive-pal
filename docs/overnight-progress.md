@@ -96,6 +96,11 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
    `packages/core/src/coach.ts` and a test that fails on the old code. Code review PASS (3335 tests), UX review PASS
    (no screens), CI green. **It is not live until the `coach` function is redeployed from main** (Waiting for Yusuf,
    item 1).
+4. **#93 One shared Strava check, and the coach can say why** (22 Dec 02:20, `278debf`). `isStrava` in core, used by
+   the coach, sharing, AI, XP and Train together rules, with a guard test; a coach rule that never says a session
+   was missed from its list alone and mentions Strava only when the member does; the screen line “I never see your
+   Strava workouts. They stay private to you.” Code review PASS and UX review PASS on the final commit (`94cb9be`),
+   3356 tests, CI green, no XP change. The rule reaches the coach only after the functions are redeployed from main.
 
 ## In progress
 
@@ -106,7 +111,6 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 | G4 Metrics screen | builder (fixes) | [#91](https://github.com/yusuf4core/core-drive-pal/pull/91) | Code review PASS. **UX review: changes needed** (22 Dec 01:25): five blocking items. The builder is fixing them (started 01:30); then a fresh UX check. |
 | R1 Review #85 Maestro | code-reviewer, ux-reviewer | #85 | Both passed. Held for Yusuf (spend). Four fixes to make once its own session is idle. |
 | L1 Store submission pack | builder (second fix round) | [#88](https://github.com/yusuf4core/core-drive-pal/pull/88) | **Second code review: changes needed** (22 Dec 02:10). The four first fixes hold; five more statements are false (two only because the branch predates #89 and #90). Being fixed; then a third check. |
-| H2 One shared Strava check, and the coach can say why | reviewers (second look) | [#93](https://github.com/yusuf4core/core-drive-pal/pull/93) | Code review PASS at the first commit. UX wording fixed (`94cb9be`): “I never see your Strava workouts. They stay private to you.” and a rule that only mentions Strava when the member does. A second UX check and a short code check of the fix are running. |
 | P1 CSV export of workouts and food | builder | `claude/csv-export` | Building (started 22 Dec 00:25). Screens lane. Strava workouts are left out of the export (cautious reading of Strava’s agreement): flagged for Yusuf in the PR. |
 | L3 Accessibility and copy audit (part 1: the audit) | code-reviewer (verifying findings) | [#94](https://github.com/yusuf4core/core-drive-pal/pull/94) | Audit written (22 Dec 02:10): **35 findings, 3 launch blockers**, 22 should fix, 10 nice to have, all from source (the simulator was in use). A code reviewer is checking every finding against the code before builders act on it. Fixes follow in two or three PRs. |
 | H3 Consent screen and analytics tell the truth | builder | `claude/consent-and-analytics-truth` | Building (started 22 Dec 02:15). Adds body measurements to what the coach consent screen lists; stops PostHog attaching device details to events. No change to what the coach sends. |
@@ -154,7 +158,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
 | #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | **CHANGES NEEDED** (22 Dec 01:25, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928725141)). All 11 skills used; from screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge. | Being fixed. |
 | #92 Weekly recap and Wrapped | **CHANGES NEEDED** (22 Dec 01:40, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928768694)). 3442 tests pass. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/92#issuecomment-7928820690)). All 11 skills; from 16 screenshots and source, not live. | Green | Core, api, mobile screens. The lead may merge once fixed. | Being fixed. |
-| #93 One shared Strava check | PASS at `ac9c729` (22 Dec 02:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)). 3356 tests pass; no XP outcome changes; the coach still sees Google Health and Health Connect workouts. The wording fixes get a short second look. | **CHANGES NEEDED** (22 Dec 01:50, [comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928819529)). Six skills used; five not needed (nothing moves, no new controls). | Green | Core, one mobile line | Being fixed. |
+| #93 One shared Strava check | PASS at `ac9c729` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928860529)) and at the final `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928934589)). 3356 tests. | CHANGES NEEDED, then PASS at `94cb9be` ([comment](https://github.com/yusuf4core/core-drive-pal/pull/93#issuecomment-7928921936)) | Green | Core, one mobile line | **Merged by the lead.** Needs the function deploy. |
 | #94 UX and accessibility audit of main | Running (verifying all 35 findings) | Written by a ux-reviewer; a code reviewer checks it | Green | Docs only | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
