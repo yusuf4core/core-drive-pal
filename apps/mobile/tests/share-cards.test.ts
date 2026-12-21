@@ -6,6 +6,7 @@ import { leagueShare, oneOnOneShare, togetherShare, SHARE_CARD_IDS, SHARE_SIZES,
 import { describe, expect, test } from "bun:test";
 import { weeklyRecap, type StoryShare } from "@4core/core/recap";
 import { wrappedStats, wrappedStory } from "@4core/core/wrapped";
+import { importedEntry } from "@4core/core/activity-sources";
 import { clip, contentBottom, fit, leagueScene, MARGIN, oneOnOneScene, storyScene, togetherScene, SAFE, shareScene, textWidth, type Node, type Scene } from "../src/components/share/scene";
 
 const cores = { energy: 72, performance: 100, hydration: 88, recovery: 0 };
@@ -283,14 +284,16 @@ describe("the training together card", () => {
 describe("the weekly recap and Wrapped cards", () => {
   const lifted = (date: string, kg: number): WorkoutEntry => ({ ...workout, id: `l-${date}`, date, prs: [], exercises: [ex("bench-press", "Barbell bench press", kg)] });
   const days = Array.from({ length: 14 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
-  const month = wrappedStats({
+  const monthRows = {
     month: "2026-11",
     workouts: days.filter((_, i) => i % 2 === 0).map((d) => lifted(d, 80)),
     earlier: [lifted("2026-10-20", 70)],
-    xp: days.map((d) => ({ event_on: d, xp: 10, type: "meal_logged" })),
+    // A shared 4 Cores count comes from the core_closed XP events only.
+    xp: days.flatMap((d) => [{ event_on: d, xp: 10, type: "meal_logged" }, ...["energy", "performance", "hydration"].map((id) => ({ event_on: d, xp: 10, type: "core_closed", event_key: `core-${id}-${d}` }))]),
     cores: days.map((d) => ({ day: d, energy_pct: 100, performance_pct: 100, hydration_pct: 100, recovery_pct: 40 })),
     foods: [],
-  });
+  };
+  const month = wrappedStats(monthRows);
   const week = weeklyRecap({ from: "2026-12-14", to: "2026-12-20", workouts: [lifted("2026-12-14", 100), lifted("2026-12-16", 102.5)], earlier: [], xp: [{ event_on: "2026-12-14", xp: 1234, type: "workout_finished" }], cores: [], who: { firstName: "Jake Smith", age: 30 }, streakDays: 365 });
   const long: StoryShare = { firstName: "Bartholomew", date: "28 Dec 2026 to 3 Jan 2027", eyebrow: "Most trained muscle", value: "Upper back and lats", title: "worked the most across a very long month of training", detail: "Counted from your working sets, including every single one you logged this month.", art: "double-decker-bus" };
   const shares = [...wrappedStory(month, { firstName: "Jake Smith", age: 30 }).cards, ...week.cards].flatMap((c) => (c.share ? [[`${c.id} ${c.share.eyebrow}`, c.share] as const] : []));
@@ -317,5 +320,17 @@ describe("the weekly recap and Wrapped cards", () => {
 
   test("tips never get a picture", () => {
     expect(week.cards.find((c) => c.id === "tip")?.share).toBeNull();
+  });
+
+  test("a Strava import changes no picture", () => {
+    // As Strava imports really are: one exercise with one finished set, and a cardio session with source Strava.
+    const strava = days.map((d, i) => ({ ...importedEntry({ source: "Strava", externalId: `s-${i}`, kind: "run", startedAt: Date.parse(`${d}T07:00:00Z`), durationSec: 2400, distanceKm: 8, avgHr: 0, maxHr: 0, calories: 0, steps: 0, elevationGainM: null, title: null }, { id: `s-${i}`, date: d, week: 1 }), importedFrom: "Strava" }));
+    const pictures = (cards: { share: StoryShare | null }[]) => cards.flatMap((c) => (c.share ? [c.share] : []));
+    const who = { firstName: "Jake Smith", age: 30 };
+    expect(pictures(wrappedStory(wrappedStats({ ...monthRows, workouts: [...monthRows.workouts, ...strava] }), who).cards)).toEqual(pictures(wrappedStory(month, who).cards));
+    for (const age of [30, 16]) {
+      const base = { from: "2026-11-02", to: "2026-11-08", workouts: [lifted("2026-11-02", 100)], earlier: [lifted("2026-10-20", 90)], xp: [{ event_on: "2026-11-02", xp: 50, type: "workout_finished" }], cores: [], who: { firstName: "Sam", age }, streakDays: 4 };
+      expect(pictures(weeklyRecap({ ...base, workouts: [...base.workouts, ...strava.slice(1, 8)] }).cards)).toEqual(pictures(weeklyRecap(base).cards));
+    }
   });
 });

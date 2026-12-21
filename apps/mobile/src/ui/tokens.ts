@@ -100,6 +100,8 @@ export const fonts = {
 } as const;
 
 export const type = {
+  // The one big figure on a story card (the weekly recap and Wrapped).
+  figure: { fontFamily: fonts.display, fontSize: 56, lineHeight: 76 },
   display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 44 },
   title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 36 },
   heading: { fontFamily: fonts.displaySemi, fontSize: 20, lineHeight: 27 },

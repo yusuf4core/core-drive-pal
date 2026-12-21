@@ -2,12 +2,13 @@
 // best lift, the longest run of days, 4 Cores closed, the food logged most and a habit label. Built from the member's
 // own rows as packages/api returns them (recap.ts has the shared pieces and the privacy rules). Pure.
 //
-// The top food is shown on the member's own screen only. Food data never leaves the member, so it has no picture.
+// The top food and the Early Riser habit (worked out from food log times) show on the member’s own screen only: food
+// data never leaves the member, so they have no picture. Every number on a picture is worked out without Strava.
 // A month with too little logged gets a short set, and a month with nothing gets one honest card.
 import { formatDate, formatNumber, t } from "./i18n.ts";
 import { addDays } from "./goal-phases.ts";
 import type { LogEntry } from "./log.ts";
-import { liftCard, movedWords, muscleName, periodStats, storyCard, type PeriodInput, type PeriodStats, type Story, type StoryCard, type Who } from "./recap.ts";
+import { coresWords, liftCard, movedWords, muscleName, pairedCard, periodStats, sessionsWords, storyCard, type CardWords, type PeriodInput, type PeriodStats, type Story, type StoryCard, type Tally, type Who } from "./recap.ts";
 import { METRIC } from "./units.ts";
 
 /** Last month, "2026-11", from today's date (YYYY-MM-DD). */
@@ -36,59 +37,66 @@ export const HABIT_MIN_DAYS = 12;
 /** Fewer days than this and the month is a short one. */
 export const WRAPPED_FULL_DAYS = 4;
 
-export type WrappedStats = PeriodStats & { month: string; topFood: string | null; earlyDays: number; habit: HabitId | null };
+export type WrappedStats = PeriodStats & {
+  month: string;
+  topFood: string | null;
+  earlyDays: number;
+  /** The habit on the member's own screen. */
+  habit: HabitId | null;
+  /**
+   * The habit a picture may name: worked out from the shared numbers, and never the Early Riser, which comes from the
+   * times on food logs (food data never leaves the member).
+   */
+  sharedHabit: HabitId | null;
+};
+
+/** A habit label from the month's numbers, or null for a month with too few days to say. */
+export function habitOf(x: Pick<Tally, "activeDays" | "closedDays">, earlyDays: number | null): HabitId | null {
+  if (x.activeDays < HABIT_MIN_DAYS) return null;
+  if (earlyDays !== null && earlyDays >= x.activeDays * 0.6) return "earlyRiser";
+  if (x.closedDays.hydration >= x.activeDays * 0.7) return "hydrationHero";
+  return "consistent";
+}
 
 export function wrappedStats(input: Omit<PeriodInput, "from" | "to"> & { month: string; foods: readonly LogEntry[] }): WrappedStats {
   const { from, to } = monthRange(input.month);
   const s = periodStats({ ...input, from, to });
-  const foods = input.foods.filter((f) => f.date >= from && f.date <= to && f.kind === "food");
+  const inMonth = input.foods.filter((f) => f.date >= from && f.date <= to);
   const counts = new Map<string, number>();
   const firstTime = new Map<string, string>();
-  for (const f of input.foods.filter((f) => f.date >= from && f.date <= to)) {
+  for (const f of inMonth) {
     const at = firstTime.get(f.date);
     if (!at || f.time < at) firstTime.set(f.date, f.time);
+    if (f.kind === "food") counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
   }
-  for (const f of foods) counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
   const topFood = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
   const earlyDays = [...firstTime.values()].filter((time) => time < "08:00").length;
-  let habit: HabitId | null = null;
-  if (s.activeDays >= HABIT_MIN_DAYS) {
-    if (earlyDays >= s.activeDays * 0.6) habit = "earlyRiser";
-    else if (s.closedDays.hydration >= s.activeDays * 0.7) habit = "hydrationHero";
-    else habit = "consistent";
-  }
-  return { ...s, month: input.month, topFood, earlyDays, habit };
+  return { ...s, month: input.month, topFood, earlyDays, habit: habitOf(s, earlyDays), sharedHabit: habitOf(s.shared, null) };
 }
+
+const habitWords = (h: HabitId): CardWords => ({ eyebrow: t("recap:habit.eyebrow"), value: t(`recap:habit.${h}.value`), title: t(`recap:habit.${h}.title`), detail: t(`recap:habit.${h}.detail`) });
 
 export function wrappedStory(s: WrappedStats, who: Who): Story {
   const date = monthLabel(s.month);
   const units = who.units ?? METRIC;
   const n = (x: number) => formatNumber(x);
   if (s.activeDays === 0 && !s.coresClosed) {
-    return { level: "empty", label: date, cards: [storyCard("empty", { eyebrow: date, value: t("recap:empty.month.value"), title: t("recap:empty.month.title"), detail: t("recap:empty.month.detail") }, { who, date, shareable: false })] };
+    return { level: "empty", label: date, cards: [storyCard("empty", { eyebrow: t("recap:month.eyebrow"), value: t("recap:empty.month.value"), title: t("recap:empty.month.title"), detail: t("recap:empty.month.detail") }, { who, date, shareable: false })] };
   }
-  const cards: StoryCard[] = [];
-  if (s.sessions)
-    cards.push(
-      storyCard(
-        "sessions",
-        { eyebrow: t("recap:wrapped.sessionsEyebrow"), value: n(s.sessions), title: t("recap:sessions.title", { count: s.sessions }), detail: t("recap:sessions.activeDays", { count: s.activeDays }) },
-        { who, date, shareable: s.sharedSessions > 0, shareAs: { value: n(s.sharedSessions), title: t("recap:sessions.title", { count: s.sharedSessions }) } },
-      ),
-    );
-  const moved = movedWords(s.volumeKg, s.distanceKm, units);
-  if (moved) {
-    // Without Strava, the picture may tell a different total, or none at all.
-    const sharedMoved = movedWords(s.sharedVolumeKg, s.sharedDistanceKm, units);
-    cards.push(storyCard("moved", { eyebrow: t("recap:moved.eyebrow"), ...moved }, { who, date, shareable: sharedMoved !== null, ...(sharedMoved ? { shareAs: sharedMoved } : {}) }));
-  }
-  if (s.topMuscle) cards.push(storyCard("muscle", { eyebrow: t("recap:muscle.eyebrow"), value: muscleName(s.topMuscle), title: t("recap:muscle.title"), detail: t("recap:muscle.detail") }, { who, date, shareable: true }));
-  const lift = liftCard(s, who, date, "month");
-  if (lift) cards.push(lift);
-  if (s.longestRun > 1) cards.push(storyCard("streak", { eyebrow: t("recap:wrapped.runEyebrow"), value: n(s.longestRun), title: t("recap:wrapped.runTitle", { count: s.longestRun }), detail: t("recap:wrapped.runDetail") }, { who, date, shareable: true }));
-  if (s.hasCores)
-    cards.push(storyCard("cores", { eyebrow: t("recap:cores.eyebrow"), value: n(s.coresClosed), title: t("recap:wrapped.coresTitle", { count: s.coresClosed }), detail: s.perfectDays ? t("recap:cores.perfect", { count: s.perfectDays }) : t("recap:cores.noPerfect") }, { who, date, shareable: s.coresClosed > 0 }));
-  if (s.topFood) cards.push(storyCard("food", { eyebrow: t("recap:food.eyebrow"), value: s.topFood, title: t("recap:food.title"), detail: t("recap:food.detail") }, { who, date, shareable: false }));
-  if (s.habit) cards.push(storyCard("habit", { eyebrow: t("recap:habit.eyebrow"), value: t(`recap:habit.${s.habit}.value`), title: t(`recap:habit.${s.habit}.title`), detail: t(`recap:habit.${s.habit}.detail`) }, { who, date, shareable: true }));
+  // The habit is shared only when the picture would name the same one the screen does, worked out without Strava.
+  const habitShared = s.habit !== null && s.habit !== "earlyRiser" && s.sharedHabit === s.habit;
+  const cards = [
+    pairedCard("sessions", sessionsWords(t("recap:wrapped.sessionsEyebrow")), s, who, date),
+    pairedCard("moved", (x) => {
+      const m = movedWords(x.volumeKg, x.distanceKm, units);
+      return m ? { eyebrow: t("recap:moved.eyebrow"), ...m } : null;
+    }, s, who, date),
+    pairedCard("muscle", (x) => (x.topMuscle ? { eyebrow: t("recap:muscle.eyebrow"), value: muscleName(x.topMuscle), title: t("recap:muscle.title"), detail: t("recap:muscle.detail") } : null), s, who, date),
+    liftCard(s, who, date, "month"),
+    pairedCard("streak", (x) => (x.longestRun > 1 ? { eyebrow: t("recap:wrapped.runEyebrow"), value: n(x.longestRun), title: t("recap:wrapped.runTitle", { count: x.longestRun }), detail: t("recap:wrapped.runDetail") } : null), s, who, date),
+    pairedCard("cores", coresWords((count) => t("recap:wrapped.coresTitle", { count })), s, who, date),
+    s.topFood ? storyCard("food", { eyebrow: t("recap:food.eyebrow"), value: s.topFood, title: t("recap:food.title"), detail: t("recap:food.detail") }, { who, date, shareable: false }) : null,
+    s.habit ? storyCard("habit", habitWords(s.habit), { who, date, shareable: habitShared, stravaLeftOut: s.hasPrivate && s.habit !== "earlyRiser" && !habitShared }) : null,
+  ].filter((c): c is StoryCard => c !== null);
   return { level: s.activeDays < WRAPPED_FULL_DAYS ? "sparse" : "full", label: date, cards };
 }

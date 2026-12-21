@@ -10,7 +10,7 @@ import { useUnits, useWeekSetting } from "@/lib/prefs";
 import { db } from "@/lib/supabase";
 import { useActivePlan, useGameState, useProfile } from "./queries";
 
-export type StoryQuery = { story: Story | null; pending: boolean; error: boolean; retry: () => void; strava: boolean };
+export type StoryQuery = { story: Story | null; pending: boolean; error: boolean; retry: () => void };
 
 export function useWeeklyRecap(): StoryQuery {
   const uid = useAuth().session?.user.id ?? null;
@@ -25,8 +25,7 @@ export function useWeeklyRecap(): StoryQuery {
     if (!data.data || !profile) return null;
     return weeklyRecap({ ...data.data, from, to, who: { firstName: profile.first_name, age: ageOn(profile.date_of_birth, Date.now()), units }, streakDays: game?.streak_days ?? 0, plannedDays: plan?.programme.days.length ?? null });
   }, [data.data, profile, game?.streak_days, plan, from, to, units]);
-  const strava = !!data.data?.workouts.some((w) => w.cardio?.source === "Strava");
-  return { story, pending: data.isPending || !profile, error: data.isError, retry: () => void data.refetch(), strava };
+  return { story, pending: data.isPending || !profile, error: data.isError, retry: () => void data.refetch() };
 }
 
 export function useWrapped(): StoryQuery {
@@ -40,6 +39,5 @@ export function useWrapped(): StoryQuery {
     if (!data.data || !profile) return null;
     return wrappedStory(wrappedStats({ ...data.data, month }), { firstName: profile.first_name, age: ageOn(profile.date_of_birth, Date.now()), units });
   }, [data.data, profile, month, units]);
-  const strava = !!data.data?.workouts.some((w) => w.cardio?.source === "Strava");
-  return { story, pending: data.isPending || !profile, error: data.isError, retry: () => void data.refetch(), strava };
+  return { story, pending: data.isPending || !profile, error: data.isError, retry: () => void data.refetch() };
 }

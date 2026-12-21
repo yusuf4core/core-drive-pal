@@ -28,7 +28,7 @@ export function StoryLoading({ title, error, onRetry, onClose }: Props) {
           </>
         ) : (
           <>
-            <ActivityIndicator color={c.textMuted} accessibilityLabel={t("recap:screen.loading")} />
+            <ActivityIndicator color={c.textMuted} accessibilityElementsHidden importantForAccessibility="no" />
             <Text variant="caption" tone="muted">
               {t("recap:screen.loading")}
             </Text>

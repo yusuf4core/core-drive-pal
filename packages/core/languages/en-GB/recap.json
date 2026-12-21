@@ -17,8 +17,8 @@
   },
   "cores": {
     "eyebrow": "4 Cores closed",
-    "ofWeek_one": "out of {{total}} this week",
-    "ofWeek_other": "out of {{total}} this week",
+    "ofWeek_one": "out of {{total}}",
+    "ofWeek_other": "out of {{total}}",
     "perfect_one": "All 4 closed on {{count}} day.",
     "perfect_other": "All 4 closed on {{count}} days.",
     "noPerfect": "Energy, Performance, Hydration and Recovery."
@@ -35,13 +35,13 @@
     "set": "{{weight}} × {{reps}}",
     "newBest": "A new personal best.",
     "strongest": {
-      "week": "Your strongest set this week.",
+      "week": "Your strongest set of the week.",
       "month": "Your strongest set this month."
     },
     "progressEyebrow": "Your progress",
     "gain": "+{{weight}}",
     "progressDetail": {
-      "week": "Up on your best before this week.",
+      "week": "Up on your best before that week.",
       "month": "Up on your best before this month."
     },
     "setsEyebrow": "Sets done",
@@ -50,42 +50,44 @@
     "setsDetail": "Every set builds on the last."
   },
   "streak": {
-    "eyebrow": "Streak",
+    "eyebrow": "Streak today",
     "title_one": "day in a row",
     "title_other": "days in a row",
-    "activeDays_one": "{{count}} day logged this week.",
-    "activeDays_other": "{{count}} days logged this week."
+    "activeDays_one": "{{count}} day logged that week.",
+    "activeDays_other": "{{count}} days logged that week."
   },
   "xp": {
     "eyebrow": "XP earned",
-    "title": "XP this week",
+    "title": "XP that week",
     "detail": "From the days you logged and the sessions you finished."
   },
   "tip": {
-    "eyebrow": "For next week",
+    "eyebrow": "For the week ahead",
     "start": {
       "value": "Start small",
-      "title": "One session next week",
+      "title": "One session this week",
       "detail": "Pick a day for it. A short session counts."
     },
     "logMore": {
       "value": "Log as you go",
-      "title": "A short week",
+      "title": "More to show next time",
       "detail": "Log meals, water and sessions as they happen, and next week’s recap tells you more."
     },
     "rest": {
       "value": "Plan a rest day",
       "title": "You trained most days",
-      "detail": "Rest is when you recover. Keep one easy day next week."
+      "detail": "Rest is when you recover. Keep one easy day this week."
     },
     "hydration": {
       "value": "Water first",
-      "title": "Hydration closed on few days",
+      "title_one": "Hydration closed on {{count}} day",
+      "title_other": "Hydration closed on {{count}} days",
       "detail": "A glass of water with each meal is an easy start."
     },
     "recovery": {
       "value": "Sleep well",
-      "title": "Recovery closed on few days",
+      "title_one": "Recovery closed on {{count}} day",
+      "title_other": "Recovery closed on {{count}} days",
       "detail": "Log your sleep, and try an earlier night or two."
     },
     "plan": {
@@ -95,7 +97,8 @@
     },
     "energy": {
       "value": "Log meals as you eat",
-      "title": "Energy closed on few days",
+      "title_one": "Energy closed on {{count}} day",
+      "title_other": "Energy closed on {{count}} days",
       "detail": "Logging meals as you go keeps Energy up to date."
     },
     "steady": {
@@ -118,7 +121,7 @@
   },
   "wrapped": {
     "sessionsEyebrow": "Sessions",
-    "runEyebrow": "Longest streak",
+    "runEyebrow": "Most days in a row",
     "runTitle_one": "day in a row",
     "runTitle_other": "days in a row",
     "runDetail": "Days in a row with something logged.",
@@ -156,20 +159,20 @@
     "recapTitle": "Weekly recap",
     "wrappedTitle": "Wrapped",
     "close": "Close",
-    "share": "Share",
     "shareCard": "Share this card",
     "notShared": "Only you see this card",
-    "next": "Next card",
-    "previous": "Previous card",
     "progress": "Card {{n}} of {{total}}",
-    "progressHint": "Tap the right side for the next card, the left side to go back.",
+    "progressHint": "Swipe up for the next card, down to go back.",
     "sparseWeek": "A short week. Here’s what you logged.",
     "sparseMonth": "A short month. Here’s what you logged.",
     "stravaNote": "Strava sessions show here for you, and are left out of shared pictures.",
     "loading": "Getting your numbers",
-    "error": "Your recap didn’t load. Check your connection and try again.",
+    "error": "This didn’t load. Check your connection and try again.",
     "retry": "Try again",
     "shareTitle": "Share card",
-    "nothingToShare": "This card stays on your phone."
+    "done": "Done"
+  },
+  "month": {
+    "eyebrow": "Your month"
   }
 }

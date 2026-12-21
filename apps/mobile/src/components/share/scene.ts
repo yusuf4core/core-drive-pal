@@ -612,7 +612,7 @@ export function storyScene(r: StoryShare, o: { style: ShareStyle; size: ShareSiz
   const room = contentBottom(o.size) - top;
   const story = o.size === "story";
   const words = [
-    textBlock(r.eyebrow, { font: "Geist_600SemiBold", size: 40, min: 32, fill: t.accent }),
+    textBlock(r.eyebrow, { font: "Geist_600SemiBold", size: 48, min: 40, fill: t.accent }),
     gap(story ? 28 : 20),
     textBlock(r.value, { font: "Saira_700Bold", size: story ? 200 : 160, min: 72, lines: 2, fill: t.text, leading: 1.02 }),
     gap(story ? 20 : 12),

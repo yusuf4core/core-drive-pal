@@ -28,8 +28,8 @@ import type { CoreId } from "./cores.ts";
 
 // ---------------------------------------------------------------- Inputs
 
-/** An XP event as packages/api lists it (listXpEvents). */
-export type RecapXpRow = { event_on: string; xp: number; type: string };
+/** An XP event as packages/api lists it. `event_key` names the core for a core_closed event ("core-energy-<date>"). */
+export type RecapXpRow = { event_on: string; xp: number; type: string; event_key?: string | null };
 /** A day of the 4 Cores as packages/api lists it (listDailyProgress). */
 export type RecapCoresRow = { day: string; energy_pct: number; performance_pct: number; hydration_pct: number; recovery_pct: number };
 
@@ -38,14 +38,23 @@ export type PeriodInput = {
   from: string;
   to: string;
   /** Finished workouts in the period (listWorkouts). Anything outside it is ignored. */
-  workouts: readonly WorkoutEntry[];
-  /** Finished workouts before the period (listWorkoutHistory), to tell a new best from an old one. */
-  earlier: readonly WorkoutEntry[];
+  workouts: readonly RecapWorkout[];
+  /** Finished workouts before the period, to tell a new best from an old one. */
+  earlier: readonly RecapWorkout[];
   xp: readonly RecapXpRow[];
   cores: readonly RecapCoresRow[];
 };
 
+/** A finished workout, with the app it was imported from when it was (the workouts row's imported_from). */
+export type RecapWorkout = WorkoutEntry & { importedFrom?: string | null };
+
 export type Who = { firstName: string | null | undefined; age: number; units?: Units | undefined };
+
+/**
+ * Whether a workout may be counted on a picture others see: never a Strava one, whether the import is marked on the
+ * workout (imported_from) or on its cardio session (source). Both go through the one Strava check.
+ */
+export const mayShareWorkout = (w: RecapWorkout): boolean => sharedWithOthers(w.importedFrom) && sharedWithOthers(w.cardio?.source);
 
 // ---------------------------------------------------------------- Numbers
 
@@ -60,39 +69,47 @@ export type BestLift = {
   gainKg: number | null;
 };
 
-export type PeriodStats = {
-  from: string;
-  to: string;
+/** The numbers worked out from one list of workouts and the period's XP and 4 Cores. */
+export type Tally = {
   /** Days with anything logged: an XP event or a finished workout. */
   activeDays: number;
   sessions: number;
-  /** Sessions that may go on a picture: everything but Strava. */
-  sharedSessions: number;
-  /** Working sets of strength exercises. */
+  /** Working sets of every exercise. */
   workingSets: number;
   coresClosed: number;
   perfectDays: number;
   /** Days each core closed. */
   closedDays: Record<CoreId, number>;
-  /** Whether any 4 Cores were recorded at all, closed or not. */
-  hasCores: boolean;
-  xp: number;
   /** The most days in a row with something logged. */
   longestRun: number;
   volumeKg: number;
   distanceKm: number;
-  /** The same two, without Strava, for pictures. */
-  sharedVolumeKg: number;
-  sharedDistanceKm: number;
   bestLift: BestLift | null;
   /** The lift that went up the most on its best before the period, for under 18s. */
   mostImproved: BestLift | null;
   topMuscle: MuscleRegion | null;
 };
 
+/**
+ * A period's numbers. The top level is the member's own screen: every workout, Strava included, and the day's saved
+ * rings. `shared` is what a picture may carry: worked out again from workouts that are not Strava, and 4 Cores from
+ * the core_closed XP events only (XP never counts Strava, and the saved Performance ring may).
+ */
+export type PeriodStats = Tally & {
+  from: string;
+  to: string;
+  /** Whether any 4 Cores were recorded at all, closed or not. */
+  hasCores: boolean;
+  xp: number;
+  /** Whether any Strava workout was left out of `shared`. */
+  hasPrivate: boolean;
+  shared: Tally;
+};
+
 const inRange = (date: string, from: string, to: string) => date >= from && date <= to;
 const CORE_IDS: readonly CoreId[] = ["energy", "performance", "hydration", "recovery"];
 const PCT: Record<CoreId, keyof RecapCoresRow> = { energy: "energy_pct", performance: "performance_pct", hydration: "hydration_pct", recovery: "recovery_pct" };
+const XP_CORE: Record<string, CoreId> = { energy: "energy", performance: "performance", hydration: "hydration", recovery: "recovery" };
 
 const working = (e: LoggedExercise) => e.sets.filter((s) => s.done && s.setType !== "warmup");
 
@@ -103,9 +120,11 @@ function liftable(e: LoggedExercise): boolean {
   return (meta?.trackingType ?? "strength") === "strength";
 }
 
+type SetBest = { name: string; weightKg: number; reps: number; e1rm: number; heaviest: number };
+
 /** The heaviest loaded working set of each exercise, by estimated one-rep max. */
-function bestSets(workouts: readonly WorkoutEntry[]): Map<string, { name: string; weightKg: number; reps: number; e1rm: number; heaviest: number }> {
-  const out = new Map<string, { name: string; weightKg: number; reps: number; e1rm: number; heaviest: number }>();
+function bestSets(workouts: readonly WorkoutEntry[]): Map<string, SetBest> {
+  const out = new Map<string, SetBest>();
   for (const w of workouts)
     for (const e of w.exercises) {
       if (!liftable(e)) continue;
@@ -135,33 +154,22 @@ function longestRunOf(days: readonly string[]): number {
   return best;
 }
 
-export function periodStats(input: PeriodInput): PeriodStats {
-  const { from, to } = input;
-  const workouts = input.workouts.filter((w) => inRange(w.date, from, to));
-  const shared = workouts.filter((w) => !w.cardio || sharedWithOthers(w.cardio.source));
-  const xp = input.xp.filter((x) => inRange(x.event_on, from, to));
-  const days = [...new Set([...xp.map((x) => x.event_on), ...workouts.map((w) => w.date)])].sort();
+/** Each day's closed cores, as a list of core ids per day. */
+type ClosedByDay = Map<string, readonly CoreId[] | number>;
 
-  // The 4 Cores of each day: the day's saved rings, or its core_closed XP events, whichever shows more.
+function tally(workouts: readonly WorkoutEntry[], xpDays: readonly string[], closed: ClosedByDay, before: Map<string, SetBest>): Tally {
+  const days = [...new Set([...xpDays, ...workouts.map((w) => w.date)])].sort();
+
   const closedDays: Record<CoreId, number> = { energy: 0, performance: 0, hydration: 0, recovery: 0 };
   let coresClosed = 0;
   let perfectDays = 0;
-  const rows = new Map(input.cores.filter((r) => inRange(r.day, from, to)).map((r) => [r.day, r]));
-  const fromXp = new Map<string, number>();
-  for (const x of xp) if (x.type === "core_closed") fromXp.set(x.event_on, Math.min(4, (fromXp.get(x.event_on) ?? 0) + 1));
-  for (const day of new Set([...rows.keys(), ...fromXp.keys()])) {
-    const row = rows.get(day);
-    const closed = row ? CORE_IDS.filter((id) => Number(row[PCT[id]]) >= 100) : [];
-    const n = Math.max(closed.length, fromXp.get(day) ?? 0);
-    coresClosed += n;
-    if (n === 4) perfectDays++;
-    for (const id of closed) closedDays[id]++;
+  for (const v of closed.values()) {
+    const count = typeof v === "number" ? v : v.length;
+    coresClosed += count;
+    if (count === 4) perfectDays++;
+    if (typeof v !== "number") for (const id of v) closedDays[id]++;
   }
 
-  const volume = (list: readonly WorkoutEntry[]) => Math.round(list.reduce((n, w) => n + (w.exercises.length ? setsVolume(w.exercises) : 0), 0));
-  const distance = (list: readonly WorkoutEntry[]) => Math.round(list.reduce((n, w) => n + (w.cardio?.distanceKm ?? 0), 0) * 100) / 100;
-
-  const before = bestSets(input.earlier.filter((w) => w.date < from));
   const now = bestSets(workouts);
   let bestLift: BestLift | null = null;
   let mostImproved: BestLift | null = null;
@@ -176,32 +184,67 @@ export function periodStats(input: PeriodInput): PeriodStats {
   let workingSets = 0;
   for (const w of workouts)
     for (const e of w.exercises) {
-      const n = working(e).length;
-      workingSets += n;
-      for (const m of weightsForExercise(e.exerciseId, e.name)) if (m.weight >= 1) muscles.set(m.region, (muscles.get(m.region) ?? 0) + n);
+      const count = working(e).length;
+      workingSets += count;
+      for (const m of weightsForExercise(e.exerciseId, e.name)) if (m.weight >= 1) muscles.set(m.region, (muscles.get(m.region) ?? 0) + count);
     }
-  const topMuscle = [...muscles.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+  const topMuscle = [...muscles.entries()].filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 
   return {
-    from,
-    to,
     activeDays: days.length,
     sessions: workouts.length,
-    sharedSessions: shared.length,
     workingSets,
     coresClosed,
     perfectDays,
     closedDays,
-    hasCores: rows.size > 0 || fromXp.size > 0,
-    xp: xp.reduce((n, x) => n + Math.max(0, x.xp), 0),
     longestRun: longestRunOf(days),
-    volumeKg: volume(workouts),
-    distanceKm: distance(workouts),
-    sharedVolumeKg: volume(shared),
-    sharedDistanceKm: distance(shared),
+    volumeKg: Math.round(workouts.reduce((t, w) => t + (w.exercises.length ? setsVolume(w.exercises) : 0), 0)),
+    distanceKm: Math.round(workouts.reduce((t, w) => t + (w.cardio?.distanceKm ?? 0), 0) * 100) / 100,
     bestLift,
     mostImproved,
     topMuscle,
+  };
+}
+
+export function periodStats(input: PeriodInput): PeriodStats {
+  const { from, to } = input;
+  const workouts = input.workouts.filter((w) => inRange(w.date, from, to));
+  const shared = workouts.filter(mayShareWorkout);
+  const xp = input.xp.filter((x) => inRange(x.event_on, from, to));
+  const xpDays = xp.map((x) => x.event_on);
+
+  // 4 Cores. From the core_closed XP events (never Strava): which cores, when the label names them, or how many.
+  const fromXp = new Map<string, Set<CoreId> | number>();
+  for (const x of xp) {
+    if (x.type !== "core_closed") continue;
+    const id = XP_CORE[/^core-([a-z]+)-/.exec(x.event_key ?? "")?.[1] ?? ""];
+    const prev = fromXp.get(x.event_on);
+    if (id) fromXp.set(x.event_on, new Set([...(prev instanceof Set ? prev : []), id]));
+    else fromXp.set(x.event_on, Math.min(4, (typeof prev === "number" ? prev : prev?.size ?? 0) + 1));
+  }
+  const xpClosed: ClosedByDay = new Map([...fromXp].map(([d, v]) => [d, v instanceof Set ? [...v] : v]));
+  // On the member's own screen: the day's saved rings, or the XP events, whichever shows more.
+  const rows = new Map(input.cores.filter((r) => inRange(r.day, from, to)).map((r) => [r.day, r]));
+  const ownClosed: ClosedByDay = new Map();
+  for (const d of new Set([...rows.keys(), ...xpClosed.keys()])) {
+    const row = rows.get(d);
+    const ring = row ? CORE_IDS.filter((id) => Number(row[PCT[id]]) >= 100) : [];
+    const ev = xpClosed.get(d);
+    const evCount = ev === undefined ? 0 : typeof ev === "number" ? ev : ev.length;
+    ownClosed.set(d, ring.length >= evCount ? ring : (ev ?? ring));
+  }
+
+  const before = bestSets(input.earlier.filter((w) => w.date < from));
+  return {
+    from,
+    to,
+    ...tally(workouts, xpDays, ownClosed, before),
+    hasCores: rows.size > 0 || fromXp.size > 0,
+    xp: xp.reduce((t, x) => t + Math.max(0, x.xp), 0),
+    hasPrivate: shared.length < workouts.length,
+    // The best before the period is the member's own record, Strava included only where it can be: a Strava import
+    // has no loaded sets, so it is never a lift best either way.
+    shared: tally(shared, xpDays, xpClosed, bestSets(input.earlier.filter((w) => w.date < from && mayShareWorkout(w)))),
   };
 }
 
@@ -225,6 +268,8 @@ export type StoryCard = {
   sentence: string;
   /** The picture's words, or null when this card stays on the phone. */
   share: StoryShare | null;
+  /** Strava workouts are in this card's numbers and were left out of its picture, so the screen says so. */
+  stravaLeftOut: boolean;
 };
 
 /** How much there was to tell: a full set, a short one, or nothing. */
@@ -232,13 +277,15 @@ export type StoryLevel = "full" | "sparse" | "empty";
 
 export type Story = { level: StoryLevel; label: string; cards: StoryCard[] };
 
+export type CardWords = { eyebrow: string; value: string; title: string; detail: string; art?: ComparisonObject | null };
+
 const sentenceOf = (c: Pick<StoryCard, "eyebrow" | "value" | "title" | "detail">) => `${c.eyebrow}: ${c.value}, ${c.title}. ${c.detail}`;
 
 /** Builds a card, with the picture's words when it may be shared. `shareAs` changes what the picture says. */
 export function storyCard(
   id: StoryCardId,
-  words: { eyebrow: string; value: string; title: string; detail: string; art?: ComparisonObject | null },
-  share: { who: Who; date: string; shareable: boolean; shareAs?: Partial<Pick<StoryShare, "value" | "title" | "detail" | "art">> },
+  words: CardWords,
+  share: { who: Who; date: string; shareable: boolean; shareAs?: Partial<Pick<StoryShare, "eyebrow" | "value" | "title" | "detail" | "art">>; stravaLeftOut?: boolean },
 ): StoryCard {
   const art = words.art ?? null;
   const card = { id, eyebrow: words.eyebrow, value: words.value, title: words.title, detail: words.detail, art };
@@ -246,7 +293,22 @@ export function storyCard(
     ...card,
     sentence: sentenceOf(card),
     share: share.shareable ? { firstName: shareName(share.who.firstName, share.who.age), date: share.date, eyebrow: words.eyebrow, value: words.value, title: words.title, detail: words.detail, art, ...share.shareAs } : null,
+    stravaLeftOut: share.stravaLeftOut ?? false,
   };
+}
+
+const sameWords = (a: CardWords, b: CardWords) => a.eyebrow === b.eyebrow && a.value === b.value && a.title === b.title && a.detail === b.detail && (a.art ?? null) === (b.art ?? null);
+
+/**
+ * A card built twice by the same words: once from the member's own numbers for the screen, and once from the shared
+ * numbers (no Strava) for the picture. Null for the screen leaves the card out; null for the picture keeps it on the
+ * phone. Nothing on a picture can come from a Strava workout, because the picture never sees one.
+ */
+export function pairedCard(id: StoryCardId, build: (x: Tally) => CardWords | null, s: PeriodStats, who: Who, date: string, shareable = true): StoryCard | null {
+  const mine = build(s);
+  if (!mine) return null;
+  const pub = shareable ? build(s.shared) : null;
+  return storyCard(id, mine, { who, date, shareable: pub !== null, ...(pub ? { shareAs: { ...pub, art: pub.art ?? null } } : {}), stravaLeftOut: s.hasPrivate && shareable && (pub === null || !sameWords(mine, pub)) });
 }
 
 const n = (x: number) => formatNumber(x);
@@ -264,22 +326,31 @@ export function liftText(l: Pick<BestLift, "weightKg" | "reps">, units: Units = 
 }
 
 /**
- * The best lift card. Adults see their strongest set. Under 18s see a lift only as their own progress, the kilos added
- * on their best before, and otherwise the working sets they did. Null when there was nothing to show.
+ * The best lift's words. Adults see their strongest set. Under 18s see a lift only as their own progress, the kilos
+ * added on their best before, and otherwise the working sets they did. Null when there was nothing to show.
  */
-export function liftCard(s: PeriodStats, who: Who, date: string, period: "week" | "month"): StoryCard | null {
+export function liftWords(x: Tally, who: Who, period: "week" | "month"): CardWords | null {
   const units = who.units ?? METRIC;
-  const eyebrow = t("recap:lift.eyebrow");
   if (who.age > 0 && who.age < 18) {
-    const up = s.mostImproved;
-    if (up && up.gainKg) return storyCard("lift", { eyebrow: t("recap:lift.progressEyebrow"), value: t("recap:lift.gain", { weight: `${formatNumber(weightValue(up.gainKg, units.weight, 1))} ${units.weight}` }), title: up.name, detail: t(`recap:lift.progressDetail.${period}`) }, { who, date, shareable: true });
-    if (!s.workingSets) return null;
-    return storyCard("lift", { eyebrow: t("recap:lift.setsEyebrow"), value: n(s.workingSets), title: t("recap:lift.workingSets", { count: s.workingSets }), detail: t("recap:lift.setsDetail") }, { who, date, shareable: true });
+    const up = x.mostImproved;
+    if (up && up.gainKg) return { eyebrow: t("recap:lift.progressEyebrow"), value: t("recap:lift.gain", { weight: `${formatNumber(weightValue(up.gainKg, units.weight, 1))} ${units.weight}` }), title: up.name, detail: t(`recap:lift.progressDetail.${period}`) };
+    if (!x.workingSets) return null;
+    return { eyebrow: t("recap:lift.setsEyebrow"), value: n(x.workingSets), title: t("recap:lift.workingSets", { count: x.workingSets }), detail: t("recap:lift.setsDetail") };
   }
-  const b = s.bestLift;
+  const b = x.bestLift;
   if (!b) return null;
-  return storyCard("lift", { eyebrow, value: liftText(b, units), title: b.name, detail: b.isBest ? t("recap:lift.newBest") : t(`recap:lift.strongest.${period}`) }, { who, date, shareable: true });
+  return { eyebrow: t("recap:lift.eyebrow"), value: liftText(b, units), title: b.name, detail: b.isBest ? t("recap:lift.newBest") : t(`recap:lift.strongest.${period}`) };
 }
+
+export const liftCard = (s: PeriodStats, who: Who, date: string, period: "week" | "month"): StoryCard | null => pairedCard("lift", (x) => liftWords(x, who, period), s, who, date);
+
+/** The sessions card's words: how many were finished and on how many days something was logged. */
+export const sessionsWords = (eyebrow: string) => (x: Tally): CardWords | null =>
+  x.sessions ? { eyebrow, value: n(x.sessions), title: t("recap:sessions.title", { count: x.sessions }), detail: t("recap:sessions.activeDays", { count: x.activeDays }) } : null;
+
+/** The 4 Cores card's words, only when at least one closed: a 0 says nothing kind about a quiet week. */
+export const coresWords = (title: (count: number) => string) => (x: Tally): CardWords | null =>
+  x.coresClosed > 0 ? { eyebrow: t("recap:cores.eyebrow"), value: n(x.coresClosed), title: title(x.coresClosed), detail: x.perfectDays ? t("recap:cores.perfect", { count: x.perfectDays }) : t("recap:cores.noPerfect") } : null;
 
 // ---------------------------------------------------------------- Weekly recap
 
@@ -299,10 +370,10 @@ export const isRecapDay = (today: string, setting: WeekSetting) => weekWindow(to
 export type TipId = "start" | "logMore" | "rest" | "hydration" | "recovery" | "energy" | "plan" | "steady";
 
 /**
- * One tip for next week, from fixed rules over the week's numbers. The first rule that holds wins. Plain lines only:
- * nothing about eating less, weight or bodies, and never an AI use.
+ * One tip for the week ahead, from fixed rules over last week's numbers. The first rule that holds wins. Plain lines
+ * only: nothing about eating less, weight or bodies, and never an AI use.
  */
-export function weeklyTip(s: PeriodStats, plannedDays: number | null): TipId {
+export function weeklyTip(s: Tally & { hasCores: boolean }, plannedDays: number | null): TipId {
   if (s.activeDays === 0) return "start";
   if (s.activeDays <= 1) return "logMore";
   if (s.activeDays >= 7 && s.sessions >= 6) return "rest";
@@ -313,38 +384,37 @@ export function weeklyTip(s: PeriodStats, plannedDays: number | null): TipId {
   return "steady";
 }
 
-export type RecapInput = PeriodInput & { who: Who; streakDays: number; plannedDays?: number | null };
+const TIP_CORE: Partial<Record<TipId, CoreId>> = { hydration: "hydration", recovery: "recovery", energy: "energy" };
+
+export type RecapInput = PeriodInput & {
+  who: Who;
+  /** The member's streak today (game_state). It is told as today's, since the streak at the end of last week is not kept. */
+  streakDays: number;
+  plannedDays?: number | null;
+};
 
 export function weeklyRecap(input: RecapInput): Story {
   const s = periodStats(input);
   const { who } = input;
   const date = weekLabel(s.from, s.to);
-  const tipCard = (tip: TipId): StoryCard => storyCard("tip", { eyebrow: t("recap:tip.eyebrow"), value: t(`recap:tip.${tip}.value`), title: t(`recap:tip.${tip}.title`), detail: t(`recap:tip.${tip}.detail`, { planned: input.plannedDays ?? 0 }) }, { who, date, shareable: false });
+  const tipCard = (tip: TipId): StoryCard => {
+    const core = TIP_CORE[tip];
+    const count = core ? s.closedDays[core] : 0;
+    return storyCard("tip", { eyebrow: t("recap:tip.eyebrow"), value: t(`recap:tip.${tip}.value`), title: t(`recap:tip.${tip}.title`, { count }), detail: t(`recap:tip.${tip}.detail`, { planned: input.plannedDays ?? 0 }) }, { who, date, shareable: false });
+  };
   if (s.activeDays === 0 && !s.coresClosed) {
     return { level: "empty", label: date, cards: [storyCard("empty", { eyebrow: t("recap:week.eyebrow"), value: t("recap:empty.week.value"), title: t("recap:empty.week.title"), detail: t("recap:empty.week.detail") }, { who, date, shareable: false }), tipCard("start")] };
   }
-  const cards: StoryCard[] = [];
-  if (s.hasCores)
-    cards.push(storyCard("cores", { eyebrow: t("recap:cores.eyebrow"), value: n(s.coresClosed), title: t("recap:cores.ofWeek", { count: s.coresClosed, total: n(28) }), detail: s.perfectDays ? t("recap:cores.perfect", { count: s.perfectDays }) : t("recap:cores.noPerfect") }, { who, date, shareable: s.coresClosed > 0 }));
-  if (s.sessions)
-    cards.push(
-      storyCard(
-        "sessions",
-        { eyebrow: t("recap:sessions.eyebrow"), value: n(s.sessions), title: t("recap:sessions.title", { count: s.sessions }), detail: t("recap:sessions.activeDays", { count: s.activeDays }) },
-        { who, date, shareable: s.sharedSessions > 0, shareAs: { value: n(s.sharedSessions), title: t("recap:sessions.title", { count: s.sharedSessions }) } },
-      ),
-    );
-  const lift = liftCard(s, who, date, "week");
-  if (lift) cards.push(lift);
-  cards.push(
-    storyCard(
-      "streak",
-      { eyebrow: t("recap:streak.eyebrow"), value: n(input.streakDays), title: t("recap:streak.title", { count: input.streakDays }), detail: t("recap:streak.activeDays", { count: s.activeDays }) },
-      { who, date, shareable: input.streakDays > 0 },
-    ),
-  );
-  if (s.xp) cards.push(storyCard("xp", { eyebrow: t("recap:xp.eyebrow"), value: n(s.xp), title: t("recap:xp.title"), detail: t("recap:xp.detail") }, { who, date, shareable: true }));
-  cards.push(tipCard(weeklyTip(s, input.plannedDays ?? null)));
+  const streak = Math.max(0, Math.floor(input.streakDays));
+  const cards = [
+    pairedCard("cores", coresWords((count) => t("recap:cores.ofWeek", { count, total: n(28) })), s, who, date),
+    pairedCard("sessions", sessionsWords(t("recap:sessions.eyebrow")), s, who, date),
+    liftCard(s, who, date, "week"),
+    // The streak itself never counts Strava (XP does not); its line counts the days the picture may tell.
+    streak > 0 ? pairedCard("streak", (x) => ({ eyebrow: t("recap:streak.eyebrow"), value: n(streak), title: t("recap:streak.title", { count: streak }), detail: t("recap:streak.activeDays", { count: x.activeDays }) }), s, who, date) : null,
+    s.xp > 0 ? storyCard("xp", { eyebrow: t("recap:xp.eyebrow"), value: n(s.xp), title: t("recap:xp.title"), detail: t("recap:xp.detail") }, { who, date, shareable: true }) : null,
+    tipCard(weeklyTip(s, input.plannedDays ?? null)),
+  ].filter((c): c is StoryCard => c !== null);
   return { level: s.activeDays <= 1 ? "sparse" : "full", label: date, cards };
 }
 

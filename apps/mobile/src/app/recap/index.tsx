@@ -9,5 +9,5 @@ export default function WeeklyRecapScreen() {
   const q = useWeeklyRecap();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!q.story) return <StoryLoading title={t("recap:screen.recapTitle")} error={q.error} onRetry={q.retry} onClose={close} />;
-  return <StoryViewer story={q.story} kind="week" strava={q.strava} onClose={close} />;
+  return <StoryViewer story={q.story} kind="week" onClose={close} />;
 }
