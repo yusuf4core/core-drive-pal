@@ -108,6 +108,43 @@ export type Database = {
         }
         Relationships: []
       }
+      body_measurements: {
+        Row: {
+          body_fat_pct: number | null
+          created_at: string
+          id: string
+          measured_on: string
+          muscle_pct: number | null
+          source: string
+          updated_at: string
+          user_id: string
+          waist_cm: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          body_fat_pct?: number | null
+          created_at?: string
+          id?: string
+          measured_on: string
+          muscle_pct?: number | null
+          source?: string
+          updated_at?: string
+          user_id: string
+          waist_cm?: number | null
+        }
+        Update: {
+          body_fat_pct?: number | null
+          created_at?: string
+          id?: string
+          measured_on?: string
+          muscle_pct?: number | null
+          source?: string
+          updated_at?: string
+          user_id?: string
+          waist_cm?: number | null
+        }
+        Relationships: []
+      }
       bug_reports: {
         Row: {
           app_version: string | null
@@ -151,43 +188,6 @@ export type Database = {
           screen?: string | null
           screenshot_path?: string | null
           user_id?: string
-        }
-        Relationships: []
-      }
-      body_measurements: {
-        Row: {
-          body_fat_pct: number | null
-          created_at: string
-          id: string
-          measured_on: string
-          muscle_pct: number | null
-          source: string
-          updated_at: string
-          user_id: string
-          waist_cm: number | null
-        }
-        ComputedFields: never
-        Insert: {
-          body_fat_pct?: number | null
-          created_at?: string
-          id?: string
-          measured_on: string
-          muscle_pct?: number | null
-          source?: string
-          updated_at?: string
-          user_id: string
-          waist_cm?: number | null
-        }
-        Update: {
-          body_fat_pct?: number | null
-          created_at?: string
-          id?: string
-          measured_on?: string
-          muscle_pct?: number | null
-          source?: string
-          updated_at?: string
-          user_id?: string
-          waist_cm?: number | null
         }
         Relationships: []
       }
@@ -1956,6 +1956,43 @@ export type Database = {
           },
         ]
       }
+      plan_checkins: {
+        Row: {
+          change_kcal: number | null
+          created_at: string
+          decision: string
+          estimate_kcal: number | null
+          id: string
+          kind: string
+          reason: string
+          user_id: string
+          week_of: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_kcal?: number | null
+          created_at?: string
+          decision: string
+          estimate_kcal?: number | null
+          id?: string
+          kind: string
+          reason: string
+          user_id: string
+          week_of: string
+        }
+        Update: {
+          change_kcal?: number | null
+          created_at?: string
+          decision?: string
+          estimate_kcal?: number | null
+          id?: string
+          kind?: string
+          reason?: string
+          user_id?: string
+          week_of?: string
+        }
+        Relationships: []
+      }
       plan_exercises: {
         Row: {
           alternatives: string[]
@@ -2015,43 +2052,6 @@ export type Database = {
             referencedColumns: ["id", "user_id"]
           },
         ]
-      }
-      plan_checkins: {
-        Row: {
-          change_kcal: number | null
-          created_at: string
-          decision: string
-          estimate_kcal: number | null
-          id: string
-          kind: string
-          reason: string
-          user_id: string
-          week_of: string
-        }
-        ComputedFields: never
-        Insert: {
-          change_kcal?: number | null
-          created_at?: string
-          decision: string
-          estimate_kcal?: number | null
-          id?: string
-          kind: string
-          reason: string
-          user_id: string
-          week_of: string
-        }
-        Update: {
-          change_kcal?: number | null
-          created_at?: string
-          decision?: string
-          estimate_kcal?: number | null
-          id?: string
-          kind?: string
-          reason?: string
-          user_id?: string
-          week_of?: string
-        }
-        Relationships: []
       }
       plan_sessions: {
         Row: {
