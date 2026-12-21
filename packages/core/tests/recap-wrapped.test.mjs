@@ -1,0 +1,239 @@
+import { describe, expect, it } from "bun:test";
+import { recapToday, isRecapDay, liftComparison, periodStats, recapWeek, weekLabel, weeklyRecap, weeklyTip } from "../src/recap.ts";
+import { isWrappedDay, monthRange, previousMonth, wrappedStats, wrappedStory, HABIT_MIN_DAYS } from "../src/wrapped.ts";
+import { emptyNutrients } from "../src/foods.ts";
+
+const set = (weightKg, reps, done = true, setType = "working") => ({ weightKg, reps, done, setType, rpe: 7 });
+const lift = (date, sets, exerciseId = "bench-press", name = "Barbell bench press") => ({ id: `w-${date}-${exerciseId}`, date, week: 1, programmeId: "p", dayId: "d", title: "Upper A", durationMin: 45, volumeKg: 99999, prs: [], exercises: [{ exerciseId, name, isLower: false, sets }] });
+const cardio = (date, distanceKm, source) => ({ id: `c-${date}-${source}`, date, week: 1, programmeId: "", dayId: "", title: "Run", durationMin: 30, volumeKg: 0, prs: [], exercises: [], cardio: { trackingType: "cardio", distanceKm, durationSec: 1800, avgPaceSecKm: 360, avgHr: 0, maxHr: 0, heartRateZones: [], steps: 0, calories: 300, splits: [], route: [], source } });
+const xp = (event_on, amount = 10, type = "meal_logged") => ({ event_on, xp: amount, type });
+const cores = (day, e, p, h, r) => ({ day, energy_pct: e, performance_pct: p, hydration_pct: h, recovery_pct: r });
+const food = (date, time, name) => ({ id: `${date}-${time}-${name}`, date, time, meal: "breakfast", kind: "food", name, servingLabel: "1 bowl", qty: 1, nutrients: emptyNutrients(), source: "manual", pts: 0 });
+const ADULT = { firstName: "Jake Smith", age: 30 };
+const TEEN = { firstName: "Sam", age: 16 };
+const KID = { firstName: "Alex", age: 15 };
+const MON = { weekStart: "monday" };
+const SUN = { weekStart: "sunday" };
+
+// Week of Monday 14 to Sunday 20 December 2026.
+const WEEK = { from: "2026-12-14", to: "2026-12-20" };
+const fullWeek = {
+  ...WEEK,
+  workouts: [lift("2026-12-14", [set(60, 8), set(80, 5), set(100, 1, false), set(40, 10, true, "warmup")]), lift("2026-12-16", [set(100, 5)], "back-squat", "Back squat"), cardio("2026-12-17", 5, "GPS"), cardio("2026-12-19", 10, "Strava"), lift("2026-12-21", [set(200, 1)])],
+  earlier: [lift("2026-12-07", [set(75, 5)]), lift("2026-12-09", [set(110, 5)], "back-squat", "Back squat")],
+  xp: [xp("2026-12-14"), xp("2026-12-15", 20, "core_closed"), xp("2026-12-16"), xp("2026-12-17", 5), xp("2026-12-22", 999)],
+  cores: [cores("2026-12-14", 100, 100, 100, 100), cores("2026-12-15", 100, 40, 100, 20), cores("2026-12-16", 10, 100, 0, 0), cores("2026-12-25", 100, 100, 100, 100)],
+};
+
+describe("weekly recap numbers", () => {
+  it("counts only the week, with Strava kept out of anything shared", () => {
+    const s = periodStats(fullWeek);
+    expect(s.sessions).toBe(4);
+    expect(s.sharedSessions).toBe(3);
+    expect(s.distanceKm).toBe(15);
+    expect(s.sharedDistanceKm).toBe(5);
+    expect(s.xp).toBe(45);
+    expect(s.activeDays).toBe(5);
+    expect(s.longestRun).toBe(4);
+    // 4 + 2 + 1 from the saved rings; the core_closed event on the 15th does not add to its saved 2.
+    expect(s.coresClosed).toBe(7);
+    expect(s.perfectDays).toBe(1);
+    expect(s.closedDays).toEqual({ energy: 2, performance: 2, hydration: 2, recovery: 1 });
+  });
+
+  it("finds the strongest set and whether it beats the best before the week", () => {
+    const s = periodStats(fullWeek);
+    // Squat 100 × 5 beats bench 80 × 5, but not the squat's 110 × 5 the week before. Warm-ups and undone sets never count.
+    expect(s.bestLift).toMatchObject({ name: "Back squat", weightKg: 100, reps: 5, isBest: false, gainKg: -10 });
+    expect(s.mostImproved).toMatchObject({ name: "Barbell bench press", gainKg: 5 });
+  });
+
+  it("reads XP core_closed events when a day has no saved rings", () => {
+    const s = periodStats({ ...WEEK, workouts: [], earlier: [], cores: [], xp: [xp("2026-12-15", 20, "core_closed"), xp("2026-12-15", 20, "core_closed")] });
+    expect(s.coresClosed).toBe(2);
+    expect(s.hasCores).toBe(true);
+  });
+});
+
+describe("which week the recap tells", () => {
+  it("is last week under a Monday start", () => {
+    expect(recapWeek("2026-12-21", MON)).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+    expect(recapWeek("2026-12-24", MON)).toEqual({ from: "2026-12-14", to: "2026-12-20" });
+  });
+  it("is Sunday to Saturday under a Sunday start", () => {
+    expect(recapWeek("2026-12-20", SUN)).toEqual({ from: "2026-12-13", to: "2026-12-19" });
+    expect(recapWeek("2026-12-26", SUN)).toEqual({ from: "2026-12-13", to: "2026-12-19" });
+  });
+  it("counts the boundary Sunday once after a switch mid-week", () => {
+    // Switched to a Sunday start on Wednesday 16 December: the Sunday 20th belongs to this week, not last week.
+    const switched = { weekStart: "sunday", weekStartSince: "2026-12-16" };
+    const r = recapWeek("2026-12-21", switched);
+    expect(r.to).toBe("2026-12-19");
+    expect(r.from).toBe("2026-12-14");
+  });
+  it("goes by the UK date", () => {
+    // 23:30 UTC on Sunday 20 December is still Sunday in London; 00:30 BST on 1 June is already Monday 1 June.
+    expect(recapToday(Date.UTC(2026, 11, 20, 23, 30))).toBe("2026-12-20");
+    expect(recapToday(Date.UTC(2026, 4, 31, 23, 30))).toBe("2026-06-01");
+  });
+  it("is offered on the first day of the member's week", () => {
+    expect(isRecapDay("2026-12-21", MON)).toBe(true);
+    expect(isRecapDay("2026-12-20", MON)).toBe(false);
+    expect(isRecapDay("2026-12-20", SUN)).toBe(true);
+  });
+  it("labels the week across a year", () => {
+    expect(weekLabel("2026-12-14", "2026-12-20")).toBe("14 Dec to 20 Dec 2026");
+    expect(weekLabel("2026-12-28", "2027-01-03")).toBe("28 Dec 2026 to 3 Jan 2027");
+  });
+});
+
+describe("weekly recap cards", () => {
+  it("tells a full week in 5 cards and a tip", () => {
+    const story = weeklyRecap({ ...fullWeek, who: ADULT, streakDays: 12, plannedDays: 4 });
+    expect(story.level).toBe("full");
+    expect(story.cards.map((c) => c.id)).toEqual(["cores", "sessions", "lift", "streak", "xp", "tip"]);
+    const sessions = story.cards.find((c) => c.id === "sessions");
+    expect(sessions.value).toBe("4");
+    // The picture leaves the Strava run out.
+    expect(sessions.share.value).toBe("3");
+    expect(sessions.share.firstName).toBe("Jake");
+    expect(story.cards.find((c) => c.id === "tip").share).toBeNull();
+    expect(story.cards.find((c) => c.id === "lift").value).toBe("100 kg × 5");
+  });
+
+  it("reads each card as one sentence", () => {
+    for (const c of weeklyRecap({ ...fullWeek, who: ADULT, streakDays: 12 }).cards) {
+      expect(c.sentence).toContain(c.value);
+      expect(c.sentence.split(/\.\s/).length).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("is one honest card and a tip when nothing was logged", () => {
+    const story = weeklyRecap({ ...WEEK, workouts: [], earlier: [], xp: [], cores: [], who: ADULT, streakDays: 0 });
+    expect(story.level).toBe("empty");
+    expect(story.cards.map((c) => c.id)).toEqual(["empty", "tip"]);
+    expect(story.cards.every((c) => c.share === null)).toBe(true);
+  });
+
+  it("is a short set for a one-day week, with no made-up cards", () => {
+    const story = weeklyRecap({ ...WEEK, workouts: [], earlier: [], xp: [xp("2026-12-15")], cores: [], who: ADULT, streakDays: 1 });
+    expect(story.level).toBe("sparse");
+    expect(story.cards.map((c) => c.id)).toEqual(["streak", "xp", "tip"]);
+    expect(story.cards.at(-1).value).toBe("Log as you go");
+  });
+
+  it("shows under 18s a lift only as their own progress", () => {
+    const teen = weeklyRecap({ ...fullWeek, who: TEEN, streakDays: 3 }).cards.find((c) => c.id === "lift");
+    expect(teen.value).toBe("+5 kg");
+    expect(teen.title).toBe("Barbell bench press");
+    expect(teen.sentence).not.toContain("100 kg");
+    // No progress yet: the sets done, never a max.
+    const none = weeklyRecap({ ...fullWeek, earlier: [], who: TEEN, streakDays: 3 }).cards.find((c) => c.id === "lift");
+    expect(none.eyebrow).toBe("Sets done");
+    expect(none.value).toBe("3");
+  });
+
+  it("puts no name on an under 16's picture", () => {
+    for (const c of weeklyRecap({ ...fullWeek, who: KID, streakDays: 3 }).cards) if (c.share) expect(c.share.firstName).toBeNull();
+  });
+
+  it("shows lifts in pounds for a member who uses them", () => {
+    const c = weeklyRecap({ ...fullWeek, who: { ...ADULT, units: { weight: "lb", distance: "mi", height: "cm", liquid: "ml", energy: "kcal", weekStart: "monday" } }, streakDays: 3 }).cards.find((x) => x.id === "lift");
+    expect(c.value).toBe("220.5 lb × 5");
+  });
+});
+
+describe("weekly tip", () => {
+  const base = periodStats(fullWeek);
+  it("picks the first rule that holds", () => {
+    expect(weeklyTip({ ...base, activeDays: 0 }, null)).toBe("start");
+    expect(weeklyTip({ ...base, activeDays: 1 }, null)).toBe("logMore");
+    expect(weeklyTip({ ...base, activeDays: 7, sessions: 6 }, null)).toBe("rest");
+    expect(weeklyTip(base, 4)).toBe("hydration");
+    expect(weeklyTip({ ...base, closedDays: { energy: 5, performance: 5, hydration: 5, recovery: 1 } }, 4)).toBe("recovery");
+    expect(weeklyTip({ ...base, closedDays: { energy: 5, performance: 5, hydration: 5, recovery: 5 } }, 5)).toBe("plan");
+    expect(weeklyTip({ ...base, closedDays: { energy: 1, performance: 5, hydration: 5, recovery: 5 } }, 3)).toBe("energy");
+    expect(weeklyTip({ ...base, closedDays: { energy: 5, performance: 5, hydration: 5, recovery: 5 } }, 3)).toBe("steady");
+  });
+});
+
+describe("Wrapped", () => {
+  it("is last month, across the year", () => {
+    expect(previousMonth("2026-12-01")).toBe("2026-11");
+    expect(previousMonth("2027-01-01")).toBe("2026-12");
+    expect(monthRange("2026-11")).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(monthRange("2028-02")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+    expect(() => monthRange("2026-13")).toThrow();
+    expect(isWrappedDay("2026-12-01")).toBe(true);
+    expect(isWrappedDay("2026-12-02")).toBe(false);
+  });
+
+  // November 2026: an early start most days, a session every few days, and porridge most often.
+  const days = Array.from({ length: 20 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+  const november = {
+    month: "2026-11",
+    workouts: [...days.filter((_, i) => i % 3 === 0).map((d) => lift(d, [set(70, 8), set(80, 5)])), cardio("2026-11-02", 8, "Strava"), lift("2026-12-01", [set(300, 1)])],
+    earlier: [lift("2026-10-20", [set(75, 5)])],
+    xp: days.map((d) => xp(d)),
+    cores: days.map((d) => cores(d, 100, 50, 100, 50)),
+    foods: [...days.map((d) => food(d, "07:10", "Porridge oats")), food("2026-11-03", "12:00", "Chicken wrap"), food("2026-10-31", "07:00", "Cake")],
+  };
+
+  it("works out the month from real rows", () => {
+    const s = wrappedStats(november);
+    expect(s.sessions).toBe(8);
+    expect(s.sharedSessions).toBe(7);
+    expect(s.longestRun).toBe(20);
+    expect(s.coresClosed).toBe(40);
+    expect(s.topFood).toBe("Porridge oats");
+    expect(s.topMuscle).toBe("chest");
+    expect(s.habit).toBe("earlyRiser");
+    expect(s.bestLift).toMatchObject({ weightKg: 80, reps: 5, isBest: true });
+  });
+
+  it("never shares the top food, and leaves Strava out of the shared total", () => {
+    const story = wrappedStory(wrappedStats(november), ADULT);
+    expect(story.level).toBe("full");
+    expect(story.cards.map((c) => c.id)).toEqual(["sessions", "moved", "muscle", "lift", "streak", "cores", "food", "habit"]);
+    expect(story.cards.find((c) => c.id === "food").share).toBeNull();
+    const moved = story.cards.find((c) => c.id === "moved");
+    expect(moved.value).toBe("6,720 kg");
+    expect(moved.detail).toBe("That’s about the weight of an African elephant.");
+    expect(moved.art).toBe("adult-elephant");
+    expect(story.cards.find((c) => c.id === "habit").value).toBe("The Early Riser");
+  });
+
+  it("shares no total at all when only Strava was moved", () => {
+    const story = wrappedStory(wrappedStats({ month: "2026-11", workouts: [cardio("2026-11-02", 8, "Strava")], earlier: [], xp: [xp("2026-11-02")], cores: [], foods: [] }), ADULT);
+    expect(story.cards.find((c) => c.id === "moved").share).toBeNull();
+    expect(story.cards.find((c) => c.id === "sessions").share).toBeNull();
+    expect(story.level).toBe("sparse");
+  });
+
+  it("gives a habit label only after enough days to be true", () => {
+    const few = wrappedStats({ ...november, xp: november.xp.slice(0, HABIT_MIN_DAYS - 1), workouts: [], cores: [] });
+    expect(few.habit).toBeNull();
+    const water = wrappedStats({ ...november, foods: [] });
+    expect(water.habit).toBe("hydrationHero");
+    const steady = wrappedStats({ ...november, foods: [], cores: [] });
+    expect(steady.habit).toBe("consistent");
+  });
+
+  it("is one honest card for an empty month", () => {
+    const story = wrappedStory(wrappedStats({ month: "2026-11", workouts: [], earlier: [], xp: [], cores: [], foods: [] }), ADULT);
+    expect(story.level).toBe("empty");
+    expect(story.cards).toHaveLength(1);
+    expect(story.cards[0].share).toBeNull();
+  });
+
+  it("compares a big total to the heaviest object it covers", () => {
+    expect(liftComparison(450).what).toBe("a grand piano");
+    expect(liftComparison(25000).what).toBe("2 double-decker buses");
+    expect(liftComparison(50).what).toContain("motorbike");
+  });
+
+  it("never mentions calories, weight or bodies on a picture", () => {
+    const pictures = wrappedStory(wrappedStats(november), ADULT).cards.flatMap((c) => (c.share ? [JSON.stringify(c.share)] : []));
+    for (const p of pictures) expect(p).not.toMatch(/kcal|calorie|protein|carb|fat\b|body|bmi|waist|ideal|porridge/i);
+  });
+});

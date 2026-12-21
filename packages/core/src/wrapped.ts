@@ -1,60 +1,94 @@
-import { t, locale } from "./i18n.ts";
-import type { LogEntry } from "./log";
-import type { WorkoutEntry } from "./programmes";
-import type { CoreId } from "./cores";
-import type { StreakDayStatus } from "./game";
-import { canonicalExerciseId, exerciseById, exerciseRuleName, exerciseLoadLabel, MUSCLE_LABELS } from "./exercises";
-import { seedTwelveWeekHistory } from "./training-history";
-import { emptyNutrients } from "./foods";
+// 4Core Wrapped: last month in story cards. Sessions, what was moved with a comparison, the most trained muscle, the
+// best lift, the longest run of days, 4 Cores closed, the food logged most and a habit label. Built from the member's
+// own rows as packages/api returns them (recap.ts has the shared pieces and the privacy rules). Pure.
+//
+// The top food is shown on the member's own screen only. Food data never leaves the member, so it has no picture.
+// A month with too little logged gets a short set, and a month with nothing gets one honest card.
+import { formatDate, formatNumber, t } from "./i18n.ts";
+import { addDays } from "./goal-phases.ts";
+import type { LogEntry } from "./log.ts";
+import { liftCard, movedWords, muscleName, periodStats, storyCard, type PeriodInput, type PeriodStats, type Story, type StoryCard, type Who } from "./recap.ts";
+import { METRIC } from "./units.ts";
 
-export type StoryCard = { firstName: string; title: string; value: string; detail: string; dateLabel: string };
-export type WrappedInput = { month: string; log: LogEntry[]; workouts: WorkoutEntry[]; calendar: Record<string, StreakDayStatus>; coreHistory: Record<string, CoreId[]> };
-export function previousMonth(now = new Date()): string { const d = new Date(now.getFullYear(), now.getMonth()-1, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
-export function computeWrapped(input: WrappedInput) {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) throw new Error("Choose a valid month");
-  const workouts = input.workouts.filter(w => w.date.startsWith(`${input.month}-`));
-  const foods = input.log.filter(l => l.date.startsWith(`${input.month}-`) && l.kind === "food");
-  let volumeKg = 0, distanceKm = 0, bestLift: { name: string; load: string; weight: number; reps: number } | null = null;
-  const muscles: Record<string, number> = {}, foodCounts: Record<string, number> = {};
-  for (const w of workouts) {
-    distanceKm += w.cardio?.distanceKm ?? 0;
-    for (const ex of w.exercises) {
-      const meta = exerciseById(canonicalExerciseId(ex.exerciseId, ex.name));
-      const sets = ex.sets.filter(st => st.done && st.setType !== "warmup");
-      for (const muscle of meta?.primaryMuscles ?? []) muscles[MUSCLE_LABELS[muscle]] = (muscles[MUSCLE_LABELS[muscle]] ?? 0) + sets.length;
-      for (const st of sets) {
-        if (!/assisted/i.test(meta ? exerciseRuleName(meta) : ex.name)) volumeKg += st.weightKg * st.reps;
-        if (st.weightKg > 0 && st.reps > 0 && !/assisted/i.test(meta ? exerciseRuleName(meta) : ex.name) && (!bestLift || st.weightKg > bestLift.weight)) bestLift = { name: ex.name, load: exerciseLoadLabel(st.weightKg, ex.exerciseId, ex.name), weight: st.weightKg, reps: st.reps };
-      }
-    }
-  }
-  for (const food of foods) foodCounts[food.name] = (foodCounts[food.name] ?? 0) + food.qty;
-  const [year = 2026, month = 1] = input.month.split("-").map(Number), days = new Date(year, month, 0).getDate();
-  let longestStreak = 0, streak = 0, coresClosed = 0, hydrationDays = 0, earlyDays = 0;
-  for (let day = 1; day <= days; day++) {
-    const key = `${input.month}-${String(day).padStart(2,"0")}`, status = input.calendar[key];
-    if (status === "secured" || status === "perfect") streak++; else if (status !== "frozen") streak = 0;
-    longestStreak = Math.max(longestStreak, streak);
-    const cores = new Set(input.coreHistory[key] ?? []); coresClosed += cores.size;
-    if (cores.has("hydration")) hydrationDays++;
-    const firstFood = foods.filter(f => f.date === key).sort((a,b) => a.time.localeCompare(b.time))[0];
-    if (firstFood && firstFood.time < "08:00") earlyDays++;
-  }
-  const mostMuscle = Object.entries(muscles).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? t("share:wrapped.stillToCome");
-  const topFood = Object.entries(foodCounts).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? t("share:wrapped.notLoggedYet");
-  const personality = earlyDays >= days * .6 ? t("share:wrapped.theEarlyRiser") : hydrationDays >= days * .7 ? t("share:wrapped.theHydrationHero") : t("share:wrapped.theConsistentOne");
-  return { month: input.month, sessions: workouts.length, volumeKg: Math.round(volumeKg), distanceKm: Math.round(distanceKm*100)/100, mostMuscle, bestLift, longestStreak, coresClosed, topFood, personality };
+/** Last month, "2026-11", from today's date (YYYY-MM-DD). */
+export function previousMonth(today: string): string {
+  const [y = 2026, m = 1] = today.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
-export function wrappedCards(stats: ReturnType<typeof computeWrapped>, firstName: string): StoryCard[] {
-  const dateLabel = new Date(`${stats.month}-01T12:00:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" });
-  const card = (title: string, value: string, detail: string): StoryCard => ({ firstName, title, value, detail, dateLabel });
-  return [card(t("share:wrapped.yourSessions"), String(stats.sessions), t("share:wrapped.everySessionWasALittle")), card(t("share:wrapped.youMoved"), stats.volumeKg ? `${(stats.volumeKg/1000).toFixed(1)} t` : t("share:wrapped.km", { distanceKm: stats.distanceKm }), stats.volumeKg ? t("share:wrapped.likeLiftingPacked20Kg", { value: Math.round(stats.volumeKg/20).toLocaleString(locale()), distanceKm: stats.distanceKm }) : t("share:wrapped.aboutFiveKilometreParkLoops", { value: (stats.distanceKm/5).toFixed(1) })), card(t("share:wrapped.yourFavouriteMuscle"), stats.mostMuscle, t("share:wrapped.theGroupYouTrainedMost")), card(t("share:wrapped.yourBestLift"), stats.bestLift?.load ?? t("share:wrapped.nextMonth"), stats.bestLift ? t("share:wrapped.reps", { name: stats.bestLift.name, reps: stats.bestLift.reps }) : t("share:wrapped.yourFirstLoggedLiftWill")), card(t("share:wrapped.yourLongestStreak"), t("share:wrapped.days", { longestStreak: stats.longestStreak }), t("share:wrapped.oneDayAtATime")), card(t("share:wrapped.n4CoresClosed"), String(stats.coresClosed), t("share:wrapped.energyPerformanceHydrationAndRecovery")), card(t("share:wrapped.yourGoToFood"), stats.topFood, t("share:wrapped.theFoodYouLoggedMost")), card(t("share:wrapped.your4corePersonality"), stats.personality, t("share:wrapped.yourHabitsMadeThisMonth"))];
+/** The first and last day of a month. */
+export function monthRange(month: string): { from: string; to: string } {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Choose a valid month");
+  const [y = 2026, m = 1] = month.split("-").map(Number);
+  const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+  return { from: `${month}-01`, to: addDays(next, -1) };
 }
 
-export function demoNovemberWrapped(): WrappedInput {
-  const workouts = seedTwelveWeekHistory(new Date("2026-12-16T12:00:00Z")).filter(w => w.date.startsWith("2026-11"));
-  const log: LogEntry[] = [], calendar: Record<string, StreakDayStatus> = {}, coreHistory: Record<string, CoreId[]> = {};
-  for (let day=1; day<=30; day++) { const date = `2026-11-${String(day).padStart(2,"0")}`; calendar[date] = day===12 ? "frozen" : "secured"; coreHistory[date] = day%4===0 ? ["performance","hydration"] : ["energy","performance","hydration","recovery"]; log.push({ id: `nov-breakfast-${day}`, date, time:"06:40", meal:"breakfast", kind:"food", name: day%5===0 ? t("share:wrapped.greekYoghurt") : t("share:wrapped.porridgeOats"), servingLabel:t("share:wrapped.n1Bowl"), qty:1, nutrients:{...emptyNutrients(),kcal:320,protein:22,carbs:40,fat:8}, source:"recipe",pts:0 }); }
-  return { month:"2026-11",workouts,log,calendar,coreHistory };
+/** Whether to offer Wrapped on its own: on the first of the month. */
+export const isWrappedDay = (today: string) => today.endsWith("-01");
+
+export const monthLabel = (month: string) => formatDate(Date.parse(`${month}-15T12:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
+
+export type HabitId = "earlyRiser" | "hydrationHero" | "consistent";
+
+/** Fewer days than this and a month gets no habit label: it would not be true yet. */
+export const HABIT_MIN_DAYS = 12;
+/** Fewer days than this and the month is a short one. */
+export const WRAPPED_FULL_DAYS = 4;
+
+export type WrappedStats = PeriodStats & { month: string; topFood: string | null; earlyDays: number; habit: HabitId | null };
+
+export function wrappedStats(input: Omit<PeriodInput, "from" | "to"> & { month: string; foods: readonly LogEntry[] }): WrappedStats {
+  const { from, to } = monthRange(input.month);
+  const s = periodStats({ ...input, from, to });
+  const foods = input.foods.filter((f) => f.date >= from && f.date <= to && f.kind === "food");
+  const counts = new Map<string, number>();
+  const firstTime = new Map<string, string>();
+  for (const f of input.foods.filter((f) => f.date >= from && f.date <= to)) {
+    const at = firstTime.get(f.date);
+    if (!at || f.time < at) firstTime.set(f.date, f.time);
+  }
+  for (const f of foods) counts.set(f.name, (counts.get(f.name) ?? 0) + 1);
+  const topFood = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+  const earlyDays = [...firstTime.values()].filter((time) => time < "08:00").length;
+  let habit: HabitId | null = null;
+  if (s.activeDays >= HABIT_MIN_DAYS) {
+    if (earlyDays >= s.activeDays * 0.6) habit = "earlyRiser";
+    else if (s.closedDays.hydration >= s.activeDays * 0.7) habit = "hydrationHero";
+    else habit = "consistent";
+  }
+  return { ...s, month: input.month, topFood, earlyDays, habit };
+}
+
+export function wrappedStory(s: WrappedStats, who: Who): Story {
+  const date = monthLabel(s.month);
+  const units = who.units ?? METRIC;
+  const n = (x: number) => formatNumber(x);
+  if (s.activeDays === 0 && !s.coresClosed) {
+    return { level: "empty", label: date, cards: [storyCard("empty", { eyebrow: date, value: t("recap:empty.month.value"), title: t("recap:empty.month.title"), detail: t("recap:empty.month.detail") }, { who, date, shareable: false })] };
+  }
+  const cards: StoryCard[] = [];
+  if (s.sessions)
+    cards.push(
+      storyCard(
+        "sessions",
+        { eyebrow: t("recap:wrapped.sessionsEyebrow"), value: n(s.sessions), title: t("recap:sessions.title", { count: s.sessions }), detail: t("recap:sessions.activeDays", { count: s.activeDays }) },
+        { who, date, shareable: s.sharedSessions > 0, shareAs: { value: n(s.sharedSessions), title: t("recap:sessions.title", { count: s.sharedSessions }) } },
+      ),
+    );
+  const moved = movedWords(s.volumeKg, s.distanceKm, units);
+  if (moved) {
+    // Without Strava, the picture may tell a different total, or none at all.
+    const sharedMoved = movedWords(s.sharedVolumeKg, s.sharedDistanceKm, units);
+    cards.push(storyCard("moved", { eyebrow: t("recap:moved.eyebrow"), ...moved }, { who, date, shareable: sharedMoved !== null, ...(sharedMoved ? { shareAs: sharedMoved } : {}) }));
+  }
+  if (s.topMuscle) cards.push(storyCard("muscle", { eyebrow: t("recap:muscle.eyebrow"), value: muscleName(s.topMuscle), title: t("recap:muscle.title"), detail: t("recap:muscle.detail") }, { who, date, shareable: true }));
+  const lift = liftCard(s, who, date, "month");
+  if (lift) cards.push(lift);
+  if (s.longestRun > 1) cards.push(storyCard("streak", { eyebrow: t("recap:wrapped.runEyebrow"), value: n(s.longestRun), title: t("recap:wrapped.runTitle", { count: s.longestRun }), detail: t("recap:wrapped.runDetail") }, { who, date, shareable: true }));
+  if (s.hasCores)
+    cards.push(storyCard("cores", { eyebrow: t("recap:cores.eyebrow"), value: n(s.coresClosed), title: t("recap:wrapped.coresTitle", { count: s.coresClosed }), detail: s.perfectDays ? t("recap:cores.perfect", { count: s.perfectDays }) : t("recap:cores.noPerfect") }, { who, date, shareable: s.coresClosed > 0 }));
+  if (s.topFood) cards.push(storyCard("food", { eyebrow: t("recap:food.eyebrow"), value: s.topFood, title: t("recap:food.title"), detail: t("recap:food.detail") }, { who, date, shareable: false }));
+  if (s.habit) cards.push(storyCard("habit", { eyebrow: t("recap:habit.eyebrow"), value: t(`recap:habit.${s.habit}.value`), title: t(`recap:habit.${s.habit}.title`), detail: t(`recap:habit.${s.habit}.detail`) }, { who, date, shareable: true }));
+  return { level: s.activeDays < WRAPPED_FULL_DAYS ? "sparse" : "full", label: date, cards };
 }

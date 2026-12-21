@@ -1,0 +1,175 @@
+{
+  "week": {
+    "label": "{{from}} to {{to}}",
+    "eyebrow": "Your week"
+  },
+  "empty": {
+    "week": {
+      "value": "A quiet week",
+      "title": "Nothing logged",
+      "detail": "Your recap fills in as you log sessions, meals and water."
+    },
+    "month": {
+      "value": "A quiet month",
+      "title": "Nothing logged",
+      "detail": "Wrapped fills in as you log sessions, meals and water."
+    }
+  },
+  "cores": {
+    "eyebrow": "4 Cores closed",
+    "ofWeek_one": "out of {{total}} this week",
+    "ofWeek_other": "out of {{total}} this week",
+    "perfect_one": "All 4 closed on {{count}} day.",
+    "perfect_other": "All 4 closed on {{count}} days.",
+    "noPerfect": "Energy, Performance, Hydration and Recovery."
+  },
+  "sessions": {
+    "eyebrow": "Sessions",
+    "title_one": "session finished",
+    "title_other": "sessions finished",
+    "activeDays_one": "Something logged on {{count}} day.",
+    "activeDays_other": "Something logged on {{count}} days."
+  },
+  "lift": {
+    "eyebrow": "Best lift",
+    "set": "{{weight}} × {{reps}}",
+    "newBest": "A new personal best.",
+    "strongest": {
+      "week": "Your strongest set this week.",
+      "month": "Your strongest set this month."
+    },
+    "progressEyebrow": "Your progress",
+    "gain": "+{{weight}}",
+    "progressDetail": {
+      "week": "Up on your best before this week.",
+      "month": "Up on your best before this month."
+    },
+    "setsEyebrow": "Sets done",
+    "workingSets_one": "working set",
+    "workingSets_other": "working sets",
+    "setsDetail": "Every set builds on the last."
+  },
+  "streak": {
+    "eyebrow": "Streak",
+    "title_one": "day in a row",
+    "title_other": "days in a row",
+    "activeDays_one": "{{count}} day logged this week.",
+    "activeDays_other": "{{count}} days logged this week."
+  },
+  "xp": {
+    "eyebrow": "XP earned",
+    "title": "XP this week",
+    "detail": "From the days you logged and the sessions you finished."
+  },
+  "tip": {
+    "eyebrow": "For next week",
+    "start": {
+      "value": "Start small",
+      "title": "One session next week",
+      "detail": "Pick a day for it. A short session counts."
+    },
+    "logMore": {
+      "value": "Log as you go",
+      "title": "A short week",
+      "detail": "Log meals, water and sessions as they happen, and next week’s recap tells you more."
+    },
+    "rest": {
+      "value": "Plan a rest day",
+      "title": "You trained most days",
+      "detail": "Rest is when you recover. Keep one easy day next week."
+    },
+    "hydration": {
+      "value": "Water first",
+      "title": "Hydration closed on few days",
+      "detail": "A glass of water with each meal is an easy start."
+    },
+    "recovery": {
+      "value": "Sleep well",
+      "title": "Recovery closed on few days",
+      "detail": "Log your sleep, and try an earlier night or two."
+    },
+    "plan": {
+      "value": "Same days each week",
+      "title": "Fewer sessions than your plan",
+      "detail": "Your plan has {{planned}} days. Training on the same days each week makes them easier to keep."
+    },
+    "energy": {
+      "value": "Log meals as you eat",
+      "title": "Energy closed on few days",
+      "detail": "Logging meals as you go keeps Energy up to date."
+    },
+    "steady": {
+      "value": "Keep going",
+      "title": "A steady week",
+      "detail": "Repeat what worked. Small steps add up."
+    }
+  },
+  "moved": {
+    "eyebrow": "You moved",
+    "lifted": "lifted in total",
+    "liftedLike": "That’s about the weight of {{what}}.",
+    "covered": "covered in total",
+    "coveredLike": "That’s {{what}} end to end."
+  },
+  "muscle": {
+    "eyebrow": "Most trained muscle",
+    "title": "worked the most",
+    "detail": "Counted from your working sets."
+  },
+  "wrapped": {
+    "sessionsEyebrow": "Sessions",
+    "runEyebrow": "Longest streak",
+    "runTitle_one": "day in a row",
+    "runTitle_other": "days in a row",
+    "runDetail": "Days in a row with something logged.",
+    "coresTitle_one": "closed this month",
+    "coresTitle_other": "closed this month"
+  },
+  "food": {
+    "eyebrow": "Top food",
+    "title": "logged most often",
+    "detail": "Only you see this card."
+  },
+  "habit": {
+    "eyebrow": "Your habit",
+    "earlyRiser": {
+      "value": "The Early Riser",
+      "title": "an early start",
+      "detail": "Most days began before 8 am."
+    },
+    "hydrationHero": {
+      "value": "The Hydration Hero",
+      "title": "water on most days",
+      "detail": "Hydration closed on most days you logged."
+    },
+    "consistent": {
+      "value": "The Consistent One",
+      "title": "showing up",
+      "detail": "You logged something on most days."
+    }
+  },
+  "screen": {
+    "recapRow": "Weekly recap",
+    "recapRowDetail": "Last week in story cards",
+    "wrappedRow": "4Core Wrapped",
+    "wrappedRowDetail": "Last month in story cards",
+    "recapTitle": "Weekly recap",
+    "wrappedTitle": "Wrapped",
+    "close": "Close",
+    "share": "Share",
+    "shareCard": "Share this card",
+    "notShared": "Only you see this card",
+    "next": "Next card",
+    "previous": "Previous card",
+    "progress": "Card {{n}} of {{total}}",
+    "progressHint": "Tap the right side for the next card, the left side to go back.",
+    "sparseWeek": "A short week. Here’s what you logged.",
+    "sparseMonth": "A short month. Here’s what you logged.",
+    "stravaNote": "Strava sessions show here for you, and are left out of shared pictures.",
+    "loading": "Getting your numbers",
+    "error": "Your recap didn’t load. Check your connection and try again.",
+    "retry": "Try again",
+    "shareTitle": "Share card",
+    "nothingToShare": "This card stays on your phone."
+  }
+}
