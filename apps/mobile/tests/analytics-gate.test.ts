@@ -38,7 +38,7 @@ describe("analytics only behind consent", () => {
     const own = body.replace(/\.\.\.analyticsClientOptions\([^)]*\)\),?/, "").match(/^\s*([A-Za-z_$]+)\s*:/gm)?.map((k) => k.replace(/[\s:]/g, "")) ?? [];
     expect(own.sort()).toEqual(["bootstrap", "host"]);
     // No other call that adds device, person or session data.
-    for (const call of ["register(", "identify(", "setPersonProperties", "setAppLanguage", "screen(", "startSessionRecording", "PostHogProvider"]) {
+    for (const call of ["register(", "identify(", "alias(", "group(", "captureException(", "setPersonProperties", "setAppLanguage", "screen(", "$screen", "startSessionRecording", "PostHogProvider"]) {
       expect(gate.includes(call)).toBe(false);
     }
   });

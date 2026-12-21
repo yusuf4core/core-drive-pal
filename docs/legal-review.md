@@ -69,15 +69,25 @@ lines in `docs/store-listing.md` for the App Store and Google Play listings (the
   Withdraw consent.
 - [ ] The in-app consent screen (`packages/core/languages/en-GB/coach.json`, `consent`): what is sent, what is never
   sent, why, OpenAI as processor, and how to turn it off. It is explicit consent for health data sent to a US processor.
-- [ ] Body metrics on the consent screen (added December 2026; the screen left them out before). Food questions send
-  body metrics, and the list now says so, by age (`aiSharedList` in `packages/core/src/coach.ts`):
-  - 18 and over: “Your weight, body measurements, weight target and weekly check-in, for food questions” (latest
-    weight, weekly trend, body fat, skeletal muscle, waist, target weight and date, the weekly check-in’s reason).
-  - 16 and 17: “Whether your weight is going up, down or steady, and your skeletal muscle, for food questions”.
-  - The Privacy and safety switch now reads “Sends your logs, plan, targets and body readings to OpenAI when you ask.
+- [ ] The consent list, completed in December 2026 (before, it left out body metrics, experience, equipment, training
+  days, workout names and the recent chat). Food and general questions send body metrics (only training-only questions
+  leave them out). The list depends on age (`aiSharedList` in `packages/core/src/coach.ts`; `COACH_FIELD_LINES` ties
+  every field sent to a line, and the tests check it). What 4Core sends OpenAI, for 18 and over:
+  - “Your last 14 days of food, water and sleep totals, and workout names and minutes”
+  - “Your training plan, experience, equipment and training days”
+  - “Your daily targets, goal and age group”
+  - “Your body metrics, target weight and weekly check-in” (latest weight, weekly trend, body fat, skeletal muscle,
+    waist, the target weight with its date, the weekly check-in’s reason)
+  - “What you type, say, or the meal photo you take, and your recent chat with the coach”
+  - For 16 and 17 the fourth line is “Your weight trend (up, down or steady) and skeletal muscle”: only the direction
+    and skeletal muscle % are sent, never weight, body fat, waist, target or check-in.
+  - The Privacy and safety switch now reads “Sends your logs, plan, targets and body metrics to OpenAI when you ask.
     Never Strava or photos of you.”
-  - Decide: should members who agreed before this line was added see the updated list and agree again? The privacy
-    policy’s What is sent (`#ai`) also leaves out body metrics and needs the same line.
+  - The coach intro now reads “Ask about your training, food or recovery. I see your plan, targets, body metrics and
+    the last 14 days.”
+  - Decide: should members who agreed before this change see the updated list and agree again? And a member who
+    agreed at 16 or 17 saw the youth line: when they turn 18 the coach starts sending weight, body fat, waist, target
+    and check-in, and they never see the adult line. The privacy policy’s What is sent (`#ai`) needs the same list.
 - [ ] OpenAI: a signed data processing agreement, the international transfer basis (UK Extension to the EU-US Data
   Privacy Framework or the IDTA), and whether to ask OpenAI for zero data retention so the 30 days can be removed.
 - [ ] Speech to text runs on Apple’s or Google’s speech service under their terms: confirm the wording.
