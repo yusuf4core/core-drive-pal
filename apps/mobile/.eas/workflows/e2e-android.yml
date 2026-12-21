@@ -1,0 +1,51 @@
+# End-to-end tests on Android: a preview build of the pull request, then the Maestro flows in .maestro on an emulator.
+# The flows make one throwaway test account on the back end the preview build points at, and delete it afterwards.
+# Needs, on EAS (preview environment): MAESTRO_SUPABASE_URL (plain text) and MAESTRO_SUPABASE_SECRET_KEY (secret).
+# Run by hand against a build you already have: bunx eas-cli workflow:run e2e-android.yml -F build_id=<id>
+name: E2E Android
+
+on:
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/core/**'
+      - 'packages/api/**'
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: An Android preview build to test, instead of making a new one
+        type: string
+        required: false
+
+jobs:
+  build_android:
+    name: Android preview build
+    if: ${{ !inputs.build_id }}
+    type: build
+    environment: preview
+    params:
+      platform: android
+      profile: preview
+
+  maestro_android:
+    name: Maestro flows
+    # after, not needs: with a build_id given, the build job is skipped and this one still runs.
+    after: [build_android]
+    if: ${{ inputs.build_id || after.build_android.status == 'success' }}
+    type: maestro
+    environment: preview
+    runs_on: linux-large-nested-virtualization
+    params:
+      build_id: ${{ inputs.build_id || after.build_android.outputs.build_id }}
+      flow_path: ['.maestro']
+      retries: 1
+      record_screen: true
+    hooks:
+      before_maestro_tests:
+        - name: Delete test accounts an earlier run left
+          run: node .maestro/scripts/cleanup.mjs
+      after_maestro_tests:
+        - name: Delete this run's test account
+          if: ${{ always() }}
+          run: node .maestro/scripts/cleanup.mjs

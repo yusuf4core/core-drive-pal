@@ -74,6 +74,7 @@ export function CodeField({ value, onChange, onComplete, error = false, autoFocu
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         importantForAutofill="yes"
+        testID="email-code"
         accessibilityLabel={tx("screens:components.codeField.digitCode", { EMAIL_CODE_LENGTH })}
         accessibilityValue={{ text: value ? value.split("").join(" ") : tx("screens:components.codeField.empty") }}
         caretHidden

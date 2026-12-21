@@ -106,6 +106,7 @@ export function BirthdayStep({ frame, a, update, error, onNext, canGo }: { frame
             <View key={p.key} style={{ flex: p.flex, minWidth: 0 }}>
               <BigField
                 {...field(i)}
+                testID={`birthday-${p.key}`}
                 label={p.label}
                 accessibilityLabel={tx("screens:onboarding.steps.birthday", { label: p.label.toLowerCase() })}
                 value={a.dob[p.key]}
@@ -599,9 +600,9 @@ export function SaveStep({ a, age, update, busy, serverError, onSubmit, onSocial
         {/* Google first: it needs no typing. */}
         <SocialSignIn onPress={onSocial} disabled={disabled} divider="after" />
         <View style={{ gap: space.md }}>
-          <TextField label={tx("screens:onboarding.steps.firstName")} value={firstName} onChangeText={setFirstName} error={errors.firstName} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" {...field(0)} />
-          <TextField label={tx("screens:onboarding.steps.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" {...field(1)} />
-          <TextField label={tx("screens:onboarding.steps.password")} value={password} onChangeText={setPassword} error={errors.password} hint={tx("screens:onboarding.steps.atLeast8Characters")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" {...field(2)} />
+          <TextField label={tx("screens:onboarding.steps.firstName")} value={firstName} onChangeText={setFirstName} error={errors.firstName} autoCapitalize="words" autoCorrect={false} autoComplete="given-name" textContentType="givenName" testID="signup-first-name" {...field(0)} />
+          <TextField label={tx("screens:onboarding.steps.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" textContentType="emailAddress" testID="signup-email" {...field(1)} />
+          <TextField label={tx("screens:onboarding.steps.password")} value={password} onChangeText={setPassword} error={errors.password} hint={tx("screens:onboarding.steps.atLeast8Characters")} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" textContentType="newPassword" passwordRules="minlength: 8;" testID="signup-password" {...field(2)} />
           {serverError ? <Text tone="danger" accessibilityRole="alert">{serverError}</Text> : null}
         </View>
         <Sheet visible={privacyOpen} onClose={() => setPrivacyOpen(false)} title={tx("screens:onboarding.steps.privacyAndTerms")}>

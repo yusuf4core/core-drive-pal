@@ -183,7 +183,7 @@ function QuickAddTab({ meal }: { meal: MealType }) {
   const numeric = { keyboardType: "decimal-pad" as const, returnKeyType: "next" as const };
   return (
     <View style={{ gap: space.md }}>
-      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
+      <TextField label={tx("screens:log.food.energy", { energyUnit: fmt.energyUnit })} value={form.kcal} onChangeText={set("kcal")} {...numeric} error={tried ? errors.kcal : null} testID="quick-add-energy" autoFocus placeholder={fmt.units.energy === "kj" ? "1900" : "450"} />
       <View style={{ flexDirection: "row", gap: space.sm }}>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.proteinG")} value={form.protein} onChangeText={set("protein")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>
         <View style={{ flex: 1 }}><TextField label={tx("screens:log.food.carbsG")} value={form.carbs} onChangeText={set("carbs")} {...numeric} placeholder={tx("screens:log.food.optional")} /></View>

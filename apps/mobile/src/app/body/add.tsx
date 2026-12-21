@@ -82,6 +82,7 @@ export default function AddBodyReading() {
           maxLength={5}
           error={anyTyped && text[m].trim() !== "" ? (errors[m] ?? null) : null}
           accessibilityLabel={label(m)}
+          testID={`body-${m}`}
         />
       ))}
     </SheetScreen>

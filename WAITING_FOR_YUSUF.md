@@ -24,6 +24,21 @@ To check:
   run's start screen and in Profile > Appearance.
 - The Fuel card: at the bottom of the Fuel tab, on an 18+ account. Join, then leave.
 
+## End-to-end tests on EAS (branch `claude/maestro-e2e`)
+
+The flows and the workflow are built. EAS refuses to run them until:
+
+1. **A paid EAS plan.** `eas workflow:validate` says: “Running maestro_test jobs requires a paid plan.” expo.dev >
+   fourcore-nutrition > Settings > Billing. The build job alone runs on the free plan.
+2. **Two variables** on expo.dev > 4Core > Environment variables, environment **preview** only:
+   - `MAESTRO_SUPABASE_URL`, plain text: the same value as `EXPO_PUBLIC_SUPABASE_URL`.
+   - `MAESTRO_SUPABASE_SECRET_KEY`, visibility **Secret**: the Supabase secret key. It makes and deletes one test account
+     per run (marked `test_data`), at `delivered+4core-e2e-…@resend.dev`. Once the test project below exists, point both
+     at it instead.
+3. **GitHub on EAS**, if not already: expo.dev > 4Core > Project settings > GitHub, this repository, base directory
+   `apps/mobile`, so pull requests start the workflow. Until then: `bunx eas-cli workflow:run e2e-android.yml` from
+   `apps/mobile`.
+
 ## A separate Supabase test project (before the friends beta)
 
 The live test suites (`test:rls`, `test:functions`, `test:push`, `test:squad` and the rest) make and delete their own

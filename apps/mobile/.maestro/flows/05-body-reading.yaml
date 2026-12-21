@@ -1,0 +1,18 @@
+# Body metrics: add today's weight.
+appId: com.fourcorenutrition.app
+tags: [body]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "log-button"
+    timeout: 30000
+- openLink: fourcore://body/add
+- tapOn:
+    id: "body-weight"
+- inputText: "72.4"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 10000

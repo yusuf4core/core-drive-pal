@@ -57,8 +57,8 @@ export default function SignInScreen() {
   return (
     <AuthLayout title={t("screens:auth.signIn.welcomeBack")} intro={t("screens:auth.signIn.signInTo4core")}>
       <SocialSignIn onPress={social} />
-      <TextField label={t("screens:auth.signIn.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" {...field(0)} />
-      <TextField label={t("screens:auth.signIn.password")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" {...field(1)} />
+      <TextField label={t("screens:auth.signIn.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" autoCorrect={false} textContentType="emailAddress" testID="sign-in-email" {...field(0)} />
+      <TextField label={t("screens:auth.signIn.password")} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" testID="sign-in-password" {...field(1)} />
       {error ? <Text tone="danger" accessibilityRole="alert">{error}</Text> : null}
       <Button label={t("screens:auth.signIn.signIn")} onPress={signIn} loading={busy} disabled={!email || !password} />
       {unconfirmed ? <Button label={t("screens:auth.signIn.sendACodeToConfirm")} variant="secondary" onPress={resend} /> : null}

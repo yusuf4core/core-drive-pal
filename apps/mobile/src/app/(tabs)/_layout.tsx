@@ -84,6 +84,7 @@ function LogButton({ onPress }: { onPress: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={t("screens:tabs.layout.log")}
         accessibilityHint={t("screens:tabs.layout.logFoodWaterSleepOr")}
+        testID="log-button"
         hitSlop={8}
         scale={0.92}
         style={[styles.button, { marginBottom: bottom }, left ? { marginStart: LOG_BUTTON.edge } : { marginEnd: LOG_BUTTON.edge }]}
