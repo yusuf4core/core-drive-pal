@@ -132,7 +132,7 @@ None from this run yet. The latest from main is in `WAITING_FOR_YUSUF.md`.
 | #88 Store submission pack | **CHANGES NEEDED** (22 Dec 00:00, [comment](https://github.com/yusuf4core/core-drive-pal/pull/88#issuecomment-7928300495)) | PASS (no screens), six wording suggestions | Green | Docs only | Being fixed. |
 | #89 Copy naming unbuilt integrations | PASS (21 Dec 23:55). 3333 tests pass. | PASS | Green | Core, language files, seed script | **Merged by the lead.** |
 | #90 Strava never to the coach | PASS (22 Dec 00:15, [comment](https://github.com/yusuf4core/core-drive-pal/pull/90#issuecomment-7928330331)). 3335 tests pass; the new test fails on main’s code. | PASS (no screens) | Green | Core only | **Merged by the lead.** Needs the function deploy. |
-| #91 Metrics screen | Running | Running | Green | Core, api, mobile screens | |
+| #91 Metrics screen | PASS (22 Dec 00:55, [comment](https://github.com/yusuf4core/core-drive-pal/pull/91#issuecomment-7928584531)). 3385 tests pass; 7 of 8 deliberately broken rules were caught by tests. | Running | Green | Core, api, mobile screens. The lead may merge. | |
 | #92 Weekly recap and Wrapped | Running | Running | Green | Core, api, mobile screens | |
 
 **#85, why it waits for you although the lead could merge it.** Merging switches on an EAS workflow that makes an
@@ -212,3 +212,7 @@ photo only), Squad moderation (the app blocks sharing Strava workouts). Two resi
    so it waits for a back end PR.
 A follow-up is queued: one shared, case-insensitive Strava check in core for `coachMaySee`, `sharedWithOthers`,
 `mayGoToAi` and `earnsXp`, so this cannot come back.
+
+**#91, non-blocking findings from the code review (for the fix round with the UX findings).** Metrics and the Today
+row can show the old “Last night” for up to 5 minutes after sleep is logged by hand (the save refreshes only Fuel).
+Trend thresholds are not pinned by tests. The detail screen is blank while loading. One raw radius instead of the token.
