@@ -9,12 +9,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useWorkoutHistory } from "@/data/train";
+import { ExerciseFigure, hasExerciseFigure } from "@/components/library/ExerciseFigure";
 import { useFormat } from "@/lib/units";
 import { Button, Card, EmptyState, space, Text, useColours, useToast } from "@/ui";
 
 const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other");
 
-/** One exercise: the muscles it works, how to do it, and your history with it. */
+/** One exercise: its figure (where there are stills), the muscles it works, how to do it, and your history with it. */
 export default function ExerciseScreen() {
   const fmt = useFormat();
   const c = useColours();
@@ -62,6 +63,12 @@ export default function ExerciseScreen() {
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>
       <Stack.Screen options={{ title: ex.name }} />
       <Text variant="caption" tone="muted">{[ex.custom ? t("screens:library.id.yourExercise") : null, label(EQUIPMENT_TYPES, ex.equipment), label(MOVEMENT_PATTERNS, ex.movementPattern), kind].filter(Boolean).join(" · ")}</Text>
+
+      {hasExerciseFigure(ex.id) ? (
+        <Card style={{ gap: space.sm }}>
+          <ExerciseFigure exerciseId={ex.id} name={ex.name} />
+        </Card>
+      ) : null}
 
       <Card style={{ gap: space.sm }}>
         <SectionLabel>{t("screens:library.id.yourHistory")}</SectionLabel>
