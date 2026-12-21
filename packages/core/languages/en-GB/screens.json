@@ -521,8 +521,7 @@
     },
     "access": {
       "showPassword": "Show password",
-      "hidePassword": "Hide password",
-      "heightIn": "Height (in)"
+      "fieldWithError": "{{name}}. {{error}}"
     }
   },
   "data": {
@@ -989,6 +988,7 @@
       "setsYourEnergyProteinAnd": "Sets your energy, protein and water targets.",
       "sex": "Sex",
       "heightFt": "Height (ft)",
+      "heightIn": "Height (in)",
       "heightInches": "Height, inches",
       "heightCm": "Height (cm)",
       "weightLb": "Weight (lb)",

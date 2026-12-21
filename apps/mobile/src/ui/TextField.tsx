@@ -8,24 +8,32 @@ import { Text } from "./Text";
 import { useColours } from "./theme";
 import { fonts, radius, space, touch } from "./tokens";
 
-type Props = ComponentProps<typeof TextInput> & { label: string; hint?: string; error?: string | null };
+type Props = ComponentProps<typeof TextInput> & {
+  label: string;
+  hint?: string;
+  error?: string | null;
+  /** Raise it each time the member tries to send the form, so an error that has not changed is said again. */
+  attempt?: number;
+};
 
 /**
- * A labelled text field. An error replaces the hint, is read out as soon as it appears, and stays in the field's hint
- * so VoiceOver repeats it on the field. A password field has a button at the end to show what was typed.
+ * A labelled text field. An error replaces the hint on screen and joins the field's spoken label, so VoiceOver and
+ * TalkBack say it with the field even with hints off. It is also said once on its own: while the member is typing,
+ * only after a pause; at once when they leave the field or submit. A password field has a switch at the end to show
+ * what was typed.
  */
-export function TextField({ label, hint, error, style, secureTextEntry, accessibilityHint, ...rest }: Props) {
+export function TextField({ label, hint, error, attempt, style, secureTextEntry, accessibilityLabel, accessibilityHint, onFocus, onBlur, onSubmitEditing, ...rest }: Props) {
   const c = useColours();
   const [shown, setShown] = useState(false);
-  useAnnounce(error);
+  const [focused, setFocused] = useState(false);
+  const { flush } = useAnnounce(error, { focused, input: rest.value, attempt });
   const password = !!secureTextEntry;
-  const fieldHint = error ? [error, accessibilityHint].filter(Boolean).join(" ") : accessibilityHint;
+  const name = accessibilityLabel ?? label;
   return (
     <View style={{ gap: space.xs }}>
       <Text variant="label">{label}</Text>
       <View style={{ justifyContent: "center" }}>
         <TextInput
-          accessibilityLabel={label}
           placeholderTextColor={c.textMuted}
           maxFontSizeMultiplier={2}
           style={[
@@ -34,13 +42,27 @@ export function TextField({ label, hint, error, style, secureTextEntry, accessib
             style,
           ]}
           {...rest}
+          accessibilityLabel={error ? t("screens:ui.access.fieldWithError", { name, error }) : name}
+          accessibilityHint={accessibilityHint ?? hint}
           secureTextEntry={password && !shown}
-          accessibilityHint={fieldHint}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          onSubmitEditing={(e) => {
+            flush();
+            onSubmitEditing?.(e);
+          }}
         />
         {password ? (
           <IconButton
             icon={shown ? <EyeOff size={20} color={c.textMuted} /> : <Eye size={20} color={c.textMuted} />}
-            label={shown ? t("screens:ui.access.hidePassword") : t("screens:ui.access.showPassword")}
+            label={t("screens:ui.access.showPassword")}
+            toggled={shown}
             variant="plain"
             onPress={() => setShown((s) => !s)}
             style={{ position: "absolute", end: space.xxs }}
@@ -48,7 +70,7 @@ export function TextField({ label, hint, error, style, secureTextEntry, accessib
         ) : null}
       </View>
       {error ? (
-        <Text variant="caption" tone="danger" accessibilityLiveRegion="assertive">{error}</Text>
+        <Text variant="caption" tone="danger">{error}</Text>
       ) : hint ? (
         <Text variant="caption" tone="muted">{hint}</Text>
       ) : null}

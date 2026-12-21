@@ -68,7 +68,9 @@ export const palette = {
     accent: "#5802ae",
     // The brand purple lightened for a dark ground, as the share cards, maps and the Core league already use.
     accentText: "#b98bff",
-    accentMark: "#b98bff",
+    // A step deeper than accentText, so a white switch thumb or tick on it still reads (3.2:1) while it keeps 3:1
+    // against every ground and the track, Increase Contrast included. Still never a fill under white text.
+    accentMark: "#a378fc",
     accentSoft: "rgba(155,92,255,0.16)",
     onAccent: "#ffffff",
     track: "#2a2a2a",
@@ -213,7 +215,8 @@ export const shareColours = {
 export const tabIconColours = {
   ink: "#000000",
   paper: "#ffffff",
-  purple: { light: "#5802ae", dark: "#9b5cff" },
+  // The selected hexagon carries a white glyph, so dark uses accentMark, not the lighter accentText: white on it 3.2:1.
+  purple: { light: "#5802ae", dark: "#a378fc" },
   inactive: { light: "#8a8a8e", dark: "#98989f" },
   // The /dev/icons preview's grounds.
   grounds: { page: "#7a7a7a", plain: "#ffffff", grey: "#8a8a8a" },

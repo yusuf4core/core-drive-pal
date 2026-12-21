@@ -4,7 +4,10 @@
 // Every check runs in all four modes: light, dark, and each with Increase Contrast laid over it, as useColours does.
 // Translucent colours are blended over the ground they sit on before they are measured.
 import { describe, expect, test } from "bun:test";
-import { increasedContrast, palette, type Colours } from "../src/ui/tokens";
+import { fixed, increasedContrast, palette, tabIconColours, type Colours } from "../src/ui/tokens";
+
+// iOS draws a switch's off track in systemFill, which is not one of our tokens.
+const IOS_SWITCH_OFF = { light: "rgba(120,120,128,0.2)", dark: "rgba(120,120,128,0.36)" } as const;
 
 type Rgba = { r: number; g: number; b: number; a: number };
 const parse = (colour: string): Rgba => {
@@ -91,6 +94,23 @@ describe("accents and marks", () => {
       expect(low).toEqual([]);
     });
 
+    test(`${mode}: success (the finished challenge bar) stands out at 3:1 like any mark`, () => {
+      for (const g of [c.bg, c.surface, c.surface2, c.track]) expect(contrast(c.success, g)).toBeGreaterThanOrEqual(3);
+    });
+
+    test(`${mode}: a switch that is on reads on its row, against off, and under its white thumb`, () => {
+      // ListRow's Switch on a surface row: the track is accentMark when on, iOS's own systemFill when off.
+      const off = blend(IOS_SWITCH_OFF[mode.startsWith("light") ? "light" : "dark"], c.surface);
+      expect(contrast(c.accentMark, c.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.accentMark, off)).toBeGreaterThanOrEqual(3);
+      expect(contrast(fixed.white, c.accentMark)).toBeGreaterThanOrEqual(3);
+    });
+
+    test(`${mode}: a ticked checkbox (AI logging confirm) reads: white tick on accent, accentMark ring on its row`, () => {
+      expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(3);
+      for (const g of [c.surface, c.surface2]) expect(contrast(c.accentMark, g)).toBeGreaterThanOrEqual(3);
+    });
+
     test(`${mode}: placeholders and hints in textMuted read on a field`, () => {
       expect(contrast(c.textMuted, c.inputBg)).toBeGreaterThanOrEqual(4.5);
     });
@@ -104,6 +124,12 @@ describe("accents and marks", () => {
   test("accentMark is never a fill under white text in dark: that is what accent is for", () => {
     expect(contrast(palette.dark.onAccent, palette.dark.accentMark)).toBeLessThan(4.5);
     expect(palette.dark.accent).not.toBe(palette.dark.accentMark);
+  });
+
+  test("a selected tab icon's white glyph reads on its purple hexagon", () => {
+    for (const scheme of ["light", "dark"] as const) expect(contrast(tabIconColours.paper, tabIconColours.purple[scheme])).toBeGreaterThanOrEqual(3);
+    // In dark the hexagon is the mark purple, close to the label's accentText.
+    expect(tabIconColours.purple.dark).toBe(palette.dark.accentMark);
   });
 
   test("blend lays a translucent colour over its ground", () => {

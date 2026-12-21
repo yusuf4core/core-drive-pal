@@ -123,7 +123,7 @@ export function OptionCard({ label, desc, selected, onPress }: { label: string; 
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={desc ? `${label}. ${desc}` : label}
       style={({ pressed }) => [
         { padding: 18, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentText : c.border, backgroundColor: selected ? c.accentSoft : c.surface, gap: space.xs },
@@ -143,7 +143,7 @@ export function PillRow({ label, value, selected, onPress }: { label: string; va
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityState={{ checked: selected }}
       accessibilityLabel={value ? `${label}, ${value}` : label}
       style={({ pressed }) => [
         { minHeight: 52, paddingVertical: 14, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentText : c.border, backgroundColor: selected ? c.accentSoft : c.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
@@ -168,7 +168,7 @@ export function NumberPills({ options, value, onChange, label }: { options: numb
             key={n}
             onPress={() => onChange(n)}
             accessibilityRole="radio"
-            accessibilityState={{ selected, checked: selected }}
+            accessibilityState={{ checked: selected }}
             accessibilityLabel={t("screens:onboarding.parts.days", { n })}
             style={({ pressed }) => [
               { flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: selected ? 2 : 1, borderColor: selected ? c.accentMark : c.border, backgroundColor: selected ? c.accent : c.surface, alignItems: "center", justifyContent: "center" },
@@ -237,15 +237,15 @@ export function BigField({ label, error, ...props }: TextInputProps & { label: s
 /** A small red line under a question that has an error, read out as soon as it appears. */
 export function FieldError({ children }: { children: string }) {
   useAnnounce(children);
-  return <Text variant="caption" tone="danger" accessibilityLiveRegion="assertive">{children}</Text>;
+  return <Text variant="caption" tone="danger">{children}</Text>;
 }
 
 /** The red alert strip the web shows under the birthday fields. */
 export function ErrorStrip({ children }: { children: string }) {
-  // Read out as soon as it appears: VoiceOver through useAnnounce, TalkBack through the live region.
+  // Read out as soon as it appears, through useAnnounce on both platforms.
   useAnnounce(children);
   return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
+    <View accessibilityRole="alert" style={{ backgroundColor: palette.light.dangerSolid, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.inner }}>
       <Text variant="label" style={{ color: fixed.white }}>{children}</Text>
     </View>
   );

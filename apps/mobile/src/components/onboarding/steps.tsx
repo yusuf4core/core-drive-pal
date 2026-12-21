@@ -398,11 +398,11 @@ export function BodyStep({ frame, a, update, errors, onNext, canGo }: { frame: F
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
           {imperial ? (
             <>
-              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} placeholder="5" keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
-              <BigField label={tx("screens:ui.access.heightIn")} value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} placeholder="9" keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
+              <BigField label={tx("screens:onboarding.steps.heightFt")} value={ft} onChangeText={(t) => setHeight(t.replace(/\D/g, ""), inch)} keyboardType="number-pad" maxLength={1} {...field(0)} error={!!errors.heightCm} />
+              <BigField label={tx("screens:onboarding.steps.heightIn")} value={inch} onChangeText={(t) => setHeight(ft, t.replace(/\D/g, ""))} keyboardType="number-pad" maxLength={2} {...field(1)} error={!!errors.heightCm} accessibilityLabel={tx("screens:onboarding.steps.heightInches")} />
             </>
           ) : (
-            <BigField label={tx("screens:onboarding.steps.heightCm")} value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} placeholder="175" keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
+            <BigField label={tx("screens:onboarding.steps.heightCm")} value={a.heightCm} onChangeText={(t) => update({ heightCm: decimal(t) })} keyboardType="decimal-pad" maxLength={5} {...field(0)} error={!!errors.heightCm} />
           )}
           {units.weight === "lb" ? (
             <BigField label={tx("screens:onboarding.steps.weightLb")} value={lb} onChangeText={(t) => { const v = decimal(t); setLb(v); update({ weightKg: v ? String(Math.round(weightToKg(Number(v), "lb") * 10) / 10) : "" }); }} keyboardType="decimal-pad" maxLength={5} {...field(w)} error={!!errors.weightKg} />

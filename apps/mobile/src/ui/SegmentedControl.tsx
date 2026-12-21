@@ -79,7 +79,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, r
               onChange(o.value);
             }}
             accessibilityRole={choice ? "radio" : "tab"}
-            accessibilityState={choice ? { selected, checked: selected } : { selected }}
+            // A radio says “checked” only: with selected as well, VoiceOver says both.
+            accessibilityState={choice ? { checked: selected } : { selected }}
             style={{
               flex: 1,
               minHeight: touch - space.sm,
