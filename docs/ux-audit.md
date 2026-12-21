@@ -15,7 +15,9 @@ contrast) are not reported.
 **Revised after code review** (PR #94, review comment 7929196893). The review checked every finding against the code.
 It confirmed 21 as written and found 14 partly right. This version corrects those 14 and changes three severities:
 A-022 drops to Should fix, and A-009 and A-030 drop to Nice to have. It also adds the reviewer’s contrast table and a
-suggested split into fix PRs at the end.
+suggested split into fix PRs at the end. A second review (comment 7929650226) corrected A-002 (`CodeField`), A-009,
+A-010 (taken-name checks) and A-011 (the stricter test and the words it finds), added a fifth fix PR and brought the
+list of open PRs up to date. No severity changed.
 
 ## Summary
 
@@ -47,8 +49,8 @@ spelling, no exclamation marks, no “forever”, no health claims and nothing t
 ## The 15 highest-value fixes
 
 1. **A-023** Rest timer, session timer and the together strip read the countdown out every second on TalkBack.
-2. **A-001** Dark `accentText` (#9b5cff) fails 4.5:1 on selected chips, tags and `surface2`. One token change.
-3. **A-002** Brand purple `c.accent` used as a progress, focus or selection mark in dark: 1.1 to 1.8:1.
+2. **A-001** Dark `accentText` (#9b5cff) fails 4.5:1 on selected chips, tags and `surface2`. Two token values: `accentText` and `success`.
+3. **A-002** Brand purple `c.accent` used as a progress, focus or selection mark in dark: 1.1 to 1.9:1.
 4. **A-010** Raw Supabase and network error text reaches members in toasts, at 20 call sites.
 5. **A-022** Logger set rows: VoiceOver can’t reach the tick and Start buttons in list view.
 6. **A-003** White text on `c.danger` in dark is 2.94:1 (swipe Delete, unread badge).
@@ -87,7 +89,7 @@ in all four modes.
 **A-001 · Blocker for launch · source only**
 `apps/mobile/src/ui/tokens.ts:64` (and `success` at `:71`).
 Dark `accentText` #9b5cff is used for small text on tinted grounds, and fails 4.5:1. It is 4.21:1 on `surface2`
-#1f1f1f, 3.93:1 on `accentSoft` over `surface`, and 3.51:1 on `accentSoft` over `surface2`. It shows up in the selected
+#1f1f1f, 3.93:1 on `accentSoft` over `surface`, and 3.49:1 on `accentSoft` over `surface2`. It shows up in the selected
 `Chip` label (`ui/Chip.tsx:29`), the 4Core `Tag` (`components/fuel/FoodRow.tsx:93`), the logger’s “In progress” caption
 on the focused set (`app/logger/index.tsx:486` on `:479`), the saved meal “Log” label (`app/log/food.tsx:227`) and quick
 messages in chats (`app/squad/chat/[id].tsx:155`).
@@ -101,7 +103,7 @@ check white on `dangerSolid` at 4.5:1 (A-003).
 
 **A-002 · Should fix · source only**
 Brand purple `c.accent` #5802ae is used as a non-text mark in dark, below the 3:1 that WCAG 1.4.11 requires. It is
-1.77:1 on `surface`, 1.60:1 on `surface2`, and 1.11:1 against the unfilled onboarding segments.
+1.77:1 on `surface`, 1.60:1 on `surface2`, and 1.08:1 against the unfilled onboarding segments.
 - Onboarding progress segments: `components/onboarding/parts.tsx:104`.
 - Selected day pill against unselected: `components/onboarding/parts.tsx:174`.
 - Challenge progress fill: `components/squad/ChallengeCard.tsx:16`.
@@ -117,13 +119,14 @@ tracks. It must not be used everywhere, though: see the contrast table above. Th
 - **Onboarding segments** (`parts.tsx:104`): filled segments use `accentMark`. Unfilled segments change from
   `c.borderStrong` to `c.track`. With `borderStrong`, the filled segment fails once Increase Contrast is on (light
   2.44:1, dark 1.44:1). With `track` it passes in all four modes: light 8.42 and 6.69, dark 5.60 and 4.24.
-- **`CodeField`** (`:48`): the active border uses `accentMark`, and the inactive border changes from `c.borderStrong`
-  to `c.track`, for the same reason.
+- **`CodeField`** (`:48`): the active border uses `accentMark` (10.32:1 light, 7.13:1 dark on `surface`) and stays
+  2 pt against 1.5 pt. Keep the inactive border as `c.borderStrong`. It is the only outline of an empty box, and
+  `c.track` would weaken it (light 1.69 to 1.23, and with Increase Contrast 3.98 to 1.54).
 - **Selected day pill** (`parts.tsx:174`): change only the border to `accentMark`. Keep the fill as `c.accent`,
   because white on #b98bff would be 2.56:1.
 - **Run screen switch** (`app/run/index.tsx:180`) and the **together strip switch when `onDark`**
   (`TogetherStrip.tsx:90`): these sit on the always-dark immersive ground in both themes, where a theme token would give
-  #5802ae on black in light mode (about 1.9:1). Use `immersive.accent` there. When the strip is not `onDark`, use
+  #5802ae on the immersive ground in light mode (1.92:1 on #0a0a0a, 2.03:1 on pure black). Use `immersive.accent` there. When the strip is not `onDark`, use
   `accentMark`.
 - **Everywhere else in the list**, including the `ListGroup` switch: use `accentMark`.
 
@@ -180,11 +183,16 @@ Chips are 36 pt tall with no `hitSlop`. They are used for stat picks on share ca
 Fix: add `hitSlop={{ top: 6, bottom: 6 }}` to keep the look, or set `minHeight: 44`.
 
 **A-009 · Nice to have (was Should fix) · source only**
-`apps/mobile/src/ui/Toast.tsx:78-79`.
-`FadeInDown` and `FadeOutDown` slide every toast. Reanimated’s layout animations default to `ReduceMotion.System`, so
-the phone’s Reduce Motion setting already stops the slide. Only the app’s own Reduce animations setting is ignored. (I
-took this from the review; this checkout has no `node_modules` to check it against.)
-Fix: read `useReduceMotion()`, and when it is on, use `FadeIn.duration(200)` and `FadeOut.duration(160)`.
+`apps/mobile/src/app/_layout.tsx:334`.
+Reanimated layout animations, such as the toast’s `FadeInDown` and `FadeOutDown` (`ui/Toast.tsx:78-79`), default to
+`ReduceMotion.System` (Reanimated 4.7.1). The app already mounts `<ReducedMotionConfig mode={ReduceMotion.Always} />`
+when its own Reduce animations setting is on (`_layout.tsx:334`). So both settings are honoured. The gap: Reanimated
+reads the phone’s Reduce Motion once, at launch, as `lib/motion.ts:1` notes. A member who turns it on while the app is
+open still sees layout animations until they relaunch.
+Fix: in `_layout.tsx`, drive `ReducedMotionConfig` from the live `useReduceMotion()` (`lib/motion.ts`), which follows
+`reduceMotionChanged` and already includes the app’s own setting:
+`{still ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}`. No change to `Toast.tsx`. `_layout.tsx` is
+changed by #91, #92 and #95, so do this with A-033, in PR 4.
 
 **A-010 · Should fix · source only**
 `packages/api/src/client.ts:32,33,39,45` and `packages/api/src/squad.ts:82,140,174,192` throw the raw Supabase message,
@@ -212,6 +220,9 @@ or English strings such as “No data returned.” and “Not signed in.”. The
 Most of these pass the message through as it is. Three only look at it: `library/new.tsx:50` tests it for “duplicate”,
 `log/describe.tsx:66` shows it only for a `CoachRefused`, and `coach/index.tsx:53` shows `coach.problem.message`. Move
 all 20 onto the helper below anyway, so there is one rule.
+Three screens also read the raw message to spot a name that is already taken, with `/duplicate|unique/i`:
+`app/(onboarding)/username.tsx:61`, `app/settings/profile.tsx:87` and `app/library/new.tsx:50`. All three calls go
+through `unwrap`, so the fix below must keep that working.
 
 A member can see “TypeError: Network request failed” or “new row violates row-level security policy”. These say neither
 what happened nor what to do.
@@ -224,6 +235,11 @@ Fix:
   **Don’t trust 42501 there**: that is the code for “new row violates row-level security policy” itself. `said()` can
   trust 42501 only because the squad RPCs raise it with member words (“Admins only.”, “Sign in first.”), so keep 42501
   for RPC paths only. To be safe, also refuse any message that matches `/row-level security/i`.
+- Keep the database code on the error. `MemberError` carries `code` (the SQLSTATE), so callers can still tell a unique
+  violation (23505) from anything else. Change the three checks that match `/duplicate|unique/` on the message to
+  `isUniqueViolation(e)` (`e instanceof MemberError && e.code === "23505"`), exported next to `memberMessage`:
+  `app/(onboarding)/username.tsx:61`, `app/settings/profile.tsx:87` and `app/library/new.tsx:50`. Do this in the same
+  PR as the `unwrap` change, or “That username is taken” turns into “Try again”.
 - Replace “No data returned.” (`:33`) and “Not signed in.” (`:45`) with keys in `errors.json`. Route the raw throws in
   `squad.ts:82,140,174,192` through the same rule.
 - In the app, call `toast(memberMessage(e), "error")` at all 20 sites. It returns a `MemberError`’s message, and
@@ -236,11 +252,20 @@ These hard-coded words bypass the language files:
 - `"Skip"`, `"-15 s"` and `"+15 s"` on the rest bar: `app/logger/index.tsx:552-554`.
 - `"Time"` under the run clock (`app/run/index.tsx:269`) and on the cardio summary (`:340`).
 
+Found by the second review, by trying the stricter test rules below on a scratch copy:
+- Logger summary: “Duration”, “Sets”, “Volume” (`app/logger/index.tsx:603-605`).
+- Cardio summary: “Distance”, “Climb” (`app/run/index.tsx:339,342`).
+- Back titles and stack titles: `pushed(c, "Back")`, “Exercises”, “Templates”, “Plans”, “Progress”, “Squad”
+  (`app/_layout.tsx:243-295`).
+- Share card stat labels, “Duration” to “Streak” (`packages/core/src/share-cards.ts:189-200`).
+- Share card drawing: “Exercises”, “Perspective”, “Me”, “Them” (`components/share/scene.ts:203,276,526`).
+
 Why `tests/hard-coded-text.test.ts` misses them (`tests/hard-coded-text.ts`):
 - `"Cancel"` sits in an `options:` array mixed with `t()` calls. `where()` (`:72`) climbs out of the array to the
   `options` property. `options` isn’t in `TEXT_NAMES` (`:13`), so the word counts as “free” text, and free text is
   flagged only when `prose()` (`:48`) finds a space. The rule for arrays of only literals doesn’t apply, because the
-  array also holds `t()` calls.
+  array also holds `t()` calls. In `lib/profile-photo.ts:79` and `app/(tabs)/fuel/index.tsx:78` the array is a
+  variable (`const choices`, `const options`), not a property, so it is free text there too.
 - `"Skip"` and `"Time"` are single words passed to local helpers (`chip`, `big`, `stat`), so they are also free text
   with no space. `"Time"` at `:269` is the second argument of `big()`.
 - `"-15 s"` and `"+15 s"` fail `letters()` (`:33`), which needs 2 or more letters, so no position rule will ever flag
@@ -249,11 +274,17 @@ Why `tests/hard-coded-text.test.ts` misses them (`tests/hard-coded-text.ts`):
 Fix the words: add one shared cancel key (`screens.json` already has several `cancel` keys, so reuse one rather than
 adding a `common` group), plus `screens:logger.index.skip`, `screens:logger.index.restLess`,
 `screens:logger.index.restMore` and `screens:run.index.time`. Write “−15 s” with a true minus sign in the language file.
-Fix the test:
-- Add `options` to `TEXT_NAMES`.
+Fix the logger and run words above by hand in PR 2. The `_layout.tsx`, `share-cards.ts` and `scene.ts` words belong to
+files open PRs change, so do them with the test, in PR 5.
+Fix the test (PR 5, last, after #91, #92 and #95 merge, since they own `_layout.tsx` and `scene.ts`):
+- Add `options` and `choices` to `TEXT_NAMES`, and treat `const <name> = …` like a property of that name. Without the
+  second part, `lib/profile-photo.ts:79` and `app/(tabs)/fuel/index.tsx:78` are still missed.
 - Treat a capitalised single word passed as **any** argument to a call that isn’t in `CODE_CALLS` as a label.
-- Add a rule for a number followed by a unit (`/^[−+-]?\d+\s?(s|min|kg|km|m)$/`), or allow-list the cases where that
-  is intended.
+- Add a rule for a number followed by a unit (`/^[−+-]?\d+\s?(s|min|kg|km|m)$/`).
+- Expect about 79 new findings once these rules are on. The real ones are listed above. False positives to allow-list
+  include the demo names in `core/src/chat.ts:120-157`, the `_english` argument in `core/src/activities.ts:53-75`,
+  `ui/icons.tsx:14`, the measuring string in `lib/label-rows.ts:33`, and number codes (“0s”, “0 m”, “20min”) in core
+  `portion.ts`, `preferences.ts`, `moderation.ts`, `discovery.ts`, `tracking.ts:14` and `together.ts:143`.
 
 **A-012 · Nice to have · source only**
 `apps/mobile/src/ui/Sheet.tsx:17,19`.
@@ -462,7 +493,7 @@ from Today to Profile changes the header style, the back control and the scroll 
 Fix: show the native header for `profile` and `settings/*` in `app/_layout.tsx:209-225`, with the same options
 `TabStack` uses (`headerLargeTitleEnabled`, transparent glass bar, `headerBackButtonDisplayMode: "minimal"`). Set titles
 with `Stack.Screen`, use `<Screen nativeHeader>`, and remove the `Header` and back `IconButton` from each screen.
-Do this last, on its own, after PRs #91 and #92 merge: both of them change `_layout.tsx` and `profile.tsx`.
+Do this last, on its own, after PRs #91, #92, #95 and #96 merge: they change `_layout.tsx`, `profile.tsx` and settings screens.
 
 **A-034 · Nice to have · source only**
 `apps/mobile/src/lib/support.ts:8` and `packages/core/languages/en-GB/errors.json:312`.
@@ -490,36 +521,46 @@ add keys to `screens.json`, so put each PR’s keys in its own section to keep a
    - `ui/tokens.ts` (A-001, `accentMark` for A-002, the A-013 tokens), `tests/text-contrast.test.ts` (blend helper and
      the new checks), `tests/raw-hex.test.ts`.
    - `ui/SegmentedControl.tsx` (A-004), `ui/TextField.tsx` (A-005, A-016), `ui/ListGroup.tsx` (A-006, A-007, switch
-     track), `ui/Chip.tsx` (A-008), `ui/Toast.tsx` (A-009), `ui/Sheet.tsx` (A-012).
+     track), `ui/Chip.tsx` (A-008), `ui/Sheet.tsx` (A-012).
    - `components/onboarding/parts.tsx` and `steps.tsx` (A-002 segments and pill border, A-005 `ErrorStrip`, A-014,
-     A-015), `components/CodeField.tsx`.
+     A-015), `components/CodeField.tsx` (active border only).
    - The A-003 sites (`components/fuel/FoodRow.tsx`, `app/log/food.tsx`, `app/(tabs)/squad/index.tsx`),
      `app/plan/index.tsx`, `components/train/PlanEditing.tsx`, `components/today/GettingStartedCard.tsx`,
      `components/CoreRings.tsx` (A-017) and `plan.json` (A-021).
 2. **Logger, timers, run and the Fuel tab.**
-   - `app/logger/index.tsx` (A-022, A-023, A-024, A-011, the A-013 sites), `app/timer/[dayId].tsx`,
-     `components/together/TogetherStrip.tsx`, `app/run/index.tsx` (A-011, A-025, the immersive switch from A-002,
-     A-013), and `packages/core/src/workout-session.ts` with its test (`restAnnouncements`).
+   - `app/logger/index.tsx` (A-022, A-023, A-024, A-011 including Duration, Sets and Volume, the A-013 sites),
+     `app/timer/[dayId].tsx`, `components/together/TogetherStrip.tsx`, `app/run/index.tsx` (A-011 including Distance
+     and Climb, A-025, the immersive switch from A-002, A-013), and `packages/core/src/workout-session.ts` with its test
+     (`restAnnouncements`).
    - Every A-011 “Cancel” site: `lib/choose.ts`, `lib/profile-photo.ts` (take its A-010 toast here too),
      `app/settings/training.tsx`, `app/(tabs)/fuel/index.tsx` (also A-018 and A-019).
-   - `tests/hard-coded-text.ts`, `app/(tabs)/train/index.tsx` (A-020, A-013), `components/music/MusicPlayer.tsx` and
+   - `app/(tabs)/train/index.tsx` (A-020, A-013), `components/music/MusicPlayer.tsx` and
      `app/progress/photos/*`.
 3. **Squad, coach and errors.**
    - `packages/api/src/client.ts`, `squad.ts` and `squad-call.ts`, `errors.json` (A-010, A-034) and `lib/support.ts`.
    - The other A-010 toast sites: `app/squad/*`, `app/settings/{connected,profile,moderation,account,report}.tsx`,
-     `app/(onboarding)/join.tsx`, `app/library/new.tsx` and `app/log/describe.tsx`.
+     `app/(onboarding)/join.tsx`, `app/library/new.tsx` and `app/log/describe.tsx`, plus `app/(onboarding)/username.tsx`
+     for `isUniqueViolation`. The `settings/account.tsx` toasts (`:69`, `:90`) go on top of #96.
    - `app/squad/chat/[id].tsx` (A-026 to A-029), `components/squad/OneOnOneCard.tsx` (A-030),
      `components/squad/ChallengeCard.tsx`, `app/coach/index.tsx` (A-029, A-031), `components/CoachButton.tsx` (A-032),
-     `app/share/[id].tsx` (A-035) and `app/squad/new-post.tsx`.
-4. **Later: A-033** (native headers for Profile and settings), on its own, after PRs #91 and #92 merge. It touches
-   `_layout.tsx`, `profile.tsx`, `badges.tsx` and 21 settings screens.
+     `app/share/[id].tsx` (A-035, after #95 merges) and `app/squad/new-post.tsx`.
+4. **Later: A-033 and A-009**, on their own, after PRs #91, #92, #95 and #96 merge. A-033 (native headers for Profile and
+   settings) touches `_layout.tsx`, `profile.tsx`, `badges.tsx` and 21 settings screens. A-009 is a small change to
+   `ReducedMotionConfig` in `_layout.tsx`.
+5. **Last: the stricter hard-coded text test** (A-011), on its own, after #91, #92 and #95 merge. It changes
+   `tests/hard-coded-text.ts` and its allow list, and fixes the words it finds in `_layout.tsx`, core `share-cards.ts`
+   and `components/share/scene.ts`.
 
 Open work that touches the same files:
 - **PR #86** (rest timer outside the app) owns `lib/rest-timer.ts`, `components/LiveWorkoutSync.tsx`,
-  `lib/gps-recorder.ts`, `train.json`, `core/outside-app.ts`, `app.config.ts` and `package.json`. A-023 stays out of
-  them (see A-023).
+  `lib/gps-recorder.ts`, `lib/outside-app.ts`, `widgets/*`, `modules/session-notification`, `train.json`,
+  `core/outside-app.ts`, `app.config.ts` and `package.json`. A-023 stays out of them (see A-023).
 - **PR #91** changes `(today)/index.tsx`, `_layout.tsx`, `profile.tsx`, core `i18n.ts` and `language-files.ts`. This is
   why A-017 changes only `CoreRings.tsx`, and why A-033 waits.
 - **PR #92** changes `_layout.tsx`, `profile.tsx`, `components/share/scene.ts`, `share.json`, `i18n.ts` and
-  `language-files.ts`. A-035 is in `share/[id].tsx`, which #92 doesn’t touch. A-010 adds no language namespace, so
-  `i18n.ts` and `language-files.ts` stay untouched.
+  `language-files.ts`. It also adds `type.figure` to `ui/tokens.ts`, away from the palette, so the conflict with PR 1 is
+  trivial. A-010 adds no language namespace, so `i18n.ts` and `language-files.ts` stay untouched.
+- **PR #95** (public share links) changes `share/[id].tsx`, `settings/privacy.tsx` and `_layout.tsx`. Do A-035 after
+  #95 merges. A-033 and A-009 already wait.
+- **PR #96** (CSV export) changes `settings/account.tsx`. Put the A-010 toasts there (`:69`, `:90`) on top of it, and
+  A-033 waits for it too.
