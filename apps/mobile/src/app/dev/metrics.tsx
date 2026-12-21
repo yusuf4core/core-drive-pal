@@ -26,18 +26,19 @@ function nights(today: string, source: string): SleepNight[] {
 /** A month of watch days from Google Health, with Health Connect on some days too (Google Health wins those). */
 function watchDays(today: string): HealthDay[] {
   const out: HealthDay[] = [];
-  for (let back = 0; back < 30; back++) {
+  for (let back = 0; back < 31; back++) {
     const date = previousDay(today, back);
     // Health Connect on some days: where Google Health has the day too, Google Health wins it.
     if (back % 3 === 0) out.push({ date, source: "health_connect", steps: 7000 + back * 10, restingHr: null, hrvMs: null, activeKcal: null });
     if (back % 11 === 6) continue;
     const low = back === 0;
-    out.push({ date, source: "google_health", steps: Math.round(8000 + Math.sin(back / 1.7) * 2200), restingHr: low ? 63 : 55 + (back % 4), hrvMs: low ? 38 : Math.round(60 + Math.sin(back / 3) * 6), activeKcal: Math.round(420 + Math.sin(back / 1.7) * 120) });
+    // Today is part of a day: a morning’s steps and energy so far.
+    out.push({ date, source: "google_health", steps: low ? 3240 : Math.round(8000 + Math.sin(back / 1.7) * 2200), restingHr: low ? 63 : 55 + (back % 4), hrvMs: low ? 38 : Math.round(60 + Math.sin(back / 3) * 6), activeKcal: low ? 140 : Math.round(420 + Math.sin(back / 1.7) * 120) });
   }
   return out;
 }
 
-const app = (provider: ConnectedApp["provider"], status: ConnectedApp["status"]): ConnectedApp => ({ provider, name: provider, what: "", platform: "all", available: true, status, lastSyncedAt: null });
+const app = (provider: ConnectedApp["provider"], status: ConnectedApp["status"]): ConnectedApp => ({ provider, name: provider, what: "", platform: "all", available: true, status, lastSyncedAt: status === "connected" ? new Date(Date.now() - 2 * 3_600_000).toISOString() : null });
 
 export default function MetricsPreview() {
   const uid = useAuth().session?.user.id ?? null;

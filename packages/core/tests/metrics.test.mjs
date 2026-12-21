@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  AREA_ORDER, averageLine, chartSummary, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
+  AREA_ORDER, averageLine, chartScale, chartStartLabel, chartSummary, hasGaps, sourceLine, formatMetric, metricStats, metricsFor, metricsView, pickBest, pointLabel, recoveryNote,
   sourceLabel, sourceOrder, summariesFrom, todayLine, trendOf, trendText, WINDOW_DAYS,
 } from "../src/metrics.ts";
 import { RESOURCES } from "../src/language-files.ts";
@@ -48,6 +48,17 @@ describe("metrics: which source wins", () => {
     expect(sourceLabel("oura")).toBe("From a connected app");
   });
 
+  test("one source line: logged by you, app names joined, and when the apps last synced", () => {
+    const now = Date.parse("2026-12-21T12:00:00Z");
+    expect(sourceLine(["manual"])).toBe("Logged by you");
+    expect(sourceLine(["google_health", "health_connect"])).toBe("From Google Health and Health Connect");
+    expect(sourceLine(["manual", "oura"])).toBe("Logged by you · From a connected app");
+    const apps = [{ provider: "google_health", lastSyncedAt: "2026-12-21T10:00:00Z" }, { provider: "health_connect", lastSyncedAt: null }, { provider: "strava", lastSyncedAt: "2026-12-21T11:59:00Z" }];
+    expect(sourceLine(["google_health"], apps, now)).toBe("From Google Health · Synced 2 h ago");
+    // Logged by hand only: no sync time, even with apps connected.
+    expect(sourceLine(["manual"], apps, now)).toBe("Logged by you");
+  });
+
   test("source labels", () => {
     expect(sourceLabel("manual")).toBe("Logged by you");
     expect(sourceLabel("google_health")).toBe("From Google Health");
@@ -82,6 +93,45 @@ describe("metrics: one metric over 30 days", () => {
     expect(trendOf("steps", 10500, 10000, 7, 30)).toBe("steady");
     expect(trendOf("steps", 11500, 10000, 7, 30)).toBe("up");
     expect(trendOf("restingHr", 61, 58, 7, 30)).toBe("up");
+  });
+
+  test("the thresholds: sleep 15 min, resting heart rate 2 bpm, HRV 5%, steps and energy 10%", () => {
+    expect(trendOf("sleep", 414.9, 400, 7, 30)).toBe("steady");
+    expect(trendOf("sleep", 415, 400, 7, 30)).toBe("up");
+    expect(trendOf("sleep", 385, 400, 7, 30)).toBe("down");
+    expect(trendOf("restingHr", 59.9, 58, 7, 30)).toBe("steady");
+    expect(trendOf("restingHr", 60, 58, 7, 30)).toBe("up");
+    expect(trendOf("hrv", 62.9, 60, 7, 30)).toBe("steady");
+    expect(trendOf("hrv", 63, 60, 7, 30)).toBe("up");
+    expect(trendOf("hrv", 57, 60, 7, 30)).toBe("down");
+    expect(trendOf("steps", 10999, 10000, 7, 30)).toBe("steady");
+    expect(trendOf("steps", 11000, 10000, 7, 30)).toBe("up");
+    expect(trendOf("activeKcal", 359, 400, 7, 30)).toBe("down");
+  });
+
+  test("steps and energy: today is part of a day, so averages and trend use whole days only", () => {
+    // 10,000 steps every day, and 900 so far this morning.
+    const days = Array.from({ length: 31 }, (_, i) => day(i, "google_health", { steps: i === 0 ? 900 : 10000, activeKcal: i === 0 ? 50 : 500 }));
+    const picked = pickBest(summariesFrom({ sleep: [], days }));
+    const steps = metricStats(picked, "steps", TODAY);
+    expect(steps.today).toBe(900);
+    expect(steps.avg7).toBe(10000);
+    expect(steps.avg30).toBe(10000);
+    expect(steps.count7).toBe(7);
+    expect(steps.count30).toBe(30);
+    expect(steps.trend).toBe("steady");
+    expect(steps.days.at(-1)).toEqual({ date: TODAY, value: 900 });
+    expect(todayLine(steps)).toBe("So far today: 900 steps");
+    expect(metricStats(picked, "activeKcal", TODAY).avg7).toBe(500);
+    // Only today so far still shows the card, with no averages yet.
+    const onlyToday = metricsView({ summaries: summariesFrom({ sleep: [], days: [day(0, "google_health", { steps: 900 })] }), today: TODAY, age: 30 });
+    expect(onlyToday.cards.map((c) => c.area)).toEqual(["activity"]);
+    expect(onlyToday.cards[0].headline.avg7).toBeNull();
+  });
+
+  test("complete readings (sleep, heart) count today", () => {
+    const picked = pickBest(summariesFrom({ sleep: [], days: Array.from({ length: 7 }, (_, i) => day(i, "google_health", { restingHr: i === 0 ? 70 : 56 })) }));
+    expect(metricStats(picked, "restingHr", TODAY).avg7).toBe(58);
   });
 
   test("no trend without enough readings", () => {
@@ -170,7 +220,8 @@ describe("metrics: words", () => {
   test("today, last night, or the latest with its date", () => {
     const s = (today, latest) => ({ metric: "sleep", today, latest, avg7: null, avg30: null, count7: 0, count30: 0, trend: null, sources: [], days: [] });
     expect(todayLine(s(430, { date: TODAY, value: 430, source: "manual" }))).toBe("Last night: 7 h 10 min");
-    expect(todayLine({ ...s(8000, null), metric: "steps" })).toBe("Today: 8,000 steps");
+    expect(todayLine({ ...s(8000, null), metric: "steps" })).toBe("So far today: 8,000 steps");
+    expect(todayLine({ ...s(58, null), metric: "restingHr" })).toBe("Today: 58 bpm");
     expect(todayLine(s(null, { date: "2026-12-19", value: 400, source: "manual" }))).toBe("Latest: 6 h 40 min on Sat 19 Dec");
     expect(todayLine(s(null, null))).toBe("No readings in the last 30 days");
   });
@@ -179,9 +230,26 @@ describe("metrics: words", () => {
     const st = { metric: "sleep", today: null, latest: null, avg7: 430, avg30: 400, count7: 5, count30: 20, trend: "up", sources: [], days: [] };
     expect(averageLine(st, 7)).toBe("7-day average: 7 h 10 min (5 days with a reading)");
     expect(averageLine(st, 30)).toBe("30-day average: 6 h 40 min (20 days with a reading)");
-    expect(trendText("up")).toBe("This week is higher than your 30-day average");
+    expect(trendText("up")).toBe("Last 7 days: above your 30-day average");
+    expect(trendText("steady")).toBe("Last 7 days: in line with your 30-day average");
     expect(chartSummary(st)).toContain("Time asleep, last 30 days, 20 days with a reading");
     expect(pointLabel({ date: "2026-12-19", value: null }, "sleep")).toBe("Sat 19 Dec: no reading");
+  });
+
+  test("sleep on the hour reads without minutes", () => {
+    expect(formatMetric("sleep", 420)).toBe("7 h");
+    expect(formatMetric("sleep", 0)).toBe("0 h");
+  });
+
+  test("the chart’s scale: rounded, amounts from zero, heart figures zoomed in", () => {
+    const stats = (metric, values, avg30 = null) => ({ metric, today: null, latest: null, avg7: null, avg30, count7: 0, count30: 0, readings: 0, trend: null, sources: [], days: values.map((value, i) => ({ date: back(values.length - 1 - i), value })) });
+    expect(chartScale(stats("sleep", [400, null, 470], 430))).toEqual({ min: 0, max: 540 });
+    expect(chartScale(stats("steps", [8000, 10400]))).toEqual({ min: 0, max: 11000 });
+    expect(chartScale(stats("restingHr", [55, 63], 57))).toEqual({ min: 53, max: 65 });
+    expect(chartScale(stats("hrv", [])).max).toBeGreaterThan(0);
+    expect(chartStartLabel(stats("sleep", [400, 410]))).toBe("20 Dec");
+    expect(hasGaps(stats("sleep", [400, null]))).toBe(true);
+    expect(hasGaps(stats("sleep", [400, 410]))).toBe(false);
   });
 
   test("the language file is registered and makes no health claims", () => {

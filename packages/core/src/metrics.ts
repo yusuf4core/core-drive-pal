@@ -10,7 +10,7 @@
 // - Words describe, they never judge: higher, lower or in line with the member’s own 30-day average. The only note
 //   about training is the lighter version of today’s session, as the adaptive-training rules already offer.
 // - Private to the member. It changes no ring, XP, streak or league.
-import { PROVIDERS, readinessFromVitals, SLEEP_RANK, vitalsBaseline } from "./activity-sources.ts";
+import { connectionLine, PROVIDERS, readinessFromVitals, SLEEP_RANK, vitalsBaseline } from "./activity-sources.ts";
 import { LOW_RECOVERY } from "./adaptive-training.ts";
 import { dayNumber } from "./days.ts";
 import { formatDate, formatNumber, t } from "./i18n.ts";
@@ -102,6 +102,15 @@ export const TREND_THRESHOLD: Record<MetricId, { abs?: number; rel?: number }> =
   activeKcal: { rel: 0.1 },
 };
 
+/**
+ * Figures that build up through the day. Until the day ends, today’s count is part of a day, so it is shown as “so far
+ * today” and left out of the averages and the trend, which use whole days only (the days before today).
+ */
+export const PART_DAY_METRICS: ReadonlyArray<MetricId> = ["steps", "activeKcal"];
+export const isPartDay = (metric: MetricId) => PART_DAY_METRICS.includes(metric);
+/** Days to read: the 30 on the chart and one more, so a part-day metric still averages 30 whole days. */
+export const READ_DAYS = WINDOW_DAYS + 1;
+
 export type Trend = "up" | "down" | "steady";
 export type DayPoint = { date: string; value: number | null };
 
@@ -115,6 +124,8 @@ export type MetricStats = {
   avg30: number | null;
   count7: number;
   count30: number;
+  /** Readings on the chart, today included. A card shows when this is above 0. */
+  readings: number;
   trend: Trend | null;
   /** Each source that gave a winning reading in the window, best first. */
   sources: string[];
@@ -141,7 +152,9 @@ export function metricStats(picked: ReadonlyArray<DailySummary>, metric: MetricI
     const date = shift(today, i - (WINDOW_DAYS - 1));
     return { date, value: byDate.get(date)?.value ?? null };
   });
-  const values = (n: number) => days.slice(-n).flatMap((d) => (d.value === null ? [] : [d.value]));
+  // Whole days only: a part-day metric’s averages end yesterday.
+  const end = isPartDay(metric) ? shift(today, -1) : today;
+  const values = (n: number) => Array.from({ length: n }, (_, i) => byDate.get(shift(end, -i))?.value).flatMap((v) => (v === undefined ? [] : [v]));
   const week = values(WEEK_DAYS);
   const month = values(WINDOW_DAYS);
   const avg7 = average(week);
@@ -156,6 +169,7 @@ export function metricStats(picked: ReadonlyArray<DailySummary>, metric: MetricI
     avg30,
     count7: week.length,
     count30: month.length,
+    readings: days.filter((d) => d.value !== null).length,
     trend: trendOf(metric, avg7, avg30, week.length, month.length),
     sources: [...new Set(inWindow)].sort((a, b) => sourceOrder(a, preferred) - sourceOrder(b, preferred) || a.localeCompare(b)),
     days,
@@ -200,7 +214,7 @@ export function metricsView(input: { summaries: ReadonlyArray<DailySummary>; tod
   const allowed = metricsFor(input.age);
   const picked = pickBest(input.summaries.filter((s) => allowed.includes(s.metric)), preferred);
   const cards: AreaCard[] = AREA_ORDER.flatMap((area) => {
-    const metrics = AREA_METRICS[area].filter((m) => allowed.includes(m)).map((m) => metricStats(picked, m, input.today, preferred)).filter((s) => s.count30 > 0);
+    const metrics = AREA_METRICS[area].filter((m) => allowed.includes(m)).map((m) => metricStats(picked, m, input.today, preferred)).filter((s) => s.readings > 0);
     if (!metrics.length) return [];
     return [{ area, metrics, headline: metrics[0]!, note: area === "recovery" ? recoveryNote(picked, input.today) : null }];
   });
@@ -215,12 +229,12 @@ export const metricName = (metric: MetricId) => t(`metrics:metric.${metric}`);
 /** What a metric is, in plain words. Describes, never diagnoses. */
 export const metricAbout = (metric: MetricId) => t(`metrics:about.${metric}`);
 
-/** A value as read: 7 h 10 min, 52 ms, 58 bpm, 8,412 steps, 420 kcal (or kJ). */
+/** A value as read: 7 h 10 min (or 7 h on the hour), 52 ms, 58 bpm, 8,412 steps, 420 kcal (or kJ). */
 export function formatMetric(metric: MetricId, value: number, energy: EnergyUnit = "kcal"): string {
   switch (metric) {
     case "sleep": {
       const total = Math.round(value);
-      return t("metrics:value.sleep", { hours: Math.floor(total / 60), minutes: total % 60 });
+      return total % 60 ? t("metrics:value.sleep", { hours: Math.floor(total / 60), minutes: total % 60 }) : t("metrics:value.sleepHours", { hours: total / 60 });
     }
     case "hrv":
       return t("metrics:value.ms", { value: formatNumber(Math.round(value)) });
@@ -240,15 +254,30 @@ export function sourceLabel(source: string): string {
   return provider ? t("metrics:source.from", { name: provider.name }) : t("metrics:source.other");
 }
 
-export function sourcesLabel(sources: ReadonlyArray<string>): string {
-  return sources.map(sourceLabel).join(" · ");
+const appName = (source: string) => PROVIDERS.find((p) => p.id === source)?.name ?? null;
+
+/**
+ * Where the figures came from, as one line: “Logged by you”, “From Google Health”, “From Google Health and Health
+ * Connect”, and for a connected app, when it last synced (“Synced 2h ago”, the words Connected apps uses).
+ */
+export function sourceLine(sources: ReadonlyArray<string>, apps: ReadonlyArray<{ provider: string; lastSyncedAt: string | null }> = [], now = Date.now()): string {
+  const names = sources.filter((s) => s !== "manual").flatMap((s) => (appName(s) ? [appName(s)!] : []));
+  const unnamed = sources.some((s) => s !== "manual" && appName(s) === null);
+  const parts: string[] = [];
+  if (sources.includes("manual")) parts.push(t("metrics:source.manual"));
+  if (names.length === 2) parts.push(t("metrics:source.fromTwo", { a: names[0], b: names[1] }));
+  else parts.push(...names.map((name) => t("metrics:source.from", { name })));
+  if (unnamed) parts.push(t("metrics:source.other"));
+  const synced = apps.filter((a) => sources.includes(a.provider) && a.lastSyncedAt).map((a) => Date.parse(a.lastSyncedAt!)).filter(Number.isFinite);
+  if (synced.length) parts.push(connectionLine("google_health", "connected", Math.max(...synced), now));
+  return parts.join(" · ");
 }
 
 const dateText = (date: string) => formatDate(new Date(`${date}T12:00:00Z`), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 /** The headline line: today’s value, or the newest one with its date. */
 export function todayLine(s: MetricStats, energy: EnergyUnit = "kcal"): string {
-  if (s.today !== null) return t(s.metric === "sleep" ? "metrics:line.lastNight" : "metrics:line.today", { value: formatMetric(s.metric, s.today, energy) });
+  if (s.today !== null) return t(s.metric === "sleep" ? "metrics:line.lastNight" : isPartDay(s.metric) ? "metrics:line.soFarToday" : "metrics:line.today", { value: formatMetric(s.metric, s.today, energy) });
   if (s.latest) return t("metrics:line.latest", { value: formatMetric(s.metric, s.latest.value, energy), date: dateText(s.latest.date) });
   return t("metrics:line.none");
 }
@@ -273,3 +302,30 @@ export function pointLabel(p: DayPoint, metric: MetricId, energy: EnergyUnit = "
 export function chartSummary(s: MetricStats, energy: EnergyUnit = "kcal"): string {
   return [t("metrics:chart.summary", { metric: metricName(s.metric), count: s.count30 }), averageLine(s, 30, energy), trendText(s.trend)].filter(Boolean).join(". ");
 }
+
+// ---------------------------------------------------------------- The chart’s scale
+
+/** Rounding for the chart’s top and bottom: whole hours of sleep, 1,000 steps, 100 kcal, whole beats and ms. */
+const SCALE_STEP: Record<MetricId, number> = { sleep: 60, steps: 1000, activeKcal: 100, restingHr: 1, hrv: 1 };
+
+/**
+ * The values at the bottom and top of the chart, rounded so they read well. Amounts (sleep, steps, energy) start at
+ * zero, so a short night never looks like none. Heart figures zoom in on the member’s own range.
+ */
+export function chartScale(s: MetricStats): { min: number; max: number } {
+  const values = [...s.days.flatMap((d) => (d.value === null ? [] : [d.value])), ...(s.avg30 !== null ? [s.avg30] : [])];
+  const step = SCALE_STEP[s.metric];
+  if (!values.length) return { min: 0, max: step };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  if (s.metric === "sleep" || s.metric === "steps" || s.metric === "activeKcal") return { min: 0, max: Math.max(step, Math.ceil((hi * 1.05) / step) * step) };
+  const pad = Math.max((hi - lo) * 0.15, 1);
+  const min = Math.max(0, Math.floor((lo - pad) / step) * step);
+  return { min, max: Math.max(min + step, Math.ceil((hi + pad) / step) * step) };
+}
+
+/** The first date on the chart, short: “22 Nov”. */
+export const chartStartLabel = (s: MetricStats) => (s.days[0] ? formatDate(new Date(`${s.days[0].date}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+
+/** Whether the chart has a day with no reading, so the note about gaps is worth showing. */
+export const hasGaps = (s: MetricStats) => s.days.some((d) => d.value === null);
